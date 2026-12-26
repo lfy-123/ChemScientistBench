@@ -1,35 +1,32 @@
-# ResearchChem three-layer chemistry toolbox
+# ChemScientistBench three-layer chemistry toolbox
 
 This directory is the canonical home of the composable chemistry toolbox.
 
 The MCP surface has three peer execution layers:
 
-1. all 101 predefined Scientific/Data Actions for validated common operations;
+1. 81 predefined Scientific/Data Actions for validated common operations;
 2. reviewed software-native commands for Agent-authored input decks when no Action fits;
 3. Agent-authored Python programs in explicitly selected chemistry runtimes.
 
 No layer selects a workflow, software, method, or scientific parameter for the
-Agent, and there is no automatic fallback. See
-[`docs/CHEMISTRY_TOOLBOX_THREE_LAYER_ARCHITECTURE.md`](docs/CHEMISTRY_TOOLBOX_THREE_LAYER_ARCHITECTURE.md)
-for the complete execution and benchmark contract.
+Agent, and there is no automatic fallback. The [public manifest](config/public_toolbox_manifest_v2.json)
+lists 53 software/tool families. The MCP inventory distinguishes these entries
+from locally available ones (`available_only=true`). See the [tool catalog](mcp/TOOL_CATALOG.md).
 
 ```text
 chemistry_toolbox/
-├── src/   protocol-independent Action and Backend core
+├── src/                        protocol-independent Action and Backend core
 ├── mcp/                        FastMCP transport and Agent integration
 ├── config/                     versioned runtime, software, and resource manifests
-├── environment/                reproducible environment specifications and locks
-├── software_management/        managed software-cache installation and migration
+├── environment/                runtime mapping and executable shims
+├── software_management/        software installation and verification
 ├── native_software_docs/       generated, Agent-searchable native software manuals
-├── evidence/                   versioned smoke and failure-replay evidence
+├── examples/                   native inputs and usage examples
 ├── scripts/                    setup, audit, smoke, and report commands
-├── tests/                      chemistry-toolbox tests
-├── examples/                   small analysis and native-integration examples
-├── patches/                    reviewed upstream compatibility patches
-└── docs/                       architecture, capability, and audit documentation
+└── patches/                    reviewed upstream compatibility patches
 ```
 
-Run the focused toolbox regression suite with:
+Check the 81 Action IDs, 53 software families, and MCP registration against the release manifest and server specifications:
 
 ```bash
 bash chemistry_toolbox/scripts/run_toolbox_tests.sh
@@ -40,24 +37,17 @@ for exact native command syntax, input mode, required files, output behavior,
 and examples. It is validated against BackendSpec executables and explicitly
 configured runtime-only commands.
 
-The pre-refactor repository-root implementations and compatibility links were
-removed. Source code, configuration, scripts, tests, and documentation now have
-one canonical location under this directory.
+The default check needs only the framework environment. After installing the
+chemistry runtimes, add `--smoke` to exercise local calculations and file collection.
 
-Large runtime assets remain outside the source tree:
+Large runtime assets live under the Git-ignored project cache. Run
+[`bash scripts/setup.sh`](../README.md#installation) from the repository root.
 
-- `../.software_cache`: installed scientific programs and local documentation
-- `../.model_cache`: model weights
-- `../.envs/researchchembench`: framework, development, and audit environment
-- `../.envs/*`: seven consolidated backend runtime environments
+- `../.cache/software`: installed scientific programs and local documentation
+- `../.cache/models`: MiniLM tool retrieval weights and tokenizer
+- `../.cache/envs/general-modern-openmpi5`: framework, development, and audit environment
+- `../.cache/envs/*`: three chemistry environments, including the framework environment
+- `../.cache/harness/*`: pinned research and judge CLIs (installed separately from Conda)
 
-The completed migration and verification record is available in
-[`docs/CHEMISTRY_TOOLBOX_LAYOUT_REFACTOR_20260721.md`](docs/CHEMISTRY_TOOLBOX_LAYOUT_REFACTOR_20260721.md).
-The complete 233-pair Action/Backend audit is available in
-[`docs/ACTION_BACKEND_COMPLETE_AUDIT_20260721.md`](docs/ACTION_BACKEND_COMPLETE_AUDIT_20260721.md).
-The follow-up repair and PubChem connectivity report is available in
-[`docs/ACTION_BACKEND_REPAIR_REPORT_20260721.md`](docs/ACTION_BACKEND_REPAIR_REPORT_20260721.md).
-
-Exact `linux-64` environment locks and the automatic migration/bootstrap
-workflow are documented in
-[`docs/CHEMISTRY_TOOLBOX_PORTABLE_BOOTSTRAP.md`](docs/CHEMISTRY_TOOLBOX_PORTABLE_BOOTSTRAP.md).
+See the [environment specifications](../scripts/environment/README.md) and
+[software installation guide](software_management/README.md) for setup.

@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
-"""Execute and archive the five reviewed native-software smoke jobs."""
+"""Execute and archive the four reviewed native-software smoke jobs."""
 
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import os
 import shutil
@@ -21,6 +20,7 @@ for path in (TOOLBOX_ROOT / "src", PROJECT_ROOT):
     if str(path) not in sys.path:
         sys.path.insert(0, str(path))
 
+from chemistry_toolbox.src.recovery_io import file_hash
 from chemistry_toolbox.mcp.execution_models import (
     JobCollectRequest,
     JobStatusRequest,
@@ -33,7 +33,7 @@ from chemistry_toolbox.mcp.open_execution import (
     submit_native_job,
 )
 from chemistry_toolbox.src.models import ResourceLimits
-from chemistry_toolbox.src.paths import portable_report_text, portable_report_value
+from chemistry_toolbox.src.paths import normalize_archived_text, portable_report_value
 
 
 EXAMPLES = TOOLBOX_ROOT / "examples" / "native"
@@ -45,25 +45,7 @@ ARCHIVE_FILES = {
     "stderr.log",
     "OUTCAR",
     "vasprun.xml",
-    "lobsterout",
 }
-
-
-def sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as handle:
-        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
-
-
-def normalize_archived_text(path: Path) -> None:
-    if path.suffix == ".json":
-        value = portable_report_value(json.loads(path.read_text(encoding="utf-8")))
-        path.write_text(json.dumps(value, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-    else:
-        text = path.read_text(encoding="utf-8", errors="replace")
-        path.write_text(portable_report_text(text), encoding="utf-8")
 
 
 def wait_for_job(job_id: str, timeout: float = 600.0) -> dict:
@@ -91,7 +73,7 @@ def run_case(
     *,
     workspace: Path,
     evidence_dir: Path,
-) -> tuple[dict, Path]:
+) -> dict:
     submitted = submit_native_job(request)
     if submitted.get("status") != "success":
         raise RuntimeError(f"{case_id} submission failed: {submitted}")
@@ -111,7 +93,7 @@ def run_case(
             {
                 "path": str(destination.relative_to(evidence_dir)),
                 "size_bytes": destination.stat().st_size,
-                "sha256": sha256(destination),
+                "sha256": file_hash(destination),
             }
         )
     record = {
@@ -128,7 +110,7 @@ def run_case(
         "calculation_intent": finished["job"].get("metadata", {}).get("calculation_intent"),
         "archived_files": archived,
     }
-    return record, job_dir
+    return record
 
 
 def execute(workspace: Path, evidence_dir: Path, vasp_potcar: Path) -> dict:
@@ -138,7 +120,7 @@ def execute(workspace: Path, evidence_dir: Path, vasp_potcar: Path) -> dict:
     cases = []
 
     orca = stage(workspace, EXAMPLES / "orca/single_point/input.inp", "input.inp", "orca")
-    record, _ = run_case(
+    record = run_case(
         "orca_single_point",
         NativeJobRequest(
             software_id="orca",
@@ -158,7 +140,7 @@ def execute(workspace: Path, evidence_dir: Path, vasp_potcar: Path) -> dict:
         "input.gjf",
         "gaussian",
     )
-    record, _ = run_case(
+    record = run_case(
         "gaussian_optimization_frequency",
         NativeJobRequest(
             software_id="gaussian",
@@ -178,7 +160,7 @@ def execute(workspace: Path, evidence_dir: Path, vasp_potcar: Path) -> dict:
         "input.xyz",
         "crest",
     )
-    record, _ = run_case(
+    record = run_case(
         "crest_conformer_search",
         NativeJobRequest(
             software_id="crest",
@@ -197,36 +179,13 @@ def execute(workspace: Path, evidence_dir: Path, vasp_potcar: Path) -> dict:
         for name in ("INCAR", "POSCAR", "KPOINTS")
     ]
     vasp_inputs.append(stage(workspace, vasp_potcar, "POTCAR", "vasp"))
-    record, vasp_job_dir = run_case(
+    record = run_case(
         "vasp_ground_state",
         NativeJobRequest(
             software_id="vasp",
             executable="vasp_std",
             staged_inputs=vasp_inputs,
             resource_limits=ResourceLimits(memory_mb=2048, cpu_cores=1),
-        ),
-        workspace=workspace,
-        evidence_dir=evidence_dir,
-    )
-    cases.append(record)
-
-    lobster_inputs = [
-        stage(workspace, EXAMPLES / "lobster/cohp/lobsterin", "lobsterin", "lobster")
-    ]
-    for name in ("POSCAR", "POTCAR", "WAVECAR", "CONTCAR", "KPOINTS", "OUTCAR", "vasprun.xml"):
-        lobster_inputs.append(
-            StagedInput(
-                source_path=str((vasp_job_dir / name).relative_to(workspace)),
-                target_path=name,
-            )
-        )
-    record, _ = run_case(
-        "lobster_cohp",
-        NativeJobRequest(
-            software_id="lobster",
-            executable="lobster-5.1.0",
-            staged_inputs=lobster_inputs,
-            resource_limits=ResourceLimits(memory_mb=1024, cpu_cores=1),
         ),
         workspace=workspace,
         evidence_dir=evidence_dir,
@@ -259,7 +218,7 @@ def verify(evidence_dir: Path) -> dict:
             errors.append(f"{case.get('case_id')}: mechanical validation failed")
         for item in case.get("archived_files", []):
             path = evidence_dir / item["path"]
-            if not path.is_file() or sha256(path) != item["sha256"]:
+            if not path.is_file() or file_hash(path) != item["sha256"]:
                 errors.append(f"{case.get('case_id')}: invalid archive {item['path']}")
     return {"valid": not errors, "errors": errors, "case_count": len(manifest.get("cases", []))}
 
@@ -275,7 +234,7 @@ def refresh_hashes(evidence_dir: Path) -> dict:
                 raise ValueError(f"Invalid archived evidence path: {item['path']}")
             normalize_archived_text(path)
             item["size_bytes"] = path.stat().st_size
-            item["sha256"] = sha256(path)
+            item["sha256"] = file_hash(path)
     manifest["workspace"] = "<temporary-workspace>"
     manifest_path.write_text(
         json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8"

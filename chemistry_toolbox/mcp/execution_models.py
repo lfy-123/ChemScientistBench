@@ -30,6 +30,37 @@ _JOB_CONTROL_FILES = {
 }
 
 
+def validate_software_id(value: str) -> str:
+    normalized = value.strip().lower().replace("-", "_")
+    if not _SOFTWARE_ID.fullmatch(normalized):
+        raise ValueError("software_id must use lower_snake_case")
+    return normalized
+
+
+def validate_parent_job_id(value: str | None) -> str | None:
+    if value is not None and not _JOB_ID.fullmatch(value):
+        raise ValueError("invalid parent_job_id")
+    return value
+
+
+def validate_submission_key(value: str | None) -> str | None:
+    if value is None:
+        return None
+    normalized = value.strip()
+    if not _SUBMISSION_KEY.fullmatch(normalized):
+        raise ValueError(
+            "submission_key must start with an alphanumeric character and contain "
+            "only letters, digits, '.', '_' ':' or '-'"
+        )
+    return normalized
+
+
+def validate_job_id(value: str) -> str:
+    if not _JOB_ID.fullmatch(value):
+        raise ValueError("invalid job_id")
+    return value
+
+
 def _validate_relative_target(value: str) -> str:
     normalized = value.strip().replace("\\", "/")
     path = PurePosixPath(normalized)
@@ -68,13 +99,7 @@ class SoftwareInspectRequest(BaseModel):
 
     software_id: str
 
-    @field_validator("software_id")
-    @classmethod
-    def validate_software_id(cls, value: str) -> str:
-        normalized = value.strip().lower().replace("-", "_")
-        if not _SOFTWARE_ID.fullmatch(normalized):
-            raise ValueError("software_id must use lower_snake_case")
-        return normalized
+    _validate_software_id = field_validator("software_id")(validate_software_id)
 
 
 class DocumentationSearchRequest(SoftwareInspectRequest):
@@ -95,11 +120,19 @@ class DocumentationSearchRequest(SoftwareInspectRequest):
 
 
 class DocumentationReadRequest(SoftwareInspectRequest):
-    """Read exact first-party documentation selected by topic and optional section."""
+    """Read a local guide topic or a registered manual file with character pagination."""
 
-    topic: str = Field(min_length=2, max_length=100)
+    topic: str | None = Field(default=None, min_length=2, max_length=100)
+    path: str | None = Field(default=None, min_length=1, max_length=2000)
+    offset: int = Field(default=0, ge=0)
     section: str | None = Field(default=None, min_length=1, max_length=200)
     max_chars: int = Field(default=12_000, ge=200, le=100_000)
+
+    @model_validator(mode='after')
+    def require_source(self):
+        if bool(self.path) == bool(self.topic):
+            raise ValueError('provide either path from local documentation search or topic')
+        return self
 
 
 class WorkspaceTextWriteRequest(BaseModel):
@@ -294,13 +327,7 @@ class NativeJobRequest(BaseModel):
         ),
     )
 
-    @field_validator("software_id")
-    @classmethod
-    def validate_software_id(cls, value: str) -> str:
-        normalized = value.strip().lower().replace("-", "_")
-        if not _SOFTWARE_ID.fullmatch(normalized):
-            raise ValueError("software_id must use lower_snake_case")
-        return normalized
+    _validate_software_id = field_validator("software_id")(validate_software_id)
 
     @field_validator("executable")
     @classmethod
@@ -325,25 +352,9 @@ class NativeJobRequest(BaseModel):
     def validate_stdin_target(cls, value: str | None) -> str | None:
         return _validate_relative_target(value) if value is not None else None
 
-    @field_validator("parent_job_id")
-    @classmethod
-    def validate_parent_job_id(cls, value: str | None) -> str | None:
-        if value is not None and not _JOB_ID.fullmatch(value):
-            raise ValueError("invalid parent_job_id")
-        return value
+    _validate_parent_job_id = field_validator("parent_job_id")(validate_parent_job_id)
 
-    @field_validator("submission_key")
-    @classmethod
-    def validate_submission_key(cls, value: str | None) -> str | None:
-        if value is None:
-            return None
-        normalized = value.strip()
-        if not _SUBMISSION_KEY.fullmatch(normalized):
-            raise ValueError(
-                "submission_key must start with an alphanumeric character and contain "
-                "only letters, digits, '.', '_' ':' or '-'"
-            )
-        return normalized
+    _validate_submission_key = field_validator("submission_key")(validate_submission_key)
 
     @model_validator(mode="after")
     def validate_staging(self) -> "NativeJobRequest":
@@ -372,7 +383,12 @@ class AnalysisJobRequest(BaseModel):
     )
     required_symbols: dict[str, list[str]] = Field(default_factory=dict)
     inputs: list[AnalysisInputDeclaration] = Field(default_factory=list, max_length=1000)
-    outputs: list[AnalysisOutputDeclaration] = Field(default_factory=list, max_length=1000)
+    outputs: list[AnalysisOutputDeclaration] = Field(
+        default_factory=list, max_length=1000,
+        description="Declare each logical name used by JobContext output helpers, with its path, "
+                    "semantic_type and file/directory kind. Use an empty list only when no such "
+                    "outputs are needed; changing submission_key does not repair missing declarations.",
+    )
     execution_policy: Literal["in_process_only"] = "in_process_only"
     external_execution: Literal["native_job_runner_only"] = "native_job_runner_only"
     resource_limits: ResourceLimits = Field(default_factory=ResourceLimits)
@@ -455,25 +471,9 @@ class AnalysisJobRequest(BaseModel):
             normalized[name] = symbols
         return normalized
 
-    @field_validator("parent_job_id")
-    @classmethod
-    def validate_parent_job_id(cls, value: str | None) -> str | None:
-        if value is not None and not _JOB_ID.fullmatch(value):
-            raise ValueError("invalid parent_job_id")
-        return value
+    _validate_parent_job_id = field_validator("parent_job_id")(validate_parent_job_id)
 
-    @field_validator("submission_key")
-    @classmethod
-    def validate_submission_key(cls, value: str | None) -> str | None:
-        if value is None:
-            return None
-        normalized = value.strip()
-        if not _SUBMISSION_KEY.fullmatch(normalized):
-            raise ValueError(
-                "submission_key must start with an alphanumeric character and contain "
-                "only letters, digits, '.', '_' ':' or '-'"
-            )
-        return normalized
+    _validate_submission_key = field_validator("submission_key")(validate_submission_key)
 
     @model_validator(mode="after")
     def validate_staging(self) -> "AnalysisJobRequest":
@@ -532,12 +532,7 @@ class JobStatusRequest(BaseModel):
     known_result_version: str | None = Field(default=None, max_length=128,
         description="Explicit conditional read: omit unchanged terminal details only when this returned result_version matches. Omit for a full read.")
 
-    @field_validator("job_id")
-    @classmethod
-    def validate_job_id(cls, value: str) -> str:
-        if not _JOB_ID.fullmatch(value):
-            raise ValueError("invalid job_id")
-        return value
+    _validate_job_id = field_validator("job_id")(validate_job_id)
 
 
 class JobWaitRequest(BaseModel):
@@ -580,12 +575,7 @@ class JobCancelRequest(BaseModel):
 
     job_id: str
 
-    @field_validator("job_id")
-    @classmethod
-    def validate_job_id(cls, value: str) -> str:
-        if not _JOB_ID.fullmatch(value):
-            raise ValueError("invalid job_id")
-        return value
+    _validate_job_id = field_validator("job_id")(validate_job_id)
 
 
 class ExecutionSubmissionLookupRequest(BaseModel):
@@ -595,16 +585,7 @@ class ExecutionSubmissionLookupRequest(BaseModel):
 
     submission_key: str = Field(min_length=1, max_length=200)
 
-    @field_validator("submission_key")
-    @classmethod
-    def validate_submission_key(cls, value: str) -> str:
-        normalized = value.strip()
-        if not _SUBMISSION_KEY.fullmatch(normalized):
-            raise ValueError(
-                "submission_key must start with an alphanumeric character and contain "
-                "only letters, digits, '.', '_' ':' or '-'"
-            )
-        return normalized
+    _validate_submission_key = field_validator("submission_key")(validate_submission_key)
 
 
 class ArtifactDeclarationRequest(BaseModel):

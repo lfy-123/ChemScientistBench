@@ -1,4 +1,4 @@
-"""Atomic JSON records for installations and migrations."""
+"""Atomic JSON records for installations."""
 
 from __future__ import annotations
 

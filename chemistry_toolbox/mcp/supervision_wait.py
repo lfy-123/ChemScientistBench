@@ -3,11 +3,71 @@ from __future__ import annotations
 
 import time
 import threading
+from datetime import datetime
 
 import anyio
 
 
 _CHECK_LIMITER = anyio.CapacityLimiter(4)
+
+
+def due_reviews(running, now, deadlines, interval):
+    """A new wait after a reminder means the agent chose to keep computing."""
+    from .execution_store import execution_store
+
+    due = []
+    updates = []
+    for identity, started_at in running:
+        if not started_at:
+            continue
+        start = datetime.fromisoformat(started_at.replace("Z", "+00:00")).timestamp()
+        if now - start < interval:
+            continue
+        key = ":".join((*identity.values(), started_at))
+        if key not in deadlines:
+            last = execution_store().get_record("job_review", key, start)
+            if last is None:  # Pending reminder, acknowledged by this wait.
+                last = now
+                updates.append(("job_review", key, last))
+            deadlines[key] = last + interval
+        if now >= deadlines[key]:
+            due.append({**identity, "elapsed_seconds": int(now - start)})
+            updates.append(("job_review", key, None))
+    if updates:
+        execution_store().put_records(updates)
+    return due
+
+
+def add_review_notice(result, reviews, interval):
+    if reviews:
+        result.update(
+            review_required=reviews,
+            review_interval_seconds=interval,
+            recommended_action="check_progress_and_decide_whether_to_continue",
+            review_instruction=(
+                "Check whether each listed job is running normally and making progress. "
+                "The jobs are still running. Based on the research goal and remaining budget, "
+                "decide whether to continue, adjust the plan, or stop the job. "
+                "Continue the research and resume waiting for any jobs you keep running."
+            ),
+        )
+
+
+def reporting_wait_store():
+    from .managed_execution import recovery_enabled
+    from .execution_store import execution_store
+    from chemistry_toolbox.src.research_time import NATIVE_BUDGET_AGENTS, POLICY
+    if recovery_enabled():
+        store = execution_store()
+        run = store.get_record('run', 'manifest', {})
+        if run.get('time_accounting') == POLICY and run.get('agent_kind') in NATIVE_BUDGET_AGENTS:
+            return store
+
+
+def reporting_required(store):
+    from chemistry_toolbox.src.research_time import snapshot, reporting_due
+    return (store is not None and reporting_due(snapshot(store, cached=True))
+            and not store.get_record('reporting', 'active'))
 
 
 def _advance(steps):

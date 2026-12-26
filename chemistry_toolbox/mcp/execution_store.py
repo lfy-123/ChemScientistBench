@@ -15,7 +15,6 @@ import json
 import os
 import re
 import sqlite3
-import threading
 import uuid
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -29,7 +28,6 @@ from chemistry_toolbox.src.recovery_io import control_directory
 
 _KEY = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$")
 _RUN_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$")
-_LOCAL = threading.local()
 
 
 def _now() -> str:
@@ -168,12 +166,12 @@ class ExecutionStore:
         return normalized
 
     @contextmanager
-    def _connect(self):
+    def _connect(self, *, timeout=30.0):
         connection = sqlite3.connect(self.path.as_uri() + "?mode=ro" if self.read_only else self.path,
-                                     uri=self.read_only, timeout=30.0, isolation_level=None)
+                                     uri=self.read_only, timeout=timeout, isolation_level=None)
         connection.row_factory = sqlite3.Row
         connection.execute("PRAGMA foreign_keys = ON")
-        connection.execute("PRAGMA busy_timeout = 30000")
+        connection.execute(f"PRAGMA busy_timeout = {int(timeout * 1000)}")
         # Rollback journal avoids WAL mmap on the shared HDD. This is a
         # single-host store and still requires working POSIX locks/fsync.
         if not self.read_only:
@@ -407,10 +405,11 @@ class ExecutionStore:
         event_type: str = "job_state_changed",
         expected_state: str | None = None,
         expected_snapshot: dict[str, Any] | None = None,
+        wait_for_lock: bool = True,
     ) -> dict[str, Any]:
         validate_state(state)
         payload = {**(state_payload or {}), "state": state}
-        with self._connect() as connection:
+        with self._connect(timeout=30.0 if wait_for_lock else 0.0) as connection:
             connection.execute("BEGIN IMMEDIATE")
             row = connection.execute(
                 "SELECT * FROM jobs WHERE entity_id = ? AND run_id = ?",
@@ -554,6 +553,10 @@ class ExecutionStore:
             for key in totals: totals[key] += int(value.get(key) or 0)
         streams = list(self.records("usage_stream").values())
         native_streams = [s for s in streams if s.get("kind") == "native" and not s.get("identity_error")]
+        response_ids = {}
+        for stream in native_streams:
+            if "response_ids" in stream:
+                response_ids.setdefault(stream["session_id"], set()).update(stream["response_ids"])
         for stream in native_streams:
             session = stream["session_id"]
             for epoch, counts in stream.get("segments", {}).items():
@@ -570,6 +573,8 @@ class ExecutionStore:
                 # maxing ambiguous CLI summaries can count repeated totals twice.
                 target[key] = counts.get(key, target[key])
             reported.setdefault(session, set()).update(counts)
+        for session, identities in response_ids.items():
+            sessions.setdefault(session, {"input_tokens": 0, "output_tokens": 0})["turns"] = len(identities)
         totals = {key: sum(s[key] for s in sessions.values()) for key in ("input_tokens", "output_tokens", "turns")}
         floor = self.get_record("usage_floor", "native_session", {})
         for key in ("input_tokens", "output_tokens"):
@@ -596,6 +601,8 @@ class ExecutionStore:
         request_ids = {(s["session_id"], identity) for s in native_streams for identity in s.get("request_ids", {})}
         details["model_request_count"] = len(request_ids) if native_streams and request_ids and not any(s.get("requests_without_identity") for s in native_streams) else None
         details["model_request_count_source"] = "provider_request_ids" if details["model_request_count"] is not None else "unavailable"
+        response_counted = set(response_ids) | {s["session_id"] for s in native_streams if s.get("response_counted")}
+        details["model_response_count"] = totals["turns"] if sessions and set(sessions) <= response_counted else None
         # Multiple copies of a session must not double inferred steps/attribution.
         selected_streams = {}
         for stream in native_streams:

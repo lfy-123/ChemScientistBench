@@ -5,7 +5,7 @@ topics: ["troubleshooting", "errors", "preflight"]
 aliases: ["BAGEL", "bagel"]
 inputs: ["BAGEL JSON input with geometry basis active space state manifold method and derivative target"]
 outputs: ["state energies", "convergence diagnostics", "nuclear gradients", "nonadiabatic coupling vectors"]
-last_smoke_tested: "2026-08-06"
+last_smoke_tested: null
 generated_from: chemistry_toolbox/config/native_software_manual_profiles.yaml + chemistry_toolbox/config/native_software_example_contracts.yaml
 ---
 # BAGEL Troubleshooting

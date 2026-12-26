@@ -1,294 +1,406 @@
 {
+  "type": "object",
   "required_files": [
     "report/results.json",
-    "report/README.md"
+    "report/report.md"
   ],
   "primary_result_file": "report/results.json",
   "result_schema": {
     "type": "object",
     "required": [
-      "status",
-      "system",
-      "scan_states",
+      "systems",
+      "methods",
+      "hypotheses",
+      "quantities",
+      "findings",
       "validation",
-      "limitations"
-    ],
-    "oneOf": [
-      {
-        "properties": {
-          "status": {
-            "const": "complete"
-          },
-        "barrier_result": {"type": "object"},
-        "sensitivity": {"type": "object"},
-          "conclusion": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "barrier_result",
-          "sensitivity",
-          "conclusion"
-        ]
-      },
-      {
-        "properties": {
-          "status": {
-            "const": "bounded_failure"
-          },
-        "barrier_result": {"type": "object"},
-        "sensitivity": {"type": "object"},
-          "conclusion": {
-            "type": "string"
-          },
-          "failure_summary": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "barrier_result",
-          "sensitivity",
-          "conclusion",
-          "failure_summary"
-        ]
-      }
+      "artifacts",
+      "conclusion",
+      "series_explanation"
     ],
     "properties": {
-      "status": {
-        "type": "string",
-        "enum": [
-          "complete",
-          "bounded_failure"
-        ]
-      },
-      "system": {
-        "type": "object",
-        "required": [
-          "formula",
-          "charge",
-          "multiplicity",
-          "coordinate_file",
-          "solvent_boundary",
-          "temperature_K",
-          "dihedral_definition",
-          "atom_indices"
-        ],
-        "properties": {
-          "formula": {
-            "type": "string"
-          },
-          "charge": {
-            "type": "integer"
-          },
-          "multiplicity": {
-            "type": "integer"
-          },
-          "coordinate_file": {
-            "type": "string"
-          },
-          "solvent_boundary": {
-            "type": "string"
-          },
-          "temperature_K": {
-            "type": "number"
-          },
-          "dihedral_definition": {
-            "type": "string"
-          },
-          "atom_indices": {
-            "type": "array",
-            "items": {
-              "type": "integer"
-            },
-            "minItems": 4,
-            "maxItems": 4
-          }
-        }
-      },
-      "scan_states": {
+      "systems": {
         "type": "array",
-        "minItems": 1,
         "items": {
           "type": "object",
           "required": [
-            "state_id",
-            "dihedral_deg",
-            "converged",
-            "validation_evidence"
-          ],
-          "oneOf": [
-            {
-              "properties": {
-                "converged": {
-                  "const": true
-                },
-                "gibbs_relative_kcal_mol": {
-                  "type": "number"
-                }
-              },
-              "required": [
-                "gibbs_relative_kcal_mol"
-              ]
-            },
-            {
-              "properties": {
-                "converged": {
-                  "const": false
-                },
-                "failure_reason": {
-                  "type": "string"
-                }
-              },
-              "required": [
-                "failure_reason"
-              ]
-            }
+            "id",
+            "formula",
+            "charge",
+            "multiplicity",
+            "structure_artifact"
           ],
           "properties": {
-            "state_id": {
+            "id": {
               "type": "string"
             },
-            "dihedral_deg": {
-              "type": "number"
+            "formula": {
+              "type": "string"
             },
-            "gibbs_relative_kcal_mol": {
-              "type": "number"
+            "charge": {
+              "type": "integer"
             },
-            "converged": {
-              "type": "boolean"
+            "multiplicity": {
+              "type": "integer",
+              "minimum": 1
             },
-          "validation_evidence": {
-            "type": "string"
-          },
-          "failure_reason": {
-            "type": "string"
-          }
+            "structure_artifact": {
+              "type": "string"
+            },
+            "input_atom_map": {
+              "type": "object"
+            }
           }
         }
       },
-      "barrier_result": {
-        "oneOf": [
-          {
-            "type": "object",
-            "required": [
-              "barrier_kcal_mol",
-              "reference_state",
-              "maximum_state_id",
-              "extraction_method",
-              "profile_coverage"
-            ],
-            "properties": {
-              "barrier_kcal_mol": {
-                "type": "number"
-              },
-              "reference_state": {
-                "type": "string"
-              },
-              "maximum_state_id": {
-                "type": "string"
-              },
-              "extraction_method": {
-                "type": "string"
-              },
-              "profile_coverage": {
-                "type": "string"
-              }
+      "methods": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": [
+            "id",
+            "software",
+            "model",
+            "solvent",
+            "temperature_K",
+            "standard_state"
+          ],
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "software": {
+              "type": "string"
+            },
+            "model": {
+              "type": "string"
+            },
+            "solvent": {
+              "type": "string"
+            },
+            "temperature_K": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "standard_state": {
+              "type": "string"
             }
-          },
-          {
-            "type": "object",
-            "required": [
-              "barrier_status",
-              "profile_coverage",
-              "limitation"
-            ],
-            "properties": {
-              "barrier_status": {
-                "type": "string"
-              },
-              "profile_coverage": {
-                "type": "string"
-              },
-              "limitation": {
+          }
+        }
+      },
+      "hypotheses": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": [
+            "id",
+            "statement"
+          ],
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "statement": {
+              "type": "string"
+            },
+            "evidence_refs": {
+              "type": "array",
+              "items": {
                 "type": "string"
               }
             }
           }
-        ]
+        }
+      },
+      "reaction_network": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": [
+            "id",
+            "reactants",
+            "products",
+            "evidence_refs"
+          ],
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "reactants": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "species_id",
+                  "coefficient"
+                ],
+                "properties": {
+                  "species_id": {
+                    "type": "string"
+                  },
+                  "coefficient": {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  }
+                }
+              }
+            },
+            "products": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "species_id",
+                  "coefficient"
+                ],
+                "properties": {
+                  "species_id": {
+                    "type": "string"
+                  },
+                  "coefficient": {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  }
+                }
+              }
+            },
+            "evidence_refs": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "description": "Optional transformation index with species and stoichiometry."
       },
       "validation": {
-        "type": "object",
-        "required": [
-          "optimization_convergence",
-          "connectivity_preserved",
-          "profile_continuity",
-          "frequency_or_stationarity_check",
-          "limitations"
-        ],
-        "properties": {
-          "optimization_convergence": {
-            "type": "string"
-          },
-          "connectivity_preserved": {
-            "type": "string"
-          },
-          "profile_continuity": {
-            "type": "string"
-          },
-          "frequency_or_stationarity_check": {
-            "type": "string"
-          },
-          "limitations": {
-            "type": "string"
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": [
+            "claim",
+            "result",
+            "evidence_refs"
+          ],
+          "properties": {
+            "claim": {
+              "type": "string"
+            },
+            "result": {
+              "type": "string"
+            },
+            "evidence_refs": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
           }
         }
       },
-      "sensitivity": {
-        "anyOf": [
-          {
-            "type": "object",
-            "required": [
-              "test_description",
-              "result",
-              "barrier_change_kcal_mol"
-            ],
-            "properties": {
-              "test_description": {
-                "type": "string"
-              },
-              "result": {
-                "type": "string"
-              },
-              "barrier_change_kcal_mol": {
-                "type": "number"
-              }
-            }
-          },
-          {
-            "type": "object",
-            "required": [
-              "test_description",
-              "result"
-            ],
-            "properties": {
-              "test_description": {
-                "type": "string"
-              },
-              "result": {
-                "type": "string"
-              },
-              "barrier_change_kcal_mol": {
-                "type": "number"
-              }
+      "artifacts": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": [
+            "id",
+            "path",
+            "kind"
+          ],
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "path": {
+              "type": "string"
+            },
+            "kind": {
+              "type": "string"
+            },
+            "sha256": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
             }
           }
-        ]
+        }
       },
       "conclusion": {
         "type": "string"
       },
-      "limitations": {
-        "type": "string"
+      "failure": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "description": "Affected results and actual execution diagnostics."
+      },
+      "quantities": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": [
+            "id",
+            "quantity",
+            "value",
+            "unit",
+            "physical_definition",
+            "method_id",
+            "species_ids",
+            "evidence_refs"
+          ],
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "quantity": {
+              "type": "string"
+            },
+            "value": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "unit": {
+              "type": "string"
+            },
+            "physical_definition": {
+              "type": "string"
+            },
+            "method_id": {
+              "type": "string"
+            },
+            "species_ids": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "evidence_refs": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "description": "Calculated quantities with physical definitions, references and native evidence."
+      },
+      "findings": {
+        "type": "array",
+        "description": "Scientific findings and evidence references.",
+        "items": {
+          "type": "object",
+          "required": [
+            "id",
+            "claim",
+            "evidence_refs"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "claim": {
+              "type": "string",
+              "minLength": 1
+            },
+            "quantity_ids": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "species_ids": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "evidence_refs": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        }
+      },
+      "series_explanation": {
+        "type": "object",
+        "required": [
+          "claim",
+          "comparisons",
+          "evidence_refs"
+        ],
+        "description": "The molecular explanation for the principal observed contrasts within A–E and relative to the uncatalyzed reaction.",
+        "properties": {
+          "claim": {
+            "type": "string"
+          },
+          "comparisons": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "catalyst_ids",
+                "finding_ids",
+                "interpretation"
+              ],
+              "properties": {
+                "catalyst_ids": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "finding_ids": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "interpretation": {
+                  "type": "string"
+                },
+                "evidence_refs": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              }
+            }
+          },
+          "evidence_refs": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "Structured final scientific answer with traceable computational evidence.",
+    "propertyNames": {
+      "not": {
+        "enum": [
+          "status",
+          "completion_status",
+          "research_status",
+          "question_status"
+        ]
       }
     }
   }

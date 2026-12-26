@@ -1,15 +1,30 @@
-# Scientific objective
+## Scientific question
 
-For the four fixed neutral phenanthroimidazole donor–acceptor molecules Ph-mP, Na-mP, An-mP and Py-mP, independently determine their low-lying singlet/triplet electronic structure and whether the available calculations support a mixed local-excitation/charge-transfer description and a higher-triplet (“hot”) pathway. Formulate and discriminate plausible explanations from your calculations; no author route or mechanism is provided.
+How can triplet excitation connect to the lowest singlet excited state S1 in the four supplied molecules at the level of molecular electronic evidence, and how does aromatic substitution affect that account?
 
-# Public inputs and scientific boundaries
+## Input files
 
-Use `data/inputs/molecular_identities.json`. It uniquely defines each connectivity, formula, terminal group, neutral charge (0), singlet multiplicity (1), and three fragments for optional charge-transfer analysis. The boundary is an isolated gas-phase molecule; solvent, crystal packing, aggregation, and experimental PL measurements are outside the required calculation. Starting 3D conformers and computational methods are investigator choices, but must be stated and justified. Do not treat the internal names as structures beyond the supplied systematic names and attachments.
+- `data/Ph-mP_identity.json`, `Na-mP_identity.json`, `An-mP_identity.json` and `Py-mP_identity.json` define the complete neutral molecules.
+- `data/problem_context.json` gives the molecular boundary and limited measurement context. It supplies no pathway rate or state assignment.
 
-# Required scientific validation/investigation
+## Scope
 
-For each of the four named molecules, generate at least one chemically valid structure and optimize it with a stated method; document convergence and structure-generation choices. Compute a consistent low-lying singlet/triplet state set including S1/T1 and enough higher states to test candidate explanations. Validate charge, multiplicity, state labels, units, gap arithmetic, and per-molecule identity. Use NTO/fragment analysis or another explicit state-character diagnostic when available, binding every diagnostic to its molecule and state. Compare at least two plausible interpretations when the data permit, state what evidence discriminates them, and report uncertainty. Completion requires validated coverage of all four systems or a bounded, reproducible limitation for any missing system; for a limited molecule submit the failure reason and coverage note rather than fabricated numerical or structural results. Stop when that condition is met and no untested calculation is expected to change the stated conclusion within the chosen scope.
+Study the four full molecules in the isolated-molecule limit. Compare vertical electronic states at each molecule's own common S0 reference geometry. Keep vertical response separate from relaxed excitation energies and solution or solid-state observations.
 
-# Deliverables
+Use the lowest singlet and triplet excitations as physical reference states. Identify additional low-energy states relevant to the proposed triplet-to-singlet electronic account yourself, with neighboring-state evidence sufficient to establish their identity and energy placement. Track physical character across geometries or methods rather than assigning correspondence from root number or proximity to a desired energy.
 
-Submit `report/results.json` and `report/methods_and_validation.md`. The JSON must contain per-molecule state results and validation context, the independently derived gap values, candidate interpretations and discriminating evidence, a final conclusion, and limitations. The markdown must make the search scope, method choices, validation, coverage, stopping decision, and reproducibility clear.
+The task concerns electronic support for possible pathways. Numerical RISC or ISC rates, kinetic dominance, explicit SOC, excited-state trajectories, device efficiencies and experimental quantum-yield prediction are outside scope. No complete high-state spectrum, fixed number of response roots or exact state-character percentage is required.
+
+## Required results
+
+1. For each molecule, establish the actual state-energy and spatial-excitation evidence needed to assess its triplet-to-S1 account. Report relevant vertical energies and singlet oscillator strengths with references and use normalized, explicitly defined spatial contributions or an equivalent representation.
+2. Develop and substantiate the electronic pathway account for each molecule. Connect state alignment to physical excitation character; energy proximity alone does not establish the account. Identify the states actually used and explain what the evidence establishes without promoting a molecular possibility to a rate or dominant kinetic pathway.
+3. Determine how aromatic substitution affects the molecular electronic picture across all four compounds. Support the proposed structural relationship with comparable state and spatial evidence, distinguish a general relationship from an unsupported fine ordering, and avoid counting repeated individual-state labels as a new explanation.
+
+Choose the additional states, electronic representations and investigation sequence needed for these claims. No preselected boundary-state label or author orbital/root index is required.
+
+Continue the research until you reach the final conclusions; do not end prematurely by submitting an unfinished report.
+
+## Submission
+
+Submit `report/results.json` and `report/report.md` using the existing schema and guide, with traceable native responses, model identities and reproducible analyses. Keep failed, withdrawn and final claims distinct and retain uncertainty honestly.

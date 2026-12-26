@@ -5,7 +5,7 @@ topics: ["index", "navigation", "capabilities"]
 aliases: ["pysisyphus", "pysisyphus"]
 inputs: ["config.yaml", "referenced geometry and calculator files"]
 outputs: ["optimization log", "trajectory", "final geometry", "Hessian or path files"]
-last_smoke_tested: "2026-08-06"
+last_smoke_tested: null
 generated_from: chemistry_toolbox/config/native_software_manual_profiles.yaml + chemistry_toolbox/config/native_software_example_contracts.yaml
 ---
 # pysisyphus Native Software Guide

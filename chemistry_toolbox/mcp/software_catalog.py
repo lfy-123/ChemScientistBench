@@ -12,7 +12,8 @@ from typing import Any
 
 import yaml
 
-from chemistry_toolbox.src.catalog import backend_specs
+from chemistry_toolbox.src.catalog import backend_specs, visible_backend_specs
+from chemistry_toolbox.src.visibility import hidden_ids, public_hidden_ids, require_software_visible
 from chemistry_toolbox.src.paths import CONFIG_ROOT, EVIDENCE_STATUS_ROOT, PROJECT_ROOT
 from chemistry_toolbox.src.runtime import (
     probe_all_backends,
@@ -64,6 +65,13 @@ def load_native_guides() -> dict[str, Any]:
     value = yaml.safe_load(GUIDE_PATH.read_text(encoding="utf-8")) or {}
     if value.get("schema_version") != 1 or not isinstance(value.get("software"), dict):
         raise ValueError(f"Invalid native software guide: {GUIDE_PATH}")
+    supported = set(backend_specs()) | set(_requested_software_by_id())
+    value["software"] = {
+        software_id: item
+        for software_id, item in value["software"].items()
+        if software_id not in public_hidden_ids("software_catalog")
+        and software_id in supported
+    }
     return value
 
 
@@ -176,23 +184,24 @@ def _smoke_summary(software_id: str) -> dict[str, Any]:
 def software_documentation_recovery(
     software_id: str, *, failed: bool = False
 ) -> list[dict[str, Any]]:
-    sections = [
-        ("quickstart", "Toolbox submission request"),
-        ("troubleshooting", "Pre-submission checklist"),
-    ]
-    if failed:
-        sections.insert(0, ("troubleshooting", "Known failures and repairs"))
+    try:
+        software_id = _resolve_software_id(software_id)
+    except KeyError:
+        return []
+    if software_id in hidden_ids("software_catalog"):
+        return []
+    topics = ("troubleshooting", "quickstart") if failed else ("quickstart", "troubleshooting")
+    chunks = _first_party_chunks(software_id)
     return [
         {
             "tool": "read_software_documentation",
             "request": {
                 "software_id": software_id,
                 "topic": topic,
-                "section": section,
                 "max_chars": 6000,
             },
         }
-        for topic, section in sections
+        for topic in topics if any(_topic_matches(chunk, topic) for chunk in chunks)
     ]
 
 
@@ -270,7 +279,6 @@ def _documentation_for_software(software_id: str) -> dict[str, Any]:
     merged = dict(selected[0])
     for key in (
         "detected_versions",
-        "current_validated_actions",
         "candidate_actions",
         "official_sources",
         "local_documents",
@@ -354,14 +362,18 @@ def _resolve_guided_executable(
     return resolve_executable(runtime, executable)
 
 
-def resolve_software_id(value: str) -> str:
+@lru_cache(maxsize=1)
+def _public_software_ids() -> frozenset[str]:
+    manifest = json.loads((CONFIG_ROOT / "public_toolbox_manifest_v2.json").read_text())
+    return frozenset(manifest["software_catalog_ids"])
+
+
+def _resolve_software_id(value: str) -> str:
     normalized = _normalize_id(value)
     native_aliases = _native_aliases()
     if normalized in native_aliases:
         return native_aliases[normalized]
-    known = set(_documentation_by_id()) | set(backend_specs()) | set(
-        load_native_guides()["software"]
-    )
+    known = _public_software_ids()
     if normalized in known:
         return normalized
     aliases = _source_aliases()
@@ -371,6 +383,12 @@ def resolve_software_id(value: str) -> str:
         if _normalize_id(backend.display_name) == normalized:
             return backend_id
     raise KeyError(f"Unknown software_id {value!r}")
+
+
+def resolve_software_id(value: str) -> str:
+    software_id = _resolve_software_id(value)
+    require_software_visible(software_id)
+    return software_id
 
 
 def validate_native_guides() -> None:
@@ -418,6 +436,8 @@ def validate_native_guides() -> None:
             if not str(guide.get("synopsis") or "").strip():
                 raise ValueError(f"Native guide {software_id}/{command} lacks synopsis")
     for software_id, specification in specifications.items():
+        if not specification.capabilities or software_id in public_hidden_ids("software_catalog"):
+            continue
         if specification.executables:
             missing = set(specification.executables) - covered_backend_commands.get(
                 software_id, set()
@@ -469,6 +489,8 @@ def _module_runtime_index() -> dict[str, list[dict[str, Any]]]:
     result: dict[str, list[dict[str, Any]]] = {}
     probes = load_requested_status().get("runtime_probes") or {}
     for runtime, probe in probes.items():
+        if not probe.get("modules") or not runtime_python(runtime).is_file():
+            continue
         for module, status in dict(probe.get("modules") or {}).items():
             result.setdefault(_normalize_id(module), []).append(
                 {
@@ -481,13 +503,19 @@ def _module_runtime_index() -> dict[str, list[dict[str, Any]]]:
     return result
 
 
+def _runtime_is_visible(name: str) -> bool:
+    backends = set(runtime_spec(name).get("backends") or ())
+    hidden = hidden_ids("software_catalog")
+    return bool(backends - hidden) if backends else name not in hidden
+
+
 def _analysis_runtimes_for(
     software_id: str,
     backend: Any | None,
     documentation: dict[str, Any] | None,
+    module_index: dict[str, list[dict[str, Any]]],
 ) -> list[dict[str, Any]]:
     candidates: dict[tuple[str, str], dict[str, Any]] = {}
-    module_index = _module_runtime_index()
     names = {software_id}
     if backend is not None:
         names.update(_normalize_id(module) for module in backend.python_modules)
@@ -520,10 +548,13 @@ def _analysis_runtimes_for(
                 "version": None,
             },
         )
-    return sorted(candidates.values(), key=lambda item: (item["runtime"], item["module"]))
+    return sorted(
+        (item for item in candidates.values() if _runtime_is_visible(item["runtime"])),
+        key=lambda item: (item["runtime"], item["module"]),
+    )
 
 
-def _native_commands(software_id: str, backend: Any | None) -> list[dict[str, Any]]:
+def _native_commands(software_id: str) -> list[dict[str, Any]]:
     guide = load_native_guides()["software"].get(software_id) or {}
     if not guide:
         return []
@@ -550,22 +581,17 @@ def _native_commands(software_id: str, backend: Any | None) -> list[dict[str, An
 
 
 def _inventory_entries() -> list[dict[str, Any]]:
-    docs = _documentation_by_id()
-    specs = backend_specs()
+    specs = visible_backend_specs()
+    hidden_software = public_hidden_ids("software_catalog") | hidden_ids("software_catalog")
     statuses = _status_software_by_id()
-    aliased_documentation_ids = set(_native_aliases())
-    ids = sorted(
-        (set(docs) - aliased_documentation_ids)
-        | set(specs)
-        | set(load_native_guides()["software"])
-    )
+    module_index = _module_runtime_index()
     entries: list[dict[str, Any]] = []
-    for software_id in ids:
+    for software_id in sorted(_public_software_ids() - hidden_software):
         backend = specs.get(software_id)
         documentation = _documentation_for_software(software_id)
         status = statuses.get(software_id) or {}
-        native_commands = _native_commands(software_id, backend)
-        analysis_runtimes = _analysis_runtimes_for(software_id, backend, documentation)
+        native_commands = _native_commands(software_id)
+        analysis_runtimes = _analysis_runtimes_for(software_id, backend, documentation, module_index)
         smoke = _smoke_summary(software_id)
         documented_status = documentation.get("inventory_status") or status.get("status")
         executable_resolved = any(item["available"] for item in native_commands)
@@ -609,13 +635,11 @@ def _inventory_entries() -> list[dict[str, Any]]:
                     or status.get("license")
                 ),
                 "detected_versions": documentation.get("detected_versions") or [],
-                "actions": sorted(
-                    set(backend.capabilities if backend is not None else ())
-                    | set(documentation.get("current_validated_actions") or [])
-                ),
+                # Cached manuals may describe Actions removed from the live catalog.
+                "actions": sorted(backend.capabilities) if backend else [],
                 "native_commands": native_commands,
                 "analysis_runtimes": analysis_runtimes,
-                "documentation_cached": bool(documentation.get("downloads")),
+                "documentation_cached": bool(documentation.get("downloads") or documentation.get("local_documents")),
                 "aliases": sorted(
                     alias
                     for alias, target in _native_aliases().items()
@@ -706,8 +730,13 @@ def inspect_software(request: SoftwareInspectRequest) -> dict[str, Any]:
     validate_native_guides()
     software_id = resolve_software_id(request.software_id)
     docs = _documentation_for_software(software_id)
-    backend = backend_specs().get(software_id)
-    entry = next(item for item in _inventory_entries() if item["software_id"] == software_id)
+    backend = visible_backend_specs().get(software_id)
+    entry = next(
+        (item for item in _inventory_entries() if item["software_id"] == software_id),
+        None,
+    )
+    if entry is None:
+        raise ValueError(f"Software {software_id!r} is not in the public inventory")
     health = probe_all_backends((backend,)).get(software_id) if backend is not None else None
     guide = load_native_guides()["software"].get(software_id) or {}
     example_contracts = (
@@ -730,6 +759,8 @@ def inspect_software(request: SoftwareInspectRequest) -> dict[str, Any]:
                 "available": bool(resolved),
                 "resolved_path": resolved,
                 **command,
+                "example_outputs": example.get("outputs") or [],
+                "execution_timeout_policy": native_timeout_policy_record(software_id),
                 "native_job_request_template": {
                     "software_id": software_id,
                     "executable": executable,
@@ -744,9 +775,6 @@ def inspect_software(request: SoftwareInspectRequest) -> dict[str, Any]:
                     "stdin_target": example.get("stdin_target"),
                     "resource_limits": example.get("resource_limits")
                     or {"memory_mb": 4096, "cpu_cores": 1, "gpu_count": 0},
-                    "declared_outputs": example.get("outputs") or [],
-                    "evaluation_resource_budget": resource_budget_record(),
-                    "execution_timeout_policy": native_timeout_policy_record(software_id),
                 },
             }
         )
@@ -788,7 +816,7 @@ def inspect_software(request: SoftwareInspectRequest) -> dict[str, Any]:
                 for topic in chunk["topics"]
             }
         ),
-        "candidate_capabilities": docs.get("candidate_actions") or [],
+        "candidate_capabilities": [x for x in docs.get("candidate_actions") or [] if x in entry["actions"]],
         "notes": docs.get("notes"),
         "recommended_documentation_routes": software_documentation_recovery(
             software_id, failed=bool(entry["known_runtime_blockers"])
@@ -798,6 +826,14 @@ def inspect_software(request: SoftwareInspectRequest) -> dict[str, Any]:
             "whether to use it, the scientific input content, parameters, call order, and interpretation."
         ),
     }
+
+
+def _manual_path(path: Path) -> Path:
+    # Keep logical paths in the index and resolve the configured cache only for I/O.
+    cache = PROJECT_ROOT / ".software_cache"
+    if path.is_relative_to(cache):
+        return (software_root() / path.relative_to(cache)).resolve()
+    return path.resolve()
 
 
 def _document_paths(software_id: str) -> list[Path]:
@@ -813,14 +849,15 @@ def _document_paths(software_id: str) -> list[Path]:
     unique: list[Path] = []
     seen: set[Path] = set()
     for path in paths:
-        resolved = path.expanduser().resolve(strict=False)
-        try:
-            resolved.relative_to(PROJECT_ROOT.resolve())
-        except ValueError:
+        # Keep the registered logical path: frozen releases share documentation
+        # through symlinks, so its resolved target can be outside the release.
+        path = path.expanduser().absolute()
+        if not path.is_relative_to(PROJECT_ROOT) or ".." in path.relative_to(PROJECT_ROOT).parts:
             continue
+        resolved = _manual_path(path)
         if resolved not in seen:
             seen.add(resolved)
-            unique.append(resolved)
+            unique.append(path)
     return unique
 
 
@@ -832,7 +869,7 @@ def _searchable_text(path: Path) -> str | None:
     text = path.read_text(encoding="utf-8", errors="ignore")
     if path.suffix.lower() in {".html", ".htm"}:
         text = html.unescape(_HTML_TAG.sub(" ", text))
-    return text if path.name.endswith(".pdf.txt") else _SPACE.sub(" ", text)
+    return text if path.suffix.lower() in {'.txt', '.md', '.rst'} else _SPACE.sub(" ", text)
 
 
 def _normalize_topic(value: str) -> str:
@@ -902,19 +939,32 @@ def _first_party_chunks(software_id: str) -> tuple[dict[str, Any], ...]:
     return tuple(chunk for path in paths for chunk in _markdown_chunks(path))
 
 
+def _visible_action_index(text: str) -> str:
+    hidden = hidden_ids("action")
+    if not hidden:
+        return text
+    filtered = "\n".join(line for line in text.splitlines()
+                         if not any(f"`{key}`" in line for key in hidden))
+    return filtered if filtered.strip() else "No predefined Actions are exposed here; use the native or programmable interface.\n"
+
+
 def software_document_chunks(
     software_id: str, *, include_cached: bool = True
 ) -> list[dict[str, Any]]:
     resolved_id = resolve_software_id(software_id)
     chunks = [dict(item) for item in _first_party_chunks(resolved_id)]
+    for chunk in chunks:
+        if chunk["heading"] in {"Layer 1 typed Actions", "Preferred typed Action routes"}:
+            chunk["text"] = _visible_action_index(chunk["text"])
     if not include_cached:
         return chunks
     for path in _document_paths(resolved_id):
-        text = _searchable_text(path)
+        text = _searchable_text(_manual_path(path))
         if text is None:
             continue
         relative = str(path.relative_to(PROJECT_ROOT))
         pages = text.split("\f") if path.name.endswith(".pdf.txt") else [text]
+        page_offset = 0
         for page_number, page in enumerate(pages, 1):
             for index, start in enumerate(range(0, len(page), 1800)):
                 excerpt = page[start : start + 2000]
@@ -927,9 +977,11 @@ def software_document_chunks(
                     "topics": [],
                     "aliases": [],
                     "text": excerpt,
+                    "offset": page_offset + start,
                     "shared": False,
                     "source_type": "cached_external_document",
                 })
+            page_offset += len(page) + 1
     return chunks
 
 
@@ -955,6 +1007,25 @@ def software_document_search_text(chunk: dict[str, Any]) -> str:
 
 def read_software_documentation(request: DocumentationReadRequest) -> dict[str, Any]:
     software_id = resolve_software_id(request.software_id)
+    if request.path:
+        path = _manual_path(PROJECT_ROOT / request.path)
+        registered = {_manual_path(p) for p in _document_paths(software_id)}
+        registered.update((PROJECT_ROOT / chunk['path']).resolve() for chunk in _first_party_chunks(software_id))
+        if path not in registered:
+            raise ValueError('Requested path is not a registered manual for this software')
+        text = _searchable_text(path)
+        if text is None:
+            raise ValueError('Use the indexed text version of this manual')
+        if path.is_relative_to(NATIVE_DOCS_ROOT.resolve()):
+            text = re.sub(r"(?ms)^(## (?:Layer 1 typed Actions|Preferred typed Action routes)\n)(.*?)(?=^#{1,2} |\Z)",
+                          lambda match: match[1] + _visible_action_index(match[2]) + "\n", text)
+        end = request.offset + request.max_chars
+        return {'status': 'success', 'software_id': software_id, 'path': request.path,
+                'content': text[request.offset:end], 'offset': request.offset, 'total_characters': len(text),
+                'next_offset': end if end < len(text) else None, 'truncated': end < len(text),
+                'next_tool_calls': ([{'tool': 'read_software_documentation', 'arguments': {'request': {
+                    'software_id': software_id, 'path': request.path, 'offset': end, 'max_chars': request.max_chars}}}]
+                    if end < len(text) else []), 'source_policy': 'registered_local_manual'}
     matches = [
         chunk
         for chunk in software_document_chunks(software_id, include_cached=False)
@@ -1030,6 +1101,9 @@ def search_software_documentation(request: DocumentationSearchRequest) -> dict[s
             item.document_id: item.score
             for item in BM25Index(documents).search(request.query)
         }
+        if not lexical_raw:
+            lexical_raw = {chunk['chunk_id']: 1.0 for chunk in candidates
+                           if request.query.casefold() in chunk['text'].casefold()}
         lexical = normalize_scores(lexical_raw)
         semantic: dict[str, float] = {}
         if request.retrieval_mode == "hybrid":
@@ -1071,6 +1145,9 @@ def search_software_documentation(request: DocumentationSearchRequest) -> dict[s
                 "source_type": chunk["source_type"],
                 "score": scores.get(chunk["chunk_id"]),
                 "excerpt": excerpt,
+                **({'offset': chunk['offset'], 'next_tool_calls': [{'tool': 'read_software_documentation',
+                    'arguments': {'request': {'software_id': software_id, 'path': chunk['path'], 'offset': chunk['offset']}}}]}
+                   if 'offset' in chunk else {}),
                 "character_count": len(excerpt),
                 "word_count": len(excerpt.split()),
                 "estimated_context_tokens": (len(excerpt) + 3) // 4,
@@ -1079,7 +1156,7 @@ def search_software_documentation(request: DocumentationSearchRequest) -> dict[s
     skipped = [
         str(path.relative_to(PROJECT_ROOT))
         for path in _document_paths(software_id)
-        if _searchable_text(path) is None
+        if _searchable_text(_manual_path(path)) is None
     ]
     docs = _documentation_for_software(software_id)
     character_count = sum(item["character_count"] for item in results)
@@ -1104,15 +1181,23 @@ def search_software_documentation(request: DocumentationSearchRequest) -> dict[s
             "estimated_context_tokens": (character_count + 3) // 4,
             "token_estimate_policy": "UTF-8 character count divided by four; exact Agent-model tokens are recorded by the evaluation runner",
         },
-        "note": "First-party Markdown is indexed by heading. Cached text/HTML is a fallback; unparsed PDFs and archives are listed separately.",
+        "note": "This searches local files without Internet access. Read matched manuals using their path and offset; follow next_offset for complete text.",
     }
 
 
 def list_analysis_runtimes(request: AnalysisRuntimeListRequest) -> dict[str, Any]:
     probes = load_requested_status().get("runtime_probes") or {}
+    hidden = hidden_ids("software_catalog")
+    guides = load_native_guides()["software"]
+    hidden_commands = {command for key, guide in guides.items() if key in hidden for command in guide.get("commands", {})}
+    hidden_commands -= {command for key, guide in guides.items() if key not in hidden for command in guide.get("commands", {})}
     result = []
     for name in runtime_names():
+        if not _runtime_is_visible(name):
+            continue
         specification = runtime_spec(name)
+        original_backends = specification.get("backends") or []
+        backends = [key for key in original_backends if key not in hidden]
         python = runtime_python(name)
         probe = probes.get(name) or {}
         available = python.is_file()
@@ -1128,6 +1213,8 @@ def list_analysis_runtimes(request: AnalysisRuntimeListRequest) -> dict[str, Any
                 or []
             )
         }
+        original_modules = modules
+        modules = {key: value for key, value in modules.items() if _normalize_id(key.split(".")[0]) not in hidden}
         commands = sorted(
             set(
                 (specification.get("health_checks") or {}).get("commands")
@@ -1135,11 +1222,15 @@ def list_analysis_runtimes(request: AnalysisRuntimeListRequest) -> dict[str, Any
                 or []
             )
         )
-        backends = specification.get("backends") or []
+        original_commands = commands
+        commands = [key for key in commands if key not in hidden_commands and _normalize_id(key) not in hidden]
+        description = specification.get("description")
+        if set(original_backends) & hidden or len(modules) != len(original_modules) or commands != original_commands:
+            description = "Shared analysis runtime; inspect its visible modules, commands and backends."
         query_haystack = " ".join(
             [
                 name,
-                str(specification.get("description") or ""),
+                str(description or ""),
                 *modules,
                 *commands,
                 *backends,
@@ -1149,7 +1240,7 @@ def list_analysis_runtimes(request: AnalysisRuntimeListRequest) -> dict[str, Any
             continue
         item: dict[str, Any] = {
             "runtime": name,
-            "description": specification.get("description"),
+            "description": description,
             "available": available,
             "module_count": len(modules),
             "configured_command_count": len(commands),
@@ -1163,7 +1254,11 @@ def list_analysis_runtimes(request: AnalysisRuntimeListRequest) -> dict[str, Any
                 {
                     "python": str(python),
                     "modules": modules,
-                    "health_checks": specification.get("health_checks") or {},
+                    "health_checks": {key: ([entry for entry in value
+                        if _normalize_id(str(entry).split(".")[0]) not in hidden
+                        and Path(str(entry)).name not in hidden_commands]
+                        if key in {"modules", "commands", "external_commands"} else value)
+                        for key, value in (specification.get("health_checks") or {}).items()},
                 }
             )
         result.append(item)
@@ -1220,14 +1315,13 @@ def list_analysis_runtimes(request: AnalysisRuntimeListRequest) -> dict[str, Any
                 "cpu_cores": 1,
                 "gpu_count": 0,
             },
-            "evaluation_resource_budget": resource_budget_record(),
-            "execution_timeout_policy": timeout_policy_record("compute"),
             "label": "<descriptive scientific operation>",
         },
         "count": len(result),
         "total_matches": total_matches,
         "runtimes": result,
         "evaluation_resource_budget": resource_budget_record(),
+        "execution_timeout_policy": timeout_policy_record("compute"),
         "selection_note": (
             "Select one runtime explicitly according to the imports required by the Agent-authored "
             "program. No runtime or library is chosen automatically. Use runtime=<exact id> and "
@@ -1266,8 +1360,11 @@ def open_execution_prompt(*, include_command_index: bool = True) -> str:
         "",
     ]
     if include_command_index:
+        hidden_software = hidden_ids("software_catalog")
         lines.append("Reviewed native command ids and invocation synopses:")
         for software_id, item in load_native_guides()["software"].items():
+            if software_id in hidden_software:
+                continue
             commands = []
             for executable, command in (item.get("commands") or {}).items():
                 if command.get("enabled", True) is True:
@@ -1276,9 +1373,8 @@ def open_execution_prompt(*, include_command_index: bool = True) -> str:
                 lines.append(f"- `{software_id}` - " + " | ".join(commands))
     else:
         lines.append(
-            "The complete software inventory and every reviewed command synopsis remain available "
-            "on demand through `list_software` and `inspect_software`; no program is hidden or "
-            "selected automatically."
+            "The visible software inventory and reviewed command synopses are available "
+            "on demand through `list_software` and `inspect_software`; no program is selected automatically."
         )
     lines.extend(
         [

@@ -27,22 +27,6 @@ software:
           - The configured wrapper resolves BAGEL basis-set names to immutable files in the cached Ubuntu runtime; it does not choose or replace a basis.
           - For MPI execution use the configured bagel-mpirun wrapper with an explicit rank count and the cached raw BAGEL executable.
 
-  vaspkit:
-    runtime: vaspkit
-    purpose: Run one explicitly selected VASPKIT structure or VASP-output processing task from Agent-staged files.
-    commands:
-      vaspkit:
-        configured_path: .software_cache/installations/vaspkit/1.5.1/vaspkit.1.5.1/bin/vaspkit
-        synopsis: "vaspkit -task TASK -file POSCAR [explicit options]"
-        input_mode: arguments
-        required_files: [task-specific VASP input or output files]
-        output_behavior: Writes task-specific KPOINTS, structure, table, or plot data and prints a structured summary to stdout.
-        example_arguments: [-task, "601", -file, POSCAR, -symprec, "1e-5"]
-        notes:
-          - Task number, files, tolerances, reciprocal resolution, centering, energy reference, atom/orbital selection and every other scientific option must be explicit.
-          - The local package is nonredistributable; migration requires a fresh official download.
-          - POTCAR files are licensed VASP data and are never included or selected automatically.
-
   pyfrag:
     runtime: reaction
     purpose: Calculate an activation-strain profile from an explicit reaction path and explicit ORCA/fragment settings.
@@ -53,63 +37,13 @@ software:
         input_mode: arguments
         required_files: [pyfrag.inp, reaction_path.amv]
         output_behavior: Runs one complex and two isolated-fragment ORCA single points per path frame and writes fragment_energies.txt plus native outputs under fragmentfiles.
-        example_arguments: [pyfrag.inp, scratch]
+        example_arguments: [pyfrag.inp, "."]
         notes:
+          - The scratch argument must name an existing writable directory; "." uses the private job directory. PyFrag creates its own temporary subdirectory there.
           - Fragment membership, reference fragment energies, charge, multiplicity, ORCA simple keywords, path type and printed reaction coordinate are scientific inputs and must be explicit.
           - The public Action accepts AMV or multi-XYZ and writes a normalized AMV file after enforcing fixed atom order across all frames.
           - PyFrag path execution is serial; ORCA registration and download are separate from the LGPL-3.0 PyFrag source.
           - Apply the tracked compatibility patch to exact v1.0.0 commit af2a122d after migration.
-
-  sisso:
-    runtime: sisso
-    purpose: Discover sparse symbolic regression descriptors from Agent-authored SISSO inputs or evaluate an existing model with the matching official predictor.
-    commands:
-      SISSO:
-        configured_path: .software_cache/installations/sisso/3.5/bin/SISSO_run
-        synopsis: "SISSO > log"
-        input_mode: fixed_files
-        required_files: [SISSO.in, train.dat]
-        output_behavior: Writes SISSO.out, Models, SIS_subspaces, CONTINUE state when applicable, and progress to stdout.
-        example_arguments: []
-        notes:
-          - Property type, task count, split size, feature units, operator set, complexity, SIS subspace, sparsifier, metric and model count are scientific inputs and must be explicit.
-          - The configured wrapper only sets an unlimited process stack before executing the unchanged SISSO binary.
-      SISSO_predict:
-        synopsis: "SISSO_predict"
-        input_mode: fixed_files
-        required_files: [SISSO.out, predict.dat, SISSO_predict_para]
-        output_behavior: Writes predict_X.out and predict_Y.out, including held-out descriptor coordinates, predictions, residuals, RMSE and maximum absolute error.
-        example_arguments: []
-        notes:
-          - The official predictor invokes bc; the configured runtime provides bc 1.07.1.
-
-  gmx_mmpbsa:
-    runtime: gmx_mmpbsa
-    purpose: Calculate end-state binding energies or residue decompositions from an explicit gmx_MMPBSA input deck and matching GROMACS files.
-    commands:
-      gmx_MMPBSA:
-        synopsis: "gmx_MMPBSA -O -i mmpbsa.in -cs complex.tpr -ci index.ndx -cg RECEPTOR_GROUP LIGAND_GROUP -ct trajectory.xtc -cp topology.top -o FINAL_RESULTS_MMPBSA.dat -eo FINAL_RESULTS_MMPBSA.csv -nogui"
-        input_mode: arguments
-        required_files: [mmpbsa.in, complex.tpr, index.ndx, trajectory.xtc, topology.top, and every referenced topology include]
-        output_behavior: Writes final summary and per-frame energy tables; explicit -do and -deo options additionally write residue-decomposition results.
-        example_arguments: [-O, -i, mmpbsa.in, -cs, complex.tpr, -ci, index.ndx, -cg, "3", "4", -ct, trajectory.xtc, -cp, topology.top, -o, FINAL_RESULTS_MMPBSA.dat, -eo, FINAL_RESULTS_MMPBSA.csv, -nogui]
-        notes:
-          - The solvent model, frame range, entropy treatment, receptor and ligand groups, decomposition selection, and topology are scientific inputs and must be explicit.
-          - Use only the configured isolated runtime; the shared AmberTools 26 environment is incompatible with this release.
-
-  pmx:
-    purpose: Prepare explicit alchemical mutations and hybrid topologies, map ligand atoms, or analyze supplied nonequilibrium work data.
-    commands:
-      pmx:
-        synopsis: "pmx <mutate|gentop|atomMapping|analyse> [explicit options]"
-        input_mode: arguments
-        required_files: [command-specific PDB GRO TOP ITP or XVG inputs]
-        output_behavior: Writes command-specific hybrid structures, topologies, mapping files, scores, logs, or free-energy estimates.
-        example_arguments: [mutate, -f, protein.pdb, -o, hybrid.pdb, -ff, amber99sb-star-ildn-mut, --script, mutations.txt]
-        notes:
-          - "GMXLIB must point to pmx/data/mutff for mutation and hybrid-topology commands."
-          - "The Python 3 develop branch is unstable upstream; reproduce only with the configured fixed commit."
-          - "Mutation, force field, mapping filters, topology scaling, and estimators are scientific inputs and must be explicit."
 
   acpype:
     purpose: Generate GAFF-family molecular topologies or convert an existing AMBER topology/coordinate pair to GROMACS.
@@ -124,48 +58,6 @@ software:
           - Net charge, multiplicity, charge method, atom type, charge program, and output family are scientific inputs and must be explicit.
           - Use `-p topology.prmtop -x coordinates.inpcrd -b BASENAME` for conversion without regenerating parameters.
 
-  tdep:
-    purpose: Fit temperature-dependent effective force constants, sample canonical configurations, or calculate phonons from explicit TDEP files.
-    commands:
-      extract_forceconstants:
-        synopsis: "extract_forceconstants -rc2 CUTOFF [-rc3 CUTOFF] [options]"
-        input_mode: fixed_files
-        required_files: [infile.ucposcar, infile.ssposcar, infile.sim.hdf5]
-        output_behavior: Writes fitted outfile.forceconstant files and diagnostics in the job directory.
-        example_arguments: [-rc2, "5.0"]
-      canonical_configuration:
-        synopsis: "canonical_configuration --nconf COUNT --temperature TEMPERATURE [model options]"
-        input_mode: fixed_files
-        required_files: [infile.ucposcar, infile.ssposcar, infile.forceconstant or an explicit Debye/frequency option]
-        output_behavior: Writes contcar_confNNNN thermal configurations.
-        example_arguments: [--nconf, "10", --temperature, "300", --quantum]
-      phonon_dispersion_relations:
-        synopsis: "phonon_dispersion_relations --unit UNIT -nq POINTS [--readpath]"
-        input_mode: fixed_files
-        required_files: [infile.ucposcar, infile.forceconstant]
-        output_behavior: Writes text and HDF5 dispersion, group-velocity, activity, and requested DOS outputs.
-        example_arguments: [--unit, thz, -nq, "100"]
-
-  airss:
-    purpose: Generate random crystal candidates from an explicit AIRSS seed or convert a crystal file with cabal.
-    commands:
-      buildcell:
-        synopsis: "buildcell < seed.cell > candidate.cell"
-        input_mode: stdin_file
-        required_files: [seed.cell]
-        output_behavior: Writes one generated CASTEP cell structure to stdout and diagnostics to stderr.
-        example_arguments: []
-        notes:
-          - Composition, cell constraints, target volume, separation constraints, symmetry controls, and molecular units belong in the Agent-authored seed file.
-      cabal:
-        synopsis: "cabal <input_format> <output_format> < input > output"
-        input_mode: stdin_file
-        required_files: [one crystal structure file]
-        output_behavior: Writes the explicitly selected output representation to stdout.
-        example_arguments: [cell, xyz]
-        notes:
-          - Select both format identifiers explicitly; conversion does not relax, validate, or rank a structure.
-
   openbabel:
     purpose: Convert, filter, and manipulate molecular file formats with Open Babel.
     commands:
@@ -177,21 +69,6 @@ software:
         example_arguments: ["-ixyz", "input.xyz", "-osdf", "-O", "output.sdf"]
         notes:
           - Select input and output formats explicitly; do not rely on filename inference in benchmark calls.
-
-  fcclasses3:
-    runtime: quantum
-    purpose: Run an explicitly authored FCclasses3 vibronic-spectrum or non-radiative-rate calculation from complete state, dipole, and vibrational inputs.
-    commands:
-      fcclasses3:
-        configured_path: docs/verification/group_1/software_install_audit/fcclasses3-3.0.4/install/bin/fcclasses3
-        synopsis: "fcclasses3 input.fcc"
-        input_mode: arguments
-        required_files: [input.fcc and every state, dipole, Hessian, or normal-mode file referenced by the deck]
-        output_behavior: Writes requested spectra, rates, diagnostics, and intermediate files to the job directory according to the supplied FCclasses3 input.
-        example_arguments: [input.fcc]
-        notes:
-          - Property, model (FC/HT), TI/TD formulation, Cartesian/internal coordinates, temperature, broadening, state energies, and all referenced upstream files remain Agent-authored.
-          - The configured binary is user-supplied FCclasses3 3.0.4 built from the archived source tarball; this native interface does not infer or replace missing scientific inputs.
 
   crest:
     purpose: Perform CREST conformer searches and related xTB-driven sampling from an Agent-authored structure and options.
@@ -281,16 +158,6 @@ software:
         notes:
           - The script must specify calculator mode, basis/grid, exchange-correlation model, k-points, occupations, convergence, and outputs.
 
-  lobster:
-    purpose: Analyze bonding from compatible electronic-structure outputs using a native LOBSTER input.
-    commands:
-      lobster-5.1.0:
-        synopsis: "lobster-5.1.0"
-        input_mode: fixed_files
-        required_files: [lobsterin, POSCAR, POTCAR, WAVECAR, CONTCAR, KPOINTS, OUTCAR, vasprun.xml]
-        output_behavior: Reads fixed filenames and writes lobsterout plus analysis files in the job directory.
-        example_arguments: []
-
   nwchem:
     purpose: Execute an Agent-authored NWChem input deck for molecular or periodic calculations supported by the installed build.
     commands:
@@ -345,32 +212,6 @@ software:
         notes:
           - The input must explicitly define molecular state, method, basis, task, and relevant convergence settings.
 
-  deepmd:
-    aliases: [deepmd_kit, deepmd-kit]
-    documentation_ids: [deepmd_kit]
-    purpose: Invoke a specific DeePMD-kit command selected by the Agent.
-    commands:
-      dp:
-        synopsis: "dp <train|freeze|test|compress|show|convert-backend> [subcommand options]"
-        input_mode: arguments
-        required_files: [subcommand-specific Agent-authored input and data files]
-        output_behavior: Subcommand-specific outputs are written in the job directory; stdout and stderr are captured.
-        example_arguments: ["test", "-m", "model.pb", "-s", "test_data"]
-        notes:
-          - The first argument must be an explicit DeePMD subcommand; datasets and model checkpoints must be staged deliberately.
-
-  nequip:
-    purpose: Train a NequIP model from a complete Agent-authored configuration.
-    commands:
-      nequip-train:
-        synopsis: "nequip-train -cn <config_basename_without_yaml> [Hydra overrides]"
-        input_mode: arguments
-        required_files: [config.yaml, referenced training/validation datasets]
-        output_behavior: Writes training logs and checkpoints under paths selected in config.yaml.
-        example_arguments: ["-cn", "config"]
-        notes:
-          - The installed NequIP 0.19 entry point uses Hydra with the job directory as its config search path; stage config.yaml and pass -cn config rather than a positional YAML path.
-
   orca:
     purpose: Execute a complete ORCA 6.1 input deck or export an existing GBW to ASCII JSON.
     commands:
@@ -417,18 +258,6 @@ software:
         required_files: [input.chk]
         output_behavior: Writes the formatted checkpoint path supplied as the second argument.
         example_arguments: ["input.chk", "output.fchk"]
-
-  gamess:
-    purpose: Execute a GAMESS input through the installed rungms launcher.
-    commands:
-      rungms:
-        synopsis: "rungms job_name [version] [ncores]"
-        input_mode: arguments
-        required_files: [job_name.inp]
-        output_behavior: Writes main GAMESS text to stdout and scratch/restart files to configured locations.
-        example_arguments: ["water", "00", "4"]
-        notes:
-          - The first argument is the staged input basename without .inp; version and core count must match the installed launcher contract.
 
   goodvibes:
     purpose: Apply GoodVibes 4.3.0 thermochemistry, ensemble, selectivity, consistency, and reaction-profile analysis to explicit completed quantum-chemistry outputs.
@@ -531,36 +360,6 @@ software:
           - For a two-endpoint path, stage reactant.xyz and product.xyz and reference those exact target names from geom.fn. Do not invent endpoints or cos.images keys.
           - A converged chain-of-states path is not automatically a validated transition state; explicitly inspect its highest-energy image and run the chosen TS, Hessian/mode, and connectivity checks when the scientific claim requires them.
 
-  rmg:
-    purpose: Generate reaction mechanisms from a complete Agent-authored RMG-Py input file.
-    commands:
-      rmg.py:
-        synopsis: "rmg.py input.py"
-        input_mode: arguments
-        required_files: [input.py, any referenced seed/library files]
-        output_behavior: Writes the generated mechanism, species dictionaries, logs, and diagnostics in the configured output directory.
-        example_arguments: ["input.py"]
-
-  mess:
-    purpose: Solve an Agent-authored MESS master-equation model.
-    commands:
-      mess:
-        synopsis: "mess input.inp"
-        input_mode: arguments
-        required_files: [input.inp, any referenced energy-transfer or molecular data]
-        output_behavior: Writes rate-model results and diagnostics in the job directory.
-        example_arguments: ["input.inp"]
-
-  mesmer:
-    purpose: Solve an Agent-authored MESMER master-equation XML model.
-    commands:
-      mesmer:
-        synopsis: "mesmer input.xml -o output.xml [options]"
-        input_mode: arguments
-        required_files: [input.xml]
-        output_behavior: Writes audit/result XML and text diagnostics.
-        example_arguments: ["input.xml", "-o", "output.xml"]
-
   gromacs:
     purpose: Invoke one explicit GROMACS subcommand against staged topology, coordinate, trajectory, or run-input files.
     commands:
@@ -574,63 +373,6 @@ software:
           - The first argument must be explicit, for example grompp, mdrun, energy, rms, rdf, or trjconv.
           - Interactive group selections should be supplied through an explicit stdin_file.
 
-  lammps:
-    purpose: Execute a complete LAMMPS input script.
-    commands:
-      lmp:
-        synopsis: "lmp -in input.lammps [command-line variables]"
-        input_mode: arguments
-        required_files: [input.lammps, all data/potential files referenced by it]
-        output_behavior: Writes log.lammps plus dumps/restarts selected in the input script.
-        example_arguments: ["-in", "input.lammps"]
-
-  namd:
-    purpose: Execute a complete NAMD configuration.
-    commands:
-      namd3:
-        synopsis: "namd3 +p<threads> input.conf"
-        input_mode: arguments
-        required_files: [input.conf, topology, coordinates, parameters, and restart files referenced by it]
-        output_behavior: Writes simulation log to stdout and trajectory/restart files selected in input.conf.
-        example_arguments: ["+p4", "input.conf"]
-
-  amber_pmemd:
-    aliases: [amber]
-    documentation_ids: [amber_pmemd, amber]
-    purpose: Execute Amber PMEMD serial or MPI molecular dynamics from explicit control/topology/state files.
-    commands:
-      pmemd:
-        synopsis: "pmemd -O -i mdin -o mdout -p topology.prmtop -c input.rst7 -r output.rst7 -x trajectory.nc"
-        input_mode: arguments
-        required_files: [mdin, topology.prmtop, input.rst7]
-        output_behavior: Writes paths explicitly supplied by -o, -r, -x, and related options.
-        example_arguments: ["-O", "-i", "mdin", "-o", "mdout", "-p", "topology.prmtop", "-c", "input.rst7", "-r", "output.rst7", "-x", "trajectory.nc"]
-      pmemd.MPI:
-        synopsis: "pmemd.MPI -O -i mdin -o mdout -p topology.prmtop -c input.rst7 -r output.rst7 -x trajectory.nc"
-        input_mode: arguments
-        required_files: [mdin, topology.prmtop, input.rst7]
-        output_behavior: Writes paths explicitly supplied by PMEMD output options.
-        example_arguments: ["-O", "-i", "mdin", "-o", "mdout", "-p", "topology.prmtop", "-c", "input.rst7", "-r", "output.rst7", "-x", "trajectory.nc"]
-        notes:
-          - MPI rank allocation belongs to the deployment scheduler. The generic mpirun launcher is intentionally not exposed as a native command.
-      mpirun:
-        enabled: false
-        synopsis: "mpirun <program> [arguments]"
-        input_mode: arguments
-        required_files: []
-        output_behavior: Not publicly executable because it is a general process launcher.
-        example_arguments: []
-
-  charmm:
-    purpose: Execute a complete CHARMM input script.
-    commands:
-      charmm:
-        synopsis: "charmm -i input.inp -o output.out"
-        input_mode: arguments
-        required_files: [input.inp, referenced topology/parameter/coordinate files]
-        output_behavior: Writes the named output and files requested by CHARMM commands.
-        example_arguments: ["-i", "input.inp", "-o", "output.out"]
-
   plumed:
     purpose: Run an explicit PLUMED subcommand for enhanced sampling support or trajectory analysis.
     commands:
@@ -642,72 +384,6 @@ software:
         example_arguments: ["driver", "--plumed", "plumed.dat", "--mf_xtc", "trajectory.xtc"]
         notes:
           - The first argument must be explicit, commonly driver, sum_hills, or info.
-
-  quantum_espresso:
-    purpose: Execute an Agent-authored Quantum ESPRESSO pw.x input deck.
-    commands:
-      pw.x:
-        synopsis: "pw.x -in input.in"
-        input_mode: arguments
-        required_files: [input.in, pseudopotentials referenced by input.in]
-        output_behavior: Writes the main output to stdout and save/restart data under outdir.
-        example_arguments: ["-in", "input.in"]
-        notes:
-          - Calculation type, structure, pseudopotentials, cutoffs, k-points, occupations, convergence, and outdir must be explicit.
-
-  cp2k:
-    purpose: Execute a complete CP2K input deck for molecular, periodic, dynamics, spectroscopy, or other supported calculations.
-    commands:
-      cp2k:
-        synopsis: "cp2k -i input.inp -o output.out"
-        input_mode: arguments
-        required_files: [input.inp, all basis/potential/coordinate files referenced by it]
-        output_behavior: Writes output.out and restart/trajectory/property files selected in the input.
-        example_arguments: ["-i", "input.inp", "-o", "output.out"]
-        notes:
-          - RUN_TYPE, FORCE_EVAL method, basis/potential data, charge, spin, cell, k-points, cutoffs, SCF, motion, and print sections are Agent choices.
-
-  siesta:
-    purpose: Execute SIESTA including integrated TranSIESTA, or TBtrans postprocessing from explicit native input.
-    commands:
-      siesta:
-        synopsis: "siesta < input.fdf"
-        input_mode: stdin_file
-        required_files: [input.fdf, pseudopotentials and structure files referenced by it]
-        output_behavior: Writes primary output to stdout and SIESTA result/restart files in the job directory.
-        example_arguments: []
-        notes:
-          - TranSIESTA is integrated into the installed SIESTA 5.4.2 executable; select SolutionMethod transiesta in a complete FDF input.
-          - Finite-bias transport requires converged electrode and scattering-region calculations with explicit atom, cell, bias and Hamiltonian provenance.
-      tbtrans:
-        synopsis: "tbtrans < input.fdf"
-        input_mode: stdin_file
-        required_files: [input.fdf, device and electrode Hamiltonian files referenced by the FDF input]
-        output_behavior: Writes native transmission, density-of-states and current-analysis outputs selected by the FDF input, including NetCDF when requested.
-        example_arguments: []
-        notes:
-          - Consumes explicit device and electrode HSX, TSHS or supported NetCDF files from a consistent validated upstream calculation.
-          - Preserve electrode chemical potentials, bias sign, energy zero, temperature, k mesh and energy integration settings; version success does not establish scientific convergence.
-
-  dftbplus:
-    purpose: Execute a complete DFTB+ calculation from native fixed-name input.
-    commands:
-      dftb+:
-        synopsis: "dftb+"
-        input_mode: fixed_files
-        required_files: [dftb_in.hsd, referenced Slater-Koster and geometry files]
-        output_behavior: Reads dftb_in.hsd and writes detailed.out, results.tag, and requested files.
-        example_arguments: []
-
-  abinit:
-    purpose: Execute a complete ABINIT input deck.
-    commands:
-      abinit:
-        synopsis: "abinit input.abi"
-        input_mode: arguments
-        required_files: [input.abi, pseudopotentials and files referenced by it]
-        output_behavior: Writes primary text to stdout and ABINIT files selected by input variables.
-        example_arguments: ["input.abi"]
 
   vasp:
     purpose: Execute a VASP calculation from the standard Agent-prepared input set.
@@ -721,58 +397,6 @@ software:
         notes:
           - POTCAR assembly and every INCAR/KPOINTS setting must be explicit and license-compliant.
 
-  phonopy:
-    purpose: Invoke an explicit Phonopy command for displacement generation, force-constant construction, or phonon analysis.
-    commands:
-      phonopy:
-        synopsis: "phonopy [mode/options] [configuration files]"
-        input_mode: arguments
-        required_files: [mode-specific structure, force, or configuration files]
-        output_behavior: Writes displacement, force-constant, band, DOS, thermal, or other selected outputs.
-        example_arguments: ["--dim", "2 2 2", "-d", "--vasp", "POSCAR"]
-        notes:
-          - Calculator interface, supercell matrix, displacement settings, force data, mesh/path, and non-analytical corrections must be explicit.
-
-  phono3py:
-    purpose: Invoke an explicit Phono3py command for third-order force constants and lattice thermal transport.
-    commands:
-      phono3py:
-        synopsis: "phono3py [mode/options] [configuration files]"
-        input_mode: arguments
-        required_files: [mode-specific structure, displacement, force, and configuration files]
-        output_behavior: Writes fc2/fc3, collision, conductivity, and other selected files.
-        example_arguments: ["--dim", "2 2 2", "-d", "--pa", "auto", "POSCAR"]
-
-  shengbte:
-    purpose: Solve lattice thermal transport from an Agent-authored ShengBTE CONTROL and force constants.
-    commands:
-      ShengBTE:
-        synopsis: "ShengBTE"
-        input_mode: fixed_files
-        required_files: [CONTROL, FORCE_CONSTANTS_2ND, FORCE_CONSTANTS_3RD]
-        output_behavior: Reads fixed filenames and writes thermal-conductivity and convergence files in the job directory.
-        example_arguments: []
-
-  vina:
-    purpose: Run AutoDock Vina docking or scoring with explicitly selected receptor, ligand, box, and search settings.
-    commands:
-      vina:
-        synopsis: "vina --receptor receptor.pdbqt --ligand ligand.pdbqt --center_x X --center_y Y --center_z Z --size_x X --size_y Y --size_z Z --out poses.pdbqt [options]"
-        input_mode: arguments
-        required_files: [receptor.pdbqt, ligand.pdbqt]
-        output_behavior: Writes poses to --out and scores/logs to stdout or --log.
-        example_arguments: ["--receptor", "receptor.pdbqt", "--ligand", "ligand.pdbqt", "--center_x", "0", "--center_y", "0", "--center_z", "0", "--size_x", "20", "--size_y", "20", "--size_z", "20", "--out", "poses.pdbqt", "--exhaustiveness", "8"]
-
-  gnina:
-    purpose: Run GNINA docking/rescoring with explicitly selected receptor, ligand, box, CNN model, and search settings.
-    commands:
-      gnina:
-        synopsis: "gnina -r receptor.pdbqt -l ligand.sdf --center_x X --center_y Y --center_z Z --size_x X --size_y Y --size_z Z -o poses.sdf [options]"
-        input_mode: arguments
-        required_files: [receptor file, ligand file]
-        output_behavior: Writes poses to -o and scores/logs to stdout.
-        example_arguments: ["-r", "receptor.pdbqt", "-l", "ligand.sdf", "--center_x", "0", "--center_y", "0", "--center_z", "0", "--size_x", "20", "--size_y", "20", "--size_z", "20", "-o", "poses.sdf"]
-
   qcengine:
     runtime: workflows
     purpose: Invoke the QCEngine command-line interface on an Agent-authored QCSchema input and explicitly selected program.
@@ -785,19 +409,6 @@ software:
         example_arguments: ["run", "<program>", "input.json"]
         notes:
           - The program name, model chemistry, driver, molecule, keywords, protocols, and resources must be present explicitly in the command/input.
-
-  aiida:
-    runtime: workflows
-    purpose: Inspect and operate the configured AiiDA profile with explicit verdi subcommands.
-    commands:
-      verdi:
-        synopsis: "verdi <status|profile|code|computer|process|...> [subcommand options]"
-        input_mode: arguments
-        required_files: [subcommand-specific files]
-        output_behavior: Reads or updates the configured AiiDA profile and writes diagnostics/results to stdout.
-        example_arguments: ["status"]
-        notes:
-          - The first argument must be an explicit verdi subcommand. AiiDA workflow definitions themselves belong in the programmable layer.
 
   censo:
     runtime: censo
@@ -824,30 +435,6 @@ software:
         example_arguments: ["input.xyz", "--engine", "<engine>"]
         notes:
           - Engine, constraints, coordinate system, convergence thresholds, and engine method are not selected by the runner.
-
-  wannier90:
-    runtime: qe
-    purpose: Preprocess and execute Wannier90 from an Agent-authored seedname.win and upstream interface files.
-    commands:
-      wannier90.x:
-        synopsis: "wannier90.x [-pp] seedname"
-        input_mode: arguments
-        required_files: [seedname.win and mode-specific .amn/.mmn/.eig/.chk files]
-        output_behavior: Writes seedname.wout and selected Wannier functions, matrices, bands, or transport files.
-        example_arguments: ["-pp", "seedname"]
-        notes:
-          - Run preprocessing and main execution as separate explicit jobs when both are required.
-
-  arkane:
-    runtime: rmg
-    purpose: Run Arkane thermochemistry, kinetics, pressure-dependence, or statmech jobs from a complete input file.
-    commands:
-      Arkane.py:
-        synopsis: "Arkane.py input.py [CLI options]"
-        input_mode: arguments
-        required_files: [input.py and all referenced quantum-chemistry/statmech files]
-        output_behavior: Writes Arkane logs, species/reaction data, plots, and library outputs in the selected output directory.
-        example_arguments: ["input.py"]
 
   automekin:
     runtime: automekin
@@ -887,6 +474,7 @@ software:
         output_behavior: Writes KinBot logs, geometries, reaction candidates, and database files.
         example_arguments: ["input.json"]
         notes:
+          - Set do_clean to false in native JSON. New managed jobs have private directories; startup cleanup otherwise may try to remove protected supervisor stdout/stderr logs. This does not change the scientific search.
           - The local NWChem route uses the tracked KinBot compatibility patch and KINBOT_NWCHEM_COMMAND; validate one well optimization before a broad reaction search.
       pes:
         synopsis: "pes input.json"
@@ -895,53 +483,8 @@ software:
         output_behavior: Writes PES search and postprocessing outputs in the job directory.
         example_arguments: ["input.json"]
         notes:
+          - Set do_clean to false for child KinBot jobs to preserve managed logs.
           - A completed search must contain PES search done!, every child must avoid initial-optimization errors, and reaction_search=1 children must contain Starting reaction search...; the outer marker or creation of chemids alone is insufficient.
-
-  sharc:
-    runtime: sharc
-    purpose: Execute SHARC surface-hopping dynamics or wavefunction-overlap analysis from complete native inputs; the configured build includes the tracked zero-length LP-ZPE restart fix required by gfortran.
-    commands:
-      sharc.x:
-        synopsis: "sharc.x input"
-        input_mode: arguments
-        required_files: [SHARC input, initial conditions, and selected electronic-structure interface files]
-        output_behavior: Writes trajectory, hopping, energy, state, and restart files in the job directory.
-        example_arguments: ["input"]
-        notes:
-          - The typed trajectory Action copies a complete trajectory directory and verifies that output.lis reaches the requested final time.
-          - Production ensembles require independent random seeds and explicit failed-trajectory accounting.
-      wfoverlap.x:
-        configured_path: .software_cache/installations/sharc/source/bin/wfoverlap_ascii.x
-        synopsis: "wfoverlap.x < overlap.inp"
-        input_mode: stdin_file
-        required_files: [overlap.inp and referenced wavefunction/orbital files]
-        output_behavior: Writes overlap diagnostics and matrices to stdout or requested files.
-        example_arguments: []
-        notes:
-          - The configured wfoverlap.x entry resolves to the installed ASCII executable.
-
-  newton_x:
-    runtime: newtonx
-    purpose: Generate and run Newton-X nonadiabatic dynamics from Agent-authored control files.
-    commands:
-      nx_geninp:
-        synopsis: "nx_geninp [explicit generator options]"
-        input_mode: arguments_or_stdin
-        required_files: [generator answers/options and system/electronic-structure inputs]
-        output_behavior: Writes Newton-X control and initial-condition files.
-        example_arguments: []
-      nx_moldyn:
-        synopsis: "nx_moldyn"
-        input_mode: fixed_files
-        required_files: [Newton-X control.dyn and all referenced initial/electronic-structure files]
-        output_behavior: Writes trajectory, state, energy, hopping, and restart outputs in the job directory.
-        example_arguments: []
-      nx_test:
-        synopsis: "nx_test <test_id> [options]"
-        input_mode: arguments
-        required_files: [test-specific files]
-        output_behavior: Writes Newton-X test diagnostics to stdout and test directories.
-        example_arguments: ["1"]
 
   theodore:
     runtime: theodore
@@ -960,25 +503,6 @@ software:
         output_behavior: Writes state-character tables, charge-transfer metrics, plots, and requested analysis files.
         example_arguments: ["analyze_tden", "-f", "dens_ana.in"]
 
-  yambo:
-    runtime: yambo
-    purpose: Convert compatible upstream databases and run Agent-authored Yambo 5.3.0 MBPT/GW/BSE calculations; typed GW and BSE Actions are available when the complete SAVE/restart database is supplied.
-    commands:
-      p2y:
-        synopsis: "p2y [conversion options]"
-        input_mode: arguments
-        required_files: [compatible upstream electronic-structure save database]
-        output_behavior: Creates the Yambo SAVE database and conversion log.
-        example_arguments: []
-      yambo:
-        synopsis: "yambo -F input.in -J job_name [explicit options]"
-        input_mode: arguments
-        required_files: [input.in, SAVE database, and required restart databases]
-        output_behavior: Writes report, database, quasiparticle, response, or excitonic files selected by input.in.
-        example_arguments: ["-F", "input.in", "-J", "job"]
-        notes:
-          - The silicon smoke proves an end-to-end minimal G0W0 and BSE route, not convergence with empty bands, dielectric cutoff, k mesh, or frequency grid.
-
   vmd:
     runtime: vmd
     purpose: Run an Agent-authored VMD/Tcl trajectory, structure, selection, measurement, or rendering script in text mode.
@@ -989,16 +513,3 @@ software:
         required_files: [analysis.tcl and referenced structures/trajectories]
         output_behavior: Writes Tcl-selected measurements and files plus console output.
         example_arguments: ["-dispdev", "text", "-e", "analysis.tcl"]
-
-  vesta:
-    runtime: vesta
-    purpose: Open or convert crystal/volumetric structure data with the installed VESTA GUI runtime.
-    commands:
-      VESTA:
-        synopsis: "VESTA structure_file"
-        input_mode: arguments
-        required_files: [supported crystal, density, or project file]
-        output_behavior: Starts VESTA and writes only outputs explicitly requested through its supported interface.
-        example_arguments: ["structure.cif"]
-        notes:
-          - VESTA is GUI-oriented; headless execution requires the deployment's Xvfb/display wrapper and many interactive operations are unsuitable for unattended benchmark runs.

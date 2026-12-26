@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Run and archive one native-interface smoke for every software entry."""
+"""Probe the native interfaces not covered by run_native_smokes.py."""
 
 from __future__ import annotations
 
 import argparse
-import hashlib
+from collections import Counter
 import json
 import os
 import shutil
@@ -22,6 +22,7 @@ for path in (TOOLBOX_ROOT / "src", PROJECT_ROOT):
     if str(path) not in sys.path:
         sys.path.insert(0, str(path))
 
+from chemistry_toolbox.src.recovery_io import file_hash
 from chemistry_toolbox.mcp.execution_models import (
     JobCancelRequest,
     JobCollectRequest,
@@ -36,135 +37,46 @@ from chemistry_toolbox.mcp.open_execution import (
     submit_native_job,
 )
 from chemistry_toolbox.src.models import ResourceLimits
-from chemistry_toolbox.src.paths import portable_report_text, portable_report_value
+from chemistry_toolbox.src.paths import normalize_archived_text, portable_report_value
 
 
-SCIENTIFIC_EVIDENCE = TOOLBOX_ROOT / "evidence" / "native_smoke" / "20260728_reliability_fix_v3"
-DEFAULT_EVIDENCE = TOOLBOX_ROOT / "evidence" / "native_interface_smoke" / "20260728_all_software"
 LATEST = TOOLBOX_ROOT / "evidence" / "native_interface_smoke" / "latest.json"
-PLACEHOLDERS: dict[str, str] = {}
-SCIENTIFIC_CASES = {
-    "orca": "orca_single_point",
-    "gaussian": "gaussian_optimization_frequency",
-    "crest": "crest_conformer_search",
-    "vasp": "vasp_ground_state",
-    "lobster": "lobster_cohp",
-}
-SCIENTIFIC_REQUESTS: dict[str, dict[str, Any]] = {
-    "orca": {
-        "software_id": "orca",
-        "executable": "orca",
-        "arguments": ["input.inp"],
-        "staged_inputs": [{"source_path": "chemistry_toolbox/examples/native/orca/single_point/input.inp", "target_path": "input.inp"}],
-        "resource_limits": {"memory_mb": 1024, "cpu_cores": 1, "gpu_count": 0},
-    },
-    "gaussian": {
-        "software_id": "gaussian",
-        "executable": "g16",
-        "arguments": [],
-        "staged_inputs": [{"source_path": "chemistry_toolbox/examples/native/gaussian/optimization/input.gjf", "target_path": "input.gjf"}],
-        "stdin_target": "input.gjf",
-        "resource_limits": {"memory_mb": 1024, "cpu_cores": 1, "gpu_count": 0},
-    },
-    "crest": {
-        "software_id": "crest",
-        "executable": "crest",
-        "arguments": ["input.xyz", "--gfn2", "--T", "1"],
-        "staged_inputs": [{"source_path": "chemistry_toolbox/examples/native/crest/conformer_search/input.xyz", "target_path": "input.xyz"}],
-        "resource_limits": {"memory_mb": 1024, "cpu_cores": 1, "gpu_count": 0},
-    },
-    "vasp": {
-        "software_id": "vasp",
-        "executable": "vasp_std",
-        "arguments": [],
-        "staged_inputs": [
-            {"source_path": f"chemistry_toolbox/examples/native/vasp/ground_state/{name}", "target_path": name}
-            for name in ("INCAR", "POSCAR", "KPOINTS")
-        ]
-        + [{"source_path": "<licensed-si-potcar-workspace-path>", "target_path": "POTCAR"}],
-        "resource_limits": {"memory_mb": 2048, "cpu_cores": 1, "gpu_count": 0},
-    },
-    "lobster": {
-        "software_id": "lobster",
-        "executable": "lobster-5.1.0",
-        "arguments": [],
-        "staged_inputs": [{"source_path": "chemistry_toolbox/examples/native/lobster/cohp/lobsterin", "target_path": "lobsterin"}]
-        + [{"source_path": f"<compatible-vasp-job>/{name}", "target_path": name} for name in ("POSCAR", "POTCAR", "WAVECAR", "CONTCAR", "KPOINTS", "OUTCAR", "vasprun.xml")],
-        "resource_limits": {"memory_mb": 1024, "cpu_cores": 1, "gpu_count": 0},
-    },
-}
+DEFAULT_EVIDENCE = LATEST.parent / "probes"
+SCIENTIFIC_SOFTWARE = {"orca", "gaussian", "crest", "vasp"}
+
 
 # These commands are deliberately limited to version/help/startup routes. They
 # verify Catalog resolution and the native execution contract without inventing
 # scientific inputs or silently borrowing datasets.
 PROBES: dict[str, tuple[str, list[str]]] = {
-    "abinit": ("abinit", ["--version"]),
     "acpype": ("acpype", ["-h"]),
-    "aiida": ("verdi", ["--version"]),
-    "airss": ("buildcell", []),
-    "amber_pmemd": ("pmemd", ["-h"]),
-    "arkane": ("Arkane.py", ["--help"]),
     "automekin": ("amk.sh", ["--version"]),
     "bagel": ("BAGEL", ["interface_smoke.json"]),
     "censo": ("censo", ["--version"]),
-    # CHARMM has no non-interactive ``--help`` route; feed a minimal valid
-    # input so the probe verifies dynamic linking and normal termination.
-    "charmm": ("charmm", []),
-    "cp2k": ("cp2k", ["--help"]),
     "critic2": ("critic2", ["--version"]),
-    "deepmd": ("dp", ["--version"]),
-    "dftbplus": ("dftb+", ["--version"]),
-    "gamess": ("rungms", ["-v"]),
     "geometric": ("geometric-optimize", ["--help"]),
-    "gnina": ("gnina", ["--version"]),
     "goodvibes": ("goodvibes", ["--help"]),
     "gpaw": ("gpaw", ["--version"]),
     "gromacs": ("gmx", ["--version"]),
-    "gmx_mmpbsa": ("gmx_MMPBSA", ["--version"]),
     "kinbot": ("kinbot", ["--help"]),
-    "lammps": ("lmp", ["-help"]),
-    "mesmer": ("mesmer", ["--help"]),
-    "mess": ("mess", []),
     "multiwfn": ("Multiwfn_noGUI", ["-h"]),
-    "namd": ("namd3", ["--version"]),
-    "nequip": ("nequip-train", ["-cn", "interface_smoke", "--cfg", "job"]),
-    "newton_x": ("nx_test", ["1"]),
     "nwchem": ("nwchem", ["--version"]),
     "openbabel": ("obabel", ["-V"]),
     "openff_am1bcc": ("antechamber", ["-h"]),
     "openmolcas": ("pymolcas", ["--version"]),
     "packmol": ("packmol", ["--help"]),
     "pdb_tools": ("pdb_selchain", ["-h"]),
-    "phono3py": ("phono3py", ["-h"]),
-    "phonopy": ("phonopy", ["-h"]),
     "plumed": ("plumed", ["info", "--version"]),
-    "pmx": ("pmx", ["--version"]),
     "psi4": ("psi4", ["--version"]),
     "pysisyphus": ("pysis", ["interface_smoke.yaml"]),
     "pyfrag": ("pyfrag-orca", ["interface_smoke.inp", "scratch"]),
     "qcengine": ("qcengine", ["--version"]),
-    "quantum_espresso": ("pw.x", ["-version"]),
-    "rmg": ("rmg.py", ["--help"]),
-    "sharc": ("sharc.x", ["--version"]),
-    "shengbte": ("ShengBTE", ["--help"]),
-    "siesta": ("siesta", ["--version"]),
-    "sisso": ("SISSO", []),
-    "tdep": ("extract_forceconstants", ["--version"]),
     "theodore": ("theodore", ["--version"]),
-    "vesta": ("VESTA", ["-nogui", "-h"]),
-    "vaspkit": ("vaspkit", ["-help"]),
-    "vina": ("vina", ["--version"]),
     "vmd": ("vmd", ["-dispdev", "text", "-eofexit"]),
-    "wannier90": ("wannier90.x", ["--version"]),
     "xtb": ("xtb", ["--version"]),
-    "yambo": ("p2y", ["--version"]),
 }
-STDIN_PROBES = {"airss", "charmm", "multiwfn", "packmol", "siesta"}
-STDIN_PROBE_CONTENT = {
-    "charmm": "* ResearchChemBench interface smoke\nstop\n",
-}
+STDIN_PROBES = {"multiwfn", "packmol"}
 CONFIG_PROBES = {
-    "nequip": ("interface_smoke.yaml", "{}\n"),
     "pysisyphus": (
         "interface_smoke.yaml",
         "geom:\n  type: cart\n  fn: interface_smoke.xyz\n"
@@ -180,7 +92,6 @@ HARD_FATAL_TEXT = (
     "module import timed out",
     "glibcxx_",
     "cxxabi_",
-    "please run 'config' first",
 )
 MISSING_INPUT_TEXT = (
     "does not exist",
@@ -189,23 +100,6 @@ MISSING_INPUT_TEXT = (
     "no such file or directory",
     "filenotfounderror",
 )
-
-
-def sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as handle:
-        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
-
-
-def normalize_archived_text(path: Path) -> None:
-    if path.suffix == ".json":
-        value = portable_report_value(json.loads(path.read_text(encoding="utf-8")))
-        path.write_text(json.dumps(value, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-    else:
-        text = path.read_text(encoding="utf-8", errors="replace")
-        path.write_text(portable_report_text(text), encoding="utf-8")
 
 
 def wait_for_job(job_id: str, deadline_seconds: float) -> tuple[dict[str, Any], bool]:
@@ -235,7 +129,7 @@ def archive_job(workspace: Path, job_id: str, destination: Path) -> list[dict[st
         target = destination / name
         shutil.copy2(source, target)
         normalize_archived_text(target)
-        archived.append({"path": name, "size_bytes": target.stat().st_size, "sha256": sha256(target)})
+        archived.append({"path": name, "size_bytes": target.stat().st_size, "sha256": file_hash(target)})
     return archived
 
 
@@ -254,30 +148,18 @@ def classify_probe(collected: dict[str, Any], combined_output: str, cancelled: b
     return "started_input_required", "The executable started and emitted its banner, usage, or expected missing-input diagnostic, but did not complete successfully."
 
 
-def imported_scientific_records(tested_at: str) -> list[dict[str, Any]]:
-    manifest = json.loads((SCIENTIFIC_EVIDENCE / "manifest.json").read_text(encoding="utf-8"))
-    cases = {item["case_id"]: item for item in manifest["cases"]}
-    records = []
-    for software_id, case_id in SCIENTIFIC_CASES.items():
-        case = cases[case_id]
-        records.append(
-            {
-                "software_id": software_id,
-                "test_level": "scientific_smoke",
-                "status": "passed",
-                "reason": "A self-contained scientific smoke completed with normal software termination, task-specific convergence, and valid artifacts.",
-                "tested_at": tested_at,
-                "job_id": case["job_id"],
-                "request": SCIENTIFIC_REQUESTS[software_id],
-                "process_status": case["process_status"],
-                "software_status": case["software_status"],
-                "convergence_status": case["convergence_status"],
-                "artifact_status": case["artifact_status"],
-                "scientific_validation_status": case["scientific_validation_status"],
-                "evidence_path": str((SCIENTIFIC_EVIDENCE / case_id).relative_to(PROJECT_ROOT)),
-            }
-        )
-    return records
+def update_latest(manifest: dict) -> None:
+    # Preserve the four independent scientific checks and their original timestamps.
+    records = {item["software_id"]: item for item in manifest["software"]}
+    if LATEST.exists():
+        for item in json.loads(LATEST.read_text())["software"]:
+            if item["software_id"] in SCIENTIFIC_SOFTWARE:
+                records.setdefault(item["software_id"], item)
+    records = sorted(records.values(), key=lambda item: item["software_id"])
+    latest = {**manifest, "scope": "Latest results per software; see each tested_at timestamp.",
+              "software": records, "counts": Counter(item["status"] for item in records)}
+    LATEST.parent.mkdir(parents=True, exist_ok=True)
+    LATEST.write_text(json.dumps(latest, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 
 
 def execute(
@@ -291,23 +173,13 @@ def execute(
         (workspace / name).mkdir(parents=True, exist_ok=True)
     os.environ["RESEARCHCHEM_MCP_WORKSPACE"] = str(workspace.resolve())
     tested_at = datetime.now(timezone.utc).isoformat()
-    records = imported_scientific_records(tested_at)
-    for software_id, reason in PLACEHOLDERS.items():
-        records.append(
-            {
-                "software_id": software_id,
-                "test_level": "not_run_placeholder",
-                "status": "skipped",
-                "reason": reason,
-                "tested_at": tested_at,
-            }
-        )
+    records = []
     for software_id, (executable, arguments) in sorted(PROBES.items()):
         staged_inputs = []
         stdin_target = None
         if software_id in STDIN_PROBES:
             source = workspace / "code" / f"{software_id}_interface_smoke.stdin"
-            source.write_text(STDIN_PROBE_CONTENT.get(software_id, "\n"), encoding="utf-8")
+            source.write_text("\n", encoding="utf-8")
             stdin_target = "interface_smoke.stdin"
             staged_inputs = [
                 StagedInput(
@@ -345,6 +217,7 @@ def execute(
             stdin_target=stdin_target,
             resource_limits=ResourceLimits(memory_mb=1024, cpu_cores=1),
             label=f"manual-interface-smoke-{software_id}",
+            submission_key=f"interface-smoke-{software_id}-{time.time_ns()}",
         )
         record: dict[str, Any] = {
             "software_id": software_id,
@@ -400,24 +273,19 @@ def execute(
             ),
         )
         records.append(record)
-    records.sort(key=lambda item: item["software_id"])
-    counts: dict[str, int] = {}
-    for item in records:
-        counts[item["status"]] = counts.get(item["status"], 0) + 1
     manifest = portable_report_value({
         "schema_version": 1,
         "generated_at": tested_at,
         "runner": "chemistry_toolbox/scripts/run_native_interface_smokes.py",
-        "scope": f"{len(records)} Catalog software entries; scientific smoke where self-contained evidence exists, interface smoke otherwise",
-        "counts": counts,
+        "scope": "Native interface probes; separate scientific cases run via run_native_smokes.py.",
+        "counts": Counter(item["status"] for item in records),
         "software": records,
     })
     evidence_dir.mkdir(parents=True, exist_ok=True)
     text = json.dumps(manifest, indent=2, sort_keys=True) + "\n"
     (evidence_dir / "manifest.json").write_text(text, encoding="utf-8")
     if write_latest:
-        LATEST.parent.mkdir(parents=True, exist_ok=True)
-        LATEST.write_text(text, encoding="utf-8")
+        update_latest(manifest)
     return manifest
 
 
@@ -434,7 +302,7 @@ def verify(evidence_dir: Path) -> dict[str, Any]:
     for item in manifest.get("software", []):
         for archived in item.get("archived_files", []):
             path = evidence_dir / item["software_id"] / archived["path"]
-            if not path.is_file() or sha256(path) != archived["sha256"]:
+            if not path.is_file() or file_hash(path) != archived["sha256"]:
                 errors.append(f"{item['software_id']}: invalid archive {archived['path']}")
     return {"valid": not errors, "errors": errors, "counts": manifest.get("counts", {})}
 
@@ -452,11 +320,11 @@ def refresh_hashes(evidence_dir: Path, *, write_latest: bool = True) -> dict[str
                 )
             normalize_archived_text(path)
             archived["size_bytes"] = path.stat().st_size
-            archived["sha256"] = sha256(path)
+            archived["sha256"] = file_hash(path)
     text = json.dumps(manifest, indent=2, sort_keys=True) + "\n"
     manifest_path.write_text(text, encoding="utf-8")
     if write_latest:
-        LATEST.write_text(text, encoding="utf-8")
+        update_latest(manifest)
     return verify(evidence_dir)
 
 

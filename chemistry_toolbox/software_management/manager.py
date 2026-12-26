@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import fnmatch
-import os
 import platform
 import shutil
 import uuid
@@ -137,7 +136,13 @@ class SoftwareManager:
         executable_paths.update(manifest.entrypoints.values())
         install_options["executable_paths"] = sorted(executable_paths)
         try:
-            if manifest.handler == "archive":
+            if manifest.handler == "archive" and package_path.is_dir():
+                # Site builds have the final layout already (no archive wrapper).
+                for link in package_path.rglob("*"):
+                    if link.is_symlink() and (link.readlink().is_absolute() or not link.resolve().is_relative_to(package_path)):
+                        raise ValueError(f"Prepare a relocatable bundle: {link}")
+                install_copy(package_path, staged_installation, {})
+            elif manifest.handler == "archive":
                 install_archive(package_path, staged_installation, install_options)
             elif manifest.handler == "copy":
                 install_copy(package_path, staged_installation, install_options)

@@ -90,7 +90,7 @@ def lint_orca_input(text, *, staged_targets, cpu_cores, memory_mb, staged_source
             name, number = stack[-1]
             raise ValueError(f"orca_unclosed_block: %{name} opened on line {number} has no matching end in job {segment_number}")
 
-        inline, xyz_rows, atom_counts = None, [], []
+        inline, kind, xyz_rows, atom_counts = None, None, [], []
         for number, line in segment:
             if not line:
                 continue

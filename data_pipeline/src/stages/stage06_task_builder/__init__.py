@@ -1,4 +1,4 @@
-"""Stage 06: build paired benchmark tasks."""
+"""Stage06: build an autonomous research task with private author references."""
 
 from src.stages.stage06_task_builder.stage import run_stage06
 

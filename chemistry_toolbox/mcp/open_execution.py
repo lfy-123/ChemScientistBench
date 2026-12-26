@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from chemistry_toolbox.src.recovery_io import write_status_json as _atomic_json
+from chemistry_toolbox.src.recovery_io import file_hash
 from chemistry_toolbox.src.execution_states import (TERMINAL_STATES as TERMINAL_JOB_STATES, QUEUED_STATES, RUNNING_STATES, BLOCKED_STATES, validate_state, process_status)
 
 import ast
@@ -68,10 +70,7 @@ from .execution_models import (
     WorkspaceTextReadRequest,
     WorkspaceTextWriteRequest,
 )
-from .execution_store import (
-    SubmissionConflict,
-    execution_store,
-)
+from .execution_store import execution_store
 from .software_catalog import native_command_guide, software_documentation_recovery
 from .supervision_policy import supervision_policy
 from .workspace import (
@@ -86,6 +85,11 @@ SUPERVISOR_PATH = Path(__file__).with_name("job_supervisor.py")
 DISTRIBUTED_DISPATCHER_MODULE = "chemistry_toolbox.mcp.distributed_job_dispatcher"
 JOB_CONTEXT_PATH = Path(__file__).with_name("researchchem_job.py")
 SAFE_INHERITED_ENVIRONMENT = (
+    "RCB_AGENT_ALLOW_INTERNET",
+    "RESEARCHCHEMBENCH_ENV_ROOT",
+    "RESEARCHCHEM_MCP_WORKSPACE",
+    "RESEARCHCHEMBENCH_WORKSPACE",
+    "RESEARCHCHEMBENCH_RUN_ID",
     "LANG",
     "LC_ALL",
     "LC_CTYPE",
@@ -131,11 +135,8 @@ def _now() -> str:
 
 
 def _sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as handle:
-        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
+    from .tracing import trace_progress
+    return file_hash(path, progress=lambda: trace_progress('collecting'))
 
 
 def _directory_digest(path: Path) -> tuple[str, int, int, list[str]]:
@@ -157,15 +158,6 @@ def _directory_digest(path: Path) -> tuple[str, int, int, list[str]]:
         size_bytes += item.stat().st_size
         file_count += 1
     return digest.hexdigest(), size_bytes, file_count, errors
-
-
-def _atomic_json(path: Path, value: dict[str, Any]) -> None:
-    temporary = path.with_suffix(path.suffix + ".tmp")
-    temporary.write_text(
-        json.dumps(value, ensure_ascii=False, indent=2) + "\n",
-        encoding="utf-8",
-    )
-    os.replace(temporary, path)
 
 
 def _maximum_staged_bytes() -> int:
@@ -305,25 +297,6 @@ def _stage_inputs(job_directory: Path, items: list[Any]) -> list[dict[str, Any]]
             }
         )
     return records
-
-
-def _submission_input_manifest(items: list[Any]) -> list[dict[str, Any]]:
-    """Hash source inputs before accepting a recoverable submission."""
-
-    manifest: list[dict[str, Any]] = []
-    for item in items:
-        source = resolve_workspace_path(item.source_path, must_exist=True)
-        if source.is_symlink() or not source.is_file():
-            raise ValueError(f"Staged input must be a regular non-symlink file: {item.source_path}")
-        manifest.append(
-            {
-                "source_path": relative_workspace_path(source),
-                "target_path": str(item.target_path),
-                "size_bytes": source.stat().st_size,
-                "sha256": _sha256(source),
-            }
-        )
-    return manifest
 
 
 def write_workspace_text(request: WorkspaceTextWriteRequest) -> dict[str, Any]:
@@ -872,32 +845,21 @@ def _validate_vasp_inputs(request: NativeJobRequest) -> dict[str, Any]:
     }
 
 
-def _validate_lobster_inputs(request: NativeJobRequest) -> dict[str, Any]:
-    required = {
-        "lobsterin", "POSCAR", "POTCAR", "WAVECAR", "CONTCAR", "KPOINTS",
-        "OUTCAR", "vasprun.xml",
-    }
-    sources = _require_fixed_targets(request, "lobster", required)
-    lobsterin = _read_staged_text(sources, "lobsterin", software_id="lobster")
-    if not any(line.strip() and not line.lstrip().startswith(("!", "#")) for line in lobsterin.splitlines()):
-        raise ValueError("lobster_input_empty: lobsterin contains no active directives")
-    return {
-        "lint_profile": "lobster_high_frequency_v1",
-        "required_targets": sorted(required),
-        "wavecar_size_bytes": sources["WAVECAR"].stat().st_size,
-        "calculation_intent": "projection",
-        "checks": ["fixed_files", "nonempty_wavecar", "active_lobsterin"],
-        "compatibility_boundary": (
-            "File presence is validated mechanically. VASP/LOBSTER version, PAW basis, band, "
-            "k-point, and projection compatibility still require software output checks."
-        ),
-    }
-
-
 def _validate_native_input_deck(
     request: NativeJobRequest, guide: dict[str, Any]
 ) -> dict[str, Any] | None:
     key = (guide["software_id"], request.executable)
+    if key == ("xtb", "xtb"):
+        for argument in request.arguments:
+            if argument.startswith("-") and "=" in argument:
+                option, value = argument.split("=", 1)
+                raise ValueError(
+                    f"xtb_unsupported_option_syntax: {argument!r}. xTB silently ignores "
+                    "option=value arguments and may exit successfully with different physical settings. "
+                    f"Pass separate argument tokens, for example {option!r}, {value!r}; "
+                    "check the actual charge, unpaired electrons and solvation in stdout.log."
+                )
+        return None
     if key == ("pysisyphus", "pysis"):
         return _validate_pysisyphus_input_deck(request, guide)
     if key == ("orca", "orca"):
@@ -910,8 +872,6 @@ def _validate_native_input_deck(
         return _validate_crest_invocation(request)
     if key == ("vasp", "vasp_std"):
         return _validate_vasp_inputs(request)
-    if key == ("lobster", "lobster-5.1.0"):
-        return _validate_lobster_inputs(request)
     if key == ("goodvibes", "goodvibes"):
         return _validate_goodvibes_invocation(request)
     return None
@@ -1039,13 +999,6 @@ def _job_environment(
         if os.environ.get(name)
     }
     environment = {**inherited, **runtime_environment(runtime)}
-    for name in (
-        "RESEARCHCHEM_MCP_WORKSPACE",
-        "RESEARCHCHEMBENCH_WORKSPACE",
-        "RESEARCHCHEMBENCH_RUN_ID",
-    ):
-        if os.environ.get(name):
-            environment[name] = os.environ[name]
     allocated_cpu_ids = [
         int(item) for item in resource_allocation.get("cpu_ids") or []
     ]
@@ -1115,14 +1068,7 @@ def _job_environment(
             gaussian_scratch = temporary / "gaussian"
         gaussian_scratch.mkdir(parents=True, exist_ok=True)
         environment["GAUSS_SCRDIR"] = str(gaussian_scratch)
-    if runtime == "gamess":
-        gamess_scratch = temporary / "gamess"
-        gamess_restart = job_directory / "outputs" / "gamess-restart"
-        gamess_scratch.mkdir(parents=True, exist_ok=True)
-        gamess_restart.mkdir(parents=True, exist_ok=True)
-        environment["GMS_SCRATCH"] = str(gamess_scratch)
-        environment["GMS_RESTART"] = str(gamess_restart)
-    elif runtime == "openmolcas":
+    if runtime == "openmolcas":
         openmolcas_scratch = temporary / "openmolcas"
         openmolcas_scratch.mkdir(parents=True, exist_ok=True)
         environment["MOLCAS_WORKDIR"] = str(openmolcas_scratch)
@@ -1207,9 +1153,8 @@ def _start_reserved_job(
     resource_allocation: dict[str, Any],
     metadata: dict[str, Any],
     deferred_distributed: bool = False,
-    job_id: str | None = None,
 ) -> dict[str, Any]:
-    job_id = job_id or f"job_{uuid.uuid4().hex}"
+    job_id = f"job_{uuid.uuid4().hex}"
     job_directory = _job_directory(job_id, must_exist=False)
     job_directory.mkdir(parents=True, exist_ok=False)
     if job_type == "programmable_analysis":
@@ -1267,16 +1212,6 @@ def _start_reserved_job(
         "execution_mode": "distributed" if deferred_distributed else "local",
     }
     _atomic_json(status_path, status)
-    managed_store = execution_store() if metadata.get("submission_key") else None
-    if managed_store is not None:
-        managed_store.record_job_state(
-            job_id,
-            "queued",
-            state_payload={
-                "job_directory": relative_directory,
-                "status_path": relative_workspace_path(status_path),
-            },
-        )
     execution_budget = (
         {
             "cpu_cores": pool_snapshot()["maximum_cpu_cores_per_job"],
@@ -1306,6 +1241,26 @@ def _start_reserved_job(
     }
     spec_path = job_directory / "supervisor_spec.json"
     _atomic_json(spec_path, supervisor_spec)
+    response = {
+        "status": "success",
+        "job_id": job_id,
+        "job_status": "queued",
+        "job_type": job_type,
+        "runtime": runtime,
+        "job_directory": relative_directory,
+        "status_path": relative_workspace_path(status_path),
+        "stdout_path": relative_workspace_path(stdout_path),
+        "stderr_path": relative_workspace_path(stderr_path),
+        "command": command,
+        "staged_inputs": staged_records,
+        "resource_limits": resource_limits,
+        "resource_allocation": resource_allocation,
+        "automatic_fallback": False,
+        "submission_key": None,
+        "receipt_id": None,
+        "request_fingerprint": None,
+        "receipt": None,
+    }
     if deferred_distributed:
         try:
             with (job_directory / "dispatcher.stdout.log").open("ab") as stdout_handle, (
@@ -1337,44 +1292,11 @@ def _start_reserved_job(
             return {"status": "failed", **status}
         status["dispatcher_pid"] = dispatcher.pid
         _atomic_json(status_path, status)
-        if managed_store is not None:
-            managed_store.record_job_state(
-                job_id,
-                "launching",
-                state_payload={"dispatcher_pid": dispatcher.pid},
-            )
         return {
-            "status": "success",
-            "job_id": job_id,
-            "job_status": "queued",
-            "job_type": job_type,
-            "runtime": runtime,
-            "job_directory": relative_directory,
-            "status_path": relative_workspace_path(status_path),
-            "stdout_path": relative_workspace_path(stdout_path),
-            "stderr_path": relative_workspace_path(stderr_path),
-            "command": command,
-            "staged_inputs": staged_records,
-            "resource_limits": resource_limits,
-            "resource_allocation": {},
+            **response,
             "dispatcher_pid": dispatcher.pid,
             "supervisor_pid": None,
             "execution_mode": "distributed",
-            "automatic_fallback": False,
-            "submission_key": metadata.get("submission_key"),
-            "receipt_id": metadata.get("receipt_id"),
-            "request_fingerprint": metadata.get("request_fingerprint"),
-            "receipt": (
-                {
-                    "run_id": os.environ.get("RESEARCHCHEMBENCH_RUN_ID") or "legacy",
-                    "submission_key": metadata.get("submission_key"),
-                    "job_id": job_id,
-                    "receipt_id": metadata.get("receipt_id"),
-                    "request_fingerprint": metadata.get("request_fingerprint"),
-                }
-                if metadata.get("submission_key")
-                else None
-            ),
             "resource_snapshot": pool_snapshot(),
             "next_step": (
                 "Combine this job_id with other independent native/analysis job IDs and call "
@@ -1412,49 +1334,10 @@ def _start_reserved_job(
             }
         )
         _atomic_json(status_path, status)
-        if managed_store is not None:
-            managed_store.record_job_state(
-                job_id,
-                "failed",
-                state_payload={"error": status.get("error")},
-            )
         return {"status": "failed", **status}
-    if managed_store is not None:
-        managed_store.record_job_state(
-            job_id,
-            "launching",
-            state_payload={"supervisor_pid": supervisor.pid},
-        )
     return {
-        "status": "success",
-        "job_id": job_id,
-        "job_status": "queued",
-        "job_type": job_type,
-        "runtime": runtime,
-        "job_directory": relative_directory,
-        "status_path": relative_workspace_path(status_path),
-        "stdout_path": relative_workspace_path(stdout_path),
-        "stderr_path": relative_workspace_path(stderr_path),
-        "command": command,
-        "staged_inputs": staged_records,
-        "resource_limits": resource_limits,
-        "resource_allocation": resource_allocation,
+        **response,
         "supervisor_pid": supervisor.pid,
-        "automatic_fallback": False,
-        "submission_key": metadata.get("submission_key"),
-        "receipt_id": metadata.get("receipt_id"),
-        "request_fingerprint": metadata.get("request_fingerprint"),
-        "receipt": (
-            {
-                "run_id": os.environ.get("RESEARCHCHEMBENCH_RUN_ID") or "legacy",
-                "submission_key": metadata.get("submission_key"),
-                "job_id": job_id,
-                "receipt_id": metadata.get("receipt_id"),
-                "request_fingerprint": metadata.get("request_fingerprint"),
-            }
-            if metadata.get("submission_key")
-            else None
-        ),
         "evaluation_resource_budget": resource_budget_record(),
         "next_step": (
             "Combine this job_id with other independent native/analysis job IDs and call "
@@ -1468,22 +1351,6 @@ def submit_native_job(request: NativeJobRequest) -> dict[str, Any]:
     if validation["status"] != "success":
         return validation
     guide = validation["invocation_guide"]
-    # Group-2 author-route advancers submit through this shared API directly
-    # (rather than through submit_gaussian_job.py).  Ensure those submissions
-    # receive the same quota-safe Gaussian scratch policy.  Restrict the
-    # fallback to the explicit Group-2 workspace so unrelated benchmark jobs
-    # retain their evaluator-configured environment.
-    scratch_metadata: dict[str, Any] = {}
-    if (
-        validation["software_id"] == "gaussian"
-        and "docs/verification/group_2" in str(os.environ.get("RESEARCHCHEM_MCP_WORKSPACE") or "")
-    ):
-        scratch_root = "/tmp/researchchembench_group2_gaussian_scratch_20260901"
-        os.environ.setdefault("RCB_GAUSSIAN_SCRATCH_ROOT", scratch_root)
-        scratch_metadata = {
-            "gaussian_scratch_policy": "capacity_backed_tmp_private_per_job",
-            "gaussian_scratch_root": os.environ.get("RCB_GAUSSIAN_SCRATCH_ROOT"),
-        }
     return _start_job(
         job_type="native_software",
         runtime=validation["runtime"],
@@ -1500,7 +1367,6 @@ def submit_native_job(request: NativeJobRequest) -> dict[str, Any]:
             "input_deck_validation": validation["input_deck_validation"],
             "invocation_synopsis": guide.get("synopsis"),
             "execution_timeout_policy": native_timeout_policy_record(request.software_id),
-            **scratch_metadata,
         },
         submission_key=request.submission_key,
         submission_request=request.model_dump(mode="json"),
@@ -1572,6 +1438,7 @@ def _job_context_compliance(
         "write_json": set(),
         "register_output": set(),
     }
+    dynamic_helpers: set[str] = set()
     bypass_findings: list[dict[str, Any]] = []
     for node in ast.walk(tree):
         if isinstance(node, ast.ImportFrom) and node.module == "researchchem_job":
@@ -1602,11 +1469,15 @@ def _job_context_compliance(
         if len(call_chain) != 2 or call_chain[0] not in context_names:
             continue
         helper = call_chain[1]
-        if helper not in helper_calls or not node.args:
+        if helper not in helper_calls:
             continue
-        first = node.args[0]
+        first = node.args[0] if node.args else next(
+            (item.value for item in node.keywords if item.arg == "name"), None
+        )
         if isinstance(first, ast.Constant) and isinstance(first.value, str):
             helper_calls[helper].add(first.value)
+        elif first is not None:
+            dynamic_helpers.add(helper)
 
     declared_inputs = {item.name for item in request.inputs}
     declared_outputs = {item.name for item in request.outputs}
@@ -1625,8 +1496,8 @@ def _job_context_compliance(
     }
     file_outputs = declared_outputs - directory_outputs
     directory_helper_mismatches = sorted(
-        (directory_outputs - helper_calls["output_directory"])
-        | (helper_calls["output_directory"] & file_outputs)
+        (helper_calls["output_directory"] & file_outputs)
+        | ((helper_calls["output"] | helper_calls["write_json"]) & directory_outputs)
     )
     case_mismatches = []
     for group, used, declared in (
@@ -1653,7 +1524,7 @@ def _job_context_compliance(
         or directory_helper_mismatches
     ):
         status = "invalid"
-    elif not missing_input_helpers and not missing_output_helpers:
+    elif not missing_input_helpers and not missing_output_helpers and not dynamic_helpers:
         status = "compliant"
     else:
         status = "partial"
@@ -1669,6 +1540,11 @@ def _job_context_compliance(
     if missing_output_helpers:
         warnings.append(
             f"Declared outputs not statically observed through JobContext helpers: {missing_output_helpers}."
+        )
+    if dynamic_helpers:
+        warnings.append(
+            f"Dynamic names in JobContext helpers {sorted(dynamic_helpers)} cannot be confirmed "
+            "statically; declared names, output kinds and paths are checked at runtime."
         )
     if unknown_input_helpers:
         warnings.append(
@@ -1699,9 +1575,21 @@ def _job_context_compliance(
             f"Use one of the declared input names exactly: {sorted(declared_inputs)}."
         )
     if unknown_output_helpers:
-        candidate_fixes.append(
-            f"Use one of the declared output names exactly: {sorted(declared_outputs)}."
-        )
+        for name in unknown_output_helpers:
+            kinds = set()
+            if name in helper_calls["output_directory"]:
+                kinds.add("directory")
+            if name in helper_calls["output"] | helper_calls["write_json"]:
+                kinds.add("file")
+            if len(kinds) > 1:
+                candidate_fixes.append(f"Resolve conflicting file/directory helper uses for output {name!r}.")
+                continue
+            kind = f"kind={next(iter(kinds))!r}" if kinds else "the actual file/directory kind"
+            candidate_fixes.append(
+                f"Declare output {name!r} in request.outputs with {kind}, its path and semantic_type, "
+                "or change the script to use an existing declared output. Choose the actual path and semantics."
+            )
+        candidate_fixes.append("Changing submission_key alone cannot fix missing output declarations.")
     if directory_helper_mismatches:
         candidate_fixes.append(
             "Declare kind='directory' and call ctx.output_directory(name) before writing files, "
@@ -1712,6 +1600,7 @@ def _job_context_compliance(
         "job_context_imported": imported,
         "context_variables": sorted(context_names),
         "helper_calls": {key: sorted(value) for key, value in helper_calls.items()},
+        "dynamic_helpers": sorted(dynamic_helpers),
         "missing_input_helpers": missing_input_helpers,
         "missing_output_helpers": missing_output_helpers,
         "unknown_input_helpers": unknown_input_helpers,
@@ -2791,23 +2680,6 @@ def _bounded_head_and_tail_text(
     )
 
 
-def _file_contains_text(path: Path, marker: str, chunk_bytes: int = 1024 * 1024) -> bool:
-    """Search a large text log without loading it or skipping its middle."""
-
-    if not path.is_file() or not marker:
-        return False
-    needle = marker.encode("utf-8")
-    overlap = max(0, len(needle) - 1)
-    previous = b""
-    with path.open("rb") as handle:
-        while chunk := handle.read(chunk_bytes):
-            combined = previous + chunk
-            if needle in combined:
-                return True
-            previous = combined[-overlap:] if overlap else b""
-    return False
-
-
 def _program_failure_diagnostic(
     directory: Path, status: dict[str, Any]
 ) -> dict[str, Any] | None:
@@ -3075,22 +2947,6 @@ def _native_scientific_axes(
         required = ["OUTCAR", "vasprun.xml"]
         valid = all((directory / item).is_file() and (directory / item).stat().st_size for item in required)
         artifacts = {"status": "valid" if valid else "invalid", "evidence": required}
-    elif software_id == "lobster":
-        lobsterout = _bounded_text(directory / "lobsterout") or stdout
-        normal = "finished in" in lobsterout and not re.search(r"^ERROR:", lobsterout, flags=re.M)
-        software = {
-            "status": "normal_termination" if normal else "failed",
-            "evidence": ["finished in"] if normal else ["LOBSTER ERROR marker or missing finish marker"],
-        }
-        spilling = re.search(r"abs\. charge spilling:\s*([0-9.]+)%", lobsterout)
-        convergence = {
-            "status": "projection_complete" if normal else "failed",
-            "evidence": ([f"absolute_charge_spilling_percent={spilling.group(1)}"] if spilling else []),
-            "calculation_intent": calculation_intent,
-        }
-        required = ["lobsterout", "COHPCAR.lobster"]
-        valid = all((directory / item).is_file() and (directory / item).stat().st_size for item in required)
-        artifacts = {"status": "valid" if valid else "invalid", "evidence": required}
     from chemistry_toolbox.src.execution_feedback import feedback_schema_version
     orca_input_error = False
     if software_id == "orca":
@@ -3111,7 +2967,6 @@ def _native_scientific_axes(
             # explicit native error when there is one, otherwise report unknown.
             explicit_error = any(s.get("error_line") for s in software.get("observations", {}).get("segments", []))
             explicit_error = explicit_error or orca_input_error
-            if software_id == "lobster": explicit_error = bool(re.search(r"^ERROR:", lobsterout, flags=re.M))
             software["status"] = "failed" if explicit_error else "unknown"
     return software, convergence, artifacts
 
@@ -3146,7 +3001,7 @@ def _execution_status_axes(
         or artifacts["status"] == "invalid"
     ):
         scientific = "mechanically_invalid"
-    elif convergence["status"] in {"converged", "projection_complete"} and artifacts["status"] == "valid":
+    elif convergence["status"] == "converged" and artifacts["status"] == "valid":
         scientific = "mechanically_valid"
     elif status.get("job_type") == "programmable_analysis" and artifacts["status"] == "valid":
         scientific = "mechanically_valid"
@@ -3355,6 +3210,8 @@ def _collect_terminal_job(
     failure_tail_chars: int,
 ) -> dict[str, Any]:
     status = job["status_record"]
+    from .tracing import trace_progress
+    trace_progress('collecting')
     job_id = str(status["job_id"])
     collected = collect_execution_job(
         JobCollectRequest(
@@ -3418,7 +3275,13 @@ def _job_wait_steps(
     monotonic_fn=time.monotonic,
     unix_time_fn=time.time,
 ) -> dict[str, Any]:
+    from .supervision_wait import add_review_notice, due_reviews, reporting_wait_store, reporting_required
+    from .supervision_policy import DEFAULTS
+    reporting_store = reporting_wait_store()
+    deadlines = {}
+    reviews = []
     settings = dict(policy or supervision_policy())
+    interval = settings.get("review_seconds", DEFAULTS["review_seconds"])
     started = monotonic_fn()
     aggregation_started: float | None = None
     last_material_change: float | None = None
@@ -3548,6 +3411,17 @@ def _job_wait_steps(
         resource_stable = (
             stable_resource_snapshots >= 2 and not terminal_reservation_active
         )
+        if reporting_required(reporting_store):
+            return_reason = "reporting_required"
+            break
+        reviews = due_reviews(
+            (({"job_id": key}, job["status_record"].get("started_at"))
+             for key, job in jobs.items() if job["status"] == "running"),
+            unix_time_fn(), deadlines, interval,
+        )
+        if reviews:
+            return_reason = "job_review_due"
+            break
         if aggregation_started is not None:
             aggregation_elapsed = now - aggregation_started
             settled_elapsed = now - (last_material_change or aggregation_started)
@@ -3646,6 +3520,9 @@ def _job_wait_steps(
         "resource_snapshot": latest["scheduling"]["resource_snapshot"],
         "internal_check_count": internal_checks,
         "recommended_action": (
+            "prepare_final_report_within_remaining_budget"
+            if return_reason == "reporting_required"
+            else
             "process_terminal_results_then_wait_remaining"
             if newly_terminal and remaining
             else "process_terminal_results"
@@ -3655,6 +3532,7 @@ def _job_wait_steps(
     }
     if resource_warning:
         result["resource_snapshot_warning"] = resource_warning
+    add_review_notice(result, reviews, interval)
     return result
 
 
@@ -4209,7 +4087,17 @@ def collect_execution_job(request: JobCollectRequest) -> dict[str, Any]:
         return {"status": "success", "job_id": request.job_id, "ready": False, "job_status": row["state"]}
     with file_lock(store.directory / "collections" / (request.job_id + ".lock")):
         # One terminal revision is parsed once, irrespective of page size.
-        result = JobManager(store.root, run_id=store.run_id)._index_result(request.job_id)
+        result = JobManager(store.root, run_id=store.run_id)._index_result(request.job_id, retry=True)
+        if result.get("result_state") not in {"ready", "indexed"}:
+            # Do not immediately re-scan the same unavailable files through the legacy collector.
+            from chemistry_toolbox.src.execution_feedback import execution_feedback
+            from .execution_feedback import page_collection
+            status = {**(json.loads(row["state_json"]).get("status") or {}),
+                      "job_id": request.job_id, "job_type": store.spec(request.job_id)["job_type"], "status": row["state"]}
+            return page_collection({"status": "error", "ready": False, **result, "job_status": row["state"],
+                "error": result.get("result_diagnostic"),
+                "execution_feedback": execution_feedback(status=status, record=result,
+                                                         action_result=result.get("action_result"))}, request)
         cached = store.get_record("collection", request.job_id)
         if cached is None or cached.get("result_receipt_id") != result["result_receipt_id"]:
             if store.spec(request.job_id)["job_type"] == "predefined_action" or not (store.root / "outputs" / "execution_jobs" / request.job_id / "request.json").is_file():

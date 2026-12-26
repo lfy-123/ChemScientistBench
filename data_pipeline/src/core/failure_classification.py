@@ -4,7 +4,6 @@ from dataclasses import dataclass
 from typing import Any
 
 RETRYABLE_DECISIONS = {
-    "copy_incomplete",
     "deep_parse_failed",
     "parse_failed",
     "processing_failed",
@@ -27,10 +26,15 @@ def classify_stage_record(stage: str, row: dict[str, Any]) -> WorkDisposition:
 
     # Stage01 is the terminal document-completeness gate. Only a complete
     # package or successfully normalized document is reusable; every other
-    # outcome is audited and then terminally pruned instead of retried.
+    # outcome remains in the audit trail without deleting local inputs.
     if stage == "stage01_package":
         package_status = str(row.get("package_status") or "").casefold()
-        if package_status in {"complete_with_si", "complete_confirmed_no_si"} and processing not in {
+        if package_status in {
+            "complete_with_si",
+            "complete_confirmed_no_si",
+            "incomplete_si_unavailable",
+            "main_only_si_unresolved",
+        } and processing not in {
             "failed",
             "pending",
             "processing_failed",
@@ -64,12 +68,6 @@ def classify_stage_record(stage: str, row: dict[str, Any]) -> WorkDisposition:
     if decision in RETRYABLE_DECISIONS:
         return WorkDisposition("retryable_failed", _failure_class(stage, row))
 
-    if stage == "stage00":
-        copy_status = str(row.get("copy_status") or "").casefold()
-        if copy_status == "complete":
-            return WorkDisposition("succeeded")
-        return WorkDisposition("retryable_failed", "remote_copy_incomplete")
-
     if stage in {"stage02", "stage03", "stage04", "stage05"}:
         if passed or decision == "pass":
             return WorkDisposition("forwarded")
@@ -79,22 +77,10 @@ def classify_stage_record(stage: str, row: dict[str, Any]) -> WorkDisposition:
             return WorkDisposition("retryable_failed", "model_contract_invalid")
         return WorkDisposition("terminal_reject")
 
-    if stage in {"stage05_router", "stage05_auditor"}:
+    if stage in {"stage05_boundary_reviewer", "stage05_feasibility_judge"}:
         return WorkDisposition("succeeded")
     return WorkDisposition("succeeded")
 
-
-def classify_exception(stage: str, exc: BaseException) -> str:
-    text = f"{type(exc).__name__}: {exc}".casefold()
-    if "timeout" in text:
-        return f"{stage}_timeout"
-    if any(token in text for token in ("http 5", " 502", " 503", " 504", "connection")):
-        return f"{stage}_service_unavailable"
-    if "json" in text or "contract" in text or "truncat" in text:
-        return f"{stage}_invalid_model_response"
-    if "sandbox" in text or "reclaim" in text or "terminated" in text:
-        return f"{stage}_sandbox_unavailable"
-    return f"{stage}_execution_error"
 
 
 def _failure_class(stage: str, row: dict[str, Any]) -> str:
@@ -111,6 +97,4 @@ def _failure_class(stage: str, row: dict[str, Any]) -> str:
         return "mineru_parse_failed"
     if stage == "stage01":
         return "document_parse_failed"
-    if stage == "stage00":
-        return "remote_copy_failed"
     return f"{stage}_infrastructure_failure"

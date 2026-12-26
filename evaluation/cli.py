@@ -1,4 +1,4 @@
-"""CLI for single-task and batch ResearchChemBench agent evaluation."""
+"""CLI for single-task and batch ChemScientistBench agent evaluation."""
 
 from __future__ import annotations
 
@@ -24,9 +24,10 @@ from .execution.runner import TaskRunner
 from .execution.provider_errors import normalize_error
 from .execution.resume_policy import add_resume_arguments, execution_exit_code, policy_overrides
 from .provenance.results import run_completion_status, write_batch_results
-from .schemas.eval_config import EvalConfigError, RunSpec, load_yaml, resolve_specs, resolve_task_repository
+from .schemas.eval_config import EvalConfigError, RunSpec, load_yaml, normalize_bool, resolve_specs, resolve_task_repository, validate_job_window
 from .settings import (
     AGENT_PRESETS,
+    judge_model,
     DEFAULT_AGENT_TIMEOUT_SECONDS,
     DEFAULT_AVAILABLE_CPU_CORES,
     DEFAULT_AVAILABLE_GPU_COUNT,
@@ -39,15 +40,15 @@ from .settings import (
     DEFAULT_JOB_FAILURE_TAIL_CHARS,
     DEFAULT_JOB_INTERNAL_POLL_INTERVAL_SECONDS,
     DEFAULT_JOB_WAIT_HEARTBEAT_SECONDS,
+    DEFAULT_JOB_REVIEW_SECONDS,
     DEFAULT_LIVE_PROGRESS,
     DEFAULT_MAX_TURNS,
+    DEFAULT_REPORT_RESERVE,
     DEFAULT_MCP_TOOL_TIMEOUT_MS,
     DEFAULT_PROGRESS_CONSOLE,
     DEFAULT_PROGRESS_MAX_CHARS,
     WORKSPACES_DIR,
 )
-
-_load_yaml = load_yaml
 
 
 def _log(message: str, *, stream=None) -> None:
@@ -58,20 +59,6 @@ def _log(message: str, *, stream=None) -> None:
         file=stream if stream is not None else sys.stdout,
         flush=True,
     )
-
-
-def _normalize_bool(value: Any, *, name: str) -> bool:
-    if isinstance(value, bool):
-        return value
-    if isinstance(value, int) and value in {0, 1}:
-        return bool(value)
-    if isinstance(value, str):
-        normalized = value.strip().casefold()
-        if normalized in {"1", "true", "yes", "on"}:
-            return True
-        if normalized in {"0", "false", "no", "off"}:
-            return False
-    raise EvalConfigError(f"{name} must be a boolean")
 
 
 def _positive_integer(value: Any, *, name: str) -> int:
@@ -122,21 +109,14 @@ def _write_batch_report(batch_dir: Path, rows: list[dict[str, Any]], config: dic
         "mean_normalized_score": (
             statistics.mean(normalized_scores) if normalized_scores else None
         ),
-        "pass_rate": (
-            statistics.mean(scores)
-            if scores and score_maxima == {1.0}
-            else None
-        ),
     }
-    from .scoring.final_results import batch_finality_fields
-    summary.update(batch_finality_fields(rows))
     json_path = batch_dir / "eval_report.json"
     json_path.write_text(
         json.dumps({"config": config, "summary": summary, "runs": rows}, indent=2) + "\n",
         encoding="utf-8",
     )
     lines = [
-        "# ResearchChemBench Evaluation Report",
+        "# ChemScientistBench Evaluation Report",
         "",
         f"- Runs: {summary['runs']}",
         f"- Completed: {summary['completed']}",
@@ -150,19 +130,12 @@ def _write_batch_report(batch_dir: Path, rows: list[dict[str, Any]], config: dic
         "| Task | Agent | Repeat | Status | Score | Duration (s) | Run ID |",
         "|---|---|---:|---|---:|---:|---|",
     ]
-    if "v3_pending_review_runs" in summary:
-        lines[2:2] = [
-            f"- V3 pending review: {summary['v3_pending_review_runs']} runs; pending points are not final scores.",
-            f"- Final-score coverage: {summary['final_score_coverage']}; means exclude pending V3 runs.",
-        ]
     for row in rows:
         score_text = (
             ""
             if row.get("score") is None
-            else f"{row['score']}/{row.get('score_max', 1)}"
+            else f"{row['score']}/{row.get('score_max', 100)}"
         )
-        if row.get("score_is_final") is False:
-            score_text += f" confirmed; {row.get('pending_science_score', 0)} pending"
         lines.append(
         f"| {row['task_type']}/{row['paper_id']} | {row['agent_key']} | {row['repeat']} | "
             f"{row['status']} | {score_text} | "
@@ -175,18 +148,17 @@ def _write_batch_report(batch_dir: Path, rows: list[dict[str, Any]], config: dic
 
 def run_eval(config_path: Path, *, dry_run: bool = False, no_score: bool = False, resume: bool | None = None,
              agent_key: str | None = None, resume_policy: dict | None = None) -> int:
-    config = _load_yaml(config_path)
+    config = load_yaml(config_path)
     if resume_policy:
         config["resume_policy"] = {**config.get("resume_policy", {}), **resume_policy}
     if agent_key is not None:
         config["agents"] = [agent_key]
     if resume is not None:
         config["resume"] = resume
-    config.setdefault("judge", {}).setdefault("enabled", True)
-    if no_score:
-        config["judge"]["enabled"] = False
-    from .scoring.service import apply_judge_configuration
-    apply_judge_configuration(config)
+    judge = config.setdefault("judge", {})
+    judge["enabled"] = not no_score and normalize_bool(judge.get("enabled", True), name="judge.enabled")
+    if judge["enabled"] and judge.get("wire_api", "responses") != "responses":
+        raise EvalConfigError("judge.wire_api only supports responses")
     discovery_mode = resolve_tool_discovery_mode(config.get("tool_discovery_mode"))
     from .agent_plugins.registry import AgentConfigError, resolve_agent_definitions
     from .repository import TaskRepositoryError
@@ -199,11 +171,11 @@ def run_eval(config_path: Path, *, dry_run: bool = False, no_score: bool = False
     workers = int(config.get("max_concurrent_runs", 1))
     if workers < 1:
         raise EvalConfigError("max_concurrent_runs must be >= 1")
-    live_progress = _normalize_bool(
+    live_progress = normalize_bool(
         config.get("live_progress", DEFAULT_LIVE_PROGRESS),
         name="live_progress",
     )
-    progress_console = _normalize_bool(
+    progress_console = normalize_bool(
         config.get("progress_console", DEFAULT_PROGRESS_CONSOLE),
         name="progress_console",
     )
@@ -292,14 +264,7 @@ def run_eval(config_path: Path, *, dry_run: bool = False, no_score: bool = False
         raise EvalConfigError(
             "mcp_tool_timeout_seconds must exceed compute_action_timeout_seconds"
         )
-    if job_event_max_batch_seconds < job_event_settle_seconds:
-        raise EvalConfigError(
-            "job_event_max_batch_seconds must be >= job_event_settle_seconds"
-        )
-    if job_wait_heartbeat_seconds < job_event_max_batch_seconds:
-        raise EvalConfigError(
-            "job_wait_heartbeat_seconds must be >= job_event_max_batch_seconds"
-        )
+    validate_job_window(job_event_settle_seconds, job_event_max_batch_seconds, job_wait_heartbeat_seconds)
     if mcp_tool_timeout_seconds <= job_wait_heartbeat_seconds:
         raise EvalConfigError(
             "mcp_tool_timeout_seconds must exceed job_wait_heartbeat_seconds"
@@ -347,7 +312,7 @@ def run_eval(config_path: Path, *, dry_run: bool = False, no_score: bool = False
         return {"paper_id": spec.paper_id, "task_type": spec.task_type, "agent_key": spec.agent_key,
                 "repeat": spec.repeat, "run_id": runner.run_id if runner else None,
                 "workspace": str(runner.workspace) if runner and runner.meta_path.exists() else None,
-                "status": status, "phase": phase, "evaluation_status": "needs_review" if completed else "not_started",
+                "status": status, "phase": phase, "evaluation_status": "judge_error" if completed else "not_started",
                 "completion_status": run_completion_status({**manifest, "run_state": status}),
                 "score": None, "error": error, "score_error": error["message"] if completed else "", "api_verified": False,
                 "provider_diagnostics": getattr(exc, "diagnostics", getattr(runner, "_provider_diagnostics", None))}
@@ -362,7 +327,7 @@ def run_eval(config_path: Path, *, dry_run: bool = False, no_score: bool = False
                 task_type=spec.task_type,
                 agent_key=spec.agent_key,
                 **({"agent_definition": registry[spec.agent_key]} if registry[spec.agent_key].get("kind") == "external" else {}),
-                **({"task_repository": task_repository} if task_repository is not None else {}),
+                task_repository=task_repository,
                 workspace_root=batch_dir,
                 timeout_seconds=agent_timeout_seconds,
                 compute_action_timeout_seconds=compute_action_timeout_seconds,
@@ -374,18 +339,26 @@ def run_eval(config_path: Path, *, dry_run: bool = False, no_score: bool = False
                 job_event_settle_seconds=job_event_settle_seconds,
                 job_event_max_batch_seconds=job_event_max_batch_seconds,
                 job_wait_heartbeat_seconds=job_wait_heartbeat_seconds,
+                job_review_seconds=_positive_integer(
+                    config.get("job_review_seconds", DEFAULT_JOB_REVIEW_SECONDS), name="job_review_seconds"
+                ),
                 job_internal_poll_interval_seconds=job_internal_poll_interval_seconds,
                 job_failure_tail_chars=job_failure_tail_chars,
                 max_turns=int(config.get("max_turns", DEFAULT_MAX_TURNS)),
+                report_reserve=config.get("report_reserve", DEFAULT_REPORT_RESERVE),
+                completion_check_enabled=config.get("completion_check_enabled", False),
+                completion_check_threshold_hours=config.get("completion_check_threshold_hours", 5),
                 tool_discovery_mode=discovery_mode,
                 live_progress=live_progress,
                 progress_console=progress_console,
                 progress_max_chars=progress_max_chars,
                 execution_mode=execution_mode,
-                recovery_enabled=_normalize_bool(config["recovery_enabled"], name="recovery_enabled") if "recovery_enabled" in config else None,
-                resume=_normalize_bool(config.get("resume", False), name="resume"),
+                recovery_enabled=normalize_bool(config["recovery_enabled"], name="recovery_enabled") if "recovery_enabled" in config else None,
+                resume=normalize_bool(config.get("resume", False), name="resume"),
                 resume_policy=config.get("resume_policy"),
-                **({"gemini_model": config.get("gemini_model")} if spec.agent_key == "gemini" else {}),
+                claude_effort=config.get("claude_effort"),
+                **({"antigravity_model": config.get("antigravity_model"),
+                    "antigravity_effort": config.get("antigravity_effort")} if spec.agent_key == "antigravity" else {}),
                 codex_model=config.get("codex_model"),
                 codex_base_url=config.get("codex_base_url"),
                 codex_reasoning_effort=config.get("codex_reasoning_effort"),
@@ -397,8 +370,10 @@ def run_eval(config_path: Path, *, dry_run: bool = False, no_score: bool = False
                 tool_response_profile=config.get("tool_response_profile", "compact_v1"),
                 native_input_validation_policy=config.get("native_input_validation_policy", "advisory"),
                 archive_policy=config.get("archive_policy", "indexed"),
+                agent_allow_internet=normalize_bool(config['agent_allow_internet'], name='agent_allow_internet') if 'agent_allow_internet' in config else None,
                 progress_interval=int(config.get("progress_interval", 5)),
             )
+            runner.configured_judge_model = judge_model(judge) if judge["enabled"] else ""
             active.append(runner)
             if dry_run:
                 return {"paper_id": spec.paper_id, "task_type": spec.task_type, "agent_key": spec.agent_key,
@@ -409,34 +384,10 @@ def run_eval(config_path: Path, *, dry_run: bool = False, no_score: bool = False
                 from .execution.recovery import runner_store
                 runner_store(runner).put_record("batch", "origin", {"directory": str(batch_dir), "config": config}, immutable=True)
             meta = runner.run()
-            score = None
-            score_max = None
-            normalized_score = None
-            criteria = []
-            objective_issue_flags = []
-            judge_consistency_warnings = []
-            score_error = ""
-            evaluation_status = "not_started"
-            final_result_fields = {}
-            if meta.get("status") == "completed" and not no_score and config.get("judge", {}).get("enabled", True):
+            score_result = {}
+            if meta.get("status") == "completed" and judge["enabled"] and not stop_requested.is_set():
                 from .execution.control import resume_scoring
-                score_result = resume_scoring(runner.workspace, config)
-                evaluation_status = score_result.get("evaluation_status", "unknown")
-                if score_result.get("error"):
-                    score_error = str(score_result["error"])
-                else:
-                    from .provenance.results import _final_result_fields
-                    final_result_fields = _final_result_fields(score_result)
-                    score = score_result.get("score")
-                    score_max = score_result.get("score_max")
-                    normalized_score = score_result.get("normalized_score")
-                    criteria = score_result.get("criteria", [])
-                    objective_issue_flags = score_result.get(
-                        "objective_issue_flags", []
-                    )
-                    judge_consistency_warnings = score_result.get(
-                        "judge_consistency_warnings", []
-                    )
+                score_result = resume_scoring(runner.workspace, config, stop_event=stop_requested)
             return {
                 "paper_id": spec.paper_id,
                 "task_type": spec.task_type,
@@ -445,15 +396,13 @@ def run_eval(config_path: Path, *, dry_run: bool = False, no_score: bool = False
                 "run_id": runner.run_id,
                 "status": meta.get("status", "failed"),
                 "completion_status": run_completion_status(meta),
-                "score": score,
-                "evaluation_status": evaluation_status,
-                "score_max": score_max,
-                "normalized_score": normalized_score,
-                **final_result_fields,
-                "criteria": criteria,
-                "objective_issue_flags": objective_issue_flags,
-                "judge_consistency_warnings": judge_consistency_warnings,
-                "score_error": score_error,
+                "score": score_result.get("score"),
+                "evaluation_status": score_result.get("evaluation_status", "not_started"),
+                "score_max": score_result.get("score_max"),
+                "normalized_score": score_result.get("normalized_score"),
+                "whole_case_verdict": score_result.get("whole_case_verdict"),
+                "criteria": score_result.get("criteria", []),
+                "score_error": score_result.get("error") or "",
                 "duration_seconds": meta.get("duration_seconds"),
                 "error": meta.get("error"),
                 "workspace": str(runner.workspace),
@@ -495,14 +444,9 @@ def run_eval(config_path: Path, *, dry_run: bool = False, no_score: bool = False
                     f"{row['agent_key']} "
                     f"status={row['status']} score={row.get('score')} run={row['run_id']}"
                 )
-                _log(
-                    f"workspace={row['workspace']} "
-                    + (
-                        f"progress_log={row['workspace']}/_live_progress.log"
-                        if live_progress
-                        else "progress_log=disabled"
-                    )
-                )
+                if workspace := row.get("workspace"):
+                    progress_log = f"{workspace}/_live_progress.log" if live_progress else "disabled"
+                    _log(f"workspace={workspace} progress_log={progress_log}")
                 submit_next()
             if stop_requested.is_set():
                 for spec in specs[next_spec_index:]:
@@ -518,8 +462,7 @@ def run_eval(config_path: Path, *, dry_run: bool = False, no_score: bool = False
                             "score_max": None,
                             "normalized_score": None,
                             "criteria": [],
-                            "objective_issue_flags": [],
-                            "judge_consistency_warnings": [],
+                            "whole_case_verdict": None,
                             "score_error": "batch stop requested before run started",
                             "duration_seconds": 0.0,
                             "workspace": None,
@@ -579,6 +522,8 @@ def main(argv: list[str] | None = None) -> int:
 
     temporary: Path | None = None
     if args.config:
+        if args.paper_id is not None or args.task_type is not None:
+            parser.error("CONFIG selects its own tasks; do not combine it with --paper-id or --task-type")
         config_path = args.config.resolve()
     elif args.paper_id and args.task_type and args.agent:
         if args.agent not in AGENT_PRESETS:

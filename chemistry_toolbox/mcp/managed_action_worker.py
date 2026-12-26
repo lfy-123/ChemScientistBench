@@ -4,7 +4,7 @@ import os
 import sys
 from pathlib import Path
 
-from chemistry_toolbox.src.recovery_io import atomic_json, file_hash
+from chemistry_toolbox.src.recovery_io import file_hash
 from chemistry_toolbox.src.artifacts import ArtifactStore, collect_artifact_refs
 from .execution_store import ExecutionStore
 
@@ -27,6 +27,32 @@ def restore_input_artifacts(spec: dict, workspace: Path) -> None:
 
 
 def _execute(store, launch, spec, workspace):
+    from chemistry_toolbox.src.paths import TOOLBOX_ROOT
+    from chemistry_toolbox.src.catalog import action_specs
+    from chemistry_toolbox.src.models import ActionResult
+    active = action_specs().get(spec["action_id"])
+    backend = spec["action_request"].get("backend_id")
+    error = None
+    expected_root = launch.get("framework_code_root")
+    if expected_root and Path(expected_root).resolve() != TOOLBOX_ROOT.parent:
+        error = {"code": "framework_version_mismatch", "message":
+                 "Action worker loaded a different framework source than its manager; "
+                 "restore the matching release before retrying."}
+    catalog_path = workspace / "_toolbox_catalog.json"
+    if error is None and catalog_path.is_file():
+        declared = next((item for item in json.loads(catalog_path.read_text()).get("actions", [])
+                         if item["id"] == spec["action_id"]), {})
+        supported = active.backend_ids if active else ()
+        if backend and backend in declared.get("backend_ids", []) and backend not in supported:
+            error = {"code": "catalog_execution_mismatch", "message":
+                     f"The saved catalog advertises {spec['action_id']}/{backend}, but the loaded "
+                     f"worker supports {list(supported)}. Check the run's framework/catalog release; "
+                     "do not repair this mismatch by changing scientific inputs or enabling a withdrawn backend."}
+    if error is not None:
+        return ActionResult(status="failed", action=spec["action_id"],
+                            action_version=active.version if active else "unknown",
+                            requested_backend=backend, backend=None, selection_source="agent",
+                            error=error).model_dump(mode="json")
     os.environ["RESEARCHCHEMBENCH_ELECTRONIC_STATE_POLICY"] = spec.get("electronic_state_policy", "legacy")
     os.environ["RESEARCHCHEMBENCH_WORKSPACE"] = str(workspace)
     os.environ["RESEARCHCHEM_MCP_WORKSPACE"] = str(workspace)

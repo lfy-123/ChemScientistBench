@@ -1,7 +1,9 @@
 from __future__ import annotations
 
-import http.client
 import hashlib
+import base64
+import mimetypes
+import http.client
 import os
 import socket
 import threading
@@ -10,11 +12,27 @@ from pathlib import Path
 from typing import Any, Callable
 
 from src.contracts import canonical_hash, read_json, safe_component, write_json
+from src.core.errors import ModelConfigurationError, ModelInfrastructureError
 from src.integrations.llm_client import call_json_chat
 
 ModelCaller = Callable[..., tuple[dict[str, Any], dict[str, Any]]]
-REMOTE_API_ROLES = frozenset({"stage05_router", "suitability", "builder", "judge"})
-DEFAULT_REMOTE_API_PROXY = "http://httpproxy-headless.kubebrain.svc.pjlab.local:3128"
+REMOTE_API_ROLES = frozenset({"stage05_boundary_reviewer", "stage05_feasibility_judge", "builder", "judge"})
+DEFAULT_REMOTE_API_PROXY = ""
+
+
+def _http_failure_details(exc: BaseException) -> tuple[int | None, str | None]:
+    """Extract only safe classification fields, never provider messages."""
+    current, seen, status, code = exc, set(), None, None
+    while current is not None and id(current) not in seen:
+        seen.add(id(current))
+        if isinstance(current, urllib.error.HTTPError):
+            status = current.code
+        value = getattr(current, "provider_error_code", None)
+        if value in ("model_not_found", "channel_not_found", "invalid_api_key",
+                     "model_not_supported", "insufficient_quota"):
+            code = value
+        current = current.__cause__ or current.__context__
+    return status, code
 
 
 def is_transient_connection_error(exc: BaseException) -> bool:
@@ -24,6 +42,9 @@ def is_transient_connection_error(exc: BaseException) -> bool:
     seen: set[int] = set()
     while current is not None and id(current) not in seen:
         seen.add(id(current))
+        # HTTPError inherits URLError; a bad paper request is not an outage.
+        if isinstance(current, urllib.error.HTTPError):
+            return current.code in {401, 403, 404, 408, 409, 429} or 500 <= current.code < 600
         if isinstance(
             current,
             (
@@ -32,6 +53,7 @@ def is_transient_connection_error(exc: BaseException) -> bool:
                 socket.timeout,
                 urllib.error.URLError,
                 http.client.RemoteDisconnected,
+                http.client.IncompleteRead,
             ),
         ):
             return True
@@ -89,9 +111,7 @@ class RoleModelClient:
         fallbacks = list(self.config.get("fallback_models") or [])
         strategy = str(self.config.get("fallback_strategy", "sequential")).strip().lower()
         if strategy in {"random_one", "random_single"} and fallbacks:
-            digest = hashlib.sha256(
-                f"{self.role}\0{selection_key}".encode("utf-8")
-            ).digest()
+            digest = hashlib.sha256(f"{self.role}\0{selection_key}".encode("utf-8")).digest()
             selected_index = int.from_bytes(digest[:8], "big") % len(fallbacks)
             selected = dict(self.config)
             selected.update(fallbacks[selected_index])
@@ -123,6 +143,7 @@ class RoleModelClient:
         user_content: str,
         max_tokens: int | None = None,
         thinking: str | None = None,
+        images: list[dict[str, Any]] | None = None,
     ) -> tuple[dict[str, Any], dict[str, Any]]:
         effective_thinking = self.config.get("thinking") if thinking is None else thinking
         chat_template_kwargs = self.config.get("chat_template_kwargs")
@@ -155,6 +176,26 @@ class RoleModelClient:
             "proxy_enabled": self._proxy_enabled(),
             "fallback_strategy": str(self.config.get("fallback_strategy", "sequential")),
         }
+        image_contents = []
+        if images:
+            manifest = []
+            for item in images:
+                path = Path(item["path"])
+                data = path.read_bytes()
+                digest = hashlib.sha256(data).hexdigest()
+                if digest != item.get("sha256"):
+                    raise ValueError("source image hash mismatch")
+                mime = mimetypes.guess_type(path.name)[0] or "image/jpeg"
+                if mime not in {"image/jpeg", "image/png", "image/webp"}:
+                    raise ValueError("unsupported source image format")
+                manifest.append({"evidence_id": item["evidence_id"], "sha256": digest,
+                                 "path": str(path), "bytes": len(data)})
+                image_contents.extend([
+                    {"type": "text", "text": "Source image for evidence " + item["evidence_id"]},
+                    {"type": "image_url", "image_url": {"url": f"data:{mime};base64," + base64.b64encode(data).decode("ascii")}},
+                ])
+            # Cache the immutable manifest, never megabytes of base64 data.
+            request_record["images"] = manifest
         request_hash = canonical_hash(request_record)
         directory = self.cache_root / safe_component(namespace)
         cache_path = directory / f"{safe_component(record_id)}.{request_hash}.json"
@@ -163,15 +204,11 @@ class RoleModelClient:
             return cached["response"], {**cached["audit"], "cache_hit": True}
 
         with self._semaphore:
-            guard = self.config.get("_managed_service_guard")
-            if guard is not None:
-                guard.ensure_healthy()
             response, audit = self._call_with_fallbacks(
                 system_prompt=system_prompt,
-                user_content=user_content,
+                user_content=[{"type": "text", "text": user_content}, *image_contents] if image_contents else user_content,
                 max_tokens=max_tokens,
                 thinking=effective_thinking,
-                guard=guard,
                 selection_key=request_hash,
             )
         audit_record = {
@@ -211,6 +248,7 @@ class RoleModelClient:
             thinking=thinking,
             chat_template_kwargs=chat_template_kwargs,
             proxy_url=self._proxy_url(config),
+            **({"stream": True} if config.get("stream") else {}),
         )
 
     def _call_with_fallbacks(
@@ -220,7 +258,6 @@ class RoleModelClient:
         user_content: str,
         max_tokens: int | None,
         thinking: str | None,
-        guard: Any,
         selection_key: str,
     ) -> tuple[dict[str, Any], dict[str, Any]]:
         failures: list[dict[str, Any]] = []
@@ -235,7 +272,7 @@ class RoleModelClient:
                 failures.append(self._fallback_failure(candidate, exc))
                 if index + 1 < len(candidates):
                     continue
-                raise exc
+                raise ModelConfigurationError(str(exc)) from exc
             candidate_thinking = candidate.get("thinking", thinking)
             candidate_kwargs = candidate.get("chat_template_kwargs")
             try:
@@ -249,36 +286,25 @@ class RoleModelClient:
                     candidate_config=candidate,
                 )
             except Exception as exc:
-                if guard is not None and is_transient_connection_error(exc):
-                    try:
-                        guard.recover()
-                        response, audit = self._call(
-                            api_key=api_key,
-                            system_prompt=system_prompt,
-                            user_content=user_content,
-                            max_tokens=max_tokens,
-                            thinking=None if candidate_kwargs is not None else candidate_thinking,
-                            chat_template_kwargs=candidate_kwargs,
-                            candidate_config=candidate,
-                        )
-                    except Exception as recovered_exc:
-                        exc = recovered_exc
-                    else:
-                        return response, {
-                            **audit,
-                            "fallback_used": bool(index),
-                            "fallback_index": index,
-                            "fallback_selection": selection,
-                            "model_failures": failures,
-                        }
                 failures.append(self._fallback_failure(candidate, exc))
                 if index + 1 < len(candidates):
                     continue
-                raise RuntimeError(
+                # Surface only model names and sanitized error classes.  The
+                # underlying exception may contain endpoint or credential
+                # details, so never include its message in this transport
+                # summary or persisted stage record.
+                http_status, provider_code = _http_failure_details(exc)
+                error_class = (ModelConfigurationError if http_status in {401, 403, 404} or provider_code
+                               else ModelInfrastructureError if is_transient_connection_error(exc) else RuntimeError)
+                details = ""
+                if http_status is not None:
+                    details += f"; http_status={http_status}"
+                if provider_code:
+                    details += f"; provider_error_code={provider_code}"
+                raise error_class(
                     f"all configured models failed for role {self.role}: "
-                    + "; ".join(
-                        f"{row['model']}: {row['error_type']}" for row in failures
-                    )
+                    + "; ".join(f"{row['model']}: {row['error_type']}" for row in failures)
+                    + details
                 ) from exc
             return response, {
                 **audit,

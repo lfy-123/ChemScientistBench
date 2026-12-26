@@ -1,68 +1,72 @@
 #!/usr/bin/env python3
-"""Single v19 task-tree Gate used by Agents and the orchestrator."""
+"""Standalone mechanical checks for source-grounded task instructions.
 
+The same file runs in Builder/Judge workspaces and at release. It checks
+identity, context files, provenance and integrity; it neither runs nor scores
+an external Agent's scientific investigation.
+"""
 from __future__ import annotations
 
 import argparse
 import hashlib
 import json
-import shutil
+import math
 import re
+import shutil
 from pathlib import Path, PurePosixPath
 from typing import Any
+try:
+    from .author_computation import reference_findings, SOURCE_ONLY_VERSION
+    from .evaluation_contract import _evaluation_findings
+    from .submission_contract import TASK_MODES, submission_contract, SUBMISSION_GUIDE
+    from .task_definition import load_task_definition
+except ImportError:  # standalone installed Agent tool
+    from author_computation import reference_findings, SOURCE_ONLY_VERSION
+    from evaluation_contract import _evaluation_findings
+    from submission_contract import TASK_MODES, submission_contract, SUBMISSION_GUIDE
+    from task_definition import load_task_definition
 
-
-MODES = ("autonomous_research", "paper_reproduction")
-EVALUATION_FILES = (
-    "reference_key_points.json",
-    "reference_conclusions.json",
-    "scoring_rules.json",
-    "evidence_map.json",
-    "critical_failures.json",
+PIPELINE_MODE = "autonomous_research"
+TASK_TYPE = PIPELINE_MODE
+TASK_ARCHETYPE = "author_computation_grounded_research"
+GATE_VERSION = "dual-mode-author-computation-gate/v8-source-first-20261103"
+REQUIRED_HEADINGS = (
+    "Scientific objective",
+    "Public inputs and scientific boundaries",
+    "Required investigation",
+    "Deliverables and stopping conditions",
 )
-RULE_TYPES = {"numeric", "ordering", "condition", "semantic"}
+REQUIRED_CLOSURES = (
+    "problem_identity",
+    "author_computational_reference",
+    "evidence_traceability",
+    "question_worthwhile",
+    "input_sufficiency",
+    "research_autonomy",
+    "evaluation_constructibility",
+)
+_HANDOFF_CONTROL_PLANE_NAMES = frozenset({"paper_info.json", "source_manifest.json", "stage06_handoff.json"})
 _PLACEHOLDERS = {"todo", "tbd", "placeholder", "fill me", "fill_me", "fill-me"}
 
 
-_TASK_SECTION_PATTERNS = {
-    "objective": re.compile(
-        r"^\s{0,3}#{1,6}\s*(?:scientific\s+objective|research\s+objective|scientific\s+question)\b",
-        re.I | re.M,
-    ),
-    "inputs": re.compile(
-        r"^\s{0,3}#{1,6}\s*(?:public\s+inputs?(?:\s+and\s+scientific\s+boundaries)?|inputs?(?:\s+and\s+boundaries)?)\b",
-        re.I | re.M,
-    ),
-    "validation": re.compile(
-        r"^\s{0,3}#{1,6}\s*(?:required\s+scientific\s+)?(?:validation|investigation)(?:\s*/\s*investigation)?\b",
-        re.I | re.M,
-    ),
-    "deliverables": re.compile(
-        r"^\s{0,3}#{1,6}\s*(?:deliverables?|submission|results?|report)\b",
-        re.I | re.M,
-    ),
-}
-_COMPLETION_TERMS = re.compile(
-    r"\b(?:complete|completion|finished?|done|success(?:ful)?|acceptance|pass(?:ed)?|criterion|criteria)\b",
-    re.I,
-)
-_STOPPING_TERMS = re.compile(
-    r"\b(?:stop|stopping|terminate|termination|bounded|finite|until|no\s+further|exhaust(?:ed|ion)?|coverage\s+limit)\b",
-    re.I,
-)
-_EXPLICIT_ATOM_COUNT = re.compile(r"\b(\d+)\s*[- ]\s*atom(?:s)?\b", re.I)
-_PUBLIC_ANSWER_FIELD = re.compile(
-    r"(?:^|_)(?:reference(?:_value|_interval)?|expected|target(?:_value)?|tolerance|"
-    r"winning(?:_candidate)?|ordering)(?:$|_)|(?:^|_)reaction_energy(?:_|$)",
-    re.I,
-)
+def _json(path: Path) -> Any:
+    return json.loads(path.read_text(encoding="utf-8"))
 
 
-def _read_object(path: Path) -> dict[str, Any]:
-    value = json.loads(path.read_text(encoding="utf-8"))
+def _obj(path: Path) -> dict[str, Any]:
+    value = _json(path)
     if not isinstance(value, dict):
-        raise ValueError("expected JSON object")
+        raise ValueError(f"{path.name} must be a JSON object")
     return value
+
+
+def _safe(value: Any) -> str | None:
+    if not isinstance(value, str) or not value or "\\" in value or "\x00" in value:
+        return None
+    p = PurePosixPath(value)
+    if p.is_absolute() or any(part in {"", ".", ".."} for part in p.parts):
+        return None
+    return p.as_posix()
 
 
 def _has_value(value: Any) -> bool:
@@ -75,763 +79,603 @@ def _has_value(value: Any) -> bool:
     return True
 
 
-def _safe_path(value: Any) -> str | None:
-    if not isinstance(value, str) or not value or "\\" in value or "\x00" in value:
-        return None
-    path = PurePosixPath(value)
-    if path.is_absolute() or any(part in {"", ".", ".."} for part in path.parts):
-        return None
-    return path.as_posix()
-
-
-def _source_document_hashes(root: Path) -> set[str]:
-    """Return hashes of source-paper assets visible from this Agent workspace."""
-
-    for ancestor in (root, *root.parents):
-        candidates = (
-            ancestor / "inputs" / "documents",
-            ancestor / "inputs" / "source" / "documents",
-        )
-        existing = [path for path in candidates if path.is_dir()]
-        if existing:
-            return {
-                hashlib.sha256(path.read_bytes()).hexdigest()
-                for directory in existing
-                for path in directory.rglob("*")
-                if path.is_file()
-            }
-    return set()
-
-
-def _public_input_findings(root: Path, directory: Path, mode: str) -> list[str]:
-    """Reject exact copies of source-paper assets in the Agent-visible input tree."""
-
-    source_hashes = _source_document_hashes(root)
-    data_directory = directory / "data"
-    if not source_hashes or not data_directory.is_dir():
-        return []
-    return [
-        f"{mode}:paper_source_material_exposed:{path.relative_to(directory)}"
-        for path in data_directory.rglob("*")
-        if path.is_file() and hashlib.sha256(path.read_bytes()).hexdigest() in source_hashes
-    ]
-
-
-def _merge_schema_nodes(base: dict[str, Any], branch: dict[str, Any]) -> dict[str, Any]:
-    """Merge one local JSON-Schema choice with its surrounding constraints."""
-
-    merged = dict(base)
-    for key, value in branch.items():
-        if key == "required" and isinstance(value, list):
-            inherited = merged.get(key)
-            values = [*(inherited if isinstance(inherited, list) else []), *value]
-            merged[key] = list(dict.fromkeys(values))
-        elif key == "properties" and isinstance(value, dict):
-            properties = dict(merged.get(key) or {})
-            for name, child in value.items():
-                prior = properties.get(name)
-                properties[name] = (
-                    _merge_schema_nodes(prior, child)
-                    if isinstance(prior, dict) and isinstance(child, dict)
-                    else child
-                )
-            merged[key] = properties
-        elif key == "items" and isinstance(value, dict) and isinstance(merged.get(key), dict):
-            merged[key] = _merge_schema_nodes(merged[key], value)
-        else:
-            merged[key] = value
-    return merged
-
-
-def _schema_choice_variants(schema: Any) -> list[dict[str, Any]]:
-    """Expand local ``oneOf``/``anyOf`` choices while retaining shared constraints."""
-
-    if not isinstance(schema, dict):
-        return []
-    for keyword in ("oneOf", "anyOf"):
-        branches = schema.get(keyword)
-        if isinstance(branches, list) and branches:
-            base = {key: value for key, value in schema.items() if key != keyword}
-            variants: list[dict[str, Any]] = []
-            for branch in branches:
-                if isinstance(branch, dict):
-                    variants.extend(
-                        _schema_choice_variants(_merge_schema_nodes(base, branch))
-                    )
-            return variants
-    return [schema]
-
-
-def _schema_selector_target(
-    schema: Any, selector: str
-) -> tuple[bool, dict[str, Any] | None, bool]:
-    """Resolve a simple JSONPath across ordinary and branch-based schemas."""
-
-    if selector == "$":
-        return True, schema if isinstance(schema, dict) else None, True
-    if not selector.startswith("$."):
-        return False, None, False
-
-    states: list[tuple[dict[str, Any], bool]] = [
-        (schema, True) for schema in _schema_choice_variants(schema)
-    ]
-    for raw_token in selector[2:].split("."):
-        token = raw_token.split("[", 1)[0]
-        if not token:
-            return False, None, False
-        next_states: list[tuple[dict[str, Any], bool]] = []
-        for current, required_chain in states:
-            object_variants: list[dict[str, Any]] = []
-            for variant in _schema_choice_variants(current):
-                if variant.get("type") == "array":
-                    object_variants.extend(
-                        _schema_choice_variants(variant.get("items"))
-                    )
-                else:
-                    object_variants.append(variant)
-            for object_schema in object_variants:
-                properties = object_schema.get("properties")
-                if not isinstance(properties, dict) or token not in properties:
-                    continue
-                required = object_schema.get("required")
-                child_required = isinstance(required, list) and token in required
-                child = properties[token]
-                if not isinstance(child, dict):
-                    continue
-                if "[" in raw_token:
-                    for array_schema in _schema_choice_variants(child):
-                        if array_schema.get("type") != "array":
-                            continue
-                        next_states.extend(
-                            (item, required_chain and child_required)
-                            for item in _schema_choice_variants(array_schema.get("items"))
-                        )
-                else:
-                    next_states.extend(
-                        (variant, required_chain and child_required)
-                        for variant in _schema_choice_variants(child)
-                    )
-        if not next_states:
-            return False, None, False
-        states = next_states
-
-    targets = [target for target, _required in states]
-    target = targets[0] if len(targets) == 1 else {"anyOf": targets}
-    return True, target, any(required for _target, required in states)
-
-
-def _xyz_findings(path: Path, *, mode: str, relative: str) -> list[str]:
-    """Validate the minimal syntax needed to use an XYZ public input."""
-
-    label = f"{mode}:xyz_invalid:{relative}"
-    try:
-        lines = path.read_text(encoding="utf-8", errors="strict").splitlines()
-    except (OSError, UnicodeError):
-        return [f"{label}:unreadable"]
-    if len(lines) < 2:
-        return [f"{label}:header"]
-    try:
-        atom_count = int(lines[0].strip())
-    except ValueError:
-        return [f"{label}:atom_count"]
-    if atom_count <= 0 or len(lines) != atom_count + 2:
-        return [f"{label}:coordinate_line_count"]
-    findings: list[str] = []
-    for index, line in enumerate(lines[2:], start=1):
-        columns = line.split()
-        if len(columns) < 4 or not columns[0]:
-            findings.append(f"{label}:coordinate:{index}")
-            continue
-        try:
-            tuple(float(value) for value in columns[1:4])
-        except ValueError:
-            findings.append(f"{label}:coordinate:{index}")
-    return findings
-
-
-def _task_instruction_findings(path: Path, *, mode: str) -> list[str]:
-    """Check the small, mode-agnostic instruction contract without judging science."""
-
-    try:
-        text = path.read_text(encoding="utf-8", errors="strict")
-    except (OSError, UnicodeError):
-        return [f"{mode}:task_instruction_unreadable"]
-    findings = [
-        f"{mode}:task_section_missing:{name}"
-        for name, pattern in _TASK_SECTION_PATTERNS.items()
-        if not pattern.search(text)
-    ]
-    if not _COMPLETION_TERMS.search(text):
-        findings.append(f"{mode}:task_completion_criterion_missing")
-    if not _STOPPING_TERMS.search(text):
-        findings.append(f"{mode}:task_stopping_condition_missing")
-    return findings
-
-
-def _declared_data_findings(
-    directory: Path, data_rows: list[Any], *, mode: str
-) -> list[str]:
-    """Cross-check explicit ``N-atom`` descriptions against XYZ headers.
-
-    This is intentionally limited to an explicit count in the task metadata;
-    it does not infer molecular identity or impose a chemistry-specific format.
-    """
-
-    findings: list[str] = []
-    for row in data_rows:
-        if not isinstance(row, dict):
-            continue
-        match = _EXPLICIT_ATOM_COUNT.search(str(row.get("description") or ""))
-        if not match:
-            continue
-        expected = int(match.group(1))
-        path = _safe_path(row.get("path"))
-        if path is None:
-            continue
-        for xyz in (directory / path).rglob("*.xyz") if (directory / path).is_dir() else []:
-            try:
-                first_line = xyz.read_text(encoding="utf-8", errors="strict").splitlines()[0]
-                actual = int(first_line.strip())
-            except (OSError, UnicodeError, IndexError, ValueError):
-                continue
-            if actual != expected:
-                findings.append(
-                    f"{mode}:data_description_atom_count_mismatch:{xyz.relative_to(directory)}:{expected}!={actual}"
-                )
-    return findings
-
-
-def _public_json_answer_findings(directory: Path, *, mode: str) -> list[str]:
-    """Reject explicit answer-like scalar fields in Agent-visible JSON inputs.
-
-    This is a narrow anti-leak guard, not a scientific validator: ordinary
-    physical conditions (temperature, collision energy, observed channel) are
-    allowed, while fields named as references, targets, tolerances, rankings,
-    winners, or reaction-energy results are not public inputs.
-    """
-
-    data_directory = directory / "data"
-    if not data_directory.is_dir():
-        return []
-    findings: list[str] = []
-
-    def visit(value: Any, path: str) -> None:
-        if isinstance(value, dict):
-            for key, child in value.items():
-                child_path = f"{path}.{key}" if path else str(key)
-                if _PUBLIC_ANSWER_FIELD.search(str(key)) and not isinstance(child, (dict, list)):
-                    findings.append(f"{mode}:public_answer_field:{child_path}")
-                visit(child, child_path)
-        elif isinstance(value, list):
-            for index, child in enumerate(value):
-                visit(child, f"{path}[{index}]")
-
-    for path in data_directory.rglob("*.json"):
-        try:
-            value = json.loads(path.read_text(encoding="utf-8"))
-        except (OSError, UnicodeError, ValueError, json.JSONDecodeError):
-            continue
-        visit(value, path.relative_to(directory).as_posix())
-    return findings
-
-
-def _task_quality_findings(review: dict[str, Any]) -> list[str]:
-    """Validate the constructor's compact quality receipt for selected modes."""
-
-    quality = review.get("task_quality")
-    if not isinstance(quality, dict):
-        return ["workflow_review_task_quality_missing"]
-    required = (
-        "instruction_completeness",
-        "input_completeness",
-        "process_keypoints",
-        "final_conclusions",
-        "mode_separation",
-    )
-    findings: list[str] = []
-    for name in required:
-        item = quality.get(name)
-        if not isinstance(item, dict):
-            findings.append(f"workflow_review_task_quality_missing:{name}")
-            continue
-        if item.get("status") != "passed":
-            findings.append(f"workflow_review_task_quality_not_passed:{name}")
-        if not _has_value(item.get("finding")):
-            findings.append(f"workflow_review_task_quality_finding_missing:{name}")
-        evidence = item.get("evidence")
-        if not isinstance(evidence, list) or not evidence:
-            findings.append(f"workflow_review_task_quality_evidence_missing:{name}")
-    return findings
-
-
-def _numeric_target_usable(target: dict[str, Any] | None) -> bool | None:
-    """Classify an explicitly resolved target for a numeric scoring binding."""
-
-    if target is None:
-        return None
-    declared = target.get("type")
-    types = set(declared) if isinstance(declared, list) else {declared}
-    types.discard(None)
-    if types & {"number", "integer"}:
-        return True
-    if types:
-        return False
-    alternatives = target.get("anyOf") or target.get("oneOf")
-    if isinstance(alternatives, list):
-        classified = [
-            _numeric_target_usable(row if isinstance(row, dict) else None)
-            for row in alternatives
-        ]
-        if True in classified:
-            return True
-        if classified and all(value is False for value in classified):
-            return False
-    return None
-
-
-def _evaluation_findings(
-    directory: Path,
-    *,
-    paper_id: str,
-    submission: dict[str, Any],
-    mode: str,
-) -> tuple[list[str], list[str]]:
-    findings: list[str] = []
-    diagnostics: list[str] = []
-    documents: dict[str, dict[str, Any]] = {}
-    for name in EVALUATION_FILES:
-        path = directory / name
-        if not path.is_file():
-            findings.append(f"{mode}:evaluation_file_missing:{name}")
-            continue
-        try:
-            documents[name] = _read_object(path)
-        except (OSError, ValueError, json.JSONDecodeError) as exc:
-            findings.append(f"{mode}:evaluation_json_invalid:{name}:{type(exc).__name__}")
-            continue
-        if documents[name].get("paper_id") != paper_id:
-            findings.append(f"{mode}:evaluation_paper_id_mismatch:{name}")
-
-    key_points = documents.get("reference_key_points.json", {}).get("items")
-    conclusions = documents.get("reference_conclusions.json", {}).get("items")
-    rules = documents.get("scoring_rules.json", {}).get("rules")
-    evidence = documents.get("evidence_map.json", {}).get("evidence")
-    failures = documents.get("critical_failures.json", {}).get("items")
-    for label, rows in (
-        ("key_points", key_points),
-        ("conclusions", conclusions),
-        ("rules", rules),
-        ("evidence", evidence),
-        ("critical_failures", failures),
-    ):
-        if not isinstance(rows, list) or not rows:
-            findings.append(f"{mode}:evaluation_{label}_empty")
-    key_points = key_points if isinstance(key_points, list) else []
-    conclusions = conclusions if isinstance(conclusions, list) else []
-    rules = rules if isinstance(rules, list) else []
-    evidence = evidence if isinstance(evidence, list) else []
-
-    key_ids: set[str] = set()
-    conclusion_ids: set[str] = set()
-    used_evidence: set[str] = set()
-    for label, id_field, rows in (
-        ("key_point", "key_point_id", key_points),
-        ("conclusion", "conclusion_id", conclusions),
-    ):
-        known = key_ids if label == "key_point" else conclusion_ids
-        for row in rows:
-            if not isinstance(row, dict):
-                findings.append(f"{mode}:{label}_not_object")
-                continue
-            identifier = str(row.get(id_field) or "").strip()
-            if not identifier or identifier in known:
-                findings.append(f"{mode}:{label}_id_invalid")
-            known.add(identifier)
-            if not _has_value(row.get("statement")):
-                findings.append(f"{mode}:{label}_statement_invalid:{identifier or 'missing'}")
-            if not _has_value(row.get("expected")):
-                findings.append(f"{mode}:{label}_expected_missing:{identifier or 'missing'}")
-            evidence_ids = row.get("evidence_ids")
-            if not isinstance(evidence_ids, list) or not evidence_ids:
-                findings.append(f"{mode}:{label}_evidence_missing:{identifier or 'missing'}")
-            else:
-                used_evidence.update(str(item) for item in evidence_ids)
-            if label == "conclusion":
-                supports = row.get("supporting_key_point_ids")
-                if not isinstance(supports, list) or not supports:
-                    findings.append(f"{mode}:conclusion_support_missing:{identifier or 'missing'}")
-                else:
-                    for key_id in supports:
-                        if key_id not in key_ids:
-                            findings.append(f"{mode}:conclusion_unknown_key_point:{identifier}:{key_id}")
-    if conclusions and not any(
-        isinstance(row, dict) and row.get("claim_role") == "final" for row in conclusions
-    ):
-        findings.append(f"{mode}:final_conclusion_missing")
-    if key_points and not any(
-        isinstance(row, dict) and row.get("key_point_type") == "process" for row in key_points
-    ):
-        findings.append(f"{mode}:process_key_point_missing")
-
-    evidence_ids = {
-        str(row.get("evidence_id"))
-        for row in evidence
-        if isinstance(row, dict) and row.get("evidence_id") and _has_value(row.get("source"))
-    }
-    for evidence_id in sorted(used_evidence - evidence_ids):
-        findings.append(f"{mode}:evidence_reference_missing:{evidence_id}")
-
-    required_files = submission.get("required_files")
-    required = {
-        path
-        for value in (required_files if isinstance(required_files, list) else [])
-        if (path := _safe_path(value))
-    }
-    result_schema = submission.get("result_schema")
-    result_schema = result_schema if isinstance(result_schema, dict) else {}
-    covered: set[str] = set()
-    rule_ids: set[str] = set()
-    valid_references = key_ids | conclusion_ids
-    for row in rules:
-        if not isinstance(row, dict):
-            findings.append(f"{mode}:scoring_rule_not_object")
-            continue
-        rule_id = str(row.get("rule_id") or "").strip()
-        reference_id = str(row.get("reference_id") or "").strip()
-        rule_type = str(row.get("type") or "").strip()
-        if not rule_id or rule_id in rule_ids:
-            findings.append(f"{mode}:scoring_rule_id_invalid")
-        rule_ids.add(rule_id)
-        if reference_id not in valid_references:
-            findings.append(f"{mode}:scoring_rule_reference_invalid:{rule_id or 'missing'}")
-        else:
-            covered.add(reference_id)
-        if rule_type not in RULE_TYPES:
-            findings.append(f"{mode}:scoring_rule_type_invalid:{rule_id or 'missing'}")
-        elif rule_type == "numeric":
-            target = row.get("target")
-            if isinstance(target, bool) or not isinstance(target, (int, float)):
-                findings.append(f"{mode}:numeric_rule_target_not_number:{rule_id or 'missing'}")
-            for field_name in ("unit", "tolerance"):
-                if not _has_value(row.get(field_name)):
-                    findings.append(f"{mode}:numeric_rule_{field_name}_missing:{rule_id or 'missing'}")
-            diagnostics.append(f"{mode}:tolerance_requires_scientific_review:{rule_id or 'missing'}")
-        elif not _has_value(row.get("expected")):
-            findings.append(f"{mode}:scoring_rule_expected_missing:{rule_id or 'missing'}")
-        binding = row.get("binding")
-        if not isinstance(binding, dict):
-            findings.append(f"{mode}:scoring_rule_binding_missing:{rule_id or 'missing'}")
-            continue
-        paths = binding.get("artifact_paths")
-        fields = binding.get("fields")
-        comparison = str(binding.get("comparison") or "").strip()
-        if not isinstance(paths, list) or not paths or not isinstance(fields, list) or not fields or not comparison:
-            findings.append(f"{mode}:scoring_rule_binding_incomplete:{rule_id or 'missing'}")
-            continue
-        for value in paths:
-            path = _safe_path(value)
-            if path is None or path not in required:
-                findings.append(f"{mode}:binding_artifact_undeclared:{rule_id or 'missing'}:{value}")
-        primary = str(submission.get("primary_result_file") or "")
-        if primary in paths:
-            numeric_targets: list[bool | None] = []
-            for selector in fields:
-                if not isinstance(selector, str):
-                    findings.append(f"{mode}:binding_field_not_in_schema:{rule_id or 'missing'}:{selector}")
-                    continue
-                represented, target, required_chain = _schema_selector_target(
-                    result_schema, selector
-                )
-                if not represented:
-                    findings.append(f"{mode}:binding_field_not_in_schema:{rule_id or 'missing'}:{selector}")
-                    continue
-                if not required_chain:
-                    findings.append(
-                        f"{mode}:binding_field_not_required:{rule_id or 'missing'}:{selector}"
-                    )
-                if rule_type == "numeric":
-                    numeric_targets.append(_numeric_target_usable(target))
-            if (
-                rule_type == "numeric"
-                and numeric_targets
-                and True not in numeric_targets
-                and None not in numeric_targets
-            ):
-                findings.append(
-                    f"{mode}:numeric_rule_binding_not_numeric_leaf:{rule_id or 'missing'}"
-                )
-    for reference_id in sorted(valid_references - covered):
-        findings.append(f"{mode}:reference_without_scoring_rule:{reference_id}")
-    return findings, diagnostics
-
-
-def _mode_findings(root: Path, mode: str, paper_id: str) -> tuple[list[str], list[str]]:
-    directory = root / mode
-    findings: list[str] = []
-    diagnostics: list[str] = []
-    required = ("task.md", "task_info.json", "submission_schema.json", "data")
-    for name in required:
-        if not (directory / name).exists():
-            findings.append(f"{mode}:required_path_missing:{name}")
-    task_path = directory / "task.md"
-    if task_path.is_file() and not task_path.read_text(encoding="utf-8", errors="replace").strip():
-        findings.append(f"{mode}:task_instruction_empty")
-    elif task_path.is_file():
-        findings.extend(_task_instruction_findings(task_path, mode=mode))
-    try:
-        info = _read_object(directory / "task_info.json")
-    except (OSError, ValueError, json.JSONDecodeError) as exc:
-        findings.append(f"{mode}:task_info_invalid:{type(exc).__name__}")
-        info = {}
-    if info.get("paper_id") != paper_id:
-        findings.append(f"{mode}:task_info_paper_id_mismatch")
-    if info.get("task_type") != mode:
-        findings.append(f"{mode}:task_info_type_mismatch")
-    allowed_info = {
-        "paper_id", "task_type", "title", "category", "paper", "data",
-        "required_deliverables", "difficulty", "difficulty_reasons",
-    }
-    for field in sorted(set(info) - allowed_info):
-        findings.append(f"{mode}:task_info_field_unknown:{field}")
-    forbidden_ids = {"task_id", "task_family_id", "source_id", "related_task_ids"}
-    for field in sorted(forbidden_ids & set(info)):
-        findings.append(f"{mode}:obsolete_identity_field:{field}")
-    for field in ("title", "category"):
-        if not _has_value(info.get(field)):
-            findings.append(f"{mode}:task_info_{field}_missing")
-    if info.get("difficulty") not in {"easy", "medium", "hard"}:
-        findings.append(f"{mode}:task_info_difficulty_invalid")
-    difficulty_reasons = info.get("difficulty_reasons")
-    if (
-        not isinstance(difficulty_reasons, list)
-        or not difficulty_reasons
-        or any(not isinstance(reason, str) or not reason.strip() for reason in difficulty_reasons)
-    ):
-        findings.append(f"{mode}:task_info_difficulty_reasons_invalid")
-    paper = info.get("paper")
-    if paper is not None and (
-        not isinstance(paper, dict)
-        or set(paper) - {"title", "doi", "journal", "publication_date"}
-        or any(not isinstance(value, str) for value in paper.values())
-    ):
-        findings.append(f"{mode}:task_info_paper_invalid")
-    data_rows = info.get("data")
-    if not isinstance(data_rows, list):
-        findings.append(f"{mode}:task_info_data_invalid")
-    else:
-        for index, row in enumerate(data_rows):
-            if not isinstance(row, dict) or set(row) != {"path", "description"}:
-                findings.append(f"{mode}:task_info_data_invalid:{index}")
-                continue
-            path = _safe_path(row.get("path"))
-            if (
-                path is None
-                or (path != "data" and not path.startswith("data/"))
-                or not _has_value(row.get("description"))
-                or not (directory / path).exists()
-            ):
-                findings.append(f"{mode}:task_info_data_invalid:{index}")
-        findings.extend(_declared_data_findings(directory, data_rows, mode=mode))
-    try:
-        submission = _read_object(directory / "submission_schema.json")
-    except (OSError, ValueError, json.JSONDecodeError) as exc:
-        findings.append(f"{mode}:submission_schema_invalid:{type(exc).__name__}")
-        submission = {}
-    required_files = submission.get("required_files")
-    if not isinstance(required_files, list) or not required_files:
-        findings.append(f"{mode}:submission_required_files_empty")
-        submission_required: set[str] = set()
-    else:
-        submission_required = {path for value in required_files if (path := _safe_path(value))}
-        if len(submission_required) != len(required_files):
-            findings.append(f"{mode}:submission_required_file_path_invalid")
-    deliverables = info.get("required_deliverables")
-    declared = {
-        path
-        for row in (deliverables if isinstance(deliverables, list) else [])
-        if isinstance(row, dict) and (path := _safe_path(row.get("path")))
-    }
-    if not isinstance(deliverables, list) or not deliverables:
-        findings.append(f"{mode}:task_info_deliverables_empty")
-    else:
-        for index, row in enumerate(deliverables):
-            if (
-                not isinstance(row, dict)
-                or set(row) != {"path", "description"}
-                or _safe_path(row.get("path")) is None
-                or not _has_value(row.get("description"))
-            ):
-                findings.append(f"{mode}:task_info_deliverable_invalid:{index}")
-    if declared != submission_required:
-        findings.append(f"{mode}:deliverable_submission_mismatch")
-    for path in directory.rglob("*") if directory.is_dir() else []:
-        if path.is_symlink():
-            findings.append(f"{mode}:symlink_forbidden:{path.relative_to(directory)}")
-        if path.is_file() and path.suffix.casefold() == ".pdf":
-            findings.append(f"{mode}:paper_pdf_exposed_to_agent:{path.relative_to(directory)}")
-        if path.is_file() and path.suffix.casefold() == ".xyz":
-            findings.extend(
-                _xyz_findings(
-                    path,
-                    mode=mode,
-                    relative=path.relative_to(directory).as_posix(),
-                )
-            )
-    findings.extend(_public_input_findings(root, directory, mode))
-    findings.extend(_public_json_answer_findings(directory, mode=mode))
-    evaluation = root / "evaluator_reference" / mode
-    eval_findings, eval_diagnostics = _evaluation_findings(
-        evaluation, paper_id=paper_id, submission=submission, mode=mode
-    )
-    findings.extend(eval_findings)
-    diagnostics.extend(eval_diagnostics)
-    return findings, diagnostics
-
-
-def validate(root: str | Path, *, mode: str | None = None) -> dict[str, Any]:
-    root = Path(root).resolve()
-    findings: list[str] = []
-    diagnostics: list[str] = []
-    review_path = root / "workflow_review.json"
-    try:
-        review = _read_object(review_path)
-    except (OSError, ValueError, json.JSONDecodeError) as exc:
-        review = {}
-        findings.append(f"workflow_review_invalid:{type(exc).__name__}")
-    paper_id = str(review.get("paper_id") or "")
-    decision = review.get("decision")
-    if decision == "scientific_not_constructible":
-        residual_modes = [
-            selected_mode
-            for selected_mode in MODES
-            if (root / selected_mode).exists()
-            or (root / "evaluator_reference" / selected_mode).exists()
-        ]
-        rejection_findings = [] if paper_id else ["paper_id_missing"]
-        rejection_findings.extend(
-            f"scientific_rejection_contains_mode:{selected_mode}"
-            for selected_mode in residual_modes
-        )
-        return {
-            "status": "failed" if rejection_findings else "passed",
-            "paper_id": paper_id,
-            "findings": rejection_findings,
-            "diagnostics": [],
-            "snapshot_sha256": snapshot_sha256(root),
-        }
-    if decision != "candidate_ready":
-        # This is a malformed workflow protocol, not a scientific judgment.
-        # Scientific quality labels below remain non-blocking, but the package
-        # must use one of the two legal workflow terminal states.
-        findings.append(f"workflow_review_decision_invalid:{decision}")
-    route_path = root / "paper_route.md"
-    if not route_path.is_file():
-        findings.append("paper_route_missing")
-    elif not route_path.read_text(encoding="utf-8", errors="replace").strip():
-        findings.append("paper_route_empty")
-    for field in ("scientific_core", "paper_route", "reference_results", "feasibility"):
-        if not isinstance(review.get(field), dict) or not review[field]:
-            findings.append(f"workflow_review_{field}_missing")
-
-    feasibility = review.get("feasibility")
-    feasibility = feasibility if isinstance(feasibility, dict) else {}
-    for closure in (
-        "objective",
-        "public_inputs",
-        "evaluation",
-        "reproducible_investigation",
-    ):
-        value = feasibility.get(closure)
-        if not isinstance(value, dict) or value.get("status") != "passed":
-            diagnostics.append(f"feasibility_{closure}_not_passed")
-    public_inputs = feasibility.get("public_inputs")
-    if isinstance(public_inputs, dict):
-        unresolved = public_inputs.get("unresolved_essential_inputs")
-        if not isinstance(unresolved, list):
-            findings.append("feasibility_public_inputs_unresolved_invalid")
-        elif unresolved:
-            diagnostics.append("feasibility_public_inputs_unresolved")
-
-    declared = feasibility.get("release_modes")
-    release_modes = (
-        [str(value) for value in declared]
-        if isinstance(declared, list)
-        else []
-    )
-    if (
-        not release_modes
-        or len(release_modes) != len(set(release_modes))
-        or any(value not in MODES for value in release_modes)
-    ):
-        findings.append("feasibility_release_modes_invalid")
-        release_modes = [value for value in release_modes if value in MODES]
-    mode_reviews = feasibility.get("modes")
-    mode_reviews = mode_reviews if isinstance(mode_reviews, dict) else {}
-    for selected_mode in MODES:
-        value = mode_reviews.get(selected_mode)
-        if not isinstance(value, dict) or value.get("status") not in {
-            "feasible", "infeasible"
-        }:
-            findings.append(f"feasibility_mode_invalid:{selected_mode}")
-        elif (selected_mode in release_modes) != (value.get("status") == "feasible"):
-            diagnostics.append(f"feasibility_mode_release_mismatch:{selected_mode}")
-
-    # The constructor's quality receipt is deliberately small and generic. It
-    # records that the Agent checked the semantic properties which a mechanical
-    # Gate cannot infer from JSON alone; the actual task files are still checked
-    # below. Scientific method quality and tolerance choice remain non-blocking.
-    diagnostics.extend(_task_quality_findings(review))
-
-    modes = (mode,) if mode else tuple(release_modes)
-    if mode and mode not in MODES:
-        findings.append(f"unsupported_mode:{mode}")
-        modes = ()
-    elif mode and mode not in release_modes:
-        findings.append(f"mode_not_declared_for_release:{mode}")
-        modes = ()
-    if mode is None:
-        for selected_mode in MODES:
-            present = (root / selected_mode).exists() or (
-                root / "evaluator_reference" / selected_mode
-            ).exists()
-            if present and selected_mode not in release_modes:
-                findings.append(f"undeclared_mode_present:{selected_mode}")
-    for selected_mode in modes:
-        mode_findings, mode_diagnostics = _mode_findings(
-            root, selected_mode, paper_id
-        )
-        findings.extend(mode_findings)
-        diagnostics.extend(mode_diagnostics)
-    return {
-        "status": "failed" if findings else "passed",
-        "paper_id": paper_id,
-        "findings": sorted(set(findings)),
-        "diagnostics": sorted(set(diagnostics)),
-        "snapshot_sha256": snapshot_sha256(root),
-    }
-
-
-def run(phase: str, root: str | Path, *, mode: str | None = None) -> dict[str, Any]:
-    report = validate(root, mode=mode)
-    return {"phase": phase, "mode": mode or "declared_modes", **report}
+def _hash(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
 def snapshot_sha256(root: str | Path) -> str:
     root = Path(root)
+    ignored_names = {
+        # These files are control-plane reports written after the artifact
+        # tree is complete.  Excluding them makes the declared artifact
+        # hash computable before the terminal receipt is written and avoids
+        # a receipt/hash cycle.
+        "agent_self_check_report.json",
+        "external_phase_gate_report.json",
+        "construction_receipt.json",
+        "audit_receipt.json",
+        "package_manifest.json",
+        "release_manifest.json",
+        "candidate_manifest.json",
+        "audit_manifest.json",
+        "stage07_audit.json",
+        "paired_blind_reviews.json",
+        "canonical_validator_report.json",
+        # Agents sometimes create and remove a short-lived stage marker while
+        # preparing the terminal receipt.  It is not a scientific deliverable
+        # and must not invalidate an otherwise stable self-check digest when
+        # removed after the Gate invocation.
+        ".stage06_started",
+        ".stage07_started",
+    }
+    # Stage06's committed candidate and Stage07's audited copy contain a
+    # stage06_handoff.json written after the Agent receipt.  Excluding the
+    # accompanying provenance files keeps the Agent receipt digest stable
+    # across the handoff while still hashing source_snapshot directories (which
+    # do not contain a handoff marker) in full.
+    if (root / "stage06_handoff.json").is_file():
+        ignored_names.update(_HANDOFF_CONTROL_PLANE_NAMES)
     rows = []
     for path in sorted(root.rglob("*")):
-        if path.is_file() and path.name not in {
-            "agent_self_check_report.json", "reproduction_self_check_report.json",
-            "external_phase_gate_report.json"
-        }:
-            rows.append(
-                (path.relative_to(root).as_posix(), hashlib.sha256(path.read_bytes()).hexdigest())
-            )
+        if path.is_file() and path.name not in ignored_names:
+            rows.append((path.relative_to(root).as_posix(), _hash(path)))
     return hashlib.sha256(json.dumps(rows, separators=(",", ":")).encode()).hexdigest()
 
 
-def is_blocking_finding(value: str) -> bool:
-    return not value.startswith("diagnostic:")
+def _scientific_rejection_reason_findings(receipt: dict[str, Any]) -> list[str]:
+    """Require source-grounded reasons for a non-retryable scientific rejection."""
+
+    findings: list[str] = []
+    if not _has_value(receipt.get("failure_code")):
+        findings.append("scientific_rejection_failure_code_missing")
+    reasons = receipt.get("failure_reasons")
+    if not isinstance(reasons, list) or not reasons:
+        return [*findings, "scientific_rejection_failure_reasons_missing"]
+    for index, reason in enumerate(reasons):
+        if not isinstance(reason, dict):
+            findings.append(f"scientific_rejection_failure_reason_invalid:{index}")
+            continue
+        for field in ("code", "details"):
+            if not _has_value(reason.get(field)):
+                findings.append(
+                    f"scientific_rejection_failure_reason_field_missing:{index}:{field}"
+                )
+        for field in ("evidence_ids", "checked_sources"):
+            values = reason.get(field)
+            if (
+                not isinstance(values, list)
+                or not values
+                or any(not isinstance(value, str) or not value.strip() for value in values)
+            ):
+                findings.append(
+                    f"scientific_rejection_failure_reason_field_missing:{index}:{field}"
+                )
+    return findings
+
+
+def public_input_findings(directory: Path) -> list[str]:
+    """Mechanical public boundary. A separate blind/content review checks semantics."""
+    findings = []
+    if not directory.is_dir():
+        return ["public_input_root_missing"]
+    allowed_suffixes = {".md", ".json", ".csv", ".txt", ".smi", ".sdf", ".mol", ".xyz", ".png", ".jpg", ".jpeg"}
+    forbidden_fields = re.compile(
+        r"(?:^|_)(?:author_proposed_mechanism|mechanism_claims|source_evidence|evidence_ids|doi|"
+        r"reference_(?:answer|value|interval)|expected|tolerance|winning_candidate|computed_(?:results?|barriers|energies)|transition_state|"
+        r"author_route|source_path|source_quotes)(?:$|_)", re.I)
+
+    def walk(value, path):
+        if isinstance(value, dict):
+            for key, child in value.items():
+                if forbidden_fields.search(str(key)):
+                    findings.append(f"public_answer_or_provenance_field:{path}:{key}")
+                walk(child, path)
+        elif isinstance(value, list):
+            for child in value:
+                walk(child, path)
+
+    for path in directory.rglob("*"):
+        rel = path.relative_to(directory).as_posix()
+        if path.is_symlink():
+            findings.append(f"public_symlink_forbidden:{rel}")
+            continue
+        if not path.is_file():
+            continue
+        if path.name == "task_info.json" and path.parent == directory:
+            continue  # private metadata in a provisional tree; never copied to agent_input
+        if rel not in {"task.md", "submission_schema.json", "submission_guide.md"} and not rel.startswith("data/inputs/"):
+            findings.append(f"public_path_not_allowed:{rel}")
+        if path.suffix.lower() not in allowed_suffixes:
+            findings.append(f"public_file_type_forbidden:{rel}")
+        with path.open("rb") as handle:
+            if handle.read(5) == b"%PDF-":
+                findings.append(f"public_source_pdf_forbidden:{rel}")
+        if path.suffix.lower() in {".json", ".md", ".csv", ".txt", ".xyz", ".smi", ".mol", ".sdf"}:
+            text = path.read_text(errors="replace")
+            if re.search(r"10\.\d{4,9}/\S+|(?:/mnt/|/home/|file://)|(?:\.\./)+", text):
+                findings.append(f"public_source_identifier_or_private_path:{rel}")
+            if path.suffix.lower() == ".json":
+                try:
+                    value = json.loads(text)
+                    # The fixed schema describes the solver's future evidence IDs;
+                    # it contains no paper evidence. A modified schema is not exempt.
+                    if rel != "submission_schema.json" or value != submission_contract():
+                        walk(value, rel)
+                except ValueError:
+                    findings.append(f"public_json_invalid:{rel}")
+    return findings
+
+
+def _public_input_findings(root: Path, directory: Path) -> list[str]:
+    return public_input_findings(directory)
+
+
+def _public_json_answer_findings(directory: Path) -> list[str]:
+    return [f for f in public_input_findings(directory) if "field:" in f]
+
+
+def _instruction_task_findings(directory: Path, *, contract_root: Path, paper_id: str, mode: str = TASK_TYPE) -> list[str]:
+    findings = public_input_findings(directory)
+    evaluation = contract_root / "evaluation" if (contract_root / "agent_input").is_dir() else directory.parent / "evaluation"
+    try:
+        info = _obj(contract_root / "task_info.json")
+        submission = _obj(directory / "submission_schema.json")
+        contract = _obj(evaluation / "research_contract.json")
+        system = _obj(directory / "data/inputs/system.json")
+        task = (directory / "task.md").read_text()
+    except (OSError, ValueError) as exc:
+        return findings + [f"task_contract_missing_or_invalid:{type(exc).__name__}"]
+    if info.get("paper_id") != paper_id or info.get("task_type") != mode:
+        findings.append("task_info_identity_mismatch")
+    if info.get("difficulty") not in {"easy", "medium", "hard"} or not info.get("difficulty_reasons"):
+        findings.append("task_info_difficulty_missing")
+    positions = [re.search(r"^#{1,6}\s+" + re.escape(h) + r"\s*$", task, re.M | re.I) for h in REQUIRED_HEADINGS]
+    if any(p is None for p in positions) or [p.start() for p in positions if p] != sorted(p.start() for p in positions if p):
+        findings.append("scientific_task_sections_missing_or_out_of_order")
+    projection, definition_findings = load_task_definition(evaluation, contract)
+    findings.extend(definition_findings)
+    if system.get("scientific_question") != projection.get("scientific_question"):
+        findings.append("public_question_contract_mismatch")
+    if str(projection.get("scientific_question") or "") not in task:
+        findings.append("task_instruction_frozen_question_missing")
+    expected = projection["inputs"]
+    if system.get("inputs") != expected:
+        findings.append("public_input_allowlist_mismatch")
+    if set(system) != {"scientific_question", "inputs"}:
+        findings.append("public_system_fields_not_allowed")
+    required = submission.get("required_files") or []
+    if not isinstance(required, list) or not required or any(_safe(p) is None for p in required):
+        findings.append("submission_required_files_invalid")
+    deliverables = info.get("required_deliverables") or []
+    if {r.get("path") for r in deliverables if isinstance(r, dict)} != set(required):
+        findings.append("submission_deliverables_mismatch")
+    primary = submission.get("primary_result_file")
+    if primary not in required:
+        findings.append("primary_result_file_not_required")
+    if submission != submission_contract():
+        findings.append("submission_contract_not_canonical")
+    guide = directory / "submission_guide.md"
+    if not guide.is_file() or guide.read_text() != SUBMISSION_GUIDE:
+        findings.append("submission_guide_missing_or_changed")
+    if "Resource limits:" in task:
+        findings.append("fixed_scientific_resource_quota_forbidden")
+    if mode == "paper_reproduction" and "Author-provided scientific guidance" not in task:
+        findings.append("reproduction_guidance_missing")
+    declared = set()
+    for row in info.get("data") or []:
+        path = _safe(row.get("path")) if isinstance(row, dict) else None
+        if not path or not path.startswith("data/inputs/") or not (directory / path).is_file():
+            findings.append("declared_public_data_invalid")
+        else:
+            declared.add(path)
+    actual = {p.relative_to(directory).as_posix() for p in (directory / "data").rglob("*") if p.is_file()}
+    if declared != actual:
+        findings.append("public_data_manifest_mismatch")
+    eval_findings, _ = _evaluation_findings(evaluation, paper_id=paper_id, submission=submission, mode=mode)
+    findings += eval_findings
+    return findings
+
+
+def supplemental_reference_findings(
+    document: dict[str, Any], *, frozen_ids: set[str], source_ids: set[str], embedded_ids: set[str]
+) -> tuple[dict[str, dict[str, Any]], list[str]]:
+    """Validate extra source results without replacing the frozen Stage05 contract.
+
+    These references can complete an already selected scientific question, not
+    authorize a new one. The source-aware Judge separately verifies that scope
+    and author-computation grounding for every supplemental reference.
+    """
+    rows = document.get("supplemental_computational_references", [])
+    if not isinstance(rows, list):
+        return {}, ["supplemental_computational_references_invalid"]
+    references: dict[str, dict[str, Any]] = {}
+    findings: list[str] = []
+    seen: set[str] = set()
+
+    def result_present(value: Any) -> bool:
+        if isinstance(value, dict):
+            return bool(value) and all(isinstance(k, str) and k.strip() and result_present(v)
+                                       for k, v in value.items())
+        if isinstance(value, list):
+            return bool(value) and all(result_present(v) for v in value)
+        if isinstance(value, (int, float)) and not isinstance(value, bool):
+            return math.isfinite(value)
+        return isinstance(value, str) and _has_value(value)
+
+    for row in rows:
+        if not isinstance(row, dict):
+            findings.append("supplemental_computational_reference_invalid")
+            continue
+        rid = row.get("reference_id")
+        if not isinstance(rid, str) or not _has_value(rid) or rid != rid.strip():
+            findings.append("supplemental_reference_id_invalid")
+            continue
+        if rid in seen or rid in frozen_ids:
+            findings.append(f"supplemental_reference_id_collision:{rid}")
+            continue
+        seen.add(rid)
+        start = len(findings)
+        for field in ("model_system", "method", "conditions", "observable", "uncertainty"):
+            if not isinstance(row.get(field), str) or not _has_value(row[field]):
+                findings.append(f"supplemental_reference:{rid}:{field}_missing")
+        if row.get("epistemic_status") not in {
+            "author_computed", "author_reported_computational_prediction"
+        }:
+            findings.append(f"supplemental_reference:{rid}:author_computation_status_invalid")
+        if not result_present(row.get("result")):
+            findings.append(f"supplemental_reference:{rid}:result_missing_or_invalid")
+        evidence_ids = row.get("evidence_ids")
+        if (not isinstance(evidence_ids, list) or not evidence_ids
+                or not all(isinstance(eid, str) and eid.strip() for eid in evidence_ids)
+                or len(set(evidence_ids)) != len(evidence_ids)
+                or not set(evidence_ids) <= (source_ids & embedded_ids)):
+            findings.append(f"supplemental_reference:{rid}:evidence_missing_or_unknown")
+        if len(findings) == start:
+            references[rid] = row
+    return references, findings
+
+
+def _source_evidence_findings(task_root: Path, evidence_index_path: Path | None, mode: str = TASK_TYPE) -> list[str]:
+    evaluation = task_root.parent / "evaluation"
+    try:
+        contract = _obj(evaluation / "research_contract.json")
+        evidence = _obj(evaluation / "evidence_map.json")["evidence"]
+        embedded = {r["evidence_id"]: {"text": r["source"]["excerpt"]} for r in evidence}
+        if evidence_index_path:
+            raw = _json(evidence_index_path)
+            rows = raw if isinstance(raw, list) else raw.get("evidence", [raw])
+            index = {r["evidence_id"]: r for r in rows}
+        else:
+            index = embedded
+    except (OSError, ValueError, KeyError, TypeError):
+        return ["private_reference_sources_invalid"]
+    findings = reference_findings(contract, index, complete=True)
+    for row in evidence:
+        source = row["source"]
+        excerpt = source["excerpt"]
+        if not source.get("document_id") or source.get("excerpt_sha256") != hashlib.sha256(excerpt.encode()).hexdigest():
+            findings.append(f"private_source_identity_or_hash_invalid:{row['evidence_id']}")
+        if row["evidence_id"] not in index or excerpt != index[row["evidence_id"]].get("text"):
+            findings.append(f"private_evidence_not_exact_source:{row['evidence_id']}")
+        if evidence_index_path and row["evidence_id"] in index:
+            original = index[row["evidence_id"]]
+            for field in ("document_id", "page"):
+                if original.get(field) is not None and source.get(field) != original[field]:
+                    findings.append(f"private_source_location_mismatch:{row['evidence_id']}:{field}")
+    if evidence_index_path:
+        payload_path = evidence_index_path.parent / "builder_payload.json"
+        if payload_path.is_file():
+            payload = _obj(payload_path)
+            if mode not in payload.get("task_modes", [payload.get("task_type")]):
+                findings.append("source_task_mode_mismatch")
+            if len(payload.get("task_modes", [])) == 2 and not (evaluation / "reproduction_protocol.json").is_file():
+                findings.append("paired_author_guidance_missing")
+        source_documents = evidence_index_path.parent / "documents"
+        source_hashes = {_hash(p) for p in source_documents.rglob("*") if p.is_file() and p.suffix.lower() in {".md", ".txt", ".pdf", ".jsonl"}}
+        for path in (task_root / "data").rglob("*"):
+            if path.is_file() and _hash(path) in source_hashes:
+                findings.append(f"public_source_copy_forbidden:{path.relative_to(task_root)}")
+        frozen_path = evidence_index_path.parent / "frozen_upstream_contract.json"
+        if not frozen_path.is_file():
+            findings.append("frozen_research_contract_missing")
+        else:
+            frozen_document = _obj(frozen_path)
+            frozen = frozen_document.get("candidates") or []
+            if frozen_document.get("schema_version") == SOURCE_ONLY_VERSION:
+                # Stage06 authors the task contract against immutable original evidence.
+                # No Stage05 question/reference equality constraint exists in this schema.
+                if (frozen_document.get("task_design_origin") != "stage06_original_sources"
+                        or len(frozen) != 1 or frozen[0].get("paper_id") != frozen_document.get("paper_id")
+                        or any(k in frozen[0] for k in ("research_contract", "scientific_question", "public_inputs"))):
+                    findings.append("source_only_handoff_invalid")
+            elif len(frozen) != 1 or frozen[0].get("research_contract") != contract:
+                # Historical published snapshots retain their original integrity rules.
+                findings.append("author_reference_changed_from_stage05")
+    try:
+        conclusion_document = _obj(evaluation / "reference_conclusions.json")
+        conclusions = conclusion_document["items"]
+        conditional = conclusion_document.get("conditional_references", [])
+        if any(row.get("claim_role") != "final" for row in conclusions):
+            findings.append("optional_reference_must_not_be_scored_conclusion")
+        ids = {r["reference_id"] for r in contract["computational_references"]}
+        supplemental, supplemental_findings = supplemental_reference_findings(
+            conclusion_document, frozen_ids=ids, source_ids=set(index), embedded_ids=set(embedded)
+        )
+        findings.extend(supplemental_findings)
+        allowed_ids = ids | set(supplemental)
+        covered = set()
+        for row in conclusions:
+            references = row.get("computational_reference_ids") or []
+            if not references or not set(references) <= allowed_ids:
+                findings.append("conclusion_computational_reference_binding_invalid")
+            covered.update(references)
+            if not row.get("alternative_conclusions_policy") or not row.get("comparison_scope"):
+                findings.append("conclusion_fair_comparison_policy_missing")
+        conditional_ids = set()
+        for row in conditional:
+            identifier = row.get("reference_id")
+            if not isinstance(identifier, str) or not identifier.strip() or identifier in conditional_ids:
+                findings.append("conditional_reference_id_invalid")
+            conditional_ids.add(identifier)
+            refs = row.get("computational_reference_ids") or []
+            if not refs or not set(refs) <= allowed_ids or not row.get("applicability") or not row.get("statement"):
+                findings.append("conditional_reference_invalid")
+            if not row.get("evidence_ids") or not set(row["evidence_ids"]) <= (set(index) & set(embedded)):
+                findings.append("conditional_reference_evidence_invalid")
+            covered.update(refs)
+        if mode == "paper_reproduction" or (evaluation / "reproduction_protocol.json").is_file():
+            protocol = _obj(evaluation / "reproduction_protocol.json")
+            guidance = protocol.get("guidance_markdown") or ""
+            statements = protocol.get("statements") or []
+            task = (task_root / "task.md").read_text()
+            if not guidance.strip() or not statements or (mode == "paper_reproduction" and guidance not in task):
+                findings.append("reproduction_protocol_public_binding_missing")
+            if mode == "autonomous_research" and guidance.strip() and guidance in task:
+                findings.append("paired_author_guidance_exposed_to_autonomous_mode")
+            seen = set()
+            for row in statements:
+                key, statement = row.get("protocol_id"), row.get("statement")
+                if not key or key in seen or not statement or statement not in guidance:
+                    findings.append("reproduction_protocol_statement_invalid")
+                seen.add(key)
+                if not row.get("evidence_ids") or not set(row["evidence_ids"]) <= (set(index) & set(embedded)):
+                    findings.append("reproduction_protocol_source_missing")
+        if covered & ids != ids:
+            findings.append("author_reference_evaluation_coverage_missing")
+        if set(supplemental) - covered:
+            findings.append("supplemental_reference_evaluation_coverage_missing")
+        scoring = _obj(evaluation / "scoring_rules.json")
+        policy = scoring.get("credit_policy") or {}
+        if any(policy.get(key) is not False for key in (
+            "agreement_alone_sufficient", "unresolved_counts_as_resolved", "conditional_references_scored"
+        )):
+            findings.append("scientific_credit_policy_invalid")
+        rules = scoring["rules"]
+        if any(rule.get("reference_id") in conditional_ids for rule in rules):
+            findings.append("conditional_reference_has_scoring_rule")
+        for rule in rules:
+            if rule.get("type") == "numeric" and any(not rule.get(k) for k in ("comparison_scope", "tolerance_rationale", "method_difference_policy")):
+                findings.append("numeric_reference_comparability_missing")
+        assets = _obj(evaluation / "evidence_map.json").get("public_assets") or []
+        assets = {r.get("path"): r for r in assets if isinstance(r, dict)}
+        for path in (task_root / "data").rglob("*"):
+            if not path.is_file() or path.name == "system.json":
+                continue
+            rel = path.relative_to(task_root).as_posix()
+            audit = assets.get(rel) or {}
+            if audit.get("sha256") != _hash(path) or not audit.get("evidence_ids") or not set(audit["evidence_ids"]) <= set(index) or audit.get("answer_free") is not True:
+                findings.append(f"public_asset_source_review_missing:{rel}")
+            if path.suffix.lower() in {".png", ".jpg", ".jpeg"} and audit.get("visually_checked") is not True:
+                findings.append(f"public_image_not_visually_checked:{rel}")
+    except (OSError, ValueError, KeyError, TypeError):
+        findings.append("private_evaluation_reference_binding_invalid")
+    return findings
+
+
+def _release_manifest_findings(root: Path, paper_id: str, mode: str = TASK_TYPE) -> list[str]:
+    findings: list[str] = []
+    manifest_path = root / "package_manifest.json"
+    try:
+        manifest = _obj(manifest_path)
+    except (OSError, ValueError, json.JSONDecodeError):
+        return ["release_package_manifest_missing_or_invalid"]
+    if manifest.get("paper_id") != paper_id:
+        findings.append("release_manifest_paper_id_mismatch")
+    if manifest.get("task_type") != mode:
+        findings.append("release_manifest_identity_mismatch")
+    if manifest.get("package_format") != 1 or manifest.get("agent_input_root") != "agent_input":
+        findings.append("release_manifest_format_mismatch")
+    entries: list[dict[str, Any]] = []
+    for path in sorted(root.rglob("*")):
+        if not path.is_file() or path == manifest_path:
+            continue
+        rel = path.relative_to(root).as_posix()
+        if rel.startswith(("agent_input/", "evaluation/")) or rel in {"task_info.json", "paper_route.md"}:
+            entries.append({"path": rel, "size": path.stat().st_size, "sha256": _hash(path), "visibility": "agent" if rel.startswith("agent_input/") else "evaluator" if rel.startswith("evaluation/") else "metadata"})
+        else:
+            findings.append(f"release_file_outside_payload:{rel}")
+    if manifest.get("entries") != entries:
+        findings.append("release_manifest_file_set_or_hash_mismatch")
+    expected = hashlib.sha256(json.dumps(entries, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+    if manifest.get("package_content_sha256") != expected:
+        findings.append("release_manifest_content_hash_mismatch")
+    return findings
+
+
+def validate(
+    root: str | Path,
+    *,
+    mode: str | None = None,
+    phase: str = "synthesis",
+    require_self_check: bool = False,
+    require_receipt: bool = False,
+    allow_pending_validator: bool = False,
+    source_evidence_index_path: str | Path | None = None,
+    inspect_receipt: bool = True,
+) -> dict[str, Any]:
+    """Check a task instruction tree without evaluating a future submission."""
+
+    del allow_pending_validator
+    root = Path(root).expanduser().resolve()
+    findings: list[str] = []
+    diagnostics: list[str] = []
+    paper_id = ""
+    if mode is None:
+        identity = root / ("task_info.json" if (root / "agent_input").is_dir() else "workflow_review.json")
+        try:
+            mode = _obj(identity).get("task_type", TASK_TYPE)
+        except (OSError, ValueError):
+            mode = TASK_TYPE
+    if mode not in TASK_MODES:
+        findings.append("unsupported_mode")
+        mode = TASK_TYPE
+    if not root.is_dir():
+        findings.append("artifact_root_missing")
+    for path in root.rglob("*"):
+        if path.is_symlink():
+            findings.append(f"artifact_symlink_forbidden:{path.relative_to(root)}")
+    if (root / "agent_input").is_dir():
+        try:
+            info = _obj(root / "task_info.json")
+            paper_id = str(info.get("paper_id") or "")
+        except (OSError, ValueError, json.JSONDecodeError):
+            findings.append("release_task_info_invalid")
+        if not (root / "paper_route.md").is_file():
+            findings.append("paper_route_missing")
+        findings.extend(_instruction_task_findings(root / "agent_input", contract_root=root, paper_id=paper_id, mode=mode))
+        findings.extend(_source_evidence_findings(
+            root / "agent_input", Path(source_evidence_index_path) if source_evidence_index_path else None, mode=mode
+        ))
+        findings.extend(_release_manifest_findings(root, paper_id, mode=mode))
+    else:
+        if require_self_check:
+            try:
+                self_check = _obj(root / "agent_self_check_report.json")
+            except (OSError, ValueError, json.JSONDecodeError):
+                self_check = {}
+                findings.append("agent_self_check_report_missing_or_invalid")
+            if self_check:
+                if self_check.get("status") != "passed":
+                    findings.append("agent_self_check_report_not_passed")
+                if self_check.get("pipeline_mode") != PIPELINE_MODE:
+                    findings.append("agent_self_check_report_mode_mismatch")
+                if self_check.get("phase") != phase:
+                    findings.append("agent_self_check_report_phase_mismatch")
+                if self_check.get("snapshot_sha256") != snapshot_sha256(root):
+                    findings.append("agent_self_check_report_stale")
+        try:
+            review = _obj(root / "workflow_review.json")
+        except (OSError, ValueError, json.JSONDecodeError):
+            review = {}
+            findings.append("workflow_review_invalid")
+        paper_id = str(review.get("paper_id") or "")
+        if not paper_id:
+            findings.append("workflow_review_paper_id_missing")
+        if review.get("task_type") != mode:
+            findings.append("workflow_review_task_type_mismatch")
+        if review.get("task_archetype") != TASK_ARCHETYPE:
+            findings.append("workflow_task_archetype_invalid")
+        decision = review.get("decision")
+        release_modes = [mode] if decision == "candidate_ready" else []
+        if review.get("release_modes") != release_modes:
+            findings.append("workflow_release_modes_invalid")
+        if not isinstance(review.get("scientific_core"), (dict, str)) or not _has_value(review.get("scientific_core")):
+            findings.append("workflow_scientific_core_missing")
+        if not isinstance(review.get("allowed_outputs"), list) or not review.get("allowed_outputs"):
+            findings.append("workflow_allowed_outputs_missing")
+        if not isinstance(review.get("warnings"), list):
+            findings.append("workflow_warnings_invalid")
+        if decision == "candidate_ready":
+            closures = review.get("closures")
+            if not isinstance(closures, dict):
+                findings.append("workflow_review_closures_missing")
+            else:
+                for name in REQUIRED_CLOSURES:
+                    item = closures.get(name)
+                    if not isinstance(item, dict) or item.get("status") != "passed":
+                        findings.append(f"workflow_closure_not_passed:{name}")
+                    elif not any(_has_value(item.get(field)) for field in ("finding", "evidence", "evidence_ids", "reasons", "details")):
+                        findings.append(f"workflow_closure_evidence_missing:{name}")
+            if not (root / "paper_route.md").is_file():
+                findings.append("paper_route_missing")
+            findings.extend(_instruction_task_findings(root / mode, contract_root=root / mode, paper_id=paper_id, mode=mode))
+            findings.extend(
+                _source_evidence_findings(
+                    root / mode,
+                    Path(source_evidence_index_path).expanduser().resolve()
+                    if source_evidence_index_path
+                    else None, mode=mode,
+                )
+            )
+        elif decision in {"scientific_not_constructible", "technical_blocked"}:
+            if (root / mode).exists():
+                findings.append("scientific_rejection_contains_task" if decision == "scientific_not_constructible" else "technical_block_contains_task")
+        else:
+            findings.append("workflow_review_decision_invalid")
+        receipt_path = root / "construction_receipt.json"
+        if require_receipt and not receipt_path.is_file():
+            findings.append("construction_receipt_missing")
+        if inspect_receipt and receipt_path.is_file():
+            try:
+                receipt = _obj(receipt_path)
+            except (OSError, ValueError, json.JSONDecodeError):
+                receipt = {}
+                findings.append("construction_receipt_invalid")
+            if receipt:
+                expected = {"candidate_ready": "constructed", "scientific_not_constructible": "scientific_rejection",
+                            "technical_blocked": "technical_blocked"}.get(decision)
+                if receipt.get("decision") != expected:
+                    findings.append("construction_receipt_decision_mismatch")
+                if receipt.get("paper_id") != paper_id or receipt.get("pipeline_mode") != PIPELINE_MODE or receipt.get("task_type") != mode or receipt.get("task_archetype") != TASK_ARCHETYPE:
+                    findings.append("construction_receipt_identity_mismatch")
+                if receipt.get("release_modes") != release_modes:
+                    findings.append("construction_receipt_release_modes_invalid")
+                if receipt.get("self_check_status") != "passed":
+                    findings.append("construction_receipt_self_check_not_passed")
+                if expected in {"scientific_rejection", "technical_blocked"}:
+                    findings.extend(_scientific_rejection_reason_findings(receipt))
+                if phase != "audit" and receipt.get("output_manifest_sha256") != snapshot_sha256(root):
+                    findings.append("construction_receipt_manifest_mismatch")
+    return {
+        "schema_version": GATE_VERSION,
+        "phase": phase,
+        "mode": mode or TASK_TYPE,
+        "pipeline_mode": PIPELINE_MODE,
+        "task_type": mode,
+        "paper_id": paper_id,
+        "status": "passed" if not findings else "failed",
+        "findings": sorted(set(findings)),
+        "diagnostics": sorted(set(diagnostics)),
+        "snapshot_sha256": snapshot_sha256(root) if root.is_dir() else "",
+    }
+
+
+def run(
+    phase: str,
+    root: str | Path,
+    *,
+    mode: str | None = None,
+    require_self_check: bool = False,
+    require_receipt: bool = False,
+    allow_pending_validator: bool = False,
+    source_evidence_index_path: str | Path | None = None,
+    inspect_receipt: bool = True,
+) -> dict[str, Any]:
+    report = validate(
+        root,
+        mode=mode,
+        phase=phase,
+        require_self_check=require_self_check,
+        require_receipt=require_receipt,
+        allow_pending_validator=allow_pending_validator,
+        source_evidence_index_path=source_evidence_index_path,
+        inspect_receipt=inspect_receipt,
+    )
+    report["phase"] = phase
+    return report
+
+
+
 
 
 def install_phase_gate_tool(destination: str | Path) -> Path:
@@ -839,24 +683,70 @@ def install_phase_gate_tool(destination: str | Path) -> Path:
     destination.mkdir(parents=True, exist_ok=True)
     target = destination / "phase_gate.py"
     shutil.copy2(Path(__file__), target)
+    for name in ("author_computation.py", "evaluation_contract.py", "submission_contract.py", "task_definition.py", "task_pair.py"):
+        shutil.copy2(Path(__file__).with_name(name), destination / name)
+        (destination / name).chmod(0o555)
     target.chmod(0o555)
     return target
 
 
+def finalize_control_receipt(phase: str, root: Path, receipt_path: Path, index: Path, mode: str | None = None) -> dict[str, Any]:
+    """Fill only deterministic control fields after checking the scientific files.
+
+    The Agent owns its decision, summary and audit findings. The ordinary
+    external Gate and receipt validator still recheck the completed package.
+    """
+    if phase not in {"synthesis", "audit"}:
+        raise ValueError("Receipt finalization is only available for synthesis/audit")
+    expected = root / "construction_receipt.json" if phase == "synthesis" else root.parent / "audit_receipt.json"
+    if receipt_path.resolve() != expected.resolve():
+        raise ValueError("Use the fixed phase receipt path")
+    receipt = _obj(receipt_path)
+    source = index.parent
+    source_hash = (_obj(source / "snapshot_complete.json")["snapshot_hash"]
+                   if phase == "synthesis" else snapshot_sha256(source))
+    report = run(phase, root, mode=mode, source_evidence_index_path=index, inspect_receipt=False)
+    if report["status"] == "passed":
+        report["receipt_finalized"] = True
+    (root / "agent_self_check_report.json").write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n")
+    if report["status"] != "passed":
+        return report
+    receipt.update(
+        paper_id=report["paper_id"], pipeline_mode=PIPELINE_MODE, task_type=report["mode"],
+        task_archetype=TASK_ARCHETYPE, snapshot_hash=source_hash,
+        output_manifest_sha256=report["snapshot_sha256"], self_check_status="passed",
+        external_gate_status="pending",
+        artifact_path="outputs/construction_receipt.json" if phase == "synthesis" else "outputs/audited_task",
+    )
+    if phase == "audit":
+        receipt["source_snapshot_hash"] = source_hash
+    receipt_path.write_text(json.dumps(receipt, ensure_ascii=False, indent=2) + "\n")
+    return report
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--phase", default="synthesis")
+    parser.add_argument("--phase", choices=("synthesis", "audit", "release"), default="synthesis")
     parser.add_argument("--root", type=Path, default=Path("outputs"))
-    parser.add_argument("--mode", choices=MODES)
+    parser.add_argument("--mode", choices=TASK_MODES)
+    parser.add_argument("--source-evidence-index", type=Path)
+    parser.add_argument("--finalize-receipt", type=Path, help="Check task files and fill deterministic fields of an Agent-written draft receipt")
     args = parser.parse_args(argv)
-    report = run(args.phase, args.root, mode=args.mode)
-    path = args.root / (
-        "reproduction_self_check_report.json"
-        if args.mode == "paper_reproduction"
-        else "agent_self_check_report.json"
-    )
-    path.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    print(json.dumps(report, indent=2, ensure_ascii=False))
+    # Installed tools live under inputs/tools, with the Judge source one level deeper.
+    inputs = Path(__file__).resolve().parents[1]
+    index = args.source_evidence_index or next((p for p in (
+        inputs / "evidence_index.json", inputs / "source" / "evidence_index.json"
+    ) if p.is_file()), None)
+    if args.finalize_receipt:
+        if index is None:
+            parser.error("Receipt finalization requires the frozen evidence index")
+        report = finalize_control_receipt(args.phase, args.root, args.finalize_receipt, index, mode=args.mode)
+        print(json.dumps(report, ensure_ascii=False, indent=2))
+        return 0 if report["status"] == "passed" else 1
+    report = run(args.phase, args.root, mode=args.mode, source_evidence_index_path=index)
+    target = args.root / "agent_self_check_report.json"
+    target.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print(json.dumps(report, ensure_ascii=False, indent=2))
     return 0 if report["status"] == "passed" else 1
 
 

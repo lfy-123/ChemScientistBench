@@ -37,13 +37,13 @@ def probe_cli(executable):
     return diagnostic
 
 
-def codex_wait_capability(executable, *, diagnostics=None):
+def codex_wait_capability(executable, *, diagnostics=None, strategy="host_event_wait"):
     diagnostic = diagnostics if diagnostics is not None else probe_cli(executable)
     version = diagnostic["stdout"]
     match = re.search(r"codex-cli (\d+)\.(\d+)\.(\d+)", version)
     if not match:
         raise ProviderPreflightError("provider_version_unrecognized", diagnostic)
     if tuple(map(int, match.groups())) < (0, 154, 0):
-        raise ProviderPreflightError("provider_version_unsupported: host_event_wait requires Codex CLI >= 0.154.0 with direct_only_tool_namespaces; use a verified host version", diagnostic)
-    return {"cli_version": version, "strategy": "host_event_wait", "contract_version": 1,
+        raise ProviderPreflightError(f"provider_version_unsupported: {strategy} requires Codex CLI >= 0.154.0 with direct_only_tool_namespaces; use a verified host version", diagnostic)
+    return {"cli_version": version, "strategy": strategy, "contract_version": 1,
             "mechanism": "features.code_mode.direct_only_tool_namespaces"}

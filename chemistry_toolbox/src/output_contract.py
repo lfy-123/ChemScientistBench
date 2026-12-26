@@ -64,7 +64,7 @@ def validate_output_contract(workspace: Path, contract_bytes: bytes | None, *, m
     result = {"applicable": contract_bytes is not None,
               "contract_sha256": hashlib.sha256(contract_bytes).hexdigest() if contract_bytes is not None else None,
               "checked_files": checked_files, "errors": errors,
-              "validation_boundary": "Public output format only; scientific correctness is evaluated separately."}
+              "validation_boundary": "Public output format only; this does not assess scientific completeness or correctness."}
     def finish():
         return {**result, "valid": error_count == 0, "status": "success" if error_count == 0 else "invalid_request",
                 "error_count": error_count, "errors_truncated": error_count > len(errors)}

@@ -1,15 +1,26 @@
-# Scientific objective
+## Scientific question
 
-For neutral N-allyl gem-difluoroenamine Int1, independently determine the lowest validated free-energy route between the thermal crossed [2+2] cycloaddition and the alternative aza-Claisen rearrangement. Report the overall Gibbs free-energy barrier from Int1 for each route, their difference, and the conclusion supported by the calculations. If the evidence does not discriminate the routes, state that limitation rather than inventing a mechanism.
+Which of the two supplied net product families, bicyclic and imine, is kinetically favored from the specified N-allyl gem-difluoroenamine under the defined thermal model, and what molecular and electronic factors explain the competition? This is a prediction task: both candidate connectivities are supplied, but their experimental preference and relative calculated energies are not.
 
-# Public inputs and scientific boundaries
+## Input files
 
-The public molecule is in `data/inputs/int1.smi`, with neutral charge and connectivity encoded there; `problem_definition.json` defines solvent, temperature, standard state, pathway endpoint definitions and observables. The boundary is one isolated Int1 molecule in implicit toluene at 298.15 K. Do not use the paper, SI or general web. Choose software, model chemistry, conformer strategy and execution order independently. No product structure, TS geometry or mechanism answer is supplied.
+`data/int1.smi` defines the complete starting molecule. `data/problem_definition.json` supplies the molecular identities, neutral starting-state charge, net connectivities of the two product families, experimental context and thermochemical comparison conditions. The starting enamine and both product families have formula C23H19F2N and 45 atoms including hydrogen. Atom-map numbers are local to each listed structure and are not a supplied reaction mapping. The E allyl geometry defines the starting isomer.
 
-# Required scientific validation/investigation
+## Scope
 
-Explore and deduplicate plausible conformers and stationary-point candidates for both explicitly defined pathways. For every candidate retained for comparison, preserve an identity, starting structure, endpoint/connectivity assignment and validation record. Use frequencies to distinguish minima and TSs, investigate relevant electronic states, and validate critical TS connectivity with IRC or a justified alternative. Compute comparable solution-standard-state Gibbs barriers and report coverage. Completion requires either validated barriers for both pathways or a bounded-failure report that identifies the unvalidated route and the evidence needed. Stop when no new distinct lower validated candidate is found after the chosen search expansion, and document that stopping rule and limitations.
+Start from the supplied enamine and compare formation of the two specified net product families. The experimental reaction class is thermal in toluene at 80 C under N2. No identity-matched rate, yield or product-preference measurement is supplied for fitting or selecting the winning family. Use the established 298.15 K, 1 M toluene boundary for the requested free-energy comparison, and distinguish it from the preparation temperature. Choose the paths, electronic states, conformations and computational methods from the chemistry. Upstream enamine preparation, fluorination variants, other substrate families and oxygen-containing homoallyl systems are outside scope.
 
-# Deliverables
+## Required results
 
-Submit `report/results.json` following the schema. Use the public pathway identifiers `cycloaddition` and `aza_claisen` in the pathway records and identify every selected stationary point by a neutral structural/coordinate description. Include the independent search plan, candidate-level records, selected pathway barriers in kcal/mol when available, difference, evidence-based conclusion, uncertainty and completion status. Partial discovery is acceptable only with truthful candidate-level records and a bounded-failure explanation; unavailable barriers and comparisons must be reported as null rather than invented numbers.
+1. Quantify the overall free-energy barrier for the bicyclic product family from the supplied starting state, with evidence that the route reaches that connectivity.
+2. Quantify the lowest supported overall free-energy barrier for the imine family using the same starting-state zero, molecular inventory and comparison conditions.
+3. Explain the electronic and bonding basis of thermal bicyclic formation using actual calculations, including the physical evidence supporting your mechanistic interpretation.
+4. Predict the favored product family from the calculated competing overall barriers and explain the molecular origin and resolution of that preference. State the limits of extrapolating the defined model to experimental selectivity or yields; no supplied product preference may substitute for the comparison.
+
+An overall barrier is the highest necessary free-energy height on a supported route from the starting state, including consequential reorganization. Distinguish it from a local elementary barrier, electronic-energy height or product reaction free energy. Validate the molecular states and connections needed for your claims. Choose hypotheses and investigations independently, and limit conclusions to supported states and comparisons.
+
+Continue the research until you reach the final conclusions; do not end prematurely by submitting an unfinished report.
+
+## Submission
+
+Submit `report/results.json` and `report/report.md` following `submission_schema.json` and `submission_guide.md`. Retain and link the native calculation inputs, outputs, geometries and analyses at the evidence paths specified in the guide.

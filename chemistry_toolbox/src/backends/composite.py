@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+from pathlib import Path
 from typing import Any
 
 from ..catalog import backend_specs
@@ -23,6 +24,17 @@ from .common import (
 
 HARTREE_TO_EV = 27.211386245988
 BOHR_TO_ANGSTROM = 0.529177210903
+
+
+def optimization_artifacts(directory: Path, optimized_path: Path, evaluations_path: Path) -> list[dict[str, str]]:
+    structure = relative_workspace_path(optimized_path)
+    trace = relative_workspace_path(evaluations_path)
+    files = [item for item in command_artifacts(directory) if item["path"] not in {structure, trace}]
+    return [
+        *files,
+        {"path": structure, "semantic_type": "AtomicStructure", "media_type": "chemical/x-xyz"},
+        {"path": trace, "semantic_type": "ComponentEvaluationTrace", "media_type": "application/json"},
+    ]
 
 
 def _component_settings(request: dict[str, Any], action_id: str) -> dict[str, Any]:
@@ -258,27 +270,7 @@ def execute_sella(action_id: str, request: dict[str, Any]) -> dict[str, Any]:
     )
     write(str(optimized_path), atoms)
     evaluations_path = write_json(directory, "component_evaluations.json", calculator.evaluations)
-    semantic_paths = {
-        relative_workspace_path(optimized_path),
-        relative_workspace_path(evaluations_path),
-    }
-    artifacts = [
-        item for item in command_artifacts(directory) if item["path"] not in semantic_paths
-    ]
-    artifacts.extend(
-        [
-            {
-                "path": relative_workspace_path(optimized_path),
-                "semantic_type": "AtomicStructure",
-                "media_type": "chemical/x-xyz",
-            },
-            {
-                "path": relative_workspace_path(evaluations_path),
-                "semantic_type": "ComponentEvaluationTrace",
-                "media_type": "application/json",
-            },
-        ]
-    )
+    artifacts = optimization_artifacts(directory, optimized_path, evaluations_path)
     final_structure = structure_from_atoms(atoms)
     final_structure["charge"] = int(original.get("charge", 0))
     final_structure["multiplicity"] = int(original.get("multiplicity", 1))

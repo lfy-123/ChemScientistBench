@@ -19,8 +19,10 @@ for path in (SOURCE_ROOT, ROOT):
         sys.path.insert(0, str(path))
 
 from chemistry_toolbox.src.catalog import action_specs, validate_catalog
-from chemistry_toolbox.mcp.async_action_tools import ASYNC_ACTION_TOOL_NAMES
-from chemistry_toolbox.mcp.open_tools import OPEN_EXECUTION_TOOL_NAMES
+from chemistry_toolbox.mcp.execution_models import SoftwareListRequest
+from chemistry_toolbox.mcp.profiles import public_server_spec
+from chemistry_toolbox.mcp.software_catalog import list_software
+from chemistry_toolbox.src.paths import CONFIG_ROOT
 
 
 def _require_success(name: str, result) -> None:
@@ -40,33 +42,28 @@ async def run(*, smoke: bool = False) -> None:
         os.environ["RESEARCHCHEMBENCH_WORKSPACE"] = str(workspace)
         os.environ["RESEARCHCHEMBENCH_RUN_ID"] = "mcp-tool-check"
 
-        from fastmcp import Client
         from chemistry_toolbox.mcp.server import create_server
 
-        # This script validates the historical one-tool-per-Action surface.
-        # Benchmark workspaces use progressive discovery by default and are
-        # covered separately by the MCP profile tests.
-        async with Client(create_server(discovery_mode="full")) as client:
-            tools = await client.list_tools()
-            tool_names = {tool.name for tool in tools}
-            expected_tools = (
-                set(action_specs())
-                | set(OPEN_EXECUTION_TOOL_NAMES)
-                | set(ASYNC_ACTION_TOOL_NAMES)
-            )
-            if tool_names != expected_tools:
-                raise RuntimeError(
-                    f"Full three-layer catalog mismatch: "
-                    f"missing={sorted(expected_tools - tool_names)}, "
-                    f"extra={sorted(tool_names - expected_tools)}"
-                )
-            print(
-                f"Registered {len(action_specs())} Actions and "
-                f"{len(OPEN_EXECUTION_TOOL_NAMES)} open-execution plus "
-                f"{len(ASYNC_ACTION_TOOL_NAMES)} async MCP tools"
-            )
-            if not smoke:
-                return
+        manifest = json.loads((CONFIG_ROOT / "public_toolbox_manifest_v2.json").read_text())
+        software = list_software(SoftwareListRequest(limit=200))["software"]
+        if len(manifest["actions"]) != manifest["counts"]["actions"] or sorted(action_specs()) != sorted(manifest["actions"]):
+            raise RuntimeError("Action IDs differ from the release manifest")
+        if len(software) != manifest["counts"]["software_catalog_ids"] or sorted(s["software_id"] for s in software) != sorted(manifest["software_catalog_ids"]):
+            raise RuntimeError("Software IDs differ from the release manifest")
+        waits = {tool.name for tool in await create_server(wait_only=True).list_tools()}
+        if waits != {"wait_execution_jobs", "wait_execution_events"}:
+            raise RuntimeError(f"Unexpected wait tools: {sorted(waits)}")
+        for mode in ("progressive", "full"):
+            server = create_server(discovery_mode=mode)
+            expected = set(public_server_spec(mode)["tools"])
+            tools = {tool.name for tool in await server.list_tools()}
+            if tools != expected:
+                raise RuntimeError(f"{mode}: missing={sorted(expected - tools)}, extra={sorted(tools - expected)}")
+            print(f"{mode}: {len(tools)} MCP tools, {len(action_specs())} Actions, {len(software)} software families")
+        if not smoke:
+            return
+        from fastmcp import Client
+        async with Client(server) as client:
             calls = [
                 (
                     "standardize_structure",
@@ -138,11 +135,11 @@ async def run(*, smoke: bool = False) -> None:
 
             open_trace = []
             result = await client.call_tool(
-                "inspect_software", {"request": {"software_id": "cp2k"}}
+                "inspect_software", {"request": {"software_id": "xtb"}}
             )
             _require_success("inspect_software", result)
             if not result.data["native_invocation_guides"]:
-                raise RuntimeError("CP2K native invocation guide was not returned")
+                raise RuntimeError("xTB native invocation guide was not returned")
             open_trace.append("inspect_software")
 
             result = await client.call_tool(

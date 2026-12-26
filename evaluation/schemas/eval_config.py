@@ -16,6 +16,27 @@ class EvalConfigError(ValueError):
     """Raised for invalid batch evaluation configuration."""
 
 
+def normalize_bool(value: Any, *, name: str) -> bool:
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, int) and value in {0, 1}:
+        return bool(value)
+    if isinstance(value, str):
+        normalized = value.strip().casefold()
+        if normalized in {"1", "true", "yes", "on"}:
+            return True
+        if normalized in {"0", "false", "no", "off"}:
+            return False
+    raise EvalConfigError(f"{name} must be a boolean")
+
+
+def validate_job_window(settle: int, max_batch: int, heartbeat: int) -> None:
+    if max_batch < settle:
+        raise EvalConfigError("job_event_max_batch_seconds must be >= job_event_settle_seconds")
+    if heartbeat < max_batch:
+        raise EvalConfigError("job_wait_heartbeat_seconds must be >= job_event_max_batch_seconds")
+
+
 @dataclass(frozen=True)
 class RunSpec:
     paper_id: str
@@ -57,11 +78,13 @@ def _normalize_list(value: Any, *, name: str) -> list[str]:
     raise EvalConfigError(f"{name} must be a string or list of strings")
 
 
-def resolve_task_repository(config: dict[str, Any], *, config_dir: Path) -> TaskRepository | None:
+def resolve_task_repository(config: dict[str, Any], *, config_dir: Path) -> TaskRepository:
     """Explicit final-package selection without changing canonical discovery."""
     source = config.get("task_source")
     if source is None:
-        return None
+        return TaskRepository()
+    if isinstance(source, dict) and source.get("kind") == "main40" and set(source) == {"kind", "root"}:
+        return TaskRepository([config_dir / source["root"]])
     if not isinstance(source, dict) or source.get("kind") != "final_verified" or set(source) != {"kind", "root"}:
         raise EvalConfigError("task_source requires kind=final_verified and root")
     root = source["root"]

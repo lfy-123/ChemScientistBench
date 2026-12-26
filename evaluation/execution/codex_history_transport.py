@@ -18,6 +18,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import httpx
 
+from .agent_adapter import research_environment
 from .codex_history import plaintext_history_items, session_home
 from .recovery import RunRecoveryError
 
@@ -30,7 +31,7 @@ class CodexHistoryTransport:
     def __init__(self, runner, store):
         self.runner, self.store = runner, store
         self.token = secrets.token_urlsafe(32)
-        self.api_key = os.environ.get("RCB_CODEX_API_KEY", "")
+        self.api_key = research_environment("codex").get("RCB_CODEX_API_KEY", os.getenv("RCB_CODEX_API_KEY", ""))
         self.server = self.client = self.thread = None
         self.base_url = None
 

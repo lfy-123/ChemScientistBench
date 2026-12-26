@@ -1,4 +1,4 @@
-"""Canonical ResearchChemBench task-package contract."""
+"""Canonical ChemScientistBench task-package contract."""
 
 from .task_package import (
     EVALUATION_FILES,

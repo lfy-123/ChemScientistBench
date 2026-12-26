@@ -15,8 +15,10 @@ class ACSSupplementaryAdapter(PublisherSupplementaryAdapter):
     doi_prefixes = ("10.1021/",)
 
     def article_url(self, *, doi, article_url):
-        return f"https://pubs.acs.org/doi/{doi}" if doi else super().article_url(
-            doi=doi, article_url=article_url
+        return (
+            f"https://pubs.acs.org/doi/{doi}"
+            if doi
+            else super().article_url(doi=doi, article_url=article_url)
         )
 
 
@@ -28,9 +30,7 @@ class RSCSupplementaryAdapter(PublisherSupplementaryAdapter):
     def article_url(self, *, doi, article_url):
         value = str(doi or "").casefold()
         code = value.split("/", 1)[-1]
-        decade = {"a": 1990, "b": 2000, "c": 2010, "d": 2020}.get(
-            code[:1]
-        )
+        decade = {"a": 1990, "b": 2000, "c": 2010, "d": 2020}.get(code[:1])
         if len(code) >= 5 and decade is not None and code[1].isdigit():
             return (
                 f"https://pubs.rsc.org/en/content/articlelanding/{decade + int(code[1])}/"
@@ -63,9 +63,7 @@ class ElsevierSupplementaryAdapter(PublisherSupplementaryAdapter):
     )
 
     def discover(self, client, *, doi, article_url):
-        attachments, metadata = super().discover(
-            client, doi=doi, article_url=article_url
-        )
+        attachments, metadata = super().discover(client, doi=doi, article_url=article_url)
         if attachments:
             return attachments, metadata
         pii = _elsevier_pii(str(metadata.get("landing_url") or ""))
@@ -87,10 +85,7 @@ class ElsevierSupplementaryAdapter(PublisherSupplementaryAdapter):
             found_at_index = False
             for extension in self.attachment_extensions:
                 probes += 1
-                url = (
-                    "https://ars.els-cdn.com/content/image/"
-                    f"1-s2.0-{pii}-mmc{index}.{extension}"
-                )
+                url = f"https://ars.els-cdn.com/content/image/1-s2.0-{pii}-mmc{index}.{extension}"
                 response = client.head(url, headers={"Range": "bytes=0-0"})
                 if response.status_code == 404:
                     continue

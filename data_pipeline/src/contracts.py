@@ -9,6 +9,16 @@ from typing import Any
 PIPELINE_CONTRACT = "researchchembench-data-pipeline/v2"
 SCHEMA_VERSION = "2.0"
 
+# Stage01--05 retain their scientific selection contract. Stage06--07 project
+# that shared evidence into independently generated and audited task modes.
+from src.core.io import read_json as read_json, write_json as write_json
+from src.core.io import read_jsonl as _read_jsonl
+from src.stages.submission_contract import TASK_MODES as TASK_MODES
+
+PIPELINE_MODE = "autonomous_research"
+TASK_TYPE = PIPELINE_MODE
+TASK_ARCHETYPE = "author_computation_grounded_research"
+
 
 def now_utc() -> str:
     return datetime.now(timezone.utc).isoformat()
@@ -51,18 +61,6 @@ def safe_component(value: str) -> str:
     return cleaned[:180] or "record"
 
 
-def read_json(path: str | Path) -> Any:
-    return json.loads(Path(path).read_text(encoding="utf-8"))
-
-
-def write_json(path: str | Path, value: Any) -> None:
-    target = Path(path)
-    target.parent.mkdir(parents=True, exist_ok=True)
-    temporary = target.with_suffix(target.suffix + ".tmp")
-    temporary.write_text(json.dumps(value, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    temporary.replace(target)
-
-
 def write_jsonl(path: str | Path, rows: list[dict[str, Any]]) -> None:
     target = Path(path)
     target.parent.mkdir(parents=True, exist_ok=True)
@@ -74,18 +72,7 @@ def write_jsonl(path: str | Path, rows: list[dict[str, Any]]) -> None:
 
 
 def read_jsonl(path: str | Path) -> list[dict[str, Any]]:
-    source = Path(path)
-    if not source.is_file():
-        return []
-    rows: list[dict[str, Any]] = []
-    with source.open(encoding="utf-8") as handle:
-        for line in handle:
-            if line.strip():
-                value = json.loads(line)
-                if not isinstance(value, dict):
-                    raise ValueError(f"JSONL row must be an object: {source}")
-                rows.append(value)
-    return rows
+    return _read_jsonl(path) if Path(path).is_file() else []
 
 
 def decision_counts(rows: list[dict[str, Any]], key: str = "decision") -> dict[str, int]:
@@ -94,3 +81,29 @@ def decision_counts(rows: list[dict[str, Any]], key: str = "decision") -> dict[s
         decision = str(row.get(key) or "missing")
         counts[decision] = counts.get(decision, 0) + 1
     return dict(sorted(counts.items()))
+
+
+def assert_pipeline_contract(
+    value: dict[str, Any], *, stage: str | None = None
+) -> None:
+    """Fail closed unless a record carries the sole pipeline contract.
+
+    Stage-local callers pass their own section dictionaries; records pass the
+    same function directly.  Missing fields are errors rather than an
+    invitation to infer a historical mode.
+    """
+
+    if not isinstance(value, dict):
+        raise ValueError(f"{stage or 'record'} contract must be an object")
+    mode = str(value.get("pipeline_mode") or "").strip()
+    task_type = str(value.get("task_type") or "").strip()
+    archetype = str(value.get("task_archetype") or "").strip()
+    if mode != PIPELINE_MODE:
+        raise ValueError(
+            f"{stage or 'record'} requires pipeline_mode={PIPELINE_MODE!r}; "
+            "legacy routing is disabled"
+        )
+    if task_type != TASK_TYPE:
+        raise ValueError(f"{stage or 'record'} requires task_type={TASK_TYPE!r}")
+    if archetype != TASK_ARCHETYPE:
+        raise ValueError(f"{stage or 'record'} requires task_archetype={TASK_ARCHETYPE!r}")

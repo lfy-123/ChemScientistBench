@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from chemistry_toolbox.src.recovery_io import write_status_json as _atomic_json
 from chemistry_toolbox.src.execution_states import TERMINAL_STATES as TERMINAL_STATUSES, validate_state, QUEUED_STATES, BLOCKED_STATES
 
 import json
@@ -14,7 +15,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from chemistry_toolbox.src.catalog import action_specs
+from chemistry_toolbox.src.catalog import visible_action_specs as action_specs
 from chemistry_toolbox.src.distributed_pool import (
     DistributedResourceLimitExceeded,
     distributed_enabled,
@@ -30,7 +31,7 @@ from chemistry_toolbox.src.resource_budget import (
 )
 
 from .discovery_models import ActionBatchRequest, ExecutionEventWaitRequest
-from .execution_store import SubmissionConflict, execution_store
+from .execution_store import execution_store
 from .supervision_policy import supervision_policy
 from .tracing import execute_traced, execute_traced_async
 from .workspace import relative_workspace_path, resolve_workspace_output_path
@@ -61,14 +62,6 @@ TOOL_DESCRIPTIONS = {
 
 def _now() -> str:
     return datetime.now(timezone.utc).isoformat()
-
-
-def _atomic_json(path: Path, value: dict[str, Any]) -> None:
-    temporary = path.with_suffix(path.suffix + f".{uuid.uuid4().hex}.tmp")
-    temporary.write_text(
-        json.dumps(value, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
-    )
-    os.replace(temporary, path)
 
 
 def _batch_directory(batch_id: str, *, must_exist: bool = True) -> Path:
@@ -133,7 +126,6 @@ def _submit_action_batch_async(request: ActionBatchRequest) -> dict[str, Any]:
             return invalid
     if managed:
         return submit_batch(request)
-    managed_submission = None
     batch_id = f"batch_{uuid.uuid4().hex}"
     directory = _batch_directory(batch_id, must_exist=False)
     directory.mkdir(parents=True, exist_ok=False)
@@ -180,10 +172,8 @@ def _submit_action_batch_async(request: ActionBatchRequest) -> dict[str, Any]:
         "supervisor_parent_pid": os.getpid(),
         "duplicate_input_groups": duplicate_input_groups,
         "submission_key": request.submission_key,
-        "receipt_id": managed_submission.receipt_id if managed_submission else None,
-        "request_fingerprint": (
-            managed_submission.request_fingerprint if managed_submission else None
-        ),
+        "receipt_id": None,
+        "request_fingerprint": None,
     }
     status_record = {
         "schema_version": 1,
@@ -202,15 +192,6 @@ def _submit_action_batch_async(request: ActionBatchRequest) -> dict[str, Any]:
     status_path = directory / "status.json"
     _atomic_json(request_path, request_record)
     _atomic_json(status_path, status_record)
-    if managed_submission is not None:
-        execution_store().record_job_state(
-            batch_id,
-            "queued",
-            state_payload={
-                "batch_id": batch_id,
-                "status_path": str(status_path),
-            },
-        )
     try:
         with (directory / "supervisor.stdout.log").open("ab") as stdout_handle, (
             directory / "supervisor.stderr.log"
@@ -240,19 +221,7 @@ def _submit_action_batch_async(request: ActionBatchRequest) -> dict[str, Any]:
             }
         )
         _atomic_json(status_path, status_record)
-        if managed_submission is not None:
-            execution_store().record_job_state(
-                batch_id,
-                "failed",
-                state_payload={"error": status_record.get("error")},
-            )
         return {"status": "failed", **status_record}
-    if managed_submission is not None:
-        execution_store().record_job_state(
-            batch_id,
-            "launching",
-            state_payload={"supervisor_pid": supervisor.pid},
-        )
     return {
         "status": "success",
         "batch_id": batch_id,
@@ -262,11 +231,9 @@ def _submit_action_batch_async(request: ActionBatchRequest) -> dict[str, Any]:
         "item_count": len(items),
         "supervisor_pid": supervisor.pid,
         "submission_key": request.submission_key,
-        "receipt_id": managed_submission.receipt_id if managed_submission else None,
-        "request_fingerprint": (
-            managed_submission.request_fingerprint if managed_submission else None
-        ),
-        "receipt": managed_submission.as_dict() if managed_submission else None,
+        "receipt_id": None,
+        "request_fingerprint": None,
+        "receipt": None,
         "status_path": relative_workspace_path(status_path),
         "execution_mode": request_record["execution_mode"],
         "scheduling": "largest_cpu_then_memory_first",
@@ -367,7 +334,13 @@ def _event_wait_steps(
     if request.response_cursor:
         from .response_pages import read_page
         return read_page(request.response_cursor, tool="wait_execution_events")
+    from .supervision_wait import add_review_notice, due_reviews, reporting_wait_store, reporting_required
+    from .supervision_policy import DEFAULTS
+    reporting_store = reporting_wait_store()
+    deadlines = {}
+    reviews = []
     settings = dict(policy or supervision_policy())
+    interval = settings.get("review_seconds", DEFAULTS["review_seconds"])
     started = monotonic_fn()
     aggregation_started: float | None = None
     last_material_change: float | None = None
@@ -486,6 +459,17 @@ def _event_wait_steps(
         elif aggregation_started is not None and material_change:
             last_material_change = now
 
+        if reporting_required(reporting_store):
+            return_reason = "reporting_required"
+            break
+        reviews = due_reviews(
+            (({"batch_id": batch["batch_id"], "item_id": item["item_id"]}, item.get("started_at"))
+             for batch in batches for item in batch["items"] if item["status"] == "running"),
+            time.time(), deadlines, interval,
+        )
+        if reviews:
+            return_reason = "job_review_due"
+            break
         if aggregation_started is not None:
             aggregation_elapsed = now - aggregation_started
             settled_elapsed = now - (last_material_change or aggregation_started)
@@ -545,9 +529,10 @@ def _event_wait_steps(
     settled_for = (
         finished - last_material_change if last_material_change is not None else 0
     )
-    return {
+    result = {
         "status": "success",
-        "return_reason": "result_page" if any(b.get("has_more_events") for b in batch_summaries) else return_reason,
+        "return_reason": ("result_page" if return_reason != "reporting_required"
+                          and any(b.get("has_more_events") for b in batch_summaries) else return_reason),
         "settled_for_seconds": round(max(0, settled_for), 3),
         "aggregation_duration_seconds": round(max(0, aggregation_duration), 3),
         "wait_duration_seconds": round(max(0, finished - started), 3),
@@ -573,6 +558,9 @@ def _event_wait_steps(
         "internal_check_count": internal_checks,
         "deprecated_request_timeout_seconds_ignored": request.timeout_seconds,
         "recommended_action": (
+            "prepare_final_report_within_remaining_budget"
+            if return_reason == "reporting_required"
+            else
             "process_terminal_results_then_wait_remaining"
             if terminal_items and remaining
             else "process_terminal_results"
@@ -580,11 +568,8 @@ def _event_wait_steps(
             else "wait_again_with_remaining_batch_ids"
         ),
     }
-
-
-def _read_events(request, *, policy=None, monotonic_fn=time.monotonic, sleep_fn=time.sleep):
-    from .supervision_wait import run_wait
-    return run_wait(_event_wait_steps(request, policy=policy, monotonic_fn=monotonic_fn), sleep_fn=sleep_fn)
+    add_review_notice(result, reviews, interval)
+    return result
 
 
 def submit_action_batch_async(request: ActionBatchRequest) -> dict[str, Any]:

@@ -69,53 +69,7 @@ def _backend(
     )
 
 
-_PERIODIC_RELAX = {
-    "relax_periodic_structure": (
-        "force_threshold_ev_per_angstrom",
-        "max_steps",
-        "relax_cell",
-    )
-}
-
-
-_DFTB_SETTINGS = {
-    "calculate_periodic_energy": ("scc_tolerance", "max_scc_iterations"),
-    "calculate_periodic_forces": ("scc_tolerance", "max_scc_iterations"),
-    "relax_periodic_structure": (
-        "scc_tolerance",
-        "max_scc_iterations",
-        "force_threshold_ev_per_angstrom",
-        "max_steps",
-        "relax_cell",
-    ),
-}
-
-
-_MLIP_PERIODIC_RELAX = {
-    "relax_periodic_structure": (
-        "force_threshold_ev_per_angstrom",
-        "max_steps",
-        "relax_cell",
-        "optimizer",
-    )
-}
-
-
 _ASE_OPTIMIZER_CHOICES = ("bfgs", "lbfgs", "fire")
-
-
-_VASP_SETTINGS = {
-    "calculate_periodic_energy": ("scf_convergence_ev", "max_scf_cycles"),
-    "calculate_periodic_forces": ("scf_convergence_ev", "max_scf_cycles"),
-    "calculate_periodic_stress": ("scf_convergence_ev", "max_scf_cycles"),
-    "relax_periodic_structure": (
-        "scf_convergence_ev",
-        "max_scf_cycles",
-        "force_threshold_ev_per_angstrom",
-        "max_steps",
-        "relax_cell",
-    ),
-}
 
 
 BACKEND_SPECS: tuple[BackendSpec, ...] = (
@@ -170,6 +124,7 @@ BACKEND_SPECS: tuple[BackendSpec, ...] = (
         ),
         "Cheminformatics structure standardization, hydrogen handling, and 3D embedding.",
         modules=("rdkit",), conda=("rdkit",),
+        supported_system_types={"generate_3d_structure": ("single_connected_molecule",)},
         required_settings={
             "standardize_structure": ("largest_fragment", "neutralize", "canonical_tautomer"),
             "generate_3d_structure": ("random_seed",),
@@ -189,99 +144,6 @@ BACKEND_SPECS: tuple[BackendSpec, ...] = (
         },
     ),
     _backend(
-        "sisso", "SISSO", "sisso",
-        (
-            "discover_sparse_symbolic_descriptor",
-            "evaluate_sparse_symbolic_descriptor",
-            "summarize_sparse_symbolic_descriptor_results",
-        ),
-        "SISSO 3.5 sparse symbolic regression with explicit data splits and official out-of-sample prediction.",
-        executables=("SISSO", "SISSO_predict"),
-        environment=("CHEMGRAPH_SISSO_COMMAND", "CHEMGRAPH_SISSO_PREDICT_COMMAND"),
-        conda=("bc=1.07.1",),
-        install_notes="SISSO 3.5 is compiled with the official Intel Fortran Classic 2021.2 and Intel MPI 2021.15 toolchain cached under .software_cache.",
-        required_methods={
-            "discover_sparse_symbolic_descriptor": (
-                "sample_id_column", "target_column", "feature_columns",
-                "training_sample_ids", "validation_sample_ids", "feature_unit_groups",
-                "operators", "descriptor_dimension", "feature_complexity",
-                "sis_subspace_size", "sparsification_method", "fit_intercept",
-                "selection_metric",
-            ),
-            "evaluate_sparse_symbolic_descriptor": (
-                "sample_id_column", "target_column", "feature_columns", "descriptor_dimension",
-            ),
-        },
-        required_settings={
-            "discover_sparse_symbolic_descriptor": (
-                "feature_storage_mode", "feature_minimum_absolute_max",
-                "feature_maximum_absolute_max", "number_of_models", "mpi_processes",
-                "maximum_prediction_records",
-            ),
-            "evaluate_sparse_symbolic_descriptor": ("maximum_prediction_records",),
-            "summarize_sparse_symbolic_descriptor_results": ("maximum_prediction_records",),
-        },
-        supported_system_types={
-            "discover_sparse_symbolic_descriptor": ("tabular_regression_dataset",),
-            "evaluate_sparse_symbolic_descriptor": ("sisso_regression_model",),
-            "summarize_sparse_symbolic_descriptor_results": ("sisso_output",),
-        },
-        validation_levels={
-            "discover_sparse_symbolic_descriptor": "real_smoke",
-            "evaluate_sparse_symbolic_descriptor": "real_smoke",
-            "summarize_sparse_symbolic_descriptor_results": "real_smoke",
-        },
-    ),
-    _backend(
-        "gplearn", "gplearn", "gplearn",
-        (
-            "fit_symbolic_regression_baseline",
-            "assess_symbolic_regression_seed_stability",
-            "summarize_symbolic_regression_results",
-        ),
-        "gplearn 0.4.3 genetic-programming symbolic regression with explicit held-out splits and seed stability analysis.",
-        modules=("gplearn", "sklearn", "numpy"),
-        pip=("gplearn==0.4.3",),
-        install_notes="BSD-3-Clause gplearn 0.4.3 is installed from its pinned PyPI wheel; upstream tests are cached with the source checkout.",
-        required_methods={
-            "fit_symbolic_regression_baseline": (
-                "sample_id_column", "target_column", "feature_columns",
-                "training_sample_ids", "validation_sample_ids", "function_set", "metric",
-            ),
-            "assess_symbolic_regression_seed_stability": (
-                "sample_id_column", "target_column", "feature_columns",
-                "training_sample_ids", "validation_sample_ids", "function_set", "metric",
-            ),
-        },
-        required_settings={
-            "fit_symbolic_regression_baseline": (
-                "population_size", "generations", "tournament_size", "stopping_criteria",
-                "const_range", "init_depth", "init_method", "parsimony_coefficient",
-                "p_crossover", "p_subtree_mutation", "p_hoist_mutation", "p_point_mutation",
-                "p_point_replace", "max_samples", "low_memory", "n_jobs", "random_seed",
-                "maximum_prediction_records",
-            ),
-            "assess_symbolic_regression_seed_stability": (
-                "population_size", "generations", "tournament_size", "stopping_criteria",
-                "const_range", "init_depth", "init_method", "parsimony_coefficient",
-                "p_crossover", "p_subtree_mutation", "p_hoist_mutation", "p_point_mutation",
-                "p_point_replace", "max_samples", "low_memory", "n_jobs", "random_seeds",
-                "maximum_prediction_records",
-            ),
-            "summarize_symbolic_regression_results": ("maximum_prediction_records",),
-        },
-        supported_system_types={
-            "fit_symbolic_regression_baseline": ("tabular_regression_dataset",),
-            "assess_symbolic_regression_seed_stability": ("tabular_regression_dataset",),
-            "summarize_symbolic_regression_results": ("gplearn_action_json",),
-        },
-        validation_levels={
-            "fit_symbolic_regression_baseline": "real_smoke",
-            "assess_symbolic_regression_seed_stability": "real_smoke",
-            "summarize_symbolic_regression_results": "real_smoke",
-        },
-    ),
-    _backend(
         "openbabel", "Open Babel", "quantum", ("generate_3d_structure",),
         "Open Babel 3D coordinate generation.", modules=("openbabel",), executables=("obabel",),
         conda=("openbabel",),
@@ -293,7 +155,7 @@ BACKEND_SPECS: tuple[BackendSpec, ...] = (
         "ACPYPE 2023.10.27 GAFF-family small-molecule topology generation and explicit AMBER-to-GROMACS conversion.",
         modules=("acpype", "openbabel"), executables=("acpype",),
         environment=("CHEMGRAPH_ACPYPE_COMMAND",),
-        install_notes="ACPYPE and its compatible Open Babel/AmberTools dependencies are supplied by the managed isolated software-cache runtime.",
+        conda=("acpype=2023.10.27", "openbabel=3.1.1", "ambertools=24.8"),
         required_methods={
             "generate_small_molecule_topology": (
                 "atom_type", "charge_method", "net_charge", "multiplicity", "charge_program",
@@ -327,65 +189,12 @@ BACKEND_SPECS: tuple[BackendSpec, ...] = (
             "convert_amber_topology_to_gromacs": "real_smoke",
         },
     ),
-    _backend(
-        "pmx", "pmx", "pmx",
-        (
-            "mutate_biomolecular_residues_for_alchemy",
-            "generate_alchemical_hybrid_topology",
-            "map_alchemical_ligand_atoms",
-        ),
-        "Fixed pmx develop commit for explicit biomolecular mutations, B-state hybrid topology generation, and ligand atom mapping.",
-        modules=("pmx", "rdkit"), executables=("pmx",),
-        environment=("CHEMGRAPH_PMX_COMMAND", "GMXLIB"),
-        pip=("pmx @ git+https://github.com/deGrootLab/pmx@0dd5f0a9cdf26109eff98bdfeb4ac4e55353aa76",),
-        install_notes="The upstream Python 3 branch is documented as development software; this runtime is pinned to commit 0dd5f0a and must not float to branch HEAD.",
-        required_methods={
-            "mutate_biomolecular_residues_for_alchemy": ("force_field",),
-            "generate_alchemical_hybrid_topology": ("force_field",),
-        },
-        required_settings={
-            "mutate_biomolecular_residues_for_alchemy": ("keep_residue_ids",),
-            "generate_alchemical_hybrid_topology": (
-                "recursive", "split_transformations", "dummy_mass_scale", "dummy_dihedral_scale",
-            ),
-            "map_alchemical_ligand_atoms": (
-                "use_alignment", "use_mcs", "map_nonpolar_hydrogens",
-                "map_polar_hydrogens", "allow_hydrogen_to_heavy",
-                "rings_only", "apply_distance_to_mcs", "cross_check_swapped_order",
-                "check_chirality", "distance_cutoff_nm", "mcs_timeout_seconds",
-            ),
-        },
-        allowed_methods={
-            "mutate_biomolecular_residues_for_alchemy": {
-                "force_field": (
-                    "amber99sb-star-ildn-mut", "amber99sb-star-ildn-dna-mut",
-                    "amber99sb-star-ildn-bsc1-mut", "amber14sbmut", "charmm36m-mut",
-                    "charmm22star-mut",
-                ),
-            },
-            "generate_alchemical_hybrid_topology": {
-                "force_field": (
-                    "amber99sb-star-ildn-mut", "amber99sb-star-ildn-dna-mut",
-                    "amber99sb-star-ildn-bsc1-mut", "amber14sbmut", "charmm36m-mut",
-                    "charmm22star-mut",
-                ),
-            },
-        },
-        supported_system_types={
-            "mutate_biomolecular_residues_for_alchemy": ("protein", "dna", "rna"),
-            "generate_alchemical_hybrid_topology": ("biomolecule", "molecular_system"),
-            "map_alchemical_ligand_atoms": ("small_molecule_pair",),
-        },
-        validation_levels={
-            "mutate_biomolecular_residues_for_alchemy": "real_smoke",
-            "generate_alchemical_hybrid_topology": "real_smoke",
-            "map_alchemical_ligand_atoms": "real_smoke",
-        },
-    ),
+
     _backend(
         "rdkit_etkdg", "RDKit ETKDG", "core", ("generate_conformer_ensemble",),
         "RDKit ETKDG conformer generation with agent-selected sampling settings.",
         modules=("rdkit",), conda=("rdkit",),
+        supported_system_types={"generate_conformer_ensemble": ("single_connected_molecule",)},
         required_settings={"generate_conformer_ensemble": ("num_conformers", "random_seed")},
     ),
     _backend(
@@ -414,10 +223,7 @@ BACKEND_SPECS: tuple[BackendSpec, ...] = (
     ),
     _backend(
         "internal_reaction_analysis", "ResearchChem reaction/coordination analysis", "core",
-        (
-            "enumerate_coordination_isomers", "validate_reaction_path",
-            "analyze_reaction_coordinate", "analyze_post_transition_state_trajectory_ensemble",
-        ),
+        ("enumerate_coordination_isomers", "validate_reaction_path", "analyze_reaction_coordinate"),
         (
             "Deterministic coordination-site enumeration and reaction-path analysis from "
             "explicitly supplied structures, paths, bond changes, and energies. It does not "
@@ -431,9 +237,6 @@ BACKEND_SPECS: tuple[BackendSpec, ...] = (
                 "bond_distance_tolerance_angstrom",
             ),
             "analyze_reaction_coordinate": ("energy_unit",),
-            "analyze_post_transition_state_trajectory_ensemble": (
-                "confidence_level", "failure_policy", "minimum_successful_trajectories",
-            ),
         },
         allowed_settings={
             "enumerate_coordination_isomers": {
@@ -444,70 +247,14 @@ BACKEND_SPECS: tuple[BackendSpec, ...] = (
             "analyze_reaction_coordinate": {
                 "energy_unit": ("hartree", "kj/mol", "kcal/mol", "ev")
             },
-            "analyze_post_transition_state_trajectory_ensemble": {
-                "failure_policy": ("exclude", "include_as_unassigned"),
-            },
-        },
-    ),
-    _backend(
-        "internal_periodic_analysis", "ResearchChem periodic evidence analysis", "core",
-        (
-            "calculate_adsorption_energy", "construct_pressure_enthalpy_phase_diagram",
-            "assess_phonon_stability",
-        ),
-        (
-            "Deterministic adsorption-energy bookkeeping, pressure-enthalpy phase selection, "
-            "and phonon-stability assessment from explicitly supplied calculation results."
-        ),
-        required_settings={
-            "calculate_adsorption_energy": ("energy_unit", "adsorbate_count"),
-            "construct_pressure_enthalpy_phase_diagram": (
-                "enthalpy_unit", "energy_tolerance_ev_per_formula_unit",
-                "maximum_reported_transitions",
-            ),
-            "assess_phonon_stability": (
-                "frequency_unit", "imaginary_tolerance", "gamma_q_tolerance",
-                "acoustic_gamma_tolerance", "maximum_returned_imaginary_modes",
-            ),
-        },
-        allowed_settings={
-            "calculate_adsorption_energy": {
-                "energy_unit": ("hartree", "ev", "kj/mol", "kcal/mol"),
-            },
-            "construct_pressure_enthalpy_phase_diagram": {
-                "enthalpy_unit": ("ev_per_formula_unit", "hartree_per_formula_unit", "kj/mol"),
-            },
-            "assess_phonon_stability": {
-                "frequency_unit": ("thz", "cm-1", "mev"),
-            },
-        },
-    ),
-    _backend(
-        "internal_trajectory_analysis", "ResearchChem trajectory-ensemble analysis", "core",
-        ("analyze_nonadiabatic_trajectory_ensemble",),
-        (
-            "Deterministic state-population, hopping, survival, and uncertainty analysis from "
-            "explicit normalized nonadiabatic trajectory records."
-        ),
-        required_settings={
-            "analyze_nonadiabatic_trajectory_ensemble": (
-                "state_count", "initial_state_index", "time_grid_fs",
-                "confidence_level", "failure_policy",
-            ),
-        },
-        allowed_settings={
-            "analyze_nonadiabatic_trajectory_ensemble": {
-                "failure_policy": ("exclude", "include_until_failure"),
-            },
         },
     ),
     _backend(
         "pdbfixer", "PDBFixer", "md",
-        ("repair_biomolecular_structure", "assign_protonation_states"),
+        ("assign_protonation_states",),
         "Biomolecular structure repair and explicit pH-based hydrogen addition.",
         modules=("pdbfixer", "openmm"), conda=("pdbfixer", "openmm"),
         required_settings={
-            "repair_biomolecular_structure": ("add_missing_residues", "replace_nonstandard_residues", "keep_water"),
             "assign_protonation_states": ("ph",),
         },
     ),
@@ -572,62 +319,10 @@ BACKEND_SPECS: tuple[BackendSpec, ...] = (
         },
     ),
     _backend(
-        "spglib", "spglib", "workflows",
-        ("analyze_crystal_symmetry", "standardize_crystal_structure"),
-        "Crystallographic symmetry detection and cell standardization using explicit numerical tolerances.",
-        modules=("spglib", "numpy"), conda=("spglib", "numpy"),
-        required_settings={
-            "analyze_crystal_symmetry": ("symmetry_tolerance_angstrom", "angle_tolerance_degrees"),
-            "standardize_crystal_structure": (
-                "convention", "symmetry_tolerance_angstrom",
-                "angle_tolerance_degrees", "idealize",
-            ),
-        },
-    ),
-    _backend(
         "pymatgen", "pymatgen", "workflows",
-        (
-            "analyze_crystal_symmetry", "standardize_crystal_structure",
-            "build_supercell", "enumerate_surface_slabs",
-        ),
+        (),
         "Materials structure, symmetry, supercell, and surface-slab operations with all structural choices supplied by the Agent.",
         modules=("pymatgen", "numpy"), conda=("pymatgen", "numpy"),
-        required_settings={
-            "analyze_crystal_symmetry": ("symmetry_tolerance_angstrom", "angle_tolerance_degrees"),
-            "standardize_crystal_structure": (
-                "convention", "symmetry_tolerance_angstrom", "angle_tolerance_degrees",
-            ),
-            "build_supercell": ("scaling_matrix",),
-            "enumerate_surface_slabs": (
-                "miller_index", "minimum_slab_thickness_angstrom",
-                "minimum_vacuum_thickness_angstrom", "center_slab",
-                "primitive", "max_terminations",
-            ),
-        },
-    ),
-    _backend(
-        "vaspkit", "VASPKIT", "vaspkit",
-        ("analyze_crystal_symmetry", "generate_vasp_kpoint_mesh", "extract_vasp_band_gap"),
-        "VASPKIT 1.5.1 noncommercial binary for explicit VASP structure, reciprocal-mesh, and electronic-result post-processing.",
-        executables=("vaspkit",),
-        environment=("CHEMGRAPH_VASPKIT_COMMAND", "CHEMGRAPH_VASPKIT_CONFIG"),
-        license_class="noncommercial_no_redistribution",
-        install_notes="Download the official 1.5.1 Linux binary separately. Its license prohibits redistribution without written permission.",
-        required_settings={
-            "analyze_crystal_symmetry": ("symmetry_tolerance_angstrom", "angle_tolerance_degrees"),
-            "generate_vasp_kpoint_mesh": ("reciprocal_space_resolution_inverse_angstrom", "centering_scheme"),
-            "extract_vasp_band_gap": ("set_fermi_energy_zero",),
-        },
-        supported_system_types={
-            "analyze_crystal_symmetry": ("periodic_atomic_structure",),
-            "generate_vasp_kpoint_mesh": ("vasp_structure_file",),
-            "extract_vasp_band_gap": ("vasp_electronic_output_set",),
-        },
-        validation_levels={
-            "analyze_crystal_symmetry": "real_smoke",
-            "generate_vasp_kpoint_mesh": "real_smoke",
-            "extract_vasp_band_gap": "real_smoke",
-        },
     ),
     _backend(
         "xtb", "xTB", "reaction",
@@ -699,17 +394,11 @@ BACKEND_SPECS: tuple[BackendSpec, ...] = (
     ),
     _backend(
         "gpaw", "GPAW", "gpaw",
-        (
-            "calculate_energy", "calculate_forces", "optimize_geometry",
-            "calculate_periodic_energy", "calculate_periodic_forces",
-            "calculate_periodic_stress", "relax_periodic_structure",
-            "calculate_electronic_band_structure", "calculate_density_of_states",
-            "calculate_projected_density_of_states",
-        ),
+        ("calculate_energy", "calculate_forces", "optimize_geometry"),
         "GPAW real-space, LCAO, or plane-wave DFT with explicit representation, PAW setup, k-point, spin, and convergence choices.",
         modules=("gpaw", "ase", "numpy"), executables=("gpaw",),
         conda=("gpaw=25.7.0", "ase", "numpy"),
-        data_resources=("GPAW PAW setup datasets under .software_cache/shared/scientific-data/gpaw-setups",),
+        data_resources=("GPAW PAW setup datasets under .cache/software/shared/scientific-data/gpaw-setups",),
         method_schema={
             "mode": "fd or lcao for molecules; pw, fd, or lcao for periodic structures",
             "xc": "explicit GPAW exchange-correlation functional",
@@ -719,18 +408,9 @@ BACKEND_SPECS: tuple[BackendSpec, ...] = (
             "k_points": "required periodic three-integer grid or {grid,gamma}",
             "spin_polarized": "explicit boolean; true requires initial_magnetic_moments",
         },
-        required_inputs={
-            "calculate_projected_density_of_states": ("ground_state",),
-        },
         required_methods={
             action: ("mode", "xc", "spin_polarized")
             for action in ("calculate_energy", "calculate_forces", "optimize_geometry")
-        } | {
-            action: ("mode", "xc", "spin_polarized", "k_points")
-            for action in (
-                "calculate_periodic_energy", "calculate_periodic_forces",
-                "calculate_periodic_stress", "relax_periodic_structure",
-            )
         },
         required_settings={
             "calculate_energy": ("vacuum_angstrom", "scf_energy_convergence_ev", "max_scf_cycles"),
@@ -739,73 +419,6 @@ BACKEND_SPECS: tuple[BackendSpec, ...] = (
                 "vacuum_angstrom", "scf_energy_convergence_ev", "max_scf_cycles",
                 "force_threshold_ev_per_angstrom", "max_steps", "optimizer",
             ),
-            "calculate_periodic_energy": ("scf_energy_convergence_ev", "max_scf_cycles"),
-            "calculate_periodic_forces": ("scf_energy_convergence_ev", "max_scf_cycles"),
-            "calculate_periodic_stress": ("scf_energy_convergence_ev", "max_scf_cycles"),
-            "relax_periodic_structure": (
-                "scf_energy_convergence_ev", "max_scf_cycles",
-                "force_threshold_ev_per_angstrom", "max_steps", "optimizer", "relax_cell",
-            ),
-            "calculate_electronic_band_structure": (
-                "band_path", "number_of_points", "number_of_bands",
-                "converged_bands", "energy_reference",
-            ),
-            "calculate_density_of_states": (
-                "minimum_energy_ev", "maximum_energy_ev", "grid_points",
-                "broadening_ev", "spin", "energy_reference",
-            ),
-            "calculate_projected_density_of_states": (
-                "minimum_energy_ev", "maximum_energy_ev", "grid_points",
-                "broadening_ev", "spin", "energy_reference",
-            ),
-        },
-    ),
-    _backend(
-        "lobster", "LOBSTER", "lobster",
-        (
-            "analyze_periodic_bonding", "calculate_projected_density_of_states",
-            "calculate_charge_spilling",
-        ),
-        "LOBSTER 5.1.0 periodic bonding, projected-DOS, and projection-quality postprocessing from explicit existing output Artifacts.",
-        modules=("pymatgen", "numpy"), executables=("lobster-5.1.0",),
-        environment=("CHEMGRAPH_LOBSTER_COMMAND",), conda=("pymatgen",),
-        license_class="academic_license",
-        install_notes=(
-            "Operator-supplied LOBSTER 5.1.0 is cached locally with its User Guide and FAQ. "
-            "These public actions parse bounded existing outputs and do not expose arbitrary lobsterin execution."
-        ),
-        required_inputs={
-            "analyze_periodic_bonding": ("integrated_bond_list",),
-            "calculate_projected_density_of_states": ("dos_file", "structure_file"),
-            "calculate_charge_spilling": ("lobster_output",),
-        },
-        required_settings={
-            "analyze_periodic_bonding": (
-                "bonding_metric", "spin", "minimum_absolute_integrated_value_ev",
-                "max_bonds", "include_curve_data", "minimum_energy_ev",
-                "maximum_energy_ev", "curve_stride", "max_curve_points",
-            ),
-            "calculate_projected_density_of_states": (
-                "minimum_energy_ev", "maximum_energy_ev", "spin", "curve_stride",
-            ),
-            "calculate_charge_spilling": (
-                "maximum_charge_spilling_percent",
-                "maximum_total_spilling_percent", "require_finished",
-            ),
-        },
-        supported_system_types={
-            action: ("periodic_crystal",)
-            for action in (
-                "analyze_periodic_bonding", "calculate_projected_density_of_states",
-                "calculate_charge_spilling",
-            )
-        },
-        validation_levels={
-            action: "validated"
-            for action in (
-                "analyze_periodic_bonding", "calculate_projected_density_of_states",
-                "calculate_charge_spilling",
-            )
         },
     ),
     _backend(
@@ -818,7 +431,7 @@ BACKEND_SPECS: tuple[BackendSpec, ...] = (
         modules=("qcengine", "qcelemental", "numpy"), executables=("nwchem",),
         environment=("NWCHEM_BASIS_LIBRARY",),
         conda=("nwchem=7.3.1", "qcengine=0.50.0", "qcelemental=0.50.4", "cclib"),
-        data_resources=("NWChem basis libraries under .software_cache/sources/nwchem/source/src/basis/libraries",),
+        data_resources=("NWChem basis libraries under .cache/envs/general-modern-openmpi5/share/nwchem/libraries",),
         method_schema={
             "method": "NWChem/QCEngine method such as hf, dft, mp2, or ccsd",
             "basis": "NWChem basis-library name",
@@ -850,7 +463,7 @@ BACKEND_SPECS: tuple[BackendSpec, ...] = (
         ),
         "OpenMolcas v25.10 molecular HF/Kohn-Sham SCF energy, dipole, Mulliken-charge, and orbital-property calculations from typed structures and explicit SCF controls.",
         executables=("pymolcas",), environment=("CHEMGRAPH_OPENMOLCAS_COMMAND",),
-        data_resources=("OpenMolcas v25.10 basis_library managed under .software_cache/installations/openmolcas/25.10",),
+        data_resources=("OpenMolcas v25.10 basis_library managed under .cache/software/installations/openmolcas/25.10",),
         install_notes="Locally compiled OpenMolcas v25.10 serial/OpenMP build with built-in Libxc.",
         method_schema={
             "method": "hf or dft",
@@ -904,7 +517,7 @@ BACKEND_SPECS: tuple[BackendSpec, ...] = (
             "Agent-supplied fch/fchk/wfn/wfx/mwfn/Molden/47 wavefunction file; both required Multiwfn citations are returned in provenance",
         ),
         install_notes=(
-            "Official 2026.7.15 Linux noGUI binary is managed under .software_cache/installations/multiwfn; "
+            "Official 2026.7.15 Linux noGUI binary is managed under .cache/software/installations/multiwfn; "
             "the adapter uses fixed version-specific menu sequences and accepts no arbitrary menu script."
         ),
         method_schema={
@@ -948,7 +561,7 @@ BACKEND_SPECS: tuple[BackendSpec, ...] = (
         ),
         install_notes=(
             "The locally compiled GPL-3.0 development build is managed under "
-            ".software_cache/installations/critic2/install-conda. The adapter exposes typed AUTO/CPREPORT "
+            ".cache/software/installations/critic2/install-conda. The adapter exposes typed AUTO/CPREPORT "
             "controls and never accepts an arbitrary Critic2 command script."
         ),
         required_settings={
@@ -1007,149 +620,6 @@ BACKEND_SPECS: tuple[BackendSpec, ...] = (
         allowed_settings={"optimize_geometry": {"optimizer": _ASE_OPTIMIZER_CHOICES}},
     ),
     _backend(
-        "mace", "MACE", "mlip",
-        ("calculate_energy", "calculate_forces", "calculate_hessian", "optimize_geometry"),
-        "MACE machine-learned interatomic potential with explicit model/device selection.",
-        modules=("mace.calculators", "ase"), pip=("mace-torch==0.3.16",),
-        method_schema={
-            "model": (
-                "one exact installed cache alias: 'medium-mpa-0', "
-                "'MACE-MPA-0-medium', 'medium', or 'MACE-MP-0-medium'; "
-                "alternatively an explicit local model path, "
-                "or a pinned MACE 0.3.16 foundation-model name/HTTPS URL when allow_model_download=true"
-            ),
-            "device": "explicit MACE device such as cpu, cuda, or cuda:<index>",
-            "allow_model_download": "explicit boolean; false still permits an installed cache alias/local path",
-            "default_dtype": "optional float32 or float64",
-            "optimizer": "bfgs, lbfgs, or fire for optimize_geometry",
-        },
-        required_methods={
-            action: ("model", "device", "allow_model_download")
-            for action in (
-                "calculate_energy", "calculate_forces", "calculate_hessian", "optimize_geometry",
-            )
-        },
-        required_settings={
-            "calculate_hessian": ("displacement_angstrom",),
-            "optimize_geometry": ("fmax_ev_per_angstrom", "optimizer", "max_steps"),
-        },
-        allowed_settings={"optimize_geometry": {"optimizer": _ASE_OPTIMIZER_CHOICES}},
-    ),
-    _backend(
-        "chgnet", "CHGNet", "mlip",
-        ("calculate_energy", "calculate_forces", "calculate_hessian", "optimize_geometry"),
-        "CHGNet machine-learned interatomic potential with explicit model/device selection.",
-        modules=("chgnet", "ase"), pip=("chgnet",),
-        required_methods={
-            action: ("model", "device", "allow_model_download")
-            for action in (
-                "calculate_energy", "calculate_forces", "calculate_hessian", "optimize_geometry",
-            )
-        },
-        required_settings={
-            "calculate_hessian": ("displacement_angstrom",),
-            "optimize_geometry": ("fmax_ev_per_angstrom", "optimizer", "max_steps"),
-        },
-        allowed_settings={"optimize_geometry": {"optimizer": _ASE_OPTIMIZER_CHOICES}},
-    ),
-    _backend(
-        "deepmd", "DeePMD-kit", "deepmd",
-        (
-            "calculate_energy", "calculate_forces", "calculate_hessian", "optimize_geometry",
-            "calculate_periodic_energy", "calculate_periodic_forces",
-            "calculate_periodic_stress", "relax_periodic_structure",
-        ),
-        "DeePMD inference from an exact registered checkpoint and an explicit multitask branch; the adapter never chooses or downloads a model.",
-        modules=("deepmd", "ase"), executables=("dp",),
-        pip=("deepmd-kit==3.2.0b0", "ase", "e3nn"),
-        data_resources=(
-            "Explicit resource:// DeePMD model checkpoint; multitask checkpoints require a named model_branch and single-task checkpoints require model_branch=single_task",
-        ),
-        method_schema={
-            "model": "resource://<registered_deepmd_checkpoint> or an explicit workspace file ArtifactRef",
-            "device": "cpu (the configured inference runtime is CPU-only)",
-            "model_branch": "exact registered multitask branch, or the literal single_task",
-            "charge": "explicit total charge supplied as a DeePMD frame parameter",
-            "spin": "explicit spin value supplied as a DeePMD frame parameter",
-            "frame_parameters": "optional additional explicit per-frame parameters",
-        },
-        required_methods={
-            action: ("model", "device", "model_branch", "charge", "spin")
-            for action in (
-                "calculate_energy", "calculate_forces", "calculate_hessian", "optimize_geometry",
-                "calculate_periodic_energy", "calculate_periodic_forces",
-                "calculate_periodic_stress", "relax_periodic_structure",
-            )
-        },
-        required_settings={
-            "calculate_hessian": ("displacement_angstrom",),
-            "optimize_geometry": ("fmax_ev_per_angstrom", "optimizer", "max_steps"),
-            **_MLIP_PERIODIC_RELAX,
-        },
-        allowed_settings={
-            "optimize_geometry": {"optimizer": _ASE_OPTIMIZER_CHOICES},
-            "relax_periodic_structure": {"optimizer": _ASE_OPTIMIZER_CHOICES},
-        },
-    ),
-    _backend(
-        "nequip", "NequIP", "nequip",
-        (
-            "calculate_periodic_energy", "calculate_periodic_forces",
-            "calculate_periodic_stress", "relax_periodic_structure",
-        ),
-        "NequIP inference from the exact checkpoint and species mapping selected by the Agent.",
-        modules=("nequip", "torch", "e3nn", "ase"),
-        executables=("nequip-train",), pip=("nequip==0.19.0",),
-        data_resources=("Explicit resource:// NequIP checkpoint or workspace model ArtifactRef",),
-        method_schema={
-            "model": "resource://<registered_nequip_checkpoint> or an explicit workspace file ArtifactRef",
-            "device": "cpu, cuda, or cuda:<index>",
-            "chemical_species_mapping": "identity or an explicit element-to-model-type mapping",
-            "allow_tf32": "explicit boolean controlling CUDA TF32 use",
-            "neighborlist_backend": "optional NequIP neighbor-list backend; default matscipy",
-        },
-        required_methods={
-            action: ("model", "device", "chemical_species_mapping", "allow_tf32")
-            for action in (
-                "calculate_periodic_energy", "calculate_periodic_forces",
-                "calculate_periodic_stress", "relax_periodic_structure",
-            )
-        },
-        required_settings=_MLIP_PERIODIC_RELAX,
-        allowed_settings={
-            "relax_periodic_structure": {"optimizer": _ASE_OPTIMIZER_CHOICES}
-        },
-    ),
-    _backend(
-        "allegro", "Allegro", "nequip",
-        (
-            "calculate_periodic_energy", "calculate_periodic_forces",
-            "calculate_periodic_stress", "relax_periodic_structure",
-        ),
-        "Allegro inference through the NequIP integration using the exact checkpoint and species mapping selected by the Agent.",
-        modules=("allegro", "nequip", "torch", "e3nn", "ase"),
-        pip=("nequip-allegro==0.8.3", "nequip==0.19.0"),
-        data_resources=("Explicit resource:// Allegro checkpoint or workspace model ArtifactRef",),
-        method_schema={
-            "model": "resource://<registered_allegro_checkpoint> or an explicit workspace file ArtifactRef",
-            "device": "cpu, cuda, or cuda:<index>",
-            "chemical_species_mapping": "identity or an explicit element-to-model-type mapping",
-            "allow_tf32": "explicit boolean controlling CUDA TF32 use",
-            "neighborlist_backend": "optional NequIP neighbor-list backend; default matscipy",
-        },
-        required_methods={
-            action: ("model", "device", "chemical_species_mapping", "allow_tf32")
-            for action in (
-                "calculate_periodic_energy", "calculate_periodic_forces",
-                "calculate_periodic_stress", "relax_periodic_structure",
-            )
-        },
-        required_settings=_MLIP_PERIODIC_RELAX,
-        allowed_settings={
-            "relax_periodic_structure": {"optimizer": _ASE_OPTIMIZER_CHOICES}
-        },
-    ),
-    _backend(
         "orca", "ORCA", "quantum",
         (
             "calculate_energy", "calculate_forces", "calculate_hessian", "optimize_geometry",
@@ -1167,7 +637,7 @@ BACKEND_SPECS: tuple[BackendSpec, ...] = (
         license_class="manual_license",
         install_notes=(
             "Configured from the operator-downloaded ORCA 6.1.1 installer under "
-            ".software_cache/installations/orca/6.1.1 with the exact OpenMPI 4.1.8 runtime required by this "
+            ".cache/software/installations/orca/6.1.1 with the exact OpenMPI 4.1.8 runtime required by this "
             "ORCA build. Parallel Actions retain the Agent-selected PAL process count without "
             "automatic fallback or resource substitution."
         ),
@@ -1263,7 +733,7 @@ BACKEND_SPECS: tuple[BackendSpec, ...] = (
         license_class="commercial_license",
         install_notes=(
             "Configured from the operator-provided Gaussian 16 C.01 distribution under "
-            ".software_cache/installations/gaussian/g16; the adapter accepts no arbitrary route deck."
+            ".cache/software/installations/gaussian/g16; the adapter accepts no arbitrary route deck."
         ),
         resource_constraints={
             "maximum_cpu_cores": 48,
@@ -1318,35 +788,6 @@ BACKEND_SPECS: tuple[BackendSpec, ...] = (
         electronic_state_model="finite_molecular",
     ),
     _backend(
-        "gamess", "GAMESS", "gamess",
-        ("calculate_energy", "optimize_geometry", "calculate_dipole_moment"),
-        "Operator-registered GAMESS 15 Jul 2024 R2 Patch 1 molecular SCF/DFT calculations through a typed input renderer.",
-        executables=("rungms",), environment=("CHEMGRAPH_GAMESS_COMMAND",),
-        license_class="registration_license",
-        install_notes=(
-            "The registered source distribution is compiled under .software_cache/installations/gamess/2024-r2-p1 "
-            "with a sockets DDI build and isolated compiler/runtime libraries."
-        ),
-        method_schema={
-            "scftyp": "RHF, UHF, ROHF, or another explicit GAMESS SCFTYP",
-            "gbasis": "GAMESS GBASIS family such as STO, N31, or N311",
-            "ngauss": "explicit Gaussian primitive count for GBASIS",
-            "dfttyp": "optional GAMESS DFTTYP keyword",
-            "ndfunc/npfunc/nffunc": "optional explicit polarization counts",
-            "diffsp/diffs": "optional explicit diffuse-function booleans",
-            "charge/multiplicity": "optional explicit molecular charge and multiplicity",
-        },
-        required_methods={
-            action: ("scftyp", "gbasis", "ngauss")
-            for action in ("calculate_energy", "optimize_geometry", "calculate_dipole_moment")
-        },
-        required_settings={
-            "calculate_energy": ("scf_convergence",),
-            "calculate_dipole_moment": ("scf_convergence",),
-            "optimize_geometry": ("scf_convergence", "gradient_tolerance_hartree_per_bohr", "max_steps"),
-        },
-    ),
-    _backend(
         "ase_emt", "ASE EMT", "core", ("calculate_energy", "calculate_forces", "calculate_hessian", "optimize_geometry"),
         "ASE bundled EMT reference calculator, mainly for validation and small supported element sets.",
         modules=("ase.calculators.emt",), pip=("ase",), required_settings={
@@ -1381,28 +822,6 @@ BACKEND_SPECS: tuple[BackendSpec, ...] = (
         },
     ),
     _backend(
-        "internal_thermochemistry", "ResearchChem statistical thermochemistry", "core", ("derive_thermochemistry",),
-        "Ideal-gas rigid-rotor/harmonic-oscillator thermochemistry from supplied results.", modules=("ase", "numpy"), pip=("ase", "numpy"),
-        method_schema={
-            "energy": "EnergyResult with an explicit eV/hartree unit, including ArtifactRef forms",
-            "frequencies": "FrequencyResult including its matching structure, or supply inputs.structure separately",
-            "geometry": "monatomic, linear, or nonlinear",
-            "symmetry_number": "explicit positive rotational symmetry number",
-            "spin": "explicit total electronic spin used by ASE IdealGasThermo",
-            "ignore_imaginary_modes": "explicit boolean controlling imaginary-mode handling",
-        },
-        required_inputs={"derive_thermochemistry": ("energy", "frequencies")},
-        required_settings={
-            "derive_thermochemistry": (
-                "temperature_kelvin", "pressure_pa", "geometry", "symmetry_number", "spin",
-                "ignore_imaginary_modes",
-            )
-        },
-        allowed_settings={
-            "derive_thermochemistry": {"geometry": ("monatomic", "linear", "nonlinear")}
-        },
-    ),
-    _backend(
         "goodvibes",
         "GoodVibes",
         "goodvibes",
@@ -1418,14 +837,16 @@ BACKEND_SPECS: tuple[BackendSpec, ...] = (
             "GoodVibes 4.3.0 post-processing for explicit Gaussian, ORCA, NWChem, Q-Chem, "
             "xTB, or ASE-extxyz outputs: RRHO/quasi-harmonic thermochemistry, temperature "
             "analysis, conformer populations, selectivity, consistency checks, and reaction "
-            "free-energy profiles. It never runs or chooses the upstream quantum calculation."
+            "free-energy profiles. It never runs or chooses the upstream quantum calculation. "
+            "xTB logs missing geometry needed for mass/rotation require their matching inputs.structure "
+            "in derive_thermochemistry; complete logs retain their native metadata. Missing required geometry is an input error."
         ),
         modules=("goodvibes",),
         executables=("goodvibes",),
         pip=("goodvibes[full]==4.3.0",),
         install_notes=(
             "Pinned GoodVibes 4.3.0 with full JSON/CSV/Parquet/plot dependencies; official "
-            "v4.3.0 source and examples are cached under .software_cache/sources/goodvibes/4.3.0/source. "
+            "v4.3.0 source and examples are cached under .cache/software/sources/goodvibes/4.3.0/source. "
             "The supported Python surface includes goodvibes.api.compute_thermo/compute_batch; "
             "goodvibes.gaussian and goodvibes.orca are not public modules. Prefer the preset "
             "Action or CLI unless a documented public API is explicitly required."
@@ -1435,7 +856,9 @@ BACKEND_SPECS: tuple[BackendSpec, ...] = (
                 "optional explicit GoodVibes --spc suffix; derive_thermochemistry accepts the "
                 "matching high-level calculation as inputs.single_point_output_file and stages "
                 "a safe frequency/SPC filename pair. A legacy matching file beside the frequency "
-                "output remains accepted when the explicit input is omitted"
+                "output remains accepted when the explicit input is omitted. The pair must have "
+                "matching ordered atoms, geometry, charge and multiplicity; method/basis may differ. "
+                "Supply separate completed logs so energy and geometry provenance can be checked"
             ),
             "custom_file_extensions": (
                 "optional list of additional accepted extensions such as .qfi or .gaussian"
@@ -1598,7 +1021,7 @@ BACKEND_SPECS: tuple[BackendSpec, ...] = (
             "optimize_geometry": {
                 "calculator": (
                     "xtb", "pyscf", "tblite", "gpaw", "nwchem", "orca",
-                    "mace", "chgnet", "deepmd", "ase_emt",
+                    "ase_emt",
                 ),
             },
         },
@@ -1641,7 +1064,7 @@ BACKEND_SPECS: tuple[BackendSpec, ...] = (
             action: {
                 "calculator": (
                     "xtb", "pyscf", "tblite", "gpaw", "nwchem", "orca",
-                    "mace", "chgnet", "deepmd", "ase_emt",
+                    "ase_emt",
                 ),
             }
             for action in ("optimize_geometry", "locate_transition_state")
@@ -1664,7 +1087,10 @@ BACKEND_SPECS: tuple[BackendSpec, ...] = (
         ),
         (
             "pysisyphus transition-state, double-ended chain-of-states, relaxed coordinate "
-            "scan, and IRC algorithms using explicit structures and calculator settings."
+            "scan, and IRC algorithms using explicit structures and calculator settings. "
+            "Path optimizer compatibility: neb accepts qm/fire/lbfgs/sd; growing_string "
+            "requires string; freezing_string requires sd and an even number of internal images. "
+            "At least four total images are required by the installed path driver."
         ),
         modules=("pysisyphus",), executables=("pysis",), pip=("pysisyphus==1.0.0",),
         resource_constraints={
@@ -1763,36 +1189,6 @@ BACKEND_SPECS: tuple[BackendSpec, ...] = (
         required_settings={"integrate_reaction_network": ("time_end_seconds", "num_points")},
     ),
     _backend(
-        "rmg", "RMG-Py", "rmg",
-        ("calculate_rate_constants", "calculate_tunneling_correction"),
-        "RMG-Py 4.0.0 typed kinetics-model evaluation and Wigner/Eckart tunneling factors without mechanism generation or hidden database selection.",
-        modules=("rmgpy",), executables=("rmg.py",), conda=("rmg=4.0.0",),
-        required_methods={
-            "calculate_tunneling_correction": ("tunneling_model",),
-        },
-        required_settings={
-            "calculate_rate_constants": ("allow_extrapolation",),
-        },
-    ),
-    _backend(
-        "mess", "MESS", "mess", ("solve_master_equation",),
-        "MESS 2020.1.24 multi-well gas-phase master-equation solution from an Agent-supplied native model, with structured finite/high-pressure rate-table extraction.",
-        executables=("mess",), environment=("CHEMGRAPH_MESS_COMMAND",),
-        install_notes="Locally compiled PAPR MESS 2020.1.24 runtime and official manual/examples.",
-        required_settings={"solve_master_equation": ("maximum_rate_records",)},
-        supported_system_types={"solve_master_equation": ("gas_phase_reaction_network",)},
-        validation_levels={"solve_master_equation": "real_smoke"},
-    ),
-    _backend(
-        "mesmer", "MESMER", "mesmer", ("solve_master_equation",),
-        "MESMER 7.1 energy-grained master-equation solution from an Agent-supplied XML model, with structured first- and second-order phenomenological rate extraction.",
-        executables=("mesmer",), environment=("CHEMGRAPH_MESMER_COMMAND",),
-        install_notes="Locally compiled official MESMER 7.1 SourceForge release and manual/examples.",
-        required_settings={"solve_master_equation": ("maximum_rate_records",)},
-        supported_system_types={"solve_master_equation": ("gas_phase_reaction_network",)},
-        validation_levels={"solve_master_equation": "real_smoke"},
-    ),
-    _backend(
         "pyfrag", "PyFrag", "reaction",
         (
             "analyze_activation_strain_profile",
@@ -1838,15 +1234,6 @@ BACKEND_SPECS: tuple[BackendSpec, ...] = (
             "summarize_activation_strain_profile": "real_smoke",
             "validate_activation_strain_profile": "real_smoke",
         },
-    ),
-    _backend(
-        "catmap", "CatMAP", "catmap", ("solve_microkinetic_model",),
-        "CatMAP 0.3.x microkinetic solver through an allow-listed typed model adapter that generates a controlled setup file and returns structured descriptor maps.",
-        modules=("catmap",),
-        pip=("git+https://github.com/SUNCAT-Center/catmap.git",),
-        required_settings={"solve_microkinetic_model": ("temperature_kelvin", "pressure_bar")},
-        supported_system_types={"solve_microkinetic_model": ("heterogeneous_catalytic_network",)},
-        validation_levels={"solve_microkinetic_model": "real_smoke"},
     ),
     _backend(
         "bagel", "BAGEL", "bagel",
@@ -1937,17 +1324,13 @@ BACKEND_SPECS: tuple[BackendSpec, ...] = (
         (
             "minimize_system_energy", "propagate_dynamics",
             "calculate_force_field_energy", "calculate_force_field_forces",
-            "decompose_force_field_energy",
         ),
-        "OpenMM force/energy evaluation, force-object decomposition, minimization, and one-segment dynamics propagation.", modules=("openmm",), conda=("openmm",),
+        "OpenMM force/energy evaluation, minimization, and one-segment dynamics propagation.", modules=("openmm",), conda=("openmm",),
         required_settings={
             "minimize_system_energy": ("force_tolerance_kj_mol_nm", "max_iterations"),
             "propagate_dynamics": ("ensemble", "temperature_kelvin", "timestep_fs", "steps", "report_interval"),
             "calculate_force_field_energy": ("use_saved_state", "enforce_periodic_box"),
             "calculate_force_field_forces": ("use_saved_state", "enforce_periodic_box"),
-            "decompose_force_field_energy": (
-                "use_saved_state", "enforce_periodic_box", "include_zero_terms",
-            ),
         },
     ),
     _backend(
@@ -1967,204 +1350,14 @@ BACKEND_SPECS: tuple[BackendSpec, ...] = (
         ),
     ),
     _backend(
-        "gmx_mmpbsa", "gmx_MMPBSA", "gmx_mmpbsa",
-        (
-            "calculate_end_state_binding_free_energy",
-            "calculate_end_state_energy_decomposition",
-            "summarize_end_state_free_energy_results",
-        ),
-        "gmx_MMPBSA 1.6.5 end-state binding energy, residue decomposition, and bounded result parsing from explicit native inputs.",
-        modules=("GMXMMPBSA",), executables=("gmx_MMPBSA",),
-        environment=("CHEMGRAPH_GMX_MMPBSA_COMMAND", "AMBERHOME"),
-        conda=(
-            "python=3.11", "ambertools=23.6", "gromacs=2025.4", "mpi4py=4.0.1",
-            "numpy=1.26.4", "pandas=1.5.3", "matplotlib=3.7.3",
-            "seaborn=0.11.2", "scipy=1.14.1", "parmed=4.3.1",
-        ),
-        pip=("gmx_MMPBSA==1.6.5",),
-        install_notes="Isolated in .envs/gmx-mmpbsa because gmx_MMPBSA 1.6.5 requires Python 3.11 and AmberTools 23.6, incompatible with the shared Python 3.12/AmberTools 26 runtime.",
-        required_methods={
-            "calculate_end_state_binding_free_energy": ("receptor_group_index", "ligand_group_index"),
-            "calculate_end_state_energy_decomposition": ("receptor_group_index", "ligand_group_index"),
-        },
-        required_settings={
-            "calculate_end_state_binding_free_energy": ("overwrite",),
-            "calculate_end_state_energy_decomposition": ("overwrite", "maximum_decomposition_records"),
-            "summarize_end_state_free_energy_results": ("maximum_decomposition_records",),
-        },
-        supported_system_types={
-            "calculate_end_state_binding_free_energy": ("molecular_complex",),
-            "calculate_end_state_energy_decomposition": ("molecular_complex",),
-            "summarize_end_state_free_energy_results": ("end_state_free_energy_output",),
-        },
-        validation_levels={
-            "calculate_end_state_binding_free_energy": "real_smoke",
-            "calculate_end_state_energy_decomposition": "real_smoke",
-            "summarize_end_state_free_energy_results": "real_smoke",
-        },
-    ),
-    _backend(
-        "lammps", "LAMMPS", "lammps", ("minimize_system_energy", "propagate_dynamics"),
-        "LAMMPS execution from typed ParameterizedSystem artifacts and explicit segment settings.",
-        modules=("lammps",), executables=("lmp",), environment=("CHEMGRAPH_LAMMPS_COMMAND",), conda=("lammps",),
-        required_settings={
-            "minimize_system_energy": ("energy_tolerance", "force_tolerance", "max_iterations"),
-            "propagate_dynamics": ("ensemble", "temperature_kelvin", "timestep_fs", "steps", "report_interval"),
-        },
-    ),
-    _backend(
-        "hoomd", "HOOMD-blue", "free_energy",
-        (
-            "minimize_system_energy", "propagate_dynamics",
-            "calculate_force_field_energy", "calculate_force_field_forces",
-        ),
-        "HOOMD-blue typed particle simulations with explicit device, reduced-unit force field, integration method, and segment controls.",
-        modules=("hoomd", "numpy"), conda=("hoomd=7.1.0", "numpy"),
-        method_schema={
-            "device": "cpu or gpu; no automatic device selection",
-            "unit_system": "explicit unit label, currently reduced_lj",
-            "pair_potential": "currently lj",
-            "pair_parameters": "type-pair mapping to epsilon, sigma, and r_cut",
-            "bond_potential/bond_parameters": "optional harmonic typed bond parameters",
-        },
-        required_methods={
-            action: ("device", "unit_system", "pair_potential", "pair_parameters", "neighbor_buffer")
-            for action in (
-                "minimize_system_energy", "propagate_dynamics",
-                "calculate_force_field_energy", "calculate_force_field_forces",
-            )
-        },
-        required_settings={
-            "minimize_system_energy": (
-                "integration_timestep", "force_tolerance", "energy_tolerance", "max_iterations",
-            ),
-            "propagate_dynamics": (
-                "ensemble", "temperature_energy", "timestep", "steps",
-                "report_interval", "random_seed", "initialize_velocities",
-            ),
-        },
-    ),
-    _backend(
-        "namd", "NAMD 3", "namd", ("minimize_system_energy", "propagate_dynamics"),
-        "NAMD 3.0.2 execution of exactly one minimization or dynamics segment from an explicitly supplied CHARMM-format system.",
-        executables=("namd3",), environment=("CHEMGRAPH_NAMD_COMMAND",),
-        license_class="academic_registration",
-        install_notes=(
-            "The AVX-512 multicore and CUDA bundles are cached under .software_cache/installations/namd/3.0.2. "
-            "The public backend selects the validated CPU AVX-512 binary only; CUDA is never chosen implicitly."
-        ),
-        method_schema={
-            "force_field_family": "currently the literal charmm",
-            "exclude/one_four_scaling": "explicit NAMD nonbonded exclusions and 1-4 scaling",
-            "cutoff_angstrom/switch_distance_angstrom/pairlist_distance_angstrom": "explicit nonbonded distances",
-            "switching/pme": "explicit booleans; PME requires periodic cell metadata",
-            "rigid_bonds": "NAMD rigidBonds choice such as none, water, or all",
-            "system": "namd_psf_path, coordinate_path or namd_binary_coordinates_path, and namd_parameter_paths",
-        },
-        required_methods={
-            action: (
-                "force_field_family", "exclude", "one_four_scaling", "cutoff_angstrom",
-                "switching", "switch_distance_angstrom", "pairlist_distance_angstrom", "pme", "rigid_bonds",
-            )
-            for action in ("minimize_system_energy", "propagate_dynamics")
-        },
-        required_settings={
-            "minimize_system_energy": ("max_iterations", "report_interval"),
-            "propagate_dynamics": (
-                "ensemble", "temperature_kelvin", "timestep_fs", "steps", "report_interval", "random_seed",
-            ),
-        },
-    ),
-    _backend(
-        "amber_pmemd", "Amber 26 PMEMD", "amber", ("minimize_system_energy", "propagate_dynamics"),
-        "Amber 26 PMEMD CPU serial or Agent-sized MPI execution of one typed minimization/dynamics segment.",
-        executables=("pmemd", "pmemd.MPI", "mpirun"),
-        environment=(
-            "CHEMGRAPH_AMBER_COMMAND", "CHEMGRAPH_AMBER_MPI_COMMAND",
-            "CHEMGRAPH_AMBER_MPIRUN_COMMAND", "CHEMGRAPH_AMBER_MPI_EXECUTABLE",
-        ),
-        license_class="academic_registration",
-        install_notes=(
-            "Licensed PMEMD26 CPU serial and MPI binaries are built under .software_cache/installations/amber/26. "
-            "AmberTools 26 remains independently available in the OpenFF runtime."
-        ),
-        method_schema={
-            "boundary": "vacuum, implicit, or periodic",
-            "cutoff_angstrom": "explicit nonbonded cutoff",
-            "constraints": "none, h_bonds, or all_bonds",
-            "igb/saltcon_molar": "explicit implicit-solvent model and optional salt concentration",
-            "system": "amber_topology_path/prmtop_path plus amber_coordinate_path/coordinate_path",
-        },
-        required_methods={
-            action: ("boundary", "cutoff_angstrom", "constraints")
-            for action in ("minimize_system_energy", "propagate_dynamics")
-        },
-        required_settings={
-            "minimize_system_energy": (
-                "max_iterations", "steepest_descent_steps",
-                "gradient_tolerance_kcal_mol_angstrom", "report_interval",
-            ),
-            "propagate_dynamics": (
-                "ensemble", "temperature_kelvin", "timestep_fs", "steps",
-                "report_interval", "random_seed", "restart",
-            ),
-        },
-    ),
-    _backend(
-        "charmm", "CHARMM c50b2", "charmm", ("minimize_system_energy", "propagate_dynamics"),
-        "CHARMM c50b2 execution of one typed minimization or NVE/NVT dynamics segment from a pre-parameterized PSF/coordinate system.",
-        executables=("charmm",), environment=("CHEMGRAPH_CHARMM_COMMAND",),
-        license_class="academic_registration",
-        install_notes=(
-            "The operator-provided CHARMM c50b2 source is compiled as a serial/OpenMP GNU build under "
-            ".software_cache/installations/charmm/50b2; arbitrary CHARMM input scripts are not accepted."
-        ),
-        method_schema={
-            "force_field_family": "the literal charmm",
-            "coordinate_format": "card or pdb",
-            "flexible_parameters": "explicit boolean selecting CHARMM flexible parameter parsing",
-            "electrostatics/electrostatic_switch/dielectric": "explicit CHARMM nonbonded electrostatics",
-            "vdw_switch/cutoff_angstrom/switch_on_angstrom/pairlist_distance_angstrom": "explicit van der Waals switching distances",
-            "constraints": "none or h_bonds",
-            "nonbond_update_interval": "explicit CHARMM INBFRQ value for dynamics",
-            "system": "charmm_topology_paths, charmm_parameter_paths, charmm_psf_path, and charmm_coordinate_path",
-        },
-        required_methods={
-            "minimize_system_energy": (
-                "force_field_family", "coordinate_format", "flexible_parameters", "electrostatics", "electrostatic_switch",
-                "dielectric", "vdw_switch", "cutoff_angstrom", "switch_on_angstrom",
-                "pairlist_distance_angstrom", "constraints",
-            ),
-            "propagate_dynamics": (
-                "force_field_family", "coordinate_format", "flexible_parameters", "electrostatics", "electrostatic_switch",
-                "dielectric", "vdw_switch", "cutoff_angstrom", "switch_on_angstrom",
-                "pairlist_distance_angstrom", "constraints", "nonbond_update_interval",
-            ),
-        },
-        required_settings={
-            "minimize_system_energy": (
-                "algorithm", "max_iterations", "gradient_tolerance_kcal_mol_angstrom", "report_interval",
-            ),
-            "propagate_dynamics": (
-                "ensemble", "temperature_kelvin", "timestep_fs", "steps",
-                "report_interval", "random_seed", "restart",
-            ),
-        },
-    ),
-    _backend(
         "mdanalysis", "MDAnalysis", "md",
         (
-            "calculate_trajectory_rmsd", "calculate_radius_of_gyration",
-            "calculate_radial_distribution", "calculate_mean_squared_displacement",
+            "calculate_trajectory_rmsd",
             "calculate_dihedral_distribution", "calculate_hydrogen_bonds",
-            "calculate_principal_components", "calculate_dynamic_cross_correlation",
         ),
         "Trajectory analysis with explicit atom selections and analysis parameters.", modules=("MDAnalysis",), pip=("MDAnalysis",),
         required_settings={
             "calculate_trajectory_rmsd": ("selection",),
-            "calculate_radius_of_gyration": ("selection",),
-            "calculate_radial_distribution": ("selection_a", "selection_b", "range_angstrom", "bins"),
-            "calculate_mean_squared_displacement": ("selection", "dimensions"),
             "calculate_dihedral_distribution": ("periodic",),
             "calculate_hydrogen_bonds": (
                 "donor_selection", "hydrogen_selection", "acceptor_selection",
@@ -2172,33 +1365,21 @@ BACKEND_SPECS: tuple[BackendSpec, ...] = (
                 "angle_cutoff_degrees", "update_selections", "start_frame",
                 "stop_frame", "frame_stride", "max_events",
             ),
-            "calculate_principal_components": (
-                "selection", "align", "n_components", "start_frame",
-                "stop_frame", "frame_stride", "include_eigenvectors", "max_atoms",
-            ),
-            "calculate_dynamic_cross_correlation": (
-                "selection", "align", "alignment_selection", "reference_frame",
-                "start_frame", "stop_frame", "frame_stride", "max_atoms",
-            ),
         },
     ),
     _backend(
         "mdtraj", "MDTraj", "workflows",
         (
-            "calculate_trajectory_rmsd", "calculate_radius_of_gyration",
-            "calculate_contacts", "calculate_solvent_accessible_surface",
-            "calculate_dihedral_distribution", "assign_secondary_structure",
+            "calculate_trajectory_rmsd", "calculate_contacts",
+            "calculate_dihedral_distribution",
             "cluster_trajectory",
         ),
         "Trajectory I/O and explicit geometric analyses using atom/residue indices supplied by the Agent.",
         modules=("mdtraj", "numpy"), conda=("mdtraj", "numpy"),
         required_settings={
             "calculate_trajectory_rmsd": ("atom_indices", "reference_frame"),
-            "calculate_radius_of_gyration": ("atom_indices",),
             "calculate_contacts": ("scheme", "periodic", "soft_min"),
-            "calculate_solvent_accessible_surface": ("mode", "probe_radius_nm", "sphere_points"),
             "calculate_dihedral_distribution": ("periodic",),
-            "assign_secondary_structure": ("simplified",),
             "cluster_trajectory": (
                 "atom_indices", "frame_stride", "rmsd_cutoff_angstrom", "max_clusters",
             ),
@@ -2209,85 +1390,6 @@ BACKEND_SPECS: tuple[BackendSpec, ...] = (
         "PLUMED driver evaluation of supplied collective-variable definitions; optional action_settings box_angstrom, timestep_ps, and trajectory_stride provide explicit metadata when the trajectory does not contain it.",
         executables=("plumed",),
         environment=("CHEMGRAPH_PLUMED_COMMAND",), conda=("plumed",),
-    ),
-    _backend(
-        "pymbar", "PyMBAR", "free_energy",
-        (
-            "estimate_free_energy_difference", "estimate_thermodynamic_expectations",
-            "calculate_potential_of_mean_force", "analyze_free_energy_convergence",
-        ),
-        "Multistate Bennett estimation, observable reweighting, and explicit-prefix convergence analysis from supplied reduced potentials; no simulation or state selection is hidden.",
-        modules=("pymbar", "numpy"), conda=("pymbar", "numpy"),
-        required_settings={
-            "estimate_free_energy_difference": (
-                "uncertainty_method", "maximum_iterations", "relative_tolerance",
-            ),
-            "estimate_thermodynamic_expectations": (
-                "output", "observable_unit", "maximum_iterations", "relative_tolerance",
-            ),
-            "calculate_potential_of_mean_force": (
-                "bin_edges", "reference", "uncertainty_method",
-                "maximum_iterations", "relative_tolerance",
-            ),
-            "analyze_free_energy_convergence": (
-                "fractions", "state_pair", "uncertainty_method",
-                "maximum_iterations", "relative_tolerance",
-            ),
-        },
-    ),
-    _backend(
-        "alchemlyb", "alchemlyb", "free_energy", ("parse_alchemical_energy_data",),
-        "Engine-aware parsing and normalization of alchemical energy outputs without choosing an estimator or discarding samples implicitly.",
-        modules=("alchemlyb", "pandas", "numpy"), conda=("alchemlyb=2.5.0", "pandas", "numpy"),
-        required_settings={
-            "parse_alchemical_energy_data": (
-                "engine", "observable", "temperature_kelvin", "filter_invalid_rows",
-            ),
-        },
-    ),
-    _backend(
-        "yambo", "Yambo", "yambo",
-        ("calculate_quasiparticle_corrections", "calculate_bse_optical_spectrum"),
-        "Yambo 5.3 execution and bounded parsing for explicit GW quasiparticle and BSE optical calculations from existing compatible databases.",
-        executables=("yambo",),
-        environment=("CHEMGRAPH_YAMBO_COMMAND",),
-        conda=("yambo=5.3.0",),
-        required_settings={
-            "calculate_quasiparticle_corrections": (
-                "job_name", "maximum_returned_records", "require_normal_exit",
-            ),
-            "calculate_bse_optical_spectrum": (
-                "job_name", "maximum_returned_records", "require_normal_exit",
-            ),
-        },
-        supported_system_types={
-            "calculate_quasiparticle_corrections": ("periodic_crystal",),
-            "calculate_bse_optical_spectrum": ("periodic_crystal",),
-        },
-        validation_levels={
-            "calculate_quasiparticle_corrections": "real_smoke",
-            "calculate_bse_optical_spectrum": "real_smoke",
-        },
-    ),
-    _backend(
-        "sharc", "SHARC", "sharc",
-        ("propagate_nonadiabatic_trajectory",),
-        "SHARC trajectory propagation from complete Agent-supplied dynamics and QM-interface inputs with final-time and state-history validation.",
-        executables=("sharc.x",),
-        environment=("CHEMGRAPH_SHARC_COMMAND", "SHARC", "PYTHONPATH"),
-        required_methods={"propagate_nonadiabatic_trajectory": ("interface",)},
-        required_settings={
-            "propagate_nonadiabatic_trajectory": (
-                "input_filename", "expected_final_time_fs", "final_time_tolerance_fs",
-                "maximum_returned_steps",
-            ),
-        },
-        allowed_methods={
-            "propagate_nonadiabatic_trajectory": {
-                "interface": ("lvc", "orca", "openmolcas", "analytical", "other"),
-            },
-        },
-        validation_levels={"propagate_nonadiabatic_trajectory": "real_ensemble_smoke"},
     ),
     _backend(
         "kinbot", "KinBot", "kinbot",
@@ -2307,180 +1409,8 @@ BACKEND_SPECS: tuple[BackendSpec, ...] = (
         validation_levels={"explore_reaction_network": "real_pes_smoke"},
     ),
     _backend(
-        "airss", "AIRSS", "airss",
-        ("generate_crystal_structure_candidates", "convert_crystal_structure_format"),
-        "AIRSS 0.9.3 random crystal generation and explicit cabal format conversion without hidden relaxation or ranking.",
-        executables=("buildcell", "cabal"),
-        environment=("CHEMGRAPH_AIRSS_BUILDCELL_COMMAND", "CHEMGRAPH_AIRSS_CABAL_COMMAND"),
-        conda=("airss-with-default-names=0.9.3",),
-        required_settings={
-            "generate_crystal_structure_candidates": ("candidate_count",),
-            "convert_crystal_structure_format": ("input_format", "output_format"),
-        },
-        allowed_settings={
-            "convert_crystal_structure_format": {
-                "input_format": ("cell", "res", "shx", "cif", "xtl", "xyz"),
-                "output_format": ("cell", "res", "shx", "cif", "xtl", "xyz"),
-            },
-        },
-        supported_system_types={
-            "generate_crystal_structure_candidates": ("periodic_crystal",),
-            "convert_crystal_structure_format": ("periodic_crystal",),
-        },
-        validation_levels={
-            "generate_crystal_structure_candidates": "real_smoke",
-            "convert_crystal_structure_format": "real_smoke",
-        },
-    ),
-    _backend(
-        "tdep", "TDEP", "tdep",
-        (
-            "fit_effective_force_constants",
-            "generate_thermal_displacement_configurations",
-            "calculate_temperature_dependent_phonon_dispersion",
-        ),
-        "TDEP 25.03 effective-force-constant fitting, canonical thermal configuration sampling, and phonon dispersion from explicit native model files.",
-        executables=(
-            "extract_forceconstants", "canonical_configuration",
-            "phonon_dispersion_relations",
-        ),
-        environment=(
-            "CHEMGRAPH_TDEP_EXTRACT_FORCECONSTANTS_COMMAND",
-            "CHEMGRAPH_TDEP_CANONICAL_CONFIGURATION_COMMAND",
-            "CHEMGRAPH_TDEP_PHONON_DISPERSION_COMMAND",
-        ),
-        install_notes="Official tag 25.03 compiled with MPICH and gfortran at -O0; the upstream extract_forceconstants test segfaults with this toolchain at -O2.",
-        required_settings={
-            "fit_effective_force_constants": (
-                "second_order_cutoff_angstrom", "third_order_cutoff_angstrom",
-                "fourth_order_cutoff_angstrom", "polar", "configuration_stride",
-                "include_first_order", "self_consistent_temperature_kelvin",
-                "enforce_rotational_invariance", "enforce_huang_invariance",
-                "enforce_hermitian_symmetry",
-            ),
-            "generate_thermal_displacement_configurations": (
-                "temperature_kelvin", "configuration_count", "statistics",
-                "output_format", "initialization_source",
-                "debye_temperature_kelvin", "maximum_frequency_thz",
-                "minimum_distance_ratio",
-            ),
-            "calculate_temperature_dependent_phonon_dispersion": (
-                "frequency_unit", "points_per_segment", "calculate_gruneisen",
-            ),
-        },
-        allowed_settings={
-            "generate_thermal_displacement_configurations": {
-                "statistics": ("classical", "quantum"),
-                "output_format": ("vasp", "abinit", "fhi_aims", "siesta"),
-                "initialization_source": (
-                    "force_constants", "debye_temperature", "maximum_frequency",
-                ),
-            },
-            "calculate_temperature_dependent_phonon_dispersion": {
-                "frequency_unit": ("thz", "mev", "icm"),
-            },
-        },
-        supported_system_types={
-            "fit_effective_force_constants": ("periodic_crystal",),
-            "generate_thermal_displacement_configurations": ("periodic_crystal",),
-            "calculate_temperature_dependent_phonon_dispersion": ("periodic_crystal",),
-        },
-        validation_levels={
-            "fit_effective_force_constants": "real_smoke",
-            "generate_thermal_displacement_configurations": "real_smoke",
-            "calculate_temperature_dependent_phonon_dispersion": "real_smoke",
-        },
-    ),
-    _backend(
-        "quantum_espresso", "Quantum ESPRESSO", "qe",
-        ("calculate_periodic_energy", "calculate_periodic_forces", "calculate_periodic_stress", "relax_periodic_structure"),
-        "Quantum ESPRESSO pw.x periodic calculations rendered from typed structures/settings.",
-        executables=("pw.x",), environment=("CHEMGRAPH_QE_COMMAND",), conda=("qe",),
-        data_resources=(
-            "Explicit ResourceRefs from qe_sssp_1_3_pbe_efficiency or qe_sssp_1_3_pbe_precision, one per element; workspace ArtifactRefs remain accepted",
-        ),
-        method_schema={
-            "pseudopotentials": "element -> resource://<SSSP resource id>/<Element> or workspace ArtifactRef",
-            "input_dft": "explicit Quantum ESPRESSO XC identifier compatible with the selected resources",
-            "ecutwfc_ry": "explicit wavefunction cutoff in Ry; SSSP per-element recommendations are exposed in the resource catalog",
-            "ecutrho_ry": "optional explicit charge-density cutoff in Ry",
-            "k_points": "{grid:[nx,ny,nz], shift:[sx,sy,sz]}",
-        },
-        required_methods={action: ("input_dft", "pseudopotentials", "ecutwfc_ry", "k_points") for action in ("calculate_periodic_energy", "calculate_periodic_forces", "calculate_periodic_stress", "relax_periodic_structure")},
-        required_settings=_PERIODIC_RELAX,
-    ),
-    _backend(
-        "cp2k", "CP2K", "cp2k",
-        ("calculate_periodic_energy", "calculate_periodic_forces", "calculate_periodic_stress", "relax_periodic_structure"),
-        "CP2K periodic calculations rendered from typed structures/settings.", executables=("cp2k",),
-        environment=("CHEMGRAPH_CP2K_COMMAND",), conda=("cp2k",),
-        required_methods={action: ("method", "basis_set", "potential", "cutoff_ry", "k_points", "scf_algorithm") for action in ("calculate_periodic_energy", "calculate_periodic_forces", "calculate_periodic_stress", "relax_periodic_structure")},
-        required_settings=_PERIODIC_RELAX,
-    ),
-    _backend(
-        "siesta", "SIESTA", "periodic",
-        ("calculate_periodic_energy", "calculate_periodic_forces", "relax_periodic_structure"),
-        "SIESTA calculations rendered from typed structures/settings; TBtrans is exposed through native input only.", executables=("siesta", "tbtrans"),
-        environment=("CHEMGRAPH_SIESTA_COMMAND",), conda=("siesta",),
-        data_resources=(
-            "Explicit ResourceRefs from siesta_pseudo_dojo_nc_sr_05_pbe_standard_psml, one per element; workspace ArtifactRefs remain accepted",
-        ),
-        method_schema={
-            "pseudopotentials": "element -> resource://siesta_pseudo_dojo_nc_sr_05_pbe_standard_psml/<Element>",
-            "xc_functional": "explicit SIESTA XC family compatible with selected PSML files",
-            "xc_authors": "explicit SIESTA XC parametrization",
-            "basis_size": "explicit PAO basis size",
-            "mesh_cutoff_ry": "explicit real-space mesh cutoff in Ry",
-            "k_points": "{grid:[nx,ny,nz], shift:[sx,sy,sz]}",
-        },
-        required_methods={action: ("xc_functional", "xc_authors", "pseudopotentials", "basis_size", "mesh_cutoff_ry", "k_points") for action in ("calculate_periodic_energy", "calculate_periodic_forces", "relax_periodic_structure")},
-        required_settings=_PERIODIC_RELAX,
-    ),
-    _backend(
-        "dftbplus", "DFTB+", "periodic",
-        ("calculate_periodic_energy", "calculate_periodic_forces", "relax_periodic_structure"),
-        "DFTB+ calculations rendered from typed structures/settings.", executables=("dftb+",),
-        environment=("CHEMGRAPH_DFTBPLUS_COMMAND",), conda=("dftbplus",),
-        data_resources=(
-            "Explicit ResourceRef to dftb_3ob_3_1 or dftb_matsci_0_3 with all required directed element-pair SKF files; workspace directory ArtifactRefs remain accepted",
-        ),
-        method_schema={
-            "parameter_set": "resource://dftb_3ob_3_1 or resource://dftb_matsci_0_3",
-            "k_points": "{grid:[nx,ny,nz], shift:[sx,sy,sz]}",
-            "scc": "explicit boolean selecting SCC or non-SCC DFTB",
-            "max_angular_momenta": "element -> s|p|d|f, explicitly selected for the parameter family",
-            "third_order_full": "optional explicit DFTB3 full third-order toggle",
-            "hubbard_derivatives": "optional element -> atomic Hubbard derivative mapping",
-            "damp_xh_exponent": "optional explicit gamma^h damping exponent (3ob commonly documents 4.0)",
-            "fermi_temperature_kelvin": "optional explicit electronic filling temperature",
-        },
-        required_methods={action: ("parameter_set", "k_points", "scc", "max_angular_momenta") for action in ("calculate_periodic_energy", "calculate_periodic_forces", "relax_periodic_structure")},
-        required_settings=_DFTB_SETTINGS,
-    ),
-    _backend(
-        "abinit", "ABINIT", "abinit",
-        ("calculate_periodic_energy", "calculate_periodic_forces", "calculate_periodic_stress", "relax_periodic_structure"),
-        "ABINIT calculations rendered from typed structures/settings.",
-        modules=("numpy", "pydantic", "yaml"), executables=("abinit",),
-        environment=("CHEMGRAPH_ABINIT_COMMAND",), conda=("abinit",),
-        data_resources=(
-            "Explicit ResourceRefs from abinit_pseudo_dojo_nc_sr_pbe_standard_psp8, one per element; workspace ArtifactRefs remain accepted",
-        ),
-        method_schema={
-            "pseudopotentials": "element -> resource://abinit_pseudo_dojo_nc_sr_pbe_standard_psp8/<Element>",
-            "ixc": "explicit ABINIT XC code compatible with the selected PSP8 files",
-            "ecut_hartree": "explicit plane-wave cutoff in Hartree",
-            "k_points": "{grid:[nx,ny,nz], shift:[sx,sy,sz]}",
-        },
-        required_methods={action: ("ixc", "pseudopotentials", "ecut_hartree", "k_points") for action in ("calculate_periodic_energy", "calculate_periodic_forces", "calculate_periodic_stress", "relax_periodic_structure")},
-        required_settings=_PERIODIC_RELAX,
-    ),
-    _backend(
         "vasp", "VASP", "vasp",
-        (
-            "calculate_periodic_energy", "calculate_periodic_forces",
-            "calculate_periodic_stress", "relax_periodic_structure",
-        ),
+        (),
         "Locally licensed VASP 6.3.2 periodic calculations with explicit POTCAR ResourceRefs, INCAR controls, k-point mesh, and convergence settings.",
         executables=("vasp_std",), environment=("CHEMGRAPH_VASP_COMMAND",),
         license_class="commercial_license",
@@ -2507,103 +1437,6 @@ BACKEND_SPECS: tuple[BackendSpec, ...] = (
             "electron_count": "optional explicit NELECT",
             "additional_incar": "optional explicit extra INCAR mapping; relaxation-semantic keys are protected",
         },
-        required_methods={
-            action: (
-                "pseudopotentials", "encut_ev", "k_points", "kpoint_scheme",
-                "precision", "algorithm", "ismear", "sigma_ev",
-                "spin_polarized", "real_space_projection", "xc_family",
-            )
-            for action in (
-                "calculate_periodic_energy", "calculate_periodic_forces",
-                "calculate_periodic_stress", "relax_periodic_structure",
-            )
-        },
-        required_settings=_VASP_SETTINGS,
-    ),
-    _backend(
-        "phonopy", "Phonopy", "phonons",
-        (
-            "generate_displaced_supercells", "assemble_force_constants",
-            "calculate_phonon_dispersion", "calculate_phonon_density_of_states",
-            "calculate_harmonic_thermodynamics", "calculate_phonon_group_velocities",
-        ),
-        "Second-order lattice-dynamics operations on explicit displacement/force artifacts.", modules=("phonopy",),
-        executables=("phonopy",), conda=("phonopy",),
-        required_settings={
-            "generate_displaced_supercells": ("supercell_matrix", "displacement_distance_angstrom"),
-            "calculate_phonon_dispersion": ("q_path",),
-            "calculate_phonon_density_of_states": ("q_mesh",),
-            "calculate_harmonic_thermodynamics": ("q_mesh", "temperatures_kelvin"),
-            "calculate_phonon_group_velocities": ("q_path",),
-        },
-    ),
-    _backend(
-        "phono3py", "Phono3py", "phonons",
-        (
-            "generate_displaced_supercells", "assemble_force_constants",
-            "calculate_phonon_dispersion", "calculate_phonon_density_of_states",
-            "calculate_harmonic_thermodynamics", "calculate_phonon_group_velocities",
-            "calculate_lattice_thermal_conductivity",
-        ),
-        "Third-order-capable lattice-dynamics operations on explicit displacement/force artifacts.", modules=("phono3py",),
-        executables=("phono3py",), conda=("phono3py",),
-        required_inputs={
-            "calculate_lattice_thermal_conductivity": (
-                "second_order_force_constants", "third_order_force_constants", "structure",
-            ),
-        },
-        required_settings={
-            "generate_displaced_supercells": ("supercell_matrix", "displacement_distance_angstrom", "order"),
-            "calculate_phonon_dispersion": ("q_path",),
-            "calculate_phonon_density_of_states": ("q_mesh",),
-            "calculate_harmonic_thermodynamics": ("q_mesh", "temperatures_kelvin"),
-            "calculate_phonon_group_velocities": ("q_path",),
-            "calculate_lattice_thermal_conductivity": (
-                "q_mesh", "temperatures_kelvin", "solution_method",
-                "include_isotope_scattering", "boundary_mean_free_path_micrometer",
-                "primitive_matrix",
-            ),
-        },
-    ),
-    _backend(
-        "shengbte", "ShengBTE", "shengbte", ("calculate_lattice_thermal_conductivity",),
-        "ShengBTE source revision b0d2090 solution of an explicitly supplied native phonon-BTE model, with structured RTA or iterative conductivity-tensor extraction.",
-        executables=("ShengBTE",), environment=("CHEMGRAPH_SHENGBTE_COMMAND",),
-        install_notes="Locally compiled official ShengBTE source; the bundled Test-RTA calculation passed.",
-        required_inputs={
-            "calculate_lattice_thermal_conductivity": (
-                "control_file", "second_order_force_constants_file",
-                "third_order_force_constants_file",
-            ),
-        },
-        required_settings={
-            "calculate_lattice_thermal_conductivity": (
-                "solution_method", "maximum_temperature_records", "require_normal_exit",
-            ),
-        },
-        supported_system_types={
-            "calculate_lattice_thermal_conductivity": ("periodic_crystal",),
-        },
-        validation_levels={"calculate_lattice_thermal_conductivity": "real_smoke"},
-    ),
-    _backend(
-        "vina", "AutoDock Vina", "docking", ("dock_ligand",),
-        "AutoDock Vina docking using prepared structures and an explicit search box.", modules=("vina",),
-        executables=("vina",), environment=("CHEMGRAPH_VINA_COMMAND",), conda=("vina",),
-        required_settings={"dock_ligand": ("exhaustiveness", "num_modes", "energy_range_kcal_mol")},
-    ),
-    _backend(
-        "gnina", "GNINA", "docking", ("dock_ligand",),
-        "GNINA docking using prepared structures and an explicit search box/model.", executables=("gnina",),
-        environment=("CHEMGRAPH_GNINA_COMMAND",),
-        install_notes="Configured from the registered GNINA 1.3.3 CUDA 12.8 binary with profile-local CUDA 12.8 and cuDNN 9 runtime wheels; rerun chemistry_toolbox/scripts/configure_toolbox_resources.py to verify/relink.",
-        method_schema={
-            "cnn_model": "builtin_default or an explicit GNINA built-in --cnn model name",
-            "cnn_scoring": "optional GNINA mode: none|rescore|refinement|metrorescore|metrorefine|all",
-            "scoring_function": "optional explicit empirical scoring function",
-        },
-        required_methods={"dock_ligand": ("cnn_model",)},
-        required_settings={"dock_ligand": ("exhaustiveness", "num_modes", "use_gpu")},
     ),
     _backend(
         "pubchem", "PubChem PUG REST", "services",
@@ -2626,63 +1459,27 @@ BACKEND_SPECS: tuple[BackendSpec, ...] = (
             "Live PUG REST access uses cross-worker rate limiting and bounded retries. Optional mechanical "
             "controls are max_retries, retry_backoff_seconds, minimum_request_interval_seconds, "
             "max_poll_attempts, and poll_interval_seconds. Request timeout is evaluator-controlled. "
-            "Existing proxy variables take priority; "
-            "otherwise PubChem loads proxy-only values from the ignored config.local.env file. No alternate data "
+            "Existing proxy variables take priority over RESEARCHCHEMBENCH_PUBCHEM_PROXY_URL. No alternate data "
             "source is selected implicitly."
         ),
     ),
     _backend(
-        "rcsb_pdb", "RCSB PDB Data API", "services", ("search_protein_structures",),
-        "RCSB PDB entry/search APIs.", modules=("httpx",), pip=("httpx>=0.28",),
-    ),
-    _backend(
-        "materials_project", "Materials Project", "services", ("search_materials",),
-        "Materials Project summary REST API requiring an MP_API_KEY for live access; bounded transient-failure retries protect against temporary service or network interruptions.", modules=("httpx", "mp_api"),
-        environment=("MP_API_KEY",), conda=("mp-api",),
-    ),
-    _backend(
-        "catalysis_hub", "Catalysis-Hub GraphQL", "services", ("search_catalysis_records",),
-        "Authenticated Catalysis-Hub GraphQL reaction lookup.", modules=("httpx",), pip=("httpx>=0.28",),
-        environment=("CATALYSIS_HUB_API_KEY",),
-        install_notes=(
-            "Live GraphQL calls send CATALYSIS_HUB_API_KEY through X-API-Key and use bounded "
-            "retry/backoff controls (max_retries, retry_backoff_seconds) "
-            "and return retryable remote-service errors without hidden fallback."
-        ),
-    ),
-    _backend(
-        "nist_webbook", "NIST Chemistry WebBook SRD 69 CGI", "services",
-        ("lookup_nist_webbook_species",),
-        "Bounded single-species lookup through the official parameterized WebBook CGI; this is not represented as a REST/JSON API and does not perform bulk crawling.",
-        modules=("httpx",), pip=("httpx>=0.28",),
-        data_resources=(
-            "NIST Chemistry WebBook SRD 69 official CGI and its SRD copyright/licensing terms",
-        ),
-        license_class="nist_srd_terms",
-        install_notes=(
-            "No local dataset is mirrored. Name/formula wildcards and responses over 2 MiB "
-            "are rejected; formula isotope/ion choices remain explicit Agent settings."
-        ),
-        required_settings={"lookup_nist_webbook_species": ("units",)},
-    ),
-    _backend(
         "ccdc", "CCDC/CSD crystal-structure connector", "workflows",
         ("retrieve_crystal_structure",),
-        "Retrieve a pinned CCDC/CSD record through a licensed CCDC API or parse an explicitly supplied CIF export; record ids never trigger guessed or unpinned downloads.",
-        modules=("pymatgen",),
-        data_resources=("Licensed Cambridge Structural Database access or an Agent-staged CIF export",),
+        "Parse an explicit CIF export or <record_id>.cif in a sandbox-visible CCDC_CIF_ROOT with pymatgen. No online record lookup.",
+        modules=("pymatgen",), environment=("CCDC_CIF_ROOT",),
+        data_resources=("Local CIF export",),
         license_class="commercial_license",
         install_notes=(
-            "The CSD database and CCDC Python API are proprietary and are not redistributed. "
-            "The open adapter is available with pymatgen for explicit CIF exports; a licensed "
-            "ccdc package and CCDC license must be installed by the operator for record-id retrieval."
+            "Supply query.cif_path in the workspace or stage <record_id>.cif under CCDC_CIF_ROOT. "
+            "The CSD database is not redistributed."
         ),
         required_inputs={"retrieve_crystal_structure": ("query",)},
         required_settings={"retrieve_crystal_structure": ("component_policy", "hydrogen_policy")},
         allowed_settings={
             "retrieve_crystal_structure": {
-                "component_policy": ("full_crystal", "unique_molecule"),
-                "hydrogen_policy": ("as_deposited", "add_standard", "omit"),
+                "component_policy": ("full_crystal",),
+                "hydrogen_policy": ("as_deposited",),
             }
         },
         validation_levels={"retrieve_crystal_structure": "record_or_cif_parse"},

@@ -32,9 +32,12 @@ def ingest_file(store, path: Path, *, session_id: str, kind="native", attempt_id
     with file_lock(store.directory / "usage_locks" / (key + ".lock")):
         old = store.get_record("usage_stream", key, {})
         value = json.loads(json.dumps(old)) if old else {"session_id": session_id, "kind": "native" if kind == "claude" else kind, "offset": 0, "segments": {}, "turn_sequence": 0}
+        if kind in {'native', 'claude'} and not value.get("response_counting_version"):
+            # Recount saved histories once when upgrading the old cursor.
+            value.update(offset=0, response_counting_version=1, skipping_oversize=False)
         try:
             stat = path.stat()
-            with path.open("rb") as handle:
+            with path.open("rb", buffering=1024 * 1024) as handle:
                 prefix_length = value.get("prefix_length") or min(stat.st_size, 128)
                 prefix = hashlib.sha256(handle.read(prefix_length)).hexdigest()
                 identity = [stat.st_dev, stat.st_ino]
@@ -75,7 +78,8 @@ def ingest_file(store, path: Path, *, session_id: str, kind="native", attempt_id
                             value["malformed_events"] = value.get("malformed_events", 0) + 1
                         continue
                     if kind == "claude":
-                        if event.get("type") != "assistant" or event.get("isApiErrorMessage"):
+                        if (event.get("type") != "assistant" or event.get("isApiErrorMessage")
+                                or (event.get('message') or {}).get('model') == '<synthetic>'):
                             continue
                         if event.get("sessionId") != session_id:
                             value["identity_error"] = "Claude session metadata does not match the expected session"
@@ -84,6 +88,7 @@ def ingest_file(store, path: Path, *, session_id: str, kind="native", attempt_id
                         usage = message.get("usage") or {}
                         if not message.get("id") or not usage:
                             continue
+                        value.setdefault('response_ids', {})[message['id']] = True
                         counts = {"input_tokens": sum(usage.get(k, 0) for k in
                                   ("input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens")),
                                   "output_tokens": usage.get("output_tokens", 0),
@@ -113,6 +118,11 @@ def ingest_file(store, path: Path, *, session_id: str, kind="native", attempt_id
                     if event.get("type") == "session_meta" and payload.get("id") != session_id:
                         value["identity_error"] = "session metadata does not match the expected session"
                         break
+                    if event.get("type") == "token_usage_record":
+                        if payload.get("session_id") != session_id or not payload.get("response_id"):
+                            value["identity_error"] = "Codex response identity missing or mismatched"
+                            break
+                        value.setdefault("response_ids", {})[payload["response_id"]] = True
                     if event.get("type") == "response_item" and payload.get("type") in {"function_call", "custom_tool_call"}:
                         call_id = payload.get("call_id")
                         if call_id:
@@ -158,10 +168,11 @@ def ingest_file(store, path: Path, *, session_id: str, kind="native", attempt_id
         except OSError as exc:
             value["read_error"] = str(exc)
         if kind == "claude":
+            value["response_counted"] = True
             responses = [v for v in store.records("usage").values() if v.get("session_id") == session_id]
             value["segments"] = {"default": {k: sum(v.get(k, 0) for v in responses) for k in
                 ("input_tokens", "output_tokens", "cached_input_tokens", "cache_write_input_tokens")}}
-            value["observable_model_steps"] = len(responses)
+            value["observable_model_steps"] = len(value.get('response_ids', {}))
             value["requests_without_identity"] = True
         if value != old:
             store.put_record("usage_stream", key, value)
@@ -176,9 +187,9 @@ def refresh_usage(runner, *, force=False):
         return
     runner._last_usage_refresh = now
     store = runner_store(runner)
-    if getattr(runner, "agent", {}).get("kind") == "gemini":
-        from .gemini_adapter import refresh_usage as refresh_gemini_usage
-        return refresh_gemini_usage(runner)
+    if getattr(runner, "agent", {}).get("kind") == "antigravity":
+        from .antigravity_adapter import refresh_usage as refresh_antigravity_usage
+        return refresh_antigravity_usage(runner, force=force)
     if getattr(runner, "agent", {}).get("kind") == "claude":
         from .claude_adapter import refresh_usage as refresh_claude_usage
         return refresh_claude_usage(runner, force=force)
@@ -194,9 +205,12 @@ def refresh_usage(runner, *, force=False):
         matches = [s for s in sessions if s in path.name]
         if len(matches) == 1:
             # Finite catch-up on exit; normal loops consume the next bounded chunk.
-            for _ in range(8 if force else 1):
+            previous_offset = -1
+            while True:
                 value = ingest_file(store, path, session_id=matches[0])
-                if value.get("backlog_bytes", 0) < 2 * 1024 * 1024: break
+                if not force or not value.get("backlog_bytes") or value["offset"] == previous_offset:
+                    break
+                previous_offset = value["offset"]
     details = store.usage_details()
     meta_path = runner.workspace / "_meta.json"
     if meta_path.is_file():

@@ -2,49 +2,107 @@
 import json
 import os
 from pathlib import Path
+import re
 import signal
+import selectors
 import subprocess
 import sys
+import time
 
 from chemistry_toolbox.src.recovery_io import atomic_json
+from chemistry_toolbox.src.network_gateway import Gateway
+from chemistry_toolbox.mcp.execution_store import ExecutionStore
+from evaluation.execution.provider_errors import normalize_error
+from evaluation.execution.resume_policy import track_outage, outage_expired, validate_policy
 from evaluation.settings import PROJECT_ROOT
 from . import sandbox
 
 CODEX_VERSION = "0.165.0"
-CODEX = PROJECT_ROOT / f".envs/eval-cli/codex-{CODEX_VERSION}/node_modules/@openai/codex-linux-x64/vendor/x86_64-unknown-linux-musl/bin/codex"
+CODEX = PROJECT_ROOT / f".cache/harness/codex-{CODEX_VERSION}/node_modules/@openai/codex-linux-x64/vendor/x86_64-unknown-linux-musl/bin/codex"
+RECONNECT_TIMEOUT_SECONDS = 600
+SILENCE_TIMEOUT_SECONDS = 1800
 
 
-def output_schema(truth):
-    def obj(properties):
-        return {"type": "object", "properties": properties, "required": list(properties), "additionalProperties": False}
-    text = {"type": "string"}
-    nullable_text = {"type": ["string", "null"]}
-    citation = obj({"ref": text, "pointer": nullable_text,
-                    "line_start": {"type": ["integer", "null"]}, "line_end": {"type": ["integer", "null"]}})
-    citations = {"type": "array", "items": citation}
-    assessment = {"type": "string", "enum": ["pass", "fail", "need_review"]}
-    numeric = obj({"rule_id": text, "observed": {"type": "number"}, "unit": text, "citations": citations})
-    numeric_limit = int(any(r["rule"]["type"] == "numeric" for r in truth["rule_table"]))
-    review = obj({"conflict_rule_ids": {"type": "array", "items": text}, "conflict": text,
-                  "supporting_evidence": text, "resolution_question": text})
-    outcome = obj({"id": {"type": "string", "enum": [r["id"] for r in truth["scientific_conclusion_rubric"]]},
-                   "assessment": assessment, "evidence_status": {"type": "string", "enum": ["supported", "partially_supported", "unsupported", "contradicted"]},
-                   "rationale": text, "citations": citations, "numeric_results": {"type": "array", "items": numeric, "maxItems": numeric_limit},
-                   "review_details": {"anyOf": [review, {"type": "null"}]}})
-    rule = obj({"rule_id": {"type": "string", "enum": [r["rule_id"] for r in truth["rule_table"]]},
-                "assessment": assessment, "rationale": text, "citations": citations})
-    verdict = obj({"scientific_conclusions": {"type": "array", "items": outcome},
-                   "rule_assessments": {"type": "array", "items": rule},
-                   "submission_validity": {"type": "string", "enum": ["valid", "invalid_submission"]},
-                   "evidence_qualification": {"type": "string", "enum": ["pass", "fail"]},
-                   "evidence_notes": text, "evidence_citations": citations,
-                   "objective_issue_flags": {"type": "array", "items": text},
-                   "critical_failures": {"type": "array", "items": text}, "rationale": text})
-    return obj({"judgment": {"anyOf": [verdict, {"type": "null"}]}, "technical_error": nullable_text})
+class JudgePaused(RuntimeError):
+    """A saved Judge session can retry transient failures within its original budget."""
+
+    def __init__(self, message, provider_error=None):
+        super().__init__(message)
+        self.provider_error = provider_error or normalize_error(TimeoutError(message), source='judge')
 
 
-def run_agent(directory, config, prompt):
+def _events(process, gateway=None, store=None, stop_event=None):
+    """Bound failed reconnects and silent hangs without timing out active grading."""
+    last_output, failed_since, pending = time.monotonic(), None, b''
+    last_failure, last_gateway_event = None, None
+    outage = store.get_record('resume', 'state', {}) if store else {}
+    policy = store.get_record('resume', 'policy') if store else None
+    if policy:
+        policy = {**policy, 'limits': validate_policy(policy.get('limits'))}
+    with selectors.DefaultSelector() as selector:
+        selector.register(process.stdout, selectors.EVENT_READ)
+        while selector.get_map() or process.poll() is None:
+            if stop_event is not None and stop_event.is_set():
+                raise JudgePaused('Judge interrupted by operator', {'retryable': False, 'category': 'cancelled', 'source': 'judge', 'message': 'Judge interrupted by operator'})
+            now = time.monotonic()
+            event = getattr(gateway, 'model_event', None)
+            if event and event != last_gateway_event:
+                last_gateway_event = event
+                if event.get('error'):
+                    last_failure = normalize_error(event['error'], source='judge')
+                    if store: outage = track_outage(store, last_failure, started_at=event['started_at'], recovered_at=event.get('recovered_at'))
+                    if failed_since is None or time.time() - (now - failed_since) < event.get('recovered_at', 0):
+                        failed_since = now - max(0, time.time() - event['started_at'])
+                elif event.get('recovered'):
+                    failed_since = None
+                    last_failure = None
+                    if store: outage = track_outage(store, recovered=True)
+            if policy and outage_expired(outage, policy):
+                raise JudgePaused('Judge continuous provider outage limit reached', outage['outage_error'])
+            if last_failure and last_failure['category'] in {'quota', 'authentication', 'permission', 'configuration', 'context_length', 'output_limit'}:
+                raise JudgePaused(last_failure['message'], last_failure)
+            if failed_since is not None and now - failed_since >= RECONNECT_TIMEOUT_SECONDS:
+                failure = last_failure or normalize_error(TimeoutError('Judge connection timeout'), source='judge')
+                raise JudgePaused('Judge paused after continuous connection/turn failures; resume this scoring session',
+                                  {**failure, 'outage_started_at': time.time() - (now - failed_since)})
+            if now - last_output >= SILENCE_TIMEOUT_SECONDS:
+                failure = normalize_error(TimeoutError('Judge output timeout'), source='judge')
+                raise JudgePaused('Judge paused after prolonged silence; resume this scoring session',
+                                  {**failure, 'outage_started_at': time.time() - (now - last_output)})
+            for key, _ in selector.select(.1):
+                chunk = os.read(key.fd, 65536)
+                if not chunk:
+                    selector.unregister(key.fd)
+                    continue
+                pending += chunk
+                while b'\n' in pending:
+                    line, pending = pending.split(b'\n', 1)
+                    event = json.loads(line)
+                    last_output = time.monotonic()
+                    if event.get('type') in {'error', 'turn.failed'}:
+                        last_failure = normalize_error(event, source='judge')
+                        if store: outage = track_outage(store, last_failure)
+                        failed_since = failed_since or last_output
+                    elif event.get('type') in {'item.started', 'item.updated', 'item.completed', 'turn.completed'}:
+                        failed_since = None
+                        last_failure = None
+                        if store: outage = track_outage(store, recovered=True)
+                    yield event
+        if pending.strip():
+            yield json.loads(pending)
+
+
+def run_agent(directory, config, prompt, *, stop_event=None):
+    from .admission import judge_slot
+    with judge_slot(stop_event):
+        return _run_agent(directory, config, prompt, stop_event=stop_event)
+
+
+def _run_agent(directory, config, prompt, *, stop_event=None):
     directory = Path(directory).resolve()
+    key_env = config.get("api_key_env", "JUDGE_API_KEY")
+    if not os.getenv(key_env, "").strip():
+        raise ValueError(f"{key_env} is missing or empty; load the configured Judge credentials before grading")
     executable = Path(os.environ.get("RCB_JUDGE_CODEX_EXECUTABLE", str(CODEX))).resolve()
     version = subprocess.check_output([str(executable), "--version"], text=True).strip()
     if version != f"codex-cli {CODEX_VERSION}":
@@ -58,12 +116,15 @@ def run_agent(directory, config, prompt):
     atomic_json(state_path, state)
     output = directory / "output/judgment.json"
     output.unlink(missing_ok=True)
+    gateway = Gateway(internet=True)
+    model_url = gateway.model(config['judge_base'], event_log=directory / 'model_requests.jsonl')
     settings = {
         "model": config["judge_model"], "model_reasoning_effort": config["reasoning_effort"],
         "model_context_window": config["context_window_tokens"], "model_auto_compact_token_limit": config["auto_compact_token_limit"],
-        "model_provider": "judge", "model_providers.judge.name": "ResearchChemBench Judge",
-        "model_providers.judge.base_url": config["judge_base"], "model_providers.judge.env_key": "RCB_JUDGE_API_KEY",
+        "model_provider": "judge", "model_providers.judge.name": "ChemScientistBench Judge",
+        "model_providers.judge.base_url": model_url, "model_providers.judge.env_key": "RCB_JUDGE_API_KEY",
         "model_providers.judge.wire_api": "responses", "approval_policy": "never", "sandbox_mode": "danger-full-access",
+        "model_providers.judge.stream_idle_timeout_ms": 900000,
         "web_search": "disabled",
         "shell_environment_policy.inherit": "none", "shell_environment_policy.set.PATH": f"{sys.prefix}/bin:/usr/local/bin:/usr/bin:/bin",
         "shell_environment_policy.set.LD_LIBRARY_PATH": f"{sys.prefix}/lib",
@@ -78,6 +139,7 @@ def run_agent(directory, config, prompt):
     argv.append(prompt)
     # The outer Landlock policy also covers native tools; no namespace creation is needed.
     readable = [evidence, executable.parent.parent, Path(sys.prefix), Path(sys.base_prefix)]
+    readable += [p.resolve() for p in evidence.iterdir() if p.is_symlink()]
     readable += [Path(p) for p in ("/usr", "/bin", "/lib", "/lib64", "/etc/ssl", "/etc/ld.so.cache",
         "/etc/resolv.conf", "/etc/hosts", "/etc/nsswitch.conf", "/etc/services", "/etc/protocols",
         "/etc/passwd", "/etc/group", "/etc/localtime",
@@ -87,18 +149,22 @@ def run_agent(directory, config, prompt):
     atomic_json(directory / "sandbox.json", policy)
     env = {"HOME": str(directory / "session"), "CODEX_HOME": str(directory / "session"), "SHELL": "/bin/bash",
            "PATH": settings["shell_environment_policy.set.PATH"], "LD_LIBRARY_PATH": f"{sys.prefix}/lib",
-           "RCB_JUDGE_API_KEY": os.environ["JUDGE_API_KEY"], "GIT_CEILING_DIRECTORIES": str(evidence),
+           "RCB_JUDGE_API_KEY": os.environ[key_env], "GIT_CEILING_DIRECTORIES": str(evidence),
            "TMPDIR": str(directory / "scratch"), "PYTHONDONTWRITEBYTECODE": "1"}
     env.update({k: v for k, v in os.environ.items() if k.lower() in {"http_proxy", "https_proxy", "all_proxy", "no_proxy"}})
+    bypass = ','.join(filter(None, [env.get('no_proxy') or env.get('NO_PROXY'), 'localhost', '127.0.0.1']))
+    env.update(NO_PROXY=bypass, no_proxy=bypass)
     command = [sys.executable, str(Path(sandbox.__file__).resolve()), str(directory / "sandbox.json"), *argv]
+    store = ExecutionStore.open_existing(Path(config['workspace']))
+    if store:
+        store.read_only = False  # Persist recovery state in the existing ledger.
     with (directory / "events.jsonl").open("a") as events, (directory / "stderr.log").open("a") as errors:
         process = subprocess.Popen(command, cwd=evidence, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=errors,
-                                   text=True, start_new_session=True)
+                                   start_new_session=True)
         completed = False
         try:
-            for line in process.stdout:
-                events.write(line); events.flush()
-                event = json.loads(line)
+            for event in _events(process, gateway, store, stop_event):
+                events.write(json.dumps(event) + '\n'); events.flush()
                 if event.get("type") == "thread.started":
                     state["session_id"] = event["thread_id"]
                 elif event.get("type") == "turn.completed":
@@ -112,17 +178,45 @@ def run_agent(directory, config, prompt):
                     state["error"] = event.get("error") or event.get("message")
                 atomic_json(state_path, state)
             code = process.wait()
+        except RuntimeError as exc:
+            state['error'] = str(exc)
+            atomic_json(state_path, state)
+            raise
         finally:
-            if process.poll() is None:
-                os.killpg(process.pid, signal.SIGTERM)
+            if not completed or process.poll() is None:
+                try:
+                    os.killpg(process.pid, signal.SIGTERM)
+                except ProcessLookupError:
+                    pass
                 try:
                     process.wait(timeout=10)
                 except subprocess.TimeoutExpired:
+                    pass
+                try:
                     os.killpg(process.pid, signal.SIGKILL)
-                    process.wait()
+                except ProcessLookupError:
+                    pass
+                process.wait()
+            gateway.close()
     if code or not completed or not output.is_file():
         raise RuntimeError(f"Judge CLI did not complete (exit={code}): {state.get('error', 'see stderr.log')}")
-    value = json.loads(output.read_text())
-    if value.get("technical_error"):
+    return parse_judgment(output.read_text(), json.loads((evidence / "judge_schema.json").read_text()))
+
+
+def parse_judgment(text, schema):
+    """Accept a single intact JSON payload; never infer a missing score or decision."""
+    text = text.strip()
+    start = re.search(r"[\[{]", text)
+    if start and start.start() and "\n" in text[:start.start()] and "```" not in text:
+        text = text[start.start():]
+    if text.startswith(("```json\n", "```\n")) and text.endswith("```"):
+        text = text.split("\n", 1)[1][:-3]
+    value = json.loads(text)
+    if isinstance(value, dict) and value.get("technical_error"):
         raise RuntimeError(value["technical_error"])
-    return value["judgment"]
+    if isinstance(value, dict) and "judgment" in value:
+        return value["judgment"]
+    expected = schema["properties"]["judgment"]["properties"]
+    if isinstance(value, dict) and value.keys() == expected.keys():
+        return value
+    raise ValueError("Missing or unexpected judgment fields")

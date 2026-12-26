@@ -17,13 +17,12 @@ from .workspace import workspace_root
 
 
 def create_server(
-    profile: str | None = None,
+    *,
     discovery_mode: str | None = None,
     wait_only: bool = False,
 ) -> FastMCP:
     """Create one server over the complete catalog using the selected surface."""
 
-    del profile
     if wait_only:
         from .open_tools import wait_execution_jobs, TOOL_DESCRIPTIONS
         from .async_action_tools import wait_execution_events
@@ -46,9 +45,6 @@ def create_server(
     register_public_tools(server, mode)
     register_catalog_resources(server, mode)
     return server
-
-
-mcp = create_server()
 
 
 class AuthenticatedMCP:
@@ -77,11 +73,6 @@ def main() -> int:
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=9010)
     parser.add_argument("--listen-fd", type=int)
-    parser.add_argument(
-        "--profile",
-        default=None,
-        help="Deprecated and ignored: profiles are backend runtimes, not tool filters.",
-    )
     parser.add_argument(
         "--discovery-mode",
         choices=["progressive", "full"],

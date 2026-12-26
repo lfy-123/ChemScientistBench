@@ -21,13 +21,14 @@ COMPUTE_ACTION_TIMEOUT_ENV = "RESEARCHCHEMBENCH_COMPUTE_ACTION_TIMEOUT_SECONDS"
 FAST_ACTION_TIMEOUT_ENV = "RESEARCHCHEMBENCH_FAST_ACTION_TIMEOUT_SECONDS"
 UNBOUNDED_NATIVE_SOFTWARE_IDS_ENV = "RESEARCHCHEMBENCH_UNBOUNDED_NATIVE_SOFTWARE_IDS"
 
-# Every managed toolbox Action receives a 24-hour default walltime.  The
+# Every managed toolbox Action receives a 96-hour default walltime, matching
+# the standard evaluation's total research budget (which remains enforced). The
 # execution class is retained for provenance and for deployment-specific
 # environment overrides, but it no longer imposes a shorter default on data
 # Actions.  Gaussian may still be explicitly evaluator-configured as
 # unbounded through ``UNBOUNDED_NATIVE_SOFTWARE_IDS_ENV`` below.
-DEFAULT_COMPUTE_ACTION_TIMEOUT_SECONDS = 86400
-DEFAULT_FAST_ACTION_TIMEOUT_SECONDS = 86400
+DEFAULT_COMPUTE_ACTION_TIMEOUT_SECONDS = 345600
+DEFAULT_FAST_ACTION_TIMEOUT_SECONDS = 345600
 
 
 def _positive_environment_integer(name: str, default: int) -> int:
@@ -51,7 +52,7 @@ def compute_action_timeout_seconds() -> int:
 def fast_action_timeout_seconds() -> int:
     # Keep the historical invariant that a fast/data Action cannot outlive a
     # deployment's explicitly reduced compute budget.  With no override both
-    # classes default to 86400 seconds; when only the compute policy is
+    # classes default to 345600 seconds; when only the compute policy is
     # overridden, the implicit fast default follows that lower policy instead
     # of failing validation.
     compute_timeout = compute_action_timeout_seconds()

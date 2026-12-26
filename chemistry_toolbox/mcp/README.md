@@ -1,4 +1,4 @@
-# ResearchChem Three-Layer MCP Toolbox
+# ChemScientistBench Three-Layer MCP Toolbox
 
 This package is the transport layer for the task-independent three-layer chemistry toolbox.
 
@@ -32,11 +32,11 @@ The generated complete catalog is [TOOL_CATALOG.md](TOOL_CATALOG.md).
 ## Commands
 
 ```bash
-.envs/researchchembench/bin/python -m chemistry_toolbox.mcp.tool_manager validate
-.envs/researchchembench/bin/python -m chemistry_toolbox.mcp.tool_manager catalog
-.envs/researchchembench/bin/python -m chemistry_toolbox.mcp.tool_manager missing
-.envs/researchchembench/bin/python chemistry_toolbox/scripts/check_mcp_tools.py --smoke
-.envs/researchchembench/bin/python chemistry_toolbox/scripts/verify_toolbox.py --smoke
+.cache/envs/general-modern-openmpi5/bin/python -m chemistry_toolbox.mcp.tool_manager validate
+.cache/envs/general-modern-openmpi5/bin/python -m chemistry_toolbox.mcp.tool_manager catalog --no-health
+.cache/envs/general-modern-openmpi5/bin/python -m chemistry_toolbox.mcp.tool_manager missing
+.cache/envs/general-modern-openmpi5/bin/python chemistry_toolbox/scripts/check_mcp_tools.py --smoke
+.cache/envs/general-modern-openmpi5/bin/python chemistry_toolbox/scripts/verify_toolbox.py --smoke
 ```
 
 To add a recurring stable capability, define or revise an `ActionSpec`, define a

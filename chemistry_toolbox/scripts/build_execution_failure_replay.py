@@ -20,6 +20,7 @@ for path in (TOOLBOX_ROOT / "src", PROJECT_ROOT):
     if str(path) not in sys.path:
         sys.path.insert(0, str(path))
 
+from chemistry_toolbox.src.recovery_io import file_hash
 from chemistry_toolbox.mcp.execution_models import AnalysisJobRequest, NativeJobRequest
 from chemistry_toolbox.mcp.open_execution import (
     validate_analysis_program,
@@ -37,14 +38,6 @@ FAILURE_STATUSES = {"failed", "cancelled", "timed_out"}
 
 def sha256_bytes(payload: bytes) -> str:
     return hashlib.sha256(payload).hexdigest()
-
-
-def sha256_file(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as handle:
-        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
 
 
 def canonical_hash(payload: Any) -> str:
@@ -84,7 +77,7 @@ def submission_source_artifacts(
                     "path": relative,
                     "snapshot_path": relative,
                     "size_bytes": path.stat().st_size,
-                    "sha256": sha256_file(path),
+                    "sha256": file_hash(path),
                 }
             )
     return artifacts
@@ -178,7 +171,7 @@ def build(workspaces_root: Path, *, run_revalidation: bool) -> dict[str, Any]:
 
     for trace_path in sorted(workspaces_root.rglob("_tool_trace.jsonl")):
         trace_relative = str(trace_path.relative_to(PROJECT_ROOT))
-        trace_hash = sha256_file(trace_path)
+        trace_hash = file_hash(trace_path)
         try:
             lines = trace_path.read_text(encoding="utf-8", errors="replace").splitlines()
         except OSError:
@@ -212,7 +205,7 @@ def build(workspaces_root: Path, *, run_revalidation: bool) -> dict[str, Any]:
                         str(result_path.relative_to(PROJECT_ROOT)) if result_path and result_path.is_file() else None
                     ),
                     "submission_result_sha256": (
-                        sha256_file(result_path) if result_path and result_path.is_file() else None
+                        file_hash(result_path) if result_path and result_path.is_file() else None
                     ),
                     "request": request,
                     "request_sha256": canonical_hash(request),
@@ -242,7 +235,7 @@ def build(workspaces_root: Path, *, run_revalidation: bool) -> dict[str, Any]:
             submissions[key]["terminal_observation"] = {
                 "status": status,
                 "result_path": str(result_path.relative_to(PROJECT_ROOT)) if result_path else None,
-                "result_sha256": sha256_file(result_path) if result_path and result_path.is_file() else None,
+                "result_sha256": file_hash(result_path) if result_path and result_path.is_file() else None,
                 "return_code": job.get("return_code"),
                 "duration_seconds": job.get("duration_seconds"),
                 "resource_limits": job.get("resource_limits"),
@@ -325,14 +318,14 @@ def verify(manifest_path: Path) -> dict[str, Any]:
             if not relative or not expected:
                 continue
             path = PROJECT_ROOT / relative
-            if not path.is_file() or sha256_file(path) != expected:
+            if not path.is_file() or file_hash(path) != expected:
                 errors.append(f"{prefix}: invalid provenance file {relative}")
         observation = record.get("terminal_observation") or {}
         relative = observation.get("result_path")
         expected = observation.get("result_sha256")
         if relative and expected:
             path = PROJECT_ROOT / relative
-            if not path.is_file() or sha256_file(path) != expected:
+            if not path.is_file() or file_hash(path) != expected:
                 errors.append(f"{prefix}: invalid terminal result {relative}")
         workspace = PROJECT_ROOT / Path(record["trace_path"]).parent
         for artifact in record.get("source_artifacts") or []:
@@ -341,7 +334,7 @@ def verify(manifest_path: Path) -> dict[str, Any]:
             if not relative or not expected:
                 continue
             path = workspace / relative
-            if not path.is_file() or sha256_file(path) != expected:
+            if not path.is_file() or file_hash(path) != expected:
                 errors.append(f"{prefix}: invalid source artifact {relative}")
     return {"valid": not errors, "errors": errors, "record_count": len(records)}
 

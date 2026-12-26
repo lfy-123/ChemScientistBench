@@ -80,7 +80,7 @@ def cases(workspace: Path) -> list[tuple[str, str, dict[str, Any]]]:
         stage(selectivity / "DA_endo_12_i.out"),
         stage(selectivity / "DA_endo_12_ii.out"),
     ]
-    profile = stage(TOOLBOX_ROOT / "tests" / "fixtures" / "goodvibes_water_profile.yaml")
+    profile = stage(TOOLBOX_ROOT / "examples" / "goodvibes" / "water_profile.yaml")
     return [
         (
             "goodvibes_gaussian_thermochemistry",

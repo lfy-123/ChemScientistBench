@@ -9,7 +9,10 @@ from .recovery_io import process_identity
 def process_tree_usage(pid):
     """Host descendants, including runsc Sentry/gofer in separate process groups."""
     rows = {}
-    for entry in Path('/proc').glob('[0-9]*/stat'):
+    for name in os.listdir('/proc'):
+        if not name.isdecimal():
+            continue
+        entry = Path('/proc') / name / 'stat'
         try:
             stat = entry.read_text(); fields = stat[stat.rfind(')') + 2:].split()
             rows[int(entry.parent.name)] = (int(fields[1]), int(fields[11]), int(fields[12]), int(fields[21]), int(fields[19]))

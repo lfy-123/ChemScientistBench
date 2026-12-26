@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import hashlib
 import json
 import os
 import re
@@ -12,7 +11,7 @@ from pathlib import Path
 from typing import Any, Iterable
 
 from .models import ArtifactRef
-from .recovery_io import atomic_json, file_lock
+from .recovery_io import atomic_json, file_hash, file_lock
 
 
 _ARTIFACT_ID_PATTERN = re.compile(r"^art_[0-9a-f]{32}$")
@@ -52,7 +51,7 @@ def resolve_workspace_path(value: str | Path, *, must_exist: bool = False) -> Pa
         relative = resolved.relative_to(root)
     except ValueError as exc:
         raise ValueError(f"Path escapes chemistry workspace: {value}") from exc
-    if relative.parts and relative.parts[0].startswith(("_score", "_scoring")):
+    if relative.parts and (relative.parts[0].startswith(("_score", "_scoring")) or relative.parts[0] == "_live_progress.log"):
         raise ValueError(f"Private evaluation files are not tool inputs: {value}")
     if must_exist and not resolved.exists():
         raise FileNotFoundError(f"Workspace path does not exist: {resolved}")
@@ -61,14 +60,6 @@ def resolve_workspace_path(value: str | Path, *, must_exist: bool = False) -> Pa
 
 def relative_workspace_path(value: str | Path) -> str:
     return str(Path(value).resolve(strict=False).relative_to(workspace_root()))
-
-
-def _sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as handle:
-        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
 
 
 class ArtifactStore:
@@ -119,7 +110,7 @@ class ArtifactStore:
     def import_reference(self, reference: dict[str, Any] | ArtifactRef) -> ArtifactRef:
         """Idempotently register a verified ref in this workspace's index."""
         item = ArtifactRef.model_validate(reference)
-        if _sha256(self._path(item.path)) != item.sha256:
+        if file_hash(self._path(item.path)) != item.sha256:
             raise ValueError(f"Artifact hash mismatch: {item.artifact_id}")
         with file_lock(self.index_path.with_suffix(".lock")):
             try:
@@ -157,7 +148,7 @@ class ArtifactStore:
             artifact_id=artifact_id,
             semantic_type=semantic_type,
             media_type="application/json",
-            sha256=_sha256(path),
+            sha256=file_hash(path),
             path=str(path.relative_to(self.root)),
             producer_action=producer_action,
             producer_backend=producer_backend,
@@ -183,7 +174,7 @@ class ArtifactStore:
             artifact_id=f"art_{uuid.uuid4().hex}",
             semantic_type=semantic_type,
             media_type=media_type,
-            sha256=_sha256(path),
+            sha256=file_hash(path),
             path=str(path.relative_to(self.root)),
             producer_action=producer_action,
             producer_backend=producer_backend,
@@ -195,13 +186,13 @@ class ArtifactStore:
     def load(self, reference: str | dict[str, Any] | ArtifactRef) -> Any:
         item = self.resolve(reference)
         path = self._path(item.path)
-        if _sha256(path) != item.sha256:
+        if file_hash(path) != item.sha256:
             raise ValueError(f"Artifact hash mismatch: {item.artifact_id}")
         if item.media_type == "application/json" or path.suffix.lower() == ".json":
             value = json.loads(path.read_text(encoding="utf-8"))
             dependencies = self.dependencies(item, value=value)
             for dependency in dependencies.values():
-                if _sha256(self._path(dependency.path)) != dependency.sha256:
+                if file_hash(self._path(dependency.path)) != dependency.sha256:
                     raise ValueError(f"Artifact dependency hash mismatch: {dependency.artifact_id}")
             return _map_strings(value, lambda text: dependencies[text].path if text in dependencies else text)
         return {"path": str(path.relative_to(self.root)), "artifact": item.model_dump(mode="json")}
@@ -226,7 +217,7 @@ class ArtifactStore:
             return {key: ArtifactRef.model_validate(ref) for key, ref in data["paths"].items()}
         path = self._path(item.path)
         if value is None:
-            if _sha256(path) != item.sha256:
+            if file_hash(path) != item.sha256:
                 raise ValueError(f"Artifact hash mismatch: {item.artifact_id}")
             value = json.loads(path.read_text())
         strings: set[str] = set()
@@ -292,7 +283,7 @@ class ArtifactStore:
                 if found[item.artifact_id] != item:
                     raise ValueError(f"Artifact reference conflict: {item.artifact_id}")
                 return
-            if _sha256(self._path(item.path)) != item.sha256:
+            if file_hash(self._path(item.path)) != item.sha256:
                 raise ValueError(f"Artifact hash mismatch: {item.artifact_id}")
             visiting.add(item.artifact_id)
             for child in self.dependencies(item).values():

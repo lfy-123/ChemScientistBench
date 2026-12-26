@@ -13,7 +13,6 @@ from typing import Any
 from ..artifacts import resolve_workspace_path
 from ..orca_contract import normalize_orca_method_basis, orca_method_token, orca_solvent_token
 from ..parameter_specs import ORCA_DENSITY_DEFAULT_MAXCORE_MB
-from ..paths import PROJECT_ROOT
 from .common import (
     ase_atoms,
     atoms_and_coordinates,
@@ -45,11 +44,10 @@ from .composite import (
     execute_sella,
     forces_ev_per_angstrom,
     invoke_calculator_component,
+    optimization_artifacts,
 )
 from .goodvibes import execute as execute_goodvibes
-from .mlip import build_calculator as build_mlip_calculator
-from .mlip import prepare_atoms as prepare_mlip_atoms
-from .quantum_legacy import gamess as _gamess
+from .source_geometry import require_same_structure, structure_snapshot
 from .quantum_legacy import gaussian as _gaussian
 
 
@@ -69,98 +67,6 @@ ACTIONS = {
 }
 
 
-_MACE_INSTALLED_MODEL_ALIASES = {
-    "medium-mpa-0": "mace/macempa0mediummodel",
-    "mace-mpa-0-medium": "mace/macempa0mediummodel",
-    "medium": "mace/20231203mace128L1_epoch199model",
-    "mace-mp-0-medium": "mace/20231203mace128L1_epoch199model",
-}
-_MACE_0_3_16_MODEL_NAMES = (
-    "small",
-    "medium",
-    "large",
-    "small-0b",
-    "medium-0b",
-    "small-0b2",
-    "medium-0b2",
-    "large-0b2",
-    "medium-0b3",
-    "medium-mpa-0",
-    "small-omat-0",
-    "medium-omat-0",
-    "mace-matpes-pbe-0",
-    "mace-matpes-r2scan-0",
-    "mh-0",
-    "mh-1",
-)
-
-
-def _mace_model_cache_root() -> Path:
-    configured_cache = os.environ.get("RESEARCHCHEMBENCH_MODEL_CACHE", "").strip()
-    return (
-        Path(configured_cache).expanduser().resolve()
-        if configured_cache
-        else (PROJECT_ROOT / ".model_cache").resolve()
-    )
-
-
-def _resolve_mace_model(model_value: Any, *, allow_download: bool) -> str:
-    """Resolve exactly the MACE model named by the Agent.
-
-    Installed aliases map to their pinned local cache files.  Unknown labels are
-    rejected before MACE interprets them as URLs or paths; downloads are only
-    possible when the request explicitly enables them.
-    """
-
-    model = str(model_value).strip()
-    if not model:
-        raise ValueError("MACE method_spec.model cannot be empty")
-
-    alias_path = _MACE_INSTALLED_MODEL_ALIASES.get(model.casefold())
-    if alias_path is not None:
-        candidate = _mace_model_cache_root() / alias_path
-        if candidate.is_file():
-            return str(candidate)
-        if allow_download:
-            return model.casefold()
-        raise FileNotFoundError(
-            f"The explicitly selected installed MACE alias {model!r} is missing its pinned "
-            f"cache file {candidate}"
-        )
-
-    if model.startswith("https://"):
-        if not allow_download:
-            raise RuntimeError("An explicit HTTPS MACE model requires allow_model_download=true")
-        return model
-    if model.startswith("resource://"):
-        return str(resolve_input_file(model))
-
-    candidate = Path(model).expanduser()
-    if candidate.is_file():
-        resolved = candidate.resolve()
-        try:
-            resolved.relative_to(_mace_model_cache_root())
-        except ValueError:
-            return str(resolve_input_file(model))
-        return str(resolved)
-    if "/" in model or model.endswith(".model"):
-        return str(resolve_input_file(model))
-
-    if model in _MACE_0_3_16_MODEL_NAMES:
-        if not allow_download:
-            raise RuntimeError(
-                f"MACE model {model!r} is not one of the installed aliases "
-                f"{sorted(_MACE_INSTALLED_MODEL_ALIASES)}; set allow_model_download=true "
-                "only if this exact upstream model may be downloaded"
-            )
-        return model
-    raise ValueError(
-        f"Unknown MACE model label {model!r}. Installed aliases are "
-        f"{sorted(_MACE_INSTALLED_MODEL_ALIASES)}; pinned MACE 0.3.16 upstream names are "
-        f"{list(_MACE_0_3_16_MODEL_NAMES)}; an explicit local path or HTTPS URL is also accepted"
-    )
-
-
 def _ase_calculator(backend_id: str, method: dict[str, Any]):
     if backend_id == "ase_emt":
         from ase.calculators.emt import EMT
@@ -174,28 +80,6 @@ def _ase_calculator(backend_id: str, method: dict[str, Any]):
         if normalized is None:
             raise ValueError("TBLite method must be gfn1 or gfn2")
         return TBLite(method=normalized), module_version("tblite")
-    if backend_id == "mace":
-        allow_download = bool(method.get("allow_model_download", False))
-        model = _resolve_mace_model(method["model"], allow_download=allow_download)
-        from mace.calculators import mace_mp
-
-        return (
-            mace_mp(
-                model=model,
-                device=str(method["device"]),
-                default_dtype=str(method.get("default_dtype", "float64")),
-            ),
-            module_version("mace-torch"),
-        )
-    if backend_id == "chgnet":
-        from chgnet.model.dynamics import CHGNetCalculator
-
-        if not bool(method.get("allow_model_download", False)):
-            raise RuntimeError("CHGNet pretrained loading requires allow_model_download=true")
-        return CHGNetCalculator(use_device=str(method["device"])), module_version("chgnet")
-    if backend_id == "deepmd":
-        calculator, version, _provenance = build_mlip_calculator(backend_id, method)
-        return calculator, version
     raise ValueError(f"No ASE calculator implementation for {backend_id}")
 
 
@@ -204,7 +88,6 @@ def _ase_property(action_id: str, backend_id: str, request: dict[str, Any]) -> d
 
     inputs, method, settings = request_parts(request)
     atoms = ase_atoms(inputs["structure"])
-    prepare_mlip_atoms(backend_id, atoms, method)
     calculator, version = _ase_calculator(backend_id, method)
     atoms.calc = calculator
     if action_id == "calculate_energy":
@@ -282,7 +165,8 @@ def _ase_property(action_id: str, backend_id: str, request: dict[str, Any]) -> d
         atoms.set_positions(coordinates)
         hessian = 0.5 * (hessian + hessian.T)
         return success(
-            {"matrix": hessian.tolist(), "unit": "eV/angstrom^2", "displacement_angstrom": displacement},
+            {"matrix": hessian.tolist(), "unit": "eV/angstrom^2", "displacement_angstrom": displacement,
+             "source_structure": structure_from_atoms(atoms)},
             backend_version=version,
         )
     return unsupported(f"ASE calculator does not implement {action_id}")
@@ -509,27 +393,7 @@ def _geometric_optimize(request: dict[str, Any]) -> dict[str, Any]:
             for section in ("freeze", "set")
         ),
     }
-    semantic_paths = {
-        relative_workspace_path(optimized_path),
-        relative_workspace_path(evaluations_path),
-    }
-    artifacts = [
-        item for item in command_artifacts(directory) if item["path"] not in semantic_paths
-    ]
-    artifacts.extend(
-        [
-            {
-                "path": relative_workspace_path(optimized_path),
-                "semantic_type": "AtomicStructure",
-                "media_type": "chemical/x-xyz",
-            },
-            {
-                "path": relative_workspace_path(evaluations_path),
-                "semantic_type": "ComponentEvaluationTrace",
-                "media_type": "application/json",
-            },
-        ]
-    )
+    artifacts = optimization_artifacts(directory, optimized_path, evaluations_path)
     values = {
         "artifact_files": artifacts,
         "backend_version": getattr(geometric, "__version__", module_version("geometric")),
@@ -636,6 +500,7 @@ def _xtb(action_id: str, request: dict[str, Any]) -> dict[str, Any]:
             "matrix": matrix,
             "unit": "hartree/bohr^2",
             "raw_hessian_path": relative_workspace_path(hessian_path),
+            "source_structure": structure_snapshot({**structure, "charge": charge, "multiplicity": unpaired + 1}),
         }
     elif action_id == "calculate_forces":
         gradient_path = directory / "input.engrad"
@@ -828,6 +693,9 @@ def _pyscf(action_id: str, request: dict[str, Any]) -> dict[str, Any]:
             **common,
             "matrix": hessian.transpose(0, 2, 1, 3).reshape(dimensions, dimensions).tolist(),
             "unit": "hartree/bohr^2",
+            "source_structure": structure_snapshot(
+                {**structure, "charge": molecule.charge, "multiplicity": molecule.spin + 1},
+                positions=molecule.atom_coords(unit="Angstrom")),
         }
     elif action_id == "calculate_dipole_moment":
         dipole = calculation.dip_moment(mol=molecule, dm=calculation.make_rdm1(), unit="Debye", verbose=0)
@@ -1017,7 +885,13 @@ def _nwchem(action_id: str, request: dict[str, Any]) -> dict[str, Any]:
         }
     elif action_id == "calculate_hessian":
         hessian = np.asarray(output["return_result"], dtype=float).reshape(3 * len(symbols), 3 * len(symbols))
-        result = {**common, "matrix": hessian.tolist(), "unit": "hartree/bohr^2"}
+        calculated = output["molecule"]
+        result = {**common, "matrix": hessian.tolist(), "unit": "hartree/bohr^2",
+                  "source_structure": structure_snapshot(
+                      {**structure, "charge": calculated["molecular_charge"],
+                       "multiplicity": calculated["molecular_multiplicity"]},
+                      symbols=calculated["symbols"],
+                      positions=np.asarray(calculated["geometry"]).reshape(-1, 3) * BOHR_TO_ANGSTROM)}
     elif action_id == "calculate_dipole_moment":
         qcvars = (output.get("extras") or {}).get("qcvars") or {}
         vector = np.asarray(qcvars.get("DIPOLE MOMENT"), dtype=float)
@@ -1120,7 +994,7 @@ def _render_openmolcas_scf(
 
     lines = [
         "&GATEWAY",
-        "Title = ResearchChemBench typed OpenMolcas SCF action",
+        "Title = ChemScientistBench typed OpenMolcas SCF action",
         "Coord",
         str(len(atoms)),
         "Angstrom",
@@ -1822,19 +1696,7 @@ def _critic2_stage_inputs(
     return directory, density_path, structure_path, density_local, structure_local
 
 
-def _critic2(action_id: str, request: dict[str, Any]) -> dict[str, Any]:
-    if action_id in {"calculate_atomic_basin_properties", "calculate_bader_charges"}:
-        return _critic2_basins(action_id, request)
-    if action_id != "analyze_electron_density_topology":
-        return unsupported(f"Critic2 does not implement {action_id}")
-    inputs, _method, settings = request_parts(request)
-    (
-        directory,
-        density_path,
-        structure_path,
-        density_local,
-        structure_local,
-    ) = _critic2_stage_inputs(action_id, inputs)
+def _critic2_density_settings(settings: dict[str, Any]) -> tuple[str, str, str, str]:
     system_type = str(settings["system_type"]).strip().lower()
     if system_type not in {"molecule", "crystal"}:
         raise ValueError("system_type must be molecule or crystal")
@@ -1851,13 +1713,50 @@ def _critic2(action_id: str, request: dict[str, Any]) -> dict[str, Any]:
     if density_format not in format_keywords:
         raise ValueError(f"Unsupported Critic2 density_format: {density_format}")
     interpolation = str(settings["interpolation"]).strip().lower()
-    allowed_interpolation = {
+    if interpolation not in {
         "native", "nearest", "trilinear", "trispline", "tricubic", "smoothrho",
-    }
-    if interpolation not in allowed_interpolation:
+    }:
         raise ValueError(
             "interpolation must be native, nearest, trilinear, trispline, tricubic, or smoothrho"
         )
+    return system_type, density_format, interpolation, format_keywords[density_format]
+
+
+def _critic2_load_command(density_local: Path, keyword: str, interpolation: str, settings: dict[str, Any]) -> str:
+    load_tokens = ["LOAD"]
+    if keyword:
+        load_tokens.append(keyword)
+    load_tokens.append(_critic2_path(Path(density_local.name)))
+    if interpolation != "native":
+        load_tokens.append(interpolation.upper())
+    if interpolation == "smoothrho":
+        if "smoothrho_environment_nodes" in settings:
+            nodes = int(settings["smoothrho_environment_nodes"])
+            if nodes < 1:
+                raise ValueError("smoothrho_environment_nodes must be positive")
+            load_tokens.extend(["NENV", str(nodes)])
+        if "smoothrho_distance_factor" in settings:
+            factor = float(settings["smoothrho_distance_factor"])
+            if not math.isfinite(factor) or factor <= 0:
+                raise ValueError("smoothrho_distance_factor must be positive and finite")
+            load_tokens.extend(["FDMAX", f"{factor:.16g}"])
+    return " ".join(load_tokens)
+
+
+def _critic2(action_id: str, request: dict[str, Any]) -> dict[str, Any]:
+    if action_id in {"calculate_atomic_basin_properties", "calculate_bader_charges"}:
+        return _critic2_basins(action_id, request)
+    if action_id != "analyze_electron_density_topology":
+        return unsupported(f"Critic2 does not implement {action_id}")
+    inputs, _method, settings = request_parts(request)
+    (
+        directory,
+        density_path,
+        structure_path,
+        density_local,
+        structure_local,
+    ) = _critic2_stage_inputs(action_id, inputs)
+    system_type, density_format, interpolation, density_keyword = _critic2_density_settings(settings)
 
     raw_types = settings["critical_point_types"]
     type_aliases = {
@@ -1925,23 +1824,7 @@ def _critic2(action_id: str, request: dict[str, Any]) -> dict[str, Any]:
     if bool(settings.get("checkpoint_critical_points", False)):
         auto_tokens.append("CHK")
 
-    load_tokens = ["LOAD"]
-    if format_keywords[density_format]:
-        load_tokens.append(format_keywords[density_format])
-    load_tokens.append(_critic2_path(Path(density_local.name)))
-    if interpolation != "native":
-        load_tokens.append(interpolation.upper())
-    if interpolation == "smoothrho":
-        if "smoothrho_environment_nodes" in settings:
-            nodes = int(settings["smoothrho_environment_nodes"])
-            if nodes < 1:
-                raise ValueError("smoothrho_environment_nodes must be positive")
-            load_tokens.extend(["NENV", str(nodes)])
-        if "smoothrho_distance_factor" in settings:
-            factor = float(settings["smoothrho_distance_factor"])
-            if not math.isfinite(factor) or factor <= 0:
-                raise ValueError("smoothrho_distance_factor must be positive and finite")
-            load_tokens.extend(["FDMAX", f"{factor:.16g}"])
+    load_command = _critic2_load_command(density_local, density_keyword, interpolation, settings)
 
     report_detail = str(settings["report_detail"]).strip().lower()
     if report_detail not in {"short", "long", "verylong"}:
@@ -1953,7 +1836,7 @@ def _critic2(action_id: str, request: dict[str, Any]) -> dict[str, Any]:
     topology_name = "critic2_topology.json"
     script_lines = [
         f"{system_type.upper()} {_critic2_path(Path(structure_local.name))}",
-        " ".join(load_tokens),
+        load_command,
         "REFERENCE 1",
         " ".join(auto_tokens),
         f"CPREPORT {report_detail.upper()}",
@@ -2100,55 +1983,9 @@ def _critic2(action_id: str, request: dict[str, Any]) -> dict[str, Any]:
     )
 
 
-def _critic2_basins(action_id: str, request: dict[str, Any]) -> dict[str, Any]:
-    inputs, _method, settings = request_parts(request)
-    (
-        directory,
-        density_path,
-        structure_path,
-        density_local,
-        structure_local,
-    ) = _critic2_stage_inputs(action_id, inputs)
-    system_type = str(settings["system_type"]).strip().lower()
-    if system_type not in {"molecule", "crystal"}:
-        raise ValueError("system_type must be molecule or crystal")
-
-    density_format = str(settings["density_format"]).strip().lower()
-    format_keywords = {
-        "auto": "", "cube": "CUBE", "bincube": "BINCUBE", "abinit": "ABINIT",
-        "vasp": "VASP", "vaspnov": "VASPNOV", "qub": "QUB", "xsf": "XSF",
-        "fmt": "FMT", "txt": "TXT", "dat": "DAT", "elkgrid": "ELKGRID",
-        "siesta": "SIESTA", "fplo": "FPLO", "dftb": "DFTB", "wfn": "WFN",
-        "wfx": "WFX", "molden": "MOLDEN", "molden_orca": "MOLDEN_ORCA",
-        "molden_psi4": "MOLDEN_PSI4", "fchk": "FCHK", "pwc": "PWC",
-    }
-    if density_format not in format_keywords:
-        raise ValueError(f"Unsupported Critic2 density_format: {density_format}")
-    interpolation = str(settings["interpolation"]).strip().lower()
-    if interpolation not in {
-        "native", "nearest", "trilinear", "trispline", "tricubic", "smoothrho",
-    }:
-        raise ValueError(
-            "interpolation must be native, nearest, trilinear, trispline, tricubic, or smoothrho"
-        )
-    load_tokens = ["LOAD"]
-    if format_keywords[density_format]:
-        load_tokens.append(format_keywords[density_format])
-    load_tokens.append(_critic2_path(Path(density_local.name)))
-    if interpolation != "native":
-        load_tokens.append(interpolation.upper())
-    if interpolation == "smoothrho":
-        if "smoothrho_environment_nodes" in settings:
-            nodes = int(settings["smoothrho_environment_nodes"])
-            if nodes < 1:
-                raise ValueError("smoothrho_environment_nodes must be positive")
-            load_tokens.extend(["NENV", str(nodes)])
-        if "smoothrho_distance_factor" in settings:
-            factor = float(settings["smoothrho_distance_factor"])
-            if not math.isfinite(factor) or factor <= 0:
-                raise ValueError("smoothrho_distance_factor must be positive and finite")
-            load_tokens.extend(["FDMAX", f"{factor:.16g}"])
-
+def validate_basin_settings(action_id: str, settings: dict[str, Any]) -> tuple[str, str]:
+    if str(settings["density_format"]).strip().lower() in {"wfn", "wfx"}:
+        raise ValueError("Critic2 basin integration requires a density grid, not a wavefunction. Export a density cube first.")
     partition = str(settings["partition_method"]).strip().lower()
     partition_keywords = {
         "yu_trinkle": "YT", "yt": "YT",
@@ -2170,6 +2007,15 @@ def _critic2_basins(action_id: str, request: dict[str, Any]) -> dict[str, Any]:
     ):
         if not isinstance(settings[boolean_name], bool):
             raise ValueError(f"{boolean_name} must be an explicit boolean")
+    return partition, partition_keyword
+
+
+def _critic2_basins(action_id: str, request: dict[str, Any]) -> dict[str, Any]:
+    inputs, _method, settings = request_parts(request)
+    partition, partition_keyword = validate_basin_settings(action_id, settings)
+    system_type, density_format, interpolation, density_keyword = _critic2_density_settings(settings)
+    directory, density_path, structure_path, density_local, structure_local = _critic2_stage_inputs(action_id, inputs)
+    load_command = _critic2_load_command(density_local, density_keyword, interpolation, settings)
     non_nuclear = settings["non_nuclear_maxima"]
     all_non_atomic = settings["all_maxima_non_atomic"]
     write_weights = settings["write_weight_cubes"]
@@ -2229,7 +2075,7 @@ def _critic2_basins(action_id: str, request: dict[str, Any]) -> dict[str, Any]:
     integration_tokens.extend(["JSON", integration_name])
     script_lines = [
         f"{system_type.upper()} {_critic2_path(Path(structure_local.name))}",
-        " ".join(load_tokens),
+        load_command,
         "REFERENCE 1",
         " ".join(integration_tokens),
         "END",
@@ -2516,7 +2362,9 @@ def _psi4(action_id: str, request: dict[str, Any]) -> dict[str, Any]:
         psi4.set_options(dict(method.get("options") or {}))
         if action_id == "calculate_hessian":
             matrix = np.asarray(psi4.hessian(model, molecule=molecule), dtype=float)
-            result = {"matrix": matrix.tolist(), "unit": "hartree/bohr^2", "model": model}
+            result = {"matrix": matrix.tolist(), "unit": "hartree/bohr^2", "model": model,
+                      "source_structure": structure_snapshot(
+                          inputs["structure"], positions=np.asarray(molecule.geometry()) * BOHR_TO_ANGSTROM)}
         else:
             energy, wavefunction = psi4.energy(model, molecule=molecule, return_wfn=True)
             common = {"energy_hartree": float(energy), "model": model}
@@ -2717,6 +2565,20 @@ def _parse_orca_hessian(path: Path) -> list[list[float]] | None:
                 return None
             populated.add((row, column))
     return matrix if len(populated) == dimension * dimension else None
+
+
+def _orca_hessian_structure(path: Path, structure: Any) -> dict[str, Any]:
+    lines = path.read_text().splitlines()
+    try:
+        start = next(i for i, line in enumerate(lines) if line.strip() == "$atoms")
+        count = int(lines[start + 1])
+        rows = [line.split() for line in lines[start + 2:start + 2 + count]]
+        if len(rows) != count or any(len(row) != 5 for row in rows):
+            raise ValueError("Incomplete $atoms section")
+        return structure_snapshot(structure, symbols=[row[0] for row in rows],
+                                  positions=[[float(x) * BOHR_TO_ANGSTROM for x in row[2:]] for row in rows])
+    except (StopIteration, IndexError, ValueError) as exc:
+        raise ValueError("ORCA Hessian lacks its matching $atoms geometry") from exc
 
 
 def _orca_density_token(value: Any, *, field_name: str) -> str:
@@ -3395,7 +3257,7 @@ def _orca(action_id: str, request: dict[str, Any]) -> dict[str, Any]:
         return unavailable(
             completed["stderr"],
             install=(
-                "Place the licensed ORCA bundle in .software_cache/installations/orca/6.1.1 "
+                "Place the licensed ORCA bundle in .cache/software/installations/orca/6.1.1 "
                 "and configure CHEMGRAPH_ORCA_COMMAND."
             ),
         )
@@ -3591,6 +3453,7 @@ def _orca(action_id: str, request: dict[str, Any]) -> dict[str, Any]:
             "matrix": matrix,
             "unit": "hartree/bohr^2",
             "raw_hessian_path": relative_workspace_path(hess_files[-1]),
+            "source_structure": _orca_hessian_structure(hess_files[-1], inputs["structure"]),
         }
     else:
         return unsupported(f"ORCA does not implement {action_id}")
@@ -3634,15 +3497,27 @@ def _vibrations(request: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(hessian_value, dict) or hessian_value.get("matrix") is None:
         raise ValueError("hessian must resolve to a Hessian result containing a dense matrix")
     matrix = np.asarray(hessian_value["matrix"] if isinstance(hessian_value, dict) else hessian_value, dtype=float)
-    unit = str(hessian_value.get("unit", "eV/angstrom^2")) if isinstance(hessian_value, dict) else "eV/angstrom^2"
+    unit = hessian_value.get("unit")
     if unit == "hartree/bohr^2":
         matrix = matrix * 27.211386245988 / (0.529177210903**2)
     elif unit != "eV/angstrom^2":
         raise ValueError(f"Unsupported Hessian unit: {unit}")
-    atoms = ase_atoms(inputs["structure"])
+    source = hessian_value.get("source_structure")
+    if source is None:
+        raise ValueError("Hessian lacks source_structure; regenerate it with calculate_hessian or import "
+                         "the geometry recorded with the native Hessian. Do not label it with an unrelated structure.")
+    source = structure_dict(source)
+    for field in ("charge", "multiplicity"):
+        if field not in source or source.get("electronic_state_sources", {}).get(field) == "legacy_default":
+            raise ValueError(f"Hessian source lacks a recorded {field}; supply the actual calculation state")
+    require_same_structure(source, inputs["structure"], label="Hessian/structure")
+    # The matrix and normal modes stay in the source Cartesian frame.
+    atoms = ase_atoms(source)
     expected = 3 * len(atoms)
     if matrix.shape != (expected, expected):
         raise ValueError(f"Hessian shape must be {(expected, expected)}, received {matrix.shape}")
+    if not np.isfinite(matrix).all() or not np.allclose(matrix, matrix.T, rtol=1e-5, atol=1e-8):
+        raise ValueError("Hessian must be finite and symmetric in Cartesian coordinates")
     vibrations = VibrationsData.from_2d(atoms, matrix)
     energies = vibrations.get_energies()
     frequencies = vibrations.get_frequencies()
@@ -3658,6 +3533,7 @@ def _vibrations(request: dict[str, Any]) -> dict[str, Any]:
             "modes": np.asarray(modes).real.tolist(),
             "linearity": settings["linearity"],
             "structure": structure_from_atoms(atoms),
+            "coordinate_frame": "hessian_source_structure",
         },
         backend_version=module_version("ase"),
     )
@@ -3756,6 +3632,49 @@ def _uv_vis_spectrum(request: dict[str, Any]) -> dict[str, Any]:
     )
 
 
+def _internal_mode_energies(frequencies, vib_energies, atoms, geometry):
+    """Separate rigid motion using the geometry, never by frequency ordering."""
+    import numpy as np
+
+    masses = atoms.get_masses()
+    if not len(atoms) or np.any(masses <= 0) or np.any(atoms.pbc):
+        raise ValueError("Ideal-gas thermochemistry requires a finite molecule with positive masses")
+    positions = atoms.positions - np.average(atoms.positions, axis=0, weights=masses)
+    mass_root = np.sqrt(masses)[:, None]
+    rigid = np.column_stack(
+        [(np.tile(axis, (len(atoms), 1)) * mass_root).ravel() for axis in np.eye(3)]
+        + [(np.cross(positions, axis) * mass_root).ravel() for axis in np.eye(3)]
+    )
+    basis, singular, _ = np.linalg.svd(rigid, full_matrices=True)
+    rank = int(np.sum(singular > max(rigid.shape) * np.finfo(float).eps * singular[0]))
+    expected_rank = {"monatomic": 3, "linear": 5, "nonlinear": 6}.get(geometry)
+    if rank != expected_rank or (geometry == "monatomic") != (len(atoms) == 1):
+        raise ValueError("Thermochemistry geometry disagrees with the molecular rigid-motion rank")
+    count = 3 * len(atoms) - rank
+    energies = np.asarray(vib_energies, dtype=complex)
+    if not np.isfinite(energies).all() or np.any((energies.real != 0) & (energies.imag != 0)):
+        raise ValueError("Vibrational energies must be finite real or imaginary normal-mode energies")
+    if len(energies) == count:
+        return energies, {"method": "supplied_internal_modes", "internal_mode_count": count}
+    if len(energies) != 3 * len(atoms):
+        raise ValueError(f"Expected {count} internal modes or {3 * len(atoms)} Cartesian modes")
+    if not count:
+        return np.array([], dtype=complex), {"method": "rigid_motion_projection", "internal_mode_count": 0}
+    modes = np.asarray(frequencies.get("modes", []), dtype=float)
+    if frequencies.get("structure") is None or modes.shape != (len(energies), len(atoms), 3):
+        raise ValueError("Full Cartesian frequencies require their modes and matching source structure")
+    vectors = (modes * mass_root[None, :, :]).reshape(len(energies), -1)
+    if not np.isfinite(vectors).all() or not np.allclose(vectors @ vectors.T, np.eye(len(energies)), atol=1e-6):
+        raise ValueError("Normal modes must be orthonormal in mass-weighted coordinates")
+    # Reconstruct the mass-weighted Hessian in squared-mode-energy units.
+    # This retains negative curvature of imaginary modes and the source frame.
+    internal = vectors @ basis[:, rank:]
+    squared = internal.T @ ((energies ** 2).real[:, None] * internal)
+    projected = np.sqrt(np.linalg.eigvalsh(squared).astype(complex))
+    return projected, {"method": "rigid_motion_projection", "internal_mode_count": count,
+                       "external_mode_count": rank}
+
+
 def _internal_thermochemistry(request: dict[str, Any]) -> dict[str, Any]:
     from ase.thermochemistry import IdealGasThermo
 
@@ -3805,9 +3724,11 @@ def _internal_thermochemistry(request: dict[str, Any]) -> dict[str, Any]:
         vib_energies = [mode_value(item, 1.2398419843320026e-4) for item in cm1]
     else:
         vib_energies = [mode_value(item) for item in vib_energies]
-    atoms_value = inputs["structure"] if "structure" in inputs else frequencies.get("structure")
+    atoms_value = frequencies.get("structure") or inputs.get("structure")
     if atoms_value is None:
         return unsupported("internal_thermochemistry requires structure in inputs or FrequencyResult")
+    if frequencies.get("structure") is not None and "structure" in inputs:
+        require_same_structure(frequencies["structure"], inputs["structure"], label="Frequency/structure")
     atoms = ase_atoms(atoms_value)
     geometry = str(settings["geometry"]).strip().casefold()
     symmetry_number = int(settings["symmetry_number"])
@@ -3820,8 +3741,10 @@ def _internal_thermochemistry(request: dict[str, Any]) -> dict[str, Any]:
         raise ValueError("spin must be a finite nonnegative number")
     if temperature <= 0 or pressure <= 0:
         raise ValueError("temperature_kelvin and pressure_pa must be positive")
+    vib_energies, selection = _internal_mode_energies(frequencies, vib_energies, atoms, geometry)
     thermo = IdealGasThermo(
         vib_energies=vib_energies,
+        vib_selection="all",
         potentialenergy=energy,
         atoms=atoms,
         geometry=geometry,
@@ -3829,6 +3752,7 @@ def _internal_thermochemistry(request: dict[str, Any]) -> dict[str, Any]:
         spin=spin,
         ignore_imag_modes=bool(settings["ignore_imaginary_modes"]),
     )
+    selection["ignored_internal_imaginary_count"] = thermo.n_imag
     enthalpy = float(thermo.get_enthalpy(temperature, verbose=False))
     entropy = float(thermo.get_entropy(temperature, pressure, verbose=False))
     gibbs = float(thermo.get_gibbs_energy(temperature, pressure, verbose=False))
@@ -3844,8 +3768,13 @@ def _internal_thermochemistry(request: dict[str, Any]) -> dict[str, Any]:
             "enthalpy_ev": enthalpy,
             "entropy_ev_per_kelvin": entropy,
             "gibbs_free_energy_ev": gibbs,
+            "vibrational_mode_selection": selection,
         },
         backend_version=module_version("ase"),
+        warnings=([f"Ignored {thermo.n_imag} internal imaginary mode(s) as requested; "
+                   "this does not establish a minimum. Frequencies (cm^-1): "
+                   + str([float(v.imag / 1.2398419843320026e-4) for v in vib_energies if v.imag])]
+                  if thermo.n_imag else []),
     )
 
 
@@ -4199,7 +4128,7 @@ def execute(action_id: str, backend_id: str, request: dict[str, Any]) -> dict[st
         from .gpaw_adapter import execute as execute_gpaw
 
         return execute_gpaw(action_id, request)
-    if backend_id in {"ase_emt", "tblite", "mace", "chgnet", "deepmd"}:
+    if backend_id in {"ase_emt", "tblite"}:
         return _ase_property(action_id, backend_id, request)
     if backend_id == "xtb":
         return _xtb(action_id, request)
@@ -4223,8 +4152,6 @@ def execute(action_id: str, backend_id: str, request: dict[str, Any]) -> dict[st
         return _bagel(action_id, request)
     if backend_id == "gaussian":
         return _gaussian(action_id, request)
-    if backend_id == "gamess":
-        return _gamess(action_id, request)
     if backend_id == "internal_vibrations" and action_id == "derive_vibrational_modes":
         return _vibrations(request)
     if backend_id == "internal_spectroscopy" and action_id == "derive_ir_spectrum":

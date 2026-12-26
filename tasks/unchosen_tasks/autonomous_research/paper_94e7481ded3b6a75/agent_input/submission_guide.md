@@ -1,0 +1,13 @@
+# Submission guide
+
+Submit `report/results.json` and `report/report.md` following `submission_schema.json`. Retain this task's existing scientific record structure (`models`, `operations`, `artifacts`, `results`, `hypotheses`, `decisions`, `claims`, `validations`); use stable identifiers and resolve all object, method, execution, result, claim and artifact references that you actually report. No fixed hypothesis count, workflow or number of calculations is prescribed beyond the scientific coverage in task.md.
+
+Identify the experimental molecule and any approximation actually used. Preserve its atom mapping, optical state correspondence and relaxation/solvent definitions; no fixed two-model comparison is required. Keep absorption, relaxed emission and E00 distinct.
+
+For numerical evidence state its observable definition, units, conditions, reference, model/state identity and relevant uncertainty. Omit an uncomputed measurement or use null only where its field permits it; explain unavailable evidence in the appropriate limitations, missing-work or diagnostic records. Never invent zeros or successful calculations to satisfy the format. Keep corrected or withdrawn exploratory claims distinguishable from final assertions. Brief research decisions may be recorded where the schema provides them; do not submit private chain of thought.
+
+Preserve native inputs, outputs, structures, logs and executable analyses at their original workspace paths, including `outputs/execution_jobs/<job_id>/` where generated. Link those files directly; do not duplicate large outputs into a submission-only directory. Use safe workspace-relative paths supported by the schema, stable artifact IDs and actual SHA256 values where requested. Give useful file/section/line locators and actual execution identifiers where available. The readable report and JSON must describe the same scientific results and limitations.
+
+The framework records whole-run completion. Do not put `status`, `completion_status`, `research_status` or `question_status` at the result root. Individual calculation records retain their execution outcomes, failures and scientific uncertainties. Schema validity checks format, not scientific correctness or completeness.
+
+Use the materialized public inputs, the scientific/data tools actually exposed by the runner and general scientific/software documentation. Inspect current capabilities and resource limits; no fixed software, extra allocation or paid access is granted by this guide. Private evaluator material, prior verification archives and undisclosed other-mode/previous-run results are not task inputs. Supplied observations are available for explanation, not blind held-out prediction.

@@ -14,6 +14,7 @@ from typing import Any, Iterable
 from src.contracts import canonical_hash
 from src.core.failure_classification import WorkDisposition, classify_stage_record
 from src.core.io import sha256_file, write_json, write_jsonl
+from src.integrations.mineru import mineru_config_hash
 
 FINAL_STATUSES = {"succeeded", "terminal_reject", "forwarded", "not_applicable"}
 RETRYABLE_STATUSES = {"pending", "retryable_failed"}
@@ -43,7 +44,7 @@ class PlannedWork:
 
 
 class ResumeStateStore:
-    """Transactional fact store for Stage00-05 selection and work-item recovery."""
+    """Transactional fact store for Stage01-05 work-item recovery."""
 
     def __init__(self, database: str | Path) -> None:
         self.database = Path(database).expanduser().resolve()
@@ -97,207 +98,6 @@ class ResumeStateStore:
                 (status, _now(), int(generation)),
             )
 
-    def reserve_selection(
-        self,
-        *,
-        dataset: str,
-        source_main_uri: str,
-        normalized_doi: str | None,
-        source_record_key: str | None,
-        paper_id: str | None,
-        target_slot_ordinal: int,
-        outer_batch_id: str,
-        replaces_selection_id: str | None = None,
-    ) -> dict[str, Any]:
-        now = _now()
-        selection_id = f"selection_{uuid.uuid4().hex}"
-        doi = _normalize_doi(normalized_doi)
-        with self.transaction() as connection:
-            by_slot = connection.execute(
-                """
-                SELECT * FROM corpus_selections
-                WHERE target_slot_ordinal=? AND active=1
-                """,
-                (int(target_slot_ordinal),),
-            ).fetchone()
-            if by_slot:
-                return dict(by_slot)
-            conflict = connection.execute(
-                "SELECT * FROM corpus_selections WHERE dataset=? AND source_main_uri=?",
-                (dataset, source_main_uri),
-            ).fetchone()
-            if conflict:
-                return dict(conflict)
-            if doi:
-                conflict = connection.execute(
-                    """
-                    SELECT * FROM corpus_selections
-                    WHERE dataset=? AND normalized_doi=? AND active=1
-                    """,
-                    (dataset, doi),
-                ).fetchone()
-                if conflict:
-                    raise ValueError(
-                        f"selection DOI conflict for {doi}: {conflict['source_main_uri']}"
-                    )
-            event_ordinal = connection.execute(
-                "SELECT COALESCE(MAX(selection_event_ordinal), 0) + 1 FROM corpus_selections"
-            ).fetchone()[0]
-            connection.execute(
-                """
-                INSERT INTO corpus_selections(
-                    selection_id, dataset, source_main_uri, normalized_doi,
-                    source_record_key, paper_id, target_slot_ordinal,
-                    selection_event_ordinal, replaces_selection_id, outer_batch_id,
-                    selected_at, copy_state, local_assets_state, active, updated_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'reserved', 'missing_required', 1, ?)
-                """,
-                (
-                    selection_id,
-                    dataset,
-                    source_main_uri,
-                    doi or None,
-                    source_record_key,
-                    paper_id,
-                    int(target_slot_ordinal),
-                    int(event_ordinal),
-                    replaces_selection_id,
-                    outer_batch_id,
-                    now,
-                    now,
-                ),
-            )
-            return dict(
-                connection.execute(
-                    "SELECT * FROM corpus_selections WHERE selection_id=?", (selection_id,)
-                ).fetchone()
-            )
-
-    def import_selection(self, **values) -> dict[str, Any]:
-        existing = self.selection_for_slot(int(values["target_slot_ordinal"]))
-        if existing:
-            if str(existing["source_main_uri"]) != str(values["source_main_uri"]):
-                raise ValueError(
-                    f"target slot {values['target_slot_ordinal']} is already bound to "
-                    f"{existing['source_main_uri']}, not {values['source_main_uri']}"
-                )
-            return existing
-        return self.reserve_selection(**values)
-
-    def update_selection_copy(
-        self,
-        selection_id: str,
-        *,
-        copy_state: str,
-        paper_id: str | None = None,
-        source_sha256: str | None = None,
-        local_assets_state: str | None = None,
-        error: dict[str, Any] | None = None,
-    ) -> None:
-        with self.transaction() as connection:
-            connection.execute(
-                """
-                UPDATE corpus_selections SET
-                    copy_state=?, paper_id=COALESCE(?, paper_id),
-                    source_sha256=COALESCE(?, source_sha256),
-                    local_assets_state=COALESCE(?, local_assets_state),
-                    last_error_json=?, updated_at=?
-                WHERE selection_id=?
-                """,
-                (
-                    copy_state,
-                    paper_id,
-                    source_sha256,
-                    local_assets_state,
-                    _json(error or {}),
-                    _now(),
-                    selection_id,
-                ),
-            )
-
-    def selection_for_slot(self, target_slot_ordinal: int) -> dict[str, Any] | None:
-        with self.connect() as connection:
-            row = connection.execute(
-                """
-                SELECT * FROM corpus_selections
-                WHERE target_slot_ordinal=? AND active=1
-                ORDER BY selection_event_ordinal DESC LIMIT 1
-                """,
-                (int(target_slot_ordinal),),
-            ).fetchone()
-        return dict(row) if row else None
-
-    def selections_for_batch(self, outer_batch_id: str) -> list[dict[str, Any]]:
-        with self.connect() as connection:
-            rows = connection.execute(
-                """
-                SELECT * FROM corpus_selections
-                WHERE outer_batch_id=? AND active=1 ORDER BY target_slot_ordinal
-                """,
-                (outer_batch_id,),
-            ).fetchall()
-        return [dict(row) for row in rows]
-
-    def selection_for_paper(self, paper_id: str) -> dict[str, Any] | None:
-        with self.connect() as connection:
-            row = connection.execute(
-                """
-                SELECT * FROM corpus_selections
-                WHERE paper_id=? AND active=1
-                ORDER BY selection_event_ordinal DESC LIMIT 1
-                """,
-                (paper_id,),
-            ).fetchone()
-        return dict(row) if row else None
-
-    def set_local_assets_state(self, paper_id: str, state: str) -> int:
-        with self.transaction() as connection:
-            cursor = connection.execute(
-                """
-                UPDATE corpus_selections SET local_assets_state=?, updated_at=?
-                WHERE paper_id=? AND active=1
-                """,
-                (state, _now(), paper_id),
-            )
-        return int(cursor.rowcount)
-
-    def terminalize_pruned_stage01_work(self) -> int:
-        """Close legacy Stage01 retries whose source bundle was already pruned."""
-
-        with self.transaction() as connection:
-            cursor = connection.execute(
-                """
-                UPDATE stage_work_items
-                SET status='terminal_reject',
-                    failure_class='stage01_assets_pruned_terminal', updated_at=?
-                WHERE stage IN ('stage01','stage01_package')
-                  AND status NOT IN ('succeeded','terminal_reject','forwarded','not_applicable')
-                  AND EXISTS (
-                      SELECT 1 FROM corpus_selections selection
-                      WHERE selection.paper_id=stage_work_items.paper_id
-                        AND selection.active=1
-                        AND selection.local_assets_state='pruned_terminal'
-                  )
-                """,
-                (_now(),),
-            )
-        return int(cursor.rowcount)
-
-    def selected_main_uris(self, dataset: str) -> set[str]:
-        with self.connect() as connection:
-            rows = connection.execute(
-                "SELECT source_main_uri FROM corpus_selections WHERE dataset=?",
-                (dataset,),
-            ).fetchall()
-        return {str(row[0]) for row in rows}
-
-    def max_target_slot(self) -> int:
-        with self.connect() as connection:
-            value = connection.execute(
-                "SELECT COALESCE(MAX(target_slot_ordinal), 0) FROM corpus_selections"
-            ).fetchone()[0]
-        return int(value)
-
     def plan_work(
         self,
         *,
@@ -348,30 +148,12 @@ class ResumeStateStore:
                     "UPDATE stage_work_items SET input_fingerprint=?, updated_at=? WHERE work_item_id=?",
                     (input_fingerprint, _now(), current["work_item_id"]),
                 )
-            if (
-                current
-                and stage in {"stage01", "stage01_package"}
-                and str(current["status"]) not in FINAL_STATUSES
-                and self._paper_was_terminally_pruned(connection, paper_id)
-            ):
-                connection.execute(
-                    """
-                    UPDATE stage_work_items SET status='terminal_reject',
-                        failure_class='stage01_assets_pruned_terminal', updated_at=?
-                    WHERE work_item_id=?
-                    """,
-                    (_now(), current["work_item_id"]),
-                )
-                return PlannedWork(
-                    "reuse",
-                    "terminal_reject",
-                    _loads(current["result_json"]),
-                    reason="stage01_assets_pruned_terminal",
-                )
             if current and current["status"] in FINAL_STATUSES:
-                fast_reuse = os.environ.get(
-                    "RCB_RESUME_FAST_FINAL_REUSE", ""
-                ).strip().lower() in {"1", "true", "yes"}
+                fast_reuse = os.environ.get("RCB_RESUME_FAST_FINAL_REUSE", "").strip().lower() in {
+                    "1",
+                    "true",
+                    "yes",
+                }
                 if fast_reuse:
                     return PlannedWork(
                         "reuse",
@@ -379,7 +161,7 @@ class ResumeStateStore:
                         _loads(current["result_json"]),
                         reason="fast_final_reuse",
                     )
-                if self._paper_was_terminally_pruned(connection, paper_id) or self._artifacts_valid(
+                if self._artifacts_valid(
                     connection, current["work_item_id"]
                 ):
                     return PlannedWork(
@@ -421,9 +203,7 @@ class ResumeStateStore:
                         "skip", status, _loads(current["result_json"]), reason="retry_only"
                     )
                 if status == "blocked_by_upstream":
-                    return PlannedWork(
-                        "blocked", status, _loads(current["result_json"])
-                    )
+                    return PlannedWork("blocked", status, _loads(current["result_json"]))
                 if status in RETRYABLE_STATUSES and allow_pending:
                     connection.execute(
                         """
@@ -718,45 +498,6 @@ class ResumeStateStore:
                 )
         return attempt_id
 
-    def set_blocked(
-        self,
-        *,
-        outer_batch_id: str,
-        stage: str,
-        paper_id: str,
-        document_id: str | None,
-        config_fingerprint: str,
-        input_fingerprint: str,
-        reason: str,
-    ) -> None:
-        document_key = document_id or ""
-        with self.transaction() as connection:
-            connection.execute(
-                """
-                INSERT INTO stage_work_items(
-                    work_item_id, outer_batch_id, stage, paper_id, document_id,
-                    config_fingerprint, input_fingerprint, status, failure_class,
-                    is_current, created_at, updated_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, 'blocked_by_upstream', ?, 1, ?, ?)
-                ON CONFLICT(outer_batch_id, stage, paper_id, document_id, config_fingerprint)
-                DO UPDATE SET status='blocked_by_upstream', failure_class=excluded.failure_class,
-                    input_fingerprint=excluded.input_fingerprint, is_current=1,
-                    updated_at=excluded.updated_at
-                """,
-                (
-                    uuid.uuid4().hex,
-                    outer_batch_id,
-                    stage,
-                    paper_id,
-                    document_key,
-                    config_fingerprint,
-                    input_fingerprint,
-                    reason,
-                    _now(),
-                    _now(),
-                ),
-            )
-
     def invalidate_stage(self, stage: str, *, outer_batch_ids: Iterable[str] = ()) -> int:
         batches = tuple(dict.fromkeys(str(value) for value in outer_batch_ids))
         batch_clause = ""
@@ -790,8 +531,8 @@ class ResumeStateStore:
             ("stage02", "stage01"),
             ("stage03", "stage02"),
             ("stage04", "stage03"),
-            ("stage05_router", "stage04"),
-            ("stage05_auditor", "stage04"),
+            ("stage05_boundary_reviewer", "stage04"),
+            ("stage05_feasibility_judge", "stage04"),
             ("stage05", "stage04"),
         )
         with self.transaction() as connection:
@@ -827,8 +568,7 @@ class ResumeStateStore:
         with self.connect() as connection:
             rows = connection.execute(
                 """
-                SELECT outer_batch_id FROM corpus_selections
-                UNION SELECT outer_batch_id FROM stage_work_items
+                SELECT DISTINCT outer_batch_id FROM stage_work_items
                 ORDER BY outer_batch_id
                 """
             ).fetchall()
@@ -838,7 +578,7 @@ class ResumeStateStore:
         self,
         *,
         outer_batch_id: str | None = None,
-        start_stage: str = "stage00",
+        start_stage: str = "stage01",
         stop_stage: str = "stage05",
     ) -> dict[str, Any]:
         start_index = int(start_stage.removeprefix("stage"))
@@ -852,7 +592,7 @@ class ResumeStateStore:
             rows = connection.execute(
                 f"""
                 SELECT outer_batch_id, stage, status, COUNT(*) AS count
-                FROM stage_work_items WHERE {' AND '.join(where)}
+                FROM stage_work_items WHERE {" AND ".join(where)}
                 GROUP BY outer_batch_id, stage, status
                 ORDER BY outer_batch_id, stage, status
                 """,
@@ -903,9 +643,7 @@ class ResumeStateStore:
             expected = fingerprints.get(stage)
             actual = str(row["config_fingerprint"])
             if expected and expected != actual:
-                output.append(
-                    {"stage": stage, "recorded": actual, "requested": expected}
-                )
+                output.append({"stage": stage, "recorded": actual, "requested": expected})
         return output
 
     def current_results(self, *, outer_batch_id: str, stage: str) -> list[dict[str, Any]]:
@@ -921,9 +659,7 @@ class ResumeStateStore:
             ).fetchall()
         return [_loads(row[0]) for row in rows if row[0]]
 
-    def current_work_items(
-        self, *, outer_batch_id: str, stage: str
-    ) -> list[dict[str, Any]]:
+    def current_work_items(self, *, outer_batch_id: str, stage: str) -> list[dict[str, Any]]:
         with self.connect() as connection:
             rows = connection.execute(
                 """
@@ -954,47 +690,6 @@ class ResumeStateStore:
             ).fetchone()
         return dict(row) if row else None
 
-    def has_work_history(
-        self,
-        *,
-        outer_batch_id: str,
-        stage: str,
-        paper_id: str,
-        document_id: str | None = None,
-    ) -> bool:
-        with self.connect() as connection:
-            row = connection.execute(
-                """
-                SELECT 1 FROM stage_work_items
-                WHERE outer_batch_id=? AND stage=? AND paper_id=? AND document_id=? LIMIT 1
-                """,
-                (outer_batch_id, stage, paper_id, document_id or ""),
-            ).fetchone()
-        return row is not None
-
-    def import_event(self, import_key: str) -> dict[str, Any] | None:
-        with self.connect() as connection:
-            row = connection.execute(
-                "SELECT * FROM import_events WHERE import_key=?", (import_key,)
-            ).fetchone()
-        return dict(row) if row else None
-
-    def record_import_event(
-        self, *, import_key: str, source_path: str | Path, source_sha256: str
-    ) -> None:
-        with self.transaction() as connection:
-            connection.execute(
-                """
-                INSERT INTO import_events(import_key, source_path, source_sha256, imported_at)
-                VALUES (?, ?, ?, ?)
-                ON CONFLICT(import_key) DO UPDATE SET
-                    source_path=excluded.source_path,
-                    source_sha256=excluded.source_sha256,
-                    imported_at=excluded.imported_at
-                """,
-                (import_key, str(Path(source_path).resolve()), source_sha256, _now()),
-            )
-
     def plan_summary(self) -> dict[str, Any]:
         with self.connect() as connection:
             rows = connection.execute(
@@ -1003,38 +698,31 @@ class ResumeStateStore:
                 WHERE is_current=1 GROUP BY stage, status ORDER BY stage, status
                 """
             ).fetchall()
-            selections = connection.execute(
-                """
-                SELECT copy_state, COUNT(*) AS count FROM corpus_selections
-                WHERE active=1 GROUP BY copy_state ORDER BY copy_state
-                """
-            ).fetchall()
         stages: dict[str, dict[str, int]] = {}
         for row in rows:
             stages.setdefault(row["stage"], {})[row["status"]] = int(row["count"])
-        return {
-            "selections": {row["copy_state"]: int(row["count"]) for row in selections},
-            "stages": stages,
-        }
+        return {"stages": stages}
 
     def export_audit_files(self) -> dict[str, Any]:
         with self.connect() as connection:
-            selection_rows = [dict(row) for row in connection.execute(
-                "SELECT * FROM corpus_selections ORDER BY selection_event_ordinal"
-            )]
-            attempt_rows = [dict(row) for row in connection.execute(
-                "SELECT * FROM stage_attempts ORDER BY started_at, attempt_id"
-            )]
-            unresolved = [dict(row) for row in connection.execute(
-                """
+            attempt_rows = [
+                dict(row)
+                for row in connection.execute(
+                    "SELECT * FROM stage_attempts ORDER BY started_at, attempt_id"
+                )
+            ]
+            unresolved = [
+                dict(row)
+                for row in connection.execute(
+                    """
                 SELECT * FROM stage_work_items WHERE is_current=1
                   AND status IN ('pending','running','retryable_failed','blocked_by_upstream','stale')
                 ORDER BY outer_batch_id, stage, paper_id, document_id
                 """
-            )]
+                )
+            ]
         summary = self.plan_summary()
         write_json(self.root / "resume_summary.json", summary)
-        write_jsonl(self.root / "selection_ledger.jsonl", selection_rows)
         write_jsonl(self.root / "attempts.jsonl", attempt_rows)
         write_jsonl(self.root / "unresolved.jsonl", unresolved)
         return summary
@@ -1105,13 +793,9 @@ class ResumeStateStore:
         # startup.  ``metadata`` still detects missing/truncated artifacts and
         # lets the stage itself validate newly consumed inputs; callers that
         # require content integrity can retain the default ``full`` mode.
-        validation_mode = os.environ.get(
-            "RCB_RESUME_ARTIFACT_VALIDATION", "full"
-        ).strip().lower()
+        validation_mode = os.environ.get("RCB_RESUME_ARTIFACT_VALIDATION", "full").strip().lower()
         if validation_mode not in {"full", "metadata"}:
-            raise ValueError(
-                "RCB_RESUME_ARTIFACT_VALIDATION must be 'full' or 'metadata'"
-            )
+            raise ValueError("RCB_RESUME_ARTIFACT_VALIDATION must be 'full' or 'metadata'")
         work_item = connection.execute(
             "SELECT result_json FROM stage_work_items WHERE work_item_id=?",
             (work_item_id,),
@@ -1144,47 +828,10 @@ class ResumeStateStore:
                 return False
         return True
 
-    @staticmethod
-    def _paper_was_terminally_pruned(connection, paper_id: str) -> bool:
-        row = connection.execute(
-            """
-            SELECT 1 FROM corpus_selections
-            WHERE paper_id=? AND active=1 AND local_assets_state='pruned_terminal'
-            LIMIT 1
-            """,
-            (paper_id,),
-        ).fetchone()
-        return row is not None
-
     def _initialize(self) -> None:
         with self.transaction() as connection:
             connection.executescript(
                 """
-                CREATE TABLE IF NOT EXISTS corpus_selections(
-                    selection_id TEXT PRIMARY KEY,
-                    dataset TEXT NOT NULL,
-                    source_main_uri TEXT NOT NULL,
-                    normalized_doi TEXT,
-                    source_record_key TEXT,
-                    paper_id TEXT,
-                    source_sha256 TEXT,
-                    target_slot_ordinal INTEGER NOT NULL,
-                    selection_event_ordinal INTEGER NOT NULL UNIQUE,
-                    replaces_selection_id TEXT,
-                    outer_batch_id TEXT NOT NULL,
-                    selected_at TEXT NOT NULL,
-                    copy_state TEXT NOT NULL,
-                    local_assets_state TEXT NOT NULL,
-                    last_error_json TEXT NOT NULL DEFAULT '{}',
-                    active INTEGER NOT NULL DEFAULT 1,
-                    updated_at TEXT NOT NULL,
-                    UNIQUE(dataset, source_main_uri)
-                );
-                CREATE UNIQUE INDEX IF NOT EXISTS corpus_selection_active_slot_idx
-                    ON corpus_selections(target_slot_ordinal) WHERE active=1;
-                CREATE UNIQUE INDEX IF NOT EXISTS corpus_selection_active_doi_idx
-                    ON corpus_selections(dataset, normalized_doi)
-                    WHERE active=1 AND normalized_doi IS NOT NULL AND normalized_doi!='';
                 CREATE TABLE IF NOT EXISTS stage_work_items(
                     work_item_id TEXT PRIMARY KEY,
                     outer_batch_id TEXT NOT NULL,
@@ -1299,67 +946,70 @@ def scientific_stage_fingerprints(config: dict[str, Any]) -> dict[str, str]:
     """Hash scientific semantics while excluding endpoints, credentials and concurrency."""
 
     from src.prompts import (
-        STAGE02_CLASSIFY_VERSION,
-        STAGE02_PASS_VERIFY_VERSION,
-        STAGE03_VERSION,
-        STAGE05_ROUTER_VERSION,
-        STAGE05_VERSION,
+        STAGE02_EXPERIMENT_CLASSIFY_VERSION,
+        STAGE02_EXPERIMENT_VERIFY_VERSION,
     )
-    from src.stages.stage00_remote_corpus.remote import STAGE00_SCHEMA_VERSION
     from src.stages.stage01_document_preparation.normalization import (
         DOCUMENT_NORMALIZATION_IMPLEMENTATION_VERSION,
     )
-    from src.stages.stage02_computational_content.stage import (
-        COMPUTATIONAL_CONTENT_IMPLEMENTATION_VERSION,
-    )
+    from src.stages.stage02_experimental_screening.experiment import STAGE02_MECHANISM_VERSION
+    from src.core.toolbox_scope import research_inventory
+    from src.stages.stage03_toolbox_resource_gate.stage import STAGE03_MECHANISM_VERSION
+    from src.stages.stage04_mineru_normalization.stage import STAGE04_MECHANISM_VERSION
+    from src.stages.stage05_mechanism_feasibility.stage import STAGE05_MECHANISM_VERSION
+
+    pipeline_mode = str(config.get("pipeline_mode") or "")
+    if pipeline_mode != "autonomous_research":
+        raise ValueError("resume fingerprints require pipeline_mode=autonomous_research")
 
     models = config.get("models") or {}
     stage_models = {
-        "stage02": models.get((config.get("stage02") or {}).get("model_role", "screening")) or {},
-        "stage03": models.get((config.get("stage03") or {}).get("model_role", "screening")) or {},
-        "stage05_router": models.get("stage05_router") or {},
-        "stage05_auditor": models.get("suitability") or {},
-        "stage05": models.get("suitability") or {},
+        "stage02": models.get(
+            (config.get("stage02") or {}).get("model_role", "stage02_screening")
+        )
+        or {},
+        "stage03": models.get(
+            (config.get("stage03") or {}).get("model_role", "stage03_screening")
+        )
+        or {},
+        "stage05_boundary_reviewer": models.get("stage05_boundary_reviewer") or {},
+        "stage05_feasibility_judge": models.get("stage05_feasibility_judge") or {},
+        "stage05": models.get("stage05_feasibility_judge") or {},
     }
     output = {}
-    for stage in ("stage00", "stage01", "stage02", "stage03", "stage04", "stage05"):
+    toolbox_hash = research_inventory()["inventory_hash"]
+    for stage in ("stage01", "stage02", "stage03", "stage04", "stage05"):
         stage_config = config.get(stage) or {}
-        if stage == "stage01":
-            stage_config = config.get("stage01") or {}
-        payload: dict[str, Any] = {"stage": stage, "config": _scientific_value(stage_config)}
+        payload: dict[str, Any] = {
+            "stage": stage,
+            "pipeline_mode": pipeline_mode,
+            "config": _scientific_value(stage_config),
+        }
         if stage in stage_models:
             payload["model"] = _scientific_model(stage_models[stage])
+        if stage == "stage03" and stage_config.get("model_pool"):
+            from src.core.stage03_model_pool import science_config
+            payload["config"] = _scientific_value(science_config(stage_config))
+            payload["model"] = {"policy": "heterogeneous-screening-models/v1"}
         if stage == "stage05":
-            payload["router_model"] = _scientific_model(stage_models["stage05_router"])
+            payload["boundary_model"] = _scientific_model(stage_models["stage05_boundary_reviewer"])
         payload["implementation"] = {
-            "stage00": STAGE00_SCHEMA_VERSION,
             "stage01": DOCUMENT_NORMALIZATION_IMPLEMENTATION_VERSION,
-            "stage02": COMPUTATIONAL_CONTENT_IMPLEMENTATION_VERSION,
-            "stage03": STAGE03_VERSION,
-            "stage04": "stage04-mineru-normalization-v2",
-            "stage05": STAGE05_VERSION,
+            "stage02": STAGE02_MECHANISM_VERSION,
+            "stage03": STAGE03_MECHANISM_VERSION,
+            "stage04": STAGE04_MECHANISM_VERSION,
+            "stage05": STAGE05_MECHANISM_VERSION,
         }[stage]
         if stage == "stage02":
-            payload["prompts"] = [STAGE02_CLASSIFY_VERSION, STAGE02_PASS_VERIFY_VERSION]
-        if stage == "stage03":
-            payload["capability_files"] = [
-                _file_fingerprint(stage_config.get(key))
-                for key in (
-                    "toolbox_capabilities",
-                    "software_aliases",
-                    "external_software_aliases",
-                )
-                if stage_config.get(key)
+            payload["prompts"] = [
+                STAGE02_EXPERIMENT_CLASSIFY_VERSION,
+                STAGE02_EXPERIMENT_VERIFY_VERSION,
+                STAGE02_MECHANISM_VERSION,
             ]
         if stage == "stage04":
-            environment = (stage_config.get("mineru") or {}).get("environment") or {}
-            payload["external_files"] = [
-                _file_fingerprint(value)
-                for key, value in sorted(environment.items())
-                if key.endswith("_CONFIG_JSON") and value
-            ]
+            payload["mineru_config_hash"] = mineru_config_hash()
         if stage == "stage05":
-            payload["prompts"] = [STAGE05_ROUTER_VERSION, STAGE05_VERSION]
+            payload["toolbox"] = toolbox_hash
         output[stage] = canonical_hash(payload)
     output["stage01_package"] = canonical_hash(
         {
@@ -1368,22 +1018,14 @@ def scientific_stage_fingerprints(config: dict[str, Any]) -> dict[str, str]:
             "implementation": "stage01-paper-package-v2",
         }
     )
-    output["stage05_router"] = canonical_hash(
-        {
-            "stage": "stage05_router",
+    for role in ("stage05_boundary_reviewer", "stage05_feasibility_judge"):
+        output[role] = canonical_hash({
+            "stage": role,
             "config": _scientific_value(config.get("stage05") or {}),
-            "model": _scientific_model(stage_models["stage05_router"]),
-            "prompt": STAGE05_ROUTER_VERSION,
-        }
-    )
-    output["stage05_auditor"] = canonical_hash(
-        {
-            "stage": "stage05_auditor",
-            "config": _scientific_value(config.get("stage05") or {}),
-            "model": _scientific_model(stage_models["stage05_auditor"]),
-            "prompt": STAGE05_VERSION,
-        }
-    )
+            "toolbox": toolbox_hash,
+            "model": _scientific_model(stage_models[role]),
+            "prompt": STAGE05_MECHANISM_VERSION,
+        })
     return output
 
 
@@ -1423,16 +1065,12 @@ def document_input_fingerprint(document: dict[str, Any]) -> str:
     )
 
 
-def paper_input_fingerprint(
-    paper: dict[str, Any], documents: Iterable[dict[str, Any]]
-) -> str:
+def paper_input_fingerprint(paper: dict[str, Any], documents: Iterable[dict[str, Any]]) -> str:
     return input_fingerprint(
         stable_input_value(paper),
         [
             stable_input_value(document)
-            for document in sorted(
-                documents, key=lambda row: str(row.get("document_id") or "")
-            )
+            for document in sorted(documents, key=lambda row: str(row.get("document_id") or ""))
         ],
     )
 
@@ -1453,7 +1091,6 @@ def result_artifacts(row: dict[str, Any]) -> list[str]:
 
 def _scientific_value(value: Any) -> Any:
     runtime_keys = {
-        "api_concurrency",
         "base_url",
         "buffer_size",
         "cache",
@@ -1461,19 +1098,14 @@ def _scientific_value(value: Any) -> Any:
         "cleanup_successful_intermediates",
         "connect_timeout_seconds",
         "credentials",
-        "lifecycle_minutes",
-        "manage_service",
         "network_workers",
         "outside",
         "proxy_url_env",
         "read_timeout_seconds",
         "retries",
-        "service_log",
-        "startup_timeout_seconds",
         "timeout_seconds",
         "use_proxy",
         "workers",
-        "working_directory",
     }
     if isinstance(value, dict):
         return {
@@ -1505,23 +1137,10 @@ def _artifact(path: str | Path) -> dict[str, Any]:
     }
 
 
-def _file_fingerprint(value: str | Path) -> dict[str, Any]:
-    path = Path(str(value)).expanduser().resolve()
-    result = {"path": str(path), "exists": path.is_file()}
-    if path.is_file():
-        result.update({"size_bytes": path.stat().st_size, "sha256": sha256_file(path)})
-    return result
-
-
-def _normalize_doi(value: str | None) -> str:
-    text = str(value or "").strip().casefold()
-    return text.removeprefix("https://doi.org/").removeprefix("doi:").strip()
-
-
 def _parent_stage(stage: str) -> str:
     if stage == "stage01_package":
         return "stage01"
-    if stage in {"stage05_router", "stage05_auditor"}:
+    if stage in {"stage05_boundary_reviewer", "stage05_feasibility_judge"}:
         return "stage05"
     return stage
 

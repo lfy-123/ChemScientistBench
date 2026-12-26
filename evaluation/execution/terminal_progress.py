@@ -35,21 +35,28 @@ def format_terminal_progress(workspace, *, judging=False):
     usage = snapshot.get("usage") or meta.get("usage_details") or {}
     state = manifest.get("run_state") or meta.get("status", "starting")
     phase = "评分中" if judging else snapshot.get("phase", state) if state == snapshot.get("run_status") else state
-    elapsed = age(meta.get("first_started_at"), now) if judging or state in {"ready", "running", "recovering", "finalizing"} else meta.get("run_elapsed_seconds", meta.get("duration_seconds"))
+    if not judging and state == 'running' and store and store.get_record('reporting', 'active'):
+        phase = '整理报告中'
+    from chemistry_toolbox.src.research_time import snapshot as time_snapshot
+    elapsed = time_snapshot(store)['used_seconds'] if store and manifest.get('time_accounting') == 'compute_and_inference' else meta.get('research_time', {}).get('used_seconds')
     phases = {"starting": "启动中", "ready": "准备中", "running": "研究中", "recovering": "恢复中",
               "waiting_for_compute": "等待计算", "waiting_for_provider": "等待模型服务",
+              "agent_running": "研究中", "waiting_for_model": "模型响应中", "executing_tool": "工具执行中",
+              "reading_activity": "同步执行记录",
               "finalizing": "收尾中", "completed": "研究运行结束", "cancelled": "已取消",
               "failed": "运行失败", "suspended_infrastructure": "运行中断", "budget_exhausted": "预算耗尽"}
     count = lambda value: "未知" if value is None else f"{value:,}"
     requests = usage.get("model_request_count")
-    if requests is not None:
+    if usage.get("model_response_count") is not None:
+        model_count = f"已完成响应{count(usage['model_response_count'])}/{count(manifest.get('config', {}).get('max_turns'))}次"
+    elif requests is not None:
         model_count = f"已记录请求{count(requests)}次"
     elif (manifest.get("agent_kind") or meta.get("agent_key")) == "claude":
         model_count = f"已完成响应{count(usage.get('agent_completed_turns'))}次"
     else:
         model_count = f"可观察步骤{count(usage.get('observable_model_steps'))}（非精确请求数）"
     timestamp = datetime.fromtimestamp(now, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    lines = [f"[RCB][{timestamp}][PROGRESS] {meta.get('paper_id', workspace.name)} | {phases.get(phase, phase)} | 已用时 {duration(elapsed)}",
+    lines = [f"[RCB][{timestamp}][PROGRESS] {meta.get('paper_id', workspace.name)} | {phases.get(phase, phase)} | 有效研究时间 {duration(elapsed)}",
              f"模型：{model_count} | 工具调用{count(snapshot.get('tool_call_count'))}次"]
     output = workspace / "_agent_output.jsonl"
     if output.is_file():

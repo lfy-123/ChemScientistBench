@@ -27,13 +27,9 @@ PROFILES_PATH = TOOLBOX_ROOT / "config" / "native_software_manual_profiles.yaml"
 EXAMPLE_CONTRACTS_PATH = TOOLBOX_ROOT / "config" / "native_software_example_contracts.yaml"
 SMOKE_RESULTS_PATH = TOOLBOX_ROOT / "evidence" / "native_interface_smoke" / "latest.json"
 DOCS_ROOT = TOOLBOX_ROOT / "native_software_docs"
-HAND_WRITTEN_SOFTWARE = {"orca", "gaussian", "crest", "vasp", "lobster"}
-STANDARD_FILES = ("INDEX.md", "QUICKSTART.md", "COMMON_TASKS.md", "TROUBLESHOOTING.md")
 EXAMPLE_INPUT_CONTENTS = {
     "multiwfn": {"interface_smoke.stdin": "\n"},
     "packmol": {"interface_smoke.stdin": "\n"},
-    "siesta": {"interface_smoke.stdin": "\n"},
-    "nequip": {"interface_smoke.yaml": "{}\n"},
     "pysisyphus": {
         "interface_smoke.yaml": (
             "geom:\n  type: cart\n  fn: interface_smoke.xyz\n"
@@ -354,6 +350,14 @@ def render_quickstart(
         native,
         "```",
         "Run that command only inside a directory containing the exact referenced files. The toolbox resolves the executable itself; do not embed shell redirection, pipes, `cd`, or environment activation in `arguments`.",
+        *([
+            "",
+            "xTB options and their values must be separate tokens: use `--chrg 1 --uhf 0 --alpb ch2cl2`,",
+            "not `--chrg=1 --uhf=0 --alpb=ch2cl2`. The installed xTB silently ignores the latter",
+            "syntax even when it exits normally. Native validation and submission reject it before",
+            "starting a job. Check the actual `net charge`, `unpaired electrons`, and solvation",
+            "settings in `stdout.log`; process success alone does not confirm the requested physics.",
+        ] if software_id == "xtb" else []),
         "",
         "## Toolbox submission template",
         "```json",
@@ -400,6 +404,16 @@ def render_common_tasks(
     lines = [
         _front_matter(software_id, profile, topics=["common-tasks", "inputs", "outputs", "convergence"]),
         f"# {profile['display_name']} Common Tasks",
+        *([
+            "",
+            "For the typed `search_reaction_path` Action, use `qm`, `fire`, `lbfgs`, or `sd`",
+            "with NEB; `string` with growing string; and `sd` with freezing string. The installed",
+            "driver requires at least four total images for its cubic path post-processing.",
+            "Freezing string also requires an even number of internal images. Incompatible",
+            "choices are rejected before managed submission; methods are never silently",
+            "changed. A path stopped before convergence remains a partial result, not a",
+            "validated transition state or barrier.",
+        ] if software_id == "pysisyphus" else []),
         "",
         "## Appropriate calculation families",
         *[f"- **{item.title()}**: author the method-specific input, stage every dependency, and declare the outputs needed for interpretation." for item in profile.get("task_types", [])],
@@ -411,6 +425,21 @@ def render_common_tasks(
         ),
         "",
         "## Minimum input responsibilities",
+        *([
+            "",
+            "For `derive_thermochemistry`, an xTB Hessian-only log may omit Cartesian geometry.",
+            "Supply the exact matching geometry explicitly as `inputs.structure` alongside",
+            "`inputs.output_file`; a nearby or similarly named XYZ is not selected automatically.",
+            "The Action stages a paired log/XYZ and checks available atom identity, geometry,",
+            "and electronic-state metadata. An explicit pairing is not a proof of conformer",
+            "identity when the log contains no coordinates. Complete quantum outputs continue",
+            "to use their native geometry. Missing geometry, incomplete output or absent",
+            "thermochemistry is reported as an error, never filled with a default mass or energy.",
+            "Batch actions require complete inputs for each member; one geometry cannot be",
+            "silently reused across unrelated logs. `validate_action` performs the same xTB",
+            "input check without starting a thermochemistry calculation.",
+            "",
+        ] if software_id == "goodvibes" else []),
         *[f"- `{item}`" for item in profile.get("inputs", [])],
         "",
         "A minimum runnable input must still specify every scientifically material quantity: molecular or periodic structure, charge and spin where applicable, model or Hamiltonian, numerical controls, boundary conditions, task type, and requested outputs. Workflow programs additionally require their database, model, or upstream-calculation references.",
@@ -484,18 +513,21 @@ def render_troubleshooting(software_id: str, profile: dict[str, Any]) -> str:
     ]
     for symptom, cause, fix in profile.get("known_errors", []):
         lines.append(f"| {symptom} | {cause} | {fix} |")
-    if software_id == "lobster":
-        lines.extend(
-            [
-                "",
-                "## Projection quality",
-                "High charge spilling or high total spilling is a scientific validation problem even when LOBSTER terminates normally. Check basis selection, band coverage, PAW compatibility, and upstream VASP settings before interpreting COHP, COOP, COBI, DOS, or charge results. Record the spilling value and any threshold chosen for the task.",
-            ]
-        )
     lines.extend(
         [
             "",
             "## Path and staging failures",
+            *([
+                "",
+                "Managed Gaussian jobs expose their private disk scratch directory at `/scratch`",
+                "inside the calculation sandbox. This avoids native modules truncating long host",
+                "paths; it is not a shared host directory or an in-memory scratch allocation.",
+                "Checkpoints and result collection keep their original job paths. Typed Gaussian",
+                "Actions use private subdirectories under the same alias. Do not replace",
+                "`GAUSS_SCRDIR` with a long workspace path in the input workflow. Explicit `%RWF`",
+                "or other custom absolute paths still need valid, permitted locations of their own.",
+                "",
+            ] if software_id == "gaussian" else []),
             "A source file existing in the benchmark workspace does not make it visible to the native process. Every dependency must be declared in `staged_inputs`. The content of an input deck must reference the staged `target_path`, not its original workspace path. Fixed-name programs are case-sensitive. Never assume the process starts in the task workspace.",
             "",
             "## Resource failures",
@@ -524,7 +556,6 @@ def render_troubleshooting(software_id: str, profile: dict[str, Any]) -> str:
 def render_example_files(
     software_id: str,
     guide: dict[str, Any],
-    profile: dict[str, Any],
     contracts: dict[str, Any],
 ) -> dict[Path, str]:
     root = DOCS_ROOT / software_id / "examples" / "interface_smoke"
@@ -588,7 +619,7 @@ def generated_manuals() -> dict[Path, str]:
             path = DOCS_ROOT / software_id / filename
             result[path] = content
         result.update(
-            render_example_files(software_id, guide, profile, example_contracts)
+            render_example_files(software_id, guide, example_contracts)
         )
     return result
 

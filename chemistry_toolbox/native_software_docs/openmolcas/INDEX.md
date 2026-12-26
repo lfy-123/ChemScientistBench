@@ -5,7 +5,7 @@ topics: ["index", "navigation", "capabilities"]
 aliases: ["OpenMolcas", "openmolcas"]
 inputs: ["input.inp"]
 outputs: ["stdout.log", "HDF5 and orbital files", "geometry and property files"]
-last_smoke_tested: "2026-08-06"
+last_smoke_tested: null
 generated_from: chemistry_toolbox/config/native_software_manual_profiles.yaml + chemistry_toolbox/config/native_software_example_contracts.yaml
 ---
 # OpenMolcas Native Software Guide

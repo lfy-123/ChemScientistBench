@@ -5,7 +5,7 @@ topics: ["common-tasks", "inputs", "outputs", "convergence"]
 aliases: ["xTB", "xtb"]
 inputs: ["structure.xyz", "optional xcontrol file"]
 outputs: ["stdout.log", "xtbopt.xyz", "hessian", "charges", "wbo", "trajectory files"]
-last_smoke_tested: "2026-08-06"
+last_smoke_tested: null
 generated_from: chemistry_toolbox/config/native_software_manual_profiles.yaml + chemistry_toolbox/config/native_software_example_contracts.yaml
 ---
 # xTB Common Tasks

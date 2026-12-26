@@ -555,15 +555,10 @@ class DistributedResourceLimitExceeded(ValueError):
         }
 
 
-@dataclass
-class DistributedReservation:
+class _Heartbeat:
     path: Path
-    reservation_id: str
-    worker: WorkerNode
-    resource_limits: dict[str, int]
-    resource_allocation: dict[str, Any]
-    _stop_event: threading.Event | None = None
-    _heartbeat_thread: threading.Thread | None = None
+    _stop_event: threading.Event | None
+    _heartbeat_thread: threading.Thread | None
 
     def heartbeat(self) -> None:
         try:
@@ -586,7 +581,7 @@ class DistributedReservation:
 
         self._heartbeat_thread = threading.Thread(
             target=run,
-            name=f"distributed-reservation-{self.reservation_id[:8]}",
+            name=f"distributed-heartbeat-{self.path.stem[:8]}",
             daemon=True,
         )
         self._heartbeat_thread.start()
@@ -598,6 +593,21 @@ class DistributedReservation:
             self._heartbeat_thread.join(timeout=2)
         self._stop_event = None
         self._heartbeat_thread = None
+
+    def release(self) -> None:
+        self.stop_heartbeat()
+        self.path.unlink(missing_ok=True)
+
+
+@dataclass
+class DistributedReservation(_Heartbeat):
+    path: Path
+    reservation_id: str
+    worker: WorkerNode
+    resource_limits: dict[str, int]
+    resource_allocation: dict[str, Any]
+    _stop_event: threading.Event | None = None
+    _heartbeat_thread: threading.Thread | None = None
 
     def attach_job(self, *, job_id: str, job_status_path: str) -> None:
         """Attach a persistent job record before heartbeat ownership is transferred."""
@@ -609,56 +619,14 @@ class DistributedReservation:
         value["heartbeat_unix"] = time.time()
         _atomic_json(self.path, value)
 
-    def release(self) -> None:
-        self.stop_heartbeat()
-        self.path.unlink(missing_ok=True)
-
 
 @dataclass
-class DistributedQueueRequest:
+class DistributedQueueRequest(_Heartbeat):
     path: Path
     request_id: str
     resource_limits: dict[str, int]
     _stop_event: threading.Event | None = None
     _heartbeat_thread: threading.Thread | None = None
-
-    def heartbeat(self) -> None:
-        try:
-            value = json.loads(self.path.read_text(encoding="utf-8"))
-        except (FileNotFoundError, json.JSONDecodeError, OSError):
-            return
-        value["heartbeat_at"] = _now()
-        value["heartbeat_unix"] = time.time()
-        _atomic_json(self.path, value)
-
-    def start_heartbeat(self, *, interval_seconds: float = 30.0) -> None:
-        if self._heartbeat_thread is not None:
-            return
-        self._stop_event = threading.Event()
-
-        def run() -> None:
-            assert self._stop_event is not None
-            while not self._stop_event.wait(interval_seconds):
-                self.heartbeat()
-
-        self._heartbeat_thread = threading.Thread(
-            target=run,
-            name=f"distributed-queue-{self.request_id[:8]}",
-            daemon=True,
-        )
-        self._heartbeat_thread.start()
-
-    def stop_heartbeat(self) -> None:
-        if self._stop_event is not None:
-            self._stop_event.set()
-        if self._heartbeat_thread is not None:
-            self._heartbeat_thread.join(timeout=2)
-        self._stop_event = None
-        self._heartbeat_thread = None
-
-    def release(self) -> None:
-        self.stop_heartbeat()
-        self.path.unlink(missing_ok=True)
 
 
 def _reservation_directory() -> Path:

@@ -15,8 +15,6 @@ _CATEGORY_MODULES = {
     "molecular_electronic": "electronic",
     "reaction_and_kinetics": "reaction",
     "molecular_dynamics": "dynamics",
-    "periodic_and_phonons": "periodic",
-    "docking": "docking",
     "data_sources": "data",
 }
 
@@ -27,7 +25,7 @@ def execute_local(
     request: dict[str, Any],
 ) -> dict[str, Any]:
     specification = action_specs().get(action_id)
-    if specification is not None:
+    if specification is not None and backend_id in specification.backend_ids:
         module_name = _CATEGORY_MODULES.get(specification.category)
         if module_name is not None:
             module = importlib.import_module(f"{__name__}.{module_name}")

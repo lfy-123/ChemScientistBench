@@ -5,7 +5,7 @@ topics: ["quickstart", "staging", "submission", "resources"]
 aliases: ["PyFrag", "pyfrag"]
 inputs: ["PyFrag input specification", "AMV or multi-XYZ reaction path", "explicit fragment partitions and reference energies", "ORCA method keywords"]
 outputs: ["fragment_energies.txt", "fragment ORCA outputs", "structured activation-strain summary and validation"]
-last_smoke_tested: "2026-08-06"
+last_smoke_tested: null
 generated_from: chemistry_toolbox/config/native_software_manual_profiles.yaml + chemistry_toolbox/config/native_software_example_contracts.yaml
 ---
 # PyFrag Quickstart

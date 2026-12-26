@@ -42,6 +42,13 @@ def is_encrypted_history_error(error):
 
 
 def normalize_error(value, *, source, event_ref=None):
+    from chemistry_toolbox.src.research_time import TimingUnavailable
+    if isinstance(value, TimingUnavailable):
+        return {'category': 'timing_unavailable', 'code': 'timing_unavailable',
+                'message': redact(value), 'retryable': True, 'source': source,
+                'observed_at': datetime.now(timezone.utc).isoformat(),
+                'event_ref': event_ref, 'classification_basis': 'exception_type',
+                'outage_started_at': getattr(value, 'outage_started_at', None)}
     body = value if isinstance(value, dict) else getattr(value, "body", None)
     body = body if isinstance(body, dict) else {}
     detail = body.get("error", body)
@@ -70,12 +77,13 @@ def normalize_error(value, *, source, event_ref=None):
         ("quota", ("insufficient_quota", "billing_hard_limit", "credit balance", "余额不足", "欠费")),
         ("authentication", ("invalid_api_key", "authentication", "unauthorized")),
         ("permission", ("permission_denied", "forbidden")),
-        ("context_length", ("context_length_exceeded", "context window", "maximum context")),
+        ("compaction_empty", ("automatic compaction failed: summarization produced empty response",)),
+        ("context_length", ("context_length_exceeded", "context window", "maximum context", "prompt is too long")),
         ("output_limit", ("output token maximum", "max_output_tokens_exceeded")),
-        ("configuration", ("model_not_found", "unsupported_model", "invalid_request", "unsupported parameter", "invalid_encrypted_content")),
+        ("configuration", ("model_not_found", "unsupported_model", "invalid_request", "invalid_argument", "unsupported parameter", "invalid_encrypted_content")),
         ("rate_limit", ("rate_limit", "rate limit", "too many requests", "quota exceeded", "usage limit", "resource_exhausted")),
         ("service_unavailable", ("server_error", "service_unavailable", "service unavailable", "overloaded", "bad gateway")),
-        ("network", ("connection reset", "connection refused", "connection error", "stream disconnected", "timed out", "timeout", "network error", "fetch failed", "econnreset", "etimedout")),
+        ("network", ("connection reset", "connection refused", "connection error", "connection failed", "connection lost", "error sending request", "waiting for network", "stream disconnected", "timed out", "timeout", "network error", "fetch failed", "econnreset", "etimedout")),
     )
     def classify(text, source):
         for name, markers in rules:
@@ -110,7 +118,7 @@ def normalize_error(value, *, source, event_ref=None):
         category = "configuration"
         basis = "code:invalid_encrypted_content" if code == "invalid_encrypted_content" else "message:encrypted_history_rejected"
     result = {"category": category, "code": redact(code) if code else None, "message": message,
-              "retryable": category in {"rate_limit", "service_unavailable", "network"},
+              "retryable": category in {"rate_limit", "service_unavailable", "network", "compaction_empty"},
               "source": source, "observed_at": datetime.now(timezone.utc).isoformat(),
               "event_ref": event_ref, "classification_basis": basis}
     if status is not None:

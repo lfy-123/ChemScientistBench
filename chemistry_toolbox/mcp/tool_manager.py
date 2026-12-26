@@ -7,8 +7,6 @@ import json
 from pathlib import Path
 from typing import Any
 
-from dotenv import load_dotenv
-
 from chemistry_toolbox.src.catalog import (
     action_specs,
     backend_specs,
@@ -16,7 +14,6 @@ from chemistry_toolbox.src.catalog import (
     markdown_catalog,
     validate_catalog,
 )
-from chemistry_toolbox.src.paths import PROJECT_ROOT
 
 from .registry import configuration_errors
 from .open_tools import OPEN_EXECUTION_TOOL_NAMES
@@ -26,7 +23,6 @@ from .software_catalog import load_native_guides, validate_native_guides
 
 PACKAGE_ROOT = Path(__file__).resolve().parent
 DEFAULT_CATALOG_PATH = PACKAGE_ROOT / "TOOL_CATALOG.md"
-load_dotenv(PROJECT_ROOT / "config.local.env", override=False)
 
 
 def installation_report() -> dict[str, Any]:

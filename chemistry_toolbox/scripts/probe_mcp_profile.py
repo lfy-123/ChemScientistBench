@@ -6,7 +6,6 @@ from __future__ import annotations
 import argparse
 import importlib
 import json
-import math
 import os
 import re
 import shutil
@@ -25,8 +24,6 @@ for path in (SOURCE_ROOT, ROOT):
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--profile", required=True)
-    parser.add_argument("--live-materials-project", action="store_true")
-    parser.add_argument("--check-models", action="store_true")
     args = parser.parse_args()
 
     from chemistry_toolbox.mcp.profiles import apply_profile, load_profile_config
@@ -34,6 +31,9 @@ def main() -> int:
     from chemistry_toolbox.src.runtime import probe_all_backends
 
     profile = apply_profile(args.profile)
+    for path in reversed(os.environ.get("PYTHONPATH", "").split(os.pathsep)):
+        if path and path not in sys.path:
+            sys.path.insert(0, path)
     health = dict(profile.get("health_checks") or {})
     module_results = {}
     for module_name in health.get("modules", []):
@@ -94,27 +94,6 @@ def main() -> int:
         "unignored_issues": unignored_dependency_issues,
     }
 
-    model_results = {}
-    if args.check_models:
-        for check_name, specification in (health.get("models") or {}).items():
-            try:
-                if str(specification["backend"]) != "mace_mp":
-                    raise ValueError("Only mace_mp model checks are supported")
-                from ase import Atoms
-                from mace.calculators import mace_mp
-
-                calculator = mace_mp(
-                    model=str(specification["model"]),
-                    device=str(specification.get("device") or "cpu"),
-                    default_dtype=str(specification.get("default_dtype") or "float64"),
-                )
-                atoms = Atoms("Si", positions=[[0, 0, 0]], cell=[5.43] * 3, pbc=True)
-                atoms.calc = calculator
-                energy = float(atoms.get_potential_energy())
-                model_results[str(check_name)] = {"success": math.isfinite(energy), "energy_ev": energy}
-            except Exception as exc:
-                model_results[str(check_name)] = {"success": False, "error": f"{type(exc).__name__}: {exc}"}
-
     specifications = [backend_specs()[backend_id] for backend_id in profile["backends"]]
     backend_health = probe_all_backends(specifications)
     allowed_unavailable = set(
@@ -127,24 +106,12 @@ def main() -> int:
         for backend_id, item in backend_health.items()
         if not item.get("available") and backend_id not in allowed_unavailable
     )
-    live_checks = {}
-    if args.live_materials_project and "materials_project" in profile["backends"]:
-        from chemistry_toolbox.src.service import execute_action
-
-        result = execute_action(
-            "search_materials",
-            {"inputs": {"query": "mp-149"}, "method_spec": {}, "action_settings": {"max_records": 1}},
-        )
-        live_checks["materials_project"] = {"success": result["status"] == "success", "status": result["status"]}
-
     required_ok = (
         all(item["available"] for item in module_results.values())
         and all(command_results.values())
         and all(external_results.values())
         and dependency_check["success"]
         and not unexpected_unavailable
-        and all(item.get("success", False) for item in model_results.values())
-        and all(item.get("success", False) for item in live_checks.values())
     )
     result = {
         "profile": args.profile,
@@ -161,9 +128,7 @@ def main() -> int:
         "commands": command_results,
         "external_commands": external_results,
         "dependency_check": dependency_check,
-        "model_checks": model_results,
         "manual_commands": manual_results,
-        "live_checks": live_checks,
         "required_ok": required_ok,
     }
     print("PROFILE_PROBE_JSON=" + json.dumps(result, ensure_ascii=False))

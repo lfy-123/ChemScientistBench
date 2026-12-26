@@ -1,4 +1,4 @@
-"""Grade saved V3 outputs with a native Codex Judge; never rerun the research."""
+"""Grade saved outputs with a native Codex Judge; never rerun the research."""
 import argparse
 import json
 from pathlib import Path
@@ -15,7 +15,7 @@ def main(argv=None):
     parser.add_argument("--rules", type=Path)
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--resume", action="store_true")
-    parser.add_argument("--publish", action="store_true", help="Publish this scoring version to the original run")
+    parser.add_argument("--publish", action="store_true", help="Publish this score to the original run")
     args = parser.parse_args(argv)
     result = score_workspace(args.archive / "workspace" if args.archive else args.workspace,
         rules_root=args.rules or (args.archive / "task_snapshot" if args.archive else None),

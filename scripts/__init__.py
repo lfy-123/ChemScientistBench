@@ -1,1 +1,1 @@
-"""ResearchChemBench maintenance and audit scripts."""
+"""ChemScientistBench maintenance and audit scripts."""

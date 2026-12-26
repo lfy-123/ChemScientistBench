@@ -8,11 +8,11 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from chemistry_toolbox.src.models import ActionRequest, ResourceLimits
+from .execution_models import validate_submission_key
 
 
 _CATALOG_ID = re.compile(r"^[a-z][a-z0-9_]*$")
 _BATCH_ID = re.compile(r"^batch_[0-9a-f]{32}$")
-_SUBMISSION_KEY = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$")
 
 
 def _catalog_id(value: str, *, field_name: str) -> str:
@@ -28,9 +28,9 @@ class ActionDomainListRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     include_action_ids: bool = Field(
-        default=True,
+        default=False,
         description=(
-            "Include every exact action_id grouped by domain. Disable only when counts alone are needed."
+            "Include all visible action IDs grouped by domain; defaults to domain names and counts."
         ),
     )
 
@@ -198,18 +198,7 @@ class ActionBatchRequest(BaseModel):
     def validate_ids(cls, value: str, info) -> str:
         return _catalog_id(value, field_name=info.field_name)
 
-    @field_validator("submission_key")
-    @classmethod
-    def validate_submission_key(cls, value: str | None) -> str | None:
-        if value is None:
-            return None
-        normalized = value.strip()
-        if not _SUBMISSION_KEY.fullmatch(normalized):
-            raise ValueError(
-                "submission_key must start with an alphanumeric character and contain "
-                "only letters, digits, '.', '_' ':' or '-'"
-            )
-        return normalized
+    _validate_submission_key = field_validator("submission_key")(validate_submission_key)
 
 
 class ExecutionEventWaitRequest(BaseModel):

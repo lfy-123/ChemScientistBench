@@ -59,7 +59,7 @@ def job_feedback(directory, status, *, axes=None, program_diagnostic=None, recor
             record["result_state"] = "pending_index"
     if status.get("job_type") == "native_software" and (status.get("status") not in {"accepted", "queued", "launching", "running", "success"} or (axes or {}).get("software_status") == "failed"):
         from chemistry_toolbox.src.native_diagnostics import native_diagnostic
-        program_diagnostic = native_diagnostic([directory / name for name in ("stdout.log", "stderr.log", "OUTCAR", "lobsterout")], root=store.root,
+        program_diagnostic = native_diagnostic([directory / name for name in ("stdout.log", "stderr.log", "OUTCAR")], root=store.root,
             software_id=(status.get("metadata") or {}).get("software_id", "unknown"), fallback=status.get("error"))
     view = execution_feedback(status=status, action_result=action, record=record,
                               axes=axes, program_diagnostic=program_diagnostic)

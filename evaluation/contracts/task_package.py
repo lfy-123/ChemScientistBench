@@ -1,4 +1,4 @@
-"""Transport contract for current ResearchChemBench task packages.
+"""Transport contract for current ChemScientistBench task packages.
 
 The contract checks identity, paths, visibility, evaluator completeness and
 submission binding.  It deliberately does not judge whether an authored
@@ -16,6 +16,8 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from .scoring_rubric import validate_rubric
+
 
 TASK_TYPES = (
     "autonomous_research",
@@ -27,7 +29,6 @@ EVALUATION_FILES = (
     "reference_conclusions.json",
     "scoring_rules.json",
     "evidence_map.json",
-    "critical_failures.json",
 )
 RULE_TYPES = {"numeric", "ordering", "condition", "semantic"}
 _PAPER_ID = re.compile(r"paper_[A-Za-z0-9]+\Z")
@@ -43,7 +44,7 @@ def _safe_path(value: str) -> str:
     return path.as_posix()
 
 
-def _json_object(path: Path) -> dict[str, Any]:
+def read_json_object(path: Path) -> dict[str, Any]:
     value = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(value, dict):
         raise ValueError(f"expected JSON object: {path}")
@@ -242,7 +243,7 @@ def package_content_hash(entries: list[ManifestEntry]) -> str:
 
 def read_evaluation(root: str | Path) -> dict[str, dict[str, Any]]:
     root = Path(root)
-    return {name: _json_object(root / name) for name in EVALUATION_FILES}
+    return {name: read_json_object(root / name) for name in EVALUATION_FILES}
 
 
 def _binding_paths(rule: dict[str, Any]) -> tuple[list[str], list[str], str]:
@@ -274,7 +275,7 @@ def validate_evaluation(
             findings.append(f"evaluation_file_missing:{name}")
             continue
         try:
-            documents[name] = _json_object(path)
+            documents[name] = read_json_object(path)
         except (OSError, ValueError, json.JSONDecodeError) as exc:
             findings.append(f"evaluation_json_invalid:{name}:{type(exc).__name__}")
             continue
@@ -285,13 +286,11 @@ def validate_evaluation(
     conclusions = documents.get("reference_conclusions.json", {}).get("items")
     rules = documents.get("scoring_rules.json", {}).get("rules")
     evidence = documents.get("evidence_map.json", {}).get("evidence")
-    failures = documents.get("critical_failures.json", {}).get("items")
     for label, value in (
         ("key_points", key_points),
         ("conclusions", conclusions),
         ("rules", rules),
         ("evidence", evidence),
-        ("critical_failures", failures),
     ):
         if not isinstance(value, list) or not value:
             findings.append(f"evaluation_{label}_empty")
@@ -299,15 +298,15 @@ def validate_evaluation(
     conclusions = conclusions if isinstance(conclusions, list) else []
     rules = rules if isinstance(rules, list) else []
     try:
-        from .scientific_rubric import scientific_rubric
-        scientific_rubric(documents.get("scoring_rules.json", {}))
+        rubric = validate_rubric(documents.get("scoring_rules.json", {}))
     except (ValueError, TypeError, KeyError) as exc:
         findings.append(f"scientific_rubric_invalid:{exc}")
+        rubric = []
     evidence = evidence if isinstance(evidence, list) else []
 
     key_ids: set[str] = set()
     conclusion_ids: set[str] = set()
-    referenced_evidence: set[str] = set()
+    referenced_evidence = {eid for item in rubric for eid in item["evidence_ids"]}
     for row in key_points:
         if not isinstance(row, dict):
             findings.append("key_point_not_object")
@@ -364,7 +363,6 @@ def validate_evaluation(
 
     covered: set[str] = set()
     rule_ids: set[str] = set()
-    valid_references = key_ids | conclusion_ids
     for row in rules:
         if not isinstance(row, dict):
             findings.append("scoring_rule_not_object")
@@ -375,7 +373,7 @@ def validate_evaluation(
         if not rule_id or rule_id in rule_ids:
             findings.append("scoring_rule_id_invalid")
         rule_ids.add(rule_id)
-        if reference_id not in valid_references:
+        if reference_id not in conclusion_ids:
             findings.append(f"scoring_rule_reference_invalid:{rule_id or 'missing'}")
         else:
             covered.add(reference_id)
@@ -405,10 +403,8 @@ def validate_evaluation(
                 )
         if any(not field.startswith("$") for field in fields):
             findings.append(f"scoring_rule_binding_field_invalid:{rule_id or 'missing'}")
-    # V3 retains unscored author-route nodes as evidence, not hidden requirements.
-    required_references = (conclusion_ids if documents.get("scoring_rules.json", {}).get("scoring_policy")
-                           == "paper_science_v3" else valid_references)
-    for reference_id in sorted(required_references - covered):
+    # Only final conclusions carry score weight; intermediate nodes remain evidence.
+    for reference_id in sorted(conclusion_ids - covered):
         findings.append(f"reference_without_scoring_rule:{reference_id}")
     return sorted(set(findings)), sorted(set(diagnostics))
 
@@ -436,11 +432,11 @@ def validate_task_package(root: str | Path) -> TaskPackageValidation:
     if task_path.is_file() and not task_path.read_text(encoding="utf-8", errors="replace").strip():
         findings.append("task_instruction_empty")
     try:
-        task_info = TaskInfo.model_validate(_json_object(root / "task_info.json"))
+        task_info = TaskInfo.model_validate(read_json_object(root / "task_info.json"))
     except Exception as exc:
         findings.append(f"task_info_invalid:{type(exc).__name__}")
     try:
-        submission = _json_object(root / "agent_input" / "submission_schema.json")
+        submission = read_json_object(root / "agent_input" / "submission_schema.json")
     except Exception as exc:
         findings.append(f"submission_schema_invalid:{type(exc).__name__}")
     required_files = submission.get("required_files")
@@ -467,10 +463,8 @@ def validate_task_package(root: str | Path) -> TaskPackageValidation:
             f"final_verified_{task_info.task_type}",
             f"hold_verified_{task_info.task_type}",
         }
-        if task_info.task_type in {"autonomous_research", "paper_reproduction"}:
-            # V3 is an explicitly staged upgrade, not an automatic release or
-            # enrollment in the default TaskRepository index.
-            valid_parent_names.add(f"v3_{task_info.task_type}")
+        if task_info.task_type == "paper_reproduction":
+            valid_parent_names.add("method_guided")
         if root.parent.name not in valid_parent_names:
             findings.append("task_directory_type_mismatch")
         declared = {item.path for item in task_info.required_deliverables}
@@ -484,14 +478,7 @@ def validate_task_package(root: str | Path) -> TaskPackageValidation:
         )
         findings.extend(eval_findings)
         diagnostics.extend(eval_diagnostics)
-        source_papers_disclosed = (
-            task_info.task_type == "paper_reproduction"
-            and root.parent.name == "v3_paper_reproduction"
-        )
-        if (
-            task_info.task_type in {"autonomous_research", "paper_reproduction"}
-            and not source_papers_disclosed
-        ):
+        if task_info.task_type in {"autonomous_research", "paper_reproduction"}:
             for path in (root / "agent_input").rglob("*"):
                 if path.is_file() and path.suffix.casefold() == ".pdf":
                     findings.append(
@@ -503,7 +490,7 @@ def validate_task_package(root: str | Path) -> TaskPackageValidation:
         molecules_path = root / "agent_input" / "molecules.json"
     if molecules_path.is_file():
         try:
-            molecular_input = _json_object(molecules_path)
+            molecular_input = read_json_object(molecules_path)
             if molecular_input.get("cip_assignment"):
                 from chemistry_toolbox.src.stereochemistry import (
                     CIP_ALGORITHM, check_initial_geometry, check_molecule_document,
@@ -515,13 +502,13 @@ def validate_task_package(root: str | Path) -> TaskPackageValidation:
                 if policy.get("validate_initial_geometry"):
                     check_initial_geometry(molecular_input,
                         (molecules_path.parent / "initial_geometry.xyz").read_text(),
-                        _json_object(molecules_path.parent / "initial_geometry.mapping.json"))
+                        read_json_object(molecules_path.parent / "initial_geometry.mapping.json"))
         except Exception as exc:
             findings.append(f"molecular_identity_validation_failed:{type(exc).__name__}")
 
     try:
         manifest = PackageManifest.model_validate(
-            _json_object(root / "package_manifest.json")
+            read_json_object(root / "package_manifest.json")
         )
     except Exception as exc:
         findings.append(f"package_manifest_invalid:{type(exc).__name__}")

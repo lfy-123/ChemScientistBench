@@ -16,13 +16,10 @@ targets remain in `tasks/`.
 | `web/` | Flask API and static browser interface |
 | `testing/` | Deterministic test Agent used by local validation |
 
-Preferred entry points:
+For the 40 paired papers, follow the [root README](../README.md) and use `bash scripts/run_main40.sh` from the repository root. The generic entry points are:
 
 ```bash
 python -m evaluation
-python -m evaluation.cli --agent mock --task TASK_ID --no-score
-researchchembench-eval eval_configs/suites/full.yaml
+python -m evaluation.cli --agent mock --paper-id paper_2a71ffa4b0a90809 --task-type autonomous_research --no-score --dry-run
 ```
 
-`python -m evaluation.cli_eval` remains available only for compatibility with
-older automation.

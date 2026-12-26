@@ -1,4 +1,4 @@
-"""Explicit Codex/Claude host migration after the operator confirms the source stopped."""
+"""Native CLI host migration after the operator confirms the source stopped."""
 from __future__ import annotations
 
 import argparse
@@ -27,7 +27,6 @@ def _destination_adapter(workspace, store, manifest, provider):
     runner = TaskRunner(**manifest["config"], workspace_root=workspace.parent,
                         task_roots=[manifest["task_snapshot_root"]], _saved_identity=manifest)
     runner.first_started_at = manifest["first_started_at"]
-    runner.deadline_at = manifest["deadline_at"]
     if manifest["agent_kind"] == "claude":
         runner._agent_environment()
     old = store.get_record("frozen", "adapter")
@@ -38,7 +37,12 @@ def _destination_adapter(workspace, store, manifest, provider):
     current = runner._mcp_server_specs()
     new_hash = canonical_config_hash(current)
     if new_hash != old["mcp_hash"]:
-        saved = json.loads((workspace / ".mcp.json").read_text())["mcpServers"]
+        if "mcp_servers" in old:
+            if canonical_config_hash(old["mcp_servers"]) != old["mcp_hash"]:
+                raise RunRecoveryError("frozen_mcp_configuration_hash_mismatch")
+            saved = {spec["name"]: {"env": spec["environment"]} for spec in old["mcp_servers"]}
+        else:
+            saved = json.loads((workspace / ".mcp.json").read_text())["mcpServers"]
         reconstructed = copy.deepcopy(current)
         for server in reconstructed:
             environment = saved[server["name"]]["env"]
@@ -55,7 +59,7 @@ def _destination_adapter(workspace, store, manifest, provider):
                     server["environment"].pop(key, None)
         if canonical_config_hash(reconstructed) != old["mcp_hash"]:
             raise RunRecoveryError("host_migration_non_host_mcp_configuration_drift")
-    return {**old, "mcp_hash": new_hash}
+    return {**old, "mcp_hash": new_hash, "mcp_servers": current}
 
 
 def migrate_codex_run(workspace, from_host, *, apply=False):
@@ -78,7 +82,7 @@ def migrate_codex_run(workspace, from_host, *, apply=False):
             except BlockingIOError as exc:
                 raise RunRecoveryError("host_migration_requires_idle_run: " + name) from exc
         manifest = store.get_record("run", "manifest", {})
-        if (manifest.get("agent_kind") not in {"codex", "claude"} or not manifest.get("recovery_enabled")
+        if (manifest.get("agent_kind") not in {"codex", "claude", "antigravity"} or not manifest.get("recovery_enabled")
                 or manifest.get("config", {}).get("execution_mode") != "local"):
             raise RunRecoveryError("host_migration_requires_recoverable_local_codex_or_claude")
         if manifest.get("run_id") != workspace.name or manifest.get("run_state") not in {
@@ -98,8 +102,9 @@ def migrate_codex_run(workspace, from_host, *, apply=False):
             raise RunRecoveryError("host_migration_conflicting_process_owner")
         if canonical_config_hash(manifest["config"]) != manifest.get("config_hash"):
             raise RunRecoveryError("configuration_hash_mismatch")
-        if datetime.fromisoformat(manifest["deadline_at"]) <= datetime.now(timezone.utc):
-            raise RunRecoveryError("host_migration_deadline_expired; migration does not reset time")
+        from chemistry_toolbox.src.research_time import exhausted
+        if exhausted(store):
+            raise RunRecoveryError("host_migration_time_budget_exhausted; migration does not reset time")
         frozen = store.get_record("frozen", "files", {})
         if not frozen:
             raise RunRecoveryError("host_migration_frozen_inputs_missing")
@@ -107,7 +112,12 @@ def migrate_codex_run(workspace, from_host, *, apply=False):
             path = workspace / name
             if not path.resolve().is_relative_to(workspace) or not path.is_file() or file_hash(path) != sha:
                 raise RunRecoveryError("frozen_input_modified: " + name)
-        if manifest["agent_kind"] == "claude":
+        if manifest["agent_kind"] == "antigravity":
+            from types import SimpleNamespace
+            from .antigravity_adapter import session_paths
+            session_paths(SimpleNamespace(workspace=workspace, run_id=workspace.name,
+                          _resume_session_id=manifest.get("provider_session_id")), required=True)
+        elif manifest["agent_kind"] == "claude":
             from types import SimpleNamespace
             from .claude_adapter import session_path
             session_path(SimpleNamespace(workspace=workspace, run_id=workspace.name,
@@ -130,14 +140,20 @@ def migrate_codex_run(workspace, from_host, *, apply=False):
         # supervisor completion, authenticated by its launch token, wins over
         # the stale running row. Otherwise interruption is cancellation, not a
         # successful scientific result. Completed jobs are never rewritten.
-        changes = []
+        changes, batches = [], []
         for job in store.list_jobs():
             if job["run_id"] != workspace.name:
                 raise RunRecoveryError("host_migration_job_run_mismatch")
             if job["state"] in TERMINAL_STATES:
                 continue
-            if job["entity_type"] != "job":
-                raise RunRecoveryError("host_migration_active_batch_requires_reconciliation")
+            if job["entity_type"] == "batch":
+                spec = store.spec(job['entity_id'])
+                mapping = store.get_record('batch_items', job['entity_id'], {})
+                if (not mapping or set(mapping) != {c['item_id'] for c in spec.get('children', [])}
+                        or any(store.spec(child).get('parent_batch') != job['entity_id'] for child in mapping.values())):
+                    raise RunRecoveryError("host_migration_active_batch_requires_reconciliation")
+                batches.append((job, spec))
+                continue
             facts = json.loads(job["state_json"])
             claim = store.get_record("launch_claim", job["entity_id"], {})
             owners = [facts.get("supervisor_identity", {}), facts.get("child_identity", {}), claim.get("identity", {})]
@@ -178,13 +194,18 @@ def migrate_codex_run(workspace, from_host, *, apply=False):
             job_id = row["job_id"]
             status = row["terminal"] or {
                 "job_id": job_id, "status": "cancelled", "finished_at": record["at"],
-                "error": "Original host stopped; no terminal completion record. Partial files are preserved; inspect them before submitting any continuation.",
+                "error": {"code": "source_host_stopped", "message": "Original host stopped; no terminal completion record. Partial files are preserved; inspect them before submitting any continuation."},
                 "termination_source": "operator_host_migration", "migration_id": migration_id,
             }
             store.record_job_state(job_id, row["state"], expected_state=row["previous_state"],
                                    event_type="operator_host_migration", state_payload={
                                        "status": status, "reason": "source_host_stopped" if row["terminal"] is None else "saved_terminal_record",
                                        "migration_id": migration_id, "automatic_restart": False})
+        if batches:
+            from chemistry_toolbox.mcp.job_manager import JobManager
+            manager = JobManager(workspace, run_id=workspace.name)
+            for job, spec in batches:
+                manager._batch(job, spec)
         record["status"] = "applied"
         owner = {"host": target, "pid": None, "migration_id": migration_id, "reason": "source_host_stopped"}
         store.put_records([

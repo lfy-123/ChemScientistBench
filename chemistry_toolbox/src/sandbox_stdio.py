@@ -35,7 +35,7 @@ def serve(spec, token, workspace, log_path):
             if not secrets.compare_digest(header.get('token', ''), token):
                 return
             with open(log_path, 'ab') as log:
-                child = subprocess.Popen(spec['command'], cwd=workspace, env={**os.environ, **spec['environment'],
+                child = subprocess.Popen(spec['command'], cwd=workspace, env={**spec['environment'],
                     'RESEARCHCHEMBENCH_TOOL_CALLER': 'adapter' if header.get('caller') == 'adapter' else 'client'},
                     stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=log, start_new_session=True)
             children.append(child)

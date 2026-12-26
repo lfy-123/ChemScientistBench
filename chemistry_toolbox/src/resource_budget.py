@@ -170,6 +170,21 @@ def normalize_resource_limits(value: Any) -> dict[str, int]:
     }
 
 
+def take_batch_slot(slots: list[dict[str, int]], resources: Mapping[str, int]) -> bool:
+    """Deduct one job from the largest fitting slot in this batch plan."""
+    keys = ("cpu_cores", "memory_mb", "gpu_count")
+    candidates = ((slot["cpu_cores"], slot["memory_mb"], index)
+                  for index, slot in enumerate(slots)
+                  if all(resources[key] <= slot[key] for key in keys))
+    choice = max(candidates, default=None)
+    if choice is None:
+        return False
+    slot = slots[choice[2]]
+    for key in keys:
+        slot[key] -= resources[key]
+    return True
+
+
 def validate_resource_limits(
     resources: Mapping[str, int],
     *,

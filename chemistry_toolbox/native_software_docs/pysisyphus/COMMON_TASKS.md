@@ -5,10 +5,18 @@ topics: ["common-tasks", "inputs", "outputs", "convergence"]
 aliases: ["pysisyphus", "pysisyphus"]
 inputs: ["config.yaml", "referenced geometry and calculator files"]
 outputs: ["optimization log", "trajectory", "final geometry", "Hessian or path files"]
-last_smoke_tested: "2026-08-06"
+last_smoke_tested: null
 generated_from: chemistry_toolbox/config/native_software_manual_profiles.yaml + chemistry_toolbox/config/native_software_example_contracts.yaml
 ---
 # pysisyphus Common Tasks
+
+For the typed `search_reaction_path` Action, use `qm`, `fire`, `lbfgs`, or `sd`
+with NEB; `string` with growing string; and `sd` with freezing string. The installed
+driver requires at least four total images for its cubic path post-processing.
+Freezing string also requires an even number of internal images. Incompatible
+choices are rejected before managed submission; methods are never silently
+changed. A path stopped before convergence remains a partial result, not a
+validated transition state or barrier.
 
 ## Appropriate calculation families
 - **Minimum Optimization**: author the method-specific input, stage every dependency, and declare the outputs needed for interpretation.

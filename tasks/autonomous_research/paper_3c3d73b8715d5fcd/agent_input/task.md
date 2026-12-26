@@ -1,15 +1,34 @@
-# Scientific objective
+## Scientific question
 
-For the supplied model 1,7-allenene 1D and Rh catalyst, independently discover and test the chemically plausible catalytic pathways connecting substrate to cycloisomerization and [2+2] products. Quantify the solution-phase Gibbs free-energy profile at 298.15 K in 1,4-dioxane, identify the kinetically controlling event, and compare the two OCM alternatives. No author mechanism is supplied; formulate and discriminate hypotheses from the structures and calculations.
+For substrate S and the supplied Rh carbonyl chloride precursor, construct and compute a catalytic transformation network that explains the two product connectivities P1 and P2 under the specified conditions. Compare the relevant competing branches and alternatives for the initial transformation. Report the principal activation requirements with explicit physical references and species inventories, and identify which branches are supported by actual evidence. P2 has a cis relationship between the hydrogens at its two fused-ring junctions (atom_id 6 and 10 in the P2 molecular graph). This relative configuration is part of the supplied target identity; its complete mirror image is equally acceptable.
 
-# Public inputs and scientific boundaries
+## Input files
 
-`data/inputs/model_substrate_1D.xyz` is the neutral singlet model substrate 1D; `data/inputs/rhodium_catalyst.xyz` is neutral singlet [Rh(CO)2Cl]2. Coordinates are in Angstrom and XYZ atom labels are authoritative. The system is limited to these species, their monomeric Rh representation if used, optional explicitly modeled CO, and stationary points connecting them. Measure frequencies, validated connectivity, relative Gibbs free energies in 1,4-dioxane at 298.15 K, the cycloisomerization activation free energy, and the endo/exo-OCM transition-state difference. Choose and report software, model chemistry, conformer strategy, standard states, thermal and solvation treatments. Do not claim experimental yields.
+- `data/molecules.json`: directly parseable SMILES, atom-mapped SMILES, atom/bond tables, and necessary stereochemical and coordination constraints.
+- `data/precursor_definitions.json`: textual descriptions of the composition, formal oxidation states and known initial coordination of metal/salt precursors.
+- `data/facts_and_conditions.json`: conditions, starting states and supplied experimental facts.
+- `data/README.md`: molecular identity, numbering and structural constraints.
 
-# Required scientific validation/investigation
+Chemical numbering and JSON atom IDs are separate systems; preserve an explicit mapping. Retain the supplied stereochemical, coordination and initial charge/spin constraints when constructing three-dimensional models.
 
-Define a finite candidate-generation strategy covering at least catalyst coordination, both possible OCM orientations, cycloisomerization, and [2+2] closure; explain why additional hypotheses were or were not explored. Deduplicate by connectivity and meaningful conformational identity while retaining per-candidate identity. Optimize and validate minima with zero imaginary frequencies and transition states with one imaginary frequency and a mode or IRC/alternative test connecting the assigned neighbors. Advance only converged, chemically continuous candidates. Report all attempted candidates, failures, coverage and limitations. Completion requires either a validated path for each requested channel or a bounded-failure account with all missing validations and attempted alternatives; stop when the stated generation strategy yields no new validated connectivity and report that stopping basis.
+## Scope
 
-# Deliverables
+Cycloisomerization and intramolecular [2+2] transformation of the specified O-linked 1,7-allenene model. Carbonylation products from CO insertion, the full distribution of actual solution species and quantitative experimental yields are outside this task.
 
-Submit `report/results.json` conforming to the schema. In the complete branch, include hypotheses, method/settings and energy assembly, an explicit identity and input-geometry link for every attempted candidate, per-candidate outcome, validation evidence, energies, requested observables, conclusion and limitations. If the required validated paths cannot be completed after the finite search, use the bounded-failure or partial branch: report all hypotheses, attempted candidates and failures, coverage and stopping basis in `failure_account`, and do not fabricate missing energies or observables. Do not invent a discovery narrative unsupported by calculations.
+## Required results
+
+1. Explain connected formation of P1 from S, including the relevant bond and hydrogen rearrangements. Report relative energies and local activation requirements along the route with a consistent CO/ligand inventory.
+
+2. Explain connected formation of P2 with its supplied cis ring-junction identity. Report the corresponding relative energies and local activation requirements, retaining atom/stereochemical mapping and the CO/ligand inventory.
+
+3. Identify the kinetically demanding transformation and explain competition between the product branches. Report local and resting-state-referenced activation energies, comparable overall activation requirements for both branches and their difference, with reference conversions stated.
+
+4. Compare the proposed initial mechanism with substantive chemically reasonable alternatives using comparable activation energies and differences. Explain the role of coordination or ligand exchange in the supported comparison.
+
+Choose mechanisms, molecular models, electronic states, conformers and methods independently; declare simplifications and compare alternatives sufficient to support the conclusions. Validate claimed minima and transition states with convergence, vibrational and chemical-assignment evidence, and claimed pathways with reaction modes, endpoints or equivalent connectivity evidence. Define each energy as electronic energy, enthalpy or Gibbs energy and state temperature, solvent, standard state, low-frequency treatment, component inventory and common reference. Support a barrierless assignment with a computed profile and defined reference. Explain method-sensitive or near-degenerate results and the scope of the supported inference.
+
+Continue the research until you reach the final conclusions; do not end prematurely by submitting an unfinished report.
+
+## Submission
+
+Submit `report/results.json` and `report/report.md` following `submission_schema.json` and `submission_guide.md`. Link each conclusion to its computed quantities and retained native inputs, outputs, geometries and supporting analyses.

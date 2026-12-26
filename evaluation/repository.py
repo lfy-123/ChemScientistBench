@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
-import json
 import shutil
 from dataclasses import dataclass
+from glob import escape
 from pathlib import Path
 from typing import Any, Iterable, Optional
 
 from .contracts import TASK_TYPES, TaskInfo, read_evaluation, validate_task_package
+from .contracts.task_package import read_json_object
 from .settings import TASK_ROOTS, WORKSPACES_DIR
 
 
@@ -30,6 +31,7 @@ class TaskPackage:
     task_type: str
     directory: Path
     category: str
+    title: str
     difficulty: str
     difficulty_reasons: tuple[str, ...]
     package_content_sha256: str
@@ -39,17 +41,11 @@ class TaskPackage:
         return self.task_type, self.paper_id
 
 
-def _read_json(path: Path) -> dict[str, Any]:
-    value = json.loads(path.read_text(encoding="utf-8"))
-    if not isinstance(value, dict):
-        raise ValueError(f"expected JSON object: {path}")
-    return value
-
-
 class TaskRepository:
     """Validated index keyed by ``(task_type, paper_id)``."""
 
     def __init__(self, roots: Iterable[str | Path] | None = None):
+        self.source_kind = "explicit_repository" if roots is not None else None
         self.roots = tuple(
             dict.fromkeys(Path(root).expanduser().resolve() for root in (roots or TASK_ROOTS))
         )
@@ -83,6 +79,7 @@ class TaskRepository:
                 raise InvalidTaskPackageError(f"invalid_final_directory:{directory}")
             directories.append(directory)
         repository = cls.__new__(cls)
+        repository.source_kind = "final_verified"
         repository.roots = (root,)
         repository._approved_final_directories = tuple(directories)
         repository._index = repository._build_index()
@@ -91,8 +88,6 @@ class TaskRepository:
     def _candidate_directories(self) -> list[Path]:
         if hasattr(self, "_approved_final_directories"):
             return list(self._approved_final_directories)
-        if hasattr(self, "_selected_v3_directories"):
-            return list(self._selected_v3_directories)
         candidates: list[Path] = []
         for root in self.roots:
             if not root.exists():
@@ -101,6 +96,8 @@ class TaskRepository:
                 raise InvalidTaskPackageError(f"task_root_is_symlink:{root}")
             for task_type in TASK_TYPES:
                 mode_root = root / task_type
+                if task_type == "paper_reproduction" and not mode_root.exists():
+                    mode_root = root / "method_guided"
                 if not mode_root.is_dir():
                     continue
                 candidates.extend(
@@ -109,38 +106,6 @@ class TaskRepository:
                     if path.is_dir() and not path.is_symlink()
                 )
         return candidates
-
-    @classmethod
-    def from_v3(
-        cls, task_root: str | Path, *, selected_tasks: Iterable[tuple[str, str]]
-    ) -> "TaskRepository":
-        """Explicitly load selected V3 packages for development or evaluation.
-
-        Structural validity does not certify scientific verification. This
-        opt-in loader keeps staged upgrades out of default task discovery.
-        """
-        import re
-
-        root = Path(task_root).expanduser().resolve()
-        directories = []
-        seen = set()
-        for mode, paper_id in selected_tasks:
-            if mode not in {"autonomous_research", "paper_reproduction"}:
-                raise InvalidTaskPackageError(f"invalid_v3_mode:{mode}")
-            if not re.fullmatch(r"paper_[A-Za-z0-9]+", paper_id):
-                raise InvalidTaskPackageError(f"invalid_v3_paper_id:{paper_id}")
-            if (mode, paper_id) in seen:
-                raise DuplicateTaskError(f"duplicate_v3_selection:{mode}:{paper_id}")
-            seen.add((mode, paper_id))
-            directory = root / f"v3_{mode}" / paper_id
-            if directory.parent.is_symlink() or directory.is_symlink() or not directory.is_dir():
-                raise InvalidTaskPackageError(f"invalid_v3_directory:{directory}")
-            directories.append(directory)
-        repository = cls.__new__(cls)
-        repository.roots = (root,)
-        repository._selected_v3_directories = tuple(directories)
-        repository._index = repository._build_index()
-        return repository
 
     def _build_index(self) -> dict[tuple[str, str], TaskPackage]:
         index: dict[tuple[str, str], TaskPackage] = {}
@@ -151,13 +116,14 @@ class TaskRepository:
                 raise InvalidTaskPackageError(
                     f"invalid_task_package:{directory}:{';'.join(validation.findings)}"
                 )
-            info = TaskInfo.model_validate(_read_json(directory / "task_info.json"))
-            manifest = _read_json(directory / "package_manifest.json")
+            info = TaskInfo.model_validate(read_json_object(directory / "task_info.json"))
+            manifest = read_json_object(directory / "package_manifest.json")
             package = TaskPackage(
                 paper_id=info.paper_id,
                 task_type=info.task_type,
                 directory=directory,
                 category=info.category,
+                title=info.title,
                 difficulty=info.difficulty,
                 difficulty_reasons=tuple(info.difficulty_reasons),
                 package_content_sha256=str(manifest["package_content_sha256"]),
@@ -199,9 +165,7 @@ def list_tasks(task_type: str | None = None, *, repository: TaskRepository | Non
         {
             "paper_id": item.paper_id,
             "task_type": item.task_type,
-            "title": load_task_info(
-                paper_id=item.paper_id, task_type=item.task_type, repository=repository
-            )["title"],
+            "title": item.title,
             "category": item.category,
             "difficulty": item.difficulty,
             "difficulty_reasons": list(item.difficulty_reasons),
@@ -220,7 +184,7 @@ def get_task_directory(*, paper_id: str, task_type: str, repository: TaskReposit
 
 def load_task_info(*, paper_id: str, task_type: str, repository: TaskRepository | None = None) -> dict[str, Any]:
     package = load_task_package(paper_id=paper_id, task_type=task_type, repository=repository)
-    return TaskInfo.model_validate(_read_json(package.directory / "task_info.json")).model_dump(mode="json")
+    return TaskInfo.model_validate(read_json_object(package.directory / "task_info.json")).model_dump(mode="json")
 
 
 def load_task_text(*, paper_id: str, task_type: str, repository: TaskRepository | None = None) -> str:
@@ -230,17 +194,7 @@ def load_task_text(*, paper_id: str, task_type: str, repository: TaskRepository 
 
 def load_submission_schema(*, paper_id: str, task_type: str, repository: TaskRepository | None = None) -> dict[str, Any]:
     package = load_task_package(paper_id=paper_id, task_type=task_type, repository=repository)
-    return _read_json(package.directory / "agent_input" / "submission_schema.json")
-
-
-def load_public_task(*, paper_id: str, task_type: str, repository: TaskRepository | None = None) -> dict[str, Any]:
-    return {
-        "paper_id": paper_id,
-        "task_type": task_type,
-        "task_text": load_task_text(paper_id=paper_id, task_type=task_type, repository=repository),
-        "task_info": load_task_info(paper_id=paper_id, task_type=task_type, repository=repository),
-        "submission_schema": load_submission_schema(paper_id=paper_id, task_type=task_type, repository=repository),
-    }
+    return read_json_object(package.directory / "agent_input" / "submission_schema.json")
 
 
 def load_private_reference(*, paper_id: str, task_type: str, evaluator_context: bool = False, repository: TaskRepository | None = None) -> dict[str, dict[str, Any]]:
@@ -274,42 +228,36 @@ def list_tasks_grouped() -> dict[str, list[dict[str, str]]]:
     return dict(sorted(groups.items()))
 
 
+RUN_PREFIXES = ("", "cli_runs/*/", "main40/*/cli_runs/*/")
+
+
+def _run_metadata(pattern: str):
+    for prefix in RUN_PREFIXES:
+        for path in WORKSPACES_DIR.glob(prefix + pattern + "/_meta.json"):
+            try:
+                yield path.parent, read_json_object(path)
+            except (OSError, ValueError):
+                continue
+
+
 def list_runs(*, paper_id: str | None = None, task_type: str | None = None) -> list[dict[str, Any]]:
-    if not WORKSPACES_DIR.exists():
-        return []
-    runs: list[dict[str, Any]] = []
-    candidates = list(WORKSPACES_DIR.glob("*/_meta.json"))
-    candidates.extend(WORKSPACES_DIR.glob("cli_runs/*/*/_meta.json"))
-    for meta_path in sorted(candidates, reverse=True):
-        try:
-            meta = _read_json(meta_path)
-        except (OSError, ValueError, json.JSONDecodeError):
+    runs = []
+    for workspace, meta in sorted(_run_metadata("*"), key=lambda item: item[0], reverse=True):
+        if not workspace.is_dir() or meta.get("run_id") != workspace.name:
             continue
         if paper_id and meta.get("paper_id") != paper_id:
             continue
         if task_type and meta.get("task_type") != task_type:
             continue
-        runs.append({**meta, "workspace": str(meta_path.parent)})
+        runs.append({**meta, "workspace": str(workspace)})
     return runs
 
 
 def get_run_workspace(run_id: str) -> Optional[Path]:
     if not run_id or "/" in run_id or "\\" in run_id:
         return None
-    direct = WORKSPACES_DIR / run_id
-    if direct.is_dir():
-        try:
-            if _read_json(direct / "_meta.json").get("run_id") == run_id:
-                return direct
-        except (OSError, ValueError, json.JSONDecodeError):
-            pass
-    for candidate in (WORKSPACES_DIR / "cli_runs").glob(f"*/{run_id}"):
-        try:
-            if candidate.is_dir() and _read_json(candidate / "_meta.json").get("run_id") == run_id:
-                return candidate
-        except (OSError, ValueError, json.JSONDecodeError):
-            continue
-    return None
+    matches = [path for path, meta in _run_metadata(escape(run_id)) if meta.get("run_id") == run_id]
+    return matches[0] if len(matches) == 1 else None
 
 
 def safe_resolve(base: Path, user_path: str) -> Optional[Path]:

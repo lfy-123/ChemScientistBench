@@ -52,7 +52,7 @@ def main() -> int:
 
     headers = {
         "Accept": "application/json",
-        "User-Agent": "ResearchChemBench/1.0 pubchem-connectivity-check",
+        "User-Agent": "ChemScientistBench/1.0 pubchem-connectivity-check",
     }
     proxy_status = configure_pubchem_proxy_environment()
     results: dict[str, Any] = {

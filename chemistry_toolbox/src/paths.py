@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 import re
 import socket
@@ -24,7 +25,6 @@ CONFIG_ROOT = (
     _configured_path("RESEARCHCHEM_TOOLBOX_CONFIG_ROOT") or TOOLBOX_ROOT / "config"
 )
 SCRIPTS_ROOT = TOOLBOX_ROOT / "scripts"
-TESTS_ROOT = TOOLBOX_ROOT / "tests"
 DOCS_ROOT = TOOLBOX_ROOT / "docs"
 EVIDENCE_STATUS_ROOT = TOOLBOX_ROOT / "evidence" / "status"
 MODEL_CACHE_ENV = "RESEARCHCHEMBENCH_MODEL_CACHE"
@@ -35,14 +35,14 @@ def model_cache_root() -> Path:
     """Return the repository-scoped root for model weights and metadata."""
 
     configured = _configured_path(MODEL_CACHE_ENV)
-    return configured or PROJECT_ROOT / ".model_cache"
+    return configured or PROJECT_ROOT / ".cache/models"
 
 
 def runtime_cache_root() -> Path:
     """Return the repository-scoped cache for regenerable runtime state."""
 
     configured = _configured_path(RUNTIME_CACHE_ENV)
-    return configured or PROJECT_ROOT / ".runtime_cache"
+    return configured or PROJECT_ROOT / ".cache/runtime"
 
 
 def project_path(*parts: str) -> Path:
@@ -83,3 +83,12 @@ def portable_report_text(value: str) -> str:
         text = text.replace(hostname, "<host>")
     text = re.sub(r"/inspire/hdd/global_user/[^/\s\"']+", "<storage-root>", text)
     return "\n".join(line.rstrip() for line in text.split("\n"))
+
+
+def normalize_archived_text(path: Path) -> None:
+    if path.suffix == ".json":
+        value = portable_report_value(json.loads(path.read_text(encoding="utf-8")))
+        path.write_text(json.dumps(value, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    else:
+        text = path.read_text(encoding="utf-8", errors="replace")
+        path.write_text(portable_report_text(text), encoding="utf-8")

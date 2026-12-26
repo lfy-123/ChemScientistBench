@@ -11,8 +11,8 @@ from .action_aliases import aliases_for_action
 from .catalog import (
     CATEGORY_LABELS,
     active_catalog_snapshot,
-    action_specs,
-    backend_specs,
+    visible_action_specs as action_specs,
+    visible_backend_specs as backend_specs,
     catalog_snapshot,
 )
 from .models import ActionSpec, BackendSpec
@@ -42,12 +42,6 @@ _ACTION_INPUT_HANDOFF_NOTES = {
         "calculate_hessian. inputs.structure separately expects the exact matching "
         "AtomicStructure used to calculate that Hessian; never reuse one artifact_id "
         "for both fields."
-    ),
-    "derive_thermochemistry": (
-        "For backend_id=internal_thermochemistry, inputs.energy expects an EnergyResult "
-        "ArtifactRef and inputs.frequencies expects the FrequencyResult ArtifactRef returned "
-        "by derive_vibrational_modes. A calculate_hessian primary artifact is a Hessian, not "
-        "a FrequencyResult; explicitly run the separate vibrational-mode Action first."
     ),
 }
 
@@ -121,7 +115,6 @@ def _resource_summary(resource: dict[str, Any]) -> dict[str, Any]:
         "selection_syntax": resource.get("selection_syntax"),
         "element_count": resource.get("element_count"),
         "variant_count": resource.get("variant_count"),
-        "model_branches": list(resource.get("model_branches") or []),
     }
 
 
@@ -267,7 +260,6 @@ def _field_type(field_name: str, *, section: str) -> dict[str, Any]:
     artifact_file_fields = {
         "control_file",
         "dos_file",
-        "lobster_output",
         "output_file",
         "profile_definition_file",
         "second_order_force_constants_file",
@@ -961,6 +953,9 @@ def _compact_action_request_contract(
                 )
 
     usage_notes: list[str] = []
+    from .backends.structure import RDKIT_EMBEDDING_BACKENDS, RDKIT_EMBEDDING_SCOPE
+    if RDKIT_EMBEDDING_BACKENDS.get(specification.id) == backend.id:
+        usage_notes.append(RDKIT_EMBEDDING_SCOPE)
     if specification.id == "cluster_conformers" and backend.id == "rdkit":
         usage_notes.append(
             "Pass a typed conformer ensemble, a structured ensemble mapping, or a readable "
@@ -1040,7 +1035,7 @@ def _selection_instruction(specification: ActionSpec) -> str:
 
 def list_action_domains(
     *,
-    include_action_ids: bool = True,
+    include_action_ids: bool = False,
     snapshot: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     current = _snapshot(snapshot)
@@ -1048,6 +1043,8 @@ def list_action_domains(
     domains = []
     for category, label in CATEGORY_LABELS.items():
         values = [action for action in actions if action.get("category") == category]
+        if not values:
+            continue
         item = {
                 "category": category,
                 "description": label,
@@ -1065,7 +1062,7 @@ def list_action_domains(
     return {
         "status": "success",
         "catalog_hash": current.get("catalog_hash"),
-        "catalog_visibility_policy": "complete_task_independent",
+        "catalog_visibility_policy": current.get("catalog_visibility_policy", "complete_task_independent"),
         "task_specific_filtering": False,
         "count": len(domains),
         "includes_action_ids": include_action_ids,
@@ -1169,11 +1166,11 @@ def search_actions(
 ) -> dict[str, Any]:
     current = (
         _snapshot(snapshot)
-        if snapshot is not None or available_only
+        if snapshot is not None or available_only or os.environ.get("RESEARCHCHEM_MCP_WORKSPACE") or os.environ.get("RESEARCHCHEMBENCH_WORKSPACE")
         else catalog_snapshot(include_health=False)
     )
-    actions = action_specs()
-    backends = backend_specs()
+    actions = action_specs(current)
+    backends = backend_specs(current)
     if category is not None and category not in CATEGORY_LABELS:
         raise ValueError(
             f"Unknown category {category!r}; choose one returned by list_action_domains"
@@ -1444,8 +1441,8 @@ def inspect_action(
     snapshot: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     current = _snapshot(snapshot)
-    actions = action_specs()
-    backends = backend_specs()
+    actions = action_specs(current)
+    backends = backend_specs(current)
     if action_id not in actions:
         raise KeyError(f"Unknown action_id {action_id!r}")
     specification = actions[action_id]
@@ -1537,7 +1534,6 @@ def inspect_action(
                 "submit_action_batch_async queues independent children for resource-aware "
                 "parallel execution; supervise them with wait_execution_events."
             ),
-            "maximum_items": 32,
             "concurrency": "resource_aware_auto",
         }
         if backend_id is not None and selected_request_contract is not None:
@@ -1578,8 +1574,8 @@ def inspect_backend(
     snapshot: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     current = _snapshot(snapshot)
-    actions = action_specs()
-    backends = backend_specs()
+    actions = action_specs(current)
+    backends = backend_specs(current)
     if backend_id not in backends:
         raise KeyError(f"Unknown backend_id {backend_id!r}")
     backend = backends[backend_id]
@@ -1639,7 +1635,7 @@ def search_resources(
     snapshot: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     current = _snapshot(snapshot)
-    if backend_id is not None and backend_id not in backend_specs():
+    if backend_id is not None and backend_id not in backend_specs(current):
         raise ValueError(f"Unknown backend_id {backend_id!r}")
     terms = [term for term in re.split(r"\s+", (query or "").casefold().strip()) if term]
     matches = []

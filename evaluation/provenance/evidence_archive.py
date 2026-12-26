@@ -10,6 +10,7 @@ import gzip
 import hashlib
 import json
 import os
+import re
 from pathlib import Path
 import shutil
 import sqlite3
@@ -20,7 +21,8 @@ from contextlib import closing
 from chemistry_toolbox.src.recovery_io import atomic_json, control_directory
 
 INDEX_VERSION = "run-evidence-3"
-SKIP_DIRS = {".tmp", "tmp", "scratch", ".cache", ".home", "__pycache__", ".git", "node_modules", ".venv"}
+PROVIDER_DIRS = {"codex_home", "codex_runtime"}
+SKIP_DIRS = PROVIDER_DIRS | {".tmp", "tmp", "scratch", ".cache", ".home", "__pycache__", ".git", "node_modules", ".venv"}
 SECRET_NAMES = {"auth.json", "config.local.env", ".env", "credentials.json"}
 
 
@@ -41,15 +43,9 @@ def _files(root):
         return
     for directory, names, files in os.walk(root):
         names[:] = sorted(n for n in names if n not in SKIP_DIRS and not (Path(directory) / n).is_symlink())
-        # ARCHE keeps its native session manifests and traces beside private
-        # provider homes and unpacked executables. Only the former are review
-        # evidence; authentication/runtime directories are not portable outputs.
-        relative = Path(directory).relative_to(root)
-        if root.name == "outputs" and relative.parts[:1] == ("arche",):
-            names[:] = [n for n in names if n not in {"codex_home", "codex_runtime"}]
         for name in sorted(files):
             path = Path(directory) / name
-            if not path.is_symlink() and name not in SECRET_NAMES and not name.endswith((".tmp", ".pyc")):
+            if name not in SECRET_NAMES and not name.endswith((".tmp", ".pyc")) and not path.is_symlink():
                 yield path
 
 
@@ -79,6 +75,7 @@ def build_run_index(workspace, *, output_dir=None):
         if not path.resolve().is_relative_to(root.resolve()) or path.is_symlink():
             problems.append({"path": str(path), "reason": "external_or_symlink"})
             return None
+        path, root = path.resolve(), root.resolve()
         ref = scope + "/" + path.relative_to(root).as_posix()
         exists = path.is_file()
         item = entries.setdefault(ref, {"ref": ref, "scope": scope, "path": path.relative_to(root).as_posix(),
@@ -109,11 +106,22 @@ def build_run_index(workspace, *, output_dir=None):
             target = public_path(workspace, name)
             if target.is_dir():
                 for path in _files(target):
-                    add(path, role="agent_report")
+                    add(path)
             elif target.is_file():
                 add(target, role="agent_report")
         except (ValueError, TypeError):
             problems.append({"reason": "invalid_public_deliverable", "required": False})
+    for path in _files(control / "research_time"):
+        if path.suffix == ".json":
+            add(path, "control", "research_time", provenance="confirmed_activity_intervals")
+    if meta.get("agent_kind") == "antigravity" and meta.get("provider_session_id"):
+        import uuid
+        sid = str(uuid.UUID(meta["provider_session_id"]))
+        native = control / "antigravity_home/.gemini/antigravity-cli"
+        for name in ("transcript.jsonl", "transcript_full.jsonl"):
+            path = native / "brain" / sid / ".system_generated/logs" / name
+            if path.is_file():
+                add(path, "control", "process_record", provenance="native_provider_transcript")
     for path in _files(control / "task_snapshot"):
         add(path, "task_snapshot", "frozen_rule_or_task")
     if not (control / "task_snapshot").is_dir():
@@ -144,8 +152,8 @@ def build_run_index(workspace, *, output_dir=None):
             if not snapshot.is_file() and frozen.get("sha256"):
                 snapshot = control / "inputs" / frozen["sha256"]
             item = add(snapshot, "control", "frozen_input", sha256=frozen.get("sha256"), provenance="frozen_submission")
-            if Path(source).is_absolute() and Path(source).is_relative_to(workspace):
-                source = Path(source).relative_to(workspace).as_posix()
+            if Path(source).is_absolute() and Path(source).resolve().is_relative_to(workspace):
+                source = Path(source).resolve().relative_to(workspace).as_posix()
             link = {"source": "workspace/" + source if not Path(source).is_absolute() else source,
                     "target": frozen.get("target_path"), "snapshot": item["ref"] if item else None, "sha256": frozen.get("sha256")}
             job["inputs"].append(link)
@@ -210,8 +218,8 @@ def build_run_index(workspace, *, output_dir=None):
                         snapshot = control / "inputs" / str(frozen.get("sha256", "missing"))
                         item = add(snapshot, "control", "frozen_input", sha256=frozen.get("sha256"), provenance="frozen_submission")
                         source = Path(frozen.get("source_path", ""))
-                        if source.is_absolute() and source.is_relative_to(workspace):
-                            source = source.relative_to(workspace)
+                        if source.is_absolute() and source.resolve().is_relative_to(workspace):
+                            source = source.resolve().relative_to(workspace)
                         job["inputs"].append({"source": str(source) if source.is_absolute() else "workspace/" + source.as_posix(),
                             "target": frozen.get("target_path"), "snapshot": item["ref"] if item else None, "sha256": frozen.get("sha256")})
     # A consumer can sort before its producer; resolve links after all entries
@@ -240,6 +248,20 @@ def build_run_index(workspace, *, output_dir=None):
                     entries[ref].setdefault("artifact_ids", []).append(value["artifact_id"])
                 except (ValueError, KeyError, TypeError):
                     problems.append({"reason": "invalid_artifact_record", "line": number, "required": False})
+    # Preserve the original collection receipts when an operator prunes unused
+    # engine scratch files; their absence is documented, not missing evidence.
+    cleanup = read_json(control / "temporary_cleanup.json")
+    if cleanup.get("records"):
+        add(control / "temporary_cleanup.json", "control", "retention_record",
+            provenance="operator_temporary_cleanup")
+    for relative, receipt in cleanup.get("records", {}).items():
+        item = entries.get("workspace/" + relative)
+        if (receipt.get("status") == "deleted" and item and not item["exists"]
+                and not item["consumers"] and not item.get("artifact_ids")
+                and re.search(r"\.(?:tmp(?:\.\d+|\.proc\d+\.\d+)?|rwf|int|d2e|scr|pyc)$", relative, re.I)
+                and (not item.get("sha256") or item["sha256"] == receipt.get("sha256"))):
+            item.update(required=False, operator_pruned=True,
+                        provenance="documented_temporary_cleanup", cleanup_receipt=receipt)
     process_sources = [f["ref"] for f in entries.values() if f["role"] == "process_record"]
     index = {"schema_version": INDEX_VERSION, "run_id": run_id, "source_roots": roots, "artifacts": artifacts,
              "process_evidence": {"sources": process_sources, "status": "available" if any(r.endswith(("_agent_output.jsonl", "_agent_events.jsonl")) for r in process_sources) else "incomplete"},

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Audit every software/tool requested for the ResearchChemBench build.
+"""Audit every software/tool requested for the ChemScientistBench build.
 
 The audit deliberately separates an installed dependency runtime from a public
 MCP Action.  A package can therefore be configured and documented without
@@ -350,7 +350,7 @@ def write_markdown(payload: dict[str, Any]) -> None:
     summary = payload["summary"]
     records = payload["software"]
     lines = [
-        "# ResearchChemBench Requested Software and Tool Configuration Status",
+        "# ChemScientistBench Requested Software and Tool Configuration Status",
         "",
         f"> Generated at `{payload['generated_at']}` by `chemistry_toolbox/scripts/audit_requested_software.py`. The report covers all {summary['total']} requested entries and distinguishes installed dependencies, implemented specifications, manual license/download requirements, and interfaces that are not safely integrated.",
         "",
@@ -369,7 +369,6 @@ def write_markdown(payload: dict[str, Any]) -> None:
         "## Directory Conventions",
         "",
         "- Software and large binaries live only in versioned `.software_cache/` subdirectories; runtimes are declared in `chemistry_toolbox/config/mcp_profiles.yaml` or `chemistry_toolbox/config/auxiliary_environments.yaml`.",
-        "- Model weights live only in `.model_cache/`; NequIP, Allegro, and DeePMD checkpoints are registered by exact file and checksum, but the Agent must still select them explicitly for each call.",
         "- Auxiliary runtimes provide dependency isolation, health checks, and later atomic adapters. They do not change the public MCP tool catalog or automatically orchestrate Agent workflows.",
         "",
     ]
@@ -458,15 +457,15 @@ def write_markdown(payload: dict[str, Any]) -> None:
         "- `configured` only means local dependencies and entry points are ready. It does not mean every program has a public Action or that the system selected a model, functional, basis, pseudopotential, or workflow order for the Agent.",
         "- `partial` entries require the host application or runtime repairs described in their notes. Bounded timeouts and functional probes must not be replaced by unbounded waits or file-existence checks.",
         "- `manual_required` entries require a user-provided license, registered download, source package, or compiler toolchain before runtime integration can continue.",
-        "- NIST CCCBDB is intentionally excluded: it has no documented stable API and is not required for paper/SI self-contained benchmark tasks. NIST WebBook remains integrated through its official parameterized CGI as a restricted single-species Data Action; it is not described as a general REST/JSON API, bulk scraper, or mirror.",
         "",
         "## Replay Command",
         "",
         "```bash",
-        ".envs/researchchembench/bin/python chemistry_toolbox/scripts/audit_requested_software.py",
+        ".envs/general-modern-openmpi5/bin/python chemistry_toolbox/scripts/audit_requested_software.py",
         "```",
         "",
     ])
+    MARKDOWN_OUTPUT.parent.mkdir(parents=True, exist_ok=True)
     MARKDOWN_OUTPUT.write_text("\n".join(lines), encoding="utf-8")
 
 

@@ -9,6 +9,7 @@ ENVIRONMENT_NAMES = {
     "settle_seconds": "RESEARCHCHEMBENCH_JOB_EVENT_SETTLE_SECONDS",
     "max_batch_seconds": "RESEARCHCHEMBENCH_JOB_EVENT_MAX_BATCH_SECONDS",
     "heartbeat_seconds": "RESEARCHCHEMBENCH_JOB_WAIT_HEARTBEAT_SECONDS",
+    "review_seconds": "RESEARCHCHEMBENCH_JOB_REVIEW_SECONDS",
     "poll_interval_seconds": "RESEARCHCHEMBENCH_JOB_INTERNAL_POLL_INTERVAL_SECONDS",
     "failure_tail_chars": "RESEARCHCHEMBENCH_JOB_FAILURE_TAIL_CHARS",
 }
@@ -16,6 +17,7 @@ DEFAULTS = {
     "settle_seconds": 60,
     "max_batch_seconds": 300,
     "heartbeat_seconds": 3600,
+    "review_seconds": 86400,
     "poll_interval_seconds": 2,
     "failure_tail_chars": 2000,
 }

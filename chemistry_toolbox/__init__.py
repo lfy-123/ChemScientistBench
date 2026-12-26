@@ -1,1 +1,1 @@
-"""ResearchChemBench chemistry toolbox package."""
+"""ChemScientistBench chemistry toolbox package."""

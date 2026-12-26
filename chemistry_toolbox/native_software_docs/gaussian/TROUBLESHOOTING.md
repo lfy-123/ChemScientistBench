@@ -5,7 +5,7 @@ topics: ["troubleshooting", "errors", "preflight"]
 aliases: ["Gaussian", "gaussian"]
 inputs: ["input.gjf or input.com"]
 outputs: ["stdout.log", "checkpoint file", "optional formatted checkpoint"]
-last_smoke_tested: "2026-08-06"
+last_smoke_tested: null
 generated_from: chemistry_toolbox/config/native_software_manual_profiles.yaml + chemistry_toolbox/config/native_software_example_contracts.yaml
 ---
 # Gaussian Troubleshooting
@@ -26,6 +26,15 @@ generated_from: chemistry_toolbox/config/native_software_manual_profiles.yaml + 
 | Convergence failure | SCF or geometry optimizer did not converge | inspect the specific link error and change scientifically justified convergence settings |
 
 ## Path and staging failures
+
+Managed Gaussian jobs expose their private disk scratch directory at `/scratch`
+inside the calculation sandbox. This avoids native modules truncating long host
+paths; it is not a shared host directory or an in-memory scratch allocation.
+Checkpoints and result collection keep their original job paths. Typed Gaussian
+Actions use private subdirectories under the same alias. Do not replace
+`GAUSS_SCRDIR` with a long workspace path in the input workflow. Explicit `%RWF`
+or other custom absolute paths still need valid, permitted locations of their own.
+
 A source file existing in the benchmark workspace does not make it visible to the native process. Every dependency must be declared in `staged_inputs`. The content of an input deck must reference the staged `target_path`, not its original workspace path. Fixed-name programs are case-sensitive. Never assume the process starts in the task workspace.
 
 ## Resource failures

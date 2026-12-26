@@ -3,18 +3,20 @@
 from __future__ import annotations
 
 import glob
-import hashlib
 import json
 import math
 import re
 import shutil
 import sys
+import tempfile
 from pathlib import Path
 from typing import Any
 
 import yaml
 
+from chemistry_toolbox.src.recovery_io import file_hash
 from .common import (
+    atoms_and_coordinates,
     command_artifacts,
     external_failure,
     module_version,
@@ -25,8 +27,12 @@ from .common import (
     resolve_input_file,
     run_external,
     success,
+    structure_dict,
     unavailable,
+    write_xyz,
+    workspace_root,
 )
+from .source_geometry import require_same_structure
 
 
 GOODVIBES_ACTIONS = {
@@ -395,9 +401,9 @@ def _selected_thermochemistry(
     )
     enthalpy = thermo.get(enthalpy_field)
     entropy = thermo.get(entropy_field)
-    selected_gibbs = None
-    if enthalpy is not None and entropy is not None:
-        selected_gibbs = float(enthalpy) - float(temperature_kelvin) * float(entropy)
+    if any(value is None or not math.isfinite(float(value)) for value in (enthalpy, entropy)):
+        raise ValueError("GoodVibes did not provide finite enthalpy and entropy for the requested model")
+    selected_gibbs = float(enthalpy) - float(temperature_kelvin) * float(entropy)
     result = dict(entry)
     result["selected_thermochemistry"] = {
         "temperature_kelvin": float(temperature_kelvin),
@@ -420,6 +426,12 @@ def _run_once(
     output_stem: str,
     timeout_seconds: int,
 ) -> tuple[dict[str, Any] | None, dict[str, Any]]:
+    for path in output_files:
+        _check_xtb_input(path)
+    if "--spc" in arguments:
+        suffix = arguments[arguments.index("--spc") + 1]
+        for path in output_files:
+            _validate_single_point_pair(path, suffix)
     json_name = f"{output_stem}.json"
     compatibility = "--check" in arguments
     completed = run_external(
@@ -457,17 +469,9 @@ def _run_once(
         payload = json.loads(json_path.read_text(encoding="utf-8"))
     except json.JSONDecodeError as exc:
         raise RuntimeError(f"GoodVibes wrote invalid structured JSON: {exc}") from exc
-    if not isinstance(payload, dict) or not isinstance(payload.get("results"), list):
+    if not isinstance(payload, dict) or not isinstance(payload.get("results"), list) or not payload["results"]:
         raise RuntimeError("GoodVibes structured JSON is missing its results list")
     return payload, completed
-
-
-def _sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as handle:
-        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
 
 
 def _copy_or_link(source: Path, target: Path) -> None:
@@ -485,12 +489,120 @@ def _matching_single_point_file(output_file: Path, suffix: str) -> Path | None:
     return next((path.resolve() for path in candidates if path.is_file()), None)
 
 
+def _single_point_identity(path: Path) -> dict[str, Any]:
+    from goodvibes.io import parse_data, parse_qcdata, read_initial
+
+    data = parse_qcdata(str(path))
+    if Path(data.file).resolve() != path.resolve():
+        raise ValueError(f"Ambiguous GoodVibes filename {path.name}; use a unique stem without .log/.out siblings")
+    if read_initial(str(path))[2] != "Normal":
+        raise ValueError(f"Single-point pairing requires normally terminated calculations: {path.name}")
+    energy, _, _, _, _, charge, _, multiplicity = parse_data(str(path))
+    if (not data.atom_types or not data.cartesians or charge is None or multiplicity is None
+            or not isinstance(energy, (int, float)) or not math.isfinite(energy)):
+        raise ValueError(f"Single-point pairing lacks geometry, electronic state or finite energy: {path.name}")
+    if data.scf_energy is None or not math.isclose(data.scf_energy, energy, rel_tol=0, abs_tol=1e-7):
+        raise ValueError(f"Ambiguous energy/geometry calculation block in {path.name}; supply separate frequency and single-point logs")
+    if data.charge != charge or data.multiplicity != multiplicity:
+        raise ValueError(f"Ambiguous electronic state across calculation blocks in {path.name}")
+    return {"symbols": data.atom_types, "coordinates_angstrom": data.cartesians,
+            "charge": charge, "multiplicity": multiplicity}
+
+
+def _validate_single_point_pair(output_file: Path, suffix: str) -> None:
+    single_point = _matching_single_point_file(output_file, suffix)
+    if single_point is None:
+        raise ValueError(f"Missing separate single-point output for {output_file.name} (--spc {suffix}); "
+                         "supply matching frequency and single-point logs, not a combined or guessed energy")
+    require_same_structure(_single_point_identity(output_file), _single_point_identity(single_point),
+                           label=f"GoodVibes frequency/single-point ({output_file.name}, {single_point.name})")
+
+
+def _check_xtb_input(path: Path, structure: Any = None) -> dict[str, Any] | None:
+    """Require complete xTB thermo inputs; geometry is never selected by proximity."""
+    with path.open(errors="replace") as stream:
+        header = "".join(next(stream, "") for _ in range(80))
+    if "xtb version" not in header and "x T B" not in header:
+        if structure is not None:
+            raise ValueError("GoodVibes inputs.structure is for xTB geometry pairing; other logs must contain their geometry")
+        return None
+    from goodvibes.io import parse_xtb_thermo, read_initial
+    if read_initial(str(path))[2] != "Normal":
+        raise ValueError("xTB output is incomplete or failed; supply a normally terminated frequency calculation")
+    data = parse_xtb_thermo(str(path))
+    text = path.read_text(errors="replace")
+    tables = re.findall(r"(?m)^\s*#\s+Z\s+covCN[^\n]*\n((?:\s*\d+\s+\d+\s+[A-Za-z]+[^\n]*\n)+)", text)
+    native_symbols = [line.split()[2].capitalize() for line in tables[-1].splitlines()] if tables else []
+    if native_symbols and data.atom_types and native_symbols != [s.capitalize() for s in data.atom_types]:
+        raise ValueError("xTB log and paired geometry have different atom counts, elements or ordering")
+    record = None
+    if structure is not None:
+        geometry = structure_dict(structure)
+        symbols, positions = atoms_and_coordinates(geometry)
+        # The native per-atom property table retains identity even in --hess
+        # output that omits Cartesian coordinates. Use its last complete block.
+        expected = data.atom_types or native_symbols
+        if expected and [s.capitalize() for s in expected] != symbols:
+            raise ValueError("xTB log and inputs.structure have different atom counts, elements or ordering")
+        if data.cartesians:
+            if len(data.cartesians) != len(positions) or any(
+                abs(math.dist(positions[i], positions[j]) - math.dist(data.cartesians[i], data.cartesians[j])) > 1e-4
+                for i in range(len(positions)) for j in range(i)
+            ):
+                raise ValueError("inputs.structure differs from the geometry recorded in the xTB log")
+        for field in ("charge", "multiplicity"):
+            if (field in geometry and geometry.get("electronic_state_sources", {}).get(field) != "legacy_default"
+                    and (field == "charge" or "unpaired electrons" in text)
+                    and getattr(data, field) is not None and geometry[field] != getattr(data, field)):
+                raise ValueError(f"xTB log and inputs.structure have conflicting {field}")
+        paired = write_xyz(geometry, path.with_suffix(".xyz"))
+        record = {"role": "frequency_geometry", "binding": "explicit_inputs.structure",
+                  "atom_identity_checked": bool(expected), "coordinates_checked_against_log": bool(data.cartesians),
+                  "source_path": geometry.get("source_path"), "staged_path": paired.name,
+                  "size_bytes": paired.stat().st_size, "sha256": file_hash(paired)}
+        data = parse_xtb_thermo(str(path))
+    atom_count = len(data.atom_nums) or len(native_symbols)
+    rotational_count = sum(math.isfinite(t) and t > 0 for t in data.rotemp)
+    rotation_complete = atom_count == 1 or rotational_count >= (1 if data.linear_mol else 3)
+    if (not atom_count or not math.isfinite(data.molecular_mass) or data.molecular_mass <= 0
+            or not rotation_complete):
+        raise ValueError("xTB thermochemistry requires matching geometry; pass inputs.structure with output_file to derive_thermochemistry")
+    if data.scf_energy is None or not math.isfinite(data.scf_energy):
+        raise ValueError("xTB output lacks a finite electronic energy")
+    if atom_count > 1 and not (data.frequency_wn or data.im_frequency_wn):
+        raise ValueError("xTB thermochemistry requires vibrational frequencies; a single-point log is insufficient")
+    if data.zero_point_corr is None:
+        raise ValueError("xTB log lacks the ZPE metadata required by GoodVibes; supply a completed frequency output")
+    return record
+
+
+def validate_inputs(action_id: str, request: dict[str, Any]) -> None:
+    """Run geometry completeness checks in the installed GoodVibes runtime."""
+    inputs = request.get("inputs", {})
+    if action_id == "derive_thermochemistry":
+        output = workspace_root() / "outputs"
+        output.mkdir(exist_ok=True)
+        with tempfile.TemporaryDirectory(prefix=".goodvibes-check-", dir=output) as temporary:
+            suffix = request.get("method_spec", {}).get("single_point_correction_suffix")
+            paths, _ = _stage_derive_inputs(
+                directory=Path(temporary), output_file=resolve_input_file(inputs["output_file"]),
+                single_point_output_file=(resolve_input_file(inputs["single_point_output_file"])
+                                          if inputs.get("single_point_output_file") is not None else None),
+                single_point_suffix=suffix, structure=inputs.get("structure"))
+            if suffix is not None:
+                _validate_single_point_pair(paths[0], suffix)
+    else:
+        for path in _resolve_output_files(inputs["output_files"]):
+            _check_xtb_input(path)
+
+
 def _stage_derive_inputs(
     *,
     directory: Path,
     output_file: Path,
     single_point_output_file: Path | None,
     single_point_suffix: str | None,
+    structure: Any = None,
 ) -> tuple[list[Path], list[dict[str, Any]]]:
     frequency_extension = output_file.suffix.casefold()
     if frequency_extension not in {".log", ".out"}:
@@ -503,10 +615,15 @@ def _stage_derive_inputs(
             "source_path": relative_workspace_path(output_file),
             "staged_path": staged_frequency.name,
             "size_bytes": staged_frequency.stat().st_size,
-            "sha256": _sha256(staged_frequency),
+            "sha256": file_hash(staged_frequency),
         }
     ]
+    geometry_record = _check_xtb_input(staged_frequency, structure)
+    if geometry_record is not None:
+        records.append(geometry_record)
     if single_point_suffix is not None:
+        if not _SAFE_SUFFIX.fullmatch(single_point_suffix):
+            raise ValueError("Invalid GoodVibes single-point suffix")
         if single_point_output_file is None:
             single_point_output_file = _matching_single_point_file(
                 output_file, single_point_suffix
@@ -530,7 +647,7 @@ def _stage_derive_inputs(
                 "source_path": relative_workspace_path(single_point_output_file),
                 "staged_path": staged_single_point.name,
                 "size_bytes": staged_single_point.stat().st_size,
-                "sha256": _sha256(staged_single_point),
+                "sha256": file_hash(staged_single_point),
                 "single_point_suffix": single_point_suffix,
             }
         )
@@ -751,6 +868,7 @@ def execute(action_id: str, request: dict[str, Any]) -> dict[str, Any]:
             output_file=output_file,
             single_point_output_file=single_point_output_file,
             single_point_suffix=suffix,
+            structure=inputs.get("structure"),
         )
         temperature = _positive_float(
             settings["temperature_kelvin"], field="action_settings.temperature_kelvin"

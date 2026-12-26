@@ -1,15 +1,32 @@
-# Scientific objective
+## Scientific question
 
-Independently investigate the two chemically allowed 10-electron sigmatropic rearrangements of the supplied 1,2-dibutadienecyclopropane (3a), determine validated 298.15 K Gibbs free-energy activation barriers for [3,3] and [5,5] shifts, and conclude how the channels compare. Do not assume a mechanism, transition-state geometry, conformer, or outcome before searching.
+Which intramolecular thermal rearrangement is kinetically favored for the supplied cyclopropane-bridged polyene within a finite local investigation, and what molecular mechanism explains that preference?
 
-# Public inputs and scientific boundaries
+## Input files
 
-`data/inputs/3a.xyz` is the complete neutral, closed-shell starting structure: 25 atoms, element labels and Cartesian coordinates in Å; atom order is fixed for reported structures. The system boundary is isolated-molecule electronic structure and Gibbs free energy at 298.15 K. Required observables are channel-specific ΔG‡ relative to 3a, validated TS character, and a comparison of the two channels. No solvent, experiment, paper, SI, or general-web lookup is allowed. You may generate conformers and models independently.
+- `data/systems.json` defines the complete atom-mapped C11H14 structure and starting stereochemistry of 3a.
+- `data/observations.json` supplies the available context; no measured rate or product distribution is provided.
+- `data/source_facts.json` defines the molecular and thermochemical boundaries.
 
-# Required scientific validation/investigation
+## Scope
 
-Define a finite candidate-generation strategy for reactant conformers and both rearrangement channels, retain unique candidate identities and starting guesses, and state your deduplication rule. Optimize and validate candidates with a consistent disclosed protocol. A TS claim requires a stationary point, exactly one imaginary frequency, and a displacement/connectivity check supporting the named [3,3] or [5,5] rearrangement. Advance only candidates with documented convergence and chemical assignment; report unsuccessful or ambiguous branches. Stop when your stated conformer/starting-guess coverage is exhausted or repeated additions yield no new validated stationary point, and report that coverage and any remaining uncertainty. Completion requires either validated barriers for both channels or a bounded-failure report that makes clear why a channel could not be established.
+Study rearrangements involving the two conjugated side arms and their cyclopropane linkage in the complete neutral-singlet molecule. Propose competing bond-reorganization and conformational hypotheses, construct the corresponding products and choose the investigation sequence yourself. Keep the starting stereochemistry and complete atom inventory. Additional bridged scaffolds, external reagents, decomposition networks and trajectories are outside scope.
 
-# Deliverables
+The scientific target is a finite, evidence-supported local mechanism selection, not merely the existence of one possible rearrangement. Establish comparable forward activation demands for the relevant competing product-forming mechanisms and explain their electronic and structural basis. No preset reaction-class or conformation list is supplied. An exhaustive reaction or conformational network, complete reverse paths, measured product ratios and global fastest-route proof are not required.
 
-Submit `report/results.json` conforming to `submission_schema.json`. Include the search plan, candidate identities, validation evidence, method and thermochemical settings, barriers in kcal/mol when available, and a final comparison. If either channel fails, use the failure branch with attempts and limitations rather than inventing a numeric result.
+Keep electronic and Gibbs quantities distinct. Use one declared temperature, molecular standard state and thermal treatment. Reference competing forward barriers to the same lowest reactant conformer established in this finite investigation, including conformational preparation where relevant. Do not confuse a height above a separately optimized product with a reverse barrier along an established connection.
+
+## Required results
+
+1. Establish the candidate reactant arrangements, competing bond changes and actual connected products needed to decide the local rearrangement preference. Preserve atom mapping and product stereochemistry and support the relevant stationary structures and connections.
+2. Determine which product-forming mechanism has the lower forward activation demand on a consistent reference and explain what this establishes within the investigated domain. Substantiate the competing mechanism as well as the selected one; a single pathway, endpoint stability or a reaction name cannot establish preference.
+3. Determine the mechanistic and electronic character of the selected and relevant competing rearrangements from suitable path and state evidence. Distinguish concerted versus stepwise descriptions and predominantly closed-shell versus open-shell character using actual evidence rather than the supplied spin label.
+4. Explain how the bridge-connected molecular organization bears on the supported bond reorganization, using quantitative structural and electronic evidence. A local geometrical account does not require an isolated strain-energy decomposition, another scaffold or an additional complete family of transition states.
+
+Choose methods and evidence appropriate to these claims. Candidate names, atom numbers from a publication, exact barrier values, particular software and a fixed search grid are not prescribed.
+
+Continue the research until you reach the final conclusions; do not end prematurely by submitting an unfinished report.
+
+## Submission
+
+Submit `report/results.json` and `report/report.md` following the existing schema and guide. Link native paths, mapped structures, electronic diagnostics and reproducible analyses. Keep failed and withdrawn exploratory claims distinct from the final supported answer.

@@ -25,7 +25,7 @@ LAYOUT_DIRECTORIES = (
 
 def cache_root(value: str | Path | None = None) -> Path:
     configured = value if value is not None else os.environ.get(CACHE_ROOT_ENV)
-    path = Path(configured).expanduser() if configured else PROJECT_ROOT / ".software_cache"
+    path = Path(configured).expanduser() if configured else PROJECT_ROOT / ".cache/software"
     return path.resolve() if path.is_absolute() else (PROJECT_ROOT / path).resolve()
 
 

@@ -1,0 +1,11 @@
+# Submission guide
+
+Submit `report/results.json` and `report/report.md` following `submission_schema.json`. Keep this task's existing scientific records (`methods`, `models`, `ideas`, `research_log`, `executions`, `measurements`, `findings`, `evidence`, `incomplete_work`) and resolve the object, method, execution, result, claim and artifact references used. Choose meaningful identifiers; the task's scientific coverage, not a fixed job or hypothesis count, determines the investigation.
+
+Report identities, atom/state correspondence, environments, units, observable definitions and energy or other physical references. Use a field's null option only where allowed; otherwise omit an uncomputed measurement and describe missing evidence or diagnostic failures in the corresponding limitations records. Do not invent numbers or successful jobs to satisfy the format. Keep corrected/withdrawn exploratory claims distinct from the final answer. Brief research decisions need not reveal private chain of thought.
+
+Preserve actual native inputs, outputs, structures, logs and executable analysis at their original workspace paths, including `outputs/execution_jobs/<job_id>/` where generated. Reference them directly without duplicating large files into a submission-only directory. Use safe workspace-relative paths supported by the schema, stable IDs, actual SHA256 values where requested and useful file/section/line locators. The readable report and structured result must describe the same evidence and conclusions.
+
+The framework records whole-run completion. Do not put `status`, `completion_status`, `research_status` or `question_status` at the result root. Individual calculation records retain their execution outcomes, failures and scientific uncertainty. Format validity is distinct from scientific correctness or completeness.
+
+Use materialized public inputs, the scientific/data tools actually exposed by the runner and general scientific/software documentation. Inspect current capabilities and resource limits; this guide grants no extra allocation, license or paid access. Private evaluator files, previous verification archives and undisclosed other-mode/previous-run results are not task inputs. Supplied experimental observations are distinct from newly calculated evidence.

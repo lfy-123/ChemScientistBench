@@ -5,7 +5,7 @@ topics: ["quickstart", "staging", "submission", "resources"]
 aliases: ["xTB", "xtb"]
 inputs: ["structure.xyz", "optional xcontrol file"]
 outputs: ["stdout.log", "xtbopt.xyz", "hessian", "charges", "wbo", "trajectory files"]
-last_smoke_tested: "2026-08-06"
+last_smoke_tested: null
 generated_from: chemistry_toolbox/config/native_software_manual_profiles.yaml + chemistry_toolbox/config/native_software_example_contracts.yaml
 ---
 # xTB Quickstart
@@ -34,6 +34,12 @@ Output behavior: Writes primary text to stdout and mode-specific files in the jo
 xtb structure.xyz --gfn 2 --sp --chrg 0 --uhf 0
 ```
 Run that command only inside a directory containing the exact referenced files. The toolbox resolves the executable itself; do not embed shell redirection, pipes, `cd`, or environment activation in `arguments`.
+
+xTB options and their values must be separate tokens: use `--chrg 1 --uhf 0 --alpb ch2cl2`,
+not `--chrg=1 --uhf=0 --alpb=ch2cl2`. The installed xTB silently ignores the latter
+syntax even when it exits normally. Native validation and submission reject it before
+starting a job. Check the actual `net charge`, `unpaired electrons`, and solvation
+settings in `stdout.log`; process success alone does not confirm the requested physics.
 
 ## Toolbox submission template
 ```json

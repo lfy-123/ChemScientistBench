@@ -1,4 +1,4 @@
-"""Flask UI/API for ResearchChemBench task execution and scoring."""
+"""Flask UI/API for ChemScientistBench task execution and scoring."""
 
 from __future__ import annotations
 

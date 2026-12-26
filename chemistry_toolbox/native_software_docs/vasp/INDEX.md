@@ -5,7 +5,7 @@ topics: ["index", "navigation", "capabilities"]
 aliases: ["VASP", "vasp"]
 inputs: ["INCAR", "POSCAR", "POTCAR", "KPOINTS"]
 outputs: ["OUTCAR", "vasprun.xml", "OSZICAR", "CONTCAR", "WAVECAR", "CHGCAR"]
-last_smoke_tested: "2026-08-06"
+last_smoke_tested: null
 generated_from: chemistry_toolbox/config/native_software_manual_profiles.yaml + chemistry_toolbox/config/native_software_example_contracts.yaml
 ---
 # VASP Native Software Guide
@@ -41,10 +41,7 @@ Execute a VASP calculation from the standard Agent-prepared input set. The nativ
 - frequency.
 
 ## Layer 1 typed Actions
-- `calculate_periodic_energy`.
-- `calculate_periodic_forces`.
-- `calculate_periodic_stress`.
-- `relax_periodic_structure`.
+- No typed Action is registered. Use the reviewed native command layer or the documented programmable runtime.
 
 ## Required knowledge before submission
 The toolbox does not select a scientific method, force field, pseudopotential, basis, database, training set, convergence threshold, or workflow ordering. The Agent must obtain those choices from the task, a paper, or an authoritative source and then author a complete input.

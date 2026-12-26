@@ -302,8 +302,8 @@ _PUBCHEM_ACTIONS = (
     "retrieve_compound_structure", "search_similar_compounds", "search_substructures",
 )
 for _field_path, _default, _description, _impact, _extra in (
-    ("action_settings.component_policy", "full_crystal", "How the CCDC connector returns deposited crystal components.", "Selecting a molecular component versus the full periodic crystal changes the downstream model boundary.", {"type": "string", "allowed_values": ["full_crystal", "unique_molecule"]}),
-    ("action_settings.hydrogen_policy", "as_deposited", "Whether deposited hydrogens are retained or transformed by a later Agent step.", "Hydrogen handling changes atom count, valence interpretation, and all downstream coordinates.", {"type": "string", "allowed_values": ["as_deposited", "add_standard", "omit"]}),
+    ("action_settings.component_policy", "full_crystal", "Return the full periodic crystal.", "Select molecular components separately after parsing.", {"type": "string", "allowed_values": ["full_crystal"]}),
+    ("action_settings.hydrogen_policy", "as_deposited", "Preserve the deposited hydrogens.", "Perform hydrogen addition or removal separately after parsing.", {"type": "string", "allowed_values": ["as_deposited"]}),
 ):
     _register_parameter("ccdc", ("retrieve_crystal_structure",), _field_path, description=_description, default=_default, impact=_impact, **_extra)
 for _field_path, _default, _description, _impact, _extra in (
@@ -314,23 +314,6 @@ for _field_path, _default, _description, _impact, _extra in (
     ("action_settings.poll_interval_seconds", 2.0, "Delay between PubChem asynchronous-search polls.", "Longer intervals reduce polling traffic but delay result collection.", {"type": "number", "minimum": 0}),
 ):
     _register_parameter("pubchem", _PUBCHEM_ACTIONS, _field_path, description=_description, default=_default, impact=_impact, **_extra)
-for _backend_id, _action_id, _backoff, _maximum_retries in (
-    ("materials_project", "search_materials", 3.0, 1),
-    ("catalysis_hub", "search_catalysis_records", 2.0, 2),
-):
-    _register_parameter(
-        _backend_id, _action_id, "action_settings.max_retries",
-        description="Maximum retry count after a transient timeout, connection failure, rate limit, or server error.",
-        default=1 if _backend_id == "materials_project" else 2,
-        type="integer", minimum=0, maximum=_maximum_retries,
-        impact="More retries improve resilience but increase worst-case latency and duplicate remote requests.",
-    )
-    _register_parameter(
-        _backend_id, _action_id, "action_settings.retry_backoff_seconds",
-        description="Initial delay between transient-failure retry attempts.",
-        default=_backoff, type="number", minimum=0,
-        impact="Longer backoff reduces pressure on a failing service but increases latency.",
-    )
 _register_parameter(
     "pubchem", "search_compounds", "action_settings.namespace",
     description="PubChem identifier namespace used to interpret the query.", default="name",
@@ -349,36 +332,8 @@ _register_parameter(
     type="integer", minimum=1,
     impact="A larger limit can expose ambiguous matches but increases response processing.",
 )
-for _backend_id, _action_id, _default_records in (
-    ("rcsb_pdb", "search_protein_structures", 10),
-    ("materials_project", "search_materials", 20),
-    ("catalysis_hub", "search_catalysis_records", 20),
-    ("nist_webbook", "lookup_nist_webbook_species", 10),
-):
-    _register_parameter(
-        _backend_id, _action_id, "action_settings.max_records",
-        description="Maximum number of remote records returned.", default=_default_records,
-        type="integer", minimum=1,
-        impact="A larger limit broadens the returned result set and increases network and output size.",
-    )
-_register_parameter(
-    "materials_project", "search_materials", "action_settings.fields",
-    description="Explicit Materials Project summary fields requested from the API.",
-    default=["material_id", "formula_pretty", "energy_above_hull", "band_gap", "is_stable", "symmetry", "volume", "density"],
-    type="array[string]",
-    impact="Requesting more fields increases response size and may require permissions for additional API fields.",
-)
 
 
-# Docking backend-specific optional controls.
-for _field_path, _description, _impact in (
-    ("method_spec.cnn_scoring", "Optional GNINA CNN scoring mode.", "Changing the mode changes whether and when CNN rescoring/refinement is applied."),
-    ("method_spec.scoring_function", "Optional explicit GNINA empirical scoring function.", "Changing the scoring function changes pose ranking and reported affinities."),
-    ("action_settings.gpu_device", "GPU device identifier used when GNINA use_gpu is true.", "Selecting a different device changes resource placement but not the requested scientific model."),
-    ("action_settings.cpu", "GNINA CPU worker count passed to the executable.", "More CPU workers may reduce runtime but increase host contention."),
-    ("action_settings.seed", "GNINA stochastic search seed.", "Changing the seed changes stochastic docking trajectories; a fixed seed improves reproducibility."),
-):
-    _register_parameter("gnina", "dock_ligand", _field_path, description=_description, default=None, impact=_impact)
 
 
 # Structure and system-construction hidden defaults.
@@ -398,11 +353,6 @@ _register_parameter(
     "internal_statistics", "rank_conformers_from_results", "action_settings.temperature_kelvin",
     description="Positive, finite temperature in kelvin for Boltzmann weighting.", type="number", exclusiveMinimum=0,
     impact="Temperature changes weights without changing score order.",
-)
-_register_parameter(
-    "pymatgen", "enumerate_surface_slabs", "action_settings.symmetrize",
-    description="Whether pymatgen attempts to symmetrize generated slab terminations.", default=False,
-    type="boolean", impact="Enabling symmetrization can reduce asymmetric artifacts but may alter terminations or reject slabs.",
 )
 _register_parameter(
     "rdkit", "generate_3d_structure", "action_settings.max_attempts",
@@ -430,7 +380,7 @@ _register_parameter(
 # Molecular-dynamics execution and trajectory-analysis optional controls.
 _OPENMM_ACTIONS = (
     "minimize_system_energy", "propagate_dynamics", "calculate_force_field_energy",
-    "calculate_force_field_forces", "decompose_force_field_energy",
+    "calculate_force_field_forces",
 )
 for _field_path, _description, _impact in (
     ("method_spec.platform", "Optional explicit OpenMM compute platform name.", "Selecting CPU, CUDA, OpenCL, or another installed platform changes resource placement and may change floating-point reproducibility."),
@@ -462,62 +412,8 @@ for _field_path, _default, _description, _impact in (
 ):
     _register_parameter("gromacs", "propagate_dynamics", _field_path, description=_description, default=_default, type="boolean" if isinstance(_default, bool) else "number", impact=_impact)
 
-_LAMMPS_ACTIONS = ("minimize_system_energy", "propagate_dynamics")
-for _field_path, _default, _description, _impact in (
-    ("method_spec.units", "real", "LAMMPS unit system.", "Changing units changes the interpretation of every numeric force-field and dynamics parameter."),
-    ("method_spec.atom_style", "full", "LAMMPS atom style used to read the data file.", "Changing atom style changes required per-atom fields and must match the supplied data file."),
-    ("method_spec.neighbor_skin", 2.0, "LAMMPS neighbor-list skin distance in the selected unit system.", "A larger skin reduces rebuild frequency but increases neighbor-list size and memory."),
-):
-    _register_parameter("lammps", _LAMMPS_ACTIONS, _field_path, description=_description, default=_default, impact=_impact)
-_register_parameter(
-    "lammps", "minimize_system_energy", "action_settings.max_evaluations",
-    description="Maximum LAMMPS force/energy evaluations during minimization.",
-    default="10 * max_iterations", type="integer",
-    impact="A larger bound may allow difficult minimizations to converge but increases worst-case cost.",
-)
-for _field_path, _default, _description, _impact in (
-    ("action_settings.temperature_damping_fs", 100.0, "LAMMPS thermostat damping time in fs.", "Smaller damping couples temperature more strongly and can perturb dynamics."),
-    ("action_settings.pressure_damping_fs", 1000.0, "LAMMPS barostat damping time in fs.", "Smaller damping couples pressure more strongly and can destabilize cell fluctuations."),
-):
-    _register_parameter("lammps", "propagate_dynamics", _field_path, description=_description, default=_default, type="number", minimum=0, impact=_impact)
-
-_HOOMD_ACTIONS = (
-    "minimize_system_energy", "propagate_dynamics", "calculate_force_field_energy",
-    "calculate_force_field_forces",
-)
-for _field_path, _default, _description, _impact in (
-    ("method_spec.bond_potential", "harmonic", "Optional HOOMD bond-potential family when bonds are present.", "Changing the potential changes bonded energetics and requires compatible parameters."),
-    ("method_spec.bond_parameters", None, "Typed HOOMD bond-parameter mapping.", "Changing parameters changes bonded forces and energies; it is required when bonded interactions are present."),
-):
-    _register_parameter("hoomd", _HOOMD_ACTIONS, _field_path, description=_description, default=_default, impact=_impact)
-for _action_id in ("minimize_system_energy", "calculate_force_field_energy", "calculate_force_field_forces"):
-    _register_parameter(
-        "hoomd", _action_id, "action_settings.random_seed",
-        description="HOOMD simulation seed used by stochastic components.", default=0,
-        type="integer", impact="Changing the seed changes stochastic state where applicable; fixed seeds improve reproducibility.",
-    )
-_register_parameter(
-    "hoomd", "minimize_system_energy", "action_settings.angular_momentum_tolerance",
-    description="FIRE angular-momentum convergence tolerance; defaults to force_tolerance.",
-    default="force_tolerance", type="number",
-    impact="A smaller tolerance imposes stricter rotational convergence and can increase iterations.",
-)
-_register_parameter(
-    "hoomd", "minimize_system_energy", "action_settings.steps_per_check",
-    description="Number of HOOMD FIRE integration steps between convergence checks.", default=10,
-    type="integer", minimum=1,
-    impact="Larger values reduce checking overhead but can overshoot the earliest converged step.",
-)
-_register_parameter(
-    "hoomd", "propagate_dynamics", "action_settings.thermostat_tau",
-    description="HOOMD thermostat coupling time in reduced time units.", default=1.0,
-    type="number", minimum=0,
-    impact="Smaller values produce stronger temperature coupling and may alter dynamics.",
-)
-
 _MDANALYSIS_FRAME_ACTIONS = (
-    "calculate_trajectory_rmsd", "calculate_radius_of_gyration",
-    "calculate_radial_distribution", "calculate_mean_squared_displacement",
+    "calculate_trajectory_rmsd",
     "calculate_dihedral_distribution",
 )
 for _field_path, _default, _description, _impact in (
@@ -530,11 +426,6 @@ _register_parameter(
     "mdanalysis", "calculate_trajectory_rmsd", "inputs.reference",
     description="Optional separate reference structure or trajectory for RMSD alignment.", default=None,
     impact="Supplying a different reference changes the absolute RMSD values and alignment target.",
-)
-_register_parameter(
-    "mdanalysis", "calculate_mean_squared_displacement", "action_settings.fft",
-    description="Whether MDAnalysis uses its FFT-accelerated MSD implementation.", default=True,
-    type="boolean", impact="FFT mode is faster for long trajectories but imposes the backend's FFT algorithm assumptions.",
 )
 _register_parameter(
     "mdanalysis", "calculate_hydrogen_bonds", "inputs.between_selections",
@@ -560,45 +451,6 @@ for _field_path, _default, _description, _impact in (
     ("action_settings.trajectory_stride", None, "Optional stride of stored frames relative to the original simulation.", "Changing it changes the reconstructed time mapping."),
 ):
     _register_parameter("plumed", "evaluate_collective_variables", _field_path, description=_description, default=_default, impact=_impact)
-
-_PYMBAR_ACTIONS = (
-    "estimate_free_energy_difference", "estimate_thermodynamic_expectations",
-    "calculate_potential_of_mean_force", "analyze_free_energy_convergence",
-)
-for _field_path, _default, _description, _impact in (
-    ("action_settings.initialize", "zeros", "PyMBAR initial free-energy estimate strategy.", "Changing initialization can affect convergence speed but should not change a converged solution."),
-    ("action_settings.random_seed", 0, "Seed used by PyMBAR bootstrap sampling.", "Changing it changes bootstrap realizations and uncertainty estimates."),
-):
-    _register_parameter("pymbar", _PYMBAR_ACTIONS, _field_path, description=_description, default=_default, impact=_impact)
-for _action_id in ("estimate_free_energy_difference", "analyze_free_energy_convergence"):
-    _register_parameter(
-        "pymbar", _action_id, "action_settings.bootstrap_samples",
-        description="Number of PyMBAR bootstrap replicates when bootstrap uncertainty is selected.", default=0,
-        type="integer", minimum=0,
-        impact="More replicates improve Monte Carlo stability of uncertainty estimates and increase cost approximately linearly.",
-    )
-for _action_id in ("estimate_free_energy_difference", "calculate_potential_of_mean_force", "analyze_free_energy_convergence"):
-    _register_parameter(
-        "pymbar", _action_id, "action_settings.temperature_kelvin",
-        description="Optional temperature used to convert reduced free energies to kJ/mol.", default=None,
-        type="number", minimum=0,
-        impact="It changes only dimensional energy conversion when reduced potentials are already supplied.",
-    )
-_register_parameter(
-    "pymbar", "calculate_potential_of_mean_force", "action_settings.reference_coordinate",
-    description="Explicit PMF reference coordinate when reference='specified'.", default=None,
-    type="number", impact="Changing the reference adds a constant offset anchored to a different occupied bin.",
-)
-_register_parameter(
-    "pymbar", "calculate_potential_of_mean_force", "action_settings.coordinate_unit",
-    description="Label describing the collective-variable coordinate unit.", default="unspecified",
-    type="string", impact="This labels output coordinates and does not rescale supplied values.",
-)
-_register_parameter(
-    "pymbar", "estimate_free_energy_difference", "action_settings.include_theta",
-    description="Whether PyMBAR returns the asymptotic covariance matrix Theta.", default=False,
-    type="boolean", impact="Enabling it increases output size and exposes covariance diagnostics without changing the estimate.",
-)
 
 
 # Molecular electronic-structure and spectrum optional controls.
@@ -663,41 +515,13 @@ for _field_path, _description, _impact in (
 ):
     _register_parameter("openmolcas", _OPENMOLCAS_ACTIONS, _field_path, description=_description, default=None, impact=_impact)
 
-_ASE_HESSIAN_BACKENDS = ("mace", "chgnet", "deepmd", "ase_emt")
-for _backend_id in _ASE_HESSIAN_BACKENDS:
-    # The field is required in the current public contract, but explicit metadata records
-    # the implementation default used by direct backend calls and explains its effect.
-    _register_parameter(
-        _backend_id, "calculate_hessian", "action_settings.displacement_angstrom",
-        description="Central finite-difference displacement used to construct the Hessian.", default=0.01,
-        type="number", minimum=0,
-        impact="Too large a displacement introduces anharmonic error; too small amplifies force noise and roundoff. Convergence should be checked for noisy potentials.",
-    )
+# The field is required in the current public contract, but explicit metadata records
+# the implementation default used by direct backend calls and explains its effect.
 _register_parameter(
-    "mace", ("calculate_energy", "calculate_forces", "calculate_hessian", "optimize_geometry"),
-    "method_spec.default_dtype",
-    description="MACE floating-point dtype.", default="float64", type="string",
-    allowed_values=["float32", "float64"],
-    impact="float64 improves numerical precision at higher memory/runtime cost; float32 is faster on many accelerators.",
-)
-for _backend_id in ("nequip", "allegro"):
-    _actions = (
-        "calculate_periodic_energy", "calculate_periodic_forces",
-        "calculate_periodic_stress", "relax_periodic_structure",
-    )
-    _register_parameter(
-        _backend_id, _actions, "method_spec.neighborlist_backend",
-        description="Neighbor-list implementation used by compatible MLIP inference.", default="matscipy",
-        type="string", impact="Changing the implementation primarily affects compatibility and performance; equivalent implementations should preserve the model definition.",
-    )
-_register_parameter(
-    "deepmd", (
-        "calculate_energy", "calculate_forces", "calculate_hessian", "optimize_geometry",
-        "calculate_periodic_energy", "calculate_periodic_forces", "calculate_periodic_stress",
-        "relax_periodic_structure",
-    ), "method_spec.frame_parameters",
-    description="Optional additional DeePMD per-frame model parameters.", default=None,
-    impact="Supplying values changes model conditioning and must match the checkpoint's expected parameter schema.",
+    "ase_emt", "calculate_hessian", "action_settings.displacement_angstrom",
+    description="Central finite-difference displacement used to construct the Hessian.", default=0.01,
+    type="number", minimum=0,
+    impact="Too large a displacement introduces anharmonic error; too small amplifies force noise and roundoff. Convergence should be checked for noisy potentials.",
 )
 
 _PSI4_ACTIONS = (
@@ -850,15 +674,6 @@ _register_fixed(
     reason="The atomic Action computes vertical excitations only and does not silently select another solvation workflow.",
 )
 
-_GAMESS_ACTIONS = ("calculate_energy", "optimize_geometry", "calculate_dipole_moment")
-for _field_path, _default, _description, _impact in (
-    ("method_spec.charge", None, "Optional GAMESS molecular charge override.", "Changing charge changes electron count and electronic state."),
-    ("method_spec.multiplicity", None, "Optional GAMESS spin multiplicity override.", "Changing multiplicity changes electronic state."),
-    ("method_spec.dfttyp", None, "Optional GAMESS DFT functional keyword.", "Supplying a DFT type changes the electronic method from pure SCF to the selected density functional."),
-    ("method_spec.guess", "HUCKEL", "GAMESS initial orbital guess method.", "Changing the guess can alter SCF convergence behavior and, for difficult systems, the converged solution."),
-):
-    _register_parameter("gamess", _GAMESS_ACTIONS, _field_path, description=_description, default=_default, impact=_impact)
-
 for _field_path, _default, _description, _impact in (
     ("action_settings.min_wavenumber_cm1", "min(frequencies)-5*fwhm, clipped at 0", "Lower IR spectrum grid boundary.", "Extending the range increases output coverage and point spacing at fixed point count."),
     ("action_settings.max_wavenumber_cm1", "max(frequencies)+5*fwhm", "Upper IR spectrum grid boundary.", "Extending the range increases output coverage and point spacing at fixed point count."),
@@ -920,49 +735,6 @@ _register_parameter(
 )
 
 
-# Licensed molecular-dynamics adapters retain task-independent advanced controls.
-_register_parameter(
-    "namd", ("minimize_system_energy", "propagate_dynamics"), "method_spec.margin_angstrom",
-    description="NAMD patch-grid margin in angstrom.", default=1.0, type="number", minimum=0,
-    impact="A larger margin can avoid patch-grid failures for moving atoms but increases spatial bookkeeping and memory.",
-)
-for _field_path, _default, _description, _impact in (
-    ("action_settings.langevin_damping_per_ps", 1.0, "NAMD Langevin damping coefficient for NVT/NPT.", "Larger damping couples more strongly to the thermostat and can distort dynamics."),
-    ("action_settings.langevin_hydrogen", False, "Whether NAMD applies Langevin forces to hydrogen atoms.", "Enabling it changes thermostat coupling of high-frequency hydrogen motion."),
-    ("action_settings.piston_period_fs", 200.0, "NAMD Langevin-piston oscillation period for NPT.", "Changing it alters barostat response; overly small values can destabilize volume dynamics."),
-    ("action_settings.piston_decay_fs", 100.0, "NAMD Langevin-piston decay time for NPT.", "Changing it alters damping of pressure oscillations."),
-    ("action_settings.pressure_bar", None, "Target NAMD pressure required for NPT propagation.", "Changing it changes the sampled thermodynamic state; it is unused for NVE/NVT."),
-):
-    _register_parameter("namd", "propagate_dynamics", _field_path, description=_description, default=_default, impact=_impact)
-_register_parameter(
-    "amber_pmemd", ("minimize_system_energy", "propagate_dynamics"), "method_spec.saltcon_molar",
-    description="Amber implicit-solvent salt concentration in mol/L.", default=0.0, type="number", minimum=0,
-    impact="Increasing it changes electrostatic screening in compatible generalized-Born models.",
-)
-_register_parameter(
-    "amber_pmemd", ("minimize_system_energy", "propagate_dynamics"), "method_spec.igb",
-    description="Amber generalized-Born model identifier required when boundary=implicit.",
-    default=None, type="integer", allowed_values=[1, 2, 5, 6, 7, 8, 10],
-    impact="Changing IGB selects a different implicit-solvent model and can materially change energies and dynamics.",
-)
-for _field_path, _default, _description, _impact in (
-    ("action_settings.langevin_collision_per_ps", 1.0, "Amber Langevin collision frequency for NVT/NPT.", "A larger value thermostats more strongly and changes dynamical correlations."),
-    ("action_settings.pressure_relaxation_ps", 2.0, "Amber barostat pressure-relaxation time for NPT.", "A smaller value couples pressure more strongly and may destabilize volume fluctuations."),
-    ("action_settings.pressure_bar", None, "Target Amber pressure required for NPT.", "Changing it changes the NPT thermodynamic state; it is unused outside NPT."),
-):
-    _register_parameter("amber_pmemd", "propagate_dynamics", _field_path, description=_description, default=_default, impact=_impact)
-_register_parameter(
-    "charmm", ("minimize_system_energy", "propagate_dynamics"), "method_spec.constraint_tolerance",
-    description="CHARMM SHAKE bond-constraint tolerance.", default=1e-8, type="number", minimum=0,
-    impact="A smaller tolerance enforces constraints more tightly and may require more iterations.",
-)
-_register_parameter(
-    "charmm", "propagate_dynamics", "action_settings.temperature_coupling_ps",
-    description="CHARMM NVT temperature-coupling time constant.", default=5.0, type="number", minimum=0,
-    impact="A smaller value couples temperature more strongly and can perturb physical dynamics.",
-)
-
-
 # GoodVibes options and conditional controls are available on every GoodVibes Action.
 _GOODVIBES_ACTIONS = (
     "derive_thermochemistry", "scan_thermochemistry_temperature",
@@ -994,11 +766,9 @@ for _action_id in ("analyze_thermochemical_ensemble", "analyze_thermochemical_se
         _register_parameter("goodvibes", _action_id, _field_path, description=_description, default=None, impact=_impact)
 
 
-# GPAW and legacy quantum-chemistry advanced controls.
+# GPAW advanced controls.
 _GPAW_CALCULATION_ACTIONS = (
     "calculate_energy", "calculate_forces", "optimize_geometry",
-    "calculate_periodic_energy", "calculate_periodic_forces",
-    "calculate_periodic_stress", "relax_periodic_structure",
 )
 for _field_path, _description, _impact in (
     ("method_spec.charge", "Optional GPAW charge override; otherwise structure metadata is used.", "Changing charge changes electron count and electronic state."),
@@ -1010,134 +780,6 @@ for _field_path, _description, _impact in (
     ("method_spec.initial_magnetic_moments", "Per-atom initial magnetic moments required for spin-polarized GPAW calculations.", "Changing the initial moments can lead SCF to a different magnetic solution."),
 ):
     _register_parameter("gpaw", _GPAW_CALCULATION_ACTIONS, _field_path, description=_description, default=None, impact=_impact)
-for _field_name, _description, _impact, _type in (
-    ("ndfunc", "Number of d polarization functions in the GAMESS basis.", "Increasing it enlarges the basis and cost and can improve polarization flexibility.", "integer"),
-    ("npfunc", "Number of p polarization functions in the GAMESS basis.", "Increasing it enlarges the basis and cost and can improve polarization flexibility.", "integer"),
-    ("nffunc", "Number of f polarization functions in the GAMESS basis.", "Increasing it enlarges the basis and cost and can improve polarization flexibility.", "integer"),
-    ("diffsp", "Whether GAMESS adds diffuse s/p functions.", "Enabling diffuse functions is important for anions and diffuse states but increases cost and linear-dependence risk.", "boolean"),
-    ("diffs", "Whether GAMESS adds diffuse s functions on hydrogens.", "Enabling it improves diffuse hydrogen basis flexibility at added cost.", "boolean"),
-):
-    _register_parameter("gamess", _GAMESS_ACTIONS, f"method_spec.{_field_name}", description=_description, default=None, type=_type, impact=_impact)
-
-
-# Periodic electronic-structure controls.
-_PERIODIC_ACTIONS = (
-    "calculate_periodic_energy", "calculate_periodic_forces",
-    "calculate_periodic_stress", "relax_periodic_structure",
-)
-for _field_path, _default, _description, _impact in (
-    ("method_spec.ecutrho_ry", None, "Quantum ESPRESSO charge-density cutoff in rydberg.", "Increasing it improves density representation for demanding pseudopotentials at substantial FFT/memory cost."),
-    ("method_spec.occupations", None, "Quantum ESPRESSO occupation scheme.", "Changing it changes how electronic occupations are assigned, especially for metals."),
-    ("method_spec.smearing", None, "Quantum ESPRESSO smearing function.", "Changing the smearing function changes metallic occupation broadening and convergence."),
-    ("method_spec.degauss_ry", 0.01, "Quantum ESPRESSO smearing width in rydberg.", "A larger width improves metallic convergence but broadens occupations and changes finite-smearing energies."),
-    ("method_spec.atomic_masses", {}, "Optional element-to-mass mapping written to Quantum ESPRESSO.", "Changing masses affects ionic dynamics/phonons but not a static Born-Oppenheimer electronic energy."),
-    ("action_settings.scf_convergence_ry", 1e-8, "Quantum ESPRESSO SCF energy threshold in rydberg.", "A smaller threshold tightens SCF convergence and increases iterations."),
-):
-    _register_parameter("quantum_espresso", _PERIODIC_ACTIONS, _field_path, description=_description, default=_default, impact=_impact)
-for _field_path, _default, _description, _impact in (
-    ("action_settings.ion_dynamics", "bfgs", "Quantum ESPRESSO ionic optimizer for relaxation.", "Changing it changes the geometry-search algorithm and convergence path."),
-    ("action_settings.pressure_threshold_kbar", 0.5, "Cell-pressure convergence threshold for vc-relax in kbar.", "A smaller value requires tighter cell convergence and usually more steps."),
-):
-    _register_parameter("quantum_espresso", "relax_periodic_structure", _field_path, description=_description, default=_default, impact=_impact)
-
-for _field_path, _default, _description, _impact in (
-    ("action_settings.scf_convergence", 1e-6, "CP2K inner-SCF convergence threshold.", "A smaller threshold tightens electronic convergence and increases iterations."),
-    ("action_settings.max_scf_cycles", 100, "Maximum CP2K inner-SCF cycles.", "A larger value allows harder SCF problems to converge but increases worst-case time."),
-    ("method_spec.basis_set_file", "BASIS_MOLOPT", "CP2K basis-set database filename.", "Changing it changes which named basis definitions are available and must match the installation."),
-    ("method_spec.potential_file", "GTH_POTENTIALS", "CP2K pseudopotential database filename.", "Changing it changes available pseudopotential definitions and must match selected potentials."),
-):
-    _register_parameter("cp2k", _PERIODIC_ACTIONS, _field_path, description=_description, default=_default, impact=_impact)
-for _field_path, _default, _description, _impact in (
-    ("method_spec.ot_minimizer", "DIIS", "CP2K orbital-transformation minimizer.", "Changing it alters OT convergence behavior."),
-    ("method_spec.ot_preconditioner", "FULL_SINGLE_INVERSE", "CP2K OT preconditioner.", "Changing it affects convergence speed, memory, and robustness."),
-    ("action_settings.outer_scf_convergence", "same as scf_convergence", "CP2K outer-SCF convergence threshold.", "A smaller threshold tightens outer-loop convergence and increases work."),
-    ("action_settings.max_outer_scf_cycles", 20, "Maximum CP2K outer-SCF cycles.", "A larger value permits more recovery iterations at greater worst-case cost."),
-    ("method_spec.added_mos", 20, "Additional unoccupied orbitals for CP2K diagonalization.", "More orbitals support smearing/excited occupations but increase diagonalization cost."),
-    ("method_spec.electronic_temperature_kelvin", 300.0, "CP2K Fermi-Dirac electronic temperature.", "Increasing it broadens occupations and can improve metallic convergence while changing electronic free energy."),
-    ("method_spec.mixing_method", "BROYDEN_MIXING", "CP2K density-mixing algorithm.", "Changing it alters SCF stability and convergence rate."),
-    ("method_spec.mixing_alpha", 0.2, "CP2K density-mixing amplitude.", "Larger values update density more aggressively and may accelerate or destabilize SCF."),
-):
-    _register_parameter("cp2k", _PERIODIC_ACTIONS, _field_path, description=_description, default=_default, impact=_impact)
-
-_DFTB_ACTIONS = ("calculate_periodic_energy", "calculate_periodic_forces", "relax_periodic_structure")
-for _field_path, _description, _impact in (
-    ("method_spec.charge", "Optional DFTB+ total charge.", "Changing charge changes electron count and electronic state."),
-    ("method_spec.shell_resolved_scc", "Optional DFTB+ shell-resolved SCC switch.", "Toggling it changes the charge self-consistency model when supported by the parameter set."),
-    ("method_spec.third_order_full", "Optional full third-order DFTB correction.", "Enabling it changes the Hamiltonian and requires compatible Hubbard derivatives."),
-    ("method_spec.hubbard_derivatives", "Optional element-to-Hubbard-derivative mapping.", "Changing values changes third-order charge corrections and must match the parameter set."),
-    ("method_spec.damp_xh_exponent", "Optional X-H damping exponent.", "Changing it alters short-range hydrogen damping in compatible DFTB parameterizations."),
-    ("method_spec.fermi_temperature_kelvin", "Optional electronic Fermi temperature.", "Increasing it broadens occupations and can improve metallic SCC convergence."),
-):
-    _register_parameter("dftbplus", _DFTB_ACTIONS, _field_path, description=_description, default=None, impact=_impact)
-_register_parameter(
-    "abinit", _PERIODIC_ACTIONS, "action_settings.scf_convergence_hartree",
-    description="ABINIT SCF density-residual threshold in hartree units used by this adapter.",
-    default=1e-10, type="number", minimum=0,
-    impact="A smaller threshold tightens SCF convergence and typically increases iterations.",
-)
-for _field_path, _description, _impact in (
-    ("method_spec.initial_magnetic_moments", "Optional per-atom VASP MAGMOM initialization.", "Changing initial moments can lead to different converged magnetic states."),
-    ("method_spec.electron_count", "Optional VASP NELECT override.", "Changing it changes total electron count and charged-state treatment."),
-    ("method_spec.additional_incar", "Optional validated additional INCAR mapping excluding Action-semantic keys.", "Additional INCAR tags can materially alter algorithms and results; the Agent is responsible for consistency."),
-):
-    _register_parameter("vasp", _PERIODIC_ACTIONS, _field_path, description=_description, default=None, impact=_impact)
-
-
-# Phonon, thermal-transport, and periodic post-processing controls.
-_PHONON_HARMONIC_ACTIONS = (
-    "generate_displaced_supercells", "assemble_force_constants",
-    "calculate_phonon_dispersion", "calculate_phonon_density_of_states",
-    "calculate_harmonic_thermodynamics", "calculate_phonon_group_velocities",
-)
-for _backend_id in ("phonopy", "phono3py"):
-    _register_parameter(
-        _backend_id, "generate_displaced_supercells", "action_settings.primitive_matrix",
-        description="Primitive-cell transformation matrix or 'auto' for phonon construction.",
-        default="auto", impact="Changing it changes primitive-cell mapping, displacement symmetry, and reciprocal-space folding.",
-    )
-_register_parameter(
-    "phono3py", "generate_displaced_supercells", "action_settings.phonon_supercell_matrix",
-    description="Optional separate second-order phonon supercell matrix.", default="same as supercell_matrix",
-    impact="Changing it changes the fc2 displacement cell independently of the fc3 cell and changes cost/finite-size error.",
-)
-for _field_path, _default, _description, _impact in (
-    ("action_settings.symmetrize_fc3q", False, "Whether phono3py symmetrizes reciprocal-space third-order force constants.", "Enabling it enforces symmetry relations and can reduce numerical noise."),
-    ("action_settings.mass_variances", None, "Optional isotope mass-variance parameters.", "Supplying them changes isotope-scattering rates and thermal conductivity."),
-    ("action_settings.use_kappa_star", True, "Whether phono3py uses kappa-star symmetry reduction.", "Disabling it can increase cost and serves as a symmetry/convergence check."),
-    ("action_settings.full_phonon_phonon_interaction", False, "Whether phono3py retains the full phonon-phonon interaction representation.", "Enabling it increases memory and cost and can change approximation details."),
-    ("action_settings.include_mode_data", False, "Whether per-mode linewidth, velocity, and heat-capacity arrays are returned.", "Enabling it substantially increases output size but not the conductivity solution."),
-):
-    _register_parameter("phono3py", "calculate_lattice_thermal_conductivity", _field_path, description=_description, default=_default, impact=_impact)
-for _backend_id in ("phonopy", "phono3py"):
-    for _action_id in ("calculate_phonon_dispersion", "calculate_phonon_group_velocities"):
-        _register_parameter(
-            _backend_id, _action_id, "action_settings.with_eigenvectors",
-            description="Whether phonon eigenvectors are calculated with the band path.", default=False, type="boolean",
-            impact="Enabling it increases time/output and provides mode polarization without changing frequencies.",
-        )
-        _register_parameter(
-            _backend_id, _action_id, "action_settings.labels",
-            description="Optional labels aligned to q-path segment endpoints.", default=None,
-            impact="Labels affect presentation only and do not change the phonon calculation.",
-        )
-    for _field_path, _default, _description, _impact in (
-        ("action_settings.cutoff_frequency_thz", None, "Optional minimum frequency included in harmonic thermodynamics.", "Raising it excludes more low-frequency modes and changes thermodynamic sums."),
-        ("action_settings.pretend_real", False, "Whether imaginary phonon frequencies are treated as real magnitudes.", "Enabling it can produce finite thermodynamics for unstable structures but changes physical interpretation."),
-        ("action_settings.classical", False, "Whether classical rather than quantum harmonic statistics are used.", "Enabling it changes heat capacities, entropy, and free energy, especially at low temperature."),
-    ):
-        _register_parameter(_backend_id, "calculate_harmonic_thermodynamics", _field_path, description=_description, default=_default, impact=_impact)
-
-for _backend_id in ("nequip", "allegro", "deepmd"):
-    for _field_path, _default, _description, _impact in (
-        ("action_settings.hydrostatic_strain", False, "Whether ASE cell relaxation is constrained to hydrostatic strain.", "Enabling it removes shear/deviatoric cell degrees of freedom."),
-        ("action_settings.scalar_pressure_ev_per_angstrom3", 0.0, "External scalar pressure supplied to the ASE cell filter.", "Changing it changes the target enthalpy and relaxed cell volume."),
-    ):
-        _register_parameter(_backend_id, "relax_periodic_structure", _field_path, description=_description, default=_default, impact=_impact)
-for _field_path, _description, _impact in (
-    ("inputs.born_file", "Optional ShengBTE BORN file staged under its native filename.", "Supplying it enables non-analytical/Born-charge information when required by the model."),
-    ("inputs.companion_files", "Optional bounded list of additional native ShengBTE input files.", "Adding files can enable model features but leaves their scientific consistency to the Agent."),
-):
-    _register_parameter("shengbte", "calculate_lattice_thermal_conductivity", _field_path, description=_description, default=None, impact=_impact)
 
 
 # Reaction-path, kinetics, and master-equation controls.
@@ -1197,23 +839,6 @@ for _field_path, _default, _description, _impact in (
     ("action_settings.absolute_tolerance", 1e-12, "Absolute ODE integration tolerance.", "A smaller value resolves lower concentrations more accurately and increases solver work."),
 ):
     _register_parameter("scipy", "integrate_reaction_network", _field_path, description=_description, default=_default, impact=_impact)
-_register_parameter(
-    "rmg", "calculate_rate_constants", "inputs.kinetics_model",
-    description=("Typed RMG kinetics model. Agent-controlled nested fields include type, reaction_order, "
-                 "Arrhenius terms, temperature bounds, pressure grids/bounds, Chebyshev coefficients, and units."),
-    impact="Changing any nested model coefficient, validity range, pressure, or unit changes calculated rate coefficients.",
-    nested_fields={
-        "type": "arrhenius | multi_arrhenius | pressure_dependent_arrhenius | chebyshev",
-        "reaction_order": "1..4; determines output rate unit",
-        "minimum_temperature_kelvin": "optional validity lower bound",
-        "maximum_temperature_kelvin": "optional validity upper bound",
-        "terms": "Arrhenius term or term list",
-        "pressures_bar": "tabulated pressures for pressure-dependent Arrhenius",
-        "coefficients": "Chebyshev coefficient matrix",
-        "minimum_pressure_bar": "Chebyshev validity lower bound",
-        "maximum_pressure_bar": "Chebyshev validity upper bound",
-    },
-)
 
 
 # Record the native Multiwfn unit as an implementation fact, separate from the

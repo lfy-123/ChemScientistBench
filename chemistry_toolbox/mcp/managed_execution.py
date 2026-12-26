@@ -1,15 +1,13 @@
 """Durable local submissions; no scientific processes are started by MCP."""
 from __future__ import annotations
 
-import json
 import os
 import shutil
-import sys
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path, PurePosixPath
 
-from chemistry_toolbox.src.recovery_io import atomic_json, file_hash, file_lock
+from chemistry_toolbox.src.recovery_io import atomic_json, file_hash
 from chemistry_toolbox.src.resource_budget import normalize_resource_limits, resource_budget_record, validate_resource_limits
 from chemistry_toolbox.src.timeout_policy import timeout_seconds_for
 from .execution_store import ExecutionStore, SubmissionConflict, execution_store
@@ -80,8 +78,7 @@ def accept(spec: dict, request: dict, key: str, frozen: list, manifest: list, *,
     existing = store.get_submission(key)
     if not existing and (control.get("command") in {"cancel", "finalize", "pause"} or run.get("run_state") in {"recovering", "recovery_blocked", "completed", "failed", "cancelled", "budget_exhausted"}):
         return {"status": "recovery_blocked", "error": {"code": "run_not_accepting_submissions"}}
-    spec = {**spec, "frozen_inputs": frozen, "budget": resource_budget_record(),
-            "run_deadline": os.environ.get("RESEARCHCHEMBENCH_RUN_DEADLINE") or run.get("deadline_at")}
+    spec = {**spec, "frozen_inputs": frozen, "budget": resource_budget_record()}
     try:
         receipt = store.accept_submission(submission_key=key, entity_type="batch" if batch else "job",
                                           entity_prefix="batch" if batch else "job", request=request,

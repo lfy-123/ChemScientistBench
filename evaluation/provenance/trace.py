@@ -110,18 +110,6 @@ def load_native_agent_trace(workspace: Path) -> list[dict[str, Any]]:
             if event["kind"] == "native_tool" and event.get("phase") == "completed"]
 
 
-def normalized_tool_calls(events: list[dict[str, Any]], *, successful_only: bool = True) -> list[dict]:
-    calls: list[dict] = []
-    for event in events:
-        if successful_only and event.get("status") not in SUCCESSFUL_TOOL_STATUSES:
-            continue
-        name = event.get("tool")
-        arguments = event.get("arguments", {})
-        if name:
-            calls.append({str(name): arguments if isinstance(arguments, dict) else {}})
-    return calls
-
-
 def _event_result(
     event: dict[str, Any], *, workspace: str | Path | None = None
 ) -> dict[str, Any]:

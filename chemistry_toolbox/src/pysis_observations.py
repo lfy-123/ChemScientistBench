@@ -11,7 +11,6 @@ from pathlib import Path
 from typing import Any
 
 BOHR_TO_ANGSTROM = 0.529177210903
-ANGSTROM_TO_BOHR = 1.8897261254578281
 _STEP_RE = re.compile(r"\bRUNNING\s+STEP\s+(\d+)\s*,\s*COORD\s*=\s*([-+]?\d*\.?\d+(?:[Ee][-+]?\d+)?)\s*([A-Za-z*^-]+)?", re.I)
 _LIMITS = {"max_atoms": 10_000, "max_images": 4_096, "max_cycles": 100_000}
 

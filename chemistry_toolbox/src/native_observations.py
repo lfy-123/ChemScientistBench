@@ -13,7 +13,7 @@ PARSER_VERSION = "native-observations-5"
 _ORCA_MODE = re.compile(r"^\s*(\d+)\s*:\s*([+-]?\d+(?:\.\d+)?)\s+cm\*\*-1")
 
 
-def parse_native_observations(software_id, files, calculation_context=None):
+def parse_native_observations(software_id, files):
     paths = [Path(p) for p in files] if isinstance(files, (list, tuple)) else [Path(files)]
     path = paths[0]
     if not path.is_file():

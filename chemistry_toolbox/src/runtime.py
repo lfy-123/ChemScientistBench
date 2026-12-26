@@ -21,7 +21,7 @@ from .environment_layout import (
     resolve_runtime_path,
     software_root,
 )
-from .paths import CONFIG_ROOT, MODEL_CACHE_ENV, PROJECT_ROOT, RUNTIME_CACHE_ENV
+from .paths import CONFIG_ROOT, MODEL_CACHE_ENV, PROJECT_ROOT, RUNTIME_CACHE_ENV, TOOLBOX_ROOT
 from .resource_budget import evaluation_resource_budget
 from .sandbox_client import OpenSandboxClient, SandboxTransportError
 from .distributed_pool import (
@@ -131,7 +131,12 @@ def _runtime_preload_entries(
 
 def runtime_environment(name: str) -> dict[str, str]:
     specification = runtime_spec(name)
-    environment = runtime_path(name)
+    return build_runtime_environment(name, specification, runtime_path(name), load_runtime_config(), TOOLBOX_ROOT.parent)
+
+
+def build_runtime_environment(name: str, specification: dict[str, Any], environment: Path,
+                              config: dict[str, Any], python_root: Path) -> dict[str, str]:
+    """Build the same process environment for MCP profiles and backend workers."""
     path_entries = [
         *_runtime_entries(specification, "prepend_path_entries"),
         str(environment / "bin"),
@@ -144,7 +149,7 @@ def runtime_environment(name: str) -> dict[str, str]:
     ]
     python_entries = [
         *_runtime_entries(specification, "prepend_python_path_entries"),
-        str(PROJECT_ROOT),
+        str(python_root),
         *_runtime_entries(specification, "python_path_entries"),
     ]
     preload_entries = _runtime_preload_entries(specification, environment)
@@ -171,22 +176,16 @@ def runtime_environment(name: str) -> dict[str, str]:
             ).items()
         }
     )
-    runtime_cache = Path(
-        os.environ.get(RUNTIME_CACHE_ENV, "")
-        or load_runtime_config().get("runtime_cache_root", ".runtime_cache")
-    ).expanduser()
-    if not runtime_cache.is_absolute():
-        runtime_cache = PROJECT_ROOT / runtime_cache
-    runtime_cache.mkdir(parents=True, exist_ok=True)
-    values[RUNTIME_CACHE_ENV] = str(runtime_cache.resolve())
-    values["XDG_CACHE_HOME"] = str(runtime_cache.resolve())
-    model_cache = load_runtime_config().get("model_cache_root", ".model_cache")
+    def cache_path(variable, key, default):
+        configured = os.environ.get(variable, "").strip() or config.get(key) or default
+        path = (PROJECT_ROOT / Path(configured).expanduser()).resolve()
+        path.mkdir(parents=True, exist_ok=True)
+        return str(path)
+
+    values[RUNTIME_CACHE_ENV] = cache_path(RUNTIME_CACHE_ENV, "runtime_cache_root", ".cache/runtime")
+    values["XDG_CACHE_HOME"] = values[RUNTIME_CACHE_ENV]
     if specification.get("use_project_model_cache", False):
-        cache = Path(str(model_cache)).expanduser()
-        if not cache.is_absolute():
-            cache = PROJECT_ROOT / cache
-        cache.mkdir(parents=True, exist_ok=True)
-        values[MODEL_CACHE_ENV] = str(cache.resolve())
+        values[MODEL_CACHE_ENV] = cache_path(MODEL_CACHE_ENV, "model_cache_root", ".cache/models")
     for variable, executable in dict(specification.get("command_variables") or {}).items():
         configured = Path(str(executable)).expanduser()
         if configured.is_absolute():
@@ -258,15 +257,16 @@ def _resolve_executable(runtime: str, executable: str) -> str | None:
         candidate = resolve_configured_path(str(value))
         if candidate.name == executable and candidate.is_file() and os.access(candidate, os.X_OK):
             return str(candidate.resolve())
-    candidates = [bin_directory / executable]
-    if executable == "cp2k":
-        candidates.extend(bin_directory / name for name in ("cp2k.psmp", "cp2k.popt", "cp2k.ssmp"))
-    for candidate in candidates:
-        if candidate.is_file() and os.access(candidate, os.X_OK):
-            return str(candidate.resolve())
+    candidate = bin_directory / executable
+    if candidate.is_file() and os.access(candidate, os.X_OK):
+        return str(candidate.resolve())
     configured = shutil.which(executable, path=runtime_environment(runtime).get("PATH"))
     if configured:
-        return str(Path(configured).resolve())
+        resolved = Path(configured).resolve()
+        # The source checkout includes shell wrappers, not their Python environments.
+        if resolved.parent == TOOLBOX_ROOT / "environment/shims" and not runtime_python(runtime).is_file():
+            return None
+        return str(resolved)
     return None
 
 
@@ -421,7 +421,8 @@ def invoke_worker(
         environment["RESEARCHCHEM_WORKER_CPU_COUNT"] = str(
             max(1, int(requested_cores))
         )
-    if distributed_enabled():
+    # Input-only preflight stays local and does not reserve a compute worker.
+    if distributed_enabled() and not payload.get("validation_only"):
         try:
             reservation = reserve_distributed_resources(
                 requested_resources,
@@ -469,6 +470,7 @@ def invoke_worker(
             environment["CUDA_VISIBLE_DEVICES"] = ",".join(allocated_gpu_ids)
             environment["ROCR_VISIBLE_DEVICES"] = ",".join(allocated_gpu_ids)
         safe_names = {
+            "RCB_AGENT_ALLOW_INTERNET",
             "LANG",
             "LC_ALL",
             "LC_CTYPE",
@@ -541,9 +543,9 @@ def invoke_worker(
             )
             result["provenance"] = provenance
             return result
-        framework_python = PROJECT_ROOT / ".envs" / "researchchembench" / "bin" / "python"
+        framework_python = runtime_python("core")
         remote_command = (
-            f"cd {shlex.quote(str(PROJECT_ROOT))} && exec "
+            f"cd {shlex.quote(str(TOOLBOX_ROOT.parent))} && exec "
             f"{shlex.quote(str(framework_python))} -m "
             "chemistry_toolbox.src.remote_worker_launcher"
         )
@@ -577,7 +579,7 @@ def invoke_worker(
                 stderr=subprocess.PIPE,
                 timeout=timeout_seconds + 30,
                 check=False,
-                cwd=PROJECT_ROOT,
+                cwd=TOOLBOX_ROOT.parent,
             )
         except subprocess.TimeoutExpired as exc:
             result = {

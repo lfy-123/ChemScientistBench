@@ -5,7 +5,7 @@ topics: ["index", "navigation", "capabilities"]
 aliases: ["ORCA", "orca"]
 inputs: ["input.inp", "optional external XYZ", "basis", "point charges", "or restart files", "export: input.gbw and optional input.json.conf; input.densities for requested densities"]
 outputs: ["stdout.log", ".gbw", ".xyz", ".hess", ".densities", "property files", "export: input.json"]
-last_smoke_tested: "2026-08-06"
+last_smoke_tested: null
 generated_from: chemistry_toolbox/config/native_software_manual_profiles.yaml + chemistry_toolbox/config/native_software_example_contracts.yaml
 ---
 # ORCA Native Software Guide

@@ -1,8 +1,6 @@
 from __future__ import annotations
 
 import re
-import xml.etree.ElementTree as ET
-from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
@@ -34,43 +32,6 @@ REPOSITORY_HOSTS = (
 )
 TRACKING_KEYS = {"utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content"}
 
-
-def seed_document_clues(document: dict[str, Any], *, max_clues: int = 200) -> list[dict[str, Any]]:
-    text_parts = [str(document.get("abstract") or "")]
-    for key in ("text_path", "grobid_text_path"):
-        path = Path(str(document.get(key) or ""))
-        if path.is_file():
-            text_parts.append(path.read_text(encoding="utf-8", errors="replace"))
-    clues = extract_clues(
-        "\n".join(text_parts),
-        paper_id=str(document["paper_id"]),
-        discovery_round=1,
-        source_asset_id=None,
-        max_clues=max_clues,
-    )
-    tei_path = Path(str(document.get("grobid_tei_path") or ""))
-    if tei_path.is_file():
-        clues.extend(_tei_availability_clues(tei_path, str(document["paper_id"]), max_clues))
-    doi = normalize_doi(document.get("doi"))
-    if doi:
-        clues = [
-            item
-            for item in clues
-            if not (item.get("kind") == "related_doi" and item.get("canonical_value") == doi)
-        ]
-        paper_doi = _clue(
-            paper_id=str(document["paper_id"]),
-            kind="paper_doi",
-            value=doi,
-            discovery_round=1,
-            source_asset_id=None,
-            evidence=f"GROBID DOI: {doi}",
-            confidence="high",
-        )
-        paper_doi["status"] = "resolved"
-        paper_doi["resolution"] = "paper_identity"
-        clues.insert(0, paper_doi)
-    return deduplicate_clues(clues)[:max_clues]
 
 
 def extract_clues(
@@ -243,58 +204,3 @@ def _is_non_asset_page(url: str) -> bool:
     if host.endswith(".readthedocs.io") or path == "/download":
         return True
     return host in {"nature.com", "www.nature.com"} and not path
-
-
-def _tei_availability_clues(path: Path, paper_id: str, max_clues: int) -> list[dict[str, Any]]:
-    try:
-        root = ET.parse(path).getroot()
-    except ET.ParseError:
-        return []
-    output: list[dict[str, Any]] = []
-    section_terms = (
-        "data availability",
-        "code availability",
-        "availability of data",
-        "availability of code",
-        "supplementary information",
-        "supporting information",
-    )
-    for element in root.iter():
-        if _local_name(element.tag) != "div":
-            continue
-        heading = next(
-            (
-                " ".join("".join(child.itertext()).split()).casefold()
-                for child in element
-                if _local_name(child.tag) == "head"
-            ),
-            "",
-        )
-        if not any(term in heading for term in section_terms):
-            continue
-        targets = [
-            str(child.get("target"))
-            for child in element.iter()
-            if child.get("target", "").startswith(("http://", "https://"))
-        ]
-        section = " ".join([" ".join(element.itertext()), *targets])
-        section_clues = extract_clues(
-            section,
-            paper_id=paper_id,
-            discovery_round=1,
-            source_asset_id=None,
-            max_clues=max_clues,
-        )
-        if "code availability" in heading or "availability of code" in heading:
-            section_clues = [
-                item
-                for item in section_clues
-                if item.get("kind") == "repository_url"
-                or _looks_like_asset_url(str(item.get("canonical_value") or ""))
-            ]
-        output.extend(section_clues)
-    return deduplicate_clues(output)[:max_clues]
-
-
-def _local_name(tag: str) -> str:
-    return tag.rsplit("}", 1)[-1]

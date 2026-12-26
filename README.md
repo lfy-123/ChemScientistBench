@@ -1,530 +1,579 @@
-# ResearchChemBench
+<p align="center">
+  <img src="assets/wordmark.svg" width="900" alt="ChemScientistBench">
+</p>
 
-ResearchChemBench evaluates whether external autonomous agents such as Codex CLI, Claude Code, and OpenCode can independently compose atomic chemistry tools to solve scientific tasks. Every task can discover the same complete toolbox; the agent chooses the actions, call order, software backend, method, parameters, failure recovery, and stopping point. The default MCP surface loads the catalog progressively so unused Action schemas do not consume every model turn.
+<p align="center"><b>Can AI agents work as computational chemists?</b></p>
 
-## Build the environments
+<p align="center"><b>English</b> · <a href="README_zh.md">简体中文</a></p>
 
-ResearchChemBench uses one project environment and seven consolidated chemistry
-environments. All eight environments are managed with Conda or Mamba, with
-selected Python-only packages installed by pip.
+[Quick start](#quick-start) · [Install](#installation) · [Run](#run-evaluations) · [Results](#paper-results) · [Scoring](#scoring-and-replication) · [Architecture](#repository-map) · [Cache](#cache-layout)
 
-A fresh installation keeps every environment under the repository-level
-`.envs/` directory:
+ChemScientistBench asks an agent to **design a study, run real calculations and defend its conclusions**. Each of 40 questions from the literature comes in two versions. Both have the same starting data, compute budget and 100-point rubric. Only the guidance changes.
 
-```text
-ResearchChemBench/
-├── .envs/
-│   ├── researchchembench
-│   ├── general-modern-openmpi5
-│   ├── molecular-simulation-openff
-│   ├── kinetics-legacy
-│   ├── equivariant-ml
-│   ├── periodic-mpich
-│   ├── yambo-openmpi4
-│   └── gmx-mmpbsa
+[![Figure 1c: Two climbers face the same summit. In autonomous research the agent chooses the route; in method-guided research it receives a map.](assets/figure-1c.png)](assets/figure-1c.png)
+
+**Try reading a task.** Which enantiomer will an iron catalyst favor when hydrogenating an acylsilane? What controls turnover? Compare the two versions of task T03:
+
+| Mode | What the agent decides | Read the actual prompt |
+|---|---|---|
+| Autonomous research (AR) | Choose hypotheses, pathways, methods and checks. | [T03 · open question](tasks/autonomous_research/paper_6d19b537a0030e5a/agent_input/task.md) |
+| Method guided (MG) | Test the supplied route, choose implementation details and interpret the evidence. | [T03 · prompt](tasks/method_guided/paper_6d19b537a0030e5a/agent_input/task.md) · [route](tasks/method_guided/paper_6d19b537a0030e5a/agent_input/computational_route.md) |
+
+The agent receives neither the source paper nor the answers. In the [study](#paper-results), six agents tested in both modes gained **9.21 points** on average with guidance. Just **1.59 points** came from criteria on which the same agent had previously scored zero.
+
+<details>
+<summary><b>Inside the benchmark</b> · 12,514 papers → 87 reviewed candidates → 40 paired questions</summary>
+
+[![Study design: paper screening, independent review, public inputs and the two versions of T03](assets/task-design.png)](assets/task-design.png)
+
+The study covered eight themes across 18 journals: stereochemistry, catalytic activation, competing pathways, radical/photochemical/redox processes, electronic structure, structure–property relations, excited states and responsive spectroscopy. Each question has 3–13 criteria, 280 in total. The [other 47 pairs](tasks/unchosen_tasks/) are outside the main benchmark.
+
+*Manuscript Fig. 2. The nine research stages include known-result verification and human review. The optional [construction pipeline](data_pipeline/README.md) implements stages 01–07; it does not automate the last two.*
+
+</details>
+
+## Quick start
+
+Clone the repository in Bash and record the commit for reproducibility. If you’re already in the repository root, run only the last command.
+
+```bash
+git clone https://github.com/lfy-123/ChemScientistBench.git
+cd ChemScientistBench
+git rev-parse HEAD
 ```
 
-| Environment | Prefix under `.envs/` | Main responsibility |
+Pick the shortest path for your goal:
+
+| I want to… | Start here | Needs a model API? |
 |---|---|---|
-| ResearchChemBench framework | `researchchembench` | Evaluation CLI, Agent orchestration, project administration, tests, and bootstrap utilities |
-| General | `general-modern-openmpi5` | MCP server, cheminformatics, quantum chemistry, materials analysis, and most native entry points |
-| Molecular simulation | `molecular-simulation-openff` | OpenFF, AmberTools, OpenMM, GROMACS, HOOMD, free-energy analysis, and docking |
-| Reaction and kinetics | `kinetics-legacy` | RMG, Arkane, KinBot, Sella, ABINIT, and LAMMPS |
-| Equivariant ML | `equivariant-ml` | DeePMD, NequIP, Allegro, CPU PyTorch, and e3nn |
-| Periodic MPICH | `periodic-mpich` | CP2K 2026.1 with the isolated MPICH 5 and libxc 7 stack |
-| CatMAP and Yambo | `yambo-openmpi4` | CatMAP, ASE 3.17, Yambo, and OpenMPI 4 compatibility runtime |
-| gmx_MMPBSA | `gmx-mmpbsa` | gmx_MMPBSA 1.6.5, AmberTools 23.6, GROMACS, and its compatible Python 3.11/NumPy 1.x stack |
+| Inspect both prompts and check all 80 task packages | [Offline preflight](#offline-preflight) | No |
+| Run a real agent | [Install](#installation) → [configure access](#run-evaluations) → [try one task](#run-one-task) | Yes |
+| Compare agents or reproduce the scoring design | [Results](#paper-results) → [independent grading](#scoring-and-replication) | Only for new runs or grades |
+| Build new tasks from PDFs | [Data pipeline](data_pipeline/README.md) | From Stage02 |
 
-### 1. Prerequisites
+### Offline preflight
 
-Use a Linux x86-64 host with Conda or Mamba available. Mamba is recommended.
-The committed explicit locks reproduce the tested `linux-64` Conda artifacts
-for the framework and all seven chemistry environments. On another operating
-system or CPU architecture, solve from the maintained specifications instead.
+On Linux with [uv](https://docs.astral.sh/uv/getting-started/installation/), use this optional, lightweight environment. The first two commands need package access. The last uses a mock agent; it makes no model calls and runs no scientific jobs. **Skip this environment if you plan to install the full stack.**
 
-Optional GUI and native smoke tests also use the Debian/Ubuntu packages listed
-in `chemistry_toolbox/environment/system-requirements.txt`:
+```bash
+uv venv --seed --python 3.11 .cache/preflight
+PIP_CONFIG_FILE=/dev/null .cache/preflight/bin/python -m pip install -e . rdkit
+RCB_PYTHON="$PWD/.cache/preflight/bin/python" bash scripts/run_main40.sh --dry-run
+```
+
+Expect `80 tasks | both` and 80 entries with `status=preflight_ready`. This checks task loading, not software availability, API access or provider quota. The last lines give the batch report and JSON paths.
+
+## Installation
+
+### 1. Prepare the host
+
+- Use Linux x86-64 (reference: Ubuntu 22.04), Bash, Python 3.10+ and a short path without spaces. The exact kinetics lock needs an **x86-64-v4** CPU. Allow **120 GB free** for installation plus space for runs. Native builds use up to 24 cores.
+- The default **per-run** allocation is 48 logical CPUs, 200 GiB RAM and no GPU. The host must allow user, mount and network namespaces and [gVisor](https://gvisor.dev/docs/user_guide/install/). A container that blocks these operations cannot run the reference sandbox.
+- Install [Mamba](https://mamba.readthedocs.io/en/latest/installation/mamba-installation.html) or [Conda](https://docs.conda.io/projects/conda/en/stable/user-guide/install/linux.html) (tested with 2.1.0 or 25.7.0 respectively) and [Node.js **24.14.0** with npm](https://nodejs.org/dist/v24.14.0/). The installer checks the exact Node version.
+- Allow package downloads from conda-forge, PyPI, npm, GitHub, GitLab, GNU, Ubuntu archives, Open MPI, Google Cloud Storage and Hugging Face. Model endpoints are separate.
+
+<details>
+<summary>Ubuntu 22.04: install host utilities</summary>
+
+Use the [system package list](scripts/environment/system-requirements.txt) with an administrator, or run:
 
 ```bash
 sudo apt-get update
-sudo apt-get install -y xauth xvfb libxkbcommon0 libgtk-3-0
+sudo apt-get install -y $(sed '/^# Optional GUI tools/,$d; /^#/d' scripts/environment/system-requirements.txt)
 ```
 
-### 2. Rebuild all eight environments
+The optional GUI packages are excluded. Node.js and the Conda manager are separate installations.
 
-For a Linux x86-64 host, run the following commands from a fresh repository
-checkout. This is the tested reconstruction path for the current layout:
+</details>
+
+Check the host. On Ubuntu, look for `x86-64-v4 (supported, searched)`. The namespace probe creates a temporary network interface inside its own namespace. It should exit successfully with no output.
 
 ```bash
-git clone git@github.com:lfy-123/ResearchChemBench.git
-cd ResearchChemBench
-
-export RCB_PIP_INDEX_URL=https://pypi.org/simple
-export RCB_PIP_TRUSTED_HOST=pypi.org
-
-mkdir -p "$PWD/.envs"
-
-bash chemistry_toolbox/scripts/setup_toolbox_env.sh \
-  --env-dir "$PWD/.envs/researchchembench" \
-  --from-lock --skip-verify
-
-bash chemistry_toolbox/scripts/build_environments.sh \
-  --from-lock all
+node --version
+npm --version
+mamba --version || conda --version
+/lib64/ld-linux-x86-64.so.2 --help | grep x86-64-v4
+unshare --user --map-root-user --mount --net --fork sh -ec '
+  ip link set lo up
+  ip link add rcb0 type dummy
+  ip addr add 192.0.2.1/24 dev rcb0
+  ip link set rcb0 up'
+df -h .
 ```
 
-`setup_toolbox_env.sh --from-lock` replays the framework Conda lock, installs
-the pinned direct pip dependencies and editable project package, checks package
-consistency, and caches the English MiniLM retrieval model under `.model_cache`.
-`build_environments.sh --from-lock all` replays the seven chemistry Conda
-locks, installs each runtime's pinned pip requirements, applies the pinned
-KinBot portability patch, and enforces the documented compatibility-warning
-allowlists. No `.venv`, `.toolbox_env`,
-`.tool_envs`, `.tool_envs_merged`, or `.conda_envs` directory is required.
+### 2. Choose a software profile
 
-For a different platform, omit `--from-lock` so Conda resolves the maintained
-specifications. This creates a compatible installation, not an exact replay of
-the tested Linux artifacts:
+**Public components** — no credentials or private inputs required. Start with an empty `.cache/packages/`. The installer will also use any inputs you have already staged.
 
 ```bash
-bash chemistry_toolbox/scripts/setup_toolbox_env.sh \
-  --env-dir "$PWD/.envs/researchchembench" --skip-verify
-bash chemistry_toolbox/scripts/build_environments.sh all
+bash scripts/setup.sh
 ```
 
-The standard `.envs/` layout needs no environment-variable configuration. All
-build, evaluation, and submission code uses the consolidated repository
-`.envs/` directory. Set `RESEARCHCHEMBENCH_ENV_ROOT=/another/path` only when
-deliberately relocating all eight environments. Set
-`RESEARCHCHEMBENCH_FRAMEWORK_ENV` only when the framework environment must be
-placed outside that common root.
-
-Build only selected environments by passing their specification names:
-
-```bash
-bash chemistry_toolbox/scripts/build_environments.sh \
-  general-modern-openmpi5 periodic-mpich
-```
-
-Use `--recreate` only when an existing managed prefix should be removed and
-rebuilt:
-
-```bash
-bash chemistry_toolbox/scripts/build_environments.sh \
-  --recreate --from-lock all
-```
-
-The committed `*.pip-freeze.txt` files are audit inventories, not installation
-inputs. Use the two build scripts above; they select the locks, maintained
-requirements, target names, and compatibility policy consistently.
-
-### 3. Restore local configuration and external assets
-
-Create the ignored local configuration from the tracked template and provide
-only the credentials needed on the target host. Never commit real credentials:
-
-```bash
-cp config.local.env.example config.local.env
-chmod 600 config.local.env
-${EDITOR:-vi} config.local.env
-```
-
-The public repository does not include large model weights, pseudopotentials,
-third-party native distributions, licensed executables, or credentials. Place
-operator-supplied resources in these project-relative directories when the
-corresponding backend is required:
+**Complete inventory** — first obtain ORCA 6.1.1, Gaussian 16 C.01, VASP 6.3.2 and potentials, and the Multiwfn 2026.7.15 Linux noGUI ZIP. Follow the [vendor links, build instructions and copy commands](scripts/environment/NATIVE.md#full-setup-prepare-six-inputs). Keep all six inputs private:
 
 ```text
-.model_cache/
-.runtime_cache/
-.software_cache/
+.cache/packages/
+├── orca/
+├── orca_6_1_1_linux_x86-64_shared_openmpi418_avx2.run
+├── gaussian/install/g16/
+├── vasp/
+├── potpaw54.zip
+└── Multiwfn_2026.7.15_bin_Linux_noGUI.zip
 ```
 
-Reconstruct an empty cache by following the directory-specific instructions:
-
-- [Software cache installation and configuration](.software_cache/README.md)
-- [Model weight downloads](.model_cache/README.md)
-- [Regenerable runtime caches and semantic indexes](.runtime_cache/README.md)
-
-Licensed software must be obtained and used under its applicable license. The
-environment build does not download or activate commercial programs. When
-migrating an existing installation, copy `.model_cache/` and `.software_cache/`
-to the repository root before resource configuration. `.runtime_cache/` is
-regenerable and does not need to be transferred. The MiniLM retrieval model is
-recreated automatically; chemistry model weights and licensed software must be
-restored separately.
-
-After optional resources are present, create the configured executable links
-and verify registered checksums:
+Use the whole ORCA installation **and** the original installer. Gaussian needs `g16` and `formchk`; VASP needs `bin/{vasp_std,vasp_ncl}` and `testsuite/POTCARS/POTCAR.Si`. The installer does not accept licenses or fetch restricted files for you.
 
 ```bash
-.envs/researchchembench/bin/python \
-  chemistry_toolbox/scripts/configure_toolbox_resources.py --quick
+bash scripts/setup.sh --full
 ```
 
-#### Cache and host portability checklist
+You can start with `--full` or add the inputs after a public installation. Matching environments are reused. The [installer](scripts/setup.sh) replays three environment locks, installs gVisor and three agent CLIs, builds native software, downloads MiniLM, builds search indexes and tests the installation. See [component sources](#software-and-weights) and [manual setup](#reproducing-the-three-environments).
 
-Copying `.software_cache/` and `.model_cache/` can avoid large downloads, but
-the copied directories are not a complete installation and must not be treated
-as proof that every backend is runnable. Use the following checklist after
-moving a checkout to another server:
-
-1. Apply the site network proxy before any Conda, pip, curl, Agent, or Judge
-   request. At PJLab the tested setup command is:
-
-   ```bash
-   source <(curl -sSL \
-     http://deploy.i.h.pjlab.org.cn/infra/scripts/setup_proxy.sh)
-   ```
-
-2. Build or restore all eight `.envs/` prefixes. The model, runtime, and software
-   cache directories do not contain the framework environment or the seven
-   consolidated chemistry environments.
-3. Run `configure_toolbox_resources.py --quick` after copying caches. It
-   resolves project-relative resources, checks registered hashes, and reports
-   executables or shared libraries that are still missing.
-4. Verify native programs under the same runtime profile used by the toolbox.
-   A copied executable may retain an RPATH or prefix from its original host.
-   MPI installations in particular may require their configured `PATH`,
-   `LD_LIBRARY_PATH`, and `OPAL_PREFIX`; a bare `mpirun --version` is not a
-   sufficient portability check.
-5. Recheck GPU backends against the target host's driver and CUDA/cuDNN
-   libraries. A cached binary such as GNINA can be present while remaining
-   unusable because a required `libcudnn.so` version is absent.
-6. Keep `config.local.env` local and permission-restricted. Copy the placeholder
-   names, not credentials, into documentation or commits.
-
-Agent CLIs are also host-level dependencies rather than model-cache assets.
-For example, an OpenCode evaluation requires an actual `opencode` executable;
-`.runtime_cache/opencode/` may contain helper assets without containing the CLI.
-Install and verify it separately when it is selected as the Agent:
+### 3. Verify before spending API credits
 
 ```bash
-curl -fsSL https://opencode.ai/install | bash
-export PATH="$HOME/.opencode/bin:$PATH"
-opencode --version
-opencode run --help
+bash scripts/run_main40.sh --dry-run
 ```
 
-The tested ResearchChemBench invocation requires the OpenCode `run` command to
-support `--pure`, `--dir`, `--model`, `--format`, and `--auto`.
+Check **both** the installer and the task preflight:
 
-### 4. Verify the reconstruction
+| Check | Expected result |
+|---|---|
+| `scripts/setup.sh` | `Setup passed`, both MCP discovery modes and seven sample calculations. Inspect `.cache/runtime/verification.json`. |
+| Public installation | Reference host: **44/48** backend probes. Gaussian, Multiwfn, ORCA and VASP absent. Tools that invoke these programs still require them. |
+| `--full` | **48/48** backend probes and **8/8** registered resources. |
+| Task preflight | **80** ready entries. No model or judge calls. |
 
-The build scripts execute package checks. Six environments should report no
-broken requirements when checked directly:
+Automated grading also requires [Linux Landlock](evaluation/scoring/sandbox.py). Check it in a disposable Python process; expect `Landlock OK`. A blocked syscall requires a compatible host or a research-only run (`--no-score`).
 
 ```bash
-for name in \
-  researchchembench \
-  general-modern-openmpi5 \
-  molecular-simulation-openff \
-  equivariant-ml \
-  periodic-mpich \
-  gmx-mmpbsa
-do
-  "$PWD/.envs/$name/bin/python" -m pip check
+.cache/envs/general-modern-openmpi5/bin/python -c \
+  'from evaluation.scoring.sandbox import restrict; restrict([], []); print("Landlock OK")'
+```
+
+These probes do not cover every method. Record the actual software availability when comparing runs; the catalog alone does not guarantee a backend is installed.
+
+## Run evaluations
+
+### 4. Configure the research agent
+
+Use [one launcher](scripts/run_main40.sh) for both modes. Edit its header or export the same variables. Replace the sample IDs and URLs; keep keys in the shell. The commands below use the Codex adapter with a **Responses-compatible** provider. Supply the base URL, not a URL ending in `/responses`. [Other client protocols](#external-agent-clis) differ.
+
+```bash
+export RCB_AGENT=codex
+export RCB_MODEL='<research-model-id>'
+export RCB_API_BASE='https://your-provider.example/v1'
+read -rsp 'Research API key: ' RCB_API_KEY
+export RCB_API_KEY
+```
+
+### Run one task
+
+This is a **paid smoke run**, not a benchmark score. It uses 4 CPUs, 8 GiB, 360 seconds of effective time and at most 22 model responses, 8 reserved for reporting. It skips grading. Wall time may be longer.
+
+```bash
+bash scripts/run_main40.sh --mode autonomous_research \
+  --paper-id paper_041f30473f946119 --no-score --effort medium \
+  --timeout-seconds 360 --max-turns 22 --report-reserve 8 \
+  --available-cpu-cores 4 --available-memory-mb 8192
+```
+
+The batch summary prints the run location. Inspect `report/report.md`, `report/results.json` and `outputs/execution_jobs/` in that run. A short run may not solve the scientific problem. If it ends with `budget_exhausted`, increase `--timeout-seconds` or `--max-turns` and rerun this task before testing the judge. `--resume` does not extend the budget. For a full run, omit the smoke-test overrides.
+
+### 5. Configure a judge and run the paired benchmark
+
+Automatic grading uses a separate **Responses** configuration, even if the same provider serves both roles. Skip these three variables if you use `--no-score`.
+
+```bash
+export JUDGE_MODEL_NAME='<judge-model-id>'
+export JUDGE_API_BASE='https://your-judge.example/v1'
+read -rsp 'Judge API key: ' JUDGE_API_KEY
+export JUDGE_API_KEY
+```
+
+**Check the judge first.** Replace `RUN` with the directory of the `completed` smoke run. This starts one paid grading session without rerunning research or publishing a score back to the run:
+
+```bash
+RUN='workspaces/main40/<id>/cli_runs/<batch>/<run>'
+CHECK="workspaces/panels/$(basename "$RUN")/smoke"
+.cache/envs/general-modern-openmpi5/bin/python -m evaluation.scoring.cli \
+  --workspace "$RUN" --output-dir "$CHECK" --resume
+```
+
+Check for `status` equal to `scored` in `$CHECK/verdict.json`. Repeating this command reuses a completed verdict. Use a new directory to test another judge. In a regular batch, automatic grading starts only for `completed` research runs.
+
+**Run the benchmark.** Start both modes (80 research runs plus grading):
+
+```bash
+bash scripts/run_main40.sh
+```
+
+| Goal | Arguments to append to `bash scripts/run_main40.sh` |
+|---|---|
+| Only AR / only MG | `--mode autonomous_research` / `--mode method_guided` |
+| One paper, both modes | `--paper-id paper_6d19b537a0030e5a` |
+| One AR run without grading | `--mode autonomous_research --paper-id paper_6d19b537a0030e5a --no-score` |
+| Three independent **research** runs per entry | `--repeats 3` |
+| Inspect options without launching | `--help` |
+
+The default is local, foreground and sequential: AR first, then MG. CLI flags override script settings. An invocation creates a new batch unless you use `--resume`. See the [parameter guide](scripts/README.md).
+
+### Outputs and recovery
+
+```text
+workspaces/main40/<UTC>_<id>/
+├── config.json                       # task selection, budgets and judge
+├── .scoring/<run>/<score-id>/        # automatic grading records and verdict.json
+└── cli_runs/<batch>/
+    ├── results.json                  # batch status and scores
+    ├── eval_report.md                # human-readable summary
+    ├── .rcb_recovery/                # private snapshots and restart state
+    └── <run>/
+        ├── report/{report.md,results.json}
+        ├── outputs/execution_jobs/   # inputs, logs and calculation outputs
+        └── _score.json               # published after successful grading
+```
+
+Resume **one run** using its actual directory, not the batch. For unfinished research, restore the original `RCB_AGENT`, `RCB_MODEL`, `RCB_API_BASE` and `RCB_API_KEY`. Set `JUDGE_API_KEY` if the saved judge is enabled.
+
+Pass `--resume` alone:
+
+```bash
+bash scripts/run_main40.sh --resume 'workspaces/main40/<id>/cli_runs/<batch>/<run>'
+```
+
+If only grading failed, the completed research is reused. Missing scores are **unscored**, not zero.
+
+**Keep recovery data in place.** Preserve the entire batch and `workspaces/.judge-materials/`. The grading directories contain [absolute symlinks](evaluation/scoring/blind.py) named `evidence` and `initial` pointing to evidence and sessions there. The standalone examples also write to `workspaces/panels/`. Recovery files and CLI snapshots can contain credentials. Share only reviewed outputs.
+
+<details>
+<summary>Compute paired AR and MG means from one default batch</summary>
+
+`summary.mean_score` mixes all scored runs in a batch. For a single agent with one published grade per task and mode, replace the path below. The check rejects missing grades, repeated runs and unmatched IDs. For separately graded panels, use the [panel scores](#scoring-and-replication) instead of the published single grades.
+
+```bash
+python3 - 'workspaces/main40/<id>/cli_runs/<batch>/results.json' <<'PY'
+import json, statistics, sys
+from pathlib import Path
+batch = json.loads(Path(sys.argv[1]).read_text())
+ar, mg = {}, {}
+modes = {"autonomous_research": ar, "paper_reproduction": mg}
+for row in batch["runs"]:
+    task, score = row["task"], row["score"]
+    target, paper = modes[task["task_type"]], task["paper_id"]
+    if paper in target or score["total"] is None or score["maximum"] != 100:
+        raise SystemExit(f"Duplicate or invalid score: {paper}")
+    target[paper] = score["total"]
+expected = {p.name for p in Path("tasks/autonomous_research").glob("paper_*") if p.is_dir()}
+if batch["unstarted_runs"] or len(expected) != 40 or ar.keys() != expected or mg.keys() != expected:
+    raise SystemExit("Expected 40 complete pairs")
+print("AR", statistics.mean(ar.values()), "MG", statistics.mean(mg.values()))
+print("Mean paired gain", statistics.mean(mg[p] - ar[p] for p in ar))
+PY
+```
+
+</details>
+
+## Paper results
+
+**Reference: manuscript v44, Figs. 5–6.** Scores are means over 40 questions, out of 100. All 14 agents ran AR; six, selected primarily from lower AR scores, also ran MG. A dash means not evaluated. Compare the same six agents when estimating the effect of guidance.
+
+| Agent | AR | MG | MG − AR |
+|---|---:|---:|---:|
+| Claude Opus-5.5 | **69.08** | — | — |
+| GPT-6-astra | 62.29 | — | — |
+| GPT-6.1-sol | 60.96 | — | — |
+| DeepSeek-v4.1-flash | 51.82 | **63.16** | +11.34 |
+| Qwen4-max | 51.70 | — | — |
+| Qwen3.8-flash | 50.03 | 53.18 | +3.15 |
+| Nex-N2.6 | 45.72 | 56.83 | +11.11 |
+| MiniMax-M3 | 43.23 | — | — |
+| MiniMax-M3.1-Flash | 40.89 | 50.46 | +9.57 |
+| GLM-5.3 | 37.90 | — | — |
+| Kimi-K3.1-pro | 34.44 | — | — |
+| Gemini-3.8-flash | 30.97 | 39.02 | +8.05 |
+| GLM-5.3-flash | 21.81 | 33.86 | **+12.05** |
+| DeepSeek-v4-pro | 13.54 | — | — |
+| **Paired mean · 6 agents** | **40.21** | **49.42** | **+9.21** |
+
+- **Running jobs vs. answering questions.** Mean job completion was 82.51%, yet scientific scores ranged from 13.54 to 69.08. The rank correlation between job completion and score was only 0.23.
+- **Similar averages, different strengths.** DeepSeek-v4.1-flash and Qwen4-max differed by just 0.12 points overall but by 17.39 points on average in absolute terms per question.
+- **Stability depends on scale.** Across three Nex-N2.6 runs, the means were 45.72, 44.96 and 43.13. On 19 of 40 questions the range was at least 20 points.
+
+<details>
+<summary>Explore all 40 questions, resource use and the effect of guidance</summary>
+
+[![Fig. 5: scores by agent and question, resource use and independent Nex runs](assets/autonomous-research.png)](assets/autonomous-research.png)
+
+[![Fig. 6: paired scores and the breakdown of gains and losses with guidance](assets/method-guidance.png)](assets/method-guidance.png)
+
+</details>
+
+## Scoring and replication
+
+The [judge](evaluation/scoring/lightweight.py) reads the report first. For unclear or conflicting claims it checks the underlying results and calculation files. It does not rerun calculations. Each criterion contributes its maximum points times the awarded fraction, subject to the task's partial-credit and numerical rules. Job counts do not earn points.
+
+| Setting | Manuscript v44 | This checkout |
+|---|---|---|
+| Tool catalog | 94 actions / 80 families | [81 actions / 53 families](chemistry_toolbox/config/public_toolbox_manifest_v2.json) |
+| Reporting | 1 h reserved; overruns only for finishing the report and submission | [Reminder at 2 h remaining](chemistry_toolbox/src/research_time.py), capped at half of short budgets. [Time and response limits still apply](evaluation/execution/network.py). |
+| Grading | Three judges × three independent grades | One lightweight judge pass by default |
+| Main-run effort | Medium for GPT-6-astra, GPT-6.1-sol and Claude Opus-5.5 | `medium` where supported; judge `high` |
+
+The study averaged three grades per judge, then averaged the three judge means equally. Each agent/mode mean weights the 40 questions equally. In **JudgeEval**, a different experiment, six judges each graded 40 reports once (eight questions × five agents). The three-judge mean agreed with experts on 74/80 within-question pairs; rank correlation was 0.901, versus 0.925 for Qwen4-max alone.
+
+The figures and table are reported study results. This checkout includes the task packages and scoring code, **not the original study's complete submissions and individual grades**. You can run new evaluations and recompute scores for saved runs. The public catalog, model service and run variability preclude an exact replay of the published numbers.
+
+<details>
+<summary><b>Grade the same report nine times and compute its panel score</b></summary>
+
+For a new study, use `--no-score` during research to avoid an extra default grade. Keep the saved snapshot and ledger. Set `JUDGE_API_BASE` and `JUDGE_API_KEY` for a Responses endpoint serving all three IDs. Replace the sample path and, if necessary, the IDs in **both** snippets with the exact provider names. Run from the repository root in one shell. This issues up to nine **paid grading sessions** per report.
+
+```bash
+PY=.cache/envs/general-modern-openmpi5/bin/python
+RUN='workspaces/main40/<id>/cli_runs/<batch>/<run>'
+PANEL="workspaces/panels/$(basename "$RUN")"
+for judge in Qwen4-max DeepSeek-v4.1-flash GPT-6.1-sol; do
+  for round in 1 2 3; do
+    JUDGE_MODEL_NAME="$judge" "$PY" -m evaluation.scoring.cli \
+      --workspace "$RUN" --output-dir "$PANEL/$judge/$round" --resume || break 2
+  done
 done
 ```
 
-`kinetics-legacy` retains three legacy package platform-metadata warnings
-(`quantities`, `gprof2dot`, and `periodictable`), and `yambo-openmpi4` retains
-the required ASE 3.17 platform-metadata warning. The seven-environment build
-script rejects every other `pip check` error.
-
-Run the toolbox validation suite:
+Each new directory starts an independent grade. Rerunning the loop reuses completed grades and resumes interrupted sessions. Use a fresh `PANEL` path if the judges or configuration change. Without `--publish`, the original score is preserved. Keep the panel outputs private and outside `RUN`.
 
 ```bash
-GENERAL_PYTHON="$PWD/.envs/general-modern-openmpi5/bin/python"
-
-"$GENERAL_PYTHON" -m chemistry_toolbox.mcp.tool_manager validate
-"$GENERAL_PYTHON" chemistry_toolbox/scripts/check_mcp_tools.py --smoke
-"$GENERAL_PYTHON" chemistry_toolbox/scripts/verify_toolbox.py --smoke --no-write
-"$GENERAL_PYTHON" chemistry_toolbox/scripts/check_mcp_profile_envs.py \
-  --check-models --no-write
+"$PY" - "$PANEL" "$RUN" <<'PY'
+import json, statistics, sys
+from pathlib import Path
+panel, run = map(Path, sys.argv[1:])
+meta = json.loads((run / "_meta.json").read_text())
+means = []
+for judge in ("Qwen4-max", "DeepSeek-v4.1-flash", "GPT-6.1-sol"):
+    scores = []
+    for r in ("1", "2", "3"):
+        v = json.loads((panel / judge / r / "verdict.json").read_text())
+        if (v["status"], v["run_id"], v["judge_model"]) != ("scored", meta["run_id"], judge):
+            raise SystemExit(f"Check {judge} round {r}")
+        scores.append(v["score"])
+    means.append(statistics.mean(scores))
+    print(judge, scores, means[-1])
+print("Panel score:", statistics.mean(means))
+PY
 ```
 
-Finally, run a local benchmark smoke that does not call an external Agent API:
+Do not average missing or failed grades. For a full benchmark, select one report per paper and mode before grading. See the [grading CLI](evaluation/scoring/README.md).
+
+</details>
+
+## Repository map
+
+**Read the code in execution order:** [launcher](scripts/run_main40.py) → [evaluation engine](evaluation/cli.py) → [workspace](evaluation/execution/workspace.py) → [toolbox](chemistry_toolbox/mcp/server.py) → [judge](evaluation/scoring/service.py) → [results](evaluation/provenance/results.py).
+
+| Path | Role |
+|---|---|
+| [`tasks/`](tasks/README.md) | 87 paper IDs × two modes = 174 packages. `autonomous_research/` and `method_guided/` supply the main 40 pairs. The latter is called `paper_reproduction` in logs. |
+| [`scripts/`](scripts/README.md) | `setup.sh` installs; `run_main40.sh` sets defaults; `run_main40.py` validates pairs and dispatches runs. [Environment locks](scripts/environment/) and internal installers live here. |
+| [`evaluation/`](evaluation/README.md) | Loads tasks, runs client adapters and isolated workspaces, records provenance, scores evidence and serves the optional web UI. |
+| [`chemistry_toolbox/`](chemistry_toolbox/README.md) | [MCP tools](chemistry_toolbox/mcp/TOOL_CATALOG.md), action implementations, native software, job supervision, searchable manuals and data. |
+| [`data_pipeline/`](data_pipeline/README.md) | Optional local paper processing and paired task construction. It has a separate environment and model cache. |
+| [`pyproject.toml`](pyproject.toml) · [`uv.lock`](uv.lock) | Framework packaging and Python resolution. The reference scientific environments use separate Conda and pip locks. |
+| [`assets/`](assets/) | Project wordmark and the original manuscript figures used on this page. |
+| `workspaces/` · `outputs/` | Runs and evidence live under `workspaces/`. The root `outputs/` is created on demand for judge coordination. Neither ships with the source. |
+
+Fields such as `archive_file` in the evaluation records identify source documents or verification artifacts, not local paths. Grading does not require the original archives.
+
+One task flows from `agent_input/` to an isolated research workspace. The agent schedules jobs through the toolbox, then submits its report and evidence. Only the evaluator reads the reference material under the task's `evaluation/`. **Never mount the entire task package into a solver's workspace.** The `researchchembench` package name and `RCB_` variable prefix are retained for compatibility.
+
+<details>
+<summary>Check a task outside the main 40</summary>
 
 ```bash
-bash scripts/run_agent_eval.sh --agent mock \
-  --task Electron_Isodensity_Reproduction_01_Method_Selection --no-score
+RESEARCHCHEMBENCH_TASK_ROOTS="$PWD/tasks/unchosen_tasks" \
+  .cache/envs/general-modern-openmpi5/bin/python -m evaluation.cli --agent mock \
+  --paper-id paper_0cd74ae20ab933f3 --task-type autonomous_research --no-score --dry-run
 ```
 
-An installation is considered ready only after package checks, toolbox smoke
-tests, and representative calculations for the enabled native backends pass.
+</details>
 
-## Architecture
+## Evaluation protocol
 
-```text
-ResearchChemBench task instruction
-        │
-        ▼
-isolated run workspace
-        │
-        ▼
-Codex / Claude / OpenCode / Mock agent CLI
-        │ MCP
-        ▼
-one complete Chemistry MCP server
-        │
-        ├── compact domain index + neutral Action/Backend/resource discovery
-        ├── explicit execute_action transport for versioned Scientific/Data Actions
-        ├── bounded atomic Data Actions
-        ├── explicitly selectable BackendSpecs
-        ├── software-native and programmable execution primitives
-        └── no workflow tool, automatic backend, or fallback
-        │
-        ▼
-report/report.md + tool artifacts + JSONL traces
-        │
-        ▼
-native Codex Judger → V3 final-outcome assessments and fixed-weight scoring
-```
+| Per-run default | Value |
+|---|---|
+| Effective time | 96 h, union of model inference and scientific computation; overlaps count once |
+| Compute | 48 logical CPUs, 204,800 MiB RAM, 0 GPUs |
+| Model responses | 2,000 total, including 100 reserved for reporting |
+| Context / automatic compaction | 500,000 / 400,000 tokens where supported |
+| Long-running job | Review after 24 h of execution. If continued, the next interval starts when the agent returns to waiting. |
+| Wait heartbeat | 48 h without an earlier update |
 
-The benchmark does **not** expose `run_ase`, `run_xtb`, `run_cp2k`, or other software/workflow runners. Agent CLIs own the reasoning loop; software packages are internal backends of scientifically named atomic actions.
+The 24 h review wakes the agent without killing the job. Queue time does not count toward this check. The separate job and research budgets still apply. A grading session can make multiple requests. See [launcher defaults](scripts/run_main40.sh).
 
-## Run the benchmark
+## Building new tasks from papers
 
-ResearchChemBench is self-contained at the source-code level. The evaluation
-runner and Chemistry MCP server import only modules shipped in this repository;
-no sibling ChemGraph checkout or `CHEMGRAPH_ROOT` setting is required.
+Skip this for the published tasks. The [pipeline guide](data_pipeline/README.md) covers preparing PDFs and supporting information, running GROBID and MinerU on the local host, configuring model services and screening through synthesis and audit. Stage05 reads this checkout's public toolbox definitions; it does not certify local installations. Start with `cd data_pipeline` and follow the pipeline's own setup.
 
-Use `scripts/submit_evaluation.sh` for normal evaluations. It validates the
-task list, writes an immutable submission configuration, launches the run in a
-background `tmux` session, and provides status, stop, and summary commands.
-Model and judge credentials are read from the local `config.local.env`.
+## Software and weights
 
-The Judger uses its own Codex session and the `JUDGE_API_KEY`, `JUDGE_API_BASE`,
-and `JUDGE_MODEL_NAME` configuration, independently of the evaluated Agent.
-Linux Landlock confines evidence reads and keeps evidence outside the writable
-Judge session/scratch directories. The pinned CLI is installed by
-`scripts/ensure_eval_cli_versions.sh`. To grade an existing completed V3 run
-without rerunning research or overwriting its published score:
+| Component | How it is obtained | Used for |
+|---|---|---|
+| [Public builds and scientific data](scripts/environment/NATIVE.md#automatic-components) | `setup.sh` builds or installs AutoMeKin, BAGEL, Critic2, OpenMolcas, Open MPI 4.1.8, patched KinBot and PyFrag. GPAW setups and NWChem basis data come from the environments. | Native calculations and data |
+| [Operator inputs](scripts/environment/NATIVE.md#full-setup-prepare-six-inputs) | Obtain authorized copies, stage them in `.cache/packages/` and use `--full`. | ORCA, Gaussian, VASP and potentials, Multiwfn |
+| [MiniLM-L6-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2/tree/1110a243fdf4706b3f48f1d95db1a4f5529b4d41) | [Installer](chemistry_toolbox/scripts/cache_minilm_model.py) fetches the quantized AVX2 ONNX model and tokenizer, checks SHA-256, then indexes actions and manuals. | CPU semantic retrieval |
+| OpenFF NAGL | `openff-nagl-models` 2025.9.0 is in the [molecular lock](scripts/environment/molecular-simulation-openff/linux-64.explicit.txt). | Molecular charge assignment |
+| Research and judge models | Supply model IDs, API endpoints and credentials. The installer does not download LLM weights. | Inference and grading |
+| MinerU | [Pipeline setup](data_pipeline/README.md) downloads parser weights only when building tasks. | Optional document parsing |
+
+**Counting tools.** The 53 families include native programs and analysis tools. The 48 backend probes and [8 registered resources](chemistry_toolbox/config/toolbox_resources.json) count different things. No CSD database is bundled; use authorized local CIFs where applicable. PubChem requires network access. The sandbox does not give the agent general web search.
+
+To restore just MiniLM and rebuild its indexes after installing the general environment:
 
 ```bash
-.envs/researchchembench/bin/python -m evaluation.scoring.cli \
-  --workspace /path/to/run --output-dir /path/to/new-judge-version
+.cache/envs/general-modern-openmpi5/bin/python chemistry_toolbox/scripts/cache_minilm_model.py
 ```
 
-Use `--resume` with the same output directory to resume the native Judge, and
-`--publish` to publish its score. Historical API grading sessions cannot resume
-through this implementation; create a new scoring directory for them.
+## Reproducing the three environments
 
-Before submission, inspect the CPU affinity and available memory of the current
-server instead of relying on the repository defaults:
+Run the commands below **from the repository root** in Bash. Use Linux x86-64, Git and Mamba (tested with 2.1.0) or Conda (25.7.0). You need access to conda-forge, PyPI and GitHub, or equivalent cached packages. The exact kinetics lock includes x86-64-v4 builds. Use a compatible CPU for the reference installation. See the [host library list](scripts/environment/system-requirements.txt) for optional native/GUI tools.
+
+| Installed prefix under `.cache/envs/` | Python | Contents | Pip requirements |
+|---|---:|---|---|
+| `general-modern-openmpi5` | 3.11 | Editable benchmark, MCP, RDKit, quantum chemistry, NumPy 2 and OpenMPI 5 | [requirements.txt](scripts/environment/general-modern-openmpi5/requirements.txt) |
+| `molecular-simulation-openff` | 3.12 | OpenFF, ACPYPE, AmberTools 24.8, OpenMM, GROMACS, PLUMED and MDAnalysis | [requirements.txt](scripts/environment/molecular-simulation-openff/requirements.txt) |
+| `kinetics-legacy` | 3.11 | MPICH 4, xTB, CREST, CENSO, Pysisyphus, Sella and KinBot | [requirements.txt](scripts/environment/reaction-kinetics/requirements.txt) |
+
+### One-command installation
+
+The full installer already runs this step. For **environments only**, run this command or use the manual alternative below.
 
 ```bash
-nproc
-taskset -pc $$
-free -m
+bash chemistry_toolbox/scripts/build_environments.sh --from-lock all
 ```
 
-Pass the usable values explicitly with `--available-cpu-cores`,
-`--available-memory-mb`, and `--available-gpu-count`. These values define the
-per-task evaluator budget; they do not force every backend to consume the whole
-budget. Keep `--max-concurrent-runs 1` for a single validation task, or choose a
-higher value only after ensuring the sum of concurrent reservations fits the
-host.
+The installer creates all three environments, applies the runtime patches, checks dependencies and compares each installed Conda build and Python package version with the [reference inventories](scripts/environment/DEPENDENCIES.md). Success ends with `Built 3 environment(s)`. Existing prefixes are reused only if both inventories match. To deliberately replace one, for example, run `bash chemistry_toolbox/scripts/build_environments.sh --from-lock --recreate reaction-kinetics`; this deletes and rebuilds **only** `.cache/envs/kinetics-legacy`.
 
-Load the local configuration into the environment without printing secrets:
+<details>
+<summary><strong>Manual installation with three requirements.txt files</strong></summary>
+
+
+Use the same Linux locks without the batch installer. Run the following blocks in order in the **same shell**. Replace `mamba` with `conda` if needed. Each prefix has its own Python, so activation is unnecessary. Conda installs Python, compiled libraries and scientific programs first. Each `requirements.txt` lists the remaining Python packages, including their pinned indirect dependencies. Use `--no-deps` to keep pip from replacing the Conda packages. The framework's `-e .` needs the checkout as the working directory.
 
 ```bash
-set -a
-source config.local.env
-set +a
+mkdir -p .cache/{downloads,tmp}
+export PYTHONNOUSERSITE=1 TMPDIR="$PWD/.cache/tmp"
+export CONDA_PKGS_DIRS="$PWD/.cache/downloads/conda" PIP_CACHE_DIR="$PWD/.cache/downloads/pip"
+spec="$PWD/scripts/environment"
+scripts="$PWD/chemistry_toolbox/scripts"
+general="$PWD/.cache/envs/general-modern-openmpi5"
+md="$PWD/.cache/envs/molecular-simulation-openff"
+kin="$PWD/.cache/envs/kinetics-legacy"
+
+# 1. Framework and general chemistry
+mamba create -y -p "$general" --file "$spec/general-modern-openmpi5/linux-64.explicit.txt"
+"$general/bin/python" -m pip install --no-deps -r "$spec/general-modern-openmpi5/requirements.txt"
+
+# 2. Molecular simulation
+mamba create -y -p "$md" --file "$spec/molecular-simulation-openff/linux-64.explicit.txt"
+"$md/bin/python" -m pip install --no-deps -r "$spec/molecular-simulation-openff/requirements.txt"
+
+# 3. Kinetics (the source directory and installed prefix have different names)
+mamba create -y -p "$kin" --file "$spec/reaction-kinetics/linux-64.explicit.txt"
+"$kin/bin/python" -m pip install --no-deps -r "$spec/reaction-kinetics/requirements.txt"
+"$kin/bin/python" "$scripts/patch_pysisyphus.py"
+bash "$scripts/install_patched_kinbot.sh" "$kin"
+install -m 0755 "$PWD/chemistry_toolbox/environment/shims/censo" "$kin/bin/censo"
 ```
 
-When a long-lived tmux server already exists, update its global environment
-before submitting so background Agent and Judge processes inherit the proxy and
-Agent CLI path:
+Check the three manually installed prefixes. Each verification should print two `records match` lines.
 
 ```bash
-for name in \
-  http_proxy https_proxy no_proxy \
-  HTTP_PROXY HTTPS_PROXY NO_PROXY PATH
-do
-  value="${!name-}"
-  if [ -n "$value" ]; then
-    tmux set-environment -g "$name" "$value"
-  fi
-done
+"$general/bin/python" -I "$scripts/verify_environment_lock.py" "$spec/general-modern-openmpi5"
+"$md/bin/python" -I "$scripts/verify_environment_lock.py" "$spec/molecular-simulation-openff"
+"$kin/bin/python" -I "$scripts/verify_environment_lock.py" "$spec/reaction-kinetics"
+"$general/bin/python" -m pip check
+"$kin/bin/python" -m pip check
+"$md/bin/python" -c 'from openbabel import openbabel as ob; ob.OBMol()'
+PATH="$md/bin:$PATH" "$md/bin/acpype" -h >/dev/null
 ```
 
-Always run a dry submission first. It checks task names, resource flags,
-credentials, generated Agent configuration, and workspace layout without
-calling the Agent or Judge:
+For the molecular environment, `"$md/bin/python" -m pip check` reports that ACPYPE 2023.10.27 requires `openbabel-wheel`. Conda supplies Open Babel instead. The installer accepts only that message after testing the binding and CLI above. Do not install a second binding.
+
+For an independent compatibility experiment only, use `bash chemistry_toolbox/scripts/build_environments.sh all` with fresh prefixes. This uses each `environment.yml` and `requirements.in`; versions may differ. Standard `setup.sh` requires exact lock matches and rejects different builds. See [environment details](scripts/environment/README.md).
+
+</details>
+
+After either **locked** installation path, `bash scripts/setup.sh` verifies and reuses
+the three prefixes, then installs the remaining components. Add `--full` if
+you have staged the complete inputs. No separate local config file is needed.
+
+## External agent CLIs
+
+The installer uses [npm locks](scripts/environment/harnesses/) for the first two clients and verifies the Antigravity archive by SHA-256. No client binaries are distributed. Grading uses Codex CLI 0.165.0. `--effort` controls Codex, Claude Code and Antigravity.
+
+| `RCB_AGENT` | Harness | Version | Research endpoint |
+|---|---|---|---|
+| `codex` | Codex CLI | 0.165.0 | Responses API |
+| `claude` | Claude Code | 2.1.312 | Anthropic Messages |
+| `antigravity` | Antigravity CLI (`agy`) | 1.5.0 | Gemini-compatible endpoint |
+
+All Gemini models in the paper ran through Antigravity CLI 1.5.0 (`RCB_AGENT=antigravity`).
+
+Use a base URL, not a method such as `/messages` or `:generateContent`. The launcher keeps the Codex base path and strips a trailing `/v1` for Claude Code and Antigravity.
+
+<details>
+<summary>Install or verify just the clients</summary>
 
 ```bash
-bash scripts/submit_evaluation.sh submit \
-  --dry-run \
-  --agent opencode \
-  --model "$OPENCODE_MODEL_VALUE" \
-  --judge-model "$JUDGE_MODEL_NAME" \
-  --available-cpu-cores "$(nproc)" \
-  --available-memory-mb 30000 \
-  --available-gpu-count 0 \
-  --max-concurrent-runs 1 \
-  --workspaces-dir workspaces/preflight \
-  Electron_Isodensity_Reproduction_04_Blind_Prediction
+bash scripts/_support/install_harnesses.sh
+.cache/harness/codex-0.165.0/node_modules/.bin/codex --version
+.cache/harness/claude-2.1.312/node_modules/.bin/claude --version
+.cache/harness/antigravity-1.5.0/bin/agy --version
 ```
 
-Preview a submission without calling an Agent or Judge:
+</details>
+
+## Cache layout
+
+The root `.cache/` is a **local installation**, not a directory to delete wholesale. It is ignored by Git. A new clone needs the source and any licensed inputs, not someone else's cache. A fresh full installation used about **94 GiB** on the reference host, including the six staged inputs and downloads, before research runs. Allow extra space for builds and results.
+
+| Under `.cache/` | Contents and lifecycle |
+|---|---|
+| `envs/` | Three installed Conda prefixes. Keep in place; rebuild from the locks if the project moves. |
+| `harness/` | Three installed clients. Restore with `bash scripts/_support/install_harnesses.sh`. |
+| `software/` | [Managed software tree](chemistry_toolbox/software_management/README.md): `installations/`, `shared/` (gVisor, MPI, scientific data), `state/`, `receipts/` and internal archives. Preserve it. |
+| `packages/` | The six private installation inputs. Back them up separately. **Do not** put them in `software/packages/`. |
+| `models/` | `all-MiniLM-L6-v2/{model.onnx,tokenizer.json}`. Restore with the [model command](#software-and-weights). |
+| `runtime/` | Semantic indexes, CLI state, `build-*.log` and `verification.json`. Preserve verification records with the run. |
+| `downloads/` | Conda, pip, npm and source downloads. Reusable for rebuilds. Clean only unused packages with the relevant package manager when idle. |
+| `tmp/` | Recreated for installs, jobs and checks. May contain MPI sessions, locks and `.rcb_recovery/` data. Clean only after processes exit and recovery is no longer needed. |
+| `*.sock` | Process communication sockets, not installation inputs. Never remove a live socket. |
+
+The optional pipeline separately uses `data_pipeline/.envs/`, `third_party/` and `.model_cache/` **under that directory**. The lightweight preflight above creates only an optional `.cache/preflight/` environment and run state. [Custom environment and software roots](scripts/environment/README.md) must be consistent at install and run time.
+
+## Troubleshooting
+
+| Symptom | Check |
+|---|---|
+| Build failed or slow | Inspect `.cache/runtime/build-<name>.log`. OpenMolcas downloads Libxc from GitLab. Correct the prerequisite and retry setup. For prefix mismatches use the [targeted rebuild](#reproducing-the-three-environments). |
+| Sandbox fails | Check `unshare`, `ip`, `taskset` and host support for gVisor. An offline preflight does not start the sandbox. |
+| Missing chemistry program | Inspect `verification.json` and [required bundles](scripts/environment/NATIVE.md); query `list_software` with `available_only=true`. |
+| API errors | Verify base URL, model ID, client protocol and quota independently for research and grading. Preserve the run for recovery. |
+
+<details>
+<summary>Repeat installation checks without reinstalling</summary>
+
+The last command checks the **full** resource set, including archive and per-variant hashes. Skip it on public-only installations.
 
 ```bash
-bash scripts/submit_evaluation.sh submit \
-  --dry-run \
-  --model deepseek-v4-flash \
-  --judge-model deepseek-v4-flash \
-  Electron_Isodensity_Reproduction_04_Blind_Prediction
+PY=.cache/envs/general-modern-openmpi5/bin/python
+bash chemistry_toolbox/scripts/run_toolbox_tests.sh --smoke
+"$PY" chemistry_toolbox/scripts/verify_toolbox.py --smoke --no-write
+"$PY" chemistry_toolbox/scripts/configure_toolbox_resources.py --verify-only --no-write
 ```
 
-Submit one scored task. The command returns after creating the background
-`tmux` session:
+</details>
 
-```bash
-bash scripts/submit_evaluation.sh submit \
-  --model deepseek-v4-flash \
-  --judge-model deepseek-v4-flash \
-  --workspaces-dir workspaces/example_run \
-  Electron_Isodensity_Reproduction_04_Blind_Prediction
-```
+## License
 
-Submit multiple tasks to the same result root:
-
-```bash
-bash scripts/submit_evaluation.sh submit \
-  --model deepseek-v4-flash \
-  --judge-model deepseek-v4-flash \
-  --workspaces-dir workspaces/reproduction_batch \
-  --max-concurrent-runs 1 \
-  GEOM_Hierarchical_Conformer_Reranking_Reproduction \
-  Electron_Isodensity_Reproduction_04_Blind_Prediction
-```
-
-The default per-task limits are 48 CPU cores, 204800 MiB memory, no GPU, a
-86400-second (24-hour) walltime for every Action/job, an 86700-second MCP tool
-timeout, and a 90000-second Agent timeout. Override them explicitly when a different fixed
-evaluation budget is required:
-
-```bash
-bash scripts/submit_evaluation.sh submit \
-  --available-cpu-cores 48 \
-  --available-memory-mb 204800 \
-  --available-gpu-count 0 \
-  --fast-action-timeout-seconds 86400 \
-  --compute-action-timeout-seconds 86400 \
-  --mcp-tool-timeout-seconds 86700 \
-  --timeout-seconds 90000 \
-  --max-turns 600 \
-  --workspaces-dir workspaces/fixed_budget_run \
-  Electron_Isodensity_Reproduction_01_Method_Selection
-```
-
-Add `--no-score` to skip the Judge, `--foreground` for local debugging, or
-`--follow` to display progress immediately after background submission. Use
-`--tool-discovery-mode full` only for regression comparisons with the
-historical eager Action surface; normal runs should keep the default
-`progressive` mode.
-
-The submit command prints the submission root and `tmux` session. Use those
-values to inspect or control the run:
-
-```bash
-bash scripts/submit_evaluation.sh status \
-  --run-root workspaces/example_run
-
-bash scripts/submit_evaluation.sh follow \
-  --run-root workspaces/example_run \
-  --interval 30
-
-bash scripts/submit_evaluation.sh attach \
-  --session rcb_<printed_session_name>
-
-bash scripts/submit_evaluation.sh stop \
-  --session rcb_<printed_session_name>
-
-bash scripts/submit_evaluation.sh summary \
-  --run-root workspaces/example_run
-```
-
-List available Agents and tasks, or inspect all submission options:
-
-```bash
-bash scripts/run_agent_eval.sh --list-agents
-bash scripts/run_agent_eval.sh --list-tasks
-bash scripts/submit_evaluation.sh --help
-```
-
-`scripts/run_agent_eval.sh` remains available as the lower-level foreground
-runner, but it is not the recommended interface for persistent benchmark
-submissions.
-
-Launch the Web UI:
-
-```bash
-.envs/researchchembench/bin/python -m evaluation
-```
-
-Open <http://localhost:5000>.
-
-## Outputs
-
-Every run creates a workspace containing:
-
-```text
-INSTRUCTIONS.md
-data/
-code/
-outputs/
-report/report.md
-_agent_output.jsonl
-_tool_trace.jsonl
-_tool_results/
-_tool_artifacts/
-_meta.json
-_score.json
-```
-
-The default `progressive` discovery mode initially exposes a compact set of
-catalog search/inspection tools, one explicit Action dispatcher, and the
-software-native/program execution primitives. `search_actions` and
-`inspect_action` reveal exact contracts on demand. This changes context loading
-only: there is no task-specific filtering, ranking, backend selection, or
-fallback. Set `--tool-discovery-mode full` to reproduce the historical eager
-surface.
-
-## Documentation
-
-- [Benchmark 双模式设计与七阶段数据管线简介](docs/RESEARCHCHEMBENCH_BENCHMARK_DESIGN_AND_DATA_PIPELINE.md)
-- [Environment and chemistry tool configuration](docs/ENVIRONMENT_AND_TOOLS.md)
-- [工具箱可复现环境配置](docs/TOOLBOX_SETUP.md)
-- [原子工具完整目录](chemistry_toolbox/mcp/TOOL_CATALOG.md)
-- [重构实施总结](chemistry_toolbox/docs/CHEMISTRY_TOOLBOX_REFACTOR_REPORT.md)
-- [工具、后端与资源完整矩阵](chemistry_toolbox/docs/CHEMISTRY_TOOLBOX_TOOL_RESOURCE_MATRIX.md)
-- [软件能力与候选能力矩阵](chemistry_toolbox/docs/CHEMISTRY_TOOLBOX_SOFTWARE_CAPABILITY_MATRIX.md)
-- [能力扩展实施计划](chemistry_toolbox/docs/CHEMISTRY_TOOLBOX_CAPABILITY_EXPANSION_PLAN.md)
-- [2026-07-20 能力扩展总结报告](chemistry_toolbox/docs/CHEMISTRY_TOOLBOX_CAPABILITY_EXPANSION_REPORT_20260720.md)
-- [用户请求软件配置状态](chemistry_toolbox/docs/CHEMISTRY_TOOLBOX_REQUESTED_SOFTWARE_STATUS.md)
-- [六个 Heterobiaryl P(V) 任务验证台账](docs/verification/HETEROBIARYL_PV_SIX_TASK_VERIFICATION_20260722.md)
-- [当前 Actions、Backends 与软件能力目录](docs/verification/CHEMISTRY_TOOLBOX_CURRENT_CAPABILITY_CATALOG_20260722.md)
-- [Action–Backend 233个组合完整测试与软件接入审计](chemistry_toolbox/docs/ACTION_BACKEND_COMPLETE_AUDIT_20260721.md)
-- [11个失败组合修复与PubChem连通性报告](chemistry_toolbox/docs/ACTION_BACKEND_REPAIR_REPORT_20260721.md)
-- [工具箱实现说明](docs/TOOLBOX_IMPLEMENTATION.md)
-- [逐工具测试结果与未配置软件手动配置](docs/TOOL_TEST_AND_MANUAL_CONFIGURATION.md)
-- [工具箱实际状态报告](chemistry_toolbox/docs/TOOLBOX_STATUS.md)
-- [MCP 工具编写、增删、打包与 Agent 一键安装](docs/MCP_TOOLS_DEVELOPMENT_AND_INSTALLATION.md)
-- [Running agents and evaluations](docs/RUNNING_EVALUATIONS.md)
-- [Evaluation engine structure](evaluation/README.md)
-- [Evaluation configuration layout](eval_configs/README.md)
-- [Persistent evaluation submission commands](scripts/submit_evaluation.md)
-- [Detailed ResearchClawBench → ResearchChemBench code changes](docs/RESEARCHCLAWBENCH_CODE_CHANGES.md)
-- [Initial validation report, including live DeepSeek Agent/judge results](docs/VALIDATION_REPORT.md)
-
-## Important limitations
-
-- Initial release is an open-agent benchmark, not a hardened container sandbox.
-- Codex has workspace-write shell access and may use non-MCP methods unless stronger isolation is added.
-- MACE/CHGNet and other MLIP calculations require a reviewed model and may be expensive.
-- PubChem, RCSB, Catalysis-Hub, and Materials Project lookups require network access; Materials Project also needs `MP_API_KEY`.
-- Registered wrappers for unavailable/licensed software return structured `unavailable`; registration does not mean that backend is installed.
-- Scoring uses Codex CLI 0.165.0 as a native Judger for `paper_science_v3` tasks. It reads frozen evidence directly; the framework validates citations and aggregates authored weights. Scientific judgments can still require review.
+The benchmark code is distributed under the [MIT License](LICENSE). Third-party software, data, models and vendor packages retain their own licenses. When reporting results, record the revision, task IDs, mode, model and client versions, effort, budgets, catalog hash, available backends and judge settings.

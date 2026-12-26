@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Any
 
 from chemistry_toolbox.src.catalog import TOOL_DISCOVERY_MODE_ENV
+from chemistry_toolbox.src.sandbox import child_environment
 
 from ..settings import (
     OPENCODE_BASE_URL,
@@ -21,8 +22,35 @@ from ..settings import (
 )
 
 
+def research_environment(kind: str) -> dict[str, str]:
+    """Translate the launch shell's research settings on both start and resume."""
+    key = os.getenv("RCB_API_KEY")
+    if not key or os.getenv("RCB_AGENT") not in (None, "", kind):
+        return {}
+    prefix = {"codex": "RCB_CODEX", "claude": "ANTHROPIC", "antigravity": "RCB_ANTIGRAVITY"}.get(kind)
+    if not prefix:
+        return {}
+    values = {prefix + "_API_KEY": key}
+    if model := os.getenv("RCB_MODEL"):
+        values[prefix + "_MODEL"] = model
+    if base := os.getenv("RCB_API_BASE"):
+        values[prefix + "_BASE_URL"] = base if kind == "codex" else base.rstrip("/").removesuffix("/v1")
+    return values
+
+
 class AgentAdapterMixin:
     def capture_provider_event(self, line: str) -> dict:
+        if self.agent.get("kind") == "antigravity" and line.lstrip().startswith("AGY_ERROR:"):
+            self._antigravity_fresh_error = True
+            try:
+                detail = json.loads(line.split("AGY_ERROR:", 1)[1])
+            except (ValueError, TypeError):
+                return {}
+            code = {"UNAVAILABLE": "service_unavailable", "UNAUTHENTICATED": "authentication_error",
+                    "INVALID_ARGUMENT": "invalid_request_error", "NOT_FOUND": "model_not_found"}.get(detail.get("status"), detail.get("status"))
+            return {"type": "error", "_rcb_provider": "antigravity", "error": {
+                "code": code, "message": detail.get("short_error", "Antigravity error"),
+                "status_code": detail.get("error_code") if detail.get("code_kind") == "http" else None}}
         try:
             event = json.loads(line)
         except (ValueError, TypeError):
@@ -31,8 +59,8 @@ class AgentAdapterMixin:
         if self.agent.get("kind") == "external":
             from ..agent_plugins.protocol import normalize_external_event
             return normalize_external_event(event, run_id=self.run_id) or {}
-        if self.agent.get("kind") == "gemini":
-            from .gemini_adapter import capture
+        if self.agent.get("kind") == "antigravity":
+            from .antigravity_adapter import capture
             return capture(self, event)
         if self.agent.get("kind") == "claude":
             from .claude_adapter import capture
@@ -64,6 +92,7 @@ class AgentAdapterMixin:
     def _mcp_environment(self, extra: dict[str, str] | None = None) -> dict[str, str]:
         values = {
             "RESEARCHCHEMBENCH_WORKSPACE": str(self.workspace.resolve()),
+            "RESEARCHCHEM_MCP_WORKSPACE": str(self.workspace.resolve()),
             "RESEARCHCHEMBENCH_RUN_ID": self.run_id,
             TOOL_DISCOVERY_MODE_ENV: self.tool_discovery_mode,
             "PYTHONPATH": self._runtime_pythonpath(),
@@ -110,7 +139,6 @@ class AgentAdapterMixin:
             values["RESEARCHCHEMBENCH_ELECTRONIC_STATE_POLICY"] = self.electronic_state_policy
         if self.recovery_enabled or self.agent.get("kind") == "external":
             values["RCB_AGENT_RUN_TOKEN"] = hashlib.sha256((str(self.workspace.resolve()) + self.run_id).encode()).hexdigest()
-            values["RESEARCHCHEMBENCH_RUN_DEADLINE"] = str(self.deadline_at or "")
             from chemistry_toolbox.src.recovery_io import control_directory
             import socket
             values["RESEARCHCHEMBENCH_GLOBAL_RESOURCE_ALLOCATION_ROOT"] = os.environ.get(
@@ -121,7 +149,6 @@ class AgentAdapterMixin:
                 "RCB_DISTRIBUTED_TRANSPORT",
                 "RCB_DISTRIBUTED_INVENTORY",
                 "RCB_DISTRIBUTED_WORKER_INVENTORY",
-                "RCB_DISTRIBUTED_SANDBOX_INVENTORY",
                 "RCB_DISTRIBUTED_STATE_ROOT",
                 "RCB_DISTRIBUTED_DIRECT_SSH_OPTIONS",
                 "RCB_DISTRIBUTED_KNOWN_HOSTS_FILE",
@@ -132,6 +159,10 @@ class AgentAdapterMixin:
                     values[name] = os.environ[name]
         if extra:
             values.update(extra)
+        if self._frozen_config is None or 'agent_allow_internet' in self._frozen_config:
+            values['RCB_AGENT_ALLOW_INTERNET'] = '1' if self.agent_allow_internet else '0'
+        if self._frozen_config is None or 'job_review_seconds' in self._frozen_config:
+            values['RESEARCHCHEMBENCH_JOB_REVIEW_SECONDS'] = str(self.job_review_seconds)
         if self.tool_response_profile != "legacy":
             values["RESEARCHCHEMBENCH_TOOL_RESPONSE_PROFILE"] = self.tool_response_profile
         else:
@@ -148,6 +179,8 @@ class AgentAdapterMixin:
         values = []
         for spec in chemistry_server_specs(self.tool_discovery_mode):
             item = dict(spec)
+            if self._legacy_mcp_listing and item["discovery_mode"] == "full":
+                item["tools"] = [name for name in item["tools"] if name != "validate_action"]
             item["environment"] = self._mcp_environment(
                 dict(spec.get("environment") or {})
             )
@@ -158,11 +191,13 @@ class AgentAdapterMixin:
                 # in the frozen MCP hash so restore cannot silently change it.
                 item["default_tools_approval_mode"] = "approve"
             values.append(item)
-        if self.model_wait_strategy == "host_event_wait":
+        if self._wait_capability:
             original = values[0]
-            original["disabled_tools"] = ["wait_execution_jobs", "wait_execution_events"]
+            wait_tools = ["wait_execution_jobs", "wait_execution_events"]
             wait_spec = {**original, "name": "chemistry_wait", "command": [*original["command"], "--wait-only"]}
-            wait_spec.pop("disabled_tools", None)
+            original["disabled_tools"] = wait_tools
+            if not self._legacy_mcp_listing:
+                wait_spec["tools"] = wait_tools
             values.append(wait_spec)
         return values
 
@@ -172,10 +207,8 @@ class AgentAdapterMixin:
         if self.agent.get("kind") == "external":
             from ..agent_plugins.external import build_external_environment
             return build_external_environment(self, self.agent)
-        env = os.environ.copy()
-        env.pop("RESEARCHCHEMBENCH_TOOL_RESPONSE_PROFILE", None)
-        env.pop("JUDGE_API_KEY", None)
-        env.update(self._mcp_environment())
+        env = child_environment(self._mcp_environment())
+        env.update(research_environment(self.agent["kind"]))
         env["PYTHONUNBUFFERED"] = "1"
         # Git discovery must stop at the run workspace, also on session resume.
         # This is a discovery boundary, not a filesystem access sandbox.
@@ -184,9 +217,19 @@ class AgentAdapterMixin:
             [*ceilings, str(self.workspace.resolve()), str(self.workspace.resolve().parent)]))
         for key in ("GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR", "GIT_INDEX_FILE", "GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES"):
             env.pop(key, None)
-        if self.agent.get("kind") == "gemini":
-            from .gemini_adapter import prepare
+        if self.agent.get("kind") == "antigravity":
+            from .antigravity_adapter import prepare
             return prepare(self, env)
+        if self.agent.get("kind") == "claude":
+            from chemistry_toolbox.src.network_gateway import MODEL_RESPONSE_TIMEOUT_SECONDS
+            if self.claude_effort is not None:
+                env["CLAUDE_CODE_EFFORT_LEVEL"] = self.claude_effort
+            env['MCP_TOOL_TIMEOUT'] = str(self.mcp_tool_timeout_ms)
+            # The gateway enforces shorter header/idle limits; CLI watchdogs
+            # must allow its response/error to arrive before abandoning it.
+            for key in ("CLAUDE_STREAM_FIRST_BYTE_TIMEOUT_MS", "CLAUDE_STREAM_IDLE_TIMEOUT_MS",
+                        "CLAUDE_BYTE_STREAM_IDLE_TIMEOUT_MS"):
+                env[key] = str(MODEL_RESPONSE_TIMEOUT_SECONDS * 1000)
         if self.agent.get("kind") == "claude" and self.context_window_tokens is not None:
             from .claude_adapter import context_environment
             env.update(context_environment(self.context_window_tokens, self.auto_compact_token_limit, env))
@@ -205,8 +248,6 @@ class AgentAdapterMixin:
             codex_home = session_home(runner_store(self))
             codex_home.mkdir(parents=True, exist_ok=True)
             env["CODEX_HOME"] = str(codex_home.resolve())
-            if os.environ.get("RCB_CODEX_API_KEY"):
-                env["RCB_CODEX_API_KEY"] = os.environ["RCB_CODEX_API_KEY"]
             transport = getattr(self, "_codex_history_transport", None)
             if transport:
                 env["RCB_CODEX_HISTORY_TOKEN"] = transport.token
@@ -303,7 +344,7 @@ class AgentAdapterMixin:
         else:
             provider, model_id = "deepseek", model
             model = f"{provider}/{model_id}"
-        base_url = OPENCODE_BASE_URL
+        base_url = getattr(self, '_network_model_url', None) or OPENCODE_BASE_URL
         config = {
             "$schema": "https://opencode.ai/config.json",
             "model": model,
@@ -357,14 +398,15 @@ class AgentAdapterMixin:
         kind = self.agent.get("kind")
         if kind == "external":
             from ..agent_plugins.external import build_external_argv
-            return build_external_argv(self.agent, self.workspace / "_agent_protocol/request.json",
-                                       resume_context=getattr(self, "_external_resume_context", None))
+            return build_external_argv(self.agent, self.workspace / "_agent_protocol/request.json")
         executable = self.agent.get("executable", "")
         prompt = self.instructions_path.read_text(encoding="utf-8")
+        if not self._resume_session_id and self._recovery_notice:
+            prompt += '\n' + self._recovery_notice
         server_specs = self._mcp_server_specs()
 
-        if kind == "gemini":
-            from .gemini_adapter import argv
+        if kind == "antigravity":
+            from .antigravity_adapter import argv
             return argv(self)
 
         if kind == "mock":
@@ -394,8 +436,8 @@ class AgentAdapterMixin:
             argv.extend(["--ignore-user-config", "--skip-git-repo-check", "--json"])
             settings = {
                 "model": self.codex_model,
-                "model_provider": "rcb", "model_providers.rcb.name": "ResearchChemBench",
-                "model_providers.rcb.base_url": transport.base_url if transport else self.codex_base_url,
+                "model_provider": "rcb", "model_providers.rcb.name": "ChemScientistBench",
+                "model_providers.rcb.base_url": getattr(self, '_network_model_url', None) or (transport.base_url if transport else self.codex_base_url),
                 "model_providers.rcb.env_key": "RCB_CODEX_HISTORY_TOKEN" if transport else "RCB_CODEX_API_KEY",
                 "model_providers.rcb.wire_api": "responses",
                 "model_providers.rcb.request_max_retries": 8,
@@ -403,12 +445,16 @@ class AgentAdapterMixin:
                 "sandbox_mode": sandbox_mode, "approval_policy": "never",
                 "sandbox_workspace_write.network_access": True,
             }
+            from chemistry_toolbox.src.network_gateway import MODEL_RESPONSE_TIMEOUT_SECONDS
+            settings["model_providers.rcb.stream_idle_timeout_ms"] = MODEL_RESPONSE_TIMEOUT_SECONDS * 1000
             if self.context_window_tokens is not None:
                 settings.update(model_context_window=self.context_window_tokens,
                                 model_auto_compact_token_limit=self.auto_compact_token_limit)
+            if not self.agent_allow_internet:
+                settings['web_search'] = 'disabled'
             if self.codex_reasoning_effort != "default":
                 settings["model_reasoning_effort"] = self.codex_reasoning_effort
-            if self.model_wait_strategy == "host_event_wait":
+            if self._wait_capability:
                 settings["features.code_mode.direct_only_tool_namespaces"] = ["mcp__chemistry_wait"]
             for name, value in settings.items():
                 argv.extend(["-c", name + "=" + json.dumps(value)])

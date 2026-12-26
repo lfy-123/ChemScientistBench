@@ -3,7 +3,6 @@
 
 from __future__ import annotations
 
-import hashlib
 import sys
 import urllib.request
 from pathlib import Path
@@ -15,6 +14,7 @@ for path in (SOURCE_ROOT, TOOLBOX_ROOT.parent):
     if str(path) not in sys.path:
         sys.path.insert(0, str(path))
 
+from chemistry_toolbox.src.recovery_io import file_hash
 from chemistry_toolbox.src.catalog import action_specs, backend_specs
 from chemistry_toolbox.src.discovery import _action_search_documents, _action_search_fields
 from chemistry_toolbox.src.semantic_embeddings import (
@@ -41,16 +41,8 @@ FILES = {
 }
 
 
-def _sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as handle:
-        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
-
-
 def _download(relative_path: str, destination: Path, expected_sha256: str) -> None:
-    if destination.is_file() and _sha256(destination) == expected_sha256:
+    if destination.is_file() and file_hash(destination) == expected_sha256:
         return
     url = f"https://huggingface.co/{MODEL_ID}/resolve/{MODEL_REVISION}/{relative_path}"
     temporary = destination.with_suffix(destination.suffix + ".part")
@@ -58,7 +50,7 @@ def _download(relative_path: str, destination: Path, expected_sha256: str) -> No
     with urllib.request.urlopen(url, timeout=120) as response, temporary.open("wb") as output:
         while chunk := response.read(1024 * 1024):
             output.write(chunk)
-    actual = _sha256(temporary)
+    actual = file_hash(temporary)
     if actual != expected_sha256:
         temporary.unlink(missing_ok=True)
         raise RuntimeError(

@@ -92,7 +92,7 @@ ARTIFACT_CAPTURING_TOOLS = {
 
 
 TOOL_DESCRIPTIONS = {
-    "validate_output_contract": "Read-only preflight of required outputs and JSON Schema using only public submission_schema.json. Returns file/JSON paths, structured errors and the contract hash. No scientific scoring or output changes.",
+    "validate_output_contract": "Read-only preflight of required outputs and JSON Schema using only public submission_schema.json. Returns file/JSON paths, structured errors and the contract hash. Success means format validity only, not scientific completeness or correctness. No output changes.",
     "acknowledge_execution_result": "Confirm observation of one exact collected result receipt without rerunning or re-parsing it.",
     "list_execution_jobs": "List run-scoped job identities and states; compact mode returns a fixed paginated snapshot. Follow next_tool_calls until page_complete. include_result_facts adds public result provenance for recovery.",
     "list_software": (
@@ -108,8 +108,9 @@ TOOL_DESCRIPTIONS = {
         "instead of guessing a command line."
     ),
     "read_software_documentation": (
-        "Read a bounded first-party Markdown topic for one exact software id, optionally narrowed "
-        "to one heading. Use inspect_software to discover topic ids."
+        "Read local software documentation without Internet access. Supply a guide topic, or a "
+        "registered manual path and offset returned by search_software_documentation. Follow next_offset "
+        "to read the complete manual. Use inspect_software to discover topic ids."
     ),
     "search_software_documentation": (
         "Search heading-level local documentation chunks for one exact software id. Exact topic and "

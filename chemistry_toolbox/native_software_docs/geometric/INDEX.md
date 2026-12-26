@@ -5,7 +5,7 @@ topics: ["index", "navigation", "capabilities"]
 aliases: ["geomeTRIC", "geometric"]
 inputs: ["input geometry", "engine-specific input or configuration"]
 outputs: ["optimized geometry", "optimization trajectory", "log", "constraints summary"]
-last_smoke_tested: "2026-08-06"
+last_smoke_tested: null
 generated_from: chemistry_toolbox/config/native_software_manual_profiles.yaml + chemistry_toolbox/config/native_software_example_contracts.yaml
 ---
 # geomeTRIC Native Software Guide

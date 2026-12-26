@@ -11,7 +11,7 @@ ACTION_SPECS = (
             "molecular_electronic",
             "Calculate one molecular or non-periodic scalar energy with the exact software and method selected by the agent.",
             "EnergyResult",
-            ("xtb", "pyscf", "psi4", "tblite", "gpaw", "nwchem", "openmolcas", "mace", "chgnet", "deepmd", "orca", "gaussian", "gamess", "ase_emt"),
+            ("xtb", "pyscf", "psi4", "tblite", "gpaw", "nwchem", "openmolcas", "orca", "gaussian", "ase_emt"),
             ("structure",),
             input_description="non-periodic AtomicStructure",
             batch_safe=True,
@@ -21,7 +21,7 @@ ACTION_SPECS = (
             "molecular_electronic",
             "Calculate atomic forces for one non-periodic structure or an aligned batch.",
             "ForceResult",
-            ("xtb", "pyscf", "tblite", "gpaw", "nwchem", "orca", "mace", "chgnet", "deepmd", "ase_emt"),
+            ("xtb", "pyscf", "tblite", "gpaw", "nwchem", "orca", "ase_emt"),
             ("structure",),
             input_description="AtomicStructure or a homogeneous structure batch",
         ),
@@ -32,7 +32,7 @@ ACTION_SPECS = (
             "Hessian",
             (
                 "xtb", "pyscf", "psi4", "tblite", "nwchem", "orca", "gaussian",
-                "mace", "chgnet", "deepmd", "ase_emt",
+                "ase_emt",
             ),
             ("structure",),
             input_description="AtomicStructure",
@@ -43,7 +43,7 @@ ACTION_SPECS = (
             "molecular_electronic",
             "Optimize one non-periodic geometry and return the optimized structure only as the primary result.",
             "AtomicStructure",
-            ("xtb", "tblite", "gpaw", "mace", "chgnet", "deepmd", "orca", "gaussian", "gamess", "ase_emt", "geometric", "sella"),
+            ("xtb", "tblite", "gpaw", "orca", "gaussian", "ase_emt", "geometric", "sella"),
             ("structure",),
             ("constraints",),
             input_description="AtomicStructure plus explicit convergence and optional constraints",
@@ -54,7 +54,7 @@ ACTION_SPECS = (
             "molecular_electronic",
             "Calculate one molecular dipole moment with an explicitly chosen electronic method.",
             "DipoleResult",
-            ("xtb", "tblite", "pyscf", "psi4", "nwchem", "openmolcas", "orca", "gaussian", "gamess"),
+            ("xtb", "tblite", "pyscf", "psi4", "nwchem", "openmolcas", "orca", "gaussian"),
             ("structure",),
             input_description="AtomicStructure",
         ),
@@ -225,7 +225,9 @@ ACTION_SPECS = (
             "FrequencyResult",
             ("internal_vibrations",),
             ("hessian", "structure"),
-            input_description="Hessian Artifact and matching AtomicStructure",
+            input_description=("Hessian Artifact containing source_structure and its matching AtomicStructure. "
+                               "Modes are returned in the Hessian source frame. Use calculate_hessian to generate "
+                               "bound data; imported Hessians must include the geometry recorded with the matrix."),
             selection_policy="internal_deterministic",
         ),
     _action(
@@ -253,20 +255,19 @@ ACTION_SPECS = (
             "molecular_electronic",
             "Derive thermochemical quantities from supplied electronic energy and frequencies; no optimization or Hessian is hidden.",
             "ThermochemistryResult",
-            ("internal_thermochemistry", "goodvibes"),
+            ("goodvibes",),
             (),
             (
-                "energy",
-                "frequencies",
                 "structure",
                 "output_file",
                 "single_point_output_file",
             ),
             input_description=(
-                "Backend-specific contract: internal_thermochemistry requires EnergyResult plus "
-                "FrequencyResult (with its matching structure embedded, or structure supplied "
-                "separately); goodvibes requires one compatible quantum output_file Artifact "
-                "and accepts an explicit single_point_output_file when --spc correction is used"
+                "GoodVibes requires one compatible quantum output_file Artifact "
+                "and accepts an explicit single_point_output_file when --spc correction is used. "
+                "SPC logs must describe the same ordered atoms, geometry and electronic state; methods may differ. "
+                "For xTB frequency logs missing geometry needed for mass/rotation, also supply the exact matching "
+                "inputs.structure; no nearby XYZ is guessed or silently substituted"
             ),
         ),
     _action(

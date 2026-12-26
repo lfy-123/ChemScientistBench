@@ -5,7 +5,7 @@ topics: ["common-tasks", "inputs", "outputs", "convergence"]
 aliases: ["KinBot", "kinbot"]
 inputs: ["input.json", "starting structure", "templates", "selected QM backend configuration"]
 outputs: ["KinBot database", "structures", "quantum-chemistry inputs and logs", "PES files"]
-last_smoke_tested: "2026-08-06"
+last_smoke_tested: null
 generated_from: chemistry_toolbox/config/native_software_manual_profiles.yaml + chemistry_toolbox/config/native_software_example_contracts.yaml
 ---
 # KinBot Common Tasks
@@ -68,6 +68,7 @@ The tested file under `examples/interface_smoke/` verifies the configured comman
 - Declared example outputs: `kinbot.log`, `kinbot.db`.
 - Example resources: `{'cpu_cores': 1, 'memory_mb': 2048, 'gpu_count': 0}`.
 - Output behavior: Writes KinBot logs, geometries, reaction candidates, and database files.
+- Caution: Set do_clean to false in native JSON. New managed jobs have private directories; startup cleanup otherwise may try to remove protected supervisor stdout/stderr logs. This does not change the scientific search.
 - Caution: The local NWChem route uses the tracked KinBot compatibility patch and KINBOT_NWCHEM_COMMAND; validate one well optimization before a broad reaction search.
 
 ## Command: `pes`
@@ -77,4 +78,5 @@ The tested file under `examples/interface_smoke/` verifies the configured comman
 - Declared example outputs: `pes.log`, `chemids`.
 - Example resources: `{'cpu_cores': 1, 'memory_mb': 2048, 'gpu_count': 0}`.
 - Output behavior: Writes PES search and postprocessing outputs in the job directory.
+- Caution: Set do_clean to false for child KinBot jobs to preserve managed logs.
 - Caution: A completed search must contain PES search done!, every child must avoid initial-optimization errors, and reaction_search=1 children must contain Starting reaction search...; the outer marker or creation of chemids alone is insufficient.

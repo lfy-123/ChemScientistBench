@@ -134,7 +134,7 @@ class LiveProgressReporter:
                         except OSError:
                             pass
                         self._handle = None
-            if self.console and kind in {"RUN_START", "RUN_END", "ATTEMPT_START", "ATTEMPT_END", "AGENT_ERROR", "JUDGE_START", "JUDGE_END"}:
+            if self.console and kind in {"RUN_START", "RUN_END", "ATTEMPT_START", "ATTEMPT_END", "AGENT_ERROR", "AGENT_RECOVERY_REQUIRED", "JUDGE_START", "JUDGE_END"}:
                 try:
                     self._console_queue.put_nowait((kind, line))
                 except queue.Full:
@@ -153,6 +153,8 @@ class LiveProgressReporter:
         if not isinstance(event, dict):
             self.emit("AGENT_STREAM", value=event)
             return
+        if event.get("type") == "system" and event.get("subtype") == "thinking_tokens":
+            return  # The original event remains in the native audit stream.
 
         from ..provenance.agent_events import normalize_agent_event
         value = normalize_agent_event(event)
@@ -235,28 +237,3 @@ class LiveProgressReporter:
             self._console_closed.set()
             self._console_thread.join(timeout=0.2)
             self._console_thread = None
-
-
-def append_progress_event(
-    workspace: Path,
-    run_id: str,
-    kind: str,
-    *,
-    enabled: bool,
-    console: bool = False,
-    max_chars: int,
-    **fields: Any,
-) -> None:
-    """Append one event outside the main Agent process, such as judge I/O."""
-
-    reporter = LiveProgressReporter(
-        workspace,
-        run_id,
-        enabled=enabled,
-        console=console,
-        max_chars=max_chars,
-    )
-    try:
-        reporter.emit(kind, **fields)
-    finally:
-        reporter.close()

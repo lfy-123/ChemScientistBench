@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import json
 from difflib import SequenceMatcher
 from pathlib import Path
 from typing import Any
@@ -14,15 +13,26 @@ from src.contracts import (
 )
 from src.core.io import normalize_title, sha256_file, stable_id
 from src.stages.stage01_document_preparation.inventory import (
+    PAPER_METADATA_FIELDS,
     group_inventory_by_paper,
     inventory_corpus,
+    read_paper_manifest,
 )
 from src.stages.stage01_document_preparation.normalization import run_document_normalization
 from src.stages.stage01_document_preparation.supplementary import (
     acquire_supplementary_materials,
 )
 
-PASS_STATUSES = {"complete_with_si", "complete_confirmed_no_si"}
+PASS_STATUSES = {"complete_with_si", "complete_confirmed_no_si", "incomplete_si_unavailable", "main_only_si_unresolved"}
+
+
+def local_inventory(corpus_root, config):
+    """Use the same canonical paper IDs for batch planning and Stage01."""
+    documents = inventory_corpus(corpus_root, workers=int(config.get("workers", 1)))
+    if not documents:
+        raise ValueError(f"No PDF files in source.root: {corpus_root}")
+    documents.extend(_inventory_manifest_attachments(corpus_root, documents))
+    return _normalize_paper_identities(group_inventory_by_paper(documents), documents)
 
 
 def run_paper_package(
@@ -32,13 +42,12 @@ def run_paper_package(
     workspace: Path,
     run_id: str,
     paper_ids: set[str] | None = None,
+    inventory_data=None,
 ) -> dict[str, Any]:
     stage_root = workspace / "stage_01_document_preparation" / "package"
     stage_root.mkdir(parents=True, exist_ok=True)
-    inventory = inventory_corpus(corpus_root, workers=int(config.get("workers", 1)))
-    inventory.extend(_inventory_manifest_attachments(corpus_root, inventory))
-    papers = group_inventory_by_paper(inventory)
-    papers, inventory, duplicate_groups = _normalize_paper_identities(papers, inventory)
+    papers, inventory, duplicate_groups = inventory_data or local_inventory(corpus_root, config)
+    inventory_hash = canonical_hash(inventory)
     if paper_ids is not None:
         selected = {str(value) for value in paper_ids}
         papers = [row for row in papers if str(row.get("paper_id")) in selected]
@@ -60,7 +69,6 @@ def run_paper_package(
                 "main_document_records": main,
                 "supplementary_document_records": supplementary,
                 "has_local_supplementary": bool(supplementary),
-                "supplementary_discovery": _remote_discovery(main),
             }
         )
 
@@ -100,7 +108,7 @@ def run_paper_package(
         elif presence == "present_unavailable":
             status = "incomplete_si_unavailable"
         else:
-            status = "retryable_acquisition_error"
+            status = "main_only_si_unresolved"
         main_documents = list(paper.get("main_document_records") or [])
         if not main_documents or not any(
             _valid_pdf(Path(item["source_path"])) for item in main_documents
@@ -108,22 +116,16 @@ def run_paper_package(
             status = "invalid_main_document"
         row = {
             **record_header(run_id=run_id, stage="stage01", paper_id=paper["paper_id"]),
-            "doi": paper.get("doi"),
-            "title": paper.get("title"),
-            "journal_name": paper.get("journal_name"),
-            "article_url": paper.get("article_url"),
+            **{key: paper.get(key) for key in PAPER_METADATA_FIELDS if key != "dataset"},
+            "source_dataset": paper.get("source_dataset"),
             "paper_bundle_path": paper.get("paper_bundle_path"),
             "main_document_ids": [item["document_id"] for item in main_documents],
             "supplementary_document_ids": [
                 item["document_id"] for item in [*local_si, *acquired_documents]
             ],
             "package_status": status,
-            "processing_status": (
-                "completed" if status in PASS_STATUSES else "failed"
-            ),
-            "failure_disposition": (
-                None if status in PASS_STATUSES else "retryable"
-            ),
+            "processing_status": ("completed" if status in PASS_STATUSES else "failed"),
+            "failure_disposition": (None if status in PASS_STATUSES else "retryable"),
             "decision": "pass" if status in PASS_STATUSES else "hold",
             "supplementary_acquisition": acquisition_info,
         }
@@ -150,6 +152,7 @@ def run_paper_package(
         "held": sum(row["decision"] != "pass" for row in paper_rows),
         "duplicate_groups": len(duplicate_groups),
         "corpus_root": str(Path(corpus_root).expanduser().resolve()),
+        "local_inventory_hash": inventory_hash,
         "config_hash": canonical_hash(config),
         "input_signature": canonical_hash(
             sorted(
@@ -172,7 +175,6 @@ def run_stage01(
     config: dict[str, Any],
     workspace: Path,
     run_id: str,
-    grobid_client=None,
 ) -> dict[str, Any]:
     """Build paper/SI packages and perform low-cost document normalization."""
 
@@ -188,7 +190,6 @@ def run_stage01(
         config=config.get("normalization") or config,
         workspace=workspace,
         run_id=run_id,
-        grobid_client=grobid_client,
     )
     normalized["package"] = package
     normalized["summary"] = {
@@ -229,7 +230,7 @@ def _normalize_paper_identities(papers, inventory):
         mapping[original_id] = canonical_id
         owner["main_documents"].extend(paper.get("main_documents") or [])
         owner["supplementary_documents"].extend(paper.get("supplementary_documents") or [])
-        for key in ("doi", "title", "journal_name", "issn", "article_url", "source_dataset"):
+        for key in (*PAPER_METADATA_FIELDS, "source_dataset"):
             owner[key] = owner.get(key) or paper.get(key)
         duplicate_groups.append(
             {
@@ -305,18 +306,15 @@ def _inventory_manifest_attachments(corpus_root, existing):
     existing_paths = {Path(row["source_path"]).resolve() for row in existing}
     output = []
     for manifest_path in root.rglob("paper.json"):
-        try:
-            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError, TypeError):
-            continue
-        paper_id = str(manifest.get("paper_id") or "")
-        if not paper_id:
-            continue
+        manifest = read_paper_manifest(manifest_path)
+        paper_id = str(manifest["paper_id"])
         for attachment in manifest.get("supplementary_documents") or []:
             relative = attachment.get("relative_path")
             if not relative:
                 continue
             path = (manifest_path.parent / str(relative)).resolve()
+            if not path.is_relative_to(manifest_path.parent.resolve()):
+                raise ValueError(f"Attachment outside the paper directory: {relative}")
             if path in existing_paths or not path.is_file() or path.suffix.casefold() == ".pdf":
                 continue
             digest = sha256_file(path)
@@ -338,7 +336,7 @@ def _inventory_manifest_attachments(corpus_root, existing):
                     "source_dataset": manifest.get("dataset"),
                     "source_record": manifest.get("source_record") or {},
                     "source_remote_uri": attachment.get("remote_uri"),
-                    "mapping_evidence": "stage00_paper_manifest",
+                    "mapping_evidence": "local_paper_manifest",
                     "duplicate_of": None,
                     "duplicate_of_source_path": None,
                     "inventory_status": "canonical",
@@ -346,18 +344,6 @@ def _inventory_manifest_attachments(corpus_root, existing):
             )
             existing_paths.add(path)
     return output
-
-
-def _remote_discovery(main_documents: list[dict[str, Any]]) -> dict[str, Any]:
-    uris: list[str] = []
-    for document in main_documents:
-        source = document.get("source_record") or {}
-        for key in ("supplementary_uris", "matched_remote_uris"):
-            values = source.get(key) or []
-            if isinstance(values, str):
-                values = [values]
-            uris.extend(str(value) for value in values)
-    return {"matched_remote_uris": list(dict.fromkeys(uris))}
 
 
 def _attachment_document(paper_id: str, attachment: dict[str, Any]) -> dict[str, Any]:

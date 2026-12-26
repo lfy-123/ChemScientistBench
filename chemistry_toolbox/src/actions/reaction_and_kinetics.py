@@ -93,52 +93,6 @@ ACTION_SPECS = (
             input_description="ReactionNetwork and initial concentrations/state",
         ),
     _action(
-            "calculate_rate_constants",
-            "reaction_and_kinetics",
-            "Evaluate an explicitly supplied Arrhenius, multi-Arrhenius, pressure-dependent Arrhenius, or Chebyshev kinetics model on explicit temperature/pressure points.",
-            "RateConstantResult",
-            ("rmg",),
-            ("kinetics_model", "temperatures_kelvin"),
-            ("pressures_pa",),
-            input_description="typed kinetics model plus temperature points and, for pressure-dependent models, pressure points",
-        ),
-    _action(
-            "calculate_tunneling_correction",
-            "reaction_and_kinetics",
-            "Calculate Wigner or Eckart transition-state tunneling correction factors at explicit temperatures.",
-            "TunnelingCorrectionResult",
-            ("rmg",),
-            ("temperatures_kelvin", "imaginary_frequency_cm1"),
-            ("reactant_energy_kj_mol", "transition_state_energy_kj_mol", "product_energy_kj_mol"),
-            input_description="temperature grid, imaginary transition-state frequency, and explicit Eckart energies when selected",
-        ),
-    _action(
-            "solve_master_equation",
-            "reaction_and_kinetics",
-            "Solve an explicitly supplied gas-phase chemical master-equation model and extract pressure/temperature-dependent phenomenological rate coefficients without constructing or modifying the reaction model.",
-            "MasterEquationResult",
-            ("mess", "mesmer"),
-            ("model_file",),
-            ("companion_files", "model_relative_path"),
-            input_description=(
-                "native MESS input or MESMER XML model Artifact; optional explicitly listed "
-                "companion files and safe staged relative paths preserve model-local references"
-            ),
-        ),
-    _action(
-            "solve_microkinetic_model",
-            "reaction_and_kinetics",
-            "Solve one explicitly supplied microkinetic model without constructing the reaction model for the agent.",
-            "MicrokineticResult",
-            ("catmap",),
-            ("model",),
-            input_description=(
-                "typed CatMAP model fields, including explicit reaction expressions, species/site "
-                "definitions, descriptor space, energetics input Artifact, thermochemistry modes, "
-                "solver controls, and requested output variables"
-            ),
-        ),
-    _action(
             "analyze_thermochemical_selectivity",
             "reaction_and_kinetics",
             "Calculate N-way thermodynamic selectivity from explicitly labeled structure ensembles, including two-label excess and delta-delta-G when applicable.",
@@ -192,15 +146,5 @@ ACTION_SPECS = (
             ("pyfrag",),
             ("profile_file",),
             input_description="existing PyFrag fragment_energies.txt output plus explicit validation tolerances",
-        ),
-    _action(
-            "analyze_post_transition_state_trajectory_ensemble",
-            "reaction_and_kinetics",
-            "Calculate product branching, recrossing, unassigned fraction, and binomial confidence intervals from explicit per-trajectory outcome classifications.",
-            "PostTransitionStateTrajectoryEnsembleResult",
-            ("internal_reaction_analysis",),
-            ("trajectory_outcomes",),
-            input_description="trajectory identifiers with explicit success/failure, product label, and recrossing classification",
-            selection_policy="internal_deterministic",
         ),
 )

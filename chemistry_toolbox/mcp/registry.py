@@ -9,7 +9,7 @@ from typing import Any
 
 from chemistry_toolbox.src.catalog import (
     active_catalog_snapshot,
-    action_specs,
+    visible_action_specs as action_specs,
     mcp_action_description,
     resolve_tool_discovery_mode,
     validate_catalog,
@@ -71,20 +71,13 @@ def discovered_module_stems() -> list[str]:
     return sorted(action_specs())
 
 
-def tool_is_enabled(module_stem: str, config: dict[str, Any] | None = None) -> bool:
+def tool_is_enabled(module_stem: str) -> bool:
     return module_stem in action_specs()
 
 
 def configuration_errors(config: dict[str, Any] | None = None) -> list[str]:
     value = config or load_tool_config()
     errors: list[str] = []
-    if value.get("exposure_policy", "progressive_discovery") not in {
-        "progressive_discovery",
-        "atomic_all",
-    }:
-        errors.append(
-            "tool_config.json exposure_policy must be progressive_discovery or atomic_all"
-        )
     if value.get("backend_selection_policy", "per_action_explicit") != "per_action_explicit":
         errors.append("tool_config.json backend_selection_policy must be per_action_explicit")
     if value.get("automatic_fallback", False) is not False:
@@ -107,8 +100,7 @@ def configuration_errors(config: dict[str, Any] | None = None) -> list[str]:
     return errors
 
 
-def discover_tools(*, include_disabled: bool = True, strict: bool = False) -> list[ToolRecord]:
-    del include_disabled
+def discover_tools(*, strict: bool = False) -> list[ToolRecord]:
     errors = configuration_errors()
     try:
         validate_catalog()

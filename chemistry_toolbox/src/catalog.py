@@ -6,8 +6,9 @@ import hashlib
 import json
 import os
 from collections import defaultdict
+from dataclasses import fields, replace
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any, Literal, Mapping
 
 from .models import ActionSpec, BackendSpec
 from .execution_contract import action_execution_description
@@ -19,6 +20,7 @@ from .parameter_specs import RESOURCE_LIMIT_PARAMETER_SPECS, common_fixed_parame
 from .resource_budget import resource_budget_record
 from .distributed_pool import distributed_enabled, pool_snapshot
 from .timeout_policy import timeout_policy_record
+from .visibility import hidden_ids, public_hidden_ids
 
 
 CATEGORY_LABELS = {
@@ -28,8 +30,6 @@ CATEGORY_LABELS = {
     "molecular_electronic": "Molecular electronic structure and derived properties",
     "reaction_and_kinetics": "Reaction paths, equilibrium, and kinetics",
     "molecular_dynamics": "Molecular dynamics propagation and trajectory analysis",
-    "periodic_and_phonons": "Periodic electronic structure and lattice dynamics",
-    "docking": "Molecular docking",
     "data_sources": "External chemistry data sources",
 }
 
@@ -91,25 +91,11 @@ def resolve_tool_discovery_mode(value: str | None = None) -> ToolDiscoveryMode:
 
 def _resource_coverage(resource: dict[str, Any]) -> str:
     kind = resource.get("kind")
-    if kind == "element_file_collection":
-        return f"{resource.get('element_count', 0)} elements"
     if kind == "variant_file_collection":
         return (
             f"{resource.get('variant_count', 0)} exact variants/"
             f"{resource.get('element_count', 0)} elements"
         )
-    if kind == "slater_koster_parameter_set":
-        return (
-            f"{resource.get('element_count', 0)} elements/"
-            f"{resource.get('pair_count', 0)} directed pairs"
-        )
-    if kind == "model_checkpoint":
-        branches = resource.get("model_branches") or []
-        if branches:
-            return f"one exact checkpoint/{len(branches)} explicit branches"
-        if resource.get("single_task"):
-            return "one exact single-task checkpoint"
-        return "one exact checkpoint"
     if kind == "single_file_resource":
         return "one exact registered file"
     return "runtime-managed executable"
@@ -121,6 +107,44 @@ def action_specs() -> dict[str, ActionSpec]:
 
 def backend_specs() -> dict[str, BackendSpec]:
     return {spec.id: spec for spec in BACKEND_SPECS}
+
+
+def visible_action_specs(snapshot: dict | None = None) -> dict[str, ActionSpec]:
+    hidden = hidden_ids("action", snapshot)
+    return {key: spec for key, spec in action_specs().items() if key not in hidden}
+
+
+def visible_backend_specs(snapshot: dict | None = None) -> dict[str, BackendSpec]:
+    hidden_actions = public_hidden_ids("action") | hidden_ids("action", snapshot)
+    hidden_software = public_hidden_ids("software_catalog") | hidden_ids("software_catalog", snapshot)
+    result = {}
+    for key, spec in backend_specs().items():
+        if key in hidden_software:
+            continue
+        if not hidden_actions:
+            result[key] = spec
+            continue
+        # Action-keyed contract maps are projected together with capabilities;
+        # the complete, validated internal BackendSpec remains untouched.
+        changes = {field.name: {k: v for k, v in value.items() if k not in hidden_actions}
+                   for field in fields(spec)
+                   if isinstance(value := getattr(spec, field.name), Mapping)
+                   and hidden_actions.intersection(value)}
+        changes["capabilities"] = tuple(x for x in spec.capabilities if x not in hidden_actions)
+        result[key] = replace(spec, **changes)
+    return result
+
+
+def visible_resources(resources: list[dict], snapshot: dict | None = None) -> list[dict]:
+    hidden = public_hidden_ids("software_catalog") | hidden_ids("software_catalog", snapshot)
+    result = []
+    for resource in resources:
+        original = resource.get("compatible_backends", [])
+        allowed = [x for x in original if x not in hidden]
+        if original and not allowed:
+            continue
+        result.append({**resource, "compatible_backends": allowed} if original else resource)
+    return result
 
 
 def validate_catalog() -> None:
@@ -140,7 +164,9 @@ def validate_catalog() -> None:
                 raise ValueError(
                     f"Action {specification.id} is missing from backend {backend_id} capabilities"
                 )
-    for specification in BACKEND_SPECS:
+    for specification in backends.values():
+        if not specification.capabilities:
+            continue
         specification.validate()
         unknown = sorted(set(specification.capabilities) - set(actions))
         if unknown:
@@ -169,11 +195,16 @@ def catalog_snapshot(
     include_health: bool = True,
     discovery_mode: str | None = None,
     resource_budget: dict[str, Any] | None = None,
+    visibility: dict | None = None,
 ) -> dict[str, Any]:
     validate_catalog()
     mode = resolve_tool_discovery_mode(discovery_mode)
-    health = probe_all_backends(BACKEND_SPECS) if include_health else {}
+    marker = {"visibility": visibility} if visibility else {}
+    actions = visible_action_specs(marker)
+    backends = visible_backend_specs(marker)
+    health = probe_all_backends(tuple(backends.values())) if include_health else {}
     payload: dict[str, Any] = {
+        **marker,
         "schema_version": 7,
         "execution_layers": [
             {
@@ -196,21 +227,21 @@ def catalog_snapshot(
         "exposure_policy": (
             "progressive_discovery" if mode == "progressive" else "atomic_all"
         ),
-        "catalog_visibility_policy": "complete_task_independent",
+        "catalog_visibility_policy": visibility["policy_id"] if visibility else "complete_task_independent",
         "task_specific_tool_filtering": False,
         "backend_selection_policy": "per_action_explicit",
         "provider_selection_policies": sorted(
-            {spec.selection_policy for spec in ACTION_SPECS}
+            {spec.selection_policy for spec in actions.values()}
         ),
         "scientific_resource_selection_policy": "agent_explicit_no_default",
         "automatic_fallback": False,
         "evaluation_resource_budget": resource_budget or resource_budget_record(),
-        "actions": [spec.as_dict() for spec in ACTION_SPECS],
+        "actions": [spec.as_dict() for spec in actions.values()],
         "backends": [
             {**spec.as_dict(), "health": health.get(spec.id)}
-            for spec in BACKEND_SPECS
+            for spec in backends.values()
         ],
-        "resources": resource_snapshot(),
+        "resources": visible_resources(resource_snapshot(), marker),
     }
     canonical = json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
     payload["catalog_hash"] = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
@@ -387,7 +418,7 @@ def agent_toolbox_overview(
             for backend in snapshot.get("backends", [])
         }
     else:
-        health = probe_all_backends(BACKEND_SPECS) if include_health else {}
+        health = probe_all_backends(tuple(backend_specs().values())) if include_health else {}
     budget = (
         dict(snapshot.get("evaluation_resource_budget") or {})
         if snapshot is not None
@@ -396,10 +427,10 @@ def agent_toolbox_overview(
     if not budget:
         budget = resource_budget_record()
     grouped: dict[str, list[ActionSpec]] = defaultdict(list)
-    for specification in ACTION_SPECS:
+    for specification in visible_action_specs(snapshot).values():
         grouped[specification.category].append(specification)
     lines = [
-        "Layer 1 exposes this same complete predefined Action catalog to every task. These "
+        "Layer 1 exposes the predefined Action catalog frozen for this run. These "
         "Actions are validated conveniences for common operations, not a required workflow or "
         "the boundary of the toolbox. You decide which tools "
         "to call, their order, and every scientifically meaningful backend, component, source, "
@@ -419,13 +450,14 @@ def agent_toolbox_overview(
         "Periodic structures additionally contain a 3x3 cell_angstrom and pbc=[true,true,true]. "
         "Outputs can be passed onward as structured result objects or registered ArtifactRef objects.",
         "Scientific files use explicit registered ResourceRef values. Use either "
-        "resource://<resource_id>/<Element> for element-file collections or "
         "resource://<resource_id>/<Variant> for exact variant collections such as VASP POTCARs, or "
-        "resource://<resource_id> for a parameter set, model checkpoint, or other registered "
-        "single file. You must choose the resource family/variant/checkpoint, element mapping, model "
-        "branch, device, cutoffs, and compatible method; the dispatcher never chooses them.",
+        "resource://<resource_id> for a registered single file. "
+        "You must choose the resource family/variant, element mapping, device, cutoffs, "
+        "and compatible method; the dispatcher never chooses them.",
     ]
     for category in CATEGORY_LABELS:
+        if not grouped.get(category):
+            continue
         lines.extend(["", f"### {CATEGORY_LABELS[category]}"])
         for specification in grouped.get(category, []):
             backend_parts = []
@@ -443,7 +475,7 @@ def agent_toolbox_overview(
             "### Registered read-only scientific resources",
         ]
     )
-    resource_values = snapshot.get("resources", []) if snapshot is not None else resource_snapshot()
+    resource_values = snapshot.get("resources", []) if snapshot is not None else visible_resources(resource_snapshot())
     for resource in resource_values:
         backends_text = ", ".join(resource.get("compatible_backends") or [])
         state = "available" if resource.get("available") else "unavailable"
@@ -480,17 +512,17 @@ def progressive_toolbox_overview(
     actions = (
         list(snapshot.get("actions", []))
         if snapshot is not None
-        else [specification.as_dict() for specification in ACTION_SPECS]
+        else [specification.as_dict() for specification in visible_action_specs().values()]
     )
     backends = (
         list(snapshot.get("backends", []))
         if snapshot is not None
-        else [specification.as_dict() for specification in BACKEND_SPECS]
+        else [specification.as_dict() for specification in visible_backend_specs().values()]
     )
     resources = (
         list(snapshot.get("resources", []))
         if snapshot is not None
-        else resource_snapshot()
+        else visible_resources(resource_snapshot())
     )
     budget = (
         dict(snapshot.get("evaluation_resource_budget") or {})
@@ -506,7 +538,7 @@ def progressive_toolbox_overview(
     scientific_count = sum(not bool(action.get("data_action")) for action in actions)
     data_count = len(actions) - scientific_count
     lines = [
-        "The same complete, task-independent chemistry catalog is available to every task, but it "
+        "The chemistry catalog frozen for this run "
         "is loaded progressively instead of placing every Action schema in the initial context. "
         f"The frozen catalog contains {len(actions)} predefined Actions "
         f"({scientific_count} Scientific Actions and {data_count} Data Actions), "
@@ -516,9 +548,9 @@ def progressive_toolbox_overview(
         "",
         _agent_resource_contract(budget),
         "",
-        "If you do not know the exact Action id, call `list_action_domains` once to receive every "
-        "action_id grouped under the compact domain index; use `search_actions` when you need to "
-        "filter those catalog entries with your own scientific terms or an exact category/backend "
+        "If you do not know the exact Action id, use `search_actions` with your own scientific terms, "
+        "or call `list_action_domains` for domain names and counts. Request include_action_ids=true "
+        "only when you need the complete visible ID index. Use an exact category/backend "
         "filter. Call `inspect_action` before a new "
         "Action to obtain its exact inputs, provider policy, provider-specific field types, "
         "conditional rules, output contract, and fill-in `execute_action` request template; use "
@@ -553,6 +585,8 @@ def progressive_toolbox_overview(
     ]
     for category, label in CATEGORY_LABELS.items():
         values = grouped.get(category, [])
+        if not values:
+            continue
         scientific = sum(not bool(value.get("data_action")) for value in values)
         data = len(values) - scientific
         kind_text = f"{scientific} scientific"
@@ -581,20 +615,33 @@ def toolbox_overview(
 
     mode = resolve_tool_discovery_mode(discovery_mode)
     if mode == "full":
-        return agent_toolbox_overview(
+        overview = agent_toolbox_overview(
             include_health=include_health,
             snapshot=snapshot,
         ) + "\n" + action_execution_description(persistent)
-    return progressive_toolbox_overview(snapshot=snapshot, persistent=persistent)
+    else:
+        overview = progressive_toolbox_overview(snapshot=snapshot, persistent=persistent)
+    return (
+        'Chemistry MCP tools take one top-level `request` object, including parameterless calls: '
+        '`{"request": {}}`. Fill-in request templates describe the fields inside `request`; '
+        'wrap a filled template exactly once. For `next_tool_calls`, use the supplied `arguments` unchanged.\n\n'
+        + overview
+    )
 
 
 def markdown_catalog(*, include_health: bool = True) -> str:
     snapshot = catalog_snapshot(include_health=include_health)
+    from .paths import CONFIG_ROOT
+    manifest = json.loads((CONFIG_ROOT / "public_toolbox_manifest_v2.json").read_text())
+    software = manifest["software_catalog_ids"]
     backend_by_id = {backend["id"]: backend for backend in snapshot["backends"]}
     lines = [
         "# ResearchChem Atomic Tool Catalog",
         "",
         f"Catalog hash: `{snapshot['catalog_hash']}`",
+        "",
+        f"{len(snapshot['actions'])} predefined Actions and {len(software)} software/tool families. "
+        "The backend table lists execution providers, not software families.",
         "",
         "These predefined Actions are the validated common-operation layer. They are exposed to every task but are not mandatory; the MCP server also exposes native-software and programmable-analysis layers. Provider selection follows each Action's policy.",
         "",
@@ -626,6 +673,10 @@ def markdown_catalog(*, include_health: bool = True) -> str:
     lines.extend(
         [
             "",
+            "## Software and tool families",
+            "",
+            ", ".join(f"`{name}`" for name in software),
+            "",
             "## Registered scientific resources",
             "",
             "| Resource | Kind | Backends | Version | Format | Status | Explicit selection syntax | Coverage |",
@@ -641,7 +692,7 @@ def markdown_catalog(*, include_health: bool = True) -> str:
                 backends=", ".join(resource.get("compatible_backends") or []),
                 version=resource.get("version", "-"),
                 format=resource.get("format", "-"),
-                status="available" if resource.get("available") else "unavailable",
+                status=("available" if resource.get("available") else "unavailable") if include_health else "not_probed",
                 syntax=resource.get("selection_syntax", "runtime-managed"),
                 coverage=coverage,
             )

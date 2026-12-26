@@ -2,15 +2,14 @@
 
 from __future__ import annotations
 
-from chemistry_toolbox.src.execution_states import TERMINAL_STATES as TERMINAL_STATUSES, aggregate_outcomes
+from chemistry_toolbox.src.recovery_io import write_status_json as _atomic_json
+from chemistry_toolbox.src.parent_bound_exec import request_parent_death_signal
+from chemistry_toolbox.src.execution_states import aggregate_outcomes
 
-import ctypes
 import json
 import os
-import signal
 import sys
 import time
-import uuid
 from concurrent.futures import FIRST_COMPLETED, Future, ThreadPoolExecutor, wait
 from datetime import datetime, timezone
 from pathlib import Path
@@ -20,6 +19,7 @@ from chemistry_toolbox.src.distributed_pool import distributed_enabled, pool_sna
 from chemistry_toolbox.src.resource_budget import (
     active_resource_usage,
     evaluation_resource_budget,
+    take_batch_slot,
 )
 from chemistry_toolbox.src.service import execute_action
 
@@ -27,30 +27,8 @@ from .result_transport import compact_action_result
 from .tracing import execute_traced
 
 
-
-
 def _now() -> str:
     return datetime.now(timezone.utc).isoformat()
-
-
-def _atomic_json(path: Path, value: dict[str, Any]) -> None:
-    temporary = path.with_suffix(path.suffix + f".{uuid.uuid4().hex}.tmp")
-    temporary.write_text(
-        json.dumps(value, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
-    )
-    os.replace(temporary, path)
-
-
-def _request_parent_death_signal(expected_parent_pid: int) -> bool:
-    """Terminate this detached supervisor when its owning MCP process exits."""
-
-    if not sys.platform.startswith("linux"):
-        return True
-    libc = ctypes.CDLL(None, use_errno=True)
-    if libc.prctl(1, signal.SIGTERM, 0, 0, 0) != 0:  # PR_SET_PDEATHSIG
-        errno = ctypes.get_errno()
-        raise OSError(errno, os.strerror(errno))
-    return os.getppid() == expected_parent_pid
 
 
 def _capacity_slots() -> list[dict[str, int]]:
@@ -76,20 +54,8 @@ def _select_launches(
         if len(selected) >= limit:
             break
         resources = item["normalized_resources"]
-        candidates = [
-            (slot["cpu_cores"], slot["memory_mb"], index)
-            for index, slot in enumerate(slots)
-            if resources["cpu_cores"] <= slot["cpu_cores"]
-            and resources["memory_mb"] <= slot["memory_mb"]
-            and resources["gpu_count"] <= slot["gpu_count"]
-        ]
-        if not candidates:
-            continue
-        _cpu, _memory, slot_index = max(candidates)
-        slot = slots[slot_index]
-        for name in ("cpu_cores", "memory_mb", "gpu_count"):
-            slot[name] -= resources[name]
-        selected.append(item)
+        if take_batch_slot(slots, resources):
+            selected.append(item)
     return selected
 
 
@@ -272,7 +238,7 @@ def main() -> int:
         print("missing supervisor_parent_pid", file=sys.stderr)
         return 64
     try:
-        parent_is_alive = _request_parent_death_signal(expected_parent_pid)
+        parent_is_alive = request_parent_death_signal(expected_parent_pid)
     except OSError as exc:
         print(f"parent-death supervision unavailable: {exc}", file=sys.stderr)
         return 70

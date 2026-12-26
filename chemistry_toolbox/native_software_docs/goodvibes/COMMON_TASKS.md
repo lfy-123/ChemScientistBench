@@ -5,7 +5,7 @@ topics: ["common-tasks", "inputs", "outputs", "convergence"]
 aliases: ["GoodVibes", "goodvibes"]
 inputs: ["Gaussian", "ORCA", "NWChem", "Q-Chem", "xTB", "or ASE frequency output"]
 outputs: ["console table", "JSON or CSV result", "optional PES and plots"]
-last_smoke_tested: "2026-08-06"
+last_smoke_tested: null
 generated_from: chemistry_toolbox/config/native_software_manual_profiles.yaml + chemistry_toolbox/config/native_software_example_contracts.yaml
 ---
 # GoodVibes Common Tasks
@@ -26,6 +26,19 @@ generated_from: chemistry_toolbox/config/native_software_manual_profiles.yaml + 
 - `analyze_reaction_free_energy_profile`: validated structured route through backend `goodvibes`.
 
 ## Minimum input responsibilities
+
+For `derive_thermochemistry`, an xTB Hessian-only log may omit Cartesian geometry.
+Supply the exact matching geometry explicitly as `inputs.structure` alongside
+`inputs.output_file`; a nearby or similarly named XYZ is not selected automatically.
+The Action stages a paired log/XYZ and checks available atom identity, geometry,
+and electronic-state metadata. An explicit pairing is not a proof of conformer
+identity when the log contains no coordinates. Complete quantum outputs continue
+to use their native geometry. Missing geometry, incomplete output or absent
+thermochemistry is reported as an error, never filled with a default mass or energy.
+Batch actions require complete inputs for each member; one geometry cannot be
+silently reused across unrelated logs. `validate_action` performs the same xTB
+input check without starting a thermochemistry calculation.
+
 - `Gaussian`
 - `ORCA`
 - `NWChem`

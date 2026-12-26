@@ -12,5 +12,8 @@ def action_execution_description(persistent=None):
         "Keep the submission_key and receipt. get_execution_job and wait_execution_jobs expose structured diagnostics, "
         "warnings and usable artifacts. collect_execution_job provides a stable result receipt and a readable full-result reference. "
         "After response loss look up the original submission and job; changed inputs require a new key. "
+        "Use submit_native_job for native scientific calculations and MPI capability tests; "
+        "it selects the declared software runtime and records resource use and evidence. "
+        "Offline local networking does not grant Internet access. "
         "Execution completion does not establish scientific validity."
     )

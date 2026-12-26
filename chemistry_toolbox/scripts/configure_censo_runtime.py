@@ -36,10 +36,11 @@ def configure(project_root: Path, environment_root: Path) -> Path:
     prefix = environment_root / "kinetics-legacy"
     python = prefix / "bin/python"
     xtb = prefix / "bin/xtb"
-    orca_dir = project_root / ".software_cache/installations/orca/6.1.1"
+    software = Path(os.environ.get("RESEARCHCHEMBENCH_SOFTWARE_ROOT") or project_root / ".cache/software").resolve()
+    orca_dir = software / "installations/orca/6.1.1"
     orca = orca_dir / "orca"
-    openmpi = project_root / ".software_cache/shared/mpi/openmpi/4.1.8-fortran"
-    config_home = project_root / ".software_cache/state/censo/home"
+    openmpi = software / "shared/mpi/openmpi/4.1.8-fortran"
+    config_home = software / "state/censo/home"
 
     required = (python, xtb, orca, openmpi / "bin/mpirun")
     missing = [str(path) for path in required if not path.is_file()]
@@ -97,8 +98,8 @@ def configure(project_root: Path, environment_root: Path) -> Path:
     # Keep the checked-in state relocatable.  The CENSO launcher expands these
     # project-relative values immediately before starting CENSO, so the state
     # file never embeds a server-specific checkout path.
-    parser["paths"]["orcapath"] = ".software_cache/installations/orca/6.1.1/orca"
-    parser["paths"]["xtbpath"] = ".envs/kinetics-legacy/bin/xtb"
+    parser["paths"]["orcapath"] = ".cache/software/installations/orca/6.1.1/orca"
+    parser["paths"]["xtbpath"] = ".cache/envs/kinetics-legacy/bin/xtb"
     parser["paths"]["orcaversion"] = "6.1.1"
 
     destination = config_home / ".censo2rc"

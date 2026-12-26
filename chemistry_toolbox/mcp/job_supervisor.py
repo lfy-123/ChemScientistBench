@@ -7,6 +7,7 @@ specification.  It never parses shell syntax and always launches an argv vector.
 
 from __future__ import annotations
 
+from chemistry_toolbox.src.recovery_io import write_status_json as _atomic_json
 from chemistry_toolbox.src.execution_states import TERMINAL_STATES
 
 import json
@@ -32,18 +33,8 @@ def _now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
-def _atomic_json(path: Path, value: dict[str, Any]) -> None:
-    temporary = path.with_suffix(path.suffix + ".tmp")
-    temporary.write_text(
-        json.dumps(value, ensure_ascii=False, indent=2) + "\n",
-        encoding="utf-8",
-    )
-    os.replace(temporary, path)
-
-
 def _preexec(
     resources: dict[str, Any],
-    evaluation_budget: dict[str, Any],
     resource_allocation: dict[str, Any],
 ):
     def configure() -> None:
@@ -118,12 +109,14 @@ def supervise(spec_path: Path) -> int:
     # Resource and cancellation supervision remain active in this mode.
     walltime = max(1, int(raw_walltime)) if raw_walltime is not None else None
     memory_limit_mb = _memory_limit_mb(resources, evaluation_budget)
-    run_deadline = specification.get("run_deadline")
-    absolute_deadline = datetime.fromisoformat(run_deadline).timestamp() if run_deadline else None
+    clock = None
+    store = None
+    if specification.get('recovery_managed'):
+        from chemistry_toolbox.src.research_time import Activity, exhausted, snapshot as time_snapshot, flush, TimingUnavailable
+        store = ExecutionStore(Path(specification['workspace']), run_id=specification['run_id'])
     started_at = _now()
     started_monotonic = time.monotonic()
-    job_deadline = min(time.time() + walltime if walltime is not None else float("inf"),
-                       absolute_deadline if absolute_deadline is not None else float("inf"))
+    job_deadline = time.time() + walltime if walltime is not None else float("inf")
     job_deadline_at = datetime.fromtimestamp(job_deadline, timezone.utc).isoformat() if job_deadline != float("inf") else None
     child: subprocess.Popen[bytes] | None = None
     sandbox = None
@@ -138,6 +131,7 @@ def supervise(spec_path: Path) -> int:
     last_activity_at, activity = 0.0, None
     last_memory_at, guest_memory_kb, peak_guest_memory_kb = 0.0, None, 0
     cpu_samples = {}
+    last_state = None
 
     def heartbeat_reservation(*, force: bool = False) -> None:
         nonlocal last_reservation_heartbeat
@@ -156,6 +150,7 @@ def supervise(spec_path: Path) -> int:
             pass
 
     def status(state: str, **extra: Any) -> None:
+        nonlocal last_state
         value = {
             "schema_version": 1,
             "job_id": specification["job_id"],
@@ -182,16 +177,16 @@ def supervise(spec_path: Path) -> int:
             **extra,
         }
         _atomic_json(status_path, value)
+        last_state = state
         if specification.get("recovery_managed"):
             from chemistry_toolbox.src.recovery_io import atomic_json, process_identity
             value["launch_token"] = specification["launch_token"]
             value["recovery_managed"] = True
-            store = ExecutionStore(Path(specification["workspace"]), run_id=specification["run_id"])
             if state in TERMINAL_STATES:
                 atomic_json(store.directory / "terminal" / (specification["job_id"] + ".json"), value)
             _atomic_json(status_path, value)
             try:
-                store.record_job_state(specification["job_id"], state, state_payload={
+                store.record_job_state(specification["job_id"], state, wait_for_lock=False, state_payload={
                     "status": value, "supervisor_identity": process_identity(os.getpid()),
                     **({"child_identity": process_identity(extra["child_pid"])} if extra.get("child_pid") else {})})
             except Exception as exc:
@@ -200,19 +195,35 @@ def supervise(spec_path: Path) -> int:
                 print(f"execution_store_write_failed: {type(exc).__name__}: {exc}", file=sys.stderr, flush=True)
 
     def stop_child(sig):
-        if sandbox is not None:
-            sandbox.stop(force=sig == signal.SIGKILL)
-        elif specification.get('recovery_managed'):
-            from chemistry_toolbox.src.sandbox import stop_owned
-            stop_owned(ExecutionStore(Path(specification['workspace']), run_id=specification['run_id']).directory,
-                       specification.get('launch_token'))
+        try:
+            if sandbox is not None:
+                sandbox.stop(force=sig == signal.SIGKILL)
+            elif specification.get('recovery_managed'):
+                from chemistry_toolbox.src.sandbox import stop_owned
+                stop_owned(store.directory,
+                           specification.get('launch_token'))
+        except (subprocess.TimeoutExpired, OSError) as exc:
+            print(f'sandbox_control_failed: {exc}', file=sys.stderr, flush=True)
         os.killpg(child.pid, sig)
+
+    def stop_managed_descendants():
+        if not specification.get('recovery_managed'):
+            return []
+        from chemistry_toolbox.src.recovery_io import token_processes, signal_identity
+        def survivors():
+            return [p for p in token_processes(specification['launch_token']) if p['pid'] != os.getpid()]
+        for sig in (signal.SIGTERM, signal.SIGKILL):
+            remaining = survivors()
+            if not remaining:
+                return []
+            for item in remaining:
+                signal_identity(item, sig)
+            time.sleep(.2)
+        return survivors()
 
     def terminate_child(sig: int) -> None:
         nonlocal cancellation_signal
         cancellation_signal = sig
-        if sandbox is not None:
-            sandbox.stop()
         if child is not None and child.poll() is None:
             try:
                 stop_child(signal.SIGTERM)
@@ -239,9 +250,10 @@ def supervise(spec_path: Path) -> int:
                 )
                 return 6
         heartbeat_reservation(force=True)
-        if absolute_deadline is not None and time.time() >= absolute_deadline:
+        remaining = time_snapshot(store, cached=True)["remaining_seconds"] if store is not None else None
+        if remaining == 0:
             status("timeout", finished_at=_now(), duration_seconds=0, return_code=None,
-                   error={"code": "run_deadline_exceeded", "message": "Original run deadline expired before launch"})
+                   error={"code": "research_time_exhausted", "message": "Effective research time exhausted before launch"})
             return 3
         if cancellation_path.is_file():
             status(
@@ -261,9 +273,14 @@ def supervise(spec_path: Path) -> int:
                 launch_command = command
                 if specification['job_type'] != 'predefined_action':
                     from chemistry_toolbox.src.sandbox import calculation
+                    writable = [job_directory, *([scratch_directory] if scratch_directory else [])]
+                    if specification['runtime'] == 'gaussian':
+                        # _job_environment/prepare_remote_scratch already created
+                        # this job's private directory, including operator overrides.
+                        writable.append(Path(os.environ['GAUSS_SCRDIR']))
                     sandbox = calculation(command, runtime=specification['runtime'], cwd=job_directory,
                         env=os.environ, cpu_ids=resource_allocation.get('cpu_ids', []),
-                        writable=[job_directory, *([scratch_directory] if scratch_directory else [])])
+                        writable=writable)
                     # Supervisor records are host-owned, even when software writes beside its input.
                     config = json.loads((sandbox.directory / 'config.json').read_text())
                     for name in ('request.json', 'status.json', 'stdout.log', 'stderr.log', 'activity.json', 'supervisor_spec.json'):
@@ -285,7 +302,7 @@ def supervise(spec_path: Path) -> int:
                     start_new_session=True,
                     close_fds=True,
                     preexec_fn=_preexec(
-                        resources, evaluation_budget, resource_allocation
+                        resources, resource_allocation
                     ),
                 )
             except Exception as exc:
@@ -297,12 +314,25 @@ def supervise(spec_path: Path) -> int:
                     error={"code": "process_start_failed", "message": str(exc)},
                 )
                 return 1
+            if store is not None:
+                clock = Activity(store, 'job:' + specification['job_id'], 'compute')
             status("running", child_pid=child.pid, return_code=None)
             timed_out = False
+            research_exhausted = False
             memory_exceeded = False
             peak_process_group_rss_kb = 0
             while child.poll() is None:
                 heartbeat_reservation()
+                if clock:
+                    clock.confirm()
+                    # This computation alone cannot consume less than its own
+                    # elapsed interval; no shared I/O is needed for this bound.
+                    research_exhausted = remaining is not None and time.monotonic() - clock.origin >= remaining
+                    if not research_exhausted:
+                        try:
+                            research_exhausted = exhausted(store)
+                        except TimingUnavailable:
+                            pass  # Existing work retains its independent hard limits.
                 if time.monotonic() - last_activity_at >= 30:
                     last_activity_at = time.monotonic()
                     try:
@@ -318,10 +348,8 @@ def supervise(spec_path: Path) -> int:
                     except ProcessLookupError:
                         pass
                 if cancellation_signal is not None:
-                    if sandbox is not None:
-                        sandbox.stop()
                     break
-                if (walltime is not None and time.monotonic() - started_monotonic > walltime) or (absolute_deadline is not None and time.time() >= absolute_deadline):
+                if (walltime is not None and time.monotonic() - started_monotonic > walltime) or research_exhausted:
                     timed_out = True
                     try:
                         stop_child(signal.SIGTERM)
@@ -329,7 +357,10 @@ def supervise(spec_path: Path) -> int:
                         pass
                     break
                 from chemistry_toolbox.src.process_activity import process_tree_usage
-                host_usage = process_tree_usage(child.pid)
+                try:
+                    host_usage = process_tree_usage(child.pid)
+                except OSError:
+                    host_usage = None  # Missing telemetry is not a computation failure.
                 process_group_rss_kb = host_usage['rss_bytes'] // 1024 if host_usage else None
                 if host_usage:
                     cpu_samples.update(host_usage['process_cpu'])
@@ -339,7 +370,7 @@ def supervise(spec_path: Path) -> int:
                     if sandbox is not None:
                         paths = [sandbox.directory]
                     elif specification.get('recovery_managed'):
-                        root = ExecutionStore(Path(specification['workspace']), run_id=specification['run_id']).directory
+                        root = store.directory
                         paths = [p.parent for p in (root / 'sandboxes' / specification['launch_token']).glob('sandbox-*/launch.json')]
                     samples = [value for path in paths if (value := Sandbox.load(path).memory_usage()) is not None]
                     guest_memory_kb = sum(samples) // 1024 if samples else None
@@ -369,10 +400,16 @@ def supervise(spec_path: Path) -> int:
                     except ProcessLookupError:
                         pass
                     child.wait()
+            if clock:
+                clock.finish()
             background_process_cleanup = "none_detected"
             if sandbox is not None:
-                sandbox.control('delete', '--force')
-                background_process_cleanup = 'sandbox_deleted'
+                try:
+                    deleted = sandbox.control('delete', '--force')
+                    background_process_cleanup = 'sandbox_deleted' if deleted.returncode == 0 else 'sandbox_delete_failed'
+                except (subprocess.TimeoutExpired, OSError) as exc:
+                    background_process_cleanup = 'sandbox_control_failed'
+                    print(f'sandbox_control_failed: {exc}', file=sys.stderr, flush=True)
             try:
                 os.killpg(child.pid, 0)
             except ProcessLookupError:
@@ -388,20 +425,9 @@ def supervise(spec_path: Path) -> int:
             usage = resource.getrusage(resource.RUSAGE_CHILDREN)
             sampled_cpu = (sum(v[0] for v in cpu_samples.values()), sum(v[1] for v in cpu_samples.values()))
             cpu = max((usage.ru_utime, usage.ru_stime), sampled_cpu, key=sum)
-            if specification.get("recovery_managed"):
-                from chemistry_toolbox.src.recovery_io import token_processes, signal_identity
-                survivors = [item for item in token_processes(specification["launch_token"]) if item["pid"] != os.getpid()]
-                for item in survivors:
-                    signal_identity(item)
-                if survivors:
-                    time.sleep(0.2)
-                    for item in token_processes(specification["launch_token"]):
-                        if item["pid"] != os.getpid():
-                            signal_identity(item, signal.SIGKILL)
-                    time.sleep(0.1)
-                    if any(item["pid"] != os.getpid() for item in token_processes(specification["launch_token"])):
-                        status("needs_reconciliation", error={"code": "surviving_descendants", "message": "Managed descendants could not be stopped"})
-                        return 7
+            if stop_managed_descendants():
+                status("needs_reconciliation", error={"code": "surviving_descendants", "message": "Managed descendants could not be stopped"})
+                return 7
             common = {
                 "finished_at": _now(),
                 "duration_seconds": round(time.monotonic() - started_monotonic, 6),
@@ -422,8 +448,8 @@ def supervise(spec_path: Path) -> int:
                 if cancellation_path.is_file():
                     try: cancel_reason = json.loads(cancellation_path.read_text()).get("reason")
                     except (OSError, ValueError): pass
-                if cancel_reason == "deadline":
-                    status("timeout", **common, error={"code": "run_deadline_exceeded", "message": "Original run deadline expired"})
+                if cancel_reason == "research_time":
+                    status("timeout", **common, error={"code": "research_time_exhausted", "message": "Effective research time exhausted"})
                     return 3
                 status(
                     "cancelled",
@@ -436,8 +462,8 @@ def supervise(spec_path: Path) -> int:
                     "timeout",
                     **common,
                     error={
-                        "code": "walltime_exceeded",
-                        "message": f"Job exceeded {walltime} seconds",
+                        "code": "research_time_exhausted" if research_exhausted else "walltime_exceeded",
+                        "message": "Effective research time exhausted" if research_exhausted else f"Job exceeded {walltime} seconds",
                     },
                 )
                 return 3
@@ -455,7 +481,6 @@ def supervise(spec_path: Path) -> int:
                 return 5
             if specification.get("recovery_managed") and specification["job_type"] == "predefined_action":
                 from .action_result_io import read_action_result
-                store = ExecutionStore(Path(specification["workspace"]), run_id=specification["run_id"])
                 result, problem = read_action_result(store, specification["job_id"], launch_token=specification["launch_token"])
                 if problem:
                     status("failed", **common, error=problem)
@@ -477,10 +502,39 @@ def supervise(spec_path: Path) -> int:
                 },
             )
             return 4
+    except Exception as exc:
+        error = {"code": "supervisor_error", "category": "infrastructure", "message": f"{type(exc).__name__}: {exc}"}
+        try:
+            if child is not None:
+                try:
+                    stop_child(signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+                child.wait(timeout=10)
+            if stop_managed_descendants():
+                raise RuntimeError('Managed descendants could not be stopped')
+        except Exception as cleanup_error:
+            status("needs_reconciliation", error={**error, "cleanup_error": str(cleanup_error)})
+        else:
+            status("failed", finished_at=_now(), return_code=child.returncode if child else None,
+                   duration_seconds=round(time.monotonic() - started_monotonic, 6), error=error)
+        return 7
     finally:
+        if clock:
+            clock.finish()
+            try:
+                flush(store)
+            except TimingUnavailable as exc:
+                print(f'research_time_unsaved: {exc}', file=sys.stderr, flush=True)
+                # Scientific completion and accounting completeness are separate.
+                value = json.loads(status_path.read_text())
+                value['time_accounting_error'] = str(exc)
+                _atomic_json(status_path, value)
+                if last_state in TERMINAL_STATES:
+                    _atomic_json(store.directory / 'terminal' / (specification['job_id'] + '.json'), value)
         if stdin_handle is not None:
             stdin_handle.close()
-        if reservation_path is not None:
+        if reservation_path is not None and last_state in TERMINAL_STATES:
             reservation_path.unlink(missing_ok=True)
         cleanup_remote_scratch(scratch_directory)
 

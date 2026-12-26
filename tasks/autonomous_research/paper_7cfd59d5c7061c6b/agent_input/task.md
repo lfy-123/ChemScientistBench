@@ -1,19 +1,25 @@
-# Scientific objective
+## Scientific question
 
-Using the supplied Fe(III)-peroxo 12-TMC plus DMA model, determine which chemically plausible elementary mechanism best accounts for N-demethylation on the modeled electronic potential-energy surface. Independently formulate and discriminate plausible routes, including direct substrate H-atom abstraction and mechanisms involving peroxide O–O activation, without relying on an external paper or a preselected transition-state structure.
+How does the mononuclear side-on [FeIII(O2)(12-TMC)]+ complex initiate oxidation of N,N-dimethylaniline (DMA), and which mechanism is energetically supported for this initial chemistry? Explain the oxidant's reactive behavior and the chemical outcome before final fragment release.
 
-# Public inputs and scientific boundaries
+## Input files
 
-The file `data/inputs/1rc_dma.xyz` is a 67-atom Cartesian XYZ geometry containing the complete 1RC model: [Fe(III)(O2)(12-TMC)]+ with one DMA molecule. Its first line is the atom count and its comment identifies the source geometry. Treat the modeled complex as net charge +1 and sextet multiplicity (2S+1=6). Atom order is the order in the XYZ file; the two adjacent oxygen atoms bound to Fe are the peroxo O atoms, and the DMA fragment is the aniline-containing fragment separated from the metal complex in the supplied geometry. Do not alter connectivity, protonation, charge, multiplicity, or isotope identity without reporting the change and its scientific consequence.
+`data/molecular_inventory.json`, `data/iron_peroxo.xyz` and `data/dma.xyz` specify the complete 47-atom Fe-peroxo complex and 20-atom DMA as independent, unoptimized molecules. The full ligand is 1,4,7,10-tetramethyl-1,4,7,10-tetraazacyclododecane; DMA is `CN(C)c1ccccc1`. Assemble encounter geometries yourself. The total charge is +1; the experimentally supported starting oxidant has high spin, S=5/2. This describes the supplied starting oxidant, not the electronic states of every subsequent species. Choose and justify the states relevant to your mechanism.
 
-The research object is the electronic potential-energy surface of this fixed model. Report electronic energies relative to the supplied 1RC reference in kcal/mol, and state the electronic-structure method, solvent model, dispersion treatment, and geometry/frequency settings actually used. The endpoint is DMA N-demethylation represented by cleavage/transfer of one N–CH3 hydrogen-equivalent into the oxidant model; any proposed intermediate or product must retain atom mapping to the input and explicitly describe added or removed atoms. No product-side structure is supplied or assumed.
+## Scope
 
-# Required scientific validation/investigation
+The experimental context is 0.50 mM oxidant and 10 mM DMA in trifluoroethanol/methanol (1:1 v/v) at 213 K. N-methylaniline and formaldehyde are eventual observed products. The question concerns initial substrate oxidation, and does not require their final release or a complete N-demethylation mechanism. Retain the full molecular inventory. Choose and justify the representation of the mixed solvent and the electronic states relevant to the initial oxidation. Distinguish experimental conditions from modeling assumptions, and electronic energies from thermal/free-energy quantities. Use balanced, compatible references within each comparison and state its physical scope.
 
-Propose a finite, chemically justified candidate-generation strategy covering the distinct bond-change hypotheses you consider plausible. Generate and deduplicate candidate reactant complexes, intermediates, and transition states by connectivity, atom mapping, and geometry. Advance a candidate only after geometry convergence and frequency analysis; call it a transition state only with one reaction-coordinate imaginary mode involving the proposed event. Validate each claimed route by IRC in both directions or an equivalently explicit endpoint-following analysis, and retain endpoint structures and mapping. Compare all validated pathways from the same 1RC reference and distinguish a demonstrated pathway from an untested hypothesis.
+## Required results
 
-The investigation is complete when every proposed route has either a validated stationary-point/connection set and barrier comparison, or a documented bounded failure. Stop when additional independently generated candidates repeatedly produce retained duplicates or fail for recorded reasons and no untested chemically distinct hypothesis remains within the stated scope. Report the candidate-generation scope, search coverage, deduplication, failed attempts, stopping reason, and limitations; do not invent a discovery story from an unvalidated calculation.
+1. Select and justify the energetically favored initial mechanism using actual calculations that compare relevant alternatives on compatible references.
+2. Explain the physical origin of the oxidant's ability to initiate DMA oxidation, using computed molecular and electronic evidence.
+3. Identify and explain the initial oxidized-substrate outcome and its energetic tendency, including the bond and electronic changes that distinguish it from the eventual released products.
 
-# Deliverables
+Choose hypotheses, chemical models, methods and investigations independently. No prescribed intermediate sequence, specific descriptor, number of hypotheses or search procedure is required. State atom/proton balance, charge/spin and numerical definitions. Validate structures and connections according to your claims; a scan maximum or unconnected imaginary mode alone is not an established activation barrier. Limit conclusions to the states and molecular scope actually supported.
 
-Submit `report/results.json` conforming to `submission_schema.json`. Include the proposed route set, candidate-by-candidate validation table, relative electronic energies/barriers with units, endpoint/connectivity evidence, the evidence-based mechanistic conclusion, and limitations. If no route reaches validation, use the bounded-failure branch with the attempted candidates and evidence.
+Continue the research until you reach the final conclusions; do not end prematurely by submitting an unfinished report.
+
+## Submission
+
+Submit `report/results.json` and `report/report.md` following `submission_schema.json` and `submission_guide.md`. Retain and link the native calculation inputs, outputs, geometries and analyses at the evidence paths specified in the guide.

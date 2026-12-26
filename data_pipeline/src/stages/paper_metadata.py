@@ -63,64 +63,9 @@ def canonical_paper_metadata(
         "doi": doi,
         "journal": journal,
         "publication_date": publication_date,
-        "publication_year": (
-            int(publication_date[:4]) if publication_date[:4].isdigit() else None
-        ),
+        "publication_year": (int(publication_date[:4]) if publication_date[:4].isdigit() else None),
         "authors": authors,
     }
-
-
-def canonical_metadata_index(
-    *,
-    paper_ids: Iterable[str],
-    paper_records: Iterable[dict[str, Any]],
-    documents: Iterable[dict[str, Any]],
-) -> dict[str, dict[str, Any]]:
-    records = list(paper_records)
-    document_rows = list(documents)
-    return {
-        paper_id: canonical_paper_metadata(
-            paper_id=paper_id,
-            paper_records=[
-                row for row in records if str(row.get("paper_id") or "") == paper_id
-            ],
-            documents=[
-                row
-                for row in document_rows
-                if str(row.get("paper_id") or "") == paper_id
-            ],
-            tei_paths=[
-                row["grobid_tei_path"]
-                for row in document_rows
-                if str(row.get("paper_id") or "") == paper_id
-                and row.get("grobid_tei_path")
-            ],
-        )
-        for paper_id in paper_ids
-    }
-
-
-def locate_grobid_tei(
-    source_root: str | Path, document_ids: Iterable[str]
-) -> list[Path]:
-    """Locate retained Stage01 TEI files by document ID in a historical run."""
-
-    root = Path(source_root).expanduser().resolve()
-    output: list[Path] = []
-    for document_id in sorted({value for value in document_ids if value}):
-        patterns = (
-            f"batches/*/microbatches/*/resume_attempts/*/stage01/"
-            f"stage_01_document_preparation/raw/grobid/tei/{document_id}.tei.xml",
-            f"batches/*/microbatches/*/stage_01_document_preparation/"
-            f"raw/grobid/tei/{document_id}.tei.xml",
-            f"microbatches/*/stage_01_document_preparation/"
-            f"raw/grobid/tei/{document_id}.tei.xml",
-            f"stage_01_document_preparation/raw/grobid/tei/{document_id}.tei.xml",
-        )
-        matches = sorted({path for pattern in patterns for path in root.glob(pattern)})
-        if matches:
-            output.append(matches[-1])
-    return output
 
 
 def _first_text(rows: Iterable[dict[str, Any]], *keys: str) -> str:
@@ -189,9 +134,7 @@ def _pdf_authors(value: Any) -> list[str]:
     if ";" in text:
         parts = text.split(";")
     elif re.search(r",\s+and\s+", text, flags=re.IGNORECASE):
-        parts = re.sub(
-            r",\s+and\s+", ",", text, flags=re.IGNORECASE
-        ).split(",")
+        parts = re.sub(r",\s+and\s+", ",", text, flags=re.IGNORECASE).split(",")
     elif re.search(r"\s+and\s+", text, flags=re.IGNORECASE):
         parts = re.split(r"\s+and\s+", text, flags=re.IGNORECASE)
     else:
@@ -219,7 +162,5 @@ def _name_key(value: str) -> str:
 
 
 __all__ = [
-    "canonical_metadata_index",
     "canonical_paper_metadata",
-    "locate_grobid_tei",
 ]

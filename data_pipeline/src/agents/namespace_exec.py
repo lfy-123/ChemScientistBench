@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import importlib.util
 import os
 import shutil
 import subprocess
@@ -14,8 +15,6 @@ def main() -> None:
     parser.add_argument("--workspace", type=Path, required=True)
     parser.add_argument("--rootfs", type=Path, required=True)
     parser.add_argument("--executable", type=Path, required=True)
-    parser.add_argument("--code-mode-host", type=Path)
-    parser.add_argument("--codex-home", type=Path)
     parser.add_argument("command", nargs=argparse.REMAINDER)
     args = parser.parse_args()
     command = list(args.command)
@@ -32,15 +31,34 @@ def main() -> None:
     _prepare_root(root)
     _run(["mount", "--make-rprivate", "/"])
     _bind_read_only(Path("/usr"), root / "usr", recursive=True)
-    _bind_read_only(executable, root / "agent-executable")
-    if args.code_mode_host is not None:
-        code_mode_host = args.code_mode_host.resolve()
-        if not code_mode_host.is_file():
-            raise SystemExit("Codex code-mode host executable is unavailable")
-        # Codex resolves the helper next to argv[0].  The Agent executable is
-        # mounted as /agent-executable, so its sibling must be available at the
-        # root path Codex reports in startup diagnostics.
-        _bind_read_only(code_mode_host, root / "codex-code-mode-host")
+    # Keep the .js suffix so Node selects the ES-module loader.  Mounting the
+    # shim at an extensionless path makes Node treat it as CommonJS and fail
+    # before it can reach the local Codex endpoint.
+    _bind_read_only(executable, root / "agent-executable.js")
+    package_root = executable.parent.parent
+    package_json = package_root / "package.json"
+    if package_json.is_file():
+        # Node determines whether ``agent-executable.js`` is ESM from the
+        # nearest package.json.  Keep the launcher package metadata at the
+        # namespace root, where the rewritten path lives.
+        _bind_read_only(package_json, root / "package.json")
+    # The npm ``codex`` entrypoint is an ES module launcher that resolves its
+    # native binary from a sibling ``vendor/<target>/bin`` directory.  Binding
+    # only the launcher (the former behavior) changes its ``__dirname`` to
+    # ``/`` and makes Node parse it as CommonJS, yielding
+    # ``Cannot use import statement outside a module``.  Preserve the vendor
+    # tree at the fallback path expected by the launcher while keeping it
+    # read-only inside the namespace.
+    vendor = _codex_vendor_root(executable)
+    if vendor is not None:
+        _bind_read_only(vendor, root / "vendor", recursive=True)
+    # The isolated system Python cannot see the orchestrator's environment.
+    # Mount only the PDF renderer package (including its bundled native libs),
+    # never the enclosing environment or filesystem. This adds no per-attempt
+    # package copies and exposes no paper data to public-only review contexts.
+    renderer = _pdf_renderer_package()
+    if renderer is not None:
+        _bind_read_only(renderer, root / "opt/rcb-python/pymupdf", recursive=True)
     _bind(workspace, root / "workspace")
     for path in _read_only_workspace_paths(workspace):
         _bind_read_only(
@@ -50,18 +68,8 @@ def main() -> None:
         )
     _run(["mount", "-t", "tmpfs", "tmpfs", str(root / "tmp")])
     _run(["mount", "-t", "tmpfs", "tmpfs", str(root / "home")])
-    codex_target = root / "home" / "agent" / ".codex"
-    if args.codex_home is not None:
-        codex_home = args.codex_home.expanduser().resolve()
-        codex_home.mkdir(parents=True, exist_ok=True)
-        _bind(codex_home, codex_target)
-    else:
-        codex_target.mkdir(parents=True)
-    # Some hosts deny proc mounts inside an unprivileged user namespace. Keep
-    # the historical behavior by default, but allow that host-specific
-    # limitation to be opted into without weakening other isolation mounts.
-    if os.environ.get("RCB_AGENT_SKIP_PROC_MOUNT") != "1":
-        _run(["mount", "-t", "proc", "proc", str(root / "proc")])
+    (root / "home" / "agent" / ".codex").mkdir(parents=True)
+    _run(["mount", "-t", "proc", "proc", str(root / "proc")])
     for name in ("null", "zero", "random", "urandom"):
         source = Path("/dev") / name
         target = root / "dev" / name
@@ -69,7 +77,7 @@ def main() -> None:
         _bind(source, target)
 
     rewritten = [value.replace(str(workspace), "/workspace") for value in command]
-    rewritten[0] = "/agent-executable"
+    rewritten[0] = "/agent-executable.js"
     environment = os.environ.copy()
     environment.update(
         {
@@ -82,6 +90,8 @@ def main() -> None:
     )
     for key in ("PYTHONPATH", "LD_LIBRARY_PATH", "CONDA_PREFIX", "CONDA_EXE"):
         environment.pop(key, None)
+    if renderer is not None:
+        environment["PYTHONPATH"] = "/opt/rcb-python"
     os.chroot(root)
     os.chdir("/workspace")
     os.execve(rewritten[0], rewritten, environment)
@@ -105,18 +115,35 @@ def _prepare_root(root: Path) -> None:
 def _read_only_workspace_paths(workspace: Path) -> tuple[Path, ...]:
     """Return canonical input roots without freezing output folders named inputs.
 
-    Task packages legitimately contain writable paths such as
-    ``outputs/task_pair/<mode>/data/inputs``. Recursively matching every directory
-    named ``inputs`` made those Stage07 repair targets separate read-only bind
-    mounts. The workspace contract reserves only the top-level canonical input
-    roots as immutable.
+    Task packages legitimately contain writable nested input assets. Recursively
+    matching every directory named ``inputs`` would make repair targets separate
+    read-only bind mounts. The workspace contract therefore reserves only the
+    top-level canonical input roots as immutable.
     """
 
     return tuple(
-        path
-        for name in ("inputs", "private_input")
-        if (path := workspace / name).is_dir()
+        path for name in ("inputs", "private_input") if (path := workspace / name).is_dir()
     )
+
+
+def _pdf_renderer_package() -> Path | None:
+    """Locate the optional, ABI-compatible PyMuPDF dependency, not its environment."""
+    spec = importlib.util.find_spec("pymupdf")
+    if spec is None or spec.origin is None:
+        return None
+    return Path(spec.origin).resolve().parent
+
+
+def _codex_vendor_root(executable: Path) -> Path | None:
+    """Locate the platform package vendor directory for the JS Codex shim."""
+
+    package_root = executable.parent.parent
+    # npm may hoist the platform package next to @openai/codex.
+    for scope in (package_root / "node_modules/@openai", package_root.parent):
+        for vendor in sorted(scope.glob("codex-*/vendor")):
+            if vendor.is_dir():
+                return vendor.resolve()
+    return None
 
 
 def _bind(source: Path, target: Path) -> None:
@@ -141,7 +168,9 @@ def _bind_read_only(source: Path, target: Path, *, recursive: bool = False) -> N
 
 
 def _run(command: list[str]) -> None:
-    subprocess.run(command, check=True, capture_output=True, text=True)
+    result = subprocess.run(command, capture_output=True, text=True)
+    if result.returncode:
+        raise SystemExit(f"Isolation setup failed ({command[0]}): {result.stderr.strip()}")
 
 
 if __name__ == "__main__":

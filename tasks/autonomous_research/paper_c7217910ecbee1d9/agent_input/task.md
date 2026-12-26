@@ -1,15 +1,27 @@
-# Scientific objective
+## Scientific question
+How does attaching one or two B(C6F5)3 ligands change electron acceptance by isolated gas-phase PAl12, and what electronic effects account for the changes across n = 0, 1 and 2?
 
-Compute the adiabatic electron affinity (AEA) of the explicitly specified isolated PAl12[B(C6F5)3]2 cluster by independently locating and validating suitable neutral and singly anionic electronic states. Determine whether the optimized states preserve the specified PAl12 metal-core framework. Report a reproducible computational conclusion with uncertainty and search limitations.
+## Input files
+- `data/system_specification.json` supplies the full PAl12 core, BC18F15 ligand graphs, atom maps, compositions and electron-count/spin-parity constraints. The n = 0, 1 and 2 species contain 13, 47 and 81 atoms. Charges 0 and −1 define electron attachment; equilibrium structures and spin states remain to be determined.
+- `data/electron_acceptance_conventions.json` defines energy/state bookkeeping and the validity of the chosen comparisons.
 
-# Public inputs and scientific boundaries
+- `data/bare_core_initial.xyz` and `data/bare_core_initial_metadata.json`: an idealized, unoptimized bare-core construction template with its atom mapping and stated scale.
 
-Use `data/inputs/system_specification.json`. It uniquely specifies one P atom, twelve Al atoms, two intact neutral B(C6F5)3 ligands, the neutral charge-0 state and charge-1 state, and an isolated gas-phase boundary. You may generate 3-D conformers and computational models. No graphene, solvent, counterion, periodic cell, atom substitution, protonation, or omitted ligand is allowed. No author route, candidate ranking, result direction, or reference numerical result is part of this task.
+## Scope
+Keep the full ligand and metal-core composition. Investigate the neutral and anionic states needed for an affinity comparison across all three n values and report the state/structure domain actually covered. Do not extrapolate one composition to the entire family. Choose the relevant structural and electronic comparisons; no particular binding site, spin list, method or search order is prescribed. Graphene, other cores/ligands, synthesis and device behavior are outside scope.
 
-# Required scientific validation/investigation
+Use zero-point-corrected adiabatic electron affinity in eV for the family comparison: AEA = (E + ZPE)neutral − (E + ZPE)anion, with each species evaluated at its own relaxed state and with a free electron as common zero. State selection must follow the calculated evidence. Distinguish additional vertical, electronic-only or constrained quantities from this comparison.
 
-Propose and justify your own candidate-generation strategy for ligand orientations/binding-site arrangements and plausible spin multiplicities for both charge states. Explore a finite, explicitly listed set, deduplicate with a stated structural criterion, optimize advanced candidates, and retain energies and convergence information. Validate each selected endpoint as a stationary minimum with a frequency calculation or clearly justified equivalent; report imaginary-mode results and failed candidates. Completion requires at least one independently generated starting geometry per state, a coverage table, and a stopping rule: stop when your declared candidate-generation classes and tested multiplicities are exhausted, or provide a bounded-failure report explaining what prevented closure. Compute AEA from validated endpoint energies, state ZPE treatment, compare the optimized core connectivity/framework with the public specification, and distinguish computed facts from hypotheses. Do not claim global-minimum status beyond the searched coverage.
+The bare-core template is not a validated ground-state structure and does not specify ligand-binding arrangements or spin states. You may modify or replace it; determine the relevant relaxed neutral/anion structures and states for n=0,1,2 from actual evidence.
 
-# Deliverables
+## Required results
+- Report the AEA and electron-binding conclusion for each n, with the neutral/anion states, energies and individual ZPE terms supporting that value.
+- Quantify and interpret separately the first-ligand change AEA(1) − AEA(0) and second-ligand change AEA(2) − AEA(1), including the resolution of each comparison.
+- Determine the nature and ligand-count dependence of electronic redistribution when neutral fragments bind. Distinguish it from the response to adding an electron to a ligated cluster.
+- Explain the electron-acceptance changes using computed electronic-level and bonding evidence with explicit state/spin correspondence. Treat orbital eigenvalues and total-energy affinities as different quantities.
+- State what the actual evidence establishes about retention or change of superatomic electronic character, and what would be needed to infer a complete shell configuration. Bound this inference to the studied PAl12 family.
 
-Submit `report/results.json` conforming to `submission_schema.json`. Include your scientific rationale, method/software, atom ordering/mapping, candidate identities and validation context, endpoint structures or coordinate-file paths, neutral and anion energies, AEA with units and ZPE convention, coverage/stopping evidence, framework comparison, final conclusion, and limitations. A bounded failure is acceptable only when all attempted calculations and missing closure are honestly documented.
+Continue the research until you reach the final conclusions; do not end prematurely by submitting an unfinished report.
+
+## Submission
+Submit `report/results.json` and `report/report.md` using `submission_schema.json` and `submission_guide.md`. Link actual inputs, native outputs, structures, atom maps and analysis artifacts with SHA256. Evidence of structural/state validity must be appropriate to each conclusion; structures or normal termination alone are not final scientific results. Report supported partial findings and remaining uncertainty honestly without replacing missing family members by extrapolation.

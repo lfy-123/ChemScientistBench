@@ -5,7 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 import shutil
@@ -60,7 +60,9 @@ def load_run_manifest(workspace: Path) -> dict[str, Any]:
 
 
 def runner_store(runner):
-    return ExecutionStore(runner.workspace, run_id=runner.run_id)
+    if not hasattr(runner, '_execution_store'):
+        runner._execution_store = ExecutionStore(runner.workspace, run_id=runner.run_id)
+    return runner._execution_store
 
 
 def cli_version(runner):
@@ -84,7 +86,7 @@ def freeze_task_snapshot(runner):
 
 
 def freeze_runner(runner):
-    if runner.agent.get("kind") == "claude":
+    if runner.agent.get("kind") in {"claude", "antigravity"}:
         runner._agent_environment()
     freeze_task_snapshot(runner)
     store = runner_store(runner)
@@ -94,9 +96,10 @@ def freeze_runner(runner):
     configure(store, runner.resume_enabled, runner.resume_policy)
     files = [*runner.public_task_files, "INSTRUCTIONS.md", "_toolbox_catalog.json"]
     store.put_record("frozen", "files", {p: file_hash(runner.workspace / p) for p in files}, immutable=True)
+    servers = runner._mcp_server_specs()
     store.put_record("frozen", "adapter", {
         "cli_version": runner._provider_cli_version,
-        "mcp_hash": canonical_config_hash(runner._mcp_server_specs()),
+        "mcp_hash": canonical_config_hash(servers), "mcp_servers": servers,
         "sandbox": "workspace-write", "cwd": str(runner.workspace.resolve()),
         "executable": runner.agent.get("executable"),
         "wait_capability": runner._wait_capability,
@@ -111,9 +114,9 @@ def persist_runner(runner, extra):
     record = {**previous, **runner._run_manifest(), **extra}
     record["schema_version"] = 2
     record["recovery_enabled"] = runner.recovery_enabled
-    if runner.agent.get("kind") == "gemini":
-        from .gemini_adapter import session_home as gemini_home
-        record["session_store_path"] = str(gemini_home(runner))
+    if runner.agent.get("kind") == "antigravity":
+        from .antigravity_adapter import session_home as antigravity_home
+        record["session_store_path"] = str(antigravity_home(runner))
     elif runner.agent.get("kind") == "claude":
         from .claude_adapter import session_home as claude_home
         record["session_store_path"] = str(claude_home(runner))
@@ -122,24 +125,38 @@ def persist_runner(runner, extra):
         record.update(history_metadata(store))
     record["provider_cli_version"] = runner._provider_cli_version
     record["task_snapshot_root"] = str(store.directory / "task_snapshot")
+    release = Path(__file__).resolve().parents[2] / '.eval_release.json'
+    if release.is_file():
+        source = json.loads(release.read_text())
+        record['code_release'] = {key: source[key] for key in ('root', 'sha256', 'commit')}
     store.put_records([("run", "manifest", record)] + ([("attempt", attempt["attempt_id"], attempt)] if attempt else []))
+    from chemistry_toolbox.src.research_time import initialize
+    initialize(store, record)
     write_run_manifest(runner.workspace, record)
     # Read-only compatibility projection; never used as recovery authority.
     atomic_json(runner.workspace / "recovery" / "run.json", record)
 
 
 def locate_workspace(root: Path, run_id: str) -> Path:
+    from ..repository import RUN_PREFIXES
     ExecutionStore._validate_run_id(run_id)
-    candidates = [root, root / run_id, root / "runs" / run_id]
-    for pattern in ("*/", "cli_runs/*/", "runs/*/", "runs/cli_runs/*/"):
-        candidates += list(root.glob(pattern + run_id))
+    candidates = [root, root / "runs" / run_id]
+    for prefix in (*RUN_PREFIXES, "*/", "runs/*/", "runs/cli_runs/*/"):
+        candidates.extend(root.glob(prefix + run_id))
     matches = {path.resolve() for path in candidates if path.name == run_id and
-               (run_manifest_path(path).is_file() or (path / "recovery" / "run.json").is_file())}
+               _manifest_matches(path, run_id)}
     if len(matches) > 1:
         raise RunRecoveryError(f"ambiguous run {run_id!r}; provide its exact workspace: {sorted(map(str, matches))}")
     if matches:
         return next(iter(matches))
     raise RunRecoveryError(f"run {run_id!r} was not found under {root}")
+
+
+def _manifest_matches(path: Path, run_id: str) -> bool:
+    try:
+        return load_run_manifest(path).get("run_id") == run_id
+    except (OSError, ValueError, json.JSONDecodeError, RunRecoveryError):
+        return False
 
 
 def validate_session(runner):
@@ -150,9 +167,9 @@ def validate_session(runner):
     if runner.agent.get("kind") == "mock":
         if store.get_record("mock_session", session_id): return
         raise RunRecoveryError("provider_session_missing")
-    if runner.agent.get("kind") == "gemini":
-        from .gemini_adapter import read_session
-        read_session(runner, required=True)
+    if runner.agent.get("kind") == "antigravity":
+        from .antigravity_adapter import session_paths
+        session_paths(runner, required=True)
         return
     if runner.agent.get("kind") == "claude":
         from .claude_adapter import session_path
@@ -166,66 +183,60 @@ def validate_session(runner):
 
 def _cancelled_resume_allowed(manifest, control):
     return (manifest["run_state"] == "cancelled" and control.get("command") == "cancel"
-            and control.get("reason") in {None, "cancel", "cancelled", "deadline"})
+            and control.get("reason") in {None, "cancel", "cancelled", "research_time"})
 
 
-def _extended_deadline(manifest, control, timeout_seconds, *, resume_cancelled=False):
-    """An operator may extend time, but cannot reset another exhausted budget."""
+def _validate_budget_extension(store, manifest, control, timeout_seconds, *, resume_cancelled=False):
+    """Extend effective time without reopening an exhausted response budget."""
+    from chemistry_toolbox.src.research_time import snapshot
     reopening = resume_cancelled and _cancelled_resume_allowed(manifest, control)
     if manifest["run_state"] in {"completed", "failed", "cancelled"} and not reopening:
         raise RunRecoveryError("run_is_terminal")
-    if control.get("command") == "cancel" and control.get("reason") != "deadline" and not reopening:
+    remaining = snapshot(store)["remaining_seconds"]
+    if manifest["run_state"] == "budget_exhausted" and remaining != 0:
+        raise RunRecoveryError("only_exhausted_research_time_can_be_extended")
+    if control.get("command") == "cancel" and control.get("reason") not in {"research_time", "budget_exhausted"} and not reopening:
         raise RunRecoveryError("run_cancelled_or_usage_budget_exhausted")
     if type(timeout_seconds) is not int or timeout_seconds <= manifest["config"]["timeout_seconds"]:
         raise RunRecoveryError("timeout_extension_must_increase_total_budget")
-    now = datetime.now(timezone.utc)
-    if manifest["run_state"] == "budget_exhausted" and datetime.fromisoformat(manifest["deadline_at"]) > now:
-        raise RunRecoveryError("only_expired_wall_budget_can_be_reopened")
-    deadline = datetime.fromisoformat(manifest["first_started_at"]) + timedelta(seconds=timeout_seconds)
-    if deadline <= now:
-        raise RunRecoveryError("extended_run_deadline_expired")
-    return deadline.isoformat()
+    if timeout_seconds <= snapshot(store)["used_seconds"]:
+        raise RunRecoveryError("extended_research_time_already_exhausted")
 
 
-def _extend_wall_budget(runner, store, manifest, timeout_seconds, *, resume_cancelled=False):
-    """Update all deadline authorities together, with the job manager stopped."""
+def _extend_time_budget(runner, store, manifest, timeout_seconds, *, resume_cancelled=False):
     import uuid
     from chemistry_toolbox.src.execution_states import TERMINAL_STATES
     from chemistry_toolbox.src.recovery_io import file_lock
     try:
-        # Exclude both a running manager and a concurrent manager launch. Otherwise
-        # a tick that read the old deadline could cancel the newly restored Agent.
-        # Explicit cancelled-run recovery already holds both manager locks.
         with (nullcontext() if resume_cancelled else file_lock(store.directory / "manager_start.lock", blocking=False)), (nullcontext() if resume_cancelled else file_lock(store.directory / "manager.lock", blocking=False)):
             current = store.get_record("run", "manifest")
             if current != manifest:
                 raise RunRecoveryError("run_changed_during_budget_extension; retry resume")
             control = store.get_record("control", "current", {})
-            deadline = _extended_deadline(current, control, timeout_seconds, resume_cancelled=resume_cancelled)
+            _validate_budget_extension(store, current, control, timeout_seconds, resume_cancelled=resume_cancelled)
             if any(job["state"] not in TERMINAL_STATES for job in store.list_jobs()):
                 raise RunRecoveryError("budget_extension_requires_no_active_or_uncertain_jobs")
             totals = store.usage()
             if totals["turns"] >= runner.max_turns or (runner.max_tokens and totals["input_tokens"] + totals["output_tokens"] >= runner.max_tokens):
                 raise RunRecoveryError("run_usage_budget_exhausted")
             runner.timeout_seconds = timeout_seconds
-            runner.deadline_at = deadline
             if runner.model_wait_strategy == "host_event_wait":
                 runner.mcp_tool_timeout_ms = max(runner.mcp_tool_timeout_ms, (timeout_seconds + 60) * 1000)
             runner._frozen_config = {**current["config"], "timeout_seconds": timeout_seconds,
                                      "mcp_tool_timeout_ms": runner.mcp_tool_timeout_ms}
             adapter = store.get_record("frozen", "adapter")
-            updated_adapter = {**adapter, "mcp_hash": canonical_config_hash(runner._mcp_server_specs())}
-            updated = {**current, **runner._run_manifest(), "schema_version": 2, "run_state": "recovering", "termination": None, "error": None}
-            manager = store.get_record("manager", "config", {})
-            manager = {**manager, "environment": {**manager.get("environment", {}), "RESEARCHCHEMBENCH_RUN_DEADLINE": deadline}}
+            servers = runner._mcp_server_specs()
+            updated_adapter = {**adapter, "mcp_hash": canonical_config_hash(servers), "mcp_servers": servers}
+            updated = {**current, **runner._run_manifest(), "run_state": "recovering", "termination": None, "error": None}
             audit = {"at": _now(), "source": "operator_resume", "previous_state": current["run_state"],
                      "previous_control": control, "old_timeout_seconds": current["config"]["timeout_seconds"],
-                     "timeout_seconds": timeout_seconds, "old_deadline_at": current["deadline_at"], "deadline_at": deadline,
-                     "old_config_hash": current["config_hash"], "config_hash": updated["config_hash"],
-                     "old_mcp_hash": adapter["mcp_hash"], "mcp_hash": updated_adapter["mcp_hash"]}
+                     "timeout_seconds": timeout_seconds, "old_config_hash": current["config_hash"],
+                     "config_hash": updated["config_hash"], "old_mcp_hash": adapter["mcp_hash"], "mcp_hash": updated_adapter["mcp_hash"]}
             store.put_records([("run", "manifest", updated), ("frozen", "adapter", updated_adapter),
-                               ("manager", "config", manager), ("budget_extension", uuid.uuid4().hex, audit),
+                               ("budget_extension", uuid.uuid4().hex, audit),
                                ("control", "current", {"command": "resume", "at": _now(), "source": "operator_budget_extension"})])
+            from chemistry_toolbox.src.research_time import initialize
+            initialize(store, updated)
     except BlockingIOError as exc:
         raise RunRecoveryError("budget_extension_requires_idle_manager; retry after it stops") from exc
 
@@ -252,12 +263,12 @@ def restore_runner(cls, run_id, recovery_root, *, timeout_seconds=None, repair_h
         if resume_cancelled and not _cancelled_resume_allowed(manifest, control):
             raise RunRecoveryError("resume_cancelled_requires_cancelled_run; usage budgets cannot be reopened")
         if timeout_seconds is not None:
-            _extended_deadline(manifest, control, timeout_seconds, resume_cancelled=resume_cancelled)
+            _validate_budget_extension(store, manifest, control, timeout_seconds, resume_cancelled=resume_cancelled)
         elif manifest["run_state"] in {"completed", "failed", "cancelled", "budget_exhausted"} and not resume_cancelled:
             raise RunRecoveryError("run_is_terminal")
         if timeout_seconds is None and control.get("command") == "cancel" and not resume_cancelled:
             raise RunRecoveryError("run_cancelled")
-        if manifest.get("agent_kind") not in {"codex", "mock", "gemini", "claude"}:
+        if manifest.get("agent_kind") not in {"codex", "mock", "claude", "antigravity"}:
             raise RunRecoveryError("resume_unsupported")
         agent = store.get_record("agent", "identity", {})
         identity = process_identity(agent.get("pid"), agent)
@@ -274,12 +285,16 @@ def restore_runner(cls, run_id, recovery_root, *, timeout_seconds=None, repair_h
                 raise RunRecoveryError('original_agent_sandbox_still_running; cancel before resuming')
         if (repair_history or resume_cancelled) and agent.get("pid") and identity.get("alive"):
             raise RunRecoveryError("original_agent_not_proven_stopped")
+        from chemistry_toolbox.src.research_time import snapshot
+        snapshot(store)  # Require the same recorded timing policy; never reset old runs.
         config = manifest["config"]
         if canonical_config_hash(config) != manifest["config_hash"]:
             raise RunRecoveryError("configuration_hash_mismatch")
+        from .agent_adapter import research_environment
+        provider = research_environment(manifest["agent_kind"])
         for variable, name in (("RCB_CODEX_MODEL", "codex_model"), ("RCB_CODEX_REASONING_EFFORT", "codex_reasoning_effort"), ("RCB_CODEX_BASE_URL", "codex_base_url")):
             if manifest.get("agent_kind") != "codex": break
-            current_value = os.environ.get(variable)
+            current_value = provider.get(variable) or os.environ.get(variable)
             if name == "codex_base_url" and current_value:
                 from urllib.parse import urlsplit
                 if not urlsplit(current_value).path: current_value = current_value.rstrip("/") + "/v1"
@@ -287,7 +302,6 @@ def restore_runner(cls, run_id, recovery_root, *, timeout_seconds=None, repair_h
                 raise RunRecoveryError("provider_configuration_drift: " + variable)
         runner = cls(**config, workspace_root=workspace.parent, task_roots=[manifest["task_snapshot_root"]], _saved_identity=manifest)
         runner.first_started_at = manifest["first_started_at"]
-        runner.deadline_at = manifest["deadline_at"]
         runner._provider_cli_version = cli_version(runner)
         if timeout_seconds is None:
             runner.remaining_run_timeout_seconds()
@@ -313,7 +327,7 @@ def restore_runner(cls, run_id, recovery_root, *, timeout_seconds=None, repair_h
             state = store.get_record("resume", "state", {})
             history_record = prepare_history_repair(runner, store, manifest.get("error") or manifest.get("last_failure"), policy, state)
         if timeout_seconds is not None:
-            _extend_wall_budget(runner, store, manifest, timeout_seconds, resume_cancelled=resume_cancelled)
+            _extend_time_budget(runner, store, manifest, timeout_seconds, resume_cancelled=resume_cancelled)
         if resume_cancelled:
             import uuid
             store.put_records([
@@ -414,7 +428,7 @@ def reconcile_usage(runner):
 
 
 def verify_frozen_runner(runner, *, store=None, manifest=None, refresh_probe=True):
-    if runner.agent.get("kind") == "claude":
+    if runner.agent.get("kind") in {"claude", "antigravity"}:
         runner._agent_environment()
     store = store or runner_store(runner)
     manifest = manifest or store.get_record("run", "manifest", {})

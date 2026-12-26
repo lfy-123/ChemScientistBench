@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 import html
+import errno
 import re
 import subprocess
+import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Any
@@ -21,13 +23,46 @@ def fallback_pdf_to_tei(
     if not config.get("pdftotext_enabled", True):
         raise RuntimeError("Stage 02 pdftotext fallback is disabled")
     text_path = root / "pdftotext.txt"
-    completed = subprocess.run(
-        ["pdftotext", "-layout", str(item["source_path"]), str(text_path)],
-        capture_output=True,
-        text=True,
-        timeout=int(config.get("pdftotext_timeout_seconds", 300)),
-        check=False,
-    )
+    try:
+        completed = subprocess.run(
+            ["pdftotext", "-layout", str(item["source_path"]), str(text_path)],
+            capture_output=True,
+            text=True,
+            timeout=int(config.get("pdftotext_timeout_seconds", 300)),
+            check=False,
+        )
+    except OSError as exc:
+        if exc.errno not in {errno.ENOENT, errno.ESTALE}:
+            raise
+        # Minimal environments used for local screening may not ship Poppler.
+        # Run pypdf in a child process so the existing thread pool can use multiple
+        # CPU cores instead of serializing extraction behind the Python GIL.
+        completed = subprocess.run(
+            [
+                sys.executable,
+                "-m",
+                "src.integrations.pypdf_extract",
+                str(item["source_path"]),
+                str(text_path),
+            ],
+            capture_output=True,
+            text=True,
+            timeout=int(config.get("pdftotext_timeout_seconds", 300)),
+            check=False,
+        )
+        if completed.returncode != 0 or not text_path.is_file():
+            error = completed.stderr[-1000:] or "pypdf fallback failed"
+            raise RuntimeError(error) from None
+        text = text_path.read_text(encoding="utf-8", errors="replace")
+        if not text.strip():
+            raise RuntimeError("pdftotext unavailable and pypdf produced empty output") from None
+        return _result(
+            item,
+            text,
+            "pypdf",
+            root,
+            {"fallback": "pypdf", "return_code": completed.returncode},
+        )
     if completed.returncode != 0 or not text_path.is_file():
         error = completed.stderr[-1000:] or f"pdftotext exited {completed.returncode}"
         raise RuntimeError(error)

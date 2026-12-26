@@ -14,7 +14,6 @@ from pathlib import Path
 from typing import Any
 
 import yaml
-from dotenv import dotenv_values
 
 
 TOOLBOX_ROOT = Path(__file__).resolve().parents[1]
@@ -25,24 +24,19 @@ for path in (SOURCE_ROOT, ROOT):
         sys.path.insert(0, str(path))
 from chemistry_toolbox.src.paths import portable_report_value  # noqa: E402
 CONFIG_PATH = TOOLBOX_ROOT / "config" / "mcp_profiles.yaml"
-LOCAL_CONFIG_PATH = ROOT / "config.local.env"
 JSON_REPORT = TOOLBOX_ROOT / "docs" / "MCP_PROFILE_STATUS.json"
 MARKDOWN_REPORT = TOOLBOX_ROOT / "docs" / "MCP_PROFILE_STATUS.md"
 MARKER = "PROFILE_PROBE_JSON="
 
 
-def run_profile(name: str, profile: dict[str, Any], args, secrets: dict[str, str]) -> dict[str, Any]:
+def run_profile(name: str, profile: dict[str, Any], args) -> dict[str, Any]:
     from chemistry_toolbox.mcp.profiles import profile_python
 
     python = profile_python(name)
     if not python.is_file():
         return {"profile": name, "required_ok": False, "error": f"Missing Python: {python}"}
     command = [str(python), str(TOOLBOX_ROOT / "scripts" / "probe_mcp_profile.py"), "--profile", name]
-    if args.live_materials_project and name == "services":
-        command.append("--live-materials-project")
-    if args.check_models and (profile.get("health_checks") or {}).get("models"):
-        command.append("--check-models")
-    environment = {**os.environ, **secrets}
+    environment = os.environ.copy()
     environment["PYTHONPATH"] = os.pathsep.join(
         [str(SOURCE_ROOT), str(ROOT), environment.get("PYTHONPATH", "")]
     )
@@ -97,8 +91,6 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--profiles", default="")
     parser.add_argument("--timeout-seconds", type=int, default=180)
-    parser.add_argument("--live-materials-project", action="store_true")
-    parser.add_argument("--check-models", action="store_true")
     parser.add_argument(
         "--no-write",
         action="store_true",
@@ -113,8 +105,7 @@ def main() -> int:
     unknown = sorted(set(selected) - set(runtimes))
     if unknown:
         raise SystemExit(f"Unknown profiles: {unknown}")
-    secrets = {key: str(value) for key, value in dotenv_values(LOCAL_CONFIG_PATH).items() if value is not None} if LOCAL_CONFIG_PATH.exists() else {}
-    results = {name: run_profile(name, runtimes[name], args, secrets) for name in selected}
+    results = {name: run_profile(name, runtimes[name], args) for name in selected}
     from chemistry_toolbox.src.catalog import action_specs
 
     payload = portable_report_value({
@@ -129,6 +120,7 @@ def main() -> int:
     if args.no_write:
         print(json.dumps(payload, indent=2, ensure_ascii=False))
     else:
+        JSON_REPORT.parent.mkdir(parents=True, exist_ok=True)
         JSON_REPORT.write_text(
             json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
         )

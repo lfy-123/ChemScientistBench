@@ -32,11 +32,9 @@ from chemistry_toolbox.mcp.tool_manager import installation_report
 from chemistry_toolbox.src.backends import (
     cheminformatics,
     data,
-    docking,
     dynamics,
     electronic,
     interchange,
-    periodic,
     reaction,
     structure,
 )
@@ -49,6 +47,22 @@ from chemistry_toolbox.src.paths import portable_report_value
 
 JSON_PATH = TOOLBOX_ROOT / "docs" / "TOOLBOX_STATUS.json"
 MARKDOWN_PATH = TOOLBOX_ROOT / "docs" / "TOOLBOX_STATUS.md"
+
+
+def write_smoke_report(output: Path, results: list[dict[str, Any]]) -> int:
+    passed = sum(item["status"] == "success" for item in results)
+    summary = {"case_count": len(results), "passed": passed,
+               "failed": len(results) - passed, "all_ok": passed == len(results)}
+    payload = portable_report_value({
+        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "schema_version": 1, "summary": summary, "cases": results,
+    })
+    output = output.resolve()
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print(output)
+    print(json.dumps(summary, ensure_ascii=False))
+    return 0 if summary["all_ok"] else 1
 
 
 def structural_checks() -> list[dict[str, Any]]:
@@ -99,28 +113,15 @@ def structural_checks() -> list[dict[str, Any]]:
         electronic.ACTIONS,
         reaction.ACTIONS,
         dynamics.ACTIONS,
-        periodic.ACTIONS,
-        docking.ACTIONS,
         data.ACTIONS,
     )
+    catalog = set(action_specs())
     checks.append(
         {
             "name": "handler_coverage",
-            "status": "pass" if handled == set(action_specs()) else "fail",
-            "missing": sorted(set(action_specs()) - handled),
-            "extra": sorted(handled - set(action_specs())),
-        }
-    )
-    legacy_files = sorted(
-        path.name
-        for path in (ROOT / "evaluation" / "mcp_tools" / "tools").glob("*.py")
-        if path.name != "__init__.py"
-    )
-    checks.append(
-        {
-            "name": "legacy_public_tools_removed",
-            "status": "pass" if not legacy_files else "fail",
-            "files": legacy_files,
+            "status": "pass" if handled == catalog else "fail",
+            "missing": sorted(catalog - handled),
+            "extra": sorted(handled - catalog),
         }
     )
     return checks
@@ -351,13 +352,15 @@ def main() -> int:
         "smoke": smoke_results() if args.smoke else None,
     })
     if not args.no_write:
+        JSON_PATH.parent.mkdir(parents=True, exist_ok=True)
         JSON_PATH.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         MARKDOWN_PATH.write_text(markdown(payload), encoding="utf-8")
         print(JSON_PATH)
         print(MARKDOWN_PATH)
     else:
         print(json.dumps(payload, indent=2, ensure_ascii=False))
-    return 1 if any(item["status"] == "fail" for item in checks) else 0
+    return int(any(item["status"] == "fail" for item in checks)
+               or any(item["status"] != "success" for item in payload["smoke"] or []))
 
 
 if __name__ == "__main__":

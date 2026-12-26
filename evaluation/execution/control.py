@@ -14,8 +14,9 @@ from chemistry_toolbox.mcp.job_manager import JobManager, ensure_manager
 from chemistry_toolbox.src.recovery_io import file_lock, process_identity
 from evaluation.execution.recovery import ControllerLock, RunRecoveryError, load_run_manifest, locate_workspace
 from evaluation.execution.runner import TaskRunner
-from ..settings import DEFAULT_LIVE_PROGRESS, DEFAULT_PROGRESS_CONSOLE
-from .resume_policy import add_resume_arguments, add_repair_arguments, configure, retry_delay, execution_exit_code, policy_overrides
+from ..schemas.eval_config import normalize_bool
+from ..settings import DEFAULT_LIVE_PROGRESS, DEFAULT_PROGRESS_CONSOLE, DEFAULT_PROGRESS_MAX_CHARS
+from .resume_policy import add_resume_arguments, add_repair_arguments, configure, retry_delay, execution_exit_code, policy_overrides, track_outage
 
 
 def refresh_batch(workspace, store):
@@ -36,16 +37,17 @@ def refresh_batch(workspace, store):
                 if row.get('run_id') == store.run_id or row.get('workspace') == str(workspace):
                     row.update(status=manifest.get('run_state', meta['status']), error=manifest.get('error'), evaluation_status=scoring['evaluation_status'], score_error=scoring.get('evaluation_reason'), termination=meta.get('termination'), duration_seconds=meta.get('run_elapsed_seconds'),
                                completion_status=run_completion_status({**meta, **manifest}),
+                               whole_case_verdict=score.get('whole_case_verdict'), criteria=score.get('criteria', []),
                                score=score.get('score'), score_max=score.get('score_max'), normalized_score=score.get('normalized_score'))
             from evaluation.cli import _write_batch_report
             _write_batch_report(directory, report['runs'], origin['config'])
         write_batch_results(directory, config=origin['config'])
 
 
-def resume_scoring(workspace, config, *, resume_enabled=None, resume_policy=None):
+def resume_scoring(workspace, config, *, resume_enabled=None, resume_policy=None, stop_event=None):
     """Resume the native Judge session independently of the research session."""
     from chemistry_toolbox.mcp.execution_store import ExecutionStore
-    from evaluation.scoring.service import apply_judge_configuration, score_workspace, read_json, SCORING_IMPLEMENTATION
+    from evaluation.scoring.service import can_resume, score_workspace, read_json
     from .recovery_lifecycle import _cooldown
     from .progress import LiveProgressReporter
     store = ExecutionStore(workspace, run_id=Path(workspace).name)
@@ -56,36 +58,54 @@ def resume_scoring(workspace, config, *, resume_enabled=None, resume_policy=None
         store.put_record("controller", "identity", process_identity(os.getpid()))
         display = {**manifest.get("config", {}), **config}
         reporter = LiveProgressReporter(Path(workspace), Path(workspace).name,
-            enabled=display.get("live_progress", DEFAULT_LIVE_PROGRESS),
-            console=display.get("progress_console", DEFAULT_PROGRESS_CONSOLE))
+            enabled=normalize_bool(display.get("live_progress", DEFAULT_LIVE_PROGRESS), name="live_progress"),
+            console=normalize_bool(display.get("progress_console", DEFAULT_PROGRESS_CONSOLE), name="progress_console"),
+            max_chars=display.get("progress_max_chars", DEFAULT_PROGRESS_MAX_CHARS))
         reporter.emit("JUDGE_START")
         result = {}
         try:
-            apply_judge_configuration(config)
+            rules_root = os.environ.get('RCB_SCORING_RULES_ROOT') or (config.get('judge') or {}).get('rules_root')
+            current_hash = None
+            if rules_root:
+                package_manifest = Path(rules_root) / manifest['paper_id'] / 'package_manifest.json'
+                if package_manifest.is_file():
+                    current_hash = read_json(package_manifest)['package_content_sha256']
+                else:
+                    from evaluation.repository import TaskRepository, load_task_package
+                    package = load_task_package(paper_id=manifest['paper_id'], task_type=manifest['task_type'],
+                                                repository=TaskRepository([rules_root]))
+                    current_hash = package.package_content_sha256
             policy = configure(store, resume_enabled, resume_policy)
-            state = store.get_record("resume", "state", {})
+            state = track_outage(store, recovered=True)
             context = SimpleNamespace(workspace=Path(workspace), run_id=store.run_id,
-                deadline_at=manifest.get("deadline_at"), _stop_requested=False, progress_interval=5)
+                _stop_requested=False, stop_event=stop_event, progress_interval=int(display.get("progress_interval", 5)))
             while True:
                 latest = read_json(Path(workspace) / "_scoring_attempt.json")
-                kwargs = {}
+                kwargs = {'rules_root': rules_root} if rules_root else {}
                 if latest:
                     directory = latest.get("scoring_directory")
                     saved = read_json(Path(directory) / "config.json") if directory else {}
-                    if saved.get("scoring_implementation") != SCORING_IMPLEMENTATION:
-                        raise RunRecoveryError("Create a new native Judge scoring version; old API scoring cannot resume")
-                    kwargs = {"output_dir": directory, "resume": True}
-                result = score_workspace(workspace, **kwargs)
+                    prepared = read_json(Path(directory) / 'prepared.json') if directory else {}
+                    if (saved.get("run_id") == store.run_id and saved.get("workspace") == str(Path(workspace).resolve())
+                            and (current_hash is None or prepared.get('task_package_content_sha256') == current_hash)
+                            and can_resume(directory, read_json(Path(directory) / "verdict.json"))):
+                        kwargs.update(output_dir=directory, resume=True)
+                if stop_event is not None:
+                    kwargs['stop_event'] = stop_event
+                result = score_workspace(workspace, judge=config.get("judge"), **kwargs)
                 store.put_record("evaluation", "current", result)
                 if result.get("evaluation_status") != "suspended_infrastructure":
                     return result
+                state = track_outage(store, result.get('provider_error'))
                 delay, reason = retry_delay(result.get("provider_error"), policy, state)
-                if delay is None or not context.deadline_at:
+                if delay is None:
+                    state.update(next_retry_at=None, stop_reason=reason)
+                    store.put_record('resume', 'state', state)
                     return result
                 state.update(stage="judge", next_retry_at=time.time() + delay,
                     wait_budget_used_seconds=state.get("wait_budget_used_seconds", 0) + delay, stop_reason=None)
                 store.put_record("resume", "state", state)
-                if not _cooldown(context, state):
+                if not _cooldown(context, state, research=False):
                     return result
                 state.update(next_retry_at=None, automatic_attempts=state.get("automatic_attempts", 0) + 1)
                 store.put_record("resume", "state", state)
@@ -164,7 +184,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('command', choices=('status','reconcile','resume','pause','cancel','revalidate','finalize'))
     parser.add_argument('--apply', action='store_true', help='Apply a verified revalidation/finalization; otherwise preview.')
-    parser.add_argument('--stop-completed-processes', action='store_true', help='With finalize --apply, retire verified controller/CLI remnants only after native completion and terminal jobs are proven.')
+    parser.add_argument('--stop-completed-processes', action='store_true', help='With finalize --apply, retire verified controller/CLI/dispatcher remnants after native completion, then cancel remaining jobs.')
     parser.add_argument('--run-id', required=True)
     parser.add_argument('--run-root', '--recovery-root', dest='run_root', type=Path, required=True)
     parser.add_argument('--no-score', action='store_true')
@@ -172,7 +192,7 @@ def main(argv=None):
     parser.add_argument('--json', action='store_true', help='Explicit JSON output (default)')
     add_resume_arguments(parser)
     add_repair_arguments(parser)
-    parser.add_argument('--timeout-seconds', type=int, help='Explicitly extend the saved total wall-time budget, measured from the original start. Requires an idle job manager and no active jobs.')
+    parser.add_argument('--timeout-seconds', type=int, help='Explicitly extend the saved effective research time budget. Requires an idle job manager and no active jobs.')
     args = parser.parse_args(argv)
     if args.apply and args.command not in {'revalidate', 'finalize'}:
         parser.error('--apply requires revalidate or finalize')
@@ -192,7 +212,7 @@ def main(argv=None):
                 from chemistry_toolbox.mcp.execution_store import ExecutionStore
                 store = ExecutionStore.open_existing(workspace)
                 config = store.get_record('batch', 'origin', {}).get('config', {})
-                if config.get('judge', {}).get('enabled', False):
+                if normalize_bool(config.get('judge', {}).get('enabled', False), name='judge.enabled'):
                     result['score'] = resume_scoring(workspace, config)
                     result['evaluation_status'] = result['score'].get('evaluation_status', 'unknown')
                     refresh_batch(workspace, store)
@@ -230,10 +250,13 @@ def main(argv=None):
             ensure_manager(store)
             result = {'status':'success','run_id':args.run_id,'control':args.command,'accepted':True}
         else:
-            if args.resume_enabled and (manifest.get('agent_kind') not in {'codex', 'mock', 'gemini', 'claude'} or manifest.get('config', {}).get('execution_mode') != 'local'):
+            if args.resume_enabled and (manifest.get('agent_kind') not in {'codex', 'mock', 'claude', 'antigravity'} or manifest.get('config', {}).get('execution_mode') != 'local'):
                 raise RunRecoveryError('resume_unsupported')
             if args.timeout_seconds is None and not (args.repair_history or args.resume_cancelled) and manifest.get('run_state') in {'completed', 'failed', 'cancelled', 'budget_exhausted'}:
                 result = {**manifest, 'status': manifest['run_state']}
+            elif manifest.get('termination') == 'agent_completed':
+                from .finalization_recovery import finalize_completed
+                result = finalize_completed(workspace, apply=True, stop_completed_processes=True)
             else:
                 repair = {name: True for name in ('repair_history', 'resume_cancelled') if getattr(args, name)}
                 runner = TaskRunner.restore(args.run_id, recovery_root=args.run_root, timeout_seconds=args.timeout_seconds, **repair)
@@ -246,7 +269,8 @@ def main(argv=None):
                 finally:
                     signal.signal(signal.SIGINT, previous_sigint)
             origin = store.get_record('batch','origin', {})
-            if result['status'] == 'completed' and not args.no_score and origin.get('config',{}).get('judge',{}).get('enabled',False):
+            enabled = origin.get('config', {}).get('judge', {}).get('enabled', False)
+            if result['status'] == 'completed' and not args.no_score and normalize_bool(enabled, name='judge.enabled'):
                 score = resume_scoring(workspace, origin['config'], resume_enabled=args.resume_enabled, resume_policy=policy_overrides(args))
                 result.update(score=score, evaluation_status=score.get('evaluation_status', 'unknown'))
             refresh_batch(workspace, store)

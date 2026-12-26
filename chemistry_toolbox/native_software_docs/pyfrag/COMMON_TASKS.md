@@ -5,7 +5,7 @@ topics: ["common-tasks", "inputs", "outputs", "convergence"]
 aliases: ["PyFrag", "pyfrag"]
 inputs: ["PyFrag input specification", "AMV or multi-XYZ reaction path", "explicit fragment partitions and reference energies", "ORCA method keywords"]
 outputs: ["fragment_energies.txt", "fragment ORCA outputs", "structured activation-strain summary and validation"]
-last_smoke_tested: "2026-08-06"
+last_smoke_tested: null
 generated_from: chemistry_toolbox/config/native_software_manual_profiles.yaml + chemistry_toolbox/config/native_software_example_contracts.yaml
 ---
 # PyFrag Common Tasks
@@ -69,6 +69,7 @@ The tested file under `examples/interface_smoke/` verifies the configured comman
 - Declared example outputs: `fragment_energies.txt`, `fragmentfiles/fragment_1_0000.out`, `fragmentfiles/fragment_2_0000.out`, `fragmentfiles/complex_0000.out`.
 - Example resources: `{'cpu_cores': 1, 'memory_mb': 4096, 'gpu_count': 0}`.
 - Output behavior: Runs one complex and two isolated-fragment ORCA single points per path frame and writes fragment_energies.txt plus native outputs under fragmentfiles.
+- Caution: The scratch argument must name an existing writable directory; "." uses the private job directory. PyFrag creates its own temporary subdirectory there.
 - Caution: Fragment membership, reference fragment energies, charge, multiplicity, ORCA simple keywords, path type and printed reaction coordinate are scientific inputs and must be explicit.
 - Caution: The public Action accepts AMV or multi-XYZ and writes a normalized AMV file after enforcing fixed atom order across all frames.
 - Caution: PyFrag path execution is serial; ORCA registration and download are separate from the LGPL-3.0 PyFrag source.

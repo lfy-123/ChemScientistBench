@@ -62,15 +62,17 @@ _TRACE_CACHE = {}
 
 def _tool_counts(workspace):
     path = workspace / "_tool_call_events.jsonl"
-    key = str(path)
-    cursor, events, identity = _TRACE_CACHE.get(key, (JsonlCursor(), {}, None))
+    cursor, events, identity = _TRACE_CACHE.get(path, (JsonlCursor(), {}, None))
     lines = cursor.read(path)
     if identity != cursor.generation: events = {}
     for line in lines:
         try: event = json.loads(line)
         except ValueError: continue
-        if event.get("sequence") is not None: events[event["sequence"]] = event
-    _TRACE_CACHE[key] = (cursor, events, cursor.generation)
+        if event.get("sequence") is not None:
+            key = event['sequence']
+            events[key] = {**events.get(key, {}), **event,
+                           'phase': 'started' if event.get('phase') == 'progress' else event.get('phase')}
+    _TRACE_CACHE[path] = (cursor, events, cursor.generation)
     if len(_TRACE_CACHE) > 128:
         _TRACE_CACHE.pop(next(iter(_TRACE_CACHE)))
     return {"tool_call_count": len(events) if path.exists() and not cursor.skipped_records else None,
@@ -81,12 +83,13 @@ def _tool_counts(workspace):
 
 
 def build_progress_snapshot(workspace, *, controller_observed=False):
+    store = None
     workspace = Path(workspace).resolve()
     meta = read_json(workspace / "_meta.json")
     run_id = meta.get("run_id", workspace.name)
     control = control_directory(workspace, run_id)
     jobs, usage, manifest, errors = [], meta.get("usage_details", {}), {}, []
-    controller, policy, retry, attempts = {}, {}, {}, {}
+    controller, policy, retry, attempts, supervision = {}, {}, {}, {}, {}
     history = {k: meta.get(k) for k in ("recovery_mode", "history_recovery", "history_recovery_error")}
     if (control / "execution.sqlite3").is_file() or (workspace.parent / "control/execution.sqlite3").is_file():
         try:
@@ -98,6 +101,7 @@ def build_progress_snapshot(workspace, *, controller_observed=False):
             policy = store.get_record("resume", "policy", {})
             retry = store.get_record("resume", "state", {})
             attempts = store.records("attempt")
+            supervision = store.get_record('supervision', 'current', {})
             from ..execution.codex_history import history_metadata
             history = history_metadata(store)
         except Exception as exc:
@@ -113,6 +117,10 @@ def build_progress_snapshot(workspace, *, controller_observed=False):
     scoring = read_scoring_status(workspace)
     active = state in {"running", "recovering", "ready"}
     phase = "waiting_for_compute" if active and any(e.get("tool") in {"wait_execution_jobs", "wait_execution_events"} for e in tools["active_tools"]) else state
+    if active and supervision.get('attempt_id') == manifest.get('attempt_id'):
+        phase = supervision.get('phase', phase)
+    if active and manifest.get('phase') == 'waiting_for_compute' and manifest.get('completion_guard'):
+        phase = 'waiting_for_compute'
     if controller_alive and retry.get("next_retry_at"):
         phase = "judge_waiting_for_provider" if retry.get("stage") == "judge" else "waiting_for_provider"
     cached = read_json(audit_directory(workspace) / "progress.json")
@@ -133,35 +141,34 @@ def build_progress_snapshot(workspace, *, controller_observed=False):
               "errors": errors, "usage": usage, "controller_alive": controller_alive,
               "controller_identity": controller, "resume_policy": policy, "retry": retry,
               "error": scoring.get("provider_error") if state == "completed" else manifest.get("error", meta.get("error")), "last_failure": manifest.get("last_failure"),
-              "attempt_count": len(attempts), **history,
+              "attempt_count": len(attempts), 'supervision': supervision, **history,
               "manual_resume_count": sum(a.get("start_reason") in {"resume", "manual_resume"} for a in attempts.values()),
               "automatic_resume_count": retry.get("automatic_attempts", 0),
               "budget": {"max_tokens": manifest.get("config", {}).get("max_tokens"),
-                         "max_completed_provider_turns": manifest.get("config", {}).get("max_turns")},
+                         "max_model_responses": manifest.get("config", {}).get("max_turns")},
               "jobs": {"total": sum(counts.values()), "by_state": dict(counts)}, **tools,
               "tool_round_count": usage.get("tool_round_count"), "agent_completed_turns": usage.get("agent_completed_turns"),
               "model_request_count": usage.get("model_request_count"), "report_exists": (workspace / "report/report.md").is_file(),
               "score_exists": (workspace / "_score.json").is_file(), "completion_percentage": None,
               "archive": meta.get("archive"), "judge_usage": scoring["judge_usage"], "scoring": scoring}
-    deadline = manifest.get("deadline_at") or meta.get("deadline_at")
-    started = manifest.get("first_started_at") or meta.get("first_started_at")
-    clock_time = time.time()
-    finalized = state in {"completed", "failed", "cancelled", "timeout", "budget_exhausted", "stopped"}
-    elapsed = manifest.get("run_elapsed_seconds", meta.get("run_elapsed_seconds"))
-    if elapsed is None and not meta.get("recovery_enabled"):
-        elapsed = meta.get("duration_seconds")
-    if finalized and started and elapsed is not None:
-        clock_time = datetime.fromisoformat(started).timestamp() + float(elapsed)
-    result["time_basis"] = "finalization" if finalized else "current_wall_clock"
-    if deadline:
-        result["remaining_seconds"] = max(0, int(datetime.fromisoformat(deadline).timestamp() - clock_time)) if not finalized or elapsed is not None else None
-    if started:
-        result["elapsed_seconds"] = max(0, int(clock_time - datetime.fromisoformat(started).timestamp())) if not finalized or elapsed is not None else None
+    from chemistry_toolbox.src.research_time import snapshot as time_snapshot, TimingUnavailable
+    try:
+        timing = time_snapshot(store, cached=controller_observed) if store and manifest.get('time_accounting') == 'compute_and_inference' else meta.get('research_time', {})
+    except TimingUnavailable as exc:
+        timing = {'policy': 'compute_and_inference', 'error': str(exc)}
+    result['time_basis'] = timing.get('policy', 'compute_and_inference' if timing else 'unrecorded')
+    result['research_time'] = timing
+    result['elapsed_seconds'] = timing.get('used_seconds')
+    result['remaining_seconds'] = timing.get('remaining_seconds')
+    started = manifest.get('first_started_at') or meta.get('first_started_at')
+    finalized = state in {'completed', 'failed', 'cancelled', 'timeout', 'budget_exhausted', 'stopped'}
+    ended = max((a.get('end_at') or a.get('start_at', 0) for a in attempts.values()), default=None) if finalized else time.time()
+    result['calendar_elapsed_seconds'] = max(0, ended - datetime.fromisoformat(started).timestamp()) if started and ended else None
     durations = [max(0, (a.get("end_at") or time.time()) - a["process_started_at"])
                  for a in attempts.values() if a.get("process_started_at") and not a.get("interrupted")]
     complete_times = len(durations) == len(attempts)
     result["agent_process_seconds"] = round(sum(durations), 3) if complete_times else None
-    result["agent_paused_seconds"] = max(0, result.get("elapsed_seconds", 0) - sum(durations)) if complete_times and result.get("elapsed_seconds") is not None else None
+    result["agent_paused_seconds"] = max(0, result.get("calendar_elapsed_seconds", 0) - sum(durations)) if complete_times and result.get("calendar_elapsed_seconds") is not None else None
     return result
 
 
@@ -195,22 +202,6 @@ def format_progress_summary(value):
         f"History recovery: mode={value.get('recovery_mode') or 'native'} | error={json.dumps(value.get('history_recovery_error'), ensure_ascii=False)}",
         f"Attempts: total={value.get('attempt_count')} manual_resume={value.get('manual_resume_count')} automatic_resume={value.get('automatic_resume_count')} | agent_process={count(value.get('agent_process_seconds'))}s paused={count(value.get('agent_paused_seconds'))}s | token_budget={value.get('budget', {}).get('max_tokens') or 'unlimited'}",
         f"Error: {json.dumps(value.get('error'), ensure_ascii=False)}",
+        f"Supervision: idle={count(value.get('supervision', {}).get('idle_seconds'))}s reason={value.get('supervision', {}).get('reason')}",
         f"Time ({value.get('time_basis', 'unknown')}): elapsed={count(value.get('elapsed_seconds'))}s remaining={count(value.get('remaining_seconds'))}s",
     ])
-
-
-def batch_is_active(directory):
-    """A results projection alone never proves that supervision has ended."""
-    directory = Path(directory)
-    planned = read_json(directory / "planned_runs.json").get("runs", [])
-    rows = read_json(directory / "eval_report.json").get("runs", [])
-    workspaces = [path.parent for path in directory.glob("*/_meta.json")]
-    for workspace in workspaces:
-        snapshot = build_progress_snapshot(workspace)
-        if snapshot["controller_alive"]:
-            return True
-        if snapshot["run_status"] in {"running", "recovering", "ready"}:
-            return True
-        if snapshot["scoring"]["evaluation_status"] in {"preparing", "judging", "interpreting"}:
-            return True
-    return len(rows) < len(planned) or not (rows or workspaces)

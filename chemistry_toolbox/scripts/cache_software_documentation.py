@@ -29,8 +29,8 @@ for path in (SOURCE_ROOT, ROOT):
     if str(path) not in sys.path:
         sys.path.insert(0, str(path))
 
-from chemistry_toolbox.src.backend_specs import BACKEND_SPECS
-from chemistry_toolbox.src.environment_layout import resolve_configured_path
+from chemistry_toolbox.src.catalog import backend_specs
+from chemistry_toolbox.src.environment_layout import resolve_configured_path, software_root
 
 
 SOURCE_CONFIG = TOOLBOX_ROOT / "config" / "software_capability_sources.yaml"
@@ -59,7 +59,7 @@ def _requested_lookup(requested: dict[str, Any]) -> dict[str, dict[str, Any]]:
 def _current_actions(aliases: list[str]) -> list[str]:
     alias_slugs = {_slug(value) for value in aliases}
     actions: set[str] = set()
-    for backend in BACKEND_SPECS:
+    for backend in backend_specs().values():
         if _slug(backend.id) in alias_slugs or _slug(backend.display_name) in alias_slugs:
             actions.update(backend.capabilities)
     return sorted(actions)
@@ -150,7 +150,7 @@ def _expanded_records(capability: dict[str, Any], requested: dict[str, Any]) -> 
                     }
                 )
 
-    for backend in BACKEND_SPECS:
+    for backend in backend_specs().values():
         key = aliases.get(_slug(backend.id)) or aliases.get(_slug(backend.display_name))
         if key is None:
             key = _slug(backend.id)
@@ -164,8 +164,15 @@ def _expanded_records(capability: dict[str, Any], requested: dict[str, Any]) -> 
     return records
 
 
+def _index_path(path: Path) -> str:
+    cache = software_root()
+    if path.is_relative_to(cache):
+        return str(Path(".software_cache") / path.relative_to(cache))
+    return str(path.relative_to(ROOT) if path.is_relative_to(ROOT) else path)
+
+
 def _download(url: str, destination: Path, *, max_bytes: int) -> dict[str, Any]:
-    request = urllib.request.Request(url, headers={"User-Agent": "ResearchChemBench/1.0 documentation-cache"})
+    request = urllib.request.Request(url, headers={"User-Agent": "ChemScientistBench/1.0 documentation-cache"})
     hasher = hashlib.sha256()
     size = 0
     with urllib.request.urlopen(request, timeout=60) as response, destination.open("wb") as handle:
@@ -179,7 +186,7 @@ def _download(url: str, destination: Path, *, max_bytes: int) -> dict[str, Any]:
             hasher.update(chunk)
             handle.write(chunk)
         content_type = response.headers.get("content-type")
-    return {"path": str(destination.relative_to(ROOT)), "bytes": size, "sha256": hasher.hexdigest(), "content_type": content_type}
+    return {"path": _index_path(destination), "bytes": size, "sha256": hasher.hexdigest(), "content_type": content_type}
 
 
 def _recover_download_records(directory: Path, sources: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -194,7 +201,7 @@ def _recover_download_records(directory: Path, sources: list[dict[str, Any]]) ->
         recovered.append(
             {
                 "url": source["url"],
-                "path": str(path.relative_to(ROOT)),
+                "path": _index_path(path),
                 "bytes": path.stat().st_size,
                 "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
                 "content_type": "application/pdf" if suffix == ".pdf" else "text/html",
@@ -207,15 +214,8 @@ def _recover_download_records(directory: Path, sources: list[dict[str, Any]]) ->
 def _local_document_records(values: list[str]) -> list[dict[str, Any]]:
     records = []
     for value in values:
-        path = Path(str(value)).expanduser()
-        if not path.is_absolute():
-            path = ROOT / path
-        path = path.resolve()
-        item: dict[str, Any] = {"path": str(path)}
-        try:
-            item["path"] = str(path.relative_to(ROOT))
-        except ValueError:
-            pass
+        path = resolve_configured_path(value)
+        item: dict[str, Any] = {"path": _index_path(path)}
         if path.is_file():
             item.update(
                 {
@@ -234,7 +234,7 @@ def _cached_pdf_text_records(downloads: list[dict[str, Any]]) -> list[dict[str, 
     """Extract versioned PDF snapshots once during cache preparation, not search."""
     records = []
     for item in downloads:
-        source = ROOT / item["path"]
+        source = resolve_configured_path(item["path"])
         if source.suffix.lower() != ".pdf" or not source.is_file():
             continue
         import fitz
@@ -302,6 +302,7 @@ def main() -> int:
                 destination.unlink(missing_ok=True)
                 errors.append({"url": source["url"], "error": str(exc)})
 
+        actions = _current_actions(aliases)
         metadata = {
             "software_id": software_id,
             "display_name": record.get("display_name", software_id),
@@ -309,8 +310,8 @@ def main() -> int:
             "detected_versions": versions,
             "inventory_status": requested_item.get("status") if requested_item else None,
             "public_adapter": requested_item.get("public_adapter") if requested_item else None,
-            "current_validated_actions": _current_actions(aliases),
-            "candidate_actions": list(record.get("candidate_actions") or []),
+            "current_validated_actions": actions,
+            "candidate_actions": [x for x in record.get("candidate_actions") or [] if x in actions],
             "official_sources": list(record.get("official_sources") or []),
             "local_documents": _local_document_records(
                 list(record.get("local_documents") or [])

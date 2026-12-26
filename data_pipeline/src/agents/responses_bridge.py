@@ -1,4 +1,4 @@
-"""A loopback Responses API facade for OpenAI-compatible chat endpoints.
+"""A loopback Responses API relay for Responses and compatible chat endpoints.
 
 Codex CLI speaks the Responses wire protocol. Several configured scientific
 models expose only ``/chat/completions``. This module translates the small,
@@ -11,9 +11,7 @@ from __future__ import annotations
 import hashlib
 import html
 import json
-import os
 import re
-import tempfile
 import threading
 import time
 import uuid
@@ -23,7 +21,6 @@ from pathlib import Path
 from typing import Any, Iterable
 
 import httpx
-import jsonschema
 from json_repair import repair_json
 
 _TEXTUAL_TOOL_PROTOCOL_RE = re.compile(
@@ -32,8 +29,7 @@ _TEXTUAL_TOOL_PROTOCOL_RE = re.compile(
     r"<\|(?:assistant to=)?(?:functions\.|tools\.))",
     flags=re.IGNORECASE,
 )
-_FINAL_JSON_TOOL = "submit_final_json"
-_FINAL_SCHEMA_PROMPT_PREFIX = "After completing all required workspace tool work"
+_TERMINAL_SCHEMA_PROMPT_PREFIX = "After completing all required workspace tool work"
 _DSML_INVOKE_RE = re.compile(
     r"<(?!/)[^<>]*DSML[^<>]*invoke\b(?P<attributes>[^>]*)>"
     r"(?P<body>.*?)</[^<>]*DSML[^<>]*invoke\s*>",
@@ -49,7 +45,6 @@ _TAG_ATTRIBUTE_RE = re.compile(
     r"(?P=quote)",
     flags=re.DOTALL,
 )
-_JSON_FENCE_RE = re.compile(r"```(?:json)?\s*(.*?)```", flags=re.IGNORECASE | re.DOTALL)
 _SHELL_TOOL_NAME_ALIASES = {"bash", "shell"}
 
 
@@ -65,7 +60,71 @@ def _text_content(value: Any) -> str:
         elif isinstance(item, dict):
             if item.get("type") in {"input_text", "output_text", "text"}:
                 output.append(str(item.get("text") or ""))
+            elif item.get("type") in {"input_image", "image", "image_url"}:
+                output.append("[Image content was not transmitted by the text-only bridge. Do not claim visual inspection.]")
     return "\n".join(part for part in output if part)
+
+
+def _chat_content(value: Any) -> str | list[dict[str, Any]]:
+    """Preserve visual evidence when converting Responses content to Chat.
+
+    Image bytes must reach the upstream model. A rendered file or an image
+    placeholder is not visual evidence. Unsupported references fail explicitly.
+    Text-only messages retain the historical string representation.
+    """
+    if not isinstance(value, list):
+        value = [value] if isinstance(value, dict) else value
+    if not isinstance(value, list):
+        return _text_content(value)
+    parts: list[dict[str, Any]] = []
+    has_image = False
+    for item in value:
+        if isinstance(item, str):
+            parts.append({"type": "text", "text": item})
+        elif isinstance(item, dict):
+            kind = item.get("type")
+            if kind in {"input_text", "output_text", "text"}:
+                parts.append({"type": "text", "text": str(item.get("text") or "")})
+            elif kind in {"input_image", "image", "image_url"}:
+                reference = item.get("image_url")
+                image = dict(reference) if isinstance(reference, dict) else {"url": reference}
+                if not image.get("url") and item.get("data") and item.get("mimeType"):
+                    image["url"] = f"data:{item['mimeType']};base64,{item['data']}"
+                if not isinstance(image.get("url"), str) or not image["url"]:
+                    raise ValueError("Image input requires image_url or inline image data; file_id-only images cannot be translated to Chat")
+                if item.get("detail"):
+                    image["detail"] = item["detail"]
+                parts.append({"type": "image_url", "image_url": image})
+                has_image = True
+    return parts if has_image else "\n".join(p["text"] for p in parts if p.get("text"))
+
+
+def _image_input_summary(messages: list[dict[str, Any]]) -> dict[str, Any]:
+    """Record delivery evidence without logging image data or signed URLs."""
+    references = []
+    for message in messages:
+        if not isinstance(message, dict):
+            continue
+        content = message.get("content", message.get("output"))
+        if not isinstance(content, list):
+            continue
+        for part in content:
+            if not isinstance(part, dict) or part.get("type") not in {"image_url", "input_image", "image"}:
+                continue
+            reference = part.get("image_url") or part.get("file_id") or part.get("data") or ""
+            references.append(reference.get("url", "") if isinstance(reference, dict) else reference)
+    return {"image_count": len(references), "image_reference_sha256": [
+        hashlib.sha256(str(reference).encode()).hexdigest() for reference in references]}
+
+
+def _truncate_tool_output(value: str, maximum: int | None) -> str:
+    """Bound tool transcript size while preserving an explicit truncation marker."""
+
+    limit = int(maximum or 0)
+    if limit <= 0 or len(value) <= limit:
+        return value
+    marker = f"\n...[tool output truncated to {limit} characters]..."
+    return value[: max(0, limit - len(marker))] + marker
 
 
 def _normalized_tool_arguments(value: Any) -> str:
@@ -181,15 +240,11 @@ def _normalize_returned_tool_aliases(
     for call in message.get("tool_calls") or []:
         function = call.get("function") or {}
         raw_name = str(function.get("name") or "")
-        canonical_name = _canonical_returned_tool_name(
-            raw_name, allowed_names=allowed_names
-        )
+        canonical_name = _canonical_returned_tool_name(raw_name, allowed_names=allowed_names)
         if canonical_name == raw_name or canonical_name != "exec_command":
             continue
         try:
-            arguments = json.loads(
-                _normalized_tool_arguments(function.get("arguments") or "{}")
-            )
+            arguments = json.loads(_normalized_tool_arguments(function.get("arguments") or "{}"))
         except json.JSONDecodeError:
             continue
         command = arguments.get("cmd")
@@ -223,210 +278,6 @@ def _output_schema(payload: dict[str, Any]) -> dict[str, Any]:
     return output
 
 
-def _json_object_candidates(value: Any) -> list[dict[str, Any]]:
-    """Extract complete JSON objects without exposing surrounding reasoning text."""
-
-    text = str(value or "").strip()
-    if not text:
-        return []
-    candidates: list[dict[str, Any]] = []
-    sources = [text, *[match.group(1).strip() for match in _JSON_FENCE_RE.finditer(text)]]
-    decoder = json.JSONDecoder()
-    for source in sources:
-        try:
-            parsed = json.loads(source)
-        except json.JSONDecodeError:
-            parsed = None
-        if isinstance(parsed, dict):
-            candidates.append(parsed)
-        for match in re.finditer(r"\{", source):
-            try:
-                parsed, _ = decoder.raw_decode(source[match.start() :])
-            except json.JSONDecodeError:
-                continue
-            if isinstance(parsed, dict):
-                candidates.append(parsed)
-    if not candidates:
-        repaired = repair_json(text, return_objects=True)
-        if isinstance(repaired, dict):
-            candidates.append(repaired)
-    return candidates
-
-
-def _final_json_tool(
-    payload: dict[str, Any], *, direct_schema: bool = False
-) -> dict[str, Any]:
-    if direct_schema:
-        return {
-            "type": "function",
-            "function": {
-                "name": _FINAL_JSON_TOOL,
-                "description": (
-                    "Submit the complete evidence-backed terminal contract. Populate every "
-                    "required field with real values; never use schema examples or placeholders."
-                ),
-                "parameters": _output_schema(payload),
-            },
-        }
-    return {
-        "type": "function",
-        "function": {
-            "name": _FINAL_JSON_TOOL,
-            "description": (
-                "Submit the complete final JSON object as one serialized JSON document. "
-                "This is the only valid final action; do not answer in plain text."
-            ),
-            "parameters": {
-                "type": "object",
-                "properties": {
-                    "document": {
-                        "type": "string",
-                        "description": (
-                            "The complete serialized JSON object required by the response "
-                            "contract, without Markdown fences or surrounding prose."
-                        ),
-                    }
-                },
-                "required": ["document"],
-                "additionalProperties": False,
-            },
-        },
-    }
-
-
-def _submitted_final_json_object(result: dict[str, Any]) -> dict[str, Any] | None:
-    message = (result.get("choices") or [{}])[0].get("message") or {}
-    submission = next(
-        (
-            call
-            for call in message.get("tool_calls") or []
-            if str((call.get("function") or {}).get("name") or "")
-            == _FINAL_JSON_TOOL
-        ),
-        None,
-    )
-    if submission is None:
-        return None
-    normalized = _normalized_tool_arguments(
-        (submission.get("function") or {}).get("arguments") or "{}"
-    )
-    parsed = json.loads(normalized)
-    if not isinstance(parsed, dict):
-        return None
-    document = parsed.get("document")
-    if isinstance(document, dict):
-        return document
-    if isinstance(document, str):
-        try:
-            decoded = json.loads(document)
-        except json.JSONDecodeError:
-            decoded = repair_json(document, return_objects=True)
-        return decoded if isinstance(decoded, dict) else None
-    # Backward compatibility for cached or alternative endpoints that submit
-    # the contract fields directly instead of wrapping a serialized document.
-    return parsed
-
-
-def _consume_final_json_tool(result: dict[str, Any]) -> dict[str, Any]:
-    """Convert the bridge-only submission call into a normal assistant JSON message."""
-
-    message = (result.get("choices") or [{}])[0].get("message") or {}
-    calls = message.get("tool_calls") or []
-    submission = next(
-        (
-            call
-            for call in calls
-            if str((call.get("function") or {}).get("name") or "") == _FINAL_JSON_TOOL
-        ),
-        None,
-    )
-    if submission is None:
-        return result
-    submitted = _submitted_final_json_object(result)
-    message["content"] = json.dumps(submitted or {}, ensure_ascii=False)
-    message["tool_calls"] = [call for call in calls if call is not submission]
-    return result
-
-
-def _persist_final_json_tool(result: dict[str, Any], destination: Path) -> bool:
-    """Atomically persist a bridge-only final submission to a trusted path."""
-
-    message = (result.get("choices") or [{}])[0].get("message") or {}
-    submission = next(
-        (
-            call
-            for call in message.get("tool_calls") or []
-            if str((call.get("function") or {}).get("name") or "") == _FINAL_JSON_TOOL
-        ),
-        None,
-    )
-    if submission is None:
-        return False
-    parsed = _submitted_final_json_object(result)
-    if parsed is None:
-        return False
-    _atomic_write_json(parsed, destination)
-    return True
-
-
-def _persist_final_json_content(
-    result: dict[str, Any], destination: Path, *, schema: dict[str, Any] | None = None
-) -> bool:
-    """Persist a normal JSON-object response used by file-first finalization."""
-
-    message = (result.get("choices") or [{}])[0].get("message") or {}
-    for source in (message.get("content"), message.get("reasoning_content")):
-        for parsed in reversed(_json_object_candidates(source)):
-            if isinstance(schema, dict):
-                try:
-                    jsonschema.validate(parsed, schema)
-                except jsonschema.ValidationError:
-                    continue
-            message["content"] = json.dumps(parsed, ensure_ascii=False)
-            _atomic_write_json(parsed, destination)
-            return True
-    return False
-
-
-def _atomic_write_json(parsed: dict[str, Any], destination: Path) -> None:
-    destination.parent.mkdir(parents=True, exist_ok=True)
-    descriptor, temporary_name = tempfile.mkstemp(
-        prefix=f".{destination.name}.", suffix=".tmp", dir=destination.parent
-    )
-    try:
-        with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
-            json.dump(parsed, handle, ensure_ascii=False, indent=2)
-            handle.write("\n")
-            handle.flush()
-            os.fsync(handle.fileno())
-        os.replace(temporary_name, destination)
-    except BaseException:
-        try:
-            os.unlink(temporary_name)
-        except FileNotFoundError:
-            pass
-        raise
-
-
-def _load_valid_json_artifact(
-    source: Path, *, schema: dict[str, Any] | None = None
-) -> dict[str, Any] | None:
-    """Load a complete file-first contract before asking the model to repeat it."""
-
-    try:
-        parsed = json.loads(source.read_text(encoding="utf-8"))
-    except (FileNotFoundError, OSError, json.JSONDecodeError):
-        return None
-    if not isinstance(parsed, dict):
-        return None
-    if isinstance(schema, dict):
-        try:
-            jsonschema.validate(parsed, schema)
-        except jsonschema.ValidationError:
-            return None
-    return parsed
-
-
 def _artifact_fingerprint(source: Path | None) -> str | None:
     """Fingerprint an artifact so copied recovery inputs are not mistaken for new work."""
 
@@ -438,33 +289,144 @@ def _artifact_fingerprint(source: Path | None) -> str | None:
         return None
 
 
-def _artifact_contains_completion_placeholder(value: dict[str, Any]) -> bool:
-    """Keep initialized scaffolds from being mistaken for completed Agent work."""
+def _file_first_artifact_complete(
+    artifact_root: Path | None,
+    required_files: Iterable[str],
+    required_modified_files: Iterable[str],
+    modified_baselines: dict[str, str | None],
+    completion_variants: Iterable[dict[str, Any]] = (),
+) -> bool:
+    """Return true only for a complete, non-empty file-first artifact tree.
 
-    serialized = json.dumps(value, ensure_ascii=False, sort_keys=True).casefold()
-    return "agent_required" in serialized or "replace_me" in serialized
+    ``is_file()`` alone is too weak for a terminal barrier: a model can create
+    zero-byte placeholders (or symlinks) before writing their contents. JSON
+    contract files are parsed here as an additional cheap integrity check; the
+    phase Gate remains authoritative for their schema and scientific meaning.
+    """
 
+    if artifact_root is None:
+        return False
+    try:
+        root = artifact_root.resolve()
+    except OSError:
+        return False
+    if not root.is_dir() or root.is_symlink():
+        return False
 
-def _artifact_completion_result(*, model: str, parsed: dict[str, Any]) -> dict[str, Any]:
-    """Return a schema-valid terminal chat result from a trusted workspace artifact."""
+    def safe_path(value: Any) -> Path | None:
+        relative = Path(str(value))
+        if relative.is_absolute() or not relative.parts or ".." in relative.parts:
+            return None
+        path = (root / relative).resolve()
+        try:
+            path.relative_to(root)
+        except ValueError:
+            return None
+        return path
 
-    return {
-        "id": f"chatcmpl_artifact_{uuid.uuid4().hex}",
-        "object": "chat.completion",
-        "created": int(time.time()),
-        "model": model,
-        "choices": [
-            {
-                "index": 0,
-                "finish_reason": "stop",
-                "message": {
-                    "role": "assistant",
-                    "content": json.dumps(parsed, ensure_ascii=False),
-                },
-            }
-        ],
-        "usage": {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0},
-    }
+    def json_value(file_value: Any, field_value: Any) -> tuple[bool, Any]:
+        path = safe_path(file_value)
+        if path is None or not path.is_file() or path.is_symlink():
+            return False, None
+        try:
+            value: Any = json.loads(path.read_text(encoding="utf-8", errors="strict"))
+        except (OSError, UnicodeError, ValueError, json.JSONDecodeError):
+            return False, None
+        field = str(field_value or "")
+        if not field:
+            return True, value
+        for part in field.split("."):
+            if not isinstance(value, dict) or part not in value:
+                return False, None
+            value = value[part]
+        return True, value
+
+    def files_complete(values: Iterable[str]) -> bool:
+        for value in values:
+            path = safe_path(value)
+            if path is None:
+                return False
+            if not path.is_file() or path.is_symlink():
+                return False
+            try:
+                if path.stat().st_size <= 0:
+                    return False
+                if path.suffix.casefold() == ".json":
+                    json.loads(path.read_text(encoding="utf-8", errors="strict"))
+            except (OSError, UnicodeError, ValueError, json.JSONDecodeError):
+                return False
+        return True
+
+    required_values = tuple(required_files)
+    primary_complete = bool(required_values) and files_complete(required_values)
+    variant_complete = False
+    for raw_variant in completion_variants:
+        if not isinstance(raw_variant, dict):
+            continue
+        values = raw_variant.get("required_files") or []
+        if not isinstance(values, list) or not values or not files_complete(values):
+            continue
+        selectors = raw_variant.get("selectors")
+        if selectors is None and raw_variant.get("selector_file"):
+            selectors = [
+                {
+                    "file": raw_variant.get("selector_file"),
+                    "field": raw_variant.get("selector_field"),
+                    "equals": raw_variant.get("selector_equals"),
+                }
+            ]
+        if not isinstance(selectors, list) or not selectors:
+            continue
+        selectors_passed = True
+        for selector in selectors:
+            if not isinstance(selector, dict):
+                selectors_passed = False
+                break
+            found, actual = json_value(selector.get("file"), selector.get("field"))
+            if not found:
+                selectors_passed = False
+                break
+            if "in" in selector:
+                allowed = selector.get("in")
+                if not isinstance(allowed, list) or actual not in allowed:
+                    selectors_passed = False
+                    break
+            elif actual != selector.get("equals"):
+                selectors_passed = False
+                break
+        if not selectors_passed:
+            continue
+        matches = raw_variant.get("matches") or []
+        if not isinstance(matches, list):
+            continue
+        matches_passed = True
+        for binding in matches:
+            if not isinstance(binding, dict):
+                matches_passed = False
+                break
+            left_found, left = json_value(binding.get("left_file"), binding.get("left_field"))
+            right_found, right = json_value(binding.get("right_file"), binding.get("right_field"))
+            if not left_found or not right_found or left != right:
+                matches_passed = False
+                break
+        if matches_passed:
+            variant_complete = True
+            break
+    if not primary_complete and not variant_complete:
+        return False
+    for value in required_modified_files:
+        relative = Path(str(value))
+        if relative.is_absolute() or not relative.parts or ".." in relative.parts:
+            return False
+        path = (root / relative).resolve()
+        try:
+            path.relative_to(root)
+        except ValueError:
+            return False
+        current = _artifact_fingerprint(path)
+        if current is None or current == modified_baselines.get(relative.as_posix()):
+            return False
+    return True
 
 
 def _limit_returned_tool_calls(result: dict[str, Any], *, maximum: int | None) -> dict[str, Any]:
@@ -493,51 +455,6 @@ def _retain_returned_tool_names(
     return result
 
 
-def _retain_structured_artifact_write_calls(
-    result: dict[str, Any], *, destination: Path
-) -> dict[str, Any]:
-    """Block read/search commands after a file-first phase enters finalization."""
-
-    # A structured phase may have one terminal receipt plus sibling artifacts in
-    # the same `outputs/` tree.  Keep the finalization boundary at that parent,
-    # while still rejecting paths outside it and all non-write tools.
-    if destination.parent.name.casefold() == "outputs":
-        return _retain_file_first_artifact_write_calls(result, destination=destination.parent)
-
-    message = (result.get("choices") or [{}])[0].get("message") or {}
-    parent_name = destination.parent.name.lower()
-    target_name = destination.name.lower()
-    relative_target = f"{parent_name}/{target_name}"
-    write_markers = (
-        ">",
-        "write_text",
-        ".write(",
-        "json.dump",
-        "os.replace",
-        "replace(",
-        "rename(",
-        "mv ",
-        "tee ",
-    )
-    retained: list[dict[str, Any]] = []
-    for call in message.get("tool_calls") or []:
-        arguments = str((call.get("function") or {}).get("arguments") or "")
-        lowered = arguments.lower()
-        target_named = relative_target in lowered or (
-            parent_name in lowered and target_name in lowered
-        )
-        if (
-            target_named
-            and (
-                any(marker in lowered for marker in write_markers)
-                or _native_write_call_targets(call, destination, exact_file=True)
-            )
-        ):
-            retained.append(call)
-    message["tool_calls"] = retained
-    return result
-
-
 def _retain_file_first_artifact_write_calls(
     result: dict[str, Any], *, destination: Path
 ) -> dict[str, Any]:
@@ -560,12 +477,9 @@ def _retain_file_first_artifact_write_calls(
     for call in message.get("tool_calls") or []:
         arguments = str((call.get("function") or {}).get("arguments") or "")
         lowered = arguments.lower()
-        if (
-            directory_name in lowered
-            and (
-                any(marker in lowered for marker in write_markers)
-                or _native_write_call_targets(call, destination, exact_file=False)
-            )
+        if directory_name in lowered and (
+            any(marker in lowered for marker in write_markers)
+            or _native_write_call_targets(call, destination, exact_file=False)
         ):
             retained.append(call)
     message["tool_calls"] = retained
@@ -637,6 +551,11 @@ def _close_tool_protocol(messages: list[dict[str, Any]]) -> list[dict[str, Any]]
 
     output: list[dict[str, Any]] = []
     pending: list[str] = []
+    deferred_images: list[dict[str, Any]] = []
+
+    def flush_images() -> None:
+        output.extend(deferred_images)
+        deferred_images.clear()
 
     def close_pending() -> None:
         for call_id in pending:
@@ -651,6 +570,7 @@ def _close_tool_protocol(messages: list[dict[str, Any]]) -> list[dict[str, Any]]
                 }
             )
         pending.clear()
+        flush_images()
 
     for message in messages:
         role = str(message.get("role") or "")
@@ -669,8 +589,16 @@ def _close_tool_protocol(messages: list[dict[str, Any]]) -> list[dict[str, Any]]
             if call_id in pending:
                 output.append(message)
                 pending.remove(call_id)
+                if not pending:
+                    flush_images()
             # Orphaned tool outputs are invalid chat history and carry no usable
             # state once their assistant call has been closed.
+            continue
+        if role == "user" and pending and _image_input_summary([message])["image_count"]:
+            # Codex can attach a viewer image between parallel tool results.
+            # Chat requires all results first; moving the attachment avoids
+            # inventing a failure and dropping the still-running tool's output.
+            deferred_images.append(message)
             continue
         if pending:
             close_pending()
@@ -704,16 +632,10 @@ def _content_filter_recovery_payload(payload: dict[str, Any]) -> dict[str, Any]:
         content = _text_content(message.get("content"))
         if not content:
             continue
-        # Keep the phase contract and the exact terminal schema.  Drop transient
+        # Keep the phase contract and terminal schema. Drop transient
         # Codex/tool-selection system prose, which is both redundant and the most
         # likely place for a relay to retain a flagged tool transcript.
-        if (
-            content.startswith(_FINAL_SCHEMA_PROMPT_PREFIX)
-            or not kept
-            or "finalization" in content.casefold()
-            or "submit_final_json" in content
-            or "fixed path" in content.casefold()
-        ):
+        if not kept or "finalization" in content.casefold() or "fixed path" in content.casefold():
             kept.append({"role": "system", "content": content[:24000]})
 
     kept.append(
@@ -757,6 +679,7 @@ def responses_to_chat(
     *,
     configured_max_tokens: int | None = None,
     prefer_json_schema: bool = False,
+    max_tool_output_characters: int | None = None,
 ) -> tuple[dict[str, Any], set[str]]:
     messages: list[dict[str, Any]] = []
     instructions = _text_content(payload.get("instructions"))
@@ -764,8 +687,16 @@ def responses_to_chat(
         messages.append({"role": "system", "content": instructions})
 
     pending_calls: list[dict[str, Any]] = []
+    pending_tool_images: list[dict[str, Any]] = []
+
+    def flush_tool_images() -> None:
+        if pending_tool_images:
+            messages.append({"role": "user", "content": list(pending_tool_images)})
+            pending_tool_images.clear()
+
     for item in payload.get("input") or []:
         if isinstance(item, str):
+            flush_tool_images()
             messages.append({"role": "user", "content": item})
             continue
         if not isinstance(item, dict):
@@ -776,12 +707,14 @@ def responses_to_chat(
             if pending_calls:
                 messages.append({"role": "assistant", "content": "", "tool_calls": pending_calls})
                 pending_calls = []
+            flush_tool_images()
             normalized_role = "system" if role == "developer" else role
             messages.append(
-                {"role": normalized_role, "content": _text_content(item.get("content"))}
+                {"role": normalized_role, "content": _chat_content(item.get("content"))}
             )
             continue
         if item_type in {"function_call", "custom_tool_call", "local_shell_call"}:
+            flush_tool_images()
             call_id = str(item.get("call_id") or item.get("id") or f"call_{uuid.uuid4().hex}")
             name = str(item.get("name") or "")
             arguments = item.get("arguments")
@@ -805,15 +738,26 @@ def responses_to_chat(
             if pending_calls:
                 messages.append({"role": "assistant", "content": "", "tool_calls": pending_calls})
                 pending_calls = []
+            content = _chat_content(item.get("output"))
+            if isinstance(content, list):
+                # Chat tool results are text. Attach their images as a user
+                # message after all parallel tool results, preserving call IDs.
+                pending_tool_images.append({"type": "text", "text":
+                    f"Images returned by tool call {item.get('call_id') or ''}:"})
+                pending_tool_images.extend(p for p in content if p.get("type") == "image_url")
+                content = "\n".join(p["text"] for p in content if p.get("type") == "text") or "Image attached."
             messages.append(
                 {
                     "role": "tool",
                     "tool_call_id": str(item.get("call_id") or ""),
-                    "content": _text_content(item.get("output")),
+                    "content": _truncate_tool_output(
+                        content, max_tool_output_characters
+                    ),
                 }
             )
     if pending_calls:
         messages.append({"role": "assistant", "content": "", "tool_calls": pending_calls})
+    flush_tool_images()
     messages = _close_tool_protocol(messages)
 
     output_format = (payload.get("text") or {}).get("format") or {}
@@ -822,7 +766,7 @@ def responses_to_chat(
             {
                 "role": "system",
                 "content": (
-                    f"{_FINAL_SCHEMA_PROMPT_PREFIX}, return one JSON "
+                    f"{_TERMINAL_SCHEMA_PROMPT_PREFIX}, return one JSON "
                     "object that validates against this exact terminal response schema. "
                     "The schema does not replace required evidence inspection or file writes.\n"
                     + json.dumps(_output_schema(payload), ensure_ascii=False, separators=(",", ":"))
@@ -868,6 +812,12 @@ def responses_to_chat(
         "messages": messages,
         "temperature": 0,
     }
+    # Preserve the caller's effort across the Responses -> Chat bridge.
+    # Recording it in the CLI command alone does not configure the upstream.
+    reasoning = payload.get("reasoning")
+    effort = reasoning.get("effort") if isinstance(reasoning, dict) else None
+    if isinstance(effort, str) and effort.strip():
+        output["reasoning_effort"] = effort.strip()
     max_tokens = configured_max_tokens or payload.get("max_output_tokens")
     if max_tokens:
         output["max_tokens"] = int(max_tokens)
@@ -905,9 +855,7 @@ def _configure_chat_response_format(
     wants_json = output_format.get("type") in {"json_schema", "json_object"}
     if wants_json and not chat_payload.get("tools"):
         use_json_schema = policy == "json_schema" or (
-            policy == "auto"
-            and prefer_json_schema
-            and output_format.get("type") == "json_schema"
+            policy == "auto" and prefer_json_schema and output_format.get("type") == "json_schema"
         )
         if use_json_schema:
             chat_payload["response_format"] = {
@@ -924,6 +872,43 @@ def _configure_chat_response_format(
         chat_payload.pop("response_format", None)
 
 
+def _schema_gateway_rejects_json_schema(response: httpx.Response, payload: dict[str, Any]) -> bool:
+    """Return whether a gateway rejected the schema dialect, rather than the request.
+
+    The benchmark keeps conditional JSON-Schema keywords such as ``allOf`` in
+    its local terminal contract because the harness validates the receipt with
+    ``jsonschema`` after the CLI exits.  Several OpenAI-compatible relays use a
+    narrower subset for ``response_format=json_schema`` and reject those
+    keywords before the model is called.  In that case JSON-object mode is a
+    safe transport fallback: the full contract remains authoritative locally,
+    while the model still receives the schema in the system prompt when
+    ``prefer_json_schema`` is enabled.
+    """
+
+    if getattr(response, "status_code", None) != 400:
+        return False
+    if (payload.get("response_format") or {}).get("type") != "json_schema":
+        return False
+    detail = str(getattr(response, "text", "") or "").casefold()
+    # Relays quote keyword names (e.g. "'allOf' is not permitted") and
+    # sometimes omit the structured invalid_json_schema error code.
+    detail = detail.replace("'", "").replace('\\"', "").replace('"', "")
+    # Keep this deliberately narrow.  Authentication, content, context and
+    # model errors should still surface as real failures instead of silently
+    # changing the response protocol.
+    markers = (
+        "invalid_json_schema",
+        "invalid schema for response_format",
+        "allof is not permitted",
+        "oneof is not permitted",
+        "anyof is not permitted",
+        "additionalproperties is not permitted",
+        "unsupported schema keyword",
+        "schema keyword",
+    )
+    return any(marker in detail for marker in markers)
+
+
 def _configure_chat_tool_choice(
     chat_payload: dict[str, Any],
     *,
@@ -937,8 +922,10 @@ def _configure_chat_tool_choice(
         chat_payload.pop("tool_choice", None)
         return
     policy = str(tool_choice_policy or "auto").casefold()
-    if force_required or policy == "required" or (
-        policy == "required_until_artifact" and require_until_artifact
+    if (
+        force_required
+        or policy == "required"
+        or (policy == "required_until_artifact" and require_until_artifact)
     ):
         chat_payload["tool_choice"] = "required"
     elif policy == "none":
@@ -977,48 +964,14 @@ def _fallback_workspace_tool() -> dict[str, Any]:
     }
 
 
-def _flatten_structured_finalization_messages(
-    messages: list[dict[str, Any]],
-) -> list[dict[str, Any]]:
-    """Retain task instructions and observations without stale tool protocol.
-
-    DeepSeek thinking deployments may keep calling a tool from earlier assistant
-    history even after the advertised tool set changes. A terminal submission is
-    a fresh synthesis turn: preserve the user's phase contract, exact output
-    schema, and every completed tool observation, but remove old call envelopes
-    and the generic Codex tool-selection system prompt.
-    """
-
-    schema_messages: list[dict[str, Any]] = []
-    task_messages: list[dict[str, Any]] = []
-    observation_messages: list[dict[str, Any]] = []
-    finalization_messages: list[dict[str, Any]] = []
-    for message in messages:
-        role = str(message.get("role") or "")
-        content = _text_content(message.get("content"))
-        if role == "system":
-            if content.startswith(_FINAL_SCHEMA_PROMPT_PREFIX):
-                schema_messages.append({"role": "system", "content": content})
-            elif "submit_final_json" in content:
-                finalization_messages.append({"role": "system", "content": content})
-        elif role == "user" and content:
-            task_messages.append({"role": "user", "content": content})
-        elif role == "tool":
-            observation_messages.append(
-                {
-                    "role": "user",
-                    "content": (
-                        "Previously executed workspace-tool observation"
-                        f" ({message.get('tool_call_id') or 'unknown call'}):\n{content}"
-                    ),
-                }
-            )
-    return [
-        *schema_messages,
-        *task_messages,
-        *observation_messages,
-        *finalization_messages,
-    ]
+def _fallback_image_tool() -> dict[str, Any]:
+    """Declare Codex's local viewer when a custom model omits built-in tools."""
+    return {"type": "function", "function": {
+        "name": "view_image",
+        "description": "View a local image in the isolated workspace. The image is attached to your next model input for visual inspection.",
+        "parameters": {"type": "object", "properties": {"path": {"type": "string"}},
+                       "required": ["path"], "additionalProperties": False},
+    }}
 
 
 def chat_to_response_events(
@@ -1222,23 +1175,25 @@ class ResponsesBridge(AbstractContextManager["ResponsesBridge"]):
         proxy_url: str | None = None,
         chat_template_kwargs: dict[str, Any] | None = None,
         thinking: str | None = None,
-        reasoning_mode: str | None = None,
         max_tokens: int | None = None,
-        structured_finalization_max_tokens: int | None = None,
+        finalization_max_tokens: int | None = None,
         prefer_json_schema: bool = False,
         tool_choice_policy: str = "auto",
         response_format_policy: str = "auto",
-        structured_finalization_via_submit_tool: bool = False,
         max_tool_calls: int = 24,
         finalization_reserve: int = 4,
         artifact_finalization_required: bool = True,
-        structured_artifact_path: str | Path | None = None,
-        structured_artifact_required_files: Iterable[str] | None = None,
         file_first_artifact_path: str | Path | None = None,
         file_first_required_files: Iterable[str] | None = None,
         file_first_required_modified_files: Iterable[str] | None = None,
+        file_first_completion_variants: Iterable[dict[str, Any]] | None = None,
+        max_tool_output_characters: int = 12000,
         retries: int = 2,
+        upstream_wire_api: str = "chat_completions",
     ) -> None:
+        if upstream_wire_api not in {"chat_completions", "responses"}:
+            raise ValueError(f"unsupported upstream wire API: {upstream_wire_api}")
+        self.upstream_wire_api = upstream_wire_api
         self.upstream_base_url = upstream_base_url.rstrip("/")
         self.api_key = api_key
         self.model = model
@@ -1246,9 +1201,8 @@ class ResponsesBridge(AbstractContextManager["ResponsesBridge"]):
         self.proxy_url = proxy_url
         self.chat_template_kwargs = dict(chat_template_kwargs or {})
         self.thinking = thinking
-        self.reasoning_mode = str(reasoning_mode or "").strip().casefold() or None
         self.max_tokens = max_tokens
-        self.structured_finalization_max_tokens = structured_finalization_max_tokens
+        self.finalization_max_tokens = finalization_max_tokens
         self.prefer_json_schema = bool(prefer_json_schema)
         self.tool_choice_policy = str(tool_choice_policy or "auto").casefold()
         self.response_format_policy = str(response_format_policy or "auto").casefold()
@@ -1265,49 +1219,46 @@ class ResponsesBridge(AbstractContextManager["ResponsesBridge"]):
             "json_object",
             "none",
         }:
-            raise ValueError(
-                f"unsupported response format policy: {self.response_format_policy}"
-            )
-        self.structured_finalization_via_submit_tool = bool(
-            structured_finalization_via_submit_tool
-        )
+            raise ValueError(f"unsupported response format policy: {self.response_format_policy}")
         self.max_tool_calls = max(0, int(max_tool_calls))
         self.finalization_reserve = max(0, int(finalization_reserve))
         self.artifact_finalization_required = bool(artifact_finalization_required)
-        self.structured_artifact_path = (
-            Path(structured_artifact_path).resolve()
-            if structured_artifact_path is not None
-            else None
-        )
-        self.structured_artifact_required_files = tuple(
-            str(Path(value).as_posix()) for value in (structured_artifact_required_files or ())
-        )
-        self.structured_artifact_baseline_fingerprint = _artifact_fingerprint(
-            self.structured_artifact_path
-        )
         self.file_first_artifact_path = (
             Path(file_first_artifact_path).resolve()
             if file_first_artifact_path is not None
             else None
         )
-        self.file_first_required_files = tuple(file_first_required_files or ())
-        self.file_first_required_modified_files = tuple(
-            file_first_required_modified_files or ()
+        self.activity_path = (
+            self.file_first_artifact_path.parent / "_agent_activity.json"
+            if self.file_first_artifact_path is not None
+            else None
         )
+        self.file_first_required_files = tuple(file_first_required_files or ())
+        self.file_first_required_modified_files = tuple(file_first_required_modified_files or ())
+        self.file_first_completion_variants = tuple(
+            json.loads(json.dumps(value))
+            for value in (file_first_completion_variants or ())
+            if isinstance(value, dict)
+        )
+        self.max_tool_output_characters = max(0, int(max_tool_output_characters))
         self.file_first_modified_baseline_fingerprints = {
-            relative: _artifact_fingerprint(self.file_first_artifact_path / relative)
+            Path(str(relative)).as_posix(): _artifact_fingerprint(
+                self.file_first_artifact_path / str(relative)
+            )
             if self.file_first_artifact_path is not None
             else None
             for relative in self.file_first_required_modified_files
         }
-        self.final_artifact_written = False
         self.retries = max(0, int(retries))
         self.usage_records: list[dict[str, Any]] = []
+        # Provider-returned model IDs are captured for the no-fallback audit.
+        # They contain no credentials or endpoint data.
+        self.returned_models: list[str] = []
         self.seen_tool_call_ids: set[str] = set()
         self.tool_call_count = 0
         self.reasoning_by_tool_call_id: dict[str, str] = {}
         self.finalization_tool_call_baseline: int | None = None
-        self.structured_finalization_attempts = 0
+        self.finalization_attempts = 0
         self.trace_lock = threading.Lock()
         self.server: ThreadingHTTPServer | None = None
         self.thread: threading.Thread | None = None
@@ -1351,8 +1302,11 @@ class ResponsesBridge(AbstractContextManager["ResponsesBridge"]):
                 try:
                     length = int(self.headers.get("Content-Length") or 0)
                     payload = json.loads(self.rfile.read(length))
-                    result, custom_names = bridge._call_upstream(payload)
-                    events = chat_to_response_events(result, custom_names=custom_names)
+                    if bridge.upstream_wire_api == "responses":
+                        events = bridge._call_native_responses(payload)
+                    else:
+                        result, custom_names = bridge._call_upstream(payload)
+                        events = chat_to_response_events(result, custom_names=custom_names)
                 except Exception as exc:
                     body = json.dumps(
                         {
@@ -1405,11 +1359,122 @@ class ResponsesBridge(AbstractContextManager["ResponsesBridge"]):
         self.server = None
         self.thread = None
 
+    def _touch_activity(self) -> None:
+        if self.activity_path is None:
+            return
+        try:
+            self.activity_path.write_text(str(time.time()), encoding="utf-8")
+        except OSError:
+            return
+
+    def _activity_heartbeat(self) -> tuple[threading.Event, threading.Thread]:
+        stop = threading.Event()
+
+        def beat() -> None:
+            while not stop.wait(5.0):
+                self._touch_activity()
+
+        thread = threading.Thread(target=beat, name="rcb-bridge-heartbeat", daemon=True)
+        thread.start()
+        return stop, thread
+
     def _call_upstream(self, responses_payload: dict[str, Any]) -> tuple[dict[str, Any], set[str]]:
+        """Call the configured endpoint while exposing liveness to the harness."""
+
+        self._touch_activity()
+        stop, heartbeat = self._activity_heartbeat()
+        try:
+            return self._call_upstream_impl(responses_payload)
+        finally:
+            stop.set()
+            heartbeat.join(timeout=1)
+            self._touch_activity()
+
+    def _call_native_responses(self, responses_payload: dict[str, Any]) -> list[dict[str, Any]]:
+        """Preserve native tools/reasoning while keeping credentials outside the Agent.
+
+        The local receipt schema remains authoritative when a gateway needs
+        ordinary JSON transport instead of the restricted structured-output dialect.
+        Native SSE events, including reasoning state, are relayed without conversion.
+        """
+        payload = json.loads(json.dumps(responses_payload))
+        payload.update(model=self.model, stream=True)
+        if self.max_tokens:
+            payload.setdefault("max_output_tokens", self.max_tokens)
+        output_format = (payload.get("text") or {}).get("format") or {}
+        if self.response_format_policy in {"none", "json_object"}:
+            if output_format.get("type") == "json_schema":
+                payload["instructions"] = str(payload.get("instructions") or "") + (
+                    "\nAfter completing workspace work, return only JSON satisfying this local "
+                    "receipt schema:\n" + json.dumps(output_format.get("schema") or {})
+                )
+            if self.response_format_policy == "none":
+                if isinstance(payload.get("text"), dict):
+                    payload["text"].pop("format", None)
+            else:
+                payload.setdefault("text", {})["format"] = {"type": "json_object"}
+        complete = self.file_first_artifact_path is not None and _file_first_artifact_complete(
+            self.file_first_artifact_path, self.file_first_required_files,
+            self.file_first_required_modified_files, self.file_first_modified_baseline_fingerprints,
+            self.file_first_completion_variants,
+        )
+        if complete or (self.max_tool_calls and self.tool_call_count >= self.max_tool_calls):
+            payload["tools"] = []
+            payload["tool_choice"] = "none"
+            payload["instructions"] = str(payload.get("instructions") or "") + (
+                "\nNo tool calls remain. Return the finalized receipt JSON; do not claim absent artifacts."
+            )
+        self._touch_activity()
+        stop, heartbeat = self._activity_heartbeat()
+        events = []
+        client_kwargs = {"timeout": self.timeout_seconds, "trust_env": False}
+        if self.proxy_url:
+            client_kwargs["proxy"] = self.proxy_url
+        try:
+            with httpx.Client(**client_kwargs) as client:
+                with client.stream("POST", f"{self.upstream_base_url}/responses",
+                                   headers={"Authorization": f"Bearer {self.api_key}"}, json=payload) as response:
+                    if response.is_error:
+                        response.read()
+                        raise RuntimeError(f"upstream HTTP {response.status_code}: {response.text[:2000]}")
+                    for line in response.iter_lines():
+                        if line.startswith("data:") and line[5:].strip() != "[DONE]":
+                            event = json.loads(line[5:].strip())
+                            events.append(event)
+                            self._touch_activity()
+            terminal = next((e.get("response") for e in reversed(events)
+                             if e.get("type") == "response.completed"), None)
+            if not isinstance(terminal, dict):
+                raise RuntimeError("Responses stream did not complete: " + json.dumps(events[-1:] or [], ensure_ascii=False)[:1000])
+            calls = [item for item in terminal.get("output") or []
+                     if item.get("type") in {"function_call", "custom_tool_call", "local_shell_call"}]
+            self.tool_call_count += len(calls)
+            usage = terminal.get("usage") or {}
+            self._trace_upstream_result({
+                "model": terminal.get("model"),
+                "usage": {"prompt_tokens": usage.get("input_tokens", 0),
+                          "completion_tokens": usage.get("output_tokens", 0),
+                          "total_tokens": usage.get("total_tokens", 0),
+                          "prompt_tokens_details": usage.get("input_tokens_details") or {},
+                          "completion_tokens_details": usage.get("output_tokens_details") or {}},
+                "choices": [{"finish_reason": terminal.get("status"), "message": {
+                    "tool_calls": [{"function": {"name": c.get("name"), "arguments": c.get("arguments", c.get("input", ""))}} for c in calls]}}],
+            }, phase="native_responses", request_summary={
+                "wire_api": "responses", "reasoning_effort": (payload.get("reasoning") or {}).get("effort"),
+                "response_format_policy": self.response_format_policy,
+                **_image_input_summary(payload.get("input") or []),
+            })
+            return events
+        finally:
+            stop.set()
+            heartbeat.join(timeout=1)
+            self._touch_activity()
+
+    def _call_upstream_impl(
+        self, responses_payload: dict[str, Any]
+    ) -> tuple[dict[str, Any], set[str]]:
         incoming_tools = [
-            item
-            for item in (responses_payload.get("tools") or [])
-            if isinstance(item, dict)
+            item for item in (responses_payload.get("tools") or []) if isinstance(item, dict)
         ]
         incoming_tool_summary = {
             "count": len(incoming_tools),
@@ -1429,88 +1494,34 @@ class ResponsesBridge(AbstractContextManager["ResponsesBridge"]):
             responses_payload,
             configured_max_tokens=self.max_tokens,
             prefer_json_schema=self.prefer_json_schema,
+            max_tool_output_characters=self.max_tool_output_characters,
         )
         self._restore_reasoning_content(payload.get("messages") or [])
         payload["model"] = self.model
-        # Preserve the optional Responses reasoning mode when the upstream only
-        # exposes Chat Completions.  The mode is deliberately model-agnostic;
-        # callers opt in through role configuration, so ordinary DeepSeek and
-        # standard GPT runs keep their existing payload unchanged.
-        incoming_reasoning = responses_payload.get("reasoning")
-        if isinstance(incoming_reasoning, dict):
-            payload["reasoning"] = dict(incoming_reasoning)
-        if self.reasoning_mode:
-            reasoning = payload.get("reasoning")
-            if not isinstance(reasoning, dict):
-                reasoning = {}
-            reasoning["mode"] = self.reasoning_mode
-            payload["reasoning"] = reasoning
         incoming_tools_present = bool(payload.get("tools"))
-        if (
-            not incoming_tools_present
-            and self.tool_choice_policy in {"required", "required_until_artifact"}
-        ):
+        if not incoming_tools_present and self.tool_choice_policy in {
+            "required",
+            "required_until_artifact",
+        }:
             # See _fallback_workspace_tool: this is intentionally limited to an
             # explicit required policy and never changes DeepSeek's default auto
             # behavior.
-            payload["tools"] = [_fallback_workspace_tool()]
-        structured_artifact_mode = self.structured_artifact_path is not None
-        file_first_artifact_complete = bool(
-            self.file_first_artifact_path is not None
-            and self.file_first_required_files
-            and all(
-                (self.file_first_artifact_path / relative).is_file()
-                for relative in self.file_first_required_files
-            )
-            and all(
-                _artifact_fingerprint(self.file_first_artifact_path / relative) is not None
-                and _artifact_fingerprint(self.file_first_artifact_path / relative)
-                != self.file_first_modified_baseline_fingerprints.get(relative)
-                for relative in self.file_first_required_modified_files
-            )
+            payload["tools"] = [_fallback_workspace_tool(), _fallback_image_tool()]
+        file_first_artifact_complete = _file_first_artifact_complete(
+            self.file_first_artifact_path,
+            self.file_first_required_files,
+            self.file_first_required_modified_files,
+            self.file_first_modified_baseline_fingerprints,
+            self.file_first_completion_variants,
         )
-        structured_output_schema = (
-            _output_schema(responses_payload) if structured_artifact_mode else None
-        )
-        completed_artifact = (
-            _load_valid_json_artifact(
-                self.structured_artifact_path,
-                schema=structured_output_schema,
-            )
-            if self.structured_artifact_path is not None
-            else None
-        )
-        artifact_changed = (
-            completed_artifact is not None
-            and not _artifact_contains_completion_placeholder(completed_artifact)
-            and _artifact_fingerprint(self.structured_artifact_path)
-            != self.structured_artifact_baseline_fingerprint
-            and all(
-                (self.structured_artifact_path.parent / relative).is_file()
-                for relative in self.structured_artifact_required_files
-            )
-        )
-        self.final_artifact_written = artifact_changed
-        if artifact_changed:
-            return (
-                _artifact_completion_result(model=self.model, parsed=completed_artifact),
-                custom_names,
-            )
         seen_calls = self.tool_call_count
         remaining_calls = max(0, self.max_tool_calls - seen_calls)
-        effective_finalization_reserve = (
-            self.finalization_reserve
-            if self.artifact_finalization_required
-            else min(1, self.finalization_reserve)
-        )
+        effective_finalization_reserve = self.finalization_reserve
         finalization_call_consumed = (
             self.finalization_tool_call_baseline is not None
             and seen_calls > self.finalization_tool_call_baseline
         )
         returned_tool_limit: int | None = None
-        force_final_json = False
-        force_final_content = False
-        structured_workspace_finalization = False
         file_first_workspace_finalization = False
         if file_first_artifact_complete and self.artifact_finalization_required:
             payload.pop("tools", None)
@@ -1529,68 +1540,30 @@ class ResponsesBridge(AbstractContextManager["ResponsesBridge"]):
             self.max_tool_calls and seen_calls >= self.max_tool_calls
         ) or finalization_call_consumed:
             if (
-                structured_artifact_mode
-                and not self.final_artifact_written
-                and self.structured_finalization_attempts < 4
-            ):
-                self.structured_finalization_attempts += 1
-                returned_tool_limit = 1
-                if self.structured_finalization_via_submit_tool:
-                    payload["tools"] = [
-                        _final_json_tool(responses_payload, direct_schema=True)
-                    ]
-                    payload["tool_choice"] = "auto"
-                    force_final_json = True
-                else:
-                    structured_workspace_finalization = True
-            elif (
                 self.file_first_artifact_path is not None
                 and not file_first_artifact_complete
-                and self.structured_finalization_attempts < 4
+                and self.finalization_attempts < 4
             ):
-                self.structured_finalization_attempts += 1
+                self.finalization_attempts += 1
                 returned_tool_limit = 1
                 file_first_workspace_finalization = True
             elif self.artifact_finalization_required:
                 payload.pop("tools", None)
                 payload.pop("tool_choice", None)
                 returned_tool_limit = 0
-            else:
-                payload["tools"] = [_final_json_tool(responses_payload)]
-                payload["tool_choice"] = "auto"
-                returned_tool_limit = 1
-                force_final_json = True
             payload["messages"].append(
                 {
                     "role": "system",
                     "content": (
                         "The finalization tool call has been consumed or the hard tool-call "
                         f"budget of {self.max_tool_calls} has been reached. "
-                        + (
-                            "Call submit_final_json now with the complete evidence-backed "
-                            "contract in the tool arguments. Do not use schema "
-                            "examples or placeholders and do not request a shell tool."
-                            if force_final_json
-                            else
-                            "Use exactly one workspace tool call now to atomically write the "
-                            "complete contract to the fixed path stated in the phase instructions. "
-                            "Write JSON data directly through a quoted heredoc and validate it; do "
-                            "not embed JSON syntax as a Python dictionary. Do not read or search. "
-                            "Keep internal reasoning minimal and devote the output budget to the "
-                            "complete write-tool arguments."
-                            if structured_workspace_finalization
-                            else "Use exactly one workspace tool call now to write or repair "
-                            f"the required files under `{self.file_first_artifact_path.name}/`. "
-                            "Do not read or search; devote this call to the complete write."
-                            if file_first_workspace_finalization
-                            else "Do not request another tool. Return the final JSON response now, "
-                            "using the evidence already collected; reject with precise missing "
-                            "fields when the evidence is insufficient."
-                            if self.artifact_finalization_required
-                            else "Call submit_final_json now with the complete object required by "
-                            "the response schema. Do not answer in plain text and do not request "
-                            "a shell tool."
-                        )
+                        "Use exactly one workspace tool call now to write or repair "
+                        f"the required files under `{self.file_first_artifact_path.name}/`. "
+                        "Do not read or search; devote this call to the complete write."
+                        if file_first_workspace_finalization
+                        else "Do not request another tool. Return the final JSON receipt now, "
+                        "using the evidence already collected; if the file-first tree is "
+                        "incomplete, report a technical failure rather than inventing files."
                     ),
                 }
             )
@@ -1600,32 +1573,7 @@ class ResponsesBridge(AbstractContextManager["ResponsesBridge"]):
             and remaining_calls <= effective_finalization_reserve
         ):
             returned_tool_limit = 1
-            if structured_artifact_mode and not self.final_artifact_written:
-                if self.finalization_tool_call_baseline is None:
-                    self.finalization_tool_call_baseline = seen_calls
-                self.structured_finalization_attempts += 1
-                if self.structured_finalization_via_submit_tool:
-                    payload["tools"] = [
-                        _final_json_tool(responses_payload, direct_schema=True)
-                    ]
-                    payload["tool_choice"] = "auto"
-                    force_final_json = True
-                    content = (
-                        f"Only {remaining_calls} calls remain before the hard limit. The search "
-                        "phase is over. Call submit_final_json now with the complete evidence-backed "
-                        "contract in the tool arguments. Do not use generic schema "
-                        "examples or placeholders and do not request a shell tool."
-                    )
-                else:
-                    structured_workspace_finalization = True
-                    content = (
-                        f"Only {remaining_calls} calls remain before the hard limit. The search "
-                        "phase is over. Exactly one workspace call is available: use it only to "
-                        "atomically write the complete contract to the fixed path stated in the "
-                        "phase instructions. Do not search, read, or inspect anything else. Write "
-                        "the explicit terminal negative contract when evidence is insufficient."
-                    )
-            elif self.artifact_finalization_required:
+            if self.artifact_finalization_required:
                 if self.file_first_artifact_path is not None and file_first_artifact_complete:
                     payload.pop("tools", None)
                     payload.pop("tool_choice", None)
@@ -1637,9 +1585,7 @@ class ResponsesBridge(AbstractContextManager["ResponsesBridge"]):
                 else:
                     if self.finalization_tool_call_baseline is None:
                         self.finalization_tool_call_baseline = seen_calls
-                    file_first_workspace_finalization = (
-                        self.file_first_artifact_path is not None
-                    )
+                    file_first_workspace_finalization = self.file_first_artifact_path is not None
                     content = (
                         f"Only {remaining_calls} tool calls remain before the hard limit. "
                         "The search phase is over. Exactly one finalization tool call remains: "
@@ -1647,47 +1593,19 @@ class ResponsesBridge(AbstractContextManager["ResponsesBridge"]):
                         "Do not reread, search, or inspect anything else; return the small "
                         "final JSON receipt only after the required files exist."
                     )
-            else:
-                payload["tools"] = [_final_json_tool(responses_payload)]
-                payload["tool_choice"] = "auto"
-                self.finalization_tool_call_baseline = seen_calls
-                force_final_json = True
-                content = (
-                    f"Only {remaining_calls} calls remain before the hard limit. The search "
-                    "phase is over and this phase uses an inline structured contract that "
-                    "the orchestrator will persist. Call submit_final_json now with exactly "
-                    "the complete object required by its schema. Do not answer in plain text "
-                    "and do not request a shell tool; use the explicit terminal negative "
-                    "decision when evidence is insufficient."
-                )
             payload["messages"].append({"role": "system", "content": content})
         elif self.max_tool_calls:
             returned_tool_limit = max(
                 0,
                 remaining_calls - min(effective_finalization_reserve, remaining_calls),
             )
-        if (
-            force_final_json
-            or structured_workspace_finalization
-            or file_first_workspace_finalization
-        ) and self.structured_finalization_max_tokens:
+        if (file_first_workspace_finalization) and self.finalization_max_tokens:
             payload["max_tokens"] = max(
                 int(payload.get("max_tokens") or 0),
-                int(self.structured_finalization_max_tokens),
+                int(self.finalization_max_tokens),
             )
-        if (
-            force_final_json
-            and structured_artifact_mode
-            and self.structured_finalization_via_submit_tool
-        ):
-            payload["messages"] = _flatten_structured_finalization_messages(
-                payload.get("messages") or []
-            )
-        artifact_contract_configured = bool(
-            self.structured_artifact_path is not None
-            or self.file_first_artifact_path is not None
-        )
-        artifact_complete = bool(artifact_changed or file_first_artifact_complete)
+        artifact_contract_configured = self.file_first_artifact_path is not None
+        artifact_complete = file_first_artifact_complete
         require_until_artifact = (
             not artifact_complete if artifact_contract_configured else seen_calls == 0
         )
@@ -1695,11 +1613,7 @@ class ResponsesBridge(AbstractContextManager["ResponsesBridge"]):
             payload,
             tool_choice_policy=self.tool_choice_policy,
             require_until_artifact=require_until_artifact,
-            force_required=(
-                force_final_json
-                or structured_workspace_finalization
-                or file_first_workspace_finalization
-            ),
+            force_required=file_first_workspace_finalization,
         )
         _configure_chat_response_format(
             payload,
@@ -1734,11 +1648,7 @@ class ResponsesBridge(AbstractContextManager["ResponsesBridge"]):
                     # JSON-object mode for the terminal response only; tool-capable
                     # exploration is unaffected and stricter gateways still receive
                     # the original schema first.
-                    if (
-                        getattr(response, "status_code", None) == 400
-                        and payload.get("response_format", {}).get("type") == "json_schema"
-                        and "additionalProperties" in getattr(response, "text", "")
-                    ):
+                    if _schema_gateway_rejects_json_schema(response, payload):
                         payload["response_format"] = {"type": "json_object"}
                         response = client.post(
                             f"{self.upstream_base_url}/chat/completions",
@@ -1769,6 +1679,9 @@ class ResponsesBridge(AbstractContextManager["ResponsesBridge"]):
                             ],
                             "tool_choice": payload.get("tool_choice"),
                             "response_format": payload.get("response_format"),
+                            "reasoning_effort": payload.get("reasoning_effort"),
+                            "thinking": payload.get("thinking"),
+                            **_image_input_summary(payload.get("messages") or []),
                         },
                     )
                     result = _promote_dsml_tool_calls(
@@ -1780,14 +1693,6 @@ class ResponsesBridge(AbstractContextManager["ResponsesBridge"]):
                         result, allowed_names=allowed_tool_names
                     )
                     if (
-                        structured_workspace_finalization
-                        and self.structured_artifact_path is not None
-                    ):
-                        result = _retain_structured_artifact_write_calls(
-                            result,
-                            destination=self.structured_artifact_path,
-                        )
-                    if (
                         file_first_workspace_finalization
                         and self.file_first_artifact_path is not None
                     ):
@@ -1798,76 +1703,27 @@ class ResponsesBridge(AbstractContextManager["ResponsesBridge"]):
                     result = _limit_returned_tool_calls(result, maximum=returned_tool_limit)
                     result = _retain_returned_tool_names(
                         result,
-                        allowed_names=(
-                            {_FINAL_JSON_TOOL}
-                            if force_final_json
-                            else allowed_tool_names
-                            if structured_workspace_finalization
-                            else None
-                        ),
+                        allowed_names=allowed_tool_names
+                        if file_first_workspace_finalization
+                        else None,
                     )
                     self._remember_reasoning_content(result)
-                    if force_final_json and self.structured_artifact_path is not None:
-                        self.final_artifact_written = (
-                            _persist_final_json_tool(result, self.structured_artifact_path)
-                            or _persist_final_json_content(
-                                result,
-                                self.structured_artifact_path,
-                                schema=structured_output_schema,
-                            )
-                            or self.final_artifact_written
-                        )
-                    if force_final_content and self.structured_artifact_path is not None:
-                        self.final_artifact_written = (
-                            _persist_final_json_content(
-                                result,
-                                self.structured_artifact_path,
-                                schema=structured_output_schema,
-                            )
-                            or self.final_artifact_written
-                        )
-                    if (
-                        structured_workspace_finalization
-                        and self.structured_artifact_path is not None
-                    ):
-                        self.final_artifact_written = (
-                            _persist_final_json_content(
-                                result,
-                                self.structured_artifact_path,
-                                schema=structured_output_schema,
-                            )
-                            or self.final_artifact_written
-                        )
-                    result = _consume_final_json_tool(result)
                     message = (result.get("choices") or [{}])[0].get("message") or {}
                     content = message.get("content") or ""
                     file_first_blank_response = (
                         self.artifact_finalization_required
-                        and not structured_artifact_mode
                         and not file_first_artifact_complete
                         and not str(content).strip()
                     )
                     protocol_recovery_attempt = 0
                     protocol_recovery_limit = 3
                     recovery_payload = payload
-                    early_structured_finalization = (
-                        structured_artifact_mode
-                        and self.structured_finalization_via_submit_tool
-                        and not self.final_artifact_written
-                    )
                     while (
                         not message.get("tool_calls")
                         and (
                             _contains_textual_tool_protocol(content)
-                            or (force_final_json and not str(content).strip())
-                            or (force_final_content and not self.final_artifact_written)
                             or file_first_blank_response
-                            or (
-                                structured_workspace_finalization
-                                and not self.final_artifact_written
-                            )
                             or file_first_workspace_finalization
-                            or early_structured_finalization
                         )
                         and protocol_recovery_attempt < protocol_recovery_limit
                     ):
@@ -1877,27 +1733,7 @@ class ResponsesBridge(AbstractContextManager["ResponsesBridge"]):
                         # this process so one malformed turn does not consume a
                         # full Agent retry or masquerade as an executed command.
                         recovery_payload = json.loads(json.dumps(recovery_payload))
-                        structured_content_fallback = (
-                            structured_workspace_finalization
-                            and protocol_recovery_attempt >= 1
-                        )
-                        structured_submission_recovery = (
-                            force_final_json or early_structured_finalization
-                        )
-                        if structured_submission_recovery:
-                            recovery_payload["tools"] = [
-                                _final_json_tool(
-                                    responses_payload,
-                                    direct_schema=(
-                                        structured_artifact_mode
-                                        and self.structured_finalization_via_submit_tool
-                                    ),
-                                )
-                            ]
-                        elif (
-                            structured_workspace_finalization
-                            and not structured_content_fallback
-                        ) or file_first_workspace_finalization:
+                        if file_first_workspace_finalization:
                             recovery_payload["tools"] = payload.get("tools") or []
                         elif file_first_blank_response:
                             recovery_payload["tools"] = payload.get("tools") or []
@@ -1908,12 +1744,8 @@ class ResponsesBridge(AbstractContextManager["ResponsesBridge"]):
                             recovery_payload,
                             tool_choice_policy=self.tool_choice_policy,
                             require_until_artifact=True,
-                            force_required=(
-                                structured_submission_recovery
-                                or structured_workspace_finalization
-                                or file_first_workspace_finalization
-                                or file_first_blank_response
-                            ),
+                            force_required=file_first_workspace_finalization
+                            or file_first_blank_response,
                         )
                         _configure_chat_response_format(
                             recovery_payload,
@@ -1922,13 +1754,7 @@ class ResponsesBridge(AbstractContextManager["ResponsesBridge"]):
                             response_format_policy=self.response_format_policy,
                         )
                         recovery_reason = (
-                            "Your previous response did not call the required final JSON tool. "
-                            if structured_submission_recovery
-                            else "Your previous response was not one valid JSON object. "
-                            if force_final_content
-                            else "Your previous response did not write the required artifact. "
-                            if structured_workspace_finalization
-                            else "Your previous response did not write the required file-first artifact. "
+                            "Your previous response did not write the required file-first artifact. "
                             if file_first_workspace_finalization
                             else "Your previous response was blank before the file-first phase completed. "
                             if file_first_blank_response
@@ -1947,28 +1773,9 @@ class ResponsesBridge(AbstractContextManager["ResponsesBridge"]):
                                         + "No tool was executed. Do not emit an unavailable tool "
                                         "or claim that its command ran. "
                                         + (
-                                            "Call submit_final_json now with the complete object "
-                                            "required by its parameter schema. "
-                                            if structured_submission_recovery
-                                            else "Return the complete response-contract object "
-                                            "as plain JSON without Markdown, prose, or tool syntax. "
-                                            if force_final_content
-                                            else (
-                                                "Return the complete response-contract object as "
-                                                "plain JSON without Markdown, prose, or tool syntax. "
-                                                "The bridge will atomically persist it to the fixed "
-                                                "workspace path. "
-                                                if structured_content_fallback
-                                                else "Use exactly one available workspace tool call "
-                                                "to atomically write the complete contract to the fixed "
-                                                "path in the phase instructions. Do not search or read. "
-                                            )
-                                            if structured_workspace_finalization
-                                            else (
-                                                "Use exactly one available workspace tool call to write "
-                                                "the required files under the configured artifact "
-                                                "directory. Do not search or read. "
-                                            )
+                                            "Use exactly one available workspace tool call to write "
+                                            "the required files under the configured artifact directory. "
+                                            "Do not search or read. "
                                             if file_first_workspace_finalization
                                             else (
                                                 "Continue the file-first phase with an available workspace "
@@ -1976,9 +1783,8 @@ class ResponsesBridge(AbstractContextManager["ResponsesBridge"]):
                                                 "the small final receipt. Do not restart evidence collection. "
                                             )
                                             if file_first_blank_response
-                                            else "Return exactly one valid JSON object and no "
-                                            "surrounding prose, conforming to the required "
-                                            "response schema. "
+                                            else "Return exactly one valid JSON object and no surrounding "
+                                            "prose, conforming to the terminal receipt schema. "
                                         )
                                         + "Use only evidence "
                                         "already collected. If a required artifact was not "
@@ -1990,23 +1796,12 @@ class ResponsesBridge(AbstractContextManager["ResponsesBridge"]):
                                 },
                             ]
                         )
-                        if structured_submission_recovery:
-                            recovery_payload["messages"] = (
-                                _flatten_structured_finalization_messages(
-                                    recovery_payload.get("messages") or []
-                                )
-                            )
                         recovery = client.post(
                             f"{self.upstream_base_url}/chat/completions",
                             headers=headers,
                             json=recovery_payload,
                         )
-                        if (
-                            getattr(recovery, "status_code", None) == 400
-                            and recovery_payload.get("response_format", {}).get("type")
-                            == "json_schema"
-                            and "additionalProperties" in getattr(recovery, "text", "")
-                        ):
+                        if _schema_gateway_rejects_json_schema(recovery, recovery_payload):
                             recovery_payload["response_format"] = {"type": "json_object"}
                             recovery = client.post(
                                 f"{self.upstream_base_url}/chat/completions",
@@ -2036,6 +1831,7 @@ class ResponsesBridge(AbstractContextManager["ResponsesBridge"]):
                                 ],
                                 "tool_choice": recovery_payload.get("tool_choice"),
                                 "response_format": recovery_payload.get("response_format"),
+                                **_image_input_summary(recovery_payload.get("messages") or []),
                             },
                         )
                         result = _promote_dsml_tool_calls(
@@ -2046,14 +1842,6 @@ class ResponsesBridge(AbstractContextManager["ResponsesBridge"]):
                         result = _normalize_returned_tool_aliases(
                             result, allowed_names=recovery_allowed_tool_names
                         )
-                        if (
-                            structured_workspace_finalization
-                            and self.structured_artifact_path is not None
-                        ):
-                            result = _retain_structured_artifact_write_calls(
-                                result,
-                                destination=self.structured_artifact_path,
-                            )
                         if (
                             file_first_workspace_finalization
                             and self.file_first_artifact_path is not None
@@ -2066,76 +1854,25 @@ class ResponsesBridge(AbstractContextManager["ResponsesBridge"]):
                             result,
                             maximum=(
                                 1
-                                if (
-                                    structured_submission_recovery
-                                    or structured_workspace_finalization
-                                    or file_first_workspace_finalization
-                                    or file_first_blank_response
-                                )
+                                if (file_first_workspace_finalization or file_first_blank_response)
                                 else 0
                             ),
                         )
                         result = _retain_returned_tool_names(
                             result,
                             allowed_names=(
-                                {_FINAL_JSON_TOOL}
-                                if structured_submission_recovery
-                                else recovery_allowed_tool_names
-                                if (
-                                    structured_workspace_finalization
-                                    or file_first_workspace_finalization
-                                )
+                                recovery_allowed_tool_names
+                                if file_first_workspace_finalization
                                 else None
                             ),
                         )
                         self._remember_reasoning_content(result)
-                        if (
-                            structured_submission_recovery
-                            and self.structured_artifact_path is not None
-                        ):
-                            self.final_artifact_written = (
-                                _persist_final_json_tool(result, self.structured_artifact_path)
-                                or _persist_final_json_content(
-                                    result,
-                                    self.structured_artifact_path,
-                                    schema=structured_output_schema,
-                                )
-                                or self.final_artifact_written
-                            )
-                        if force_final_content and self.structured_artifact_path is not None:
-                            self.final_artifact_written = (
-                                _persist_final_json_content(
-                                    result,
-                                    self.structured_artifact_path,
-                                    schema=structured_output_schema,
-                                )
-                                or self.final_artifact_written
-                            )
-                        if (
-                            structured_workspace_finalization
-                            and self.structured_artifact_path is not None
-                        ):
-                            self.final_artifact_written = (
-                                _persist_final_json_content(
-                                    result,
-                                    self.structured_artifact_path,
-                                    schema=structured_output_schema,
-                                )
-                                or self.final_artifact_written
-                            )
-                        result = _consume_final_json_tool(result)
                         message = (result.get("choices") or [{}])[0].get("message") or {}
                         content = message.get("content") or ""
                         file_first_blank_response = (
                             self.artifact_finalization_required
-                            and not structured_artifact_mode
                             and not file_first_artifact_complete
                             and not str(content).strip()
-                        )
-                        early_structured_finalization = (
-                            structured_artifact_mode
-                            and self.structured_finalization_via_submit_tool
-                            and not self.final_artifact_written
                         )
                         protocol_recovery_attempt += 1
                     for call in message.get("tool_calls") or []:
@@ -2173,30 +1910,35 @@ class ResponsesBridge(AbstractContextManager["ResponsesBridge"]):
         phase: str,
         request_summary: dict[str, Any] | None = None,
     ) -> None:
-        if self.structured_artifact_path is None:
-            return
+        # Stage06/07 use the file-first output directory as the trace anchor.
+        # The legacy structured-artifact path is not configured by either
+        # phase; retaining it here would make the old inline/compiler protocol
+        # appear to be an active completion route.
+        trace_anchor = self.file_first_artifact_path
         choice = (result.get("choices") or [{}])[0]
         message = choice.get("message") or {}
         calls = message.get("tool_calls") or []
         record = {
             "timestamp": time.time(),
             "phase": phase,
+            "model_returned": str(result.get("model") or "") or None,
             "finish_reason": choice.get("finish_reason"),
             "content_characters": len(str(message.get("content") or "")),
             "reasoning_characters": len(str(message.get("reasoning_content") or "")),
-            "tool_names": [
-                str((call.get("function") or {}).get("name") or "") for call in calls
-            ],
+            "tool_names": [str((call.get("function") or {}).get("name") or "") for call in calls],
             "tool_argument_characters": [
-                len(str((call.get("function") or {}).get("arguments") or ""))
-                for call in calls
+                len(str((call.get("function") or {}).get("arguments") or "")) for call in calls
             ],
             "usage": result.get("usage") or {},
         }
         if request_summary:
             record["request"] = request_summary
         self.usage_records.append(dict(record["usage"]))
-        trace_path = self.structured_artifact_path.parent.parent / "_bridge_trace.jsonl"
+        if record.get("model_returned"):
+            self.returned_models.append(str(record["model_returned"]))
+        if trace_anchor is None:
+            return
+        trace_path = trace_anchor.parent / "_bridge_trace.jsonl"
         try:
             with self.trace_lock:
                 with trace_path.open("a", encoding="utf-8") as handle:
@@ -2226,6 +1968,9 @@ class ResponsesBridge(AbstractContextManager["ResponsesBridge"]):
             "prompt_cache_miss_tokens": max(0, prompt - cache_hit),
             "completion_tokens": output,
             "total_tokens": total,
+            "model_returned": self.returned_models[-1] if self.returned_models else None,
+            "models_returned": list(dict.fromkeys(self.returned_models)),
+            "fallback_used": False,
         }
 
     def _remember_reasoning_content(self, result: dict[str, Any]) -> None:

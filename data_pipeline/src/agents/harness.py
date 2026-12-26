@@ -8,7 +8,6 @@ import subprocess
 import tempfile
 import time
 import uuid
-from urllib.parse import urlparse
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -17,7 +16,7 @@ from typing import Any, Callable
 import jsonschema
 from json_repair import repair_json
 
-from src.agents.responses_bridge import ResponsesBridge
+from src.agents.responses_bridge import ResponsesBridge, _file_first_artifact_complete
 from src.contracts import now_utc, write_json
 from src.model_client import DEFAULT_REMOTE_API_PROXY
 
@@ -54,10 +53,7 @@ class AgentRunResult:
     retryable: bool = False
     tool_calls: int = 0
     error: dict[str, Any] | None = None
-    receipt_recovered_from_artifact: bool = False
     usage: dict[str, Any] = field(default_factory=dict)
-    session_id: str | None = None
-    resume_mode: str = "fresh"
 
     def audit_record(self) -> dict[str, Any]:
         return {key: value for key, value in self.__dict__.items() if key != "response"}
@@ -101,17 +97,17 @@ def _apply_schema_defaults(value: dict[str, Any], schema: dict[str, Any]) -> dic
     return output
 
 
-def _validated_structured_response(
+def _validated_agent_response(
     response: dict[str, Any],
     *,
     request: AgentRunRequest,
-    workspace: Path,
 ) -> dict[str, Any]:
-    """Validate the final response, falling back to an explicitly contracted JSON artifact.
+    """Validate the small terminal receipt returned by the Agent CLI.
 
-    File-first Agent phases may correctly finish by writing a full artifact and returning a
-    small receipt. The artifact path is supplied by trusted orchestration metadata; arbitrary
-    paths from model output are never used for this fallback.
+    Scientific artifacts are written directly by the Agent into its file-first
+    workspace. A malformed terminal message may use the exact Agent-written
+    receipt only after the file-first barrier and receipt schema pass; the
+    stages still independently validate source, artifact hashes and science.
     """
 
     candidates = [response]
@@ -128,112 +124,31 @@ def _validated_structured_response(
         except jsonschema.ValidationError as exc:
             response_error = exc
     assert response_error is not None
-    try:
-        artifact_value = request.metadata.get("structured_artifact_path")
-        if not artifact_value:
-            raise response_error
-        relative = Path(str(artifact_value))
-        if relative.is_absolute() or ".." in relative.parts:
-            raise response_error
-        artifact = (workspace / relative).resolve()
-        try:
-            artifact.relative_to(workspace.resolve())
-        except ValueError as path_error:
-            raise response_error from path_error
-        if not artifact.is_file():
-            raise response_error
-        artifact_response = _apply_schema_defaults(
-            _parse_json_object(artifact.read_text(encoding="utf-8", errors="replace")),
-            request.output_schema,
-        )
-        jsonschema.validate(artifact_response, request.output_schema)
-        return artifact_response
-    except jsonschema.ValidationError as artifact_error:
-        raise response_error from artifact_error
+    raise response_error
 
 
-def _trusted_artifact_receipt(
-    *,
-    request: AgentRunRequest,
-    workspace: Path,
-) -> dict[str, Any] | None:
-    """Recover a small receipt only from an orchestration-declared complete artifact.
-
-    Some CLI harnesses can finish all file writes but lose or truncate the final message.
-    Recovery is intentionally unavailable unless trusted request metadata fixes the artifact
-    directory, required-file allowlist, and receipt body before the Agent starts.
-    """
-
-    artifact_value = request.metadata.get("artifact_receipt_path")
-    required_values = request.metadata.get("artifact_required_files")
-    receipt_value = request.metadata.get("artifact_receipt")
-    if (
-        not artifact_value
-        or not isinstance(required_values, list)
-        or not required_values
-        or not isinstance(receipt_value, dict)
+def _file_first_transport_receipt(request: AgentRunRequest, bridge: ResponsesBridge | None) -> dict[str, Any] | None:
+    """Recover transport only; never create a receipt or change its decisions."""
+    names = {"stage06_final_task_synthesis": "construction_receipt.json",
+             "final_task_scientific_audit": "audit_receipt.json"}
+    name = names.get(request.phase)
+    if name is None or bridge is None or not _file_first_artifact_complete(
+        bridge.file_first_artifact_path, bridge.file_first_required_files,
+        bridge.file_first_required_modified_files, bridge.file_first_modified_baseline_fingerprints,
+        bridge.file_first_completion_variants,
     ):
         return None
-
-    relative = Path(str(artifact_value))
-    if relative.is_absolute() or not relative.parts or ".." in relative.parts:
+    path = request.workspace / "outputs" / name
+    if path.is_symlink():
         return None
-    workspace_root = workspace.resolve()
-    artifact_root = (workspace_root / relative).resolve()
     try:
-        artifact_root.relative_to(workspace_root)
-    except ValueError:
-        return None
-    if not artifact_root.is_dir() or artifact_root.is_symlink():
-        return None
-
-    for required_value in required_values:
-        required = Path(str(required_value))
-        if required.is_absolute() or not required.parts or ".." in required.parts:
-            return None
-        path = (artifact_root / required).resolve()
-        try:
-            path.relative_to(artifact_root)
-        except ValueError:
-            return None
-        if not path.is_file() or path.is_symlink() or path.stat().st_size <= 0:
-            return None
-        if path.suffix.casefold() == ".json":
-            try:
-                json.loads(path.read_text(encoding="utf-8", errors="strict"))
-            except (UnicodeError, ValueError, json.JSONDecodeError):
-                return None
-
-    receipt = json.loads(json.dumps(receipt_value, ensure_ascii=False))
-    receipt["artifact_path"] = relative.as_posix()
-    receipt["receipt_recovered_from_artifact"] = True
-    conversion_report = artifact_root.parent / "conversion_report.json"
-    if "conversion_report" in receipt and conversion_report.is_file():
-        try:
-            parsed_report = json.loads(
-                conversion_report.read_text(encoding="utf-8", errors="strict")
-            )
-        except (OSError, UnicodeError, ValueError, json.JSONDecodeError):
-            parsed_report = None
-        if isinstance(parsed_report, dict):
-            receipt["conversion_report"] = parsed_report
-    receipt = _apply_schema_defaults(receipt, request.output_schema)
-    try:
+        receipt = json.loads(path.read_text(encoding="utf-8"))
         jsonschema.validate(receipt, request.output_schema)
-    except jsonschema.ValidationError:
+    except (OSError, ValueError, jsonschema.ValidationError):
+        return None
+    if receipt.get("paper_id") != request.record_id:
         return None
     return receipt
-
-
-def _recover_trusted_workspace_response(
-    *, request: AgentRunRequest, workspace: Path
-) -> dict[str, Any] | None:
-    """Recover a valid result when the CLI final message is absent or malformed."""
-
-    try:
-        return _validated_structured_response({}, request=request, workspace=workspace)
-    except (jsonschema.ValidationError, ValueError, json.JSONDecodeError):
-        return _trusted_artifact_receipt(request=request, workspace=workspace)
 
 
 def _codex_stdout_usage(path: Path) -> dict[str, Any]:
@@ -273,9 +188,7 @@ def _codex_stdout_usage(path: Path) -> dict[str, Any]:
     }
 
 
-def _agent_usage_summary(
-    bridge: ResponsesBridge | None, stdout_path: Path
-) -> dict[str, Any]:
+def _agent_usage_summary(bridge: ResponsesBridge | None, stdout_path: Path) -> dict[str, Any]:
     bridge_usage = bridge.usage_summary() if bridge is not None else {}
     if int(bridge_usage.get("total_tokens") or 0) > 0:
         return {"source": "responses_bridge", **bridge_usage}
@@ -308,6 +221,89 @@ class AgentHarness(ABC):
         raise NotImplementedError
 
 
+def _progress_signature(
+    workspace: Path,
+    *,
+    artifact_root: Path | None,
+    activity_path: Path,
+    first_milestone_files: list[str],
+) -> tuple[tuple[str, int, int], ...]:
+    """Read cheap mtime/size signals used by the process watchdog."""
+
+    del first_milestone_files
+    paths = [
+        activity_path,
+        workspace / "_bridge_trace.jsonl",
+        workspace / "_agent_stdout.jsonl",
+        workspace / "_agent_stderr.log",
+    ]
+    if artifact_root is not None:
+        paths.append(artifact_root)
+    values: list[tuple[str, int, int]] = []
+    for path in paths:
+        try:
+            stat = path.stat()
+        except OSError:
+            values.append((str(path), 0, 0))
+        else:
+            values.append((str(path), int(stat.st_size), int(stat.st_mtime_ns)))
+    return tuple(values)
+
+
+def _artifact_tree_signature(root: Path | None) -> tuple[int, int, int] | None:
+    """Return file count, latest mtime and total bytes for an artifact tree."""
+
+    if root is None or not root.is_dir():
+        return None
+    count = 0
+    latest = 0
+    total_bytes = 0
+    try:
+        paths = root.rglob("*")
+        for path in paths:
+            if not path.is_file() or path.is_symlink():
+                continue
+            stat = path.stat()
+            count += 1
+            latest = max(latest, int(stat.st_mtime_ns))
+            total_bytes += int(stat.st_size)
+    except OSError:
+        return (count, latest, total_bytes)
+    return (count, latest, total_bytes)
+
+
+def _relative_files_complete(root: Path | None, relative_files: list[str]) -> bool:
+    """Check a milestone file set without allowing paths outside the workspace."""
+
+    if not relative_files:
+        return True
+    if root is None:
+        return False
+    try:
+        root = root.resolve()
+    except OSError:
+        return False
+    for value in relative_files:
+        relative = Path(value)
+        if relative.is_absolute() or not relative.parts or ".." in relative.parts:
+            return False
+        path = (root / relative).resolve()
+        try:
+            path.relative_to(root)
+        except ValueError:
+            return False
+        if not path.is_file() or path.is_symlink():
+            return False
+        try:
+            if path.stat().st_size <= 0:
+                return False
+            if path.suffix.casefold() == ".json":
+                json.loads(path.read_text(encoding="utf-8", errors="strict"))
+        except (OSError, UnicodeError, ValueError, json.JSONDecodeError):
+            return False
+    return True
+
+
 class CliAgentHarness(AgentHarness):
     executable = ""
 
@@ -329,7 +325,6 @@ class CliAgentHarness(AgentHarness):
         isolation_root: Path | None = None
         command: list[str] = []
         exit_code: int | None = None
-        receipt_recovered_from_artifact = False
         try:
             if shutil.which(self.executable) is None:
                 raise AgentExecutionError(
@@ -348,11 +343,10 @@ class CliAgentHarness(AgentHarness):
                 bridge=bridge,
             )
             if bool(self.config.get("filesystem_isolation", True)) and os.name == "posix":
-                command, isolation_root = self._isolate_command(
-                    command, workspace, request=request
-                )
-            environment = self._environment(bridge, request=request)
-            response: dict[str, Any] | None = None
+                command, isolation_root = self._isolate_command(command, workspace)
+            environment = self._environment(bridge)
+            transport_error = None
+            response = None
             with (
                 stdout_path.open("w", encoding="utf-8") as stdout,
                 stderr_path.open("w", encoding="utf-8") as stderr,
@@ -367,21 +361,24 @@ class CliAgentHarness(AgentHarness):
                     start_new_session=os.name == "posix",
                 )
                 try:
-                    exit_code = process.wait(timeout=request.timeout_seconds)
-                except subprocess.TimeoutExpired as exc:
-                    self._terminate(process)
-                    response = _trusted_artifact_receipt(
-                        request=request,
-                        workspace=workspace,
-                    )
+                    exit_code = self._wait_for_process(process, request)
+                except AgentExecutionError as exc:
+                    # The terminal watchdog has stopped the writer. A finalized
+                    # on-disk receipt can recover transport, but never bypasses
+                    # the stages' source, snapshot, blind-review or release gates.
+                    if (exc.failure_class != "agent_terminal_response_timeout"
+                            or process.poll() is None):
+                        raise
+                    response = _file_first_transport_receipt(request, bridge)
                     if response is None:
-                        raise AgentExecutionError(
-                            f"{self.name} timed out after {request.timeout_seconds} seconds",
-                            failure_class="agent_timeout",
-                            retryable=True,
-                        ) from exc
-                    receipt_recovered_from_artifact = True
-            if exit_code != 0 and response is None:
+                        raise
+                    exit_code = process.poll()
+                    transport_error = {
+                        "error_type": "agent_receipt_transport_fallback",
+                        "cause": exc.failure_class,
+                        "message": "Terminal transport timed out; recovered the exact finalized Agent-written receipt, pending external validation.",
+                    }
+            if response is None and exit_code != 0:
                 stderr_tail = _tail(stderr_path, 5000)
                 failure_class, retryable = classify_cli_failure(stderr_tail)
                 raise AgentExecutionError(
@@ -389,34 +386,18 @@ class CliAgentHarness(AgentHarness):
                     failure_class=failure_class,
                     retryable=retryable,
                 )
-            session_metadata = self._extract_session_metadata(stdout_path)
-            requested_session_id = str(
-                request.metadata.get("codex_resume_session_id") or ""
-            ).strip()
-            if session_metadata is None and requested_session_id:
-                session_metadata = {
-                    "session_id": requested_session_id,
-                    "source": "explicit_codex_resume_request",
-                }
-            if session_metadata:
-                write_json(workspace / "codex_session.json", session_metadata)
-            if response is None:
-                try:
+            try:
+                if response is None:
                     response = self._parse_response(stdout_path, final_path)
-                    response = _validated_structured_response(
-                        response,
-                        request=request,
-                        workspace=workspace,
-                    )
-                except (jsonschema.ValidationError, ValueError, json.JSONDecodeError):
-                    recovered = _recover_trusted_workspace_response(
-                        request=request,
-                        workspace=workspace,
-                    )
-                    if recovered is None:
-                        raise
-                    response = recovered
-                    receipt_recovered_from_artifact = True
+                response = _validated_agent_response(response, request=request)
+            except (ValueError, jsonschema.ValidationError) as exc:
+                response = _file_first_transport_receipt(request, bridge)
+                if response is None:
+                    raise
+                transport_error = {
+                    "error_type": "agent_receipt_transport_fallback",
+                    "message": f"Terminal message was invalid ({type(exc).__name__}); using the exact schema-valid Agent-written receipt, pending external validation.",
+                }
             result = AgentRunResult(
                 status="succeeded",
                 response=response,
@@ -434,11 +415,7 @@ class CliAgentHarness(AgentHarness):
                 final_message_path=str(final_path) if final_path.exists() else None,
                 tool_calls=bridge.tool_call_count if bridge is not None else 0,
                 usage=_agent_usage_summary(bridge, stdout_path),
-                receipt_recovered_from_artifact=receipt_recovered_from_artifact,
-                session_id=(session_metadata or {}).get("session_id"),
-                resume_mode=(
-                    "native_session" if requested_session_id else "fresh"
-                ),
+                error=transport_error,
             )
             write_json(workspace / "agent_run.json", result.audit_record())
             return result
@@ -463,16 +440,6 @@ class CliAgentHarness(AgentHarness):
                 tool_calls=bridge.tool_call_count if bridge is not None else 0,
                 usage=_agent_usage_summary(bridge, stdout_path),
                 error={"error_type": type(exc).__name__, "message": str(exc)},
-                session_id=(self._extract_session_metadata(stdout_path) or {}).get(
-                    "session_id"
-                )
-                or str(request.metadata.get("codex_resume_session_id") or "").strip()
-                or None,
-                resume_mode=(
-                    "native_session"
-                    if request.metadata.get("codex_resume_session_id")
-                    else "fresh"
-                ),
             )
             write_json(workspace / "agent_run.json", result.audit_record())
             exc.result = result
@@ -498,16 +465,6 @@ class CliAgentHarness(AgentHarness):
                 tool_calls=bridge.tool_call_count if bridge is not None else 0,
                 usage=_agent_usage_summary(bridge, stdout_path),
                 error={"error_type": type(exc).__name__, "message": str(exc)[:3000]},
-                session_id=(self._extract_session_metadata(stdout_path) or {}).get(
-                    "session_id"
-                )
-                or str(request.metadata.get("codex_resume_session_id") or "").strip()
-                or None,
-                resume_mode=(
-                    "native_session"
-                    if request.metadata.get("codex_resume_session_id")
-                    else "fresh"
-                ),
             )
             write_json(workspace / "agent_run.json", result.audit_record())
             raise AgentExecutionError(
@@ -517,6 +474,8 @@ class CliAgentHarness(AgentHarness):
                 result=result,
             ) from exc
         finally:
+            if process is not None and process.poll() is None:
+                self._terminate(process)
             if bridge is not None:
                 bridge.__exit__(None, None, None)
             if isolation_root is not None:
@@ -532,31 +491,206 @@ class CliAgentHarness(AgentHarness):
             bridge=None,
         )
 
+    def _wait_for_process(self, process: subprocess.Popen[str], request: AgentRunRequest) -> int:
+        """Wait for a CLI Agent while bounding a post-artifact hang.
+
+        A file-first Agent can finish writing every required artifact and then
+        remain stuck in the CLI/provider transport before creating
+        ``--output-last-message``.  Waiting only on ``process.wait`` would hold
+        a batch worker until the much longer phase timeout.  Once the declared
+        artifact tree is complete, allow a short, configurable grace period for
+        the terminal response, then classify the attempt as a retryable
+        technical transport failure. The caller can recover the exact finalized
+        on-disk receipt after stopping the writer; all stage-level validation
+        still runs before any publication.
+        """
+
+        timeout_seconds = max(1.0, float(request.timeout_seconds))
+        idle_timeout_seconds = max(
+            1.0,
+            float(
+                request.metadata.get(
+                    "idle_timeout_seconds",
+                    self.config.get("idle_timeout_seconds", 300),
+                )
+            ),
+        )
+        first_milestone_timeout_seconds = max(
+            1.0,
+            float(
+                request.metadata.get(
+                    "first_milestone_timeout_seconds",
+                    self.config.get("first_milestone_timeout_seconds", timeout_seconds),
+                )
+            ),
+        )
+        post_milestone_timeout_seconds = max(
+            1.0,
+            float(
+                request.metadata.get(
+                    "post_milestone_timeout_seconds",
+                    self.config.get("post_milestone_timeout_seconds", timeout_seconds),
+                )
+            ),
+        )
+        grace_seconds = max(
+            0.0,
+            float(
+                request.metadata.get(
+                    "file_first_terminal_grace_seconds",
+                    self.config.get("file_first_terminal_grace_seconds", 180),
+                )
+            ),
+        )
+        artifact_root: Path | None = None
+        artifact_value = request.metadata.get("file_first_artifact_path")
+        if artifact_value:
+            relative = Path(str(artifact_value))
+            if not relative.is_absolute() and ".." not in relative.parts:
+                artifact_root = (request.workspace / relative).resolve()
+        required_files = [
+            str(value) for value in request.metadata.get("file_first_required_files") or []
+        ]
+        required_modified_files = [
+            str(value) for value in request.metadata.get("file_first_required_modified_files") or []
+        ]
+        completion_variants = [
+            value
+            for value in request.metadata.get("file_first_completion_variants") or []
+            if isinstance(value, dict)
+        ]
+        first_milestone_files = [
+            str(value) for value in request.metadata.get("first_milestone_files") or []
+        ]
+        activity_path = request.workspace / str(
+            request.metadata.get("activity_path", "_agent_activity.json")
+        )
+        terminal_seen_at: float | None = None
+        started = time.monotonic()
+        last_activity_at = started
+        first_milestone_at: float | None = None
+        last_artifact_progress_at = started
+        previous_signature: tuple[tuple[str, int, int], ...] = ()
+        previous_artifact_signature: tuple[int, int, int] | None = None
+        while True:
+            exit_code = process.poll()
+            if exit_code is not None:
+                return int(exit_code)
+            now = time.monotonic()
+            signature = _progress_signature(
+                request.workspace,
+                artifact_root=artifact_root,
+                activity_path=activity_path,
+                first_milestone_files=first_milestone_files,
+            )
+            if signature != previous_signature:
+                last_activity_at = now
+                previous_signature = signature
+            artifact_signature = _artifact_tree_signature(artifact_root)
+            if artifact_signature != previous_artifact_signature:
+                last_artifact_progress_at = now
+                last_activity_at = now
+                previous_artifact_signature = artifact_signature
+            first_milestone_complete = _relative_files_complete(
+                artifact_root, first_milestone_files
+            )
+            if first_milestone_complete and first_milestone_at is None:
+                first_milestone_at = now
+            if not first_milestone_complete:
+                if now - started >= first_milestone_timeout_seconds:
+                    self._terminate(process)
+                    raise AgentExecutionError(
+                        "Agent did not write its first required milestone within the deadline",
+                        failure_class="agent_no_first_milestone",
+                        retryable=True,
+                    )
+                # A bridge heartbeat keeps this timer from firing while a
+                # healthy upstream request is in flight; it does not count as
+                # scientific progress for the first-milestone deadline.
+            if now - last_activity_at >= idle_timeout_seconds:
+                self._terminate(process)
+                raise AgentExecutionError(
+                    "Agent produced no bridge, process, or artifact activity within the idle deadline",
+                    failure_class="agent_idle_timeout",
+                    retryable=True,
+                )
+            if first_milestone_complete and now - last_artifact_progress_at >= post_milestone_timeout_seconds:
+                self._terminate(process)
+                raise AgentExecutionError(
+                    "Agent stopped making artifact progress after its first milestone",
+                    failure_class="agent_post_milestone_timeout",
+                    retryable=True,
+                )
+            if _file_first_artifact_complete(
+                artifact_root,
+                required_files,
+                required_modified_files,
+                {},
+                completion_variants,
+            ):
+                if terminal_seen_at is None:
+                    terminal_seen_at = now
+                elif now - terminal_seen_at >= grace_seconds:
+                    self._terminate(process)
+                    raise AgentExecutionError(
+                        "file-first artifacts completed but the Agent did not return "
+                        "the terminal receipt within the grace period",
+                        failure_class="agent_terminal_response_timeout",
+                        retryable=True,
+                    )
+            else:
+                terminal_seen_at = None
+            if now - started >= timeout_seconds:
+                self._terminate(process)
+                raise AgentExecutionError(
+                    f"{self.name} timed out after {request.timeout_seconds} seconds",
+                    failure_class="agent_timeout",
+                    retryable=True,
+                )
+            time.sleep(min(0.5, max(0.05, timeout_seconds - (now - started))))
+
+    @staticmethod
+    def _descendant_pids(pid: int) -> set[int]:
+        """Return descendants of *pid* using the portable procfs view."""
+
+        if os.name != "posix":
+            return set()
+        parent_map: dict[int, int] = {}
+        for entry in Path("/proc").iterdir():
+            if not entry.name.isdigit():
+                continue
+            try:
+                status = (entry / "status").read_text(encoding="utf-8", errors="replace")
+            except OSError:
+                continue
+            parent = next(
+                (
+                    int(line.split("\t", 1)[1])
+                    for line in status.splitlines()
+                    if line.startswith("PPid:\t") and line.split("\t", 1)[1].isdigit()
+                ),
+                None,
+            )
+            if parent is not None:
+                parent_map[int(entry.name)] = parent
+        descendants: set[int] = set()
+        frontier = {pid}
+        while frontier:
+            children = {child for child, parent in parent_map.items() if parent in frontier}
+            children -= descendants
+            descendants.update(children)
+            frontier = children
+        return descendants
+
     def _bridge(self, request: AgentRunRequest) -> ResponsesBridge | None:
         return None
 
-    def _environment(
-        self,
-        bridge: ResponsesBridge | None,
-        *,
-        request: AgentRunRequest | None = None,
-    ) -> dict[str, str]:
+    def _environment(self, bridge: ResponsesBridge | None) -> dict[str, str]:
         environment = os.environ.copy()
         environment["PYTHONUNBUFFERED"] = "1"
         return environment
 
-    def _extract_session_metadata(self, stdout_path: Path) -> dict[str, Any] | None:
-        """Optional persisted-session hook for CLI harnesses."""
-
-        return None
-
-    def _isolate_command(
-        self,
-        command: list[str],
-        workspace: Path,
-        *,
-        request: AgentRunRequest | None = None,
-    ) -> tuple[list[str], Path]:
+    def _isolate_command(self, command: list[str], workspace: Path) -> tuple[list[str], Path]:
         unshare = shutil.which("unshare")
         executable = shutil.which(str(self.config.get("executable") or self.executable))
         if not unshare or not executable:
@@ -567,7 +701,8 @@ class CliAgentHarness(AgentHarness):
             )
         root = Path(tempfile.mkdtemp(prefix="rcb-agent-rootfs-"))
         helper = Path(__file__).with_name("namespace_exec.py").resolve()
-        isolated = [
+        return (
+            [
                 unshare,
                 "--user",
                 "--map-root-user",
@@ -582,26 +717,11 @@ class CliAgentHarness(AgentHarness):
                 str(root),
                 "--executable",
                 executable,
-            ]
-        metadata = request.metadata if request is not None else {}
-        if bool(metadata.get("codex_native_resume")):
-            raw_session_home = str(metadata.get("codex_session_home") or "").strip()
-            if raw_session_home:
-                session_home = Path(raw_session_home).expanduser().resolve()
-                session_home.mkdir(parents=True, exist_ok=True)
-                isolated.extend(["--codex-home", str(session_home)])
-        executable_path = Path(executable).resolve()
-        code_mode_host = executable_path.with_name("codex-code-mode-host")
-        if executable_path.name == "codex" and code_mode_host.is_file():
-            # Codex starts its stable host component even when the optional
-            # code_mode tool is disabled.  The minimal namespace previously
-            # mounted only the main binary, causing a non-fatal generic error
-            # event before every Agent turn.  Mount the matching sibling helper
-            # so startup is clean; the feature flag below still controls whether
-            # the model receives the Code Mode tool.
-            isolated.extend(["--code-mode-host", str(code_mode_host)])
-        isolated.extend(["--", *command])
-        return isolated, root
+                "--",
+                *command,
+            ],
+            root,
+        )
 
     @abstractmethod
     def _build_command(
@@ -621,19 +741,40 @@ class CliAgentHarness(AgentHarness):
 
     @staticmethod
     def _terminate(process: subprocess.Popen[str]) -> None:
-        if process.poll() is not None:
-            return
         if os.name == "posix":
-            try:
-                os.killpg(process.pid, signal.SIGTERM)
-                process.wait(timeout=10)
-                return
-            except (ProcessLookupError, subprocess.TimeoutExpired):
+            descendants = CliAgentHarness._descendant_pids(process.pid)
+            if process.poll() is None:
                 try:
-                    os.killpg(process.pid, signal.SIGKILL)
-                except ProcessLookupError:
+                    os.killpg(process.pid, signal.SIGTERM)
+                except (ProcessLookupError, subprocess.TimeoutExpired):
                     pass
-                return
+            for child in descendants:
+                try:
+                    os.kill(child, signal.SIGTERM)
+                except ProcessLookupError:
+                    continue
+            try:
+                process.wait(timeout=10)
+            except subprocess.TimeoutExpired:
+                pass
+            # Children such as namespace helpers or Node launchers may create
+            # their own session and therefore escape killpg.  Kill the saved
+            # descendants directly after the grace period as well.
+            descendants.update(CliAgentHarness._descendant_pids(process.pid))
+            try:
+                os.killpg(process.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            for child in descendants:
+                try:
+                    os.kill(child, signal.SIGKILL)
+                except ProcessLookupError:
+                    continue
+            try:
+                process.wait(timeout=5)
+            except (subprocess.TimeoutExpired, ChildProcessError):
+                pass
+            return
         process.kill()
 
 
@@ -647,53 +788,19 @@ class CodexHarness(CliAgentHarness):
             or self.config.get("codex_wire_api")
             or "chat_completions"
         ).casefold()
-        if wire_api == "responses":
-            return None
         key_name = str(self.model_config.get("api_key_env") or "")
-        api_key = (
-            os.environ.get(key_name, "")
-            or os.environ.get("OPENAI_API_KEY", "")
-            or os.environ.get("CODEX_API_KEY", "")
-        )
+        api_key = os.environ.get(key_name, "")
         if not api_key:
             raise AgentExecutionError(
                 f"missing API key environment variable: {key_name}",
                 failure_class="missing_credentials",
                 retryable=True,
             )
-        artifact_value = request.metadata.get("structured_artifact_path")
-        artifact_path: Path | None = None
-        artifact_required_files: list[str] = []
-        if artifact_value:
-            artifact_relative = Path(str(artifact_value))
-            if artifact_relative.is_absolute() or ".." in artifact_relative.parts:
-                raise AgentExecutionError(
-                    "structured artifact path must be workspace-relative",
-                    failure_class="invalid_agent_configuration",
-                    retryable=False,
-                )
-            artifact_path = (request.workspace / artifact_relative).resolve()
-            try:
-                artifact_path.relative_to(request.workspace.resolve())
-            except ValueError as exc:
-                raise AgentExecutionError(
-                    "structured artifact path escapes the Agent workspace",
-                    failure_class="invalid_agent_configuration",
-                    retryable=False,
-                ) from exc
-            for value in request.metadata.get("structured_artifact_required_files") or []:
-                relative = Path(str(value))
-                if relative.is_absolute() or ".." in relative.parts:
-                    raise AgentExecutionError(
-                        "structured artifact required file must be workspace-relative",
-                        failure_class="invalid_agent_configuration",
-                        retryable=False,
-                    )
-                artifact_required_files.append(relative.as_posix())
-        file_first_value = request.metadata.get("artifact_receipt_path")
+        file_first_value = request.metadata.get("file_first_artifact_path")
         file_first_path: Path | None = None
         file_first_required_files: list[str] = []
         file_first_required_modified_files: list[str] = []
+        file_first_completion_variants: list[dict[str, Any]] = []
         if file_first_value:
             file_first_relative = Path(str(file_first_value))
             if file_first_relative.is_absolute() or ".." in file_first_relative.parts:
@@ -711,7 +818,7 @@ class CodexHarness(CliAgentHarness):
                     failure_class="invalid_agent_configuration",
                     retryable=False,
                 ) from exc
-            for value in request.metadata.get("artifact_required_files") or []:
+            for value in request.metadata.get("file_first_required_files") or []:
                 relative = Path(str(value))
                 if relative.is_absolute() or ".." in relative.parts:
                     raise AgentExecutionError(
@@ -720,7 +827,7 @@ class CodexHarness(CliAgentHarness):
                         retryable=False,
                     )
                 file_first_required_files.append(relative.as_posix())
-            for value in request.metadata.get("artifact_required_modified_files") or []:
+            for value in request.metadata.get("file_first_required_modified_files") or []:
                 relative = Path(str(value))
                 if relative.is_absolute() or ".." in relative.parts:
                     raise AgentExecutionError(
@@ -729,7 +836,114 @@ class CodexHarness(CliAgentHarness):
                         retryable=False,
                     )
                 file_first_required_modified_files.append(relative.as_posix())
+            for raw_variant in request.metadata.get("file_first_completion_variants") or []:
+                if not isinstance(raw_variant, dict):
+                    raise AgentExecutionError(
+                        "file-first completion variant must be an object",
+                        failure_class="invalid_agent_configuration",
+                        retryable=False,
+                    )
+                values = raw_variant.get("required_files") or []
+                if not isinstance(values, list) or not values:
+                    raise AgentExecutionError(
+                        "file-first completion variant is invalid",
+                        failure_class="invalid_agent_configuration",
+                        retryable=False,
+                    )
+                normalized_files: list[str] = []
+                for value in values:
+                    relative = Path(str(value))
+                    if relative.is_absolute() or not relative.parts or ".." in relative.parts:
+                        raise AgentExecutionError(
+                            "file-first variant file must be artifact-relative",
+                            failure_class="invalid_agent_configuration",
+                            retryable=False,
+                        )
+                    normalized_files.append(relative.as_posix())
+                selectors = raw_variant.get("selectors")
+                if selectors is None and raw_variant.get("selector_file"):
+                    selectors = [
+                        {
+                            "file": raw_variant.get("selector_file"),
+                            "field": raw_variant.get("selector_field"),
+                            "equals": raw_variant.get("selector_equals"),
+                        }
+                    ]
+                if not isinstance(selectors, list) or not selectors:
+                    raise AgentExecutionError(
+                        "file-first completion variant requires JSON selectors",
+                        failure_class="invalid_agent_configuration",
+                        retryable=False,
+                    )
+                normalized_selectors: list[dict[str, Any]] = []
+                for selector in selectors:
+                    if not isinstance(selector, dict):
+                        raise AgentExecutionError(
+                            "file-first completion selector must be an object",
+                            failure_class="invalid_agent_configuration",
+                            retryable=False,
+                        )
+                    relative = Path(str(selector.get("file") or ""))
+                    if relative.is_absolute() or not relative.parts or ".." in relative.parts:
+                        raise AgentExecutionError(
+                            "file-first selector file must be artifact-relative",
+                            failure_class="invalid_agent_configuration",
+                            retryable=False,
+                        )
+                    normalized = {
+                        "file": relative.as_posix(),
+                        "field": str(selector.get("field") or ""),
+                    }
+                    if "in" in selector:
+                        allowed = selector.get("in")
+                        if not isinstance(allowed, list) or not allowed:
+                            raise AgentExecutionError(
+                                "file-first selector in-list must be non-empty",
+                                failure_class="invalid_agent_configuration",
+                                retryable=False,
+                            )
+                        normalized["in"] = allowed
+                    else:
+                        normalized["equals"] = selector.get("equals")
+                    normalized_selectors.append(normalized)
+                normalized_matches: list[dict[str, Any]] = []
+                matches = raw_variant.get("matches") or []
+                if not isinstance(matches, list):
+                    raise AgentExecutionError(
+                        "file-first completion matches must be a list",
+                        failure_class="invalid_agent_configuration",
+                        retryable=False,
+                    )
+                for binding in matches:
+                    if not isinstance(binding, dict):
+                        raise AgentExecutionError(
+                            "file-first completion match must be an object",
+                            failure_class="invalid_agent_configuration",
+                            retryable=False,
+                        )
+                    normalized_binding: dict[str, Any] = {}
+                    for side in ("left", "right"):
+                        relative = Path(str(binding.get(f"{side}_file") or ""))
+                        if relative.is_absolute() or not relative.parts or ".." in relative.parts:
+                            raise AgentExecutionError(
+                                "file-first match file must be artifact-relative",
+                                failure_class="invalid_agent_configuration",
+                                retryable=False,
+                            )
+                        normalized_binding[f"{side}_file"] = relative.as_posix()
+                        normalized_binding[f"{side}_field"] = str(
+                            binding.get(f"{side}_field") or ""
+                        )
+                    normalized_matches.append(normalized_binding)
+                file_first_completion_variants.append(
+                    {
+                        "required_files": normalized_files,
+                        "selectors": normalized_selectors,
+                        "matches": normalized_matches,
+                    }
+                )
         return ResponsesBridge(
+            upstream_wire_api=wire_api,
             upstream_base_url=str(self.model_config["base_url"]),
             api_key=api_key,
             model=self.model,
@@ -737,11 +951,8 @@ class CodexHarness(CliAgentHarness):
             proxy_url=_model_proxy_url(self.model_config),
             chat_template_kwargs=self.model_config.get("chat_template_kwargs"),
             thinking=self.model_config.get("thinking"),
-            reasoning_mode=self.model_config.get("reasoning_mode"),
             max_tokens=int(self.model_config.get("max_tokens", 16384)),
-            structured_finalization_max_tokens=int(
-                self.config.get("structured_finalization_max_tokens", 32768)
-            ),
+            finalization_max_tokens=int(self.config.get("finalization_max_tokens", 32768)),
             prefer_json_schema=bool(
                 request.metadata.get(
                     "codex_chat_json_schema",
@@ -761,9 +972,6 @@ class CodexHarness(CliAgentHarness):
                     self.config.get("response_format_policy", "auto"),
                 )
             ),
-            structured_finalization_via_submit_tool=bool(
-                self.config.get("codex_structured_final_tool", False)
-            ),
             max_tool_calls=int(
                 request.metadata["max_tool_calls"]
                 if request.metadata.get("max_tool_calls") is not None
@@ -774,24 +982,25 @@ class CodexHarness(CliAgentHarness):
                 if request.metadata.get("finalization_reserve") is not None
                 else self.config.get("finalization_reserve", 4)
             ),
-            artifact_finalization_required=not bool(
-                request.metadata.get("inline_contract", False)
-            ),
-            structured_artifact_path=artifact_path,
-            structured_artifact_required_files=artifact_required_files,
+            # Codex is the sole Stage06/07 production harness.  Its terminal
+            # response is always gated by the file-first artifact contract;
+            # the removed inline/compiler protocol cannot disable that barrier.
+            artifact_finalization_required=True,
             file_first_artifact_path=file_first_path,
             file_first_required_files=file_first_required_files,
             file_first_required_modified_files=file_first_required_modified_files,
+            file_first_completion_variants=file_first_completion_variants,
+            max_tool_output_characters=int(
+                request.metadata.get(
+                    "max_tool_output_characters",
+                    self.config.get("max_tool_output_characters", 12000),
+                )
+            ),
             retries=int(self.model_config.get("retries", 2)),
         )
 
-    def _environment(
-        self,
-        bridge: ResponsesBridge | None,
-        *,
-        request: AgentRunRequest | None = None,
-    ) -> dict[str, str]:
-        environment = super()._environment(bridge, request=request)
+    def _environment(self, bridge: ResponsesBridge | None) -> dict[str, str]:
+        environment = super()._environment(bridge)
         for key in list(environment):
             if key.endswith("_API_KEY") or key in {
                 "OPENAI_API_KEY",
@@ -816,58 +1025,7 @@ class CodexHarness(CliAgentHarness):
             api_key = os.environ.get(key_name, "")
             if api_key:
                 environment["OPENAI_API_KEY"] = api_key
-                # Codex uses CODEX_API_KEY in the isolated executable path
-                # even when the provider is configured with
-                # requires_openai_auth=true.  Export both aliases so the
-                # namespace boundary cannot silently turn a valid key into a
-                # 401 (the value is never persisted in run artifacts).
-                environment["CODEX_API_KEY"] = api_key
-        request_metadata = request.metadata if request is not None else {}
-        native_resume = bool(
-            request_metadata.get(
-                "codex_native_resume",
-                self.config.get("codex_native_resume", False),
-            )
-        )
-        if native_resume:
-            # Sessions share one run-local store, but every resume uses an
-            # explicit UUID.  Never use `--last`: concurrent papers must not
-            # be able to select one another's conversation.
-            raw_session_home = str(
-                request_metadata.get("codex_session_home")
-                or self.config.get("codex_session_home")
-                or ""
-            ).strip()
-            session_home = (
-                Path(raw_session_home).expanduser().resolve()
-                if raw_session_home
-                else Path(os.environ.get("TMPDIR", "/tmp"))
-                / f"rcb-codex-sessions-{os.getuid()}"
-            )
-            session_home.mkdir(parents=True, exist_ok=True)
-            environment["CODEX_HOME"] = str(session_home)
         return environment
-
-    def _extract_session_metadata(self, stdout_path: Path) -> dict[str, Any] | None:
-        if not stdout_path.is_file():
-            return None
-        session_id = ""
-        try:
-            lines = stdout_path.read_text(encoding="utf-8", errors="replace").splitlines()
-        except OSError:
-            return None
-        for line in lines:
-            try:
-                event = json.loads(line)
-            except (TypeError, ValueError, json.JSONDecodeError):
-                continue
-            if event.get("type") == "thread.started":
-                session_id = str(
-                    event.get("thread_id") or event.get("threadId") or event.get("id") or ""
-                ).strip()
-                if session_id:
-                    break
-        return {"session_id": session_id, "source": "codex_thread_started"} if session_id else None
 
     def _build_command(
         self,
@@ -884,35 +1042,17 @@ class CodexHarness(CliAgentHarness):
             else str(self.model_config.get("base_url") or "").rstrip("/")
         )
         provider = "rcb_pipeline"
-        native_resume_value = request.metadata.get("codex_native_resume")
-        native_resume = bool(
-            self.config.get("codex_native_resume", False)
-            if native_resume_value is None
-            else native_resume_value
-        )
-        resume_session_id = str(request.metadata.get("codex_resume_session_id") or "").strip()
         command = [
             str(self.config.get("executable") or self.executable),
             "exec",
-        ]
-        if resume_session_id:
-            # `-C` and the sandbox are parent `exec` options.  Supplying them
-            # before the resume subcommand makes the recovered conversation
-            # operate on the newly staged recovery workspace.
-            command.extend(
-                [
-                    "-C",
-                    str(request.workspace.resolve()),
-                    "--sandbox",
-                    "danger-full-access",
-                    "resume",
-                    resume_session_id,
-                ]
-            )
-        command.extend([
             "--ignore-user-config",
             "--ignore-rules",
             "--skip-git-repo-check",
+            "--ephemeral",
+            "-C",
+            str(request.workspace.resolve()),
+            "--sandbox",
+            "danger-full-access",
             "--json",
             "--output-schema",
             str(schema_path.resolve()),
@@ -923,7 +1063,7 @@ class CodexHarness(CliAgentHarness):
             "-c",
             f'model_provider="{provider}"',
             "-c",
-            f'model_providers.{provider}.name="ResearchChemBench"',
+            f'model_providers.{provider}.name="ChemScientistBench"',
             "-c",
             f"model_providers.{provider}.base_url={json.dumps(base_url)}",
             "-c",
@@ -944,17 +1084,7 @@ class CodexHarness(CliAgentHarness):
             f"model_auto_compact_token_limit_scope={json.dumps(str(self.config.get('model_auto_compact_token_limit_scope', 'total')))}",
             "-c",
             "sandbox_workspace_write.network_access=false",
-        ])
-        if not resume_session_id:
-            if not native_resume:
-                command.insert(5, "--ephemeral")
-            command.extend(["-C", str(request.workspace.resolve()), "--sandbox", "danger-full-access"])
-        if bool(self.config.get("codex_disable_code_mode", False)):
-            # Disable the optional model-facing Code Mode tool.  The stable host
-            # helper remains enabled and is mounted by the namespace wrapper;
-            # disabling or omitting that helper makes Codex emit a generic error
-            # event even though ordinary shell execution is healthy.
-            command.extend(["--disable", "code_mode"])
+        ]
         reasoning_effort = (
             request.metadata.get("reasoning_effort")
             or self.model_config.get("reasoning_effort")
@@ -974,181 +1104,6 @@ class CodexHarness(CliAgentHarness):
         if not final_path.is_file():
             raise ValueError("Codex did not create --output-last-message")
         return _parse_json_object(final_path.read_text(encoding="utf-8", errors="replace"))
-
-
-class ClaudeHarness(CliAgentHarness):
-    executable = "claude"
-
-    def _build_command(
-        self,
-        *,
-        request: AgentRunRequest,
-        instruction_path: Path,
-        schema_path: Path,
-        final_path: Path,
-        bridge: ResponsesBridge | None,
-    ) -> list[str]:
-        return [
-            str(self.config.get("executable") or self.executable),
-            "-p",
-            "--output-format",
-            "json",
-            "--max-turns",
-            str(int(self.config.get("max_turns", 24))),
-            "--tools",
-            "Read,Glob,Grep",
-            "--allowedTools",
-            "Read,Glob,Grep",
-            "--permission-mode",
-            "dontAsk",
-            "--disable-slash-commands",
-            "--no-session-persistence",
-            "--model",
-            self.model,
-            request.instructions,
-        ]
-
-    def _parse_response(self, stdout_path: Path, final_path: Path) -> dict[str, Any]:
-        wrapper = json.loads(stdout_path.read_text(encoding="utf-8"))
-        content = wrapper.get("result") if isinstance(wrapper, dict) else None
-        if not isinstance(content, str):
-            raise ValueError("Claude JSON output does not contain a result string")
-        return _parse_json_object(content)
-
-
-class OpenCodeHarness(CliAgentHarness):
-    executable = "opencode"
-
-    def _environment(
-        self,
-        bridge: ResponsesBridge | None,
-        *,
-        request: AgentRunRequest | None = None,
-    ) -> dict[str, str]:
-        environment = super()._environment(bridge, request=request)
-        key_name = str(self.model_config.get("api_key_env") or "")
-        api_key = os.environ.get(key_name, "")
-        if not api_key:
-            raise AgentExecutionError(
-                f"missing API key environment variable: {key_name}",
-                failure_class="missing_credentials",
-                retryable=True,
-            )
-        environment["OPENAI_API_KEY"] = api_key
-        runtime_root = Path(tempfile.gettempdir()) / "researchchembench-pipeline-opencode"
-        runtime_root.mkdir(parents=True, exist_ok=True)
-        environment["OPENCODE_DB"] = str(runtime_root / f"{uuid.uuid4().hex}.db")
-        environment.pop("OPENCODE_WORKSPACE_ID", None)
-        return environment
-
-    def _write_config(self, workspace: Path) -> tuple[str, str]:
-        provider = str(self.config.get("provider") or "rcb")
-        model_id = self.model.split("/", 1)[-1]
-        qualified = f"{provider}/{model_id}"
-        config = {
-            "$schema": "https://opencode.ai/config.json",
-            "model": qualified,
-            "small_model": qualified,
-            "provider": {
-                provider: {
-                    "npm": "@ai-sdk/openai-compatible",
-                    "name": "ResearchChemBench",
-                    "options": {
-                        "baseURL": str(self.model_config.get("base_url") or ""),
-                        "apiKey": "{env:OPENAI_API_KEY}",
-                    },
-                    "models": {model_id: {"name": model_id}},
-                }
-            },
-            "agent": {
-                "build": {"steps": int(self.config.get("max_turns", 24))},
-                "general": {"steps": int(self.config.get("max_turns", 24))},
-            },
-        }
-        write_json(workspace / "opencode.json", config)
-        return provider, qualified
-
-    def _build_command(
-        self,
-        *,
-        request: AgentRunRequest,
-        instruction_path: Path,
-        schema_path: Path,
-        final_path: Path,
-        bridge: ResponsesBridge | None,
-    ) -> list[str]:
-        _provider, model = self._write_config(request.workspace.resolve())
-        return [
-            str(self.config.get("executable") or self.executable),
-            "run",
-            "--pure",
-            "--dir",
-            str(request.workspace.resolve()),
-            "--model",
-            model,
-            "--format",
-            "json",
-            "--auto",
-            request.instructions,
-        ]
-
-    def _parse_response(self, stdout_path: Path, final_path: Path) -> dict[str, Any]:
-        candidates: list[str] = []
-        for line in stdout_path.read_text(encoding="utf-8", errors="replace").splitlines():
-            try:
-                value = json.loads(line)
-            except json.JSONDecodeError:
-                continue
-            candidates.extend(_recursive_text_values(value))
-        for candidate in reversed(candidates):
-            try:
-                return _parse_json_object(candidate)
-            except (ValueError, json.JSONDecodeError):
-                continue
-        raise ValueError("OpenCode output did not contain a JSON object response")
-
-
-class DirectApiHarness(AgentHarness):
-    """Deprecated compatibility adapter for pre-Agent configurations."""
-
-    def run(self, request: AgentRunRequest) -> AgentRunResult:
-        if self.model_client is None:
-            raise AgentExecutionError(
-                "direct_api compatibility requires a RoleModelClient",
-                failure_class="harness_configuration",
-                retryable=False,
-            )
-        request.workspace.mkdir(parents=True, exist_ok=True)
-        (request.workspace / "INSTRUCTIONS.md").write_text(request.instructions, encoding="utf-8")
-        started_at = now_utc()
-        started = time.monotonic()
-        response, audit = self.model_client.call_json(
-            namespace=request.phase,
-            record_id=request.record_id,
-            prompt_version=request.prompt_version,
-            system_prompt=(
-                "Follow the supplied role and return exactly one JSON object matching the "
-                "requested contract. You cannot browse files, so use the inline packet."
-            ),
-            user_content=request.instructions,
-            max_tokens=int(self.config.get("max_tokens", 8192)),
-        )
-        response = _apply_schema_defaults(response, request.output_schema)
-        jsonschema.validate(response, request.output_schema)
-        write_json(request.workspace / "direct_api_audit.json", audit)
-        return AgentRunResult(
-            status="succeeded",
-            response=response,
-            harness=self.name,
-            model=self.model,
-            phase=request.phase,
-            attempt_id=f"attempt_{uuid.uuid4().hex[:12]}",
-            started_at=started_at,
-            duration_seconds=round(time.monotonic() - started, 3),
-            command=["direct_api"],
-            exit_code=0,
-            workspace=str(request.workspace),
-        )
 
 
 class MockHarness(AgentHarness):
@@ -1193,14 +1148,11 @@ def create_agent_harness(
     normalized = str(name or "").strip().casefold()
     classes: dict[str, type[AgentHarness]] = {
         "codex": CodexHarness,
-        "claude": ClaudeHarness,
-        "opencode": OpenCodeHarness,
-        "direct_api": DirectApiHarness,
         "mock": MockHarness,
     }
     if normalized not in classes:
         raise ValueError(
-            f"unsupported Agent harness {name!r}; expected codex, claude, opencode, or mock"
+            f"unsupported Agent harness {name!r}; expected codex or mock"
         )
     return classes[normalized](
         name=normalized,
@@ -1212,20 +1164,6 @@ def create_agent_harness(
 
 def classify_cli_failure(text: str) -> tuple[str, bool]:
     normalized = text.casefold()
-    # A model that is absent from the upstream account/model allow-list cannot
-    # be repaired by another Agent attempt.  Treat this as a terminal
-    # configuration failure so a batch does not spend its retry budget replaying
-    # the same request (the upstream often wraps its 404 as a 502).
-    if any(
-        marker in normalized
-        for marker in (
-            "model_not_available",
-            "model not available",
-            "not in the current api key",
-            "不在当前 api key 的可用模型范围",
-        )
-    ):
-        return "model_not_available", False
     if any(value in normalized for value in ("timed out", "timeout", "deadline exceeded")):
         return "agent_timeout", True
     if any(
@@ -1242,14 +1180,10 @@ def classify_cli_failure(text: str) -> tuple[str, bool]:
         )
     ):
         return "model_endpoint_unavailable", True
-    if "not found" in normalized and any(
-        name in normalized for name in ("codex", "claude", "opencode")
-    ):
+    if "not found" in normalized and "codex" in normalized:
         return "harness_unavailable", True
-    if any(value in normalized for value in ("unauthorized", "forbidden", "invalid api key", "missing or invalid api key")):
-        # Credentials/model-account mismatches are deterministic configuration
-        # errors. Replaying the identical prompt cannot repair them.
-        return "authentication_failed", False
+    if any(value in normalized for value in ("unauthorized", "forbidden", "invalid api key")):
+        return "authentication_failed", True
     return "agent_process_failed", True
 
 
@@ -1268,20 +1202,6 @@ def _parse_json_object(content: str) -> dict[str, Any]:
     if not isinstance(value, dict):
         raise ValueError("Agent final response must be one JSON object")
     return value
-
-
-def _recursive_text_values(value: Any) -> list[str]:
-    output: list[str] = []
-    if isinstance(value, str):
-        output.append(value)
-    elif isinstance(value, list):
-        for item in value:
-            output.extend(_recursive_text_values(item))
-    elif isinstance(value, dict):
-        for key, item in value.items():
-            if key in {"text", "content", "result", "message"}:
-                output.extend(_recursive_text_values(item))
-    return output
 
 
 def _model_proxy_url(config: dict[str, Any]) -> str | None:

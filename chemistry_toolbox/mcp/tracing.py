@@ -5,6 +5,7 @@ from __future__ import annotations
 from contextvars import ContextVar
 
 MCP_REQUEST_ID = ContextVar("mcp_request_id", default=None)
+_ACTIVE_TRACE = ContextVar('active_trace', default=None)
 
 import asyncio
 from contextlib import contextmanager
@@ -19,10 +20,11 @@ import threading
 import time
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 from .workspace import relative_workspace_path, workspace_root
 from .call_provenance import CALL_PROVENANCE
+from chemistry_toolbox.src.recovery_io import file_hash
 from chemistry_toolbox.src.execution_states import TERMINAL_STATES
 
 
@@ -31,6 +33,16 @@ DEFAULT_MAX_ARTIFACT_BYTES = 100 * 1024 * 1024
 DEFAULT_MAX_ARTIFACT_FILES = 1000
 LOGGER = logging.getLogger(__name__)
 ACTION_RESULT_STATUSES = TERMINAL_STATES
+
+
+def trace_progress(stage):
+    """Report actual work, not timer heartbeats; at most once per five seconds."""
+    active = _ACTIVE_TRACE.get()
+    now = time.monotonic()
+    if active is not None and now - active['last'] >= 5:
+        active['last'] = now
+        _append_call_event(active['root'], {'sequence': active['sequence'], 'tool': active['tool'],
+            'phase': 'progress', 'stage': stage, 'at': datetime.now(timezone.utc).isoformat()})
 
 
 def _positive_environment_integer(name: str, default: int) -> int:
@@ -128,28 +140,25 @@ def workspace_snapshot() -> dict[str, tuple[int, int]]:
 
     snapshot: dict[str, tuple[int, int]] = {}
     root = workspace_root()
-    for path in root.rglob("*"):
-        if _excluded(path):
-            continue
-        try:
-            info = path.lstat()
-            if not stat.S_ISREG(info.st_mode):
+    for directory, dirnames, filenames in os.walk(root):
+        parent = Path(directory)
+        # Prune before descending, rather than enumerating excluded job outputs.
+        dirnames[:] = [name for name in dirnames if not _excluded(parent / name)]
+        for name in filenames:
+            path = parent / name
+            if _excluded(path):
                 continue
-            path.resolve().relative_to(root)
-        except (FileNotFoundError, ValueError):
-            # Discovery is best-effort: an atomic writer may rename a file
-            # after directory enumeration. Declared outputs are checked elsewhere.
-            continue
-        snapshot[str(path.relative_to(root))] = (info.st_size, info.st_mtime_ns)
+            try:
+                info = path.lstat()
+                if not stat.S_ISREG(info.st_mode):
+                    continue
+                path.resolve().relative_to(root)
+            except (FileNotFoundError, ValueError):
+                # Discovery is best-effort: an atomic writer may rename a file
+                # after directory enumeration. Declared outputs are checked elsewhere.
+                continue
+            snapshot[str(path.relative_to(root))] = (info.st_size, info.st_mtime_ns)
     return snapshot
-
-
-def _sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as handle:
-        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
 
 
 def _capture_changed_artifacts(
@@ -178,7 +187,7 @@ def _capture_changed_artifacts(
                         "path": rel,
                         "snapshot_path": None,
                         "size_bytes": size,
-                        "sha256": _sha256(source),
+                        "sha256": file_hash(source),
                         "snapshot_skipped": f"larger than {max_bytes} bytes",
                     }
                 )
@@ -190,7 +199,7 @@ def _capture_changed_artifacts(
                     "path": rel,
                     "snapshot_path": relative_workspace_path(destination),
                     "size_bytes": destination.stat().st_size,
-                    "sha256": _sha256(destination),
+                    "sha256": file_hash(destination),
                 }
             )
         except FileNotFoundError:
@@ -226,6 +235,7 @@ def _trace_operation(
     _append_call_event(root, {"sequence": sequence, "tool": tool_name, "phase": "started", "at": started_wall,
                              "arguments": _jsonable(arguments), "mcp_request_id": MCP_REQUEST_ID.get(),
                              "host_call_id": provenance.get("host_call_id"), "call_provenance": provenance})
+    token = _ACTIVE_TRACE.set({'root': root, 'sequence': sequence, 'tool': tool_name, 'last': float('-inf')})
     try:
         yield outcome
     except BaseException as exc:
@@ -311,6 +321,8 @@ def _trace_operation(
                 "original tool exception",
                 tool_name,
             )
+        finally:
+            _ACTIVE_TRACE.reset(token)
 
 
 def _append_call_event(root: Path, event: dict) -> None:
@@ -320,7 +332,7 @@ def _append_call_event(root: Path, event: dict) -> None:
 
 
 def execute_traced(tool_name, arguments, function, *, capture_artifacts=True):
-    from chemistry_toolbox.src.execution_feedback import normalize_tool_feedback, exception_feedback, feedback_schema_version
+    from chemistry_toolbox.src.execution_feedback import exception_feedback, feedback_schema_version
     with _trace_operation(tool_name, arguments, capture_artifacts=capture_artifacts) as outcome:
         try:
             outcome["result"] = function()
@@ -334,7 +346,7 @@ def execute_traced(tool_name, arguments, function, *, capture_artifacts=True):
 
 
 async def execute_traced_async(tool_name, arguments, function, *, capture_artifacts=False):
-    from chemistry_toolbox.src.execution_feedback import normalize_tool_feedback, exception_feedback, feedback_schema_version
+    from chemistry_toolbox.src.execution_feedback import exception_feedback, feedback_schema_version
     with _trace_operation(tool_name, arguments, capture_artifacts=capture_artifacts) as outcome:
         try:
             outcome["result"] = await function()

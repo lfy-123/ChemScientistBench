@@ -11,11 +11,11 @@ import sys
 import tarfile
 import tempfile
 import time
-import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from chemistry_toolbox.src.recovery_io import write_status_json as _atomic_json
 from chemistry_toolbox.src.distributed_pool import (
     DistributedResourceLimitExceeded,
     DistributedResourceUnavailable,
@@ -24,6 +24,7 @@ from chemistry_toolbox.src.distributed_pool import (
     reserve_distributed_resources,
 )
 from chemistry_toolbox.src.paths import PROJECT_ROOT
+from chemistry_toolbox.src.runtime import runtime_python
 from chemistry_toolbox.src.sandbox_client import (
     OpenSandboxClient,
     SandboxTransportError,
@@ -34,14 +35,6 @@ from .open_execution import _job_environment
 
 def _now() -> str:
     return datetime.now(timezone.utc).isoformat()
-
-
-def _atomic_json(path: Path, value: dict[str, Any]) -> None:
-    temporary = path.with_suffix(path.suffix + f".{uuid.uuid4().hex}.tmp")
-    temporary.write_text(
-        json.dumps(value, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
-    )
-    os.replace(temporary, path)
 
 
 def _cancelled(specification: dict[str, Any]) -> bool:
@@ -399,7 +392,7 @@ def dispatch(spec_path: Path) -> int:
             reservation=reservation,
             environment=environment,
         )
-    framework_python = PROJECT_ROOT / ".envs" / "researchchembench" / "bin" / "python"
+    framework_python = runtime_python("core")
     remote_command = (
         f"cd {shlex.quote(str(PROJECT_ROOT))} && exec "
         f"{shlex.quote(str(framework_python))} -m "

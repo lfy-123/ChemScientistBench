@@ -13,17 +13,30 @@ import time
 import uuid
 
 PROJECT = Path(__file__).resolve().parents[2]
-RUNSC = PROJECT / '.software_cache/shared/gvisor/release-20261102.0/runsc'
+# This file is also run as a standalone launcher outside the package.
+SOFTWARE_ROOT = (PROJECT / Path(os.environ.get('RESEARCHCHEMBENCH_SOFTWARE_ROOT') or '.cache/software').expanduser()).resolve()
+RUNSC = SOFTWARE_ROOT / 'shared/gvisor/release-20261102.0/runsc'
 STATE = Path('/tmp') / f'rcb-runsc-{os.getuid()}'
 BASE_ENV = ('PATH', 'LANG', 'LC_ALL', 'LC_CTYPE', 'TZ', 'SSL_CERT_FILE', 'SSL_CERT_DIR',
             'HTTP_PROXY', 'HTTPS_PROXY', 'ALL_PROXY', 'NO_PROXY',
             'http_proxy', 'https_proxy', 'all_proxy', 'no_proxy')
 
 
+def child_environment(overrides):
+    """Omitted frozen settings mean toolbox defaults, not shell overrides."""
+    env = os.environ.copy()
+    for key in ("TOOL_RESPONSE_PROFILE", "FEEDBACK_SCHEMA_VERSION", "NATIVE_INPUT_VALIDATION_POLICY",
+                "JOB_WAIT_MODE", "ELECTRONIC_STATE_POLICY", "RECOVERY_ENABLED"):
+        env.pop("RESEARCHCHEMBENCH_" + key, None)
+    env.pop("JUDGE_API_KEY", None)
+    env.update(overrides)
+    return env
+
+
 def agent_environment(env, kind):
     prefixes = {'claude': ('ANTHROPIC_', 'CLAUDE_', 'DISABLE_AUTOUPDATER', 'ENABLE_TOOL_SEARCH', 'MCP_TOOL_TIMEOUT'),
                 'codex': ('RCB_CODEX_', 'CODEX_'),
-                'gemini': ('GEMINI_', 'GOOGLE_', 'NO_BROWSER'),
+                'antigravity': ('GEMINI_API_KEY', 'GOOGLE_GEMINI_BASE_URL', 'RCB_ANTIGRAVITY_HOME', 'AGY_CLI_AUTO_COMPACT_OVERRIDE'),
                 'opencode': ('OPENCODE_', 'OPENAI_')}.get(kind, ())
     return {k: v for k, v in env.items() if k in BASE_ENV or k in {'RCB_AGENT_RUN_TOKEN', 'PYTHONUNBUFFERED'}
             or k.startswith(prefixes)}
@@ -31,10 +44,18 @@ def agent_environment(env, kind):
 
 def software_mounts():
     """Public runtime code and installed software; never the repository root."""
+    from chemistry_toolbox.src.runtime import resolve_configured_path, runtime_names, runtime_spec
+
     paths = [PROJECT / 'chemistry_toolbox' / name for name in
              ('__init__.py', 'src', 'mcp', 'config', 'native_software_docs', 'scripts', 'environment')]
-    paths += [PROJECT / '.software_cache' / name for name in ('installations', 'shared')]
-    environments = list((PROJECT / '.envs').iterdir())
+    # A shared cache can contain installations and manuals outside this release.
+    paths.append(SOFTWARE_ROOT / 'shared')
+    offline_docs = SOFTWARE_ROOT / 'documentation/offline'
+    if offline_docs.is_dir():
+        manifest = PROJECT / 'chemistry_toolbox/config/public_toolbox_manifest_v2.json'
+        paths.extend(offline_docs / name for name in json.loads(manifest.read_text())['software_catalog_ids'])
+    env_root = resolve_configured_path('.envs')
+    environments = list(env_root.iterdir()) if env_root.is_dir() else []
     paths += environments
     for environment in environments:
         python = environment / 'bin/python'
@@ -45,11 +66,13 @@ def software_mounts():
     node = shutil.which('node')
     if node:
         paths.append(Path(node).resolve().parent.parent)
-    from chemistry_toolbox.src.runtime import load_runtime_config, resolve_configured_path
-    for specification in load_runtime_config()['profiles'].values():
+    for name in runtime_names():
+        specification = runtime_spec(name)
         paths += [resolve_configured_path(p) for p in specification.get('cache_paths', [])]
         paths += [resolve_configured_path(p) for p in specification.get('command_variables', {}).values() if '/' in p]
-    return [(p, False) for p in paths if p.exists()]
+    # Frozen source releases share installations through symlinks. Executables
+    # and virtualenv shebangs can refer to either spelling of those paths.
+    return [(p, False) for p in dict.fromkeys([*paths, *(p.resolve() for p in paths)]) if p.exists()]
 
 
 def calculation(argv, *, runtime, cwd=None, env=None, cpu_ids=(), writable=(), backend_id=None, network=False):
@@ -60,7 +83,7 @@ def calculation(argv, *, runtime, cwd=None, env=None, cpu_ids=(), writable=(), b
     from chemistry_toolbox.src.catalog import backend_specs
     backend_keys = set(backend_specs()[backend_id].environment_variables) if backend_id else set()
     keys = set(runtime_values) | set(BASE_ENV) | backend_keys | {'HOME', 'TMPDIR', 'LM_LICENSE_FILE', 'MLM_LICENSE_FILE',
-            'GAUSS_SCRDIR', 'GMS_SCRATCH', 'GMS_RESTART', 'MOLCAS_WORKDIR', 'PYTHONNOUSERSITE', 'MPLCONFIGDIR'}
+            'GAUSS_SCRDIR', 'MOLCAS_WORKDIR', 'PYTHONNOUSERSITE', 'MPLCONFIGDIR'}
     guest_env = {k: v for k, v in env.items() if k in keys or k.startswith(('RESEARCHCHEM', 'OMP_', 'MKL_',
             'OPENBLAS_', 'NUMEXPR_', 'VECLIB_', 'OMPI_', 'PRTE_', 'CUDA_VISIBLE_', 'ROCR_VISIBLE_'))}
     guest_env.update({k: v for k, v in runtime_values.items() if k not in guest_env})
@@ -75,7 +98,7 @@ def calculation(argv, *, runtime, cwd=None, env=None, cpu_ids=(), writable=(), b
             guest_env.pop(key)
     mounts = software_mounts()
     if runtime == 'services':
-        rate = Path(env.get('RESEARCHCHEMBENCH_PUBCHEM_RATE_STATE', PROJECT / '.software_cache/state/pubchem/request_rate.state'))
+        rate = Path(env.get('RESEARCHCHEMBENCH_PUBCHEM_RATE_STATE', SOFTWARE_ROOT / 'state/pubchem/request_rate.state'))
         rate.parent.mkdir(parents=True, exist_ok=True)
         rate.touch(exist_ok=True)
         guest_env['RESEARCHCHEMBENCH_PUBCHEM_RATE_STATE'] = str(rate)
@@ -86,15 +109,41 @@ def calculation(argv, *, runtime, cwd=None, env=None, cpu_ids=(), writable=(), b
         for path in writable:
             path = Path(path); path.mkdir(parents=True, exist_ok=True)
             mounts.append((path, True))
-    model_cache = PROJECT / '.model_cache'
+    scratch = None
+    if runtime == 'gaussian':
+        roots = [Path(path).resolve() for path in writable]
+        requested = Path(guest_env['GAUSS_SCRDIR']).resolve()
+        if any(requested.is_relative_to(root) for root in roots):
+            scratch = requested
+        elif backend_id == 'gaussian' and roots:
+            # Typed Actions have no output directory yet. Allocate only inside
+            # their existing writable outputs, never the shared runtime default.
+            scratch = roots[0] / '.gaussian_scratch' / uuid.uuid4().hex
+        else:
+            raise ValueError('Gaussian scratch must belong to an explicitly writable job directory')
+        scratch.mkdir(parents=True, exist_ok=True)
+        guest_env['GAUSS_SCRDIR'] = '/scratch'
+    model_cache = Path(guest_env.get('RESEARCHCHEMBENCH_MODEL_CACHE') or PROJECT / '.cache/models')
     if model_cache.is_dir():
         mounts.append((model_cache, False))
     workspace = env.get('RESEARCHCHEMBENCH_WORKSPACE') or env.get('RESEARCHCHEM_MCP_WORKSPACE')
     control = control_directory(Path(workspace), env.get('RESEARCHCHEMBENCH_RUN_ID', 'sandbox')) if workspace else STATE / 'probes'
     control = Path(env.get('RCB_SANDBOX_CONTROL_ROOT', control))
     owner = env.get('RCB_JOB_LAUNCH_TOKEN', 'probes')
+    internet = env.get('RCB_AGENT_ALLOW_INTERNET', '0') == '1'
+    gateway = None
+    if network and not internet:
+        from .network_gateway import Gateway, DATA_HOSTS
+        if backend_id not in DATA_HOSTS:
+            raise ValueError(f'No approved network service for backend {backend_id}')
+        gateway = Gateway()
+        proxy = gateway.data_proxy(DATA_HOSTS[backend_id])
+        guest_env.update(HTTP_PROXY=proxy, HTTPS_PROXY=proxy, http_proxy=proxy, https_proxy=proxy,
+                         NO_PROXY='localhost,127.0.0.1', no_proxy='localhost,127.0.0.1')
     return Sandbox(control / 'sandboxes' / owner, argv, cwd=cwd or '/tmp', env=guest_env,
-                   mounts=mounts, cpu_ids=cpu_ids, compute=not network and runtime not in {'core', 'services'})
+                   mounts=mounts, cpu_ids=cpu_ids, scratch=scratch,
+                   compute=(not internet or (not network and runtime not in {'core', 'services'})),
+                   internet=internet, gateway=gateway)
 
 
 def stop_owned(directory, token):
@@ -109,14 +158,18 @@ def stop_owned(directory, token):
 
 
 class Sandbox:
-    def __init__(self, directory, argv, *, cwd, env, mounts=(), cpu_ids=(), compute=False):
+    def __init__(self, directory, argv, *, cwd, env, mounts=(), cpu_ids=(), compute=False, internet=False, gateway=None, scratch=None):
         if not RUNSC.is_file():
-            raise RuntimeError('runsc is not installed; run scripts/install_runsc.sh')
+            raise RuntimeError('runsc is not installed; run scripts/_support/install_runsc.sh')
         self.directory = Path(directory) / ('sandbox-' + uuid.uuid4().hex)
         self.directory.mkdir(parents=True, mode=0o700)
         (self.directory / 'rootfs').mkdir()
         self.identity = self.directory.name
         self.compute = compute
+        self.gateway = gateway
+        if gateway:
+            argv, channels = gateway.wrap(argv)
+            mounts = [*mounts, *channels]
         bindings = []
         system = ['/usr', '/bin', '/lib', '/lib64', '/etc/ld.so.cache', '/etc/alternatives',
                   '/etc/ssl/certs', '/etc/resolv.conf', '/etc/hosts', '/etc/nsswitch.conf']
@@ -126,6 +179,12 @@ class Sandbox:
                 raise FileNotFoundError(path)
             bindings.append({'destination': str(path), 'type': 'bind', 'source': str(path.resolve()),
                              'options': ['rbind', 'rw' if writable else 'ro', 'nosuid', 'nodev']})
+        if scratch is not None:
+            source = Path(scratch).resolve()
+            if not any(source.is_relative_to(Path(path).resolve()) for path, writable in mounts if writable):
+                raise ValueError('Scratch alias cannot grant access outside writable job mounts')
+            bindings.append({'destination': '/scratch', 'type': 'bind', 'source': str(source),
+                             'options': ['rbind', 'rw', 'nosuid', 'nodev']})
         bindings += [{'destination': p, 'type': t, 'source': t, 'options': ['nosuid', 'nodev']}
                      for p, t in [('/proc', 'proc'), ('/sys', 'sysfs'), ('/dev', 'tmpfs'), ('/tmp', 'tmpfs')]]
         # Map application paths after /tmp so temporary workspaces are not hidden.
@@ -146,10 +205,11 @@ class Sandbox:
                 'mounts': bindings, 'linux': {'namespaces': [{'type': 'user'}],
                 'uidMappings': [{'containerID': 0, 'hostID': 0, 'size': 1}],
                 'gidMappings': [{'containerID': 0, 'hostID': 0, 'size': 1}]}}
-        if compute:
+        if compute or not internet:
             spec['linux']['namespaces'].append({'type': 'network', 'path': '/proc/self/ns/net'})
         self._write('config.json', spec)
         self._write('launch.json', {'id': self.identity, 'state_root': str(STATE), 'compute': compute,
+                                  'internet': internet, 'gateway': gateway is not None,
                                   'cpu_ids': list(cpu_ids) or sorted(os.sched_getaffinity(0)),
                                   'owner_token': os.environ.get('RCB_JOB_LAUNCH_TOKEN', ''), 'host': socket.gethostname()})
 
@@ -174,17 +234,27 @@ class Sandbox:
     def control(self, command, *options):
         record = json.loads((self.directory / 'launch.json').read_text())
         args = [command, *options, self.identity] if command != 'kill' else [command, '--all', self.identity, *options]
-        return subprocess.run(['unshare', '--user', '--map-root-user', '--mount', '--fork', str(RUNSC),
+        result = subprocess.run(['unshare', '--user', '--map-root-user', '--mount', '--fork', '--kill-child=KILL', str(RUNSC),
                                '--root=' + record['state_root'], *args],
                               capture_output=True, text=True, timeout=15)
+        if command == 'delete' and getattr(self, 'gateway', None):
+            self.gateway.close(); self.gateway = None
+        return result
 
     def stop(self, force=False):
         self._write('cancel.json', {'force': force})
         return self.control('kill', 'KILL' if force else 'TERM')
 
     def memory_usage(self):
-        result = self.control('events', '--stats')
-        return json.loads(result.stdout)['data']['memory']['usage']['usage'] if result.returncode == 0 else None
+        try:
+            result = self.control('events', '--stats')
+            return json.loads(result.stdout)['data']['memory']['usage']['usage'] if result.returncode == 0 else None
+        except (subprocess.TimeoutExpired, OSError, ValueError, KeyError) as exc:
+            try:
+                self._write('telemetry_error.json', {'error': str(exc), 'at': time.time()})
+            except OSError:
+                pass
+            return None  # Missing telemetry does not establish a computation failure.
 
     def run(self, **kwargs):
         """subprocess.run with cancellation of all guest descendants on timeout."""
@@ -222,10 +292,12 @@ def main(directory):
     signal.signal(signal.SIGTERM, stop)
     signal.signal(signal.SIGINT, stop)
     prefix = ['unshare', '--user', '--map-root-user', '--mount', '--fork']
+    local_network = sandbox.compute or not launch.get('internet', False)
+    network = 'sandbox' if local_network else 'host'
     runtime = [str(RUNSC), '--root=' + launch['state_root'], '--platform=systrap',
-               '--network=' + ('sandbox' if sandbox.compute else 'host'), '--ignore-cgroups=true',
+               '--network=' + network, '--host-uds=' + ('open' if launch.get('gateway') else 'none'), '--ignore-cgroups=true',
                'run', '--bundle=' + str(sandbox.directory), sandbox.identity]
-    if sandbox.compute:
+    if local_network:
         setup = 'set -e\nip link set lo up\nip link add rcb0 type dummy\nip addr add 192.0.2.1/24 dev rcb0\nip link set rcb0 up\nexec "$@"'
         prefix += ['--net', '/bin/sh', '-c', setup, 'rcb']
     host_env = {k: os.environ[k] for k in BASE_ENV if k in os.environ}

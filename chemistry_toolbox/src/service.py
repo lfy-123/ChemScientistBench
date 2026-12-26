@@ -9,7 +9,7 @@ from typing import Any, Mapping
 from pydantic import ValidationError
 
 from .artifacts import ArtifactStore, canonicalize_artifact_refs, collect_artifact_refs
-from .catalog import action_specs, active_catalog_hash, backend_specs
+from .catalog import action_specs, active_catalog_hash, backend_specs, visible_action_specs
 from .models import ActionRequest, ActionResult
 from .orca_contract import OrcaParameterError, normalize_orca_method_basis, orca_solvent_token
 from .resource_budget import (
@@ -474,33 +474,6 @@ def _validate_artifact_input_semantics(
                 )
         return None
 
-    if action_id == "derive_thermochemistry" and backend_id == "internal_thermochemistry":
-        expected = {
-            "energy": "EnergyResult",
-            "frequencies": "FrequencyResult",
-        }
-        for field_name, semantic_type in expected.items():
-            value = inputs.get(field_name)
-            if (
-                isinstance(value, Mapping)
-                and value.get("artifact_id")
-                and value.get("semantic_type") != semantic_type
-            ):
-                next_step = (
-                    " Call derive_vibrational_modes explicitly before thermochemistry; the "
-                    "framework will not insert that Action automatically."
-                    if field_name == "frequencies"
-                    and value.get("semantic_type") == "Hessian"
-                    else ""
-                )
-                return _invalid(
-                    action_id,
-                    backend_id,
-                    f"inputs.{field_name} received ArtifactRef semantic_type="
-                    f"{value.get('semantic_type')!r}; it requires {semantic_type}.{next_step}",
-                    code="artifact_semantic_mismatch",
-                )
-        return None
     if action_id != "derive_vibrational_modes":
         return None
     hessian = inputs.get("hessian")
@@ -601,6 +574,9 @@ def _validate_inline_atomic_structures(
         return None
 
     for field_name, value in inputs.items():
+        if action_id == "evaluate_collective_variables" and field_name == "collective_variables":
+            # PLUMED's atoms are indices, not inline atomic structures.
+            continue
         message = validate(value, f"inputs.{field_name}")
         if message is not None:
             return _invalid(
@@ -613,7 +589,7 @@ def _validate_inline_atomic_structures(
 
 
 def execute_action(action_id: str, request_value: ActionRequest | dict[str, Any], *, _managed_allocation: dict | None = None, _validate_only: bool = False) -> dict[str, Any]:
-    actions = action_specs()
+    actions = visible_action_specs()
     backends = backend_specs()
     if action_id not in actions:
         return _invalid(action_id, None, f"Unknown action: {action_id}", code="unknown_action")
@@ -635,6 +611,12 @@ def execute_action(action_id: str, request_value: ActionRequest | dict[str, Any]
             "cannot be supplied by the Agent",
             code="evaluator_controlled_timeout",
         )
+    if request.backend_id == "pysisyphus" and action_id == "search_reaction_path":
+        from .backends.reaction import validate_path_settings
+        try:
+            validate_path_settings(request.action_settings)
+        except (KeyError, TypeError, ValueError) as exc:
+            return _repairable_invalid(action_id, request.backend_id, request, str(exc), code="invalid_path_settings")
     if _managed_allocation is None and not _validate_only:
         from chemistry_toolbox.mcp.managed_execution import recovery_enabled, submit_action
         if request.submission_key or recovery_enabled():
@@ -835,6 +817,16 @@ def execute_action(action_id: str, request_value: ActionRequest | dict[str, Any]
     if invalid_choice is not None:
         return invalid_choice
 
+    try:
+        if backend_id == "cclib":
+            from .backends.interchange import validate_cclib_settings
+            validate_cclib_settings(request.action_settings)
+        elif action_id in {"calculate_atomic_basin_properties", "calculate_bader_charges"}:
+            from .backends.electronic import validate_basin_settings
+            validate_basin_settings(action_id, request.action_settings)
+    except (TypeError, ValueError) as exc:
+        return _repairable_invalid(action_id, backend_id, request, str(exc), code="invalid_action_settings")
+
     invalid_composite = _validate_composite_calculator_contract(
         action_id, backend_id, request, backends
     )
@@ -889,6 +881,16 @@ def execute_action(action_id: str, request_value: ActionRequest | dict[str, Any]
         {"inputs": request.inputs, "method_spec": request.method_spec}
     )
     if _validate_only:
+        from .backends.structure import RDKIT_EMBEDDING_BACKENDS
+        if RDKIT_EMBEDDING_BACKENDS.get(action_id) == backend_id or backend_id == "goodvibes":
+            checked = invoke_worker(
+                runtime=backend.runtime,
+                payload={"action_id": action_id, "backend_id": backend_id,
+                         "request": request.model_dump(mode="json"), "validation_only": True},
+                timeout_seconds=execution_timeout,
+            )
+            if checked["status"] != "success":
+                return {**checked, "validation_only": True, "action": action_id, "backend": backend_id}
         return {"status": "success", "validation_only": True, "action": action_id, "backend": backend_id,
                 "effective_inputs": effective_inputs, "resource_limits": normalize_resource_limits(request.resource_limits),
                 "checks": {"input_contract": "valid", "backend_availability": "not_checked", "scientific_validity": "not_checked"},

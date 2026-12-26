@@ -19,6 +19,13 @@ def control_directory(workspace: Path, run_id: str) -> Path:
     return workspace.parent / ".rcb_recovery" / (run_id + suffix)
 
 
+def write_status_json(path: Path, value) -> None:
+    """Replace a live status file atomically; durable checkpoints use atomic_json."""
+    temporary = path.with_suffix(path.suffix + f".{uuid.uuid4().hex}.tmp")
+    temporary.write_text(json.dumps(value, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    os.replace(temporary, path)
+
+
 def atomic_json(path: Path, value) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_name(path.name + "." + uuid.uuid4().hex + ".tmp")
@@ -46,11 +53,13 @@ def file_lock(path: Path, *, blocking: bool = True, read_only: bool = False):
             fcntl.flock(handle, fcntl.LOCK_UN)
 
 
-def file_hash(path: Path) -> str:
+def file_hash(path: Path, *, progress=None) -> str:
     digest = hashlib.sha256()
     with path.open("rb") as handle:
         for chunk in iter(lambda: handle.read(1024 * 1024), b""):
             digest.update(chunk)
+            if progress:
+                progress()
     return digest.hexdigest()
 
 
@@ -87,7 +96,10 @@ def token_processes(token: str, *, variable: str = "RCB_JOB_LAUNCH_TOKEN") -> li
     """
     marker = (variable + "=" + token).encode()
     found = []
-    for path in Path("/proc").glob("[0-9]*/environ"):
+    for name in os.listdir('/proc'):
+        if not name.isdecimal():
+            continue
+        path = Path('/proc') / name / 'environ'
         try:
             values = path.read_bytes().split(b"\0") if path.stat().st_uid == os.getuid() else []
             if marker not in values:

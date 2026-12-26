@@ -128,7 +128,7 @@ def wait_projection(value, tool, arguments):
     terminal = "newly_terminal_items" if tool=="wait_execution_events" else "newly_terminal_jobs"
     if terminal not in value:
         return bounded_projection(value,tool)
-    collection_names = (terminal,"running_jobs","queued_jobs","held_jobs","running_items","queued_items","held_items","state_transitions")
+    collection_names = (terminal,"review_required","running_jobs","queued_jobs","held_jobs","running_items","queued_items","held_items","state_transitions")
     collections = {}
     for name in collection_names:
         if isinstance(value.get(name),list):

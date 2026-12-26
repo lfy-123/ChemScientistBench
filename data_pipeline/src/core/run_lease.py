@@ -5,7 +5,6 @@ import hashlib
 import os
 import socket
 import threading
-import time
 import uuid
 from pathlib import Path
 from typing import Any
@@ -55,7 +54,7 @@ class RunLease:
         self._thread: threading.Thread | None = None
 
     def __enter__(self):
-        lock_path = self.store.root / ".stage00-05-resume.lock"
+        lock_path = self.store.root / ".stage01-05-resume.lock"
         lock_path.parent.mkdir(parents=True, exist_ok=True)
         self._handle = lock_path.open("a+", encoding="utf-8")
         try:
@@ -63,7 +62,7 @@ class RunLease:
         except BlockingIOError as exc:
             self._handle.close()
             self._handle = None
-            raise RuntimeError(f"another Stage00-05 resume process owns {lock_path}") from exc
+            raise RuntimeError(f"another Stage01-05 resume process owns {lock_path}") from exc
         self.store.reconcile_interrupted_work()
         self.store.start_lease(
             owner_id=self.owner_id,
@@ -79,7 +78,13 @@ class RunLease:
         self._stop.set()
         if self._thread is not None:
             self._thread.join(timeout=self.heartbeat_seconds + 2.0)
-        status = "completed" if exc_type is None else "interrupted_signal" if exc_type is KeyboardInterrupt else "failed"
+        status = (
+            "completed"
+            if exc_type is None
+            else "interrupted_signal"
+            if exc_type is KeyboardInterrupt
+            else "failed"
+        )
         self.store.finish_lease(self.owner_id, status=status)
         if self._handle is not None:
             fcntl.flock(self._handle.fileno(), fcntl.LOCK_UN)

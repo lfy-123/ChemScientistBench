@@ -11,47 +11,6 @@ from .paths import safe_relative_path
 
 VALID_ACQUISITION = {"automatic", "manual", "bundled", "unavailable"}
 VALID_HANDLERS = {"archive", "copy", "commands", "external", "manual"}
-VALID_MIGRATION_ROLES = {
-    "installation",
-    "package",
-    "source",
-    "shared",
-    "state",
-    "validation",
-    "build",
-    "documentation",
-    "ignore",
-}
-
-
-@dataclass(frozen=True)
-class MigrationRule:
-    source: str
-    destination: str
-    role: str
-    optional: bool = False
-    strategy: str = "hardlink"
-
-    @classmethod
-    def from_dict(cls, value: dict[str, Any]) -> "MigrationRule":
-        source = str(value["source"])
-        destination = str(value.get("destination") or "")
-        role = str(value["role"])
-        safe_relative_path(source, field="migration source")
-        if role != "ignore":
-            safe_relative_path(destination, field="migration destination")
-        if role not in VALID_MIGRATION_ROLES:
-            raise ValueError(f"Unsupported migration role: {role}")
-        strategy = str(value.get("strategy") or "hardlink")
-        if strategy not in {"hardlink", "copy"}:
-            raise ValueError(f"Unsupported migration strategy: {strategy}")
-        return cls(
-            source=source,
-            destination=destination,
-            role=role,
-            optional=bool(value.get("optional", False)),
-            strategy=strategy,
-        )
 
 
 @dataclass(frozen=True)
@@ -70,7 +29,6 @@ class SoftwareManifest:
     dependencies: tuple[str, ...] = ()
     install_options: dict[str, Any] = field(default_factory=dict)
     verification: tuple[dict[str, Any], ...] = ()
-    migration: tuple[MigrationRule, ...] = ()
     notes: str = ""
 
     @classmethod
@@ -124,6 +82,5 @@ class SoftwareManifest:
             dependencies=tuple(str(item) for item in value.get("dependencies") or ()),
             install_options=install_options,
             verification=tuple(dict(item) for item in value.get("verification") or ()),
-            migration=tuple(MigrationRule.from_dict(dict(item)) for item in value.get("migration") or ()),
             notes=str(value.get("notes") or ""),
         )

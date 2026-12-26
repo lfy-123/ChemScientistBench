@@ -16,22 +16,17 @@ from pathlib import Path
 from typing import Any, Iterable
 from urllib.parse import unquote
 
-from .paths import CONFIG_ROOT, PROJECT_ROOT
+from .environment_layout import resolve_configured_path as _declared_path
+from .paths import CONFIG_ROOT
 
 DEFAULT_RESOURCE_CONFIG = CONFIG_ROOT / "toolbox_resources.json"
 _RESOURCE_ID = re.compile(r"^[a-z][a-z0-9_]*$")
-_ELEMENT = re.compile(r"^[A-Z][a-z]?$|^[A-Z][a-z]{2}$")
 _SELECTION_KEY = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.+-]*$")
 
 
 def resource_config_path() -> Path:
     configured = os.environ.get("RESEARCHCHEM_RESOURCE_CONFIG", "").strip()
     return Path(configured).expanduser().resolve() if configured else DEFAULT_RESOURCE_CONFIG
-
-
-def _declared_path(value: str) -> Path:
-    path = Path(value).expanduser()
-    return path.resolve() if path.is_absolute() else (PROJECT_ROOT / path).resolve()
 
 
 @lru_cache(maxsize=4)
@@ -54,12 +49,8 @@ def _load_config_at(path_text: str) -> dict[str, Any]:
         if not str(item.get("path", "")).strip():
             raise ValueError(f"Resource {resource_id} requires a path")
         kind = item.get("kind")
-        if kind == "element_file_collection" and not (
-            item.get("manifest") or item.get("element_pattern")
-        ):
-            raise ValueError(
-                f"Element-file resource {resource_id} requires manifest or element_pattern"
-            )
+        if kind not in {"variant_file_collection", "single_file_resource", "backend_executable"}:
+            raise ValueError(f"Unsupported scientific resource kind: {kind!r}")
         if kind == "variant_file_collection" and not item.get("manifest"):
             raise ValueError(
                 f"Variant-file resource {resource_id} requires a manifest"
@@ -113,27 +104,22 @@ def parse_resource_reference(value: Any) -> tuple[str, str | None]:
     raise ValueError("Expected ResourceRef object or resource:// URI")
 
 
-def _manifest(specification: dict[str, Any]) -> dict[str, Any] | None:
-    value = specification.get("manifest")
-    if not value:
-        return None
-    path = _declared_path(str(value))
+def variant_manifest(specification: dict[str, Any]) -> dict[str, Any]:
+    path = _declared_path(str(specification["manifest"]))
     payload = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(payload, dict):
         raise ValueError(f"Resource manifest must be an object: {path}")
-    if specification.get("kind") == "variant_file_collection":
-        variants = payload.get("variants")
-        if not isinstance(variants, dict):
-            raise ValueError(f"Variant resource manifest requires a variants object: {path}")
-        return variants
-    return payload
+    variants = payload.get("variants")
+    if not isinstance(variants, dict):
+        raise ValueError(f"Variant resource manifest requires a variants object: {path}")
+    return variants
 
 
 def resolve_resource_reference(value: Any) -> Path:
-    """Resolve exactly one declared ResourceRef to a read-only file/directory.
+    """Resolve exactly one declared ResourceRef to a read-only file.
 
     This function performs validation only. It never searches across collections,
-chooses a default family, model, or substitutes an unavailable entry.
+    chooses a default family or substitutes an unavailable entry.
     """
 
     resource_id, selection = parse_resource_reference(value)
@@ -145,42 +131,12 @@ chooses a default family, model, or substitutes an unavailable entry.
         raise ValueError(f"Resource {resource_id!r} is runtime-managed, not request-selectable")
     root = _declared_path(str(specification["path"]))
     kind = specification.get("kind")
-    if kind == "element_file_collection":
-        if not selection or not _ELEMENT.fullmatch(selection):
-            raise ValueError(
-                f"Resource {resource_id!r} requires an explicit chemical element"
-            )
-        manifest = _manifest(specification)
-        if manifest is not None:
-            if selection not in manifest:
-                raise ValueError(
-                    f"Resource {resource_id!r} does not contain element {selection}"
-                )
-            filename_field = str(specification.get("manifest_filename_field", "filename"))
-            record = manifest[selection]
-            if not isinstance(record, dict) or not isinstance(record.get(filename_field), str):
-                raise ValueError(
-                    f"Resource manifest has no {filename_field!r} for element {selection}"
-                )
-            candidate = (root / record[filename_field]).resolve()
-        else:
-            candidate = (
-                root
-                / str(specification["element_pattern"]).format(element=selection)
-            ).resolve()
-        try:
-            candidate.relative_to(root)
-        except ValueError as exc:
-            raise ValueError("Resource reference escapes its declared root") from exc
-        if not candidate.is_file():
-            raise FileNotFoundError(f"Registered resource file is missing: {candidate}")
-        return candidate
     if kind == "variant_file_collection":
         if not selection or not _SELECTION_KEY.fullmatch(selection):
             raise ValueError(
                 f"Resource {resource_id!r} requires an explicit safe variant selection"
             )
-        manifest = _manifest(specification) or {}
+        manifest = variant_manifest(specification)
         if selection not in manifest:
             raise ValueError(
                 f"Resource {resource_id!r} does not contain variant {selection}"
@@ -205,11 +161,7 @@ chooses a default family, model, or substitutes an unavailable entry.
         return candidate
     if selection is not None:
         raise ValueError(f"Resource {resource_id!r} does not accept a selection suffix")
-    if kind == "slater_koster_parameter_set":
-        if not root.is_dir():
-            raise FileNotFoundError(f"Registered parameter directory is missing: {root}")
-        return root
-    if kind in {"model_checkpoint", "single_file_resource"}:
+    if kind == "single_file_resource":
         if not root.is_file():
             raise FileNotFoundError(f"Registered resource file is missing: {root}")
         return root
@@ -234,17 +186,9 @@ def resource_reference_metadata(value: Any) -> dict[str, Any]:
         "format": specification.get("format"),
         "compatible_backends": list(specification.get("compatible_backends") or []),
     }
-    for key in ("model_branches", "model_branch_aliases", "single_task"):
-        if key in specification:
-            result[key] = specification[key]
-    manifest = _manifest(specification)
-    if specification.get("kind") == "element_file_collection":
-        result["element"] = selection
-        if manifest is not None and selection in manifest:
-            result["element_metadata"] = manifest[selection]
-    elif specification.get("kind") == "variant_file_collection":
-        if manifest is not None and selection in manifest:
-            record = manifest[selection]
+    if specification.get("kind") == "variant_file_collection":
+        record = variant_manifest(specification).get(selection)
+        if record is not None:
             result["selection_metadata"] = record
             if isinstance(record, dict) and record.get("element"):
                 result["element"] = record["element"]
@@ -274,27 +218,10 @@ def collect_resource_references(value: Any) -> list[dict[str, Any]]:
     return list(unique.values())
 
 
-def _element_names(specification: dict[str, Any], root: Path) -> list[str]:
-    manifest = _manifest(specification)
-    if manifest is not None:
-        return sorted(str(key) for key in manifest)
-    pattern = str(specification.get("element_pattern") or "")
-    if "{element}" not in pattern:
-        return []
-    prefix, suffix = pattern.split("{element}", 1)
-    names = []
-    for path in root.glob(f"{prefix}*{suffix}"):
-        name = path.name
-        element = name[len(prefix) : len(name) - len(suffix) if suffix else None]
-        if _ELEMENT.fullmatch(element):
-            names.append(element)
-    return sorted(set(names))
-
-
 def _variant_metadata(
     specification: dict[str, Any],
 ) -> tuple[list[str], list[str]]:
-    manifest = _manifest(specification) or {}
+    manifest = variant_manifest(specification)
     variants = sorted(str(key) for key in manifest)
     elements = sorted(
         {
@@ -306,12 +233,6 @@ def _variant_metadata(
     return variants, elements
 
 
-def _skf_coverage(root: Path, file_glob: str) -> tuple[list[str], list[str]]:
-    pairs = sorted(path.stem for path in root.glob(file_glob) if "-" in path.stem)
-    elements = sorted({part for pair in pairs for part in pair.split("-", 1)})
-    return elements, pairs
-
-
 def resource_snapshot() -> list[dict[str, Any]]:
     """Return catalog-safe resource metadata and lightweight availability probes."""
 
@@ -319,24 +240,11 @@ def resource_snapshot() -> list[dict[str, Any]]:
     for specification in load_resource_config()["resources"]:
         item = dict(specification)
         root = _declared_path(str(item["path"]))
-        file_kinds = {"backend_executable", "model_checkpoint", "single_file_resource"}
+        file_kinds = {"backend_executable", "single_file_resource"}
         available = root.is_file() if item.get("kind") in file_kinds else root.is_dir()
         item["available"] = available
         item["selection_required"] = bool(item.get("selectable", True))
-        if item.get("kind") == "element_file_collection":
-            item["selection_syntax"] = f"resource://{item['id']}/<Element>"
-            if available:
-                try:
-                    elements = _element_names(item, root)
-                    item["elements"] = elements
-                    item["element_count"] = len(elements)
-                    manifest = _manifest(item)
-                    if manifest is not None:
-                        item["element_metadata"] = manifest
-                except (OSError, ValueError, json.JSONDecodeError) as exc:
-                    item["available"] = False
-                    item["probe_error"] = str(exc)
-        elif item.get("kind") == "variant_file_collection":
+        if item.get("kind") == "variant_file_collection":
             item["selection_syntax"] = f"resource://{item['id']}/<Variant>"
             if available:
                 try:
@@ -348,15 +256,7 @@ def resource_snapshot() -> list[dict[str, Any]]:
                 except (OSError, ValueError, json.JSONDecodeError) as exc:
                     item["available"] = False
                     item["probe_error"] = str(exc)
-        elif item.get("kind") == "slater_koster_parameter_set":
-            item["selection_syntax"] = f"resource://{item['id']}"
-            if available:
-                elements, pairs = _skf_coverage(root, str(item.get("file_glob", "*.skf")))
-                item["elements"] = elements
-                item["element_count"] = len(elements)
-                item["pair_count"] = len(pairs)
-                item["available_pairs"] = pairs
-        elif item.get("kind") in {"model_checkpoint", "single_file_resource"}:
+        elif item.get("kind") == "single_file_resource":
             item["selection_syntax"] = f"resource://{item['id']}"
             if available:
                 item["size_bytes"] = root.stat().st_size
@@ -365,11 +265,7 @@ def resource_snapshot() -> list[dict[str, Any]]:
             target = None
             if target_value:
                 configured = Path(str(target_value)).expanduser()
-                target = Path(
-                    os.path.abspath(
-                        configured if configured.is_absolute() else PROJECT_ROOT / configured
-                    )
-                )
+                target = _declared_path(configured.parent) / configured.name
             item["configured_target"] = bool(target and target.is_file())
         result.append(item)
     return result

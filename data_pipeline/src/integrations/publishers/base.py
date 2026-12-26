@@ -33,8 +33,7 @@ class PublisherSupplementaryAdapter:
     def matches(self, *, doi: str | None, article_url: str | None) -> bool:
         host = urlparse(article_url or "").hostname or ""
         return self._official_host(host) or any(
-            str(doi or "").casefold().startswith(prefix.casefold())
-            for prefix in self.doi_prefixes
+            str(doi or "").casefold().startswith(prefix.casefold()) for prefix in self.doi_prefixes
         )
 
     def article_url(self, *, doi: str | None, article_url: str | None) -> str | None:
@@ -80,9 +79,7 @@ class PublisherSupplementaryAdapter:
                     label=" ".join(label.split())[:500],
                 ),
             )
-        doi_present = bool(
-            doi and str(doi).casefold() in unquote(response.text).casefold()
-        )
+        doi_present = bool(doi and str(doi).casefold() in unquote(response.text).casefold())
         return list(output.values()), {
             "publisher": self.publisher,
             "status": "publisher_attachments_found" if output else "not_found",

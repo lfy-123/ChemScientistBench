@@ -33,7 +33,7 @@ ACTION_SPECS = (
             "ParsedQuantumChemistryResult",
             ("cclib",),
             ("output_file",),
-            input_description="workspace Gaussian, ORCA, NWChem, GAMESS, Q-Chem, Molpro, or other cclib-supported output Artifact",
+            input_description="workspace Gaussian, ORCA, NWChem, Q-Chem, Molpro, or other cclib-supported output Artifact",
             selection_policy="internal_deterministic",
         ),
 )

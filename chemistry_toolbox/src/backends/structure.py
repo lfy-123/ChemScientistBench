@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import itertools
 import math
-import os
 import re
 import shutil
 from pathlib import Path
@@ -12,7 +11,6 @@ from typing import Any
 
 from ..execution_feedback import bounded
 from .common import (
-    ase_atoms,
     command_artifacts,
     external_failure,
     failed,
@@ -31,306 +29,47 @@ from .common import (
 )
 
 
-ACTIONS = {
-    "standardize_structure", "generate_3d_structure", "generate_conformer_ensemble",
-    "cluster_conformers", "align_molecular_structures",
-    "rank_conformers_from_results", "repair_biomolecular_structure",
-    "assign_protonation_states", "assign_partial_charges",
-    "assign_force_field_parameters", "solvate_molecular_system",
-    "generate_small_molecule_topology", "convert_amber_topology_to_gromacs",
-    "mutate_biomolecular_residues_for_alchemy", "generate_alchemical_hybrid_topology",
-    "map_alchemical_ligand_atoms",
-    "analyze_crystal_symmetry", "standardize_crystal_structure",
-    "build_supercell", "enumerate_surface_slabs",
-    "select_structure_subset", "renumber_biomolecular_structure",
-    "normalize_pdb_records",
-    "enumerate_coordination_isomers",
+ACTIONS = {'normalize_pdb_records', 'assign_partial_charges', 'solvate_molecular_system', 'convert_amber_topology_to_gromacs', 'renumber_biomolecular_structure', 'standardize_structure', 'assign_force_field_parameters', 'cluster_conformers', 'enumerate_coordination_isomers', 'generate_3d_structure', 'generate_conformer_ensemble', 'rank_conformers_from_results', 'generate_small_molecule_topology', 'align_molecular_structures', 'select_structure_subset', 'assign_protonation_states'}
+
+
+RDKIT_EMBEDDING_BACKENDS = {
+    "generate_3d_structure": "rdkit",
+    "generate_conformer_ensemble": "rdkit_etkdg",
 }
+RDKIT_EMBEDDING_SCOPE = (
+    "RDKit embedding supports one connected molecular graph; it does not determine "
+    "relative positions of disconnected fragments. Generate each fragment separately, "
+    "then explicitly assemble candidate complexes using managed analysis. Pass an "
+    "existing 3D complex directly to a suitable optimization, energy calculation or "
+    "coordinate-based search. Repeating this unchanged embedding request will not help."
+)
 
 
-_ELEMENTS = (
-    "X H He Li Be B C N O F Ne Na Mg Al Si P S Cl Ar K Ca Sc Ti V Cr Mn Fe Co Ni Cu Zn "
-    "Ga Ge As Se Br Kr Rb Sr Y Zr Nb Mo Tc Ru Rh Pd Ag Cd In Sn Sb Te I Xe Cs Ba La Ce Pr "
-    "Nd Pm Sm Eu Gd Tb Dy Ho Er Tm Yb Lu Hf Ta W Re Os Ir Pt Au Hg Tl Pb Bi Po At Rn Fr Ra "
-    "Ac Th Pa U Np Pu Am Cm Bk Cf Es Fm Md No Lr Rf Db Sg Bh Hs Mt Ds Rg Cn Nh Fl Mc Lv Ts Og"
-).split()
-_ATOMIC_NUMBER = {symbol: index for index, symbol in enumerate(_ELEMENTS) if index}
+def rdkit_embedding_support(molecule):
+    from rdkit import Chem
+
+    count = len(Chem.GetMolFrags(molecule))
+    if count > 1:
+        return unsupported(f"Input contains {count} disconnected fragments. {RDKIT_EMBEDDING_SCOPE}")
+    return None
 
 
-def _crystal_arrays(value: Any):
-    import numpy as np
-
-    structure = structure_dict(value)
-    atoms = structure.get("atoms") or []
-    if not atoms:
-        raise ValueError("Crystal actions require atoms with Cartesian coordinates")
-    symbols = [str(atom["element"]) for atom in atoms]
-    coordinates = np.asarray([atom["position_angstrom"] for atom in atoms], dtype=float)
-    lattice = np.asarray(structure.get("cell_angstrom") or structure.get("cell"), dtype=float)
-    if lattice.shape != (3, 3):
-        raise ValueError("Crystal actions require a 3x3 cell_angstrom")
-    if not all(bool(value) for value in structure.get("pbc", [True, True, True])):
-        raise ValueError("Crystal actions require periodic boundary conditions in all dimensions")
-    scaled = coordinates @ np.linalg.inv(lattice)
-    try:
-        numbers = [int(_ATOMIC_NUMBER[symbol]) for symbol in symbols]
-    except KeyError as exc:
-        raise ValueError(f"Unknown element symbol in crystal structure: {exc.args[0]}") from exc
-    return structure, symbols, coordinates, lattice, scaled, numbers
 
 
-def _crystal_payload(symbols, coordinates, lattice, original: dict[str, Any]) -> dict[str, Any]:
-    return {
-        "atoms": [
-            {"element": str(symbol), "position_angstrom": [float(value) for value in row]}
-            for symbol, row in zip(symbols, coordinates)
-        ],
-        "cell_angstrom": [[float(value) for value in row] for row in lattice],
-        "pbc": [True, True, True],
-        "charge": int(original.get("charge", 0)),
-        "multiplicity": int(original.get("multiplicity", 1)),
-    }
 
 
-def _pymatgen_structure(value: Any):
-    from pymatgen.core import Structure
-
-    original, symbols, coordinates, lattice, _scaled, _numbers = _crystal_arrays(value)
-    return original, Structure(lattice, symbols, coordinates, coords_are_cartesian=True)
 
 
-def _pymatgen_payload(structure, original: dict[str, Any]) -> dict[str, Any]:
-    symbols = [str(site.specie.symbol) for site in structure]
-    return _crystal_payload(symbols, structure.cart_coords.tolist(), structure.lattice.matrix.tolist(), original)
 
 
-def _analyze_crystal_symmetry(backend_id: str, request: dict[str, Any]) -> dict[str, Any]:
-    import numpy as np
-
-    inputs, _method, settings = request_parts(request)
-    symprec = float(settings["symmetry_tolerance_angstrom"])
-    angle = float(settings["angle_tolerance_degrees"])
-    if symprec <= 0:
-        raise ValueError("symmetry_tolerance_angstrom must be positive")
-    if backend_id == "spglib":
-        import spglib
-
-        _original, _symbols, _coordinates, lattice, scaled, numbers = _crystal_arrays(inputs["structure"])
-        dataset = spglib.get_symmetry_dataset(
-            (lattice, scaled, numbers), symprec=symprec, angle_tolerance=angle
-        )
-        if dataset is None:
-            raise RuntimeError("spglib could not determine a symmetry dataset")
-        result = {
-            "space_group_number": int(dataset.number),
-            "international_symbol": str(dataset.international),
-            "hall_symbol": str(dataset.hall),
-            "hall_number": int(dataset.hall_number),
-            "point_group": str(dataset.pointgroup),
-            "choice": str(dataset.choice),
-            "wyckoff_letters": [str(value) for value in dataset.wyckoffs],
-            "equivalent_atom_indices": np.asarray(dataset.equivalent_atoms, dtype=int).tolist(),
-            "transformation_matrix": np.asarray(dataset.transformation_matrix, dtype=float).tolist(),
-            "origin_shift": np.asarray(dataset.origin_shift, dtype=float).tolist(),
-            "symmetry_tolerance_angstrom": symprec,
-            "angle_tolerance_degrees": angle,
-        }
-        return success(result, backend_version=module_version("spglib"))
-
-    from pymatgen.symmetry.analyzer import SpacegroupAnalyzer
-
-    _original, structure = _pymatgen_structure(inputs["structure"])
-    analyzer = SpacegroupAnalyzer(structure, symprec=symprec, angle_tolerance=angle)
-    symmetrized = analyzer.get_symmetrized_structure()
-    result = {
-        "space_group_number": int(analyzer.get_space_group_number()),
-        "international_symbol": str(analyzer.get_space_group_symbol()),
-        "hall_symbol": str(analyzer.get_hall()),
-        "point_group": str(analyzer.get_point_group_symbol()),
-        "crystal_system": str(analyzer.get_crystal_system()),
-        "lattice_type": str(analyzer.get_lattice_type()),
-        "equivalent_atom_groups": [list(map(int, indices)) for indices in symmetrized.equivalent_indices],
-        "wyckoff_symbols": [str(value) for value in symmetrized.wyckoff_symbols],
-        "symmetry_tolerance_angstrom": symprec,
-        "angle_tolerance_degrees": angle,
-    }
-    return success(result, backend_version=module_version("pymatgen"))
 
 
-def _analyze_vaspkit_symmetry(request: dict[str, Any]) -> dict[str, Any]:
-    from ase.io import write
-
-    inputs, _method, settings = request_parts(request)
-    symprec = float(settings["symmetry_tolerance_angstrom"])
-    angle = float(settings["angle_tolerance_degrees"])
-    if symprec <= 0 or angle <= 0:
-        raise ValueError("VASPKIT symmetry and angle tolerances must be positive")
-    configured = os.environ.get("CHEMGRAPH_VASPKIT_CONFIG", "").strip()
-    if not configured or not Path(configured).is_file():
-        raise RuntimeError("CHEMGRAPH_VASPKIT_CONFIG must point to the pinned VASPKIT configuration template")
-    directory = output_directory("analyze_crystal_symmetry", "vaspkit")
-    write(directory / "POSCAR", ase_atoms(inputs["structure"]), format="vasp", direct=True, vasp5=True)
-    home = directory / "home"
-    home.mkdir()
-    config = Path(configured).read_text(encoding="utf-8", errors="strict")
-    replacements = {"SYMMETRY_TOLERANCE": format(symprec, ".17g"), "ANGLE_TOLERANCE": format(angle, ".17g")}
-    for name, value in replacements.items():
-        config, count = re.subn(
-            rf"(?m)^({re.escape(name)}\s*=\s*)[^#\n]+", rf"\g<1>{value} ", config, count=1
-        )
-        if count != 1:
-            raise RuntimeError(f"VASPKIT configuration does not define {name}")
-    (home / ".vaspkit").write_text(config, encoding="utf-8")
-    timeout = int((request.get("resource_limits") or {}).get("walltime_seconds", 86400))
-    results = []
-    for task in (601, 604):
-        completed = run_external(
-            executable="vaspkit", environment_variable="CHEMGRAPH_VASPKIT_COMMAND",
-            arguments=["-task", str(task), "-file", "POSCAR", "-symprec", str(symprec)],
-            directory=directory, timeout_seconds=max(1, timeout),
-            environment_overrides={"HOME": str(home)},
-        )
-        (directory / f"vaspkit-{task}.log").write_text(
-            completed["stdout"] + completed["stderr"], encoding="utf-8"
-        )
-        if not completed["available"]:
-            return unavailable(completed["stderr"], install="Download VASPKIT 1.5.1 from the official SourceForge release.")
-        if completed["returncode"] != 0 or "Space Group Number" not in completed["stdout"]:
-            raise RuntimeError(f"VASPKIT symmetry task {task} failed: {(completed['stderr'] or completed['stdout'])[-2000:]}")
-        results.append(completed)
-    summary, equivalents = results[0]["stdout"], results[1]["stdout"]
-    def value(pattern: str, label: str) -> str:
-        matched = re.search(pattern, summary)
-        if matched is None:
-            raise RuntimeError(f"Could not parse {label} from VASPKIT symmetry output")
-        return matched.group(1).strip()
-    atom_rows = re.findall(r"\|\s+([A-Za-z]{1,3})\s+\|\s+(\d+)\s+\|\s+(\d+)\s+\|", equivalents)
-    if not atom_rows:
-        raise RuntimeError("Could not parse equivalent atoms from VASPKIT task 604")
-    grouped: dict[int, list[int]] = {}
-    for _symbol, atom_id, representative_id in atom_rows:
-        grouped.setdefault(int(representative_id) - 1, []).append(int(atom_id) - 1)
-    result = {
-        "space_group_number": int(value(r"Space Group Number:\s+(\d+)", "space group number")),
-        "international_symbol": value(r"International:\s+(\S+)", "international symbol"),
-        "point_group": value(r"Point Group:\s+\d+\s+\[\s*([^\]]+)\]", "point group"),
-        "crystal_system": value(r"Crystal System:\s+(\S+)", "crystal system").lower(),
-        "bravais_lattice": value(r"Bravais Lattice:\s+(\S+)", "Bravais lattice"),
-        "equivalent_atom_groups": list(grouped.values()),
-        "representative_atom_indices": list(grouped),
-        "symmetry_operation_count": int(value(r"Symmetry Operations:\s+(\d+)", "symmetry operations")),
-        "symmetry_tolerance_angstrom": symprec,
-        "angle_tolerance_degrees": angle,
-    }
-    return success(
-        result, artifact_files=command_artifacts(directory), backend_version="1.5.1",
-        provenance={"commands": [item["command"] for item in results], "tasks": [601, 604]},
-    )
 
 
-def _standardize_crystal(backend_id: str, request: dict[str, Any]) -> dict[str, Any]:
-    import numpy as np
-
-    inputs, _method, settings = request_parts(request)
-    convention = str(settings["convention"]).strip().lower()
-    if convention not in {"primitive", "conventional"}:
-        raise ValueError("convention must be primitive or conventional")
-    symprec = float(settings["symmetry_tolerance_angstrom"])
-    angle = float(settings["angle_tolerance_degrees"])
-    if backend_id == "spglib":
-        import spglib
-
-        original, _symbols, _coordinates, lattice, scaled, numbers = _crystal_arrays(inputs["structure"])
-        standardized = spglib.standardize_cell(
-            (lattice, scaled, numbers),
-            to_primitive=convention == "primitive",
-            no_idealize=not bool(settings["idealize"]),
-            symprec=symprec,
-            angle_tolerance=angle,
-        )
-        if standardized is None:
-            raise RuntimeError("spglib could not standardize the supplied structure")
-        new_lattice, new_scaled, new_numbers = standardized
-        coordinates = np.asarray(new_scaled, dtype=float) @ np.asarray(new_lattice, dtype=float)
-        symbols = [_ELEMENTS[int(number)] for number in new_numbers]
-        result = {
-            "structure": _crystal_payload(symbols, coordinates, new_lattice, original),
-            "convention": convention,
-            "idealized": bool(settings["idealize"]),
-        }
-        return success(result, backend_version=module_version("spglib"))
-
-    from pymatgen.symmetry.analyzer import SpacegroupAnalyzer
-
-    original, structure = _pymatgen_structure(inputs["structure"])
-    analyzer = SpacegroupAnalyzer(structure, symprec=symprec, angle_tolerance=angle)
-    standardized = (
-        analyzer.get_primitive_standard_structure()
-        if convention == "primitive"
-        else analyzer.get_conventional_standard_structure()
-    )
-    result = {"structure": _pymatgen_payload(standardized, original), "convention": convention}
-    return success(result, backend_version=module_version("pymatgen"))
 
 
-def _build_supercell(request: dict[str, Any]) -> dict[str, Any]:
-    import numpy as np
-
-    inputs, _method, settings = request_parts(request)
-    original, structure = _pymatgen_structure(inputs["structure"])
-    matrix = np.asarray(settings["scaling_matrix"], dtype=int)
-    if matrix.shape == (3,):
-        matrix = np.diag(matrix)
-    if matrix.shape != (3, 3) or round(float(np.linalg.det(matrix))) == 0:
-        raise ValueError("scaling_matrix must be a nonsingular integer 3-vector or 3x3 matrix")
-    result_structure = structure.copy()
-    result_structure.make_supercell(matrix)
-    return success(
-        {
-            "structure": _pymatgen_payload(result_structure, original),
-            "scaling_matrix": matrix.tolist(),
-            "atom_count": len(result_structure),
-        },
-        backend_version=module_version("pymatgen"),
-    )
 
 
-def _enumerate_surface_slabs(request: dict[str, Any]) -> dict[str, Any]:
-    from pymatgen.core.surface import SlabGenerator
-
-    inputs, _method, settings = request_parts(request)
-    original, structure = _pymatgen_structure(inputs["structure"])
-    miller = tuple(int(value) for value in settings["miller_index"])
-    if len(miller) != 3 or miller == (0, 0, 0):
-        raise ValueError("miller_index must contain three integers and cannot be [0,0,0]")
-    maximum = int(settings["max_terminations"])
-    if maximum < 1 or maximum > 128:
-        raise ValueError("max_terminations must be between 1 and 128")
-    generator = SlabGenerator(
-        structure,
-        miller,
-        min_slab_size=float(settings["minimum_slab_thickness_angstrom"]),
-        min_vacuum_size=float(settings["minimum_vacuum_thickness_angstrom"]),
-        center_slab=bool(settings["center_slab"]),
-        primitive=bool(settings["primitive"]),
-    )
-    all_slabs = generator.get_slabs(symmetrize=bool(settings.get("symmetrize", False)))
-    selected = all_slabs[:maximum]
-    result = {
-        "structures": [
-            {
-                "termination_index": index,
-                "shift": float(getattr(slab, "shift", 0.0)),
-                "structure": _pymatgen_payload(slab, original),
-            }
-            for index, slab in enumerate(selected)
-        ],
-        "miller_index": list(miller),
-        "termination_count": len(selected),
-        "available_termination_count": len(all_slabs),
-        "truncated": len(all_slabs) > len(selected),
-    }
-    return success(result, backend_version=module_version("pymatgen"))
 
 
 def _rdkit_molecule(value: Any, *, add_hydrogens: bool = False):
@@ -699,6 +438,9 @@ def _generate_3d_rdkit(request: dict[str, Any]) -> dict[str, Any]:
 
     inputs, _method, settings = request_parts(request)
     molecule = _rdkit_molecule(inputs["molecule"], add_hydrogens=True)
+    diagnostic = rdkit_embedding_support(molecule)
+    if diagnostic:
+        return diagnostic
     seed = int(settings["random_seed"])
     parameters = AllChem.ETKDGv3()
     parameters.randomSeed = seed
@@ -762,6 +504,9 @@ def _conformers_rdkit(request: dict[str, Any]) -> dict[str, Any]:
 
     inputs, _method, settings = request_parts(request)
     molecule = _rdkit_molecule(inputs["molecule"], add_hydrogens=True)
+    diagnostic = rdkit_embedding_support(molecule)
+    if diagnostic:
+        return diagnostic
     count = int(settings["num_conformers"])
     if count < 1 or count > 10000:
         raise ValueError("num_conformers must be between 1 and 10000")
@@ -999,28 +744,16 @@ def _enumerate_coordination_isomers(request: dict[str, Any]) -> dict[str, Any]:
     )
 
 
-def _pdbfixer(request: dict[str, Any], *, protonate: bool) -> dict[str, Any]:
+def _pdbfixer(request: dict[str, Any]) -> dict[str, Any]:
     from openmm.app import PDBFile
     from pdbfixer import PDBFixer
 
     inputs, _method, settings = request_parts(request)
     source = resolve_input_file(inputs["structure"])
-    action = "assign_protonation_states" if protonate else "repair_biomolecular_structure"
-    directory = output_directory(action, "pdbfixer")
-    destination = directory / ("protonated.pdb" if protonate else "repaired.pdb")
+    directory = output_directory("assign_protonation_states", "pdbfixer")
+    destination = directory / "protonated.pdb"
     fixer = PDBFixer(filename=str(source))
-    if not protonate:
-        fixer.findMissingResidues()
-        if not bool(settings.get("add_missing_residues", False)):
-            fixer.missingResidues = {}
-        fixer.findNonstandardResidues()
-        if bool(settings.get("replace_nonstandard_residues", True)):
-            fixer.replaceNonstandardResidues()
-        fixer.removeHeterogens(keepWater=bool(settings.get("keep_water", True)))
-        fixer.findMissingAtoms()
-        fixer.addMissingAtoms()
-    else:
-        fixer.addMissingHydrogens(float(settings["ph"]))
+    fixer.addMissingHydrogens(float(settings["ph"]))
     with destination.open("w", encoding="utf-8") as handle:
         PDBFile.writeFile(fixer.topology, fixer.positions, handle, keepIds=True)
     return success(
@@ -1028,7 +761,7 @@ def _pdbfixer(request: dict[str, Any], *, protonate: bool) -> dict[str, Any]:
             "structure": structure_dict(relative_workspace_path(destination)),
             "atom_count": fixer.topology.getNumAtoms(),
             "residue_count": fixer.topology.getNumResidues(),
-            "ph": float(settings["ph"]) if protonate else None,
+            "ph": float(settings["ph"]),
         },
         artifact_files=[
             {"path": relative_workspace_path(destination), "semantic_type": "AtomicStructure", "media_type": "chemical/x-pdb"}
@@ -1167,7 +900,7 @@ def _acpype_run(arguments: list[str], directory: Path, request: dict[str, Any]) 
     if not completed["available"]:
         return unavailable(
             completed["stderr"],
-            install="Install ACPYPE 2023.10.27, Open Babel 3.1.1, and AmberTools 26 in the configured ACPYPE runtime.",
+            install="Install ACPYPE 2023.10.27, Open Babel and AmberTools in molecular-simulation-openff.",
         )
     if completed["returncode"] != 0:
         detail = completed["stderr"].strip() or completed["stdout"].strip()
@@ -1296,212 +1029,6 @@ def _convert_amber_topology_to_gromacs(request: dict[str, Any]) -> dict[str, Any
         provenance={"command": completed["command"]},
     )
 
-
-def _pmx_run(arguments: list[str], directory: Path, request: dict[str, Any]) -> dict[str, Any]:
-    walltime = int((request.get("resource_limits") or {}).get("walltime_seconds", 86400))
-    completed = run_external(
-        executable="pmx",
-        arguments=arguments,
-        directory=directory,
-        environment_variable="CHEMGRAPH_PMX_COMMAND",
-        timeout_seconds=max(1, walltime),
-    )
-    (directory / "stdout.log").write_text(completed["stdout"], encoding="utf-8")
-    (directory / "stderr.log").write_text(completed["stderr"], encoding="utf-8")
-    if not completed["available"]:
-        return unavailable(
-            completed["stderr"],
-            install="Build the fixed pmx commit and configure its GMXLIB mutation-force-field directory.",
-        )
-    if completed["returncode"] != 0:
-        detail = completed["stderr"].strip() or completed["stdout"].strip()
-        raise RuntimeError(f"pmx failed with exit code {completed['returncode']}: {detail[-2000:]}")
-    return completed
-
-
-def _pmx_mutate(request: dict[str, Any]) -> dict[str, Any]:
-    inputs, method, settings = request_parts(request)
-    source = resolve_input_file(inputs["structure"])
-    if source.suffix.lower() not in {".pdb", ".gro"}:
-        raise ValueError("pmx mutation requires a PDB or GRO structure")
-    mutations = inputs["mutations"]
-    if not isinstance(mutations, list) or not mutations:
-        raise ValueError("mutations must be a non-empty list")
-    keep_ids = bool(settings["keep_residue_ids"])
-    has_reference = inputs.get("reference_structure") is not None
-    preserve_ids = keep_ids or has_reference
-    if keep_ids and has_reference:
-        raise ValueError("keep_residue_ids and reference_structure are mutually exclusive pmx modes")
-    lines = []
-    normalized = []
-    for index, item in enumerate(mutations):
-        if not isinstance(item, dict):
-            raise ValueError(f"mutations[{index}] must be a mapping")
-        residue_id = int(item["residue_id"])
-        target = str(item["target_residue_name"]).strip().upper()
-        if residue_id < 1 or not target.isalnum():
-            raise ValueError(f"mutations[{index}] has an invalid residue id or target name")
-        chain = str(item.get("chain_id") or "").strip()
-        if preserve_ids and (len(chain) != 1 or not chain.isalnum()):
-            raise ValueError(f"mutations[{index}].chain_id is required when original residue ids are used")
-        lines.append(f"{chain + ' ' if preserve_ids else ''}{residue_id} {target}")
-        normalized.append({"chain_id": chain or None, "residue_id": residue_id, "target_residue_name": target})
-    directory = output_directory("mutate_biomolecular_residues_for_alchemy", "pmx")
-    staged = shutil.copy2(source, directory / f"input{source.suffix.lower()}")
-    script = directory / "mutations.txt"
-    script.write_text("\n".join(lines) + "\n", encoding="utf-8")
-    output = directory / f"hybrid{source.suffix.lower()}"
-    arguments = [
-        "mutate", "-f", Path(staged).name, "-o", output.name,
-        "-ff", str(method["force_field"]), "--script", script.name,
-    ]
-    if keep_ids:
-        arguments.append("--keep_resid")
-    if has_reference:
-        reference = resolve_input_file(inputs["reference_structure"])
-        staged_reference = shutil.copy2(reference, directory / f"reference{reference.suffix.lower()}")
-        arguments.extend(["--ref", Path(staged_reference).name])
-    completed = _pmx_run(arguments, directory, request)
-    if "status" in completed:
-        return completed
-    if not output.is_file() or output.stat().st_size == 0:
-        raise RuntimeError("pmx mutate completed without a hybrid structure")
-    return success(
-        {
-            "structure_file": relative_workspace_path(output),
-            "mutations": normalized,
-            "force_field": str(method["force_field"]),
-            "parameterized": False,
-        },
-        artifact_files=[_acpype_artifact(output, "AtomicStructure", "chemical/x-pdb" if output.suffix == ".pdb" else "chemical/x-gromacs-gro")],
-        backend_version="0+untagged.1.g0dd5f0a",
-        provenance={"command": completed["command"]},
-    )
-
-
-def _pmx_hybrid_topology(request: dict[str, Any]) -> dict[str, Any]:
-    inputs, method, settings = request_parts(request)
-    source = resolve_input_file(inputs["topology_file"])
-    if source.suffix.lower() not in {".top", ".itp"}:
-        raise ValueError("topology_file must be a GROMACS TOP or ITP file")
-    directory = output_directory("generate_alchemical_hybrid_topology", "pmx")
-    staged = shutil.copy2(source, directory / source.name)
-    included = inputs.get("included_topology_files") or []
-    if not isinstance(included, list):
-        raise ValueError("included_topology_files must be a list")
-    seen = {source.name}
-    for value in included:
-        include = resolve_input_file(value)
-        if include.name in seen:
-            raise ValueError(f"duplicate staged topology basename: {include.name}")
-        seen.add(include.name)
-        shutil.copy2(include, directory / include.name)
-    output = directory / f"hybrid{source.suffix.lower()}"
-    dummy_mass_scale = float(settings["dummy_mass_scale"])
-    dummy_dihedral_scale = float(settings["dummy_dihedral_scale"])
-    if dummy_mass_scale <= 0 or dummy_dihedral_scale < 0:
-        raise ValueError("dummy_mass_scale must be positive and dummy_dihedral_scale non-negative")
-    arguments = [
-        "gentop", "-p", Path(staged).name, "-o", output.name,
-        "-ff", str(method["force_field"]),
-        "--scale_mass", str(dummy_mass_scale), "--scale_dih", str(dummy_dihedral_scale),
-    ]
-    if bool(settings["split_transformations"]):
-        arguments.append("--split")
-    if not bool(settings["recursive"]):
-        arguments.append("--norecursive")
-    completed = _pmx_run(arguments, directory, request)
-    if "status" in completed:
-        return completed
-    if not output.is_file() or "typeB" not in output.read_text(encoding="utf-8", errors="replace"):
-        raise RuntimeError("pmx gentop completed without a B-state hybrid topology")
-    generated = [path for path in sorted(directory.iterdir()) if path.is_file() and path.suffix in {".top", ".itp"} and path != staged]
-    return success(
-        {
-            "hybrid_topology_path": relative_workspace_path(output),
-            "generated_topology_files": [relative_workspace_path(path) for path in generated],
-            "force_field": str(method["force_field"]),
-            "recursive": bool(settings["recursive"]),
-            "split_transformations": bool(settings["split_transformations"]),
-        },
-        artifact_files=[_acpype_artifact(path, "AlchemicalTopology", "text/plain") for path in generated],
-        backend_version="0+untagged.1.g0dd5f0a",
-        provenance={"command": completed["command"]},
-    )
-
-
-def _pmx_atom_mapping(request: dict[str, Any]) -> dict[str, Any]:
-    inputs, _method, settings = request_parts(request)
-    ligand_a = resolve_input_file(inputs["ligand_a"])
-    ligand_b = resolve_input_file(inputs["ligand_b"])
-    if ligand_a.suffix.lower() != ".pdb" or ligand_b.suffix.lower() != ".pdb":
-        raise ValueError("pmx ligand atom mapping requires two PDB files")
-    cutoff = float(settings["distance_cutoff_nm"])
-    timeout = int(settings["mcs_timeout_seconds"])
-    if cutoff <= 0 or timeout < 1:
-        raise ValueError("distance_cutoff_nm and mcs_timeout_seconds must be positive")
-    if not bool(settings["use_alignment"]) and not bool(settings["use_mcs"]):
-        raise ValueError("At least one of use_alignment or use_mcs must be true")
-    directory = output_directory("map_alchemical_ligand_atoms", "pmx")
-    staged_a = shutil.copy2(ligand_a, directory / "ligand_a.pdb")
-    staged_b = shutil.copy2(ligand_b, directory / "ligand_b.pdb")
-    arguments = [
-        "atomMapping", "-i1", Path(staged_a).name, "-i2", Path(staged_b).name,
-        "-o1", "pairs_a.dat", "-o2", "pairs_b.dat", "-score", "score.dat",
-        "-log", "mapping.log", "--d", str(cutoff), "--timeout", str(timeout),
-    ]
-    flags = {
-        "use_alignment": "--no-alignment",
-        "use_mcs": "--no-mcs",
-        "map_nonpolar_hydrogens": "--no-H2H",
-        "map_polar_hydrogens": "--H2Hpolar",
-        "allow_hydrogen_to_heavy": "--H2Heavy",
-        "rings_only": "--RingsOnly",
-        "apply_distance_to_mcs": "--dMCS",
-        "cross_check_swapped_order": "--swap",
-        "check_chirality": "--no-chirality",
-    }
-    for key, flag in flags.items():
-        value = bool(settings[key])
-        inverted = key in {"use_alignment", "use_mcs", "map_nonpolar_hydrogens", "check_chirality"}
-        if (inverted and not value) or (not inverted and value):
-            arguments.append(flag)
-    completed = _pmx_run(arguments, directory, request)
-    if "status" in completed:
-        return completed
-    pairs_path = directory / "pairs_a.dat"
-    score_path = directory / "score.dat"
-    if not pairs_path.is_file() or not score_path.is_file():
-        raise RuntimeError("pmx atomMapping completed without mapping and score files")
-    pairs = []
-    for line in pairs_path.read_text(encoding="utf-8").splitlines():
-        fields = line.split()
-        if len(fields) >= 2:
-            pairs.append([int(fields[0]), int(fields[1])])
-    if not pairs:
-        raise RuntimeError("pmx atomMapping produced an empty atom mapping")
-    score_text = score_path.read_text(encoding="utf-8")
-    try:
-        score = float(score_text.split(":", 1)[1].strip())
-    except (IndexError, ValueError) as exc:
-        raise RuntimeError("Could not parse the pmx mapping dissimilarity score") from exc
-    artifacts = [
-        _acpype_artifact(pairs_path, "AlchemicalAtomMapping", "text/plain"),
-        _acpype_artifact(directory / "pairs_b.dat", "AlchemicalAtomMapping", "text/plain"),
-        _acpype_artifact(score_path, "MappingScore", "text/plain"),
-        _acpype_artifact(directory / "mapping.log", "BackendLog", "text/plain"),
-    ]
-    return success(
-        {
-            "atom_pairs_one_based": pairs,
-            "mapped_atom_count": len(pairs),
-            "dissimilarity_score": score,
-            "distance_cutoff_nm": cutoff,
-        },
-        artifact_files=artifacts,
-        backend_version="0+untagged.1.g0dd5f0a",
-        provenance={"command": completed["command"]},
-    )
 
 
 def _solvate_openmm(request: dict[str, Any]) -> dict[str, Any]:
@@ -1771,16 +1298,6 @@ def _normalize_pdb(request: dict[str, Any]) -> dict[str, Any]:
 def execute(action_id: str, backend_id: str, request: dict[str, Any]) -> dict[str, Any]:
     if action_id == "enumerate_coordination_isomers" and backend_id == "internal_reaction_analysis":
         return _enumerate_coordination_isomers(request)
-    if action_id == "analyze_crystal_symmetry" and backend_id == "vaspkit":
-        return _analyze_vaspkit_symmetry(request)
-    if action_id == "analyze_crystal_symmetry" and backend_id in {"spglib", "pymatgen"}:
-        return _analyze_crystal_symmetry(backend_id, request)
-    if action_id == "standardize_crystal_structure" and backend_id in {"spglib", "pymatgen"}:
-        return _standardize_crystal(backend_id, request)
-    if action_id == "build_supercell" and backend_id == "pymatgen":
-        return _build_supercell(request)
-    if action_id == "enumerate_surface_slabs" and backend_id == "pymatgen":
-        return _enumerate_surface_slabs(request)
     if action_id == "standardize_structure" and backend_id == "rdkit":
         return _standardize(request)
     if action_id == "generate_3d_structure":
@@ -1793,10 +1310,8 @@ def execute(action_id: str, backend_id: str, request: dict[str, Any]) -> dict[st
         return _align_molecular_structures(request)
     if action_id == "rank_conformers_from_results" and backend_id == "internal_statistics":
         return _rank(request)
-    if action_id == "repair_biomolecular_structure" and backend_id == "pdbfixer":
-        return _pdbfixer(request, protonate=False)
     if action_id == "assign_protonation_states":
-        return _pdbfixer(request, protonate=True) if backend_id == "pdbfixer" else _protonate_rdkit(request)
+        return _pdbfixer(request) if backend_id == "pdbfixer" else _protonate_rdkit(request)
     if action_id == "assign_partial_charges":
         return _gasteiger(request) if backend_id == "rdkit_gasteiger" else _openff_charges(request)
     if action_id == "assign_force_field_parameters":
@@ -1805,12 +1320,6 @@ def execute(action_id: str, backend_id: str, request: dict[str, Any]) -> dict[st
         return _generate_small_molecule_topology(request)
     if action_id == "convert_amber_topology_to_gromacs" and backend_id == "acpype":
         return _convert_amber_topology_to_gromacs(request)
-    if action_id == "mutate_biomolecular_residues_for_alchemy" and backend_id == "pmx":
-        return _pmx_mutate(request)
-    if action_id == "generate_alchemical_hybrid_topology" and backend_id == "pmx":
-        return _pmx_hybrid_topology(request)
-    if action_id == "map_alchemical_ligand_atoms" and backend_id == "pmx":
-        return _pmx_atom_mapping(request)
     if action_id == "solvate_molecular_system":
         return _solvate_openmm(request) if backend_id == "openmm_builder" else _solvate_packmol(request)
     if action_id == "select_structure_subset" and backend_id == "pdb_tools":

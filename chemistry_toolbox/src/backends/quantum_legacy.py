@@ -1,11 +1,13 @@
-"""Typed atomic adapters for operator-provided Gaussian and GAMESS runtimes."""
+"""Typed atomic adapter for the operator-provided Gaussian runtime."""
 
 from __future__ import annotations
 
-import math
+import os
 import re
 from pathlib import Path
 from typing import Any
+
+from .source_geometry import structure_snapshot
 
 from .common import (
     atoms_and_coordinates,
@@ -39,15 +41,6 @@ _PERIODIC_SYMBOLS = (
     "Md", "No", "Lr", "Rf", "Db", "Sg", "Bh", "Hs", "Mt", "Ds",
     "Rg", "Cn", "Nh", "Fl", "Mc", "Lv", "Ts", "Og",
 )
-_ATOMIC_NUMBERS = {symbol.lower(): number for number, symbol in enumerate(_PERIODIC_SYMBOLS) if symbol}
-
-
-def _finite_float(value: Any, name: str, *, positive: bool = False) -> float:
-    result = float(value)
-    if not math.isfinite(result) or (positive and result <= 0):
-        qualifier = "positive and " if positive else ""
-        raise ValueError(f"{name} must be {qualifier}finite")
-    return result
 
 
 def _safe_keyword(value: Any, name: str, pattern: str = r"[A-Za-z0-9+*(),./_=-]+") -> str:
@@ -101,7 +94,7 @@ def _gaussian_optimization_convergence(value: Any) -> str:
 def _molecular_structure(value: Any) -> tuple[dict[str, Any], list[str], list[list[float]]]:
     structure = structure_dict(value)
     if any(bool(flag) for flag in structure.get("pbc", [])):
-        raise ValueError("Gaussian/GAMESS molecular adapters require a non-periodic structure")
+        raise ValueError("The Gaussian adapter requires a non-periodic structure")
     symbols, coordinates = atoms_and_coordinates(structure)
     return structure, symbols, coordinates
 
@@ -174,7 +167,7 @@ def _render_gaussian(
         f"%Mem={memory_mb}MB",
         "#P " + " ".join(route),
         "",
-        "ResearchChemBench typed atomic action",
+        "ChemScientistBench typed atomic action",
         "",
         f"{charge} {multiplicity}",
     ]
@@ -279,11 +272,39 @@ def _parse_gaussian_fchk_hessian(path: Path, expected_dimension: int) -> list[li
     return matrix
 
 
+def _gaussian_hessian_structure(path: Path, structure: Any) -> dict[str, Any]:
+    text = path.read_text()
+    arrays = {}
+    for field in ("Atomic numbers", "Current cartesian coordinates"):
+        match = re.search(r"^" + field + r"\s+[IR]\s+N=\s*(\d+)\s*\n", text, re.M)
+        if match is None:
+            raise ValueError(f"Gaussian Hessian checkpoint lacks {field}")
+        count = int(match.group(1))
+        try:
+            arrays[field] = [float(x.replace("D", "E")) for x in text[match.end():].split()[:count]]
+        except ValueError as exc:
+            raise ValueError(f"Incomplete Gaussian checkpoint {field}") from exc
+    numbers = arrays["Atomic numbers"]
+    coordinates = arrays["Current cartesian coordinates"]
+    if len(coordinates) != 3 * len(numbers):
+        raise ValueError("Gaussian Hessian checkpoint geometry has the wrong dimension")
+    state = dict(structure_dict(structure))
+    for name in ("Charge", "Multiplicity"):
+        match = re.search(r"^" + name + r"\s+I\s+(-?\d+)\s*$", text, re.M)
+        if match is None:
+            raise ValueError(f"Gaussian Hessian checkpoint lacks {name}")
+        state[name.lower()] = int(match.group(1))
+    return structure_snapshot(state, symbols=[_PERIODIC_SYMBOLS[int(z)] for z in numbers],
+                              positions=[[x * 0.529177210903 for x in coordinates[i:i + 3]]
+                                         for i in range(0, len(coordinates), 3)])
+
+
 def gaussian(action_id: str, request: dict[str, Any]) -> dict[str, Any]:
     inputs, method, settings = request_parts(request)
     structure, symbols, _coordinates = _molecular_structure(inputs["structure"])
     directory = output_directory(action_id, "gaussian")
-    scratch_directory = directory / "scratch"
+    scratch_directory = (Path("/scratch") / directory.name
+                         if os.environ.get("GAUSS_SCRDIR") == "/scratch" else directory / "scratch")
     scratch_directory.mkdir()
     input_path = directory / "job.gjf"
     input_path.write_text(
@@ -311,7 +332,7 @@ def gaussian(action_id: str, request: dict[str, Any]) -> dict[str, Any]:
     if not completed["available"]:
         return unavailable(
             completed["stderr"],
-            install="Place the licensed Gaussian 16 distribution in .software_cache/installations/gaussian/g16.",
+            install="Place the licensed Gaussian 16 distribution in .cache/software/installations/gaussian/g16.",
         )
     if completed["returncode"] != 0 or "Normal termination of Gaussian 16" not in completed["stdout"]:
         from .common import external_failure
@@ -405,6 +426,7 @@ def gaussian(action_id: str, request: dict[str, Any]) -> dict[str, Any]:
                 provenance={"command": completed["command"], "formchk_command": formchk["command"]},
                 warnings=["Gaussian completed, but the formatted checkpoint Hessian could not be parsed."],
             )
+        result["source_structure"] = _gaussian_hessian_structure(formatted, structure)
     else:
         return unsupported(f"Gaussian does not implement {action_id}")
     return success(
@@ -412,225 +434,4 @@ def gaussian(action_id: str, request: dict[str, Any]) -> dict[str, Any]:
         artifact_files=command_artifacts(directory),
         backend_version=backend_version,
         provenance={"command": completed["command"]},
-    )
-
-
-def _gamess_token(value: Any, name: str) -> str:
-    return _safe_keyword(value, name, r"[A-Za-z0-9+-]+").upper()
-
-
-def _gamess_convergence(value: Any) -> int:
-    tolerance = _finite_float(value, "GAMESS scf_convergence", positive=True)
-    exponent = int(round(-math.log10(tolerance)))
-    if exponent < 4 or exponent > 14 or not math.isclose(tolerance, 10.0 ** (-exponent), rel_tol=1e-6):
-        raise ValueError("GAMESS scf_convergence must be an exact power of ten from 1e-4 to 1e-14")
-    return exponent
-
-
-def _render_gamess(
-    action_id: str,
-    structure_value: Any,
-    method: dict[str, Any],
-    settings: dict[str, Any],
-    resource_limits: dict[str, Any] | None = None,
-) -> str:
-    """Render a molecular GAMESS input from explicit scientific fields."""
-
-    structure, symbols, coordinates = _molecular_structure(structure_value)
-    scftyp = _gamess_token(method["scftyp"], "GAMESS SCFTYP")
-    gbasis = _gamess_token(method["gbasis"], "GAMESS GBASIS")
-    ngauss = int(method["ngauss"])
-    if ngauss < 1 or ngauss > 9:
-        raise ValueError("GAMESS NGAUSS must be between 1 and 9")
-    runtyp = "OPTIMIZE" if action_id == "optimize_geometry" else "ENERGY"
-    charge = int(method.get("charge", structure.get("charge", 0)))
-    multiplicity = int(method.get("multiplicity", structure.get("multiplicity", 1)))
-    if multiplicity < 1:
-        raise ValueError("GAMESS multiplicity must be at least one")
-    control = [
-        f"SCFTYP={scftyp}",
-        f"RUNTYP={runtyp}",
-        "COORD=UNIQUE",
-        "UNITS=ANGS",
-        f"ICHARG={charge}",
-        f"MULT={multiplicity}",
-    ]
-    if method.get("dfttyp"):
-        control.append(f"DFTTYP={_gamess_token(method['dfttyp'], 'GAMESS DFTTYP')}")
-    limits = resource_limits or {}
-    memory_mb = max(128, int(limits.get("memory_mb") or 1000))
-    mwords = max(1, memory_mb // 8)
-    basis = [f"GBASIS={gbasis}", f"NGAUSS={ngauss}"]
-    for key in ("ndfunc", "npfunc", "nffunc"):
-        if key in method:
-            value = int(method[key])
-            if value < 0 or value > 9:
-                raise ValueError(f"GAMESS {key.upper()} must be between 0 and 9")
-            basis.append(f"{key.upper()}={value}")
-    for key in ("diffsp", "diffs"):
-        if key in method:
-            basis.append(f"{key.upper()}={'.TRUE.' if bool(method[key]) else '.FALSE.'}")
-    lines = [
-        " $CONTRL " + " ".join(control) + " $END",
-        f" $SYSTEM MWORDS={mwords} $END",
-        f" $SCF DIRSCF=.TRUE. CONV={_gamess_convergence(settings['scf_convergence'])} $END",
-        " $BASIS " + " ".join(basis) + " $END",
-        f" $GUESS GUESS={_gamess_token(method.get('guess', 'HUCKEL'), 'GAMESS GUESS')} $END",
-    ]
-    if action_id == "optimize_geometry":
-        tolerance = _finite_float(settings["gradient_tolerance_hartree_per_bohr"], "GAMESS gradient tolerance", positive=True)
-        max_steps = int(settings["max_steps"])
-        if max_steps < 1:
-            raise ValueError("GAMESS max_steps must be positive")
-        lines.append(f" $STATPT OPTTOL={tolerance:.12g} NSTEP={max_steps} $END")
-    lines.extend([" $DATA", "ResearchChemBench typed atomic action", "C1"])
-    for symbol, row in zip(symbols, coordinates):
-        atomic_number = _ATOMIC_NUMBERS.get(symbol.lower())
-        if atomic_number is None:
-            raise ValueError(f"Unknown element for GAMESS: {symbol}")
-        lines.append(
-            f"{symbol} {float(atomic_number):.1f} {row[0]:.12f} {row[1]:.12f} {row[2]:.12f}"
-        )
-    lines.extend([" $END", ""])
-    return "\n".join(lines)
-
-
-def _parse_gamess_energy(text: str) -> float | None:
-    matches = re.findall(rf"FINAL\s+[A-Z0-9()+-]+\s+ENERGY IS\s+({_FLOAT})", text)
-    return float(matches[-1].replace("D", "E")) if matches else None
-
-
-def _parse_gamess_dipole(text: str) -> list[float] | None:
-    matches = re.findall(
-        rf"DX\s+DY\s+DZ\s+/D/\s+\(DEBYE\)\s*\n\s*({_FLOAT})\s+({_FLOAT})\s+({_FLOAT})",
-        text,
-    )
-    if not matches:
-        return None
-    return [float(value.replace("D", "E")) for value in matches[-1]]
-
-
-def _parse_gamess_geometry(text: str) -> dict[str, Any] | None:
-    lines = text.splitlines()
-    blocks: list[list[dict[str, Any]]] = []
-    row_pattern = re.compile(
-        rf"^\s*([A-Za-z][A-Za-z]?)\s+{_FLOAT}\s+({_FLOAT})\s+({_FLOAT})\s+({_FLOAT})\s*$"
-    )
-    for index, line in enumerate(lines):
-        if "COORDINATES OF ALL ATOMS ARE (ANGS)" not in line:
-            continue
-        cursor = index + 1
-        while cursor < len(lines) and set(lines[cursor].strip()) != {"-"}:
-            cursor += 1
-        cursor += 1
-        atoms: list[dict[str, Any]] = []
-        while cursor < len(lines):
-            match = row_pattern.match(lines[cursor])
-            if not match:
-                break
-            atoms.append(
-                {
-                    "element": match.group(1).title(),
-                    "position_angstrom": [
-                        float(match.group(2).replace("D", "E")),
-                        float(match.group(3).replace("D", "E")),
-                        float(match.group(4).replace("D", "E")),
-                    ],
-                }
-            )
-            cursor += 1
-        if atoms:
-            blocks.append(atoms)
-    if not blocks:
-        return None
-    return {"atoms": blocks[-1], "pbc": [False, False, False]}
-
-
-def gamess(action_id: str, request: dict[str, Any]) -> dict[str, Any]:
-    inputs, method, settings = request_parts(request)
-    directory = output_directory(action_id, "gamess")
-    job_name = f"rchem_{directory.name}"
-    input_path = directory / f"{job_name}.inp"
-    input_path.write_text(
-        _render_gamess(
-            action_id,
-            inputs["structure"],
-            method,
-            settings,
-            dict(request.get("resource_limits") or {}),
-        ),
-        encoding="utf-8",
-    )
-    cores = max(1, int(request.get("resource_limits", {}).get("cpu_cores") or 1))
-    scratch_directory = directory / "scratch"
-    restart_directory = directory / "restart"
-    scratch_directory.mkdir()
-    restart_directory.mkdir()
-    completed = run_external(
-        executable="rungms",
-        environment_variable="CHEMGRAPH_GAMESS_COMMAND",
-        arguments=[job_name, "00", str(cores), str(cores)],
-        directory=directory,
-        timeout_seconds=int(request.get("resource_limits", {}).get("walltime_seconds", 86400)),
-        environment_overrides={
-            "GMS_SCRATCH": str(scratch_directory),
-            "GMS_RESTART": str(restart_directory),
-        },
-    )
-    output_path = directory / f"{job_name}.log"
-    output_path.write_text(completed["stdout"], encoding="utf-8")
-    (directory / f"{job_name}.err").write_text(completed["stderr"], encoding="utf-8")
-    if not completed["available"]:
-        return unavailable(
-            completed["stderr"],
-            install="Build the registered GAMESS distribution under .software_cache/installations/gamess.",
-        )
-    if completed["returncode"] != 0 or "EXECUTION OF GAMESS TERMINATED NORMALLY" not in completed["stdout"]:
-        detail = (completed["stderr"] or completed["stdout"])[-4000:]
-        raise RuntimeError(f"GAMESS failed or did not terminate normally: {detail}")
-    version_match = re.search(r"GAMESS VERSION\s*=\s*([^*\n]+)", completed["stdout"])
-    backend_version = version_match.group(1).strip() if version_match else None
-    energy = _parse_gamess_energy(completed["stdout"])
-    if energy is None:
-        raise RuntimeError("Could not parse GAMESS final energy")
-    output_file = relative_workspace_path(output_path)
-    if action_id == "calculate_energy":
-        result = {"energy": energy, "unit": "hartree", "output_file": output_file}
-    elif action_id == "calculate_dipole_moment":
-        dipole = _parse_gamess_dipole(completed["stdout"])
-        if dipole is None:
-            raise RuntimeError("Could not parse GAMESS dipole moment")
-        result = {
-            "dipole": dipole,
-            "unit": "debye",
-            "energy_hartree": energy,
-            "output_file": output_file,
-        }
-    elif action_id == "optimize_geometry":
-        geometry = _parse_gamess_geometry(completed["stdout"])
-        if geometry is None:
-            raise RuntimeError("Could not parse GAMESS final geometry")
-        converged = "EQUILIBRIUM GEOMETRY LOCATED" in completed["stdout"]
-        result = {
-            "structure": geometry,
-            "converged": converged,
-            "energy": energy,
-            "energy_unit": "hartree",
-            "output_file": output_file,
-        }
-        if not converged:
-            return partial_success(
-                result,
-                artifact_files=command_artifacts(directory),
-                backend_version=backend_version,
-                provenance={"command": completed["command"], "parallel_processes": cores},
-                warnings=["GAMESS ended normally, but the geometry optimization did not converge."],
-            )
-    else:
-        return unsupported(f"GAMESS does not implement {action_id}")
-    return success(
-        result,
-        artifact_files=command_artifacts(directory),
-        backend_version=backend_version,
-        provenance={"command": completed["command"], "parallel_processes": cores},
     )

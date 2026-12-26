@@ -42,5 +42,6 @@ def native_diagnostic(paths, *, root: Path, software_id: str = "unknown", fallba
                 "stage": "software_execution", "origin": "native_output", "software_id": software_id,
                 "evidence": [m[3] for m in matches[:4]] + evidence}
     if fallback:
+        fallback = fallback if isinstance(fallback, dict) else {"message": str(fallback)}
         return {**fallback, "stage": "process", "origin": "supervisor", "evidence": evidence}
     return None

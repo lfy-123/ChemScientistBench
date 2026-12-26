@@ -1,4 +1,4 @@
-"""Scientific scoring services and deterministic evaluation policies."""
+"""Scientific outcome scoring."""
 
 from .service import score_run, score_workspace
 from .adapters import (

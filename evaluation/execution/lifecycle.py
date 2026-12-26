@@ -16,9 +16,10 @@ from typing import Any
 from ..provenance.model_io import export_model_io_trace
 from ..provenance.results import write_workspace_results
 from ..provenance.trace import load_tool_trace, process_metrics
-from ..settings import JUDGE_MODEL_NAME, OPENCODE_MODEL
+from ..settings import OPENCODE_MODEL
 from .progress import LiveProgressReporter
-from .recovery import ControllerLock, RunRecoveryError
+from .recovery import ControllerLock, runner_store
+from chemistry_toolbox.src.research_time import snapshot as time_snapshot, exhausted, TimingUnavailable
 from chemistry_toolbox.mcp.job_manager import JobManager
 from chemistry_toolbox.src.execution_states import TERMINAL_STATES as TERMINAL_EXECUTION_JOB_STATES, ACTIVE_STATES, validate_state
 
@@ -34,12 +35,11 @@ class RunLifecycleMixin:
         meta = {
             **previous,
             "paper_id": self.paper_id,
-            "task_type": self.task_type,
             "run_id": self.run_id,
             "timestamp": self.timestamp,
             "attempt_id": self.attempt_id,
             "first_started_at": self.first_started_at,
-            "deadline_at": self.deadline_at,
+            "time_accounting": "compute_and_inference",
             "provider_session_id": self._resume_session_id,
             "status": status,
             "workspace": str(self.workspace),
@@ -50,7 +50,7 @@ class RunLifecycleMixin:
                 if self.agent.get("kind") == "opencode"
                 else str(self.agent.get("model", ""))
             ),
-            "configured_judge_model": JUDGE_MODEL_NAME,
+            "configured_judge_model": previous.get("configured_judge_model", self.configured_judge_model),
             "tool_discovery_mode": self.tool_discovery_mode,
             "model_wait_strategy": self.model_wait_strategy,
             "feedback_schema_version": self.feedback_schema_version,
@@ -88,15 +88,18 @@ class RunLifecycleMixin:
                 "event_settle_seconds": self.job_event_settle_seconds,
                 "event_max_batch_seconds": self.job_event_max_batch_seconds,
                 "wait_heartbeat_seconds": self.job_wait_heartbeat_seconds,
+                "review_seconds": self.job_review_seconds,
                 "internal_poll_interval_seconds": self.job_internal_poll_interval_seconds,
                 "failure_tail_chars": self.job_failure_tail_chars,
                 "agent_controllable": False,
             },
             "live_progress_path": "_live_progress.log",
         }
-        if self.agent.get("kind") == "gemini":
-            meta["agent_kind"] = "gemini"
-            meta["gemini_mcp_tool_names"] = [name for spec in self._mcp_server_specs() for name in spec.get("tools", [])]
+        if self.agent.get("kind") == "antigravity":
+            meta["agent_kind"] = "antigravity"
+            meta["reasoning_effort"] = self.antigravity_effort
+            from .recovery import runner_store
+            meta["antigravity_terminal_adjustments"] = runner_store(self).records("antigravity_terminal_adjustment")
         if self.agent.get("kind") == "external":
             meta.update(agent_kind="external", agent_protocol="rcb-agent-request-v1",
                         execution_backend=self.agent["execution_backend"],
@@ -455,29 +458,9 @@ class RunLifecycleMixin:
             return run_managed(self)
         if not self.workspace.exists():
             self.setup_workspace()
-        if self._restored:
-            self._recovery_reconciliation = JobManager(
-                self.workspace, run_id=self.run_id
-            ).reconcile()
-            if self._recovery_reconciliation["summary"]["needs_reconciliation"]:
-                self._write_meta(
-                    "recovery_blocked",
-                    {"recovery_reconciliation": self._recovery_reconciliation},
-                )
-                self._persist_run_manifest(
-                    run_state="recovery_blocked",
-                    recovery_reconciliation=self._recovery_reconciliation,
-                )
-                raise RunRecoveryError(
-                    "one or more execution jobs require reconciliation before Agent resume"
-                )
         run_timeout_seconds = self.remaining_run_timeout_seconds()
         from .sandbox import prepare as prepare_sandbox, launch as launch_sandbox
         prepare_sandbox(self)
-        if self.agent.get('kind') == 'claude':
-            self._write_claude_mcp_config()
-        elif self.agent.get('kind') == 'opencode':
-            self._write_opencode_config()
         argv = self.build_agent_argv()
         self._controller_lock = ControllerLock(self.workspace / "recovery" / "controller.lock")
         self._controller_lock.acquire()
@@ -487,7 +470,6 @@ class RunLifecycleMixin:
                 "agent_command": self.command_preview(),
                 "attempt_id": self.attempt_id,
                 "provider_session_id": self._resume_session_id,
-                "recovery_reconciliation": self._recovery_reconciliation,
                 "run_timeout_seconds": run_timeout_seconds,
             },
         )
@@ -495,11 +477,9 @@ class RunLifecycleMixin:
             run_state="running",
             attempt_id=self.attempt_id,
             provider_session_id=self._resume_session_id,
-            recovery_reconciliation=self._recovery_reconciliation,
         )
         env = self._agent_environment()
         if self.agent.get("kind") == "external":
-            from .recovery import runner_store
             from chemistry_toolbox.src.recovery_io import process_identity
             runner_store(self).put_record("controller", "identity", process_identity(os.getpid()))
         started = time.monotonic()
@@ -571,21 +551,22 @@ class RunLifecycleMixin:
             reader.start()
             stream_done = False
             process_exit_cleanup_started = False
-            with self.output_path.open(
-                "a" if self._restored else "w", encoding="utf-8"
-            ) as output:
+            with self.output_path.open("w", encoding="utf-8") as output:
                 while not stream_done:
                     from ..provenance.progress_snapshot import write_progress_snapshot
                     write_progress_snapshot(self)
                     if self.agent.get("kind") == "external":
-                        from .recovery import runner_store
                         control = runner_store(self).get_record("control", "current", {})
                         if control.get("command") == "cancel":
                             self.request_stop()
                         if self._stop_requested:
                             termination = "stopped"
                             break
-                    if time.monotonic() - started > run_timeout_seconds:
+                    try:
+                        time_expired = exhausted(runner_store(self))
+                    except TimingUnavailable:
+                        time_expired = False  # Gateway defers new model requests.
+                    if time_expired:
                         termination = "timeout"
                         self._terminate_process_tree()
                         break
@@ -737,7 +718,10 @@ class RunLifecycleMixin:
         metadata = {
             "exit_code": exit_code,
             "termination": termination,
-            "duration_seconds": duration,
+            "attempt_wall_seconds": duration,
+            "duration_seconds": time_snapshot(runner_store(self))["used_seconds"],
+            "research_time": time_snapshot(runner_store(self)),
+            "run_elapsed_seconds": time_snapshot(runner_store(self))['used_seconds'],
             "model": self._detect_model(),
             "report_exists": report_exists,
             "required_deliverable_status": deliverables,
@@ -765,6 +749,9 @@ class RunLifecycleMixin:
             provider_session_id=self._resume_session_id,
             termination=termination,
             exit_code=exit_code,
+            research_time=metadata['research_time'],
+            run_elapsed_seconds=metadata['run_elapsed_seconds'],
+            duration_seconds=metadata['duration_seconds'],
         )
         write_workspace_results(self.workspace)
         self._finalize_evidence(status, metadata)
@@ -773,7 +760,7 @@ class RunLifecycleMixin:
             status=status,
             termination=termination,
             exit_code=exit_code,
-            duration_seconds=duration,
+            duration_seconds=metadata["duration_seconds"],
             report_exists=report_exists,
             tool_calls=metadata.get("tool_call_count"),
             successful_tools=metadata.get("successful_tool_calls"),

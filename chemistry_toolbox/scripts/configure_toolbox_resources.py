@@ -11,6 +11,7 @@ import re
 import subprocess
 import sys
 import tarfile
+import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -23,29 +24,26 @@ for path in (SOURCE_ROOT, ROOT):
     if str(path) not in sys.path:
         sys.path.insert(0, str(path))
 
-from chemistry_toolbox.src.resources import load_resource_config, resource_snapshot
+from chemistry_toolbox.src.environment_layout import resolve_configured_path as declared_path, software_root
+from chemistry_toolbox.src.resources import load_resource_config, resource_snapshot, variant_manifest
 
 
 STATUS_PATH = TOOLBOX_ROOT / "evidence" / "status" / "toolbox_resource_status.json"
-
-
-def declared_path(value: str) -> Path:
-    path = Path(value).expanduser()
-    return path.resolve() if path.is_absolute() else (ROOT / path).resolve()
 
 
 def install_target_path(value: str) -> Path:
     """Return a lexical absolute target without following an existing symlink."""
 
     path = Path(value).expanduser()
-    return Path(os.path.abspath(path if path.is_absolute() else ROOT / path))
+    return declared_path(path.parent) / path.name
 
 
 def relative(path: Path) -> str:
-    try:
-        return path.resolve().relative_to(ROOT).as_posix()
-    except ValueError:
-        return str(path.resolve())
+    resolved = path.resolve()
+    cache = software_root()
+    if resolved.is_relative_to(cache):
+        return (Path(".software_cache") / resolved.relative_to(cache)).as_posix()
+    return lexical_relative(resolved)
 
 
 def lexical_relative(path: Path) -> str:
@@ -113,6 +111,13 @@ def verify_supporting_file(
 def safe_extract(archive: Path, destination: Path) -> None:
     destination.mkdir(parents=True, exist_ok=True)
     root = destination.resolve()
+    if zipfile.is_zipfile(archive):
+        with zipfile.ZipFile(archive) as handle:
+            for name in handle.namelist():
+                if not (root / name).resolve().is_relative_to(root):
+                    raise ValueError(f"Archive member escapes extraction root: {name}")
+            handle.extractall(root)
+        return
     with tarfile.open(archive, "r:*") as handle:
         members = handle.getmembers()
         for member in members:
@@ -158,11 +163,19 @@ def install_executable(specification: dict[str, Any], *, verify_only: bool) -> d
     if supporting_files:
         result["supporting_files"] = supporting_files
     actual = file_checksum(source, str(specification["checksum_algorithm"]))
+    expected = specification["checksum"]
+    # A local MPI build embeds its install prefix. Still verify the pinned source,
+    # the installed binary against its build receipt, and both Fortran interfaces.
+    receipt = software_root() / "receipts/openmpi_runtime/mpirun.sha256"
+    if specification["id"] == "openmpi_4_1_8_orca_runtime" and receipt.is_file():
+        expected = receipt.read_text().strip()
+        result["reference_binary_checksum"] = specification["checksum"]
+        result["checksum_source"] = "local_build_receipt"
     result["checksum"] = {
         "algorithm": specification["checksum_algorithm"],
-        "expected": specification["checksum"],
+        "expected": expected,
         "actual": actual,
-        "ok": actual.lower() == str(specification["checksum"]).lower(),
+        "ok": actual.lower() == expected.lower(),
     }
     if not result["checksum"]["ok"]:
         errors.append("Executable checksum mismatch")
@@ -306,47 +319,6 @@ def verify_archive(specification: dict[str, Any], *, verify_only: bool) -> tuple
     return result, errors
 
 
-def manifest_records(specification: dict[str, Any]) -> dict[str, Any]:
-    manifest_path = declared_path(str(specification["manifest"]))
-    payload = json.loads(manifest_path.read_text(encoding="utf-8"))
-    if specification["kind"] == "variant_file_collection":
-        records = payload.get("variants") if isinstance(payload, dict) else None
-        if not isinstance(records, dict):
-            raise ValueError(f"Variant manifest requires a variants object: {manifest_path}")
-        return records
-    if not isinstance(payload, dict):
-        raise ValueError(f"Resource manifest must be an object: {manifest_path}")
-    return payload
-
-
-def data_files(specification: dict[str, Any], root: Path) -> list[Path]:
-    if specification["kind"] in {
-        "element_file_collection",
-        "variant_file_collection",
-    }:
-        manifest_path = specification.get("manifest")
-        if manifest_path:
-            manifest = manifest_records(specification)
-            default_field = (
-                "relative_path"
-                if specification["kind"] == "variant_file_collection"
-                else "filename"
-            )
-            field = str(
-                specification.get("manifest_filename_field", default_field)
-            )
-            return [
-                root / str(manifest[selection][field])
-                for selection in sorted(manifest)
-            ]
-        if specification["kind"] == "variant_file_collection":
-            raise ValueError("Variant file collections require a manifest")
-        pattern = str(specification["element_pattern"])
-        prefix, suffix = pattern.split("{element}", 1)
-        return sorted(root.glob(f"{prefix}*{suffix}"))
-    return sorted(root.glob(str(specification.get("file_glob", "*"))))
-
-
 def verify_data_resource(specification: dict[str, Any], *, verify_only: bool, deep: bool) -> dict[str, Any]:
     root = declared_path(str(specification["path"]))
     archive_result, errors = verify_archive(specification, verify_only=verify_only)
@@ -362,9 +334,12 @@ def verify_data_resource(specification: dict[str, Any], *, verify_only: bool, de
         result.update(status="fail", errors=errors)
         return result
     try:
-        files = data_files(specification, root)
+        manifest = variant_manifest(specification)
+        filename_field = specification.get("manifest_filename_field", "relative_path")
+        files = [root / record[filename_field] for record in manifest.values()]
     except (OSError, ValueError, json.JSONDecodeError, KeyError) as exc:
         errors.append(f"Could not enumerate resource files: {exc}")
+        manifest = {}
         files = []
     result["file_count"] = len(files)
     result["expected_file_count"] = specification.get("expected_file_count")
@@ -377,50 +352,23 @@ def verify_data_resource(specification: dict[str, Any], *, verify_only: bool, de
     result["missing_files"] = missing
     if missing:
         errors.append(f"Missing {len(missing)} declared files")
-    if specification.get("manifest"):
-        manifest_path = declared_path(str(specification["manifest"]))
-        result["manifest"] = relative(manifest_path)
-        result["manifest_exists"] = manifest_path.is_file()
-        if not manifest_path.is_file():
-            errors.append(f"Missing manifest: {manifest_path}")
-        elif deep and not missing:
-            manifest = manifest_records(specification)
-            filename_field = str(
-                specification.get(
-                    "manifest_filename_field",
-                    "relative_path"
-                    if specification["kind"] == "variant_file_collection"
-                    else "filename",
-                )
-            )
-            checksum_field = str(
-                specification.get(
-                    "manifest_checksum_field",
-                    "sha256"
-                    if specification["kind"] == "variant_file_collection"
-                    else "md5",
-                )
-            )
-            mismatches = []
-            for selection, record in manifest.items():
-                path = root / str(record[filename_field])
-                if file_checksum(path, checksum_field) != str(record[checksum_field]).lower():
-                    mismatches.append(str(selection))
-            is_variant = specification["kind"] == "variant_file_collection"
-            deep_key = (
-                "deep_variant_checksums" if is_variant else "deep_element_checksums"
-            )
-            mismatch_key = (
-                "mismatched_selections" if is_variant else "mismatched_elements"
-            )
-            result[deep_key] = {
-                "checked": len(manifest),
-                "algorithm": checksum_field,
-                mismatch_key: mismatches,
-                "ok": not mismatches,
-            }
-            if mismatches:
-                errors.append(f"Per-selection checksum mismatches: {mismatches}")
+    manifest_path = declared_path(specification["manifest"])
+    result["manifest"] = relative(manifest_path)
+    result["manifest_exists"] = manifest_path.is_file()
+    if deep and not missing and manifest:
+        checksum_field = specification.get("manifest_checksum_field", "sha256")
+        mismatches = [
+            name for name, record in manifest.items()
+            if file_checksum(root / record[filename_field], checksum_field) != record[checksum_field].lower()
+        ]
+        result["deep_variant_checksums"] = {
+            "checked": len(manifest),
+            "algorithm": checksum_field,
+            "mismatched_selections": mismatches,
+            "ok": not mismatches,
+        }
+        if mismatches:
+            errors.append(f"Per-selection checksum mismatches: {mismatches}")
     snapshot = next(
         (item for item in resource_snapshot() if item["id"] == specification["id"]),
         {},
@@ -429,7 +377,6 @@ def verify_data_resource(specification: dict[str, Any], *, verify_only: bool, de
     result["element_count"] = snapshot.get("element_count")
     result["variants"] = snapshot.get("variants", [])
     result["variant_count"] = snapshot.get("variant_count")
-    result["pair_count"] = snapshot.get("pair_count")
     result["errors"] = errors
     result["status"] = "pass" if not errors else "fail"
     return result
@@ -478,7 +425,7 @@ def main() -> int:
     parser.add_argument(
         "--quick",
         action="store_true",
-        help="Skip per-element SSSP content checksums.",
+        help="Skip per-variant content checksums.",
     )
     parser.add_argument("--no-write", action="store_true")
     args = parser.parse_args()
@@ -487,7 +434,7 @@ def main() -> int:
     for specification in config["resources"]:
         if specification["kind"] == "backend_executable":
             results.append(install_executable(specification, verify_only=args.verify_only))
-        elif specification["kind"] in {"model_checkpoint", "single_file_resource"}:
+        elif specification["kind"] == "single_file_resource":
             results.append(verify_single_file_resource(specification))
         else:
             results.append(
@@ -512,6 +459,7 @@ def main() -> int:
         "resources": results,
     }
     if not args.no_write:
+        STATUS_PATH.parent.mkdir(parents=True, exist_ok=True)
         STATUS_PATH.write_text(
             json.dumps(payload, ensure_ascii=False, indent=2) + "\n",
             encoding="utf-8",

@@ -2,19 +2,23 @@ from __future__ import annotations
 
 import json
 import os
-from copy import deepcopy
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
 
-from src.contracts import PIPELINE_CONTRACT
+from src.contracts import (
+    PIPELINE_CONTRACT,
+    PIPELINE_MODE,
+    TASK_ARCHETYPE,
+    TASK_TYPE,
+    TASK_MODES,
+)
 
 MODEL_ROLES = (
-    "screening",
     "stage02_screening",
     "stage03_screening",
-    "stage05_router",
-    "suitability",
+    "stage05_boundary_reviewer",
+    "stage05_feasibility_judge",
     "builder",
     "judge",
 )
@@ -33,265 +37,331 @@ DEFAULT_MODEL_PROTOCOL = {
     "response_format_policy": "auto",
 }
 
+# These names belonged to the retired computational/balanced pipelines.  A
+# breaking-change copy must reject them wherever they occur in a configuration
+# tree; merely ignoring a nested occurrence would make a run appear to use the
+# new contract while an old scientific route is still active.
+RETIRED_CONFIG_KEYS = frozenset(
+    {
+        "workflow_inventory",
+        "software_mappings",
+        "software_coverage",
+        "workflow_coverage",
+        "phenomenon_card",
+        "phenomenon_cards",
+        "experimental_core_candidate",
+        "v5_1_balanced_roles",
+        "computational_mode",
+        "two_mode",
+        "task_modes",
+        "validation_archetype",
+        "grobid_extract",
+        "grobid_quantities",
+        "scientific_review_model_role",
+        "converter_harness",
+    }
+)
 
-def load_config(path: str | Path) -> dict[str, Any]:
-    source = _logical_path(path)
-    raw = json.loads(source.read_text(encoding="utf-8"))
+
+def _normalize_late_stage_budget_fields(stage_name: str, section: dict[str, Any]) -> None:
+    """Normalize historical Stage06/07 budget names once at config load.
+
+    Older local templates used ``synthesis_*`` for Stage06 and generic budget
+    names for Stage07.  Keeping the alias handling here makes the stage
+    implementations consume one canonical contract and lets us reject a
+    conflicting pair instead of silently choosing one value.
+    """
+
+    aliases = (
+        {
+            "synthesis_timeout_seconds": "timeout_seconds",
+            "synthesis_max_tool_calls": "max_tool_calls",
+            "synthesis_finalization_reserve": "finalization_reserve",
+            "synthesis_recovery_max_tool_calls": "recovery_max_tool_calls",
+        }
+        if stage_name == "stage06"
+        else {
+            "max_tool_calls": "audit_repair_max_tool_calls",
+            "finalization_reserve": "audit_repair_finalization_reserve",
+            "recovery_max_tool_calls": "audit_repair_recovery_max_tool_calls",
+        }
+    )
+    for old, canonical in aliases.items():
+        if old not in section:
+            continue
+        if canonical in section and section[canonical] != section[old]:
+            raise ValueError(
+                f"{stage_name}.{old} conflicts with {stage_name}.{canonical}; "
+                "keep only the canonical field"
+            )
+        section.setdefault(canonical, section[old])
+        del section[old]
+
+
+def _reject_retired_config_fields(value: Any, *, path: str = "$") -> None:
+    """Fail closed on retired scientific fields at any nesting depth.
+
+    This is intentionally a key scan rather than a permissive projection.  A
+    caller must remove old fields from its template instead of relying on the
+    loader to silently discard them.
+    """
+
+    findings: list[str] = []
+
+    def visit(node: Any, node_path: str) -> None:
+        if isinstance(node, dict):
+            for key, child in node.items():
+                key_text = str(key)
+                child_path = f"{node_path}.{key_text}"
+                if key_text in RETIRED_CONFIG_KEYS:
+                    findings.append(child_path)
+                visit(child, child_path)
+        elif isinstance(node, list):
+            for index, child in enumerate(node):
+                visit(child, f"{node_path}[{index}]")
+
+    visit(value, path)
+    if findings:
+        preview = ", ".join(sorted(findings)[:12])
+        suffix = "..." if len(findings) > 12 else ""
+        raise ValueError(f"config contains retired fields: {preview}{suffix}")
+
+
+def default_config() -> dict[str, Any]:
+    """Settings for scripts/run_pipeline.sh. Only key names go into run snapshots."""
+    workspace = os.getenv("RUN_DIR", "runs/current")
+    workers = int(os.getenv("SCREEN_WORKERS", "8"))
+    screening = {
+        "base_url": "https://api.example.invalid/v1",
+        "base_url_env": "RCB_NEW_API_BASE_URL", "api_key_env": "RCB_NEW_API_KEY",
+        "workers": workers, "use_proxy": False, "max_tokens": 12288,
+    }
+    review = {**screening, "timeout_seconds": 1200, "fallback_strategy": "random_one"}
+    codex = {
+        "base_url": "https://api.example.invalid/v1",
+        "model": "gpt-5.6-sol", "reasoning_effort": "high", "workers": 4,
+        "timeout_seconds": 1800, "chat_template_kwargs": {},
+    }
+    agent = {
+        "workers": int(os.getenv("AGENT_WORKERS", "1")),
+        "timeout_seconds": int(os.getenv("AGENT_TIMEOUT", "7200")),
+        "retry_backoff_seconds": 5, "retry_max_seconds": 60,
+        "codex_chat_json_schema": True, "filesystem_isolation": True,
+    }
+    return {
+        "pipeline_contract": PIPELINE_CONTRACT, "pipeline_mode": PIPELINE_MODE,
+        "task_type": TASK_TYPE, "task_archetype": TASK_ARCHETYPE,
+        "workspace": workspace,
+        "registry": {
+            "database": f"{workspace}/registry/paper_screening_registry.sqlite",
+            "export_jsonl": f"{workspace}/registry/exports/paper_screening_registry.jsonl",
+        },
+        "stop_after": os.getenv("STOP_AFTER", "stage07"),
+        "source": {"root": os.getenv("PAPERS_DIR", "datasets/papers")},
+        "resume_completed_stages": True,
+        "stage01": {
+            "package": {"workers": workers, "network_workers": workers, "enable_network": False},
+            "normalization": {"grobid": {"workers": int(os.getenv("GROBID_WORKERS", "4"))}},
+        },
+        "stage02": {"workers": workers, "classification_max_tokens": 12288},
+        "stage03": {"workers": workers},
+        "stage04": {"mineru": {
+            "enabled": True, "workers": int(os.getenv("MINERU_WORKERS", "1")),
+            "request_batch_size": int(os.getenv("MINERU_BATCH_SIZE", "1")),
+            "timeout_seconds": int(os.getenv("MINERU_TIMEOUT", "3000")),
+        }},
+        "stage05": {"workers": workers},
+        "stage06": {**agent, "max_tool_calls": int(os.getenv("BUILDER_TOOL_CALLS", "120"))},
+        "stage07": {
+            **agent, "audit_repair_max_tool_calls": int(os.getenv("JUDGE_TOOL_CALLS", "120")),
+            "blind_review_max_tool_calls": int(os.getenv("BLIND_REVIEW_TOOL_CALLS", "30")),
+        },
+        "models": {
+            "stage02_screening": {**screening, "model": "DeepSeek-V4-Pro"},
+            "stage03_screening": {**screening, "model": "Nex-N2-Pro"},
+            "stage05_boundary_reviewer": {
+                **review, "model": "Nex-N2-Pro", "model_env": "RCB_NEW_STAGE05_AUDITOR_MODEL",
+                "max_tokens": 3072,
+            },
+            "stage05_feasibility_judge": {
+                **review, "model": "Qwen3.8-27B", "model_env": "RCB_NEW_STAGE05_ROUTER_MODEL",
+                "max_tokens": 8192,
+            },
+            "builder": {**codex, "max_tokens": 16384},
+            "judge": {**codex, "max_tokens": 8192},
+        },
+        "microbatch": {
+            "enabled": True, "size": int(os.getenv("MICROBATCH_SIZE", "10")),
+            "concurrency": workers, "buffer_size": workers, "resume": True,
+            "stage_concurrency": {"stage01": 2, "stage04": 1},
+        },
+    }
+
+
+def load_config(path: str | Path | None = None) -> dict[str, Any]:
+    if path is None:
+        source = Path(__file__).resolve().parents[1] / "scripts/run_pipeline.sh"
+        raw = default_config()
+    else:
+        source = _logical_path(path)
+        raw = json.loads(source.read_text(encoding="utf-8"))
+    base = source.parent if path is not None else source.parent.parent
+    _reject_retired_config_fields(raw)
+    misplaced_stage03 = sorted(
+        set(raw.get("stage03") or {})
+        & {
+            "toolbox_capabilities",
+            "toolbox_capability_cards",
+            "mechanism_toolbox_max_tokens",
+            "resource_budget",
+            "software_aliases",
+            "external_software_aliases",
+        }
+    )
+    misplaced_stage04 = sorted(
+        set(raw.get("stage04") or {})
+        & {"toolbox_capabilities", "toolbox_capability_cards"}
+    )
+    if misplaced_stage03 or misplaced_stage04:
+        raise ValueError(
+            "toolbox and feasibility configuration belongs only to stage05; misplaced fields: "
+            + ", ".join(
+                [
+                    *(f"stage03.{key}" for key in misplaced_stage03),
+                    *(f"stage04.{key}" for key in misplaced_stage04),
+                ]
+            )
+        )
     if raw.get("pipeline_contract") != PIPELINE_CONTRACT:
         raise ValueError(
             f"pipeline requires pipeline_contract={PIPELINE_CONTRACT!r}; "
             f"received {raw.get('pipeline_contract')!r}"
         )
-    config = deepcopy(raw)
+    for key, expected in (
+        ("pipeline_mode", PIPELINE_MODE),
+        ("task_type", TASK_TYPE),
+        ("task_archetype", TASK_ARCHETYPE),
+    ):
+        if str(raw.get(key) or "").strip() != expected:
+            raise ValueError(f"root {key} must be explicitly set to {expected!r}")
+    config = raw
+    modes = config.setdefault("stage06", {}).setdefault("output_modes", list(TASK_MODES))
+    if not isinstance(modes, list) or len(modes) != len(TASK_MODES) or set(modes) != set(TASK_MODES):
+        raise ValueError("stage06.output_modes must contain both task modes exactly once")
+    for stage in ("stage06", "stage07"):
+        section = config.get(stage, {})
+        if section.get("task_mode") or set(section.get("output_modes", TASK_MODES)) != set(TASK_MODES):
+            raise ValueError("Production Stage06/07 requires paired task modes")
     config["config_path"] = str(source)
-    protocol_profiles = _load_model_protocol_profiles(config, source=source)
-    config["workspace"] = str(_resolve(source.parent, config.get("workspace", "runs/current")))
+    config["workspace"] = str(_resolve(base, config.get("workspace", "runs/current")))
     registry = config.setdefault("registry", {})
     registry.setdefault("enabled", True)
-    registry.setdefault("prune_rejected_stage00_assets", True)
     registry["database"] = str(
         _resolve(
-            source.parent,
+            base,
             registry.get("database", "registry/paper_screening_registry.sqlite"),
         )
     )
     registry["export_jsonl"] = str(
         _resolve(
-            source.parent,
+            base,
             registry.get("export_jsonl", "registry/exports/paper_screening_registry.jsonl"),
         )
     )
     source_config = config.setdefault("source", {})
     if source_config.get("root"):
-        source_config["root"] = str(_resolve(source.parent, source_config["root"]))
-    stage00 = config.setdefault("stage00", {})
-    if stage00.get("credentials"):
-        stage00["credentials"] = str(_resolve(source.parent, stage00["credentials"]))
-    if stage00.get("publication_index_path"):
-        stage00["publication_index_path"] = str(
-            _resolve(source.parent, stage00["publication_index_path"])
-        )
-    stage03 = config.setdefault("stage03", {})
-    stage03["toolbox_capabilities"] = str(
-        _resolve(
-            source.parent,
-            stage03.get("toolbox_capabilities", "assets/toolbox_capabilities.json"),
-        )
-    )
-    stage03["software_aliases"] = str(
-        _resolve(source.parent, stage03.get("software_aliases", "assets/software_aliases.json"))
-    )
-    stage03["external_software_aliases"] = str(
-        _resolve(
-            source.parent,
-            stage03.get("external_software_aliases", "assets/external_software_aliases.json"),
-        )
-    )
+        source_config["root"] = str(_resolve(base, source_config["root"]))
+    config.setdefault("stage03", {})
     stage01 = config.setdefault("stage01", {})
     normalization = stage01.setdefault("normalization", {})
-    # The managed GROBID runtime always materializes this mapping. Normalize it
-    # before resume fingerprints are computed so service startup cannot look
-    # like a scientific configuration change.
-    grobid = normalization.setdefault("grobid", {})
-    grobid.setdefault("environment", {})
-    config.setdefault("stage02", {})
+    config.pop("execution", None)
+    normalization.setdefault("grobid", {}).pop("base_url", None)
+    stage02 = config.setdefault("stage02", {})
+    # The verifier is part of the sole Stage02 contract, not a selectable
+    # historical routing mode.
+    stage02.setdefault("independent_evidence_verifier", True)
     stage04 = config.setdefault("stage04", {})
     mineru = stage04.setdefault("mineru", {})
-    mineru.setdefault("managed_gpu", False)
-    mineru.setdefault("api_concurrency", 3)
+    mineru.setdefault("workers", 1)
     mineru.setdefault("request_batch_size", 1)
     mineru.setdefault("cleanup_successful_intermediates", True)
-    if mineru.get("managed_gpu"):
-        mineru["gpu_env_dir"] = str(
-            _resolve(
-                source.parent,
-                mineru.get("gpu_env_dir", ".envs/researchchem-data-pipeline"),
-            )
-        )
-        mineru["command"] = str(
-            _resolve(
-                source.parent,
-                mineru.get("command", ".envs/researchchem-data-pipeline/bin/mineru"),
-            )
-        )
-        environment = mineru.setdefault("environment", {})
-        environment["MINERU_TOOLS_CONFIG_JSON"] = str(
-            _resolve(
-                source.parent,
-                environment.get("MINERU_TOOLS_CONFIG_JSON", ".model_cache/mineru/mineru.json"),
-            )
-        )
+    # Old templates must not override the public benchmark inventory.
     stage05 = config.setdefault("stage05", {})
-    for key in (
-        "toolbox_capabilities",
-        "software_aliases",
-        "external_software_aliases",
-    ):
-        stage05.setdefault(key, stage03[key])
-        stage05[key] = str(_resolve(source.parent, stage05[key]))
+    for key in ("toolbox_capabilities", "toolbox_capability_cards", "resource_budget"):
+        stage05.pop(key, None)
     stage06 = config.setdefault("stage06", {})
     stage07 = config.setdefault("stage07", {})
-    stage06["harness"] = os.environ.get("RCB_STAGE06_HARNESS") or stage06.get(
-        "harness", "codex"
-    )
-    stage06.setdefault("synthesis_max_tool_calls", 180)
-    stage06.setdefault("synthesis_finalization_reserve", 6)
-    stage06.setdefault("synthesis_timeout_seconds", 5400)
-    stage06.setdefault("model_context_window", 1_000_000)
-    stage06.setdefault("model_auto_compact_token_limit", 750_000)
-    stage06.setdefault("model_auto_compact_token_limit_scope", "total")
-    # Late-stage Agents only need the ordinary shell in their isolated workspace.
-    # Keep the unavailable optional code-mode host out of the model tool surface;
-    # otherwise some Codex models mistake its startup diagnostic for a shell failure.
-    stage06.setdefault("codex_disable_code_mode", True)
-    stage07["harness"] = os.environ.get("RCB_STAGE07_HARNESS") or stage07.get(
-        "harness", "codex"
-    )
+    _normalize_late_stage_budget_fields("stage06", stage06)
+    _normalize_late_stage_budget_fields("stage07", stage07)
+    stage06.setdefault("max_tool_calls", 120)
+    stage06.setdefault("finalization_reserve", 12)
+    stage06.setdefault("recovery_max_tool_calls", 8)
     stage07.setdefault("audit_repair_max_tool_calls", 120)
     stage07.setdefault("audit_repair_finalization_reserve", 16)
-    stage07.setdefault("model_context_window", 1_000_000)
-    stage07.setdefault("model_auto_compact_token_limit", 750_000)
-    stage07.setdefault("model_auto_compact_token_limit_scope", "total")
-    stage07.setdefault("codex_disable_code_mode", True)
+    stage07.setdefault("audit_repair_recovery_max_tool_calls", 160)
     for stage in (stage06, stage07):
-        stage.setdefault("toolbox_capabilities", stage03["toolbox_capabilities"])
-        if stage.get("toolbox_capabilities"):
-            stage["toolbox_capabilities"] = str(
-                _resolve(source.parent, stage["toolbox_capabilities"])
-            )
+        stage.pop("toolbox_capabilities", None)
+        stage.pop("toolbox_capability_cards", None)
+        stage.setdefault("harness", "codex")
+        stage.setdefault("idle_timeout_seconds", 300)
+        stage.setdefault("max_tool_output_characters", 12000)
+        stage.setdefault("model_context_window", 1_000_000)
+        stage.setdefault("model_auto_compact_token_limit", 750_000)
+        stage.setdefault("model_auto_compact_token_limit_scope", "total")
         stage.setdefault("workers", 1)
         stage.setdefault("timeout_seconds", 3600)
-        stage.setdefault("checkpoint_cache_enabled", True)
+        # Source/identity review can legitimately occupy most of an Agent
+        # attempt. Keep idle/overall limits without a shorter implicit deadline
+        # that kills active work before its first validated scientific receipt.
+        stage.setdefault("first_milestone_timeout_seconds", stage["timeout_seconds"])
+        stage.setdefault("post_milestone_timeout_seconds", stage["timeout_seconds"])
+        stage.setdefault("max_attempts", 3)
+        stage.setdefault("retry_backoff_seconds", 2)
+        stage.setdefault("retry_max_seconds", 30)
+        stage.setdefault("resume", True)
     config.setdefault("microbatch", {})
-    execution = config.setdefault("execution", {})
-    sandbox = execution.setdefault("sandbox", {})
-    for key in ("source", "inventory"):
-        if sandbox.get(key):
-            sandbox[key] = str(_resolve(source.parent, sandbox[key]))
-    for service in (normalization.get("grobid") or {}, stage03.get("softcite") or {}):
-        for key in ("working_directory", "service_log"):
-            if service.get(key):
-                service[key] = str(_resolve(source.parent, service[key]))
-    _normalize_model_roles(config, protocol_profiles=protocol_profiles)
-    screening = config["models"]["screening"]
-    screening.setdefault("preserve_worker_on_exit", False)
-    screening.setdefault("allow_worker_creation", True)
-    for key in ("manager_script", "state_file"):
-        if screening.get(key):
-            screening[key] = str(_resolve(source.parent, screening[key]))
+    _normalize_model_roles(config)
+    for name in ("stage02", "stage03", "stage04", "stage05", "stage06", "stage07"):
+        config[name].update(pipeline_mode=PIPELINE_MODE, task_type=TASK_TYPE, task_archetype=TASK_ARCHETYPE)
     _validate(config)
     return config
 
 
-def _load_model_protocol_profiles(
-    config: dict[str, Any], *, source: Path
-) -> dict[str, Any]:
-    configured_path = config.get("model_protocol_profiles_path")
-    if not configured_path:
-        return {"defaults": {}, "models": {}}
-    profile_path = _resolve(source.parent, str(configured_path))
-    if not profile_path.is_file():
-        raise FileNotFoundError(f"model protocol profiles file does not exist: {profile_path}")
-    payload = json.loads(profile_path.read_text(encoding="utf-8"))
-    if not isinstance(payload, dict):
-        raise ValueError("model protocol profiles must be a JSON object")
-    defaults = payload.get("defaults") or {}
-    models = payload.get("models") or {}
-    if not isinstance(defaults, dict) or not isinstance(models, dict):
-        raise ValueError("model protocol profiles defaults and models must be JSON objects")
-    for profile_name, profile in [("defaults", defaults), *models.items()]:
-        if not isinstance(profile, dict):
-            raise ValueError(f"model protocol profile {profile_name!r} must be a JSON object")
-        unknown = set(profile) - set(MODEL_PROTOCOL_KEYS)
-        if unknown:
-            raise ValueError(
-                f"model protocol profile {profile_name!r} has unsupported fields: "
-                f"{sorted(unknown)}"
-            )
-        _validate_protocol_values(profile, label=f"model protocol profile {profile_name!r}")
-    config["model_protocol_profiles_path"] = str(profile_path)
-    return {"defaults": defaults, "models": models}
-
-
-def _validate_protocol_values(values: dict[str, Any], *, label: str) -> None:
-    allowed_by_key = {
-        "codex_wire_api": CODEX_WIRE_APIS,
-        "tool_choice_policy": TOOL_CHOICE_POLICIES,
-        "response_format_policy": RESPONSE_FORMAT_POLICIES,
-    }
-    for key, value in values.items():
-        normalized = str(value or "").casefold()
-        if normalized not in allowed_by_key[key]:
-            raise ValueError(f"{label}.{key} must be one of {sorted(allowed_by_key[key])}")
-        values[key] = normalized
-
-
-def _model_protocol_profile(
-    protocol_profiles: dict[str, Any], model: str
-) -> tuple[str | None, dict[str, Any]]:
-    normalized_model = str(model or "").casefold()
-    for profile_name, profile in (protocol_profiles.get("models") or {}).items():
-        if str(profile_name).casefold() == normalized_model:
-            return str(profile_name), dict(profile)
-    return None, {}
-
-
-def _apply_model_protocol_profile(
-    value: dict[str, Any],
-    *,
-    protocol_profiles: dict[str, Any],
-    inherited: dict[str, Any] | None = None,
-) -> None:
-    profile_name, profile = _model_protocol_profile(
-        protocol_profiles, str(value.get("model") or "")
-    )
-    defaults = protocol_profiles.get("defaults") or {}
+def _apply_model_protocol_profile(value: dict[str, Any], inherited=None) -> None:
+    name = str(value.get("model", "")).casefold()
+    defaults = inherited or DEFAULT_MODEL_PROTOCOL
+    if name in {"gpt-5.6-sol", "deepseek-v4-flash", "deepseek-v4-pro",
+                "deepseek-v4-pro-0813", "deepseek-v4-pro-0814"}:
+        defaults = {
+            "codex_wire_api": "responses" if name == "gpt-5.6-sol" else "chat_completions",
+            "tool_choice_policy": "required_until_artifact", "response_format_policy": "none",
+        }
     for key in MODEL_PROTOCOL_KEYS:
-        if key in value:
-            continue
-        if key in profile:
-            value[key] = profile[key]
-        elif inherited and key in inherited:
-            value[key] = inherited[key]
-        elif key in defaults:
-            value[key] = defaults[key]
-        else:
-            value[key] = DEFAULT_MODEL_PROTOCOL[key]
-    if profile_name:
-        value["model_protocol_profile"] = profile_name
+        value.setdefault(key, defaults[key])
 
 
-def _normalize_model_roles(
-    config: dict[str, Any], *, protocol_profiles: dict[str, Any] | None = None
-) -> None:
-    protocol_profiles = protocol_profiles or {"defaults": {}, "models": {}}
+def _normalize_model_roles(config: dict[str, Any]) -> None:
     models = config.setdefault("models", {})
-    screening = dict(models.get("screening") or {})
-    for role in ("stage02_screening", "stage03_screening"):
-        if role not in models:
-            # Legacy v2 configs used one deployed screening model for both
-            # stages. Preserve that behavior unless a stage-specific API role
-            # is configured explicitly.
-            inherited = dict(screening)
-            inherited["api_key_env"] = f"RCB_{role.upper()}_API_KEY"
-            models[role] = inherited
-    if "stage05_router" not in models:
-        # Existing v2 configs had one suitability role. Preserve their endpoint
-        # and credentials while allowing router-specific environment overrides.
-        inherited = dict(models.get("suitability") or {})
-        inherited["api_key_env"] = "RCB_STAGE05_ROUTER_API_KEY"
-        inherited["model"] = os.environ.get("RCB_STAGE05_ROUTER_MODEL") or inherited.get("model")
-        inherited["base_url"] = (
-            os.environ.get("RCB_STAGE05_ROUTER_BASE_URL") or inherited.get("base_url")
+    retired_or_unknown = sorted(set(models) - set(MODEL_ROLES))
+    if retired_or_unknown:
+        raise ValueError(
+            "models contains retired or unknown roles: " + ", ".join(retired_or_unknown)
         )
-        models["stage05_router"] = inherited
+    missing_roles = [role for role in MODEL_ROLES if role not in models]
+    if missing_roles:
+        raise ValueError(
+            "models must explicitly configure every current role; missing: "
+            + ", ".join(missing_roles)
+        )
     for role in MODEL_ROLES:
         value = models.setdefault(role, {})
         value.setdefault("enabled", True)
         value.setdefault("timeout_seconds", 900)
         value.setdefault("retries", 2)
         value.setdefault("max_tokens", 2048)
-        value.setdefault("thinking", "disabled")
+        # Vendor-specific thinking controls are opt-in. Sending even
+        # {"type": "disabled"} breaks endpoints that only accept reasoning_effort.
+        value.setdefault("thinking", None)
         value.setdefault("workers", 1)
         value.setdefault("cache", True)
         value.setdefault("api_key_env", f"RCB_{role.upper()}_API_KEY")
@@ -299,33 +369,26 @@ def _normalize_model_roles(
         if not isinstance(fallbacks, list) or any(not isinstance(item, dict) for item in fallbacks):
             raise ValueError(f"models.{role}.fallback_models must be a list of objects")
         value.setdefault(
-            "use_proxy", role in {"stage05_router", "suitability", "builder", "judge"}
+            "use_proxy",
+            role
+            in {
+                "stage05_boundary_reviewer",
+                "stage05_feasibility_judge",
+                "builder",
+                "judge",
+            },
         )
         value.setdefault("proxy_url_env", "HTTPS_PROXY")
         env_prefix = f"RCB_{role.upper()}"
         base_url_env = str(value.get("base_url_env") or f"{env_prefix}_BASE_URL")
         model_env = str(value.get("model_env") or f"{env_prefix}_MODEL")
         value["base_url"] = os.environ.get(base_url_env) or value.get("base_url")
-        use_proxy_env = str(value.get("use_proxy_env") or f"{env_prefix}_USE_PROXY")
-        raw_use_proxy = os.environ.get(use_proxy_env)
-        if raw_use_proxy is not None:
-            normalized_use_proxy = raw_use_proxy.strip().casefold()
-            if normalized_use_proxy in {"1", "true", "yes", "on"}:
-                value["use_proxy"] = True
-            elif normalized_use_proxy in {"0", "false", "no", "off"}:
-                value["use_proxy"] = False
-            else:
-                raise ValueError(
-                    f"{use_proxy_env} must be a boolean (true/false), got {raw_use_proxy!r}"
-                )
-        # Explicit loopback endpoints are local services.  Do not route them through
-        # the cluster's outbound proxy even when the shared remote-model defaults
-        # enable proxying for this role.
+        # Do not proxy local model requests.
         try:
             hostname = urlparse(str(value.get("base_url") or "")).hostname
         except ValueError:
             hostname = None
-        if hostname in {"127.0.0.1", "localhost", "::1"} and raw_use_proxy is None:
+        if hostname in {"127.0.0.1", "localhost", "::1"}:
             value["use_proxy"] = False
         model_override = os.environ.get(model_env)
         if model_override:
@@ -337,10 +400,7 @@ def _normalize_model_roles(
         reasoning_effort = os.environ.get(f"{env_prefix}_REASONING_EFFORT")
         if reasoning_effort:
             value["reasoning_effort"] = reasoning_effort.strip().casefold()
-        reasoning_mode = os.environ.get(f"{env_prefix}_REASONING_MODE")
-        if reasoning_mode:
-            value["reasoning_mode"] = reasoning_mode.strip().casefold()
-        _apply_model_protocol_profile(value, protocol_profiles=protocol_profiles)
+        _apply_model_protocol_profile(value)
         for key in MODEL_PROTOCOL_KEYS:
             environment_value = os.environ.get(f"{env_prefix}_{key.upper()}")
             if environment_value:
@@ -362,9 +422,7 @@ def _normalize_model_roles(
             value["fallback_strategy"] = fallback_strategy_env.casefold()
         strategy = str(value.get("fallback_strategy", "sequential")).strip().casefold()
         if strategy not in {"sequential", "random_one", "random_single"}:
-            raise ValueError(
-                f"models.{role}.fallback_strategy must be sequential or random_one"
-            )
+            raise ValueError(f"models.{role}.fallback_strategy must be sequential or random_one")
         value["fallback_strategy"] = "random_one" if strategy == "random_single" else strategy
         for fallback in fallbacks:
             fallback.setdefault("base_url", value.get("base_url"))
@@ -373,11 +431,7 @@ def _normalize_model_roles(
             fallback.setdefault("retries", value.get("retries"))
             fallback.setdefault("max_tokens", value.get("max_tokens"))
             fallback.setdefault("use_proxy", value.get("use_proxy"))
-            _apply_model_protocol_profile(
-                fallback,
-                protocol_profiles=protocol_profiles,
-                inherited=value,
-            )
+            _apply_model_protocol_profile(fallback, value)
 
 
 def _model_thinking_kwargs(model: str) -> dict[str, bool]:
@@ -390,18 +444,43 @@ def _model_thinking_kwargs(model: str) -> dict[str, bool]:
 
 
 def _validate(config: dict[str, Any]) -> None:
+    for stage in ("stage03", "stage05"):
+        if (config.get(stage) or {}).get("model_pool") is not None:
+            from src.core.paper_model_pool import validate_model_pool
+            validate_model_pool(config[stage]["model_pool"], stage=stage)
     models = config["models"]
     for stage in ("stage06", "stage07"):
         harness = str(config[stage].get("harness") or "").casefold()
-        if harness not in {"codex", "claude", "opencode", "mock", "direct_api"}:
-            raise ValueError(
-                f"{stage}.harness must be codex, claude, opencode, mock, or direct_api"
-            )
+        if harness != "codex":
+            raise ValueError(f"{stage}.harness must be codex for autonomous_research")
         config[stage]["harness"] = harness
         if int(config[stage].get("workers", 1)) < 1:
             raise ValueError(f"{stage}.workers must be at least 1")
         if int(config[stage].get("timeout_seconds", 1)) < 1:
             raise ValueError(f"{stage}.timeout_seconds must be positive")
+        if int(config[stage].get("max_attempts", 1)) < 1:
+            raise ValueError(f"{stage}.max_attempts must be at least 1")
+        budget_fields = (
+            ("max_tool_calls", "finalization_reserve", "recovery_max_tool_calls")
+            if stage == "stage06"
+            else (
+                "audit_repair_max_tool_calls",
+                "audit_repair_finalization_reserve",
+                "audit_repair_recovery_max_tool_calls",
+            )
+        )
+        for field in budget_fields:
+            if int(config[stage].get(field, 0)) < 0:
+                raise ValueError(f"{stage}.{field} must be non-negative")
+        for field in (
+            "idle_timeout_seconds",
+            "first_milestone_timeout_seconds",
+            "post_milestone_timeout_seconds",
+        ):
+            if float(config[stage].get(field, 0)) <= 0:
+                raise ValueError(f"{stage}.{field} must be positive")
+        if not isinstance(config[stage].get("resume"), bool):
+            raise ValueError(f"{stage}.resume must be true or false")
     for role in MODEL_ROLES:
         model = models[role]
         if model.get("enabled", True) and (not model.get("base_url") or not model.get("model")):
@@ -416,13 +495,16 @@ def _validate(config: dict[str, Any]) -> None:
             )
         if str(model.get("tool_choice_policy") or "") not in TOOL_CHOICE_POLICIES:
             raise ValueError(
-                f"models.{role}.tool_choice_policy must be one of "
-                f"{sorted(TOOL_CHOICE_POLICIES)}"
+                f"models.{role}.tool_choice_policy must be one of {sorted(TOOL_CHOICE_POLICIES)}"
             )
         if str(model.get("response_format_policy") or "") not in RESPONSE_FORMAT_POLICIES:
             raise ValueError(
                 f"models.{role}.response_format_policy must be one of "
                 f"{sorted(RESPONSE_FORMAT_POLICIES)}"
+            )
+        if role in {"builder", "judge"} and model.get("fallback_models"):
+            raise ValueError(
+                f"models.{role}.fallback_models must be empty; Stage06/07 model fallback is disabled"
             )
     for stage_name in ("stage06", "stage07"):
         stage = config[stage_name]
@@ -432,29 +514,16 @@ def _validate(config: dict[str, Any]) -> None:
         ):
             if stage.get(key) is not None and str(stage[key]) not in allowed:
                 raise ValueError(f"{stage_name}.{key} must be one of {sorted(allowed)}")
-        suffixes = ("synthesis",) if stage_name == "stage06" else ("audit_repair",)
-        for suffix in suffixes:
-            for key, allowed in (
-                ("tool_choice_policy", TOOL_CHOICE_POLICIES),
-                ("response_format_policy", RESPONSE_FORMAT_POLICIES),
-            ):
-                field = f"{suffix}_{key}"
-                if stage.get(field) is not None and str(stage[field]) not in allowed:
-                    raise ValueError(f"{stage_name}.{field} must be one of {sorted(allowed)}")
-    if not isinstance(models["screening"].get("preserve_worker_on_exit"), bool):
-        raise ValueError("models.screening.preserve_worker_on_exit must be true or false")
-    if not isinstance(models["screening"].get("allow_worker_creation"), bool):
-        raise ValueError("models.screening.allow_worker_creation must be true or false")
     for stage, dedicated_role in (
         ("stage02", "stage02_screening"),
         ("stage03", "stage03_screening"),
     ):
-        configured_role = config[stage].get("model_role", "screening")
-        if configured_role not in {"screening", dedicated_role}:
-            raise ValueError(f"{stage}.model_role must be screening or {dedicated_role}")
-        config[stage]["model_role"] = configured_role
+        configured_role = config[stage].get("model_role", dedicated_role)
+        if configured_role != dedicated_role:
+            raise ValueError(f"{stage}.model_role must be {dedicated_role}")
+        config[stage]["model_role"] = dedicated_role
     for stage, expected in (
-        ("stage05", "suitability"),
+        ("stage05", "stage05_feasibility_judge"),
         ("stage06", "builder"),
         ("stage07", "judge"),
     ):
@@ -462,22 +531,20 @@ def _validate(config: dict[str, Any]) -> None:
         if role != expected:
             raise ValueError(f"{stage}.model_role must be {expected}")
         config[stage]["model_role"] = expected
-    router_role = config["stage05"].get("router_model_role", "stage05_router")
-    if router_role != "stage05_router":
-        raise ValueError("stage05.router_model_role must be stage05_router")
-    config["stage05"]["router_model_role"] = router_role
+    boundary_role = config["stage05"].get(
+        "boundary_model_role", "stage05_boundary_reviewer"
+    )
+    if boundary_role != "stage05_boundary_reviewer":
+        raise ValueError(
+            "stage05.boundary_model_role must be stage05_boundary_reviewer"
+        )
+    config["stage05"]["boundary_model_role"] = boundary_role
     stop_after = str(config.get("stop_after", "stage07"))
-    if stop_after not in {f"stage{index:02d}" for index in range(8)}:
-        raise ValueError("stop_after must be stage00 through stage07")
+    if stop_after not in {f"stage{index:02d}" for index in range(1, 8)}:
+        raise ValueError("stop_after must be stage01 through stage07")
     config["stop_after"] = stop_after
-    mode = str(config.get("policy", "strict"))
-    if mode not in {"strict", "shadow"}:
-        raise ValueError("policy must be strict or shadow")
-    config["policy"] = mode
-    registry = config["registry"]
-    for key in ("enabled", "prune_rejected_stage00_assets"):
-        if not isinstance(registry.get(key), bool):
-            raise ValueError(f"registry.{key} must be true or false")
+    if not isinstance(config["registry"]["enabled"], bool):
+        raise ValueError("registry.enabled must be true or false")
     microbatch = config["microbatch"]
     for key in ("size", "concurrency", "buffer_size"):
         if int(microbatch.get(key, 1)) < 1:
@@ -489,15 +556,11 @@ def _validate(config: dict[str, Any]) -> None:
         if int(value) < 1:
             raise ValueError(f"microbatch.stage_concurrency.{stage} must be at least 1")
     mineru = config["stage04"].get("mineru") or {}
+    for key in ("workers", "request_batch_size"):
+        if int(mineru[key]) < 1:
+            raise ValueError(f"stage04.mineru.{key} must be at least 1")
     if not isinstance(mineru.get("cleanup_successful_intermediates"), bool):
         raise ValueError("stage04.mineru.cleanup_successful_intermediates must be true or false")
-    if mineru.get("managed_gpu"):
-        if not config["models"]["screening"].get("managed_rlaunch"):
-            raise ValueError("stage04.mineru.managed_gpu requires models.screening.managed_rlaunch")
-        if int(mineru.get("api_concurrency", 1)) < 1:
-            raise ValueError("stage04.mineru.api_concurrency must be at least 1")
-        if int(mineru.get("request_batch_size", 1)) < 1:
-            raise ValueError("stage04.mineru.request_batch_size must be at least 1")
 
 
 def _resolve(base: Path, value: str | Path) -> Path:

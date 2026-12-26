@@ -1,19 +1,13 @@
 from __future__ import annotations
 
-import contextlib
-import os
 import re
-import shlex
-import signal
-import subprocess
 import time
-import urllib.error
-import urllib.request
-import uuid
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Callable, Iterator
+from typing import Any
+
+import httpx
 
 from src.core.concurrency import ordered_parallel_map
 from src.core.logging import log_progress
@@ -29,140 +23,38 @@ class GrobidError(RuntimeError):
 
 @dataclass(frozen=True)
 class GrobidClient:
-    base_url: str = "http://127.0.0.1:8070"
     timeout_seconds: int = 900
     retries: int = 2
-    consolidate_header: int = 0
-    consolidate_citations: int = 0
-    infrastructure_healthy: Callable[[], bool] | None = None
 
     def process_fulltext_document(self, pdf_path: str | Path) -> str:
         pdf_path = Path(pdf_path).expanduser().resolve()
-        boundary = f"----ResearchChemBench{uuid.uuid4().hex}"
-        body = _multipart_body(
-            boundary,
-            pdf_path,
-            {
-                "consolidateHeader": str(self.consolidate_header),
-                "consolidateCitations": str(self.consolidate_citations),
-                "includeRawAffiliations": "1",
-            },
-        )
-        request = urllib.request.Request(
-            f"{self.base_url.rstrip('/')}/api/processFulltextDocument",
-            data=body,
-            headers={
-                "Accept": "application/xml",
-                "Content-Type": f"multipart/form-data; boundary={boundary}",
-            },
-            method="POST",
-        )
-        last_error: Exception | None = None
         for attempt in range(self.retries + 1):
             try:
-                with urllib.request.urlopen(request, timeout=self.timeout_seconds) as response:
-                    payload = response.read()
-                    if response.status == 204 or not payload.strip():
+                with pdf_path.open("rb") as pdf:
+                    response = httpx.post(
+                        "http://127.0.0.1:8070/api/processFulltextDocument",
+                        files={"input": (pdf_path.name, pdf, "application/pdf")},
+                        data={
+                            "consolidateHeader": "0",
+                            "consolidateCitations": "0",
+                            "includeRawAffiliations": "1",
+                        },
+                        headers={"Accept": "application/xml"},
+                        timeout=self.timeout_seconds,
+                        trust_env=False,
+                    )
+                if response.status_code == 200:
+                    if not response.content.strip():
                         raise GrobidError(f"GROBID returned no content for {pdf_path.name}")
-                    return payload.decode("utf-8", errors="replace")
-            except urllib.error.HTTPError as exc:
-                detail = exc.read().decode("utf-8", errors="replace")[:2000]
-                last_error = GrobidError(
-                    f"GROBID HTTP {exc.code} for {pdf_path.name}: {detail or exc.reason}"
-                )
-                if exc.code != 503 or attempt >= self.retries:
-                    raise last_error from exc
-            except (urllib.error.URLError, TimeoutError) as exc:
-                last_error = exc
+                    return response.content.decode("utf-8", errors="replace")
+                if response.status_code != 503 or attempt >= self.retries:
+                    raise GrobidError(
+                        f"GROBID HTTP {response.status_code} for {pdf_path.name}: {response.text[:2000]}"
+                    )
+            except httpx.RequestError as exc:
                 if attempt >= self.retries:
-                    break
+                    raise GrobidError(f"GROBID request failed for {pdf_path.name}: {exc}") from exc
             time.sleep(min(10, 2**attempt))
-        raise GrobidError(f"GROBID request failed for {pdf_path.name}: {last_error}")
-
-
-def grobid_is_alive(base_url: str, timeout_seconds: int = 5) -> bool:
-    try:
-        with urllib.request.urlopen(
-            f"{base_url.rstrip('/')}/api/isalive", timeout=timeout_seconds
-        ) as response:
-            return response.status == 200 and response.read().decode("utf-8").strip() == "true"
-    except (urllib.error.URLError, TimeoutError, ValueError):
-        return False
-
-
-@contextlib.contextmanager
-def grobid_service(config: dict[str, Any]) -> Iterator[GrobidClient]:
-    base_url = str(config.get("base_url", "http://127.0.0.1:8070"))
-    sandbox_runtime = config.get("_sandbox_runtime")
-    client = GrobidClient(
-        base_url=base_url,
-        timeout_seconds=int(config.get("timeout_seconds", 900)),
-        retries=int(config.get("retries", 2)),
-        consolidate_header=int(config.get("consolidate_header", 0)),
-        consolidate_citations=int(config.get("consolidate_citations", 0)),
-        infrastructure_healthy=(
-            (lambda: bool(sandbox_runtime.service_healthy("grobid")))
-            if sandbox_runtime is not None
-            else None
-        ),
-    )
-    if sandbox_runtime is not None:
-        with sandbox_runtime.service("grobid", config):
-            if not grobid_is_alive(base_url):
-                raise GrobidError(f"GROBID sandbox service is not reachable at {base_url}")
-            yield client
-        return
-    if grobid_is_alive(base_url):
-        yield client
-        return
-    if not config.get("auto_start", True):
-        raise GrobidError(f"GROBID is not reachable at {base_url}")
-
-    working_directory = Path(config["working_directory"]).expanduser().resolve()
-    raw_command = config.get("start_command") or ["./gradlew", "--no-daemon", "run"]
-    command = shlex.split(raw_command) if isinstance(raw_command, str) else list(raw_command)
-    log_path = Path(config["service_log"]).expanduser().resolve()
-    log_path.parent.mkdir(parents=True, exist_ok=True)
-    environment = os.environ.copy()
-    java_home = config.get("java_home") or environment.get("GROBID_JAVA_HOME")
-    if java_home:
-        environment["JAVA_HOME"] = str(java_home)
-        environment["PATH"] = f"{Path(java_home) / 'bin'}:{environment.get('PATH', '')}"
-
-    log_handle = log_path.open("a", encoding="utf-8")
-    process = subprocess.Popen(
-        command,
-        cwd=working_directory,
-        env=environment,
-        stdout=log_handle,
-        stderr=subprocess.STDOUT,
-        text=True,
-        start_new_session=True,
-    )
-    startup_timeout = int(config.get("startup_timeout_seconds", 300))
-    deadline = time.monotonic() + startup_timeout
-    try:
-        while time.monotonic() < deadline:
-            if grobid_is_alive(base_url):
-                yield client
-                return
-            if process.poll() is not None:
-                raise GrobidError(
-                    f"GROBID exited with code {process.returncode}; inspect {log_path}"
-                )
-            time.sleep(2)
-        raise GrobidError(
-            f"GROBID did not become ready within {startup_timeout}s; inspect {log_path}"
-        )
-    finally:
-        if process.poll() is None:
-            os.killpg(process.pid, signal.SIGTERM)
-            try:
-                process.wait(timeout=20)
-            except subprocess.TimeoutExpired:
-                os.killpg(process.pid, signal.SIGKILL)
-                process.wait(timeout=10)
-        log_handle.close()
 
 
 def extract_documents_with_grobid(
@@ -205,11 +97,6 @@ def extract_documents_with_grobid(
                     tei_xml = client.process_fulltext_document(item["source_path"])
                     status = "success"
                 except Exception as grobid_error:
-                    infrastructure_healthy = getattr(client, "infrastructure_healthy", None)
-                    if infrastructure_healthy is not None and not infrastructure_healthy():
-                        raise GrobidError(
-                            "GROBID sandbox infrastructure became unavailable"
-                        ) from grobid_error
                     request_failed = True
                     request_error = f"{type(grobid_error).__name__}: {grobid_error}"
                     if not (fallback_config or {}).get("enabled", True):
@@ -363,32 +250,6 @@ def text_quality(text: str, page_count: int | None) -> dict[str, Any]:
         "characters_per_page": round(chars_per_page, 1),
         "needs_ocr": score < 45 or len(text) < 1000,
     }
-
-
-def _multipart_body(boundary: str, pdf_path: Path, fields: dict[str, str]) -> bytes:
-    chunks: list[bytes] = []
-    marker = boundary.encode("ascii")
-    for name, value in fields.items():
-        chunks.extend(
-            [
-                b"--" + marker + b"\r\n",
-                f'Content-Disposition: form-data; name="{name}"\r\n\r\n'.encode("utf-8"),
-                value.encode("utf-8"),
-                b"\r\n",
-            ]
-        )
-    chunks.extend(
-        [
-            b"--" + marker + b"\r\n",
-            (
-                f'Content-Disposition: form-data; name="input"; filename="{pdf_path.name}"\r\n'
-            ).encode("utf-8"),
-            b"Content-Type: application/pdf\r\n\r\n",
-            pdf_path.read_bytes(),
-            b"\r\n--" + marker + b"--\r\n",
-        ]
-    )
-    return b"".join(chunks)
 
 
 def _extract_authors(root: ET.Element) -> list[dict[str, Any]]:

@@ -1,15 +1,30 @@
-## Scientific objective
+## Scientific question
 
-Determine, from first-principles computational chemistry, whether the two supplied neutral singlet iridium complexes are gas-phase minima and compare their electronic energies. Identify which named structure is lower in energy under your consistently defined computational protocol, while distinguishing electronic-energy ordering from thermodynamic or kinetic claims.
+What structural and electronic features account for the short Ir–Ir contact in the supplied dimer, and how do the metal–ligand environment and relative arrangement of its coordination units constrain that account?
 
-## Public inputs and scientific boundaries
+## Input files
 
-`data/inputs/cis_alpha_egan_IrCl.xyz` and `data/inputs/cis_beta_egan_IrCl.xyz` are complete 58-atom Cartesian XYZ definitions of two named cis-(egan)IrCl structures, with element identities and coordinates. The cis-β file contains twelve hydrogen rows restored from the complete SI Cartesian table; `data/inputs/structure_provenance.json` records the repair and original-file hash. Both are neutral closed-shell singlets. The egan ligand is the hydrogen-substituted structure encoded in the files. The boundary is gas-phase electronic energies and stationary-point character; solvent, crystal packing, free energies, kinetics and barriers are excluded.
+- `data/Hap_core_identity.json` defines the complete neutral Ir2(Hap)4 composition, C24H20Ir2N4O4, with 54 atoms. It does not assign the metal–metal bond order or an equilibrium geometry.
+- `data/Egan_identity.json` and `data/dimer_identity.json` define the experimental system for interpreting the molecular-model boundary.
+- `data/problem_context.json` supplies the experimental Ir–Ir distance and diamagnetism observations.
 
-## Required scientific validation/investigation
+## Scope
 
-Independently choose and report a defensible electronic-structure method, basis/ECP treatment, charge and multiplicity, convergence settings and software. Optimize each supplied structure and validate each final stationary point with harmonic frequencies or a justified equivalent. Report imaginary-frequency counts and signs for each named object. Calculate ΔE = E(cis-β) − E(cis-α) consistently in kcal/mol and state the lower-energy identity. Completion requires both endpoints and validation outcomes. Stop when both named structures have been optimized and validated; no additional search is required because the objects are fixed. Do not invent placeholder values if a calculation cannot be completed.
+Study the complete neutral singlet Hap model in the gas phase. Construct and characterize a physically supported stable molecular structure and establish the electronic explanation from actual calculations. The supplied singlet model does not establish an ordering over all spin states.
 
-## Deliverables
+The experimental Egan dimer has an Ir–Ir distance of 2.5584(4) angstrom and is reported diamagnetic. These are observations to interpret. Hap omits Egan's straps and substituents. Full-Egan calculations, other spin states, explicit SOC, new ligands, optical spectra, a complete orientational surface and a unique experimental bond-order determination are outside scope. State electronic and thermal quantities separately; use 298.15 K and a declared molecular standard state if reporting thermochemical quantities.
 
-Submit `report/results.json` conforming to the schema. Include method metadata, per-object energies and validation, ΔE, ordering, conclusion, uncertainty/limitations and enough provenance to reproduce the calculation. Do not claim solution-phase, kinetic or global-minimum conclusions from this task.
+## Required results
+
+1. Establish a supported stable molecular structure of the complete Hap model, report its Ir–Ir distance and describe the associated metal–ligand environment. Provide evidence for the stationary and electronic character actually claimed, without claiming a global minimum from a finite search.
+2. Develop and test a net metal–metal bonding account that includes the relevant occupied and unoccupied contributions and the participation of both metals and ligands. Explain which interactions support or oppose net bonding. A short distance, one bonding-looking orbital, a formal oxidation label or a scalar bond index alone is insufficient.
+3. Propose a finite structural test of how relative coordination-unit orientation affects the bonding account. Establish comparable geometry, energy and spatial-electronic evidence for the arrangements used, and characterize their actual stationary or constrained character. Use this evidence to test the proposed explanation; do not infer a cause from a single distance or interpret a constrained saddle as a stable conformer.
+4. Relate the calculated bonding account to the experimental short-contact observation. Identify which qualitative inference the model supports and how the actual model and bonding representation limit stronger conclusions. Generic caution without a calculated molecular account does not answer the question.
+
+Choose the structures, electronic representations and any finite tests needed to distinguish your proposed account. No specified symmetry pair, author relative energy, orbital-index list, perturbation grid or particular population analysis is required. The structural test is finite, not a complete orientation surface, and does not require a uniquely isolated energy decomposition.
+
+Continue the research until you reach the final conclusions; do not end prematurely by submitting an unfinished report.
+
+## Submission
+
+Submit `report/results.json` and `report/report.md` under the existing schema and guide, with native structures, calculation outputs and reproducible electronic analyses. State model identity, references and limitations consistently in both reports.

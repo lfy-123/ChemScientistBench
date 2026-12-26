@@ -3,8 +3,10 @@ set -euo pipefail
 
 SHIM_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd -- "${SHIM_DIR}/../../.." && pwd)"
-ENV_BIN="${PROJECT_ROOT}/.envs/kinetics-legacy/bin"
-CONFIG_HOME="${HOME:-${PROJECT_ROOT}/.software_cache/state/censo/home}"
+if [[ "$SHIM_DIR" == */kinetics-legacy/bin ]]; then PROJECT_ROOT="${PROJECT_ROOT%/.cache}"; fi
+ENV_BIN="${RESEARCHCHEMBENCH_ENV_ROOT:-$PROJECT_ROOT/.cache/envs}/kinetics-legacy/bin"
+SOFTWARE_ROOT="${RESEARCHCHEMBENCH_SOFTWARE_ROOT:-$PROJECT_ROOT/.cache/software}"
+CONFIG_HOME="${HOME:-$SOFTWARE_ROOT/state/censo/home}"
 CONFIG_FILE="${CONFIG_HOME}/.censo2rc"
 
 # CENSO resolves paths relative to the process directory.  Expand the portable
@@ -13,8 +15,8 @@ CONFIG_FILE="${CONFIG_HOME}/.censo2rc"
 if [[ -f "${CONFIG_FILE}" ]] && grep -Eq '^((orcapath|xtbpath)[[:space:]]*=)' "${CONFIG_FILE}"; then
     TEMP_HOME="$(mktemp -d "${TMPDIR:-/tmp}/censo-home.XXXXXX")"
     trap 'rm -rf "${TEMP_HOME}"' EXIT
-    sed -e "s#^orcapath[[:space:]]*=.*#orcapath = ${PROJECT_ROOT}/.software_cache/installations/orca/6.1.1/orca#" \
-        -e "s#^xtbpath[[:space:]]*=.*#xtbpath = ${PROJECT_ROOT}/.envs/kinetics-legacy/bin/xtb#" \
+    sed -e "s#^orcapath[[:space:]]*=.*#orcapath = ${SOFTWARE_ROOT}/installations/orca/6.1.1/orca#" \
+        -e "s#^xtbpath[[:space:]]*=.*#xtbpath = ${ENV_BIN}/xtb#" \
         "${CONFIG_FILE}" > "${TEMP_HOME}/.censo2rc"
     export HOME="${TEMP_HOME}"
 fi

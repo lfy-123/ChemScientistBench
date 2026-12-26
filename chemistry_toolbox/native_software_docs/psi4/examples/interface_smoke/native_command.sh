@@ -1,3 +1,3 @@
 #!/usr/bin/env bash
 set -euo pipefail
-psi4 --version
+psi4 --help

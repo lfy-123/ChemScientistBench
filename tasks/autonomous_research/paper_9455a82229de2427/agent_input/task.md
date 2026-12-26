@@ -1,15 +1,29 @@
-## Scientific objective
+## Scientific question
 
-Investigate the isolated, single-collision reaction of ground-state SiN radical with isoprene and determine which neutral singlet SiNC5H7 product structures are computationally plausible after atomic-hydrogen loss. Generate and discriminate plausible product connectivities and mechanistic explanations independently. Report optimized product structures, relative 0 K reaction energies, and any intermediates or transition states used to support the conclusion. The measured endpoint is each candidate's reaction energy relative to separated SiN + isoprene, compared with the experimentally reported exoergicity window (the numerical reference is withheld).
+Can the specified silicon–nitrogen ring target be formed from SiN and isoprene through the observed atomic-H-loss channel, and what molecular mechanism supports that formation under the supplied collision conditions?
 
-## Public inputs and scientific boundaries
+## Input files
 
-Use `data/inputs/reactants.json`. It uniquely specifies neutral SiN radical `[Si]#N` (doublet) and neutral isoprene `CC(=C)C=C` (singlet), the neutral singlet product formula SiNC5H7, atomic-H loss, and the single-collision collision-energy boundary. Do not use the paper, SI, general web, or hidden evaluator files. You may generate 3D structures and choose computational methods, but state software, model chemistry, conformer treatment, and energy convention. The scored object is independently discovered product connectivity and its reaction energetics; do not assume a product structure from an internal label.
+- `data/objects.json` defines neutral-doublet SiN, neutral-singlet isoprene and neutral-doublet atomic H.
+- `data/target_product.json` defines one unoptimized neutral-singlet ring target for a bounded mechanism investigation. The supplied graph is not proof of formation or unique experimental identification; it gives no reactant-to-product atom correspondence.
+- `data/observations.json` gives the measured channel composition, collision energy and channel reaction energy.
 
-## Required scientific validation/investigation
+## Scope
 
-Define a finite candidate-generation procedure covering distinct SiNC5H7 connectivities and relevant conformers, and state how duplicate graphs are removed. Propose multiple plausible mechanistic hypotheses when more than one exists, then discriminate them with calculations. For every advanced candidate retain an unambiguous ID, structure file/SMILES, charge and multiplicity, and provenance. Optimize candidates and verify minima with a frequency calculation or a justified equivalent; report imaginary-frequency evidence. Compute the reaction energy against separately computed reactant energies using a stated consistent convention and units. If a transition state or intermediate is claimed, report its structure, frequency signature, and connectivity evidence (IRC or a scientifically justified alternative). Compare every validated candidate's energy with the experimentally reported exoergicity window, and distinguish energetic compatibility from proof of experimental branching. Do not infer or copy a hidden reference value; report calculated values and a qualitative compatibility assessment. Completion requires either (a) at least two independently generated, validated product candidates plus a reproducible comparison, or (b) a bounded-failure report documenting the explored generation space, validation failures, and why no candidate could be completed. Stop when the declared generation families and conformer/stationary-point searches are exhausted or when additional searches no longer produce a new graph or materially change the lowest validated energy; report coverage and limitations.
+Study the full isolated-gas, neutral-doublet reaction inventory: 15 atoms and 59 electrons including the departing H. Preserve the specified starting states and target constitution. Determine the physically valid structures and connections needed for one finite formation mechanism. Other product searches, a second product network, all-isomer exclusion, branching fractions and interstellar rates are outside scope.
 
-## Deliverables
+Use 0 K E0 = electronic energy plus zero-point vibrational energy for comparable stationary reactant/product channels, including separated H and a common separated SiN + isoprene reference. The measured channel reaction energy is not a solution Gibbs energy or a universal computational tolerance. Distinguish local saddle heights from heights on the common reactant reference. Finite approach or release evidence may use explicitly identified electronic-energy profiles, whose definition and sampled domain must remain separate from stationary-point E0 values.
 
-Submit `report/results.json` conforming to `submission_schema.json`. Include candidate identities and structures, per-candidate validation and energies, reactant reference energies, reaction-energy comparison, competing hypotheses and discrimination evidence, coverage/stopping statement, and a final conclusion. A bounded-failure branch is valid only with the required failure explanation and investigation log.
+## Required results
+
+1. Establish the actual target and reactant states and the atom-balanced target-plus-H E0 channel. Interpret its compatibility with the supplied observation without treating the target graph as a measured unique product assignment.
+2. Develop and substantiate a connected formation mechanism from intact reactants to the specified target plus separated H. Propose candidate elementary steps and intermediates yourself. Establish the entrance, bond reorganization and exit using continuous atom/H correspondence and appropriate native path evidence. Account for the fate of every hydrogen and establish any redistribution required by the computed route. Choose the intermediates and investigation sequence yourself.
+3. Establish what the actual path energies and entry/exit evidence imply about formation at the supplied collision energy. State the finite coverage and any unresolved connection or energy-definition limits. An energetically compatible endpoint alone does not establish formation, and one formation route does not establish a branching fraction or unique product identity.
+
+No prescribed intermediate labels, exact node count, search algorithm or comparison with another product is required. Supplying an intended structure or reaction equation does not replace calculation of the mechanism.
+
+Continue the research until you reach the final conclusions; do not end prematurely by submitting an unfinished report.
+
+## Submission
+
+Submit `report/results.json` and `report/report.md` using `submission_schema.json` and `submission_guide.md`. Link native inputs, outputs, mapped structures and reproducible analyses. Preserve actual failed and partial calculations without relabeling an incomplete connection as a completed route.

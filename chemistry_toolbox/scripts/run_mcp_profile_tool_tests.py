@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Probe backend runtimes; profiles no longer own public MCP tools or tests."""
+"""Probe the backends assigned to selected chemistry runtimes."""
 
 from __future__ import annotations
 
@@ -29,10 +29,7 @@ def main() -> int:
     parser.add_argument("--profiles", default="")
     parser.add_argument("--json", action="store_true")
     parser.add_argument("--require-available", action="store_true")
-    parser.add_argument("--live-network", action="store_true", help="Compatibility flag; no network call is made by a health probe.")
-    parser.add_argument("--warnings-as-errors", action="store_true", help="Compatibility flag retained for scripts.")
     args = parser.parse_args()
-    del args.live_network, args.warnings_as_errors
 
     validate_catalog()
     config = load_profile_config()
@@ -58,7 +55,7 @@ def main() -> int:
         return 1
     print(
         f"Probed {len(health)} backends across {len(selected)} runtimes; "
-        f"public catalog contains {len(action_specs())} tools"
+        f"public catalog contains {len(action_specs())} Actions"
     )
     return 0
 

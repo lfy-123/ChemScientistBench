@@ -308,9 +308,10 @@ class OpenSandboxClient:
                 "sandbox inventory is missing sandbox_project_root",
                 retryable=False,
             )
-        framework_python = str(
-            Path(self.project_root) / ".envs" / "researchchembench" / "bin" / "python"
-        )
+        from .environment_layout import load_environment_config
+
+        prefix = load_environment_config()["environments"]["general"]["path"]
+        framework_python = str(Path(self.project_root) / prefix / "bin" / "python")
         log_path = f"/tmp/researchchembench-rpc-{self.rpc_port}.log"
         command = (
             f"cd {shlex.quote(self.project_root)} && "

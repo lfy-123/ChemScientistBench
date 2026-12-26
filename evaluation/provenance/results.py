@@ -65,17 +65,6 @@ def _agent_usage(workspace: Path) -> dict[str, Any]:
     }
 
 
-def _final_result_fields(score):
-    """Expose V3 pending points separately without changing legacy summaries."""
-    if score.get("evaluation_mode") != "final_results_100":
-        return {}
-    return {key: score.get(key) for key in (
-        "whole_case_verdict", "score_is_final", "confirmed_science_score",
-        "pending_science_score", "possible_science_score_upper_bound", "need_review_item_ids",
-        "evidence_qualification",
-    )}
-
-
 def read_scoring_status(workspace):
     """One read-only interpretation for reports, CLI and Web, including old runs."""
     workspace = Path(workspace)
@@ -92,9 +81,9 @@ def read_scoring_status(workspace):
             "submission_status": latest.get("submission_status", "unknown"),
             "agent_declared_outcome": latest.get("agent_declared_outcome"),
             "evaluated_outcome": latest.get("evaluated_outcome", "undetermined"),
+            "whole_case_verdict": latest.get("whole_case_verdict"),
             "judge_usage": latest.get("judge_usage"), "evidence_coverage": latest.get("evidence_coverage"),
-            "validation": "current" if latest.get("score_id") else "legacy_unvalidated" if latest else "unavailable",
-            **_final_result_fields(latest)}
+            "validation": "current" if latest.get("score_id") else "legacy_unvalidated" if latest else "unavailable"}
 
 
 def _known_sum(values):
@@ -160,19 +149,13 @@ def build_workspace_results(workspace: str | Path) -> dict[str, Any]:
         "total": score.get("score"),
         "maximum": score.get("score_max"),
         "normalized": score.get("normalized_score"),
-        "research_process": score.get("research_process_score"),
         "scientific_conclusion": score.get("scientific_conclusion_score"),
         "criteria": score.get("criteria", []),
         "scientific_conclusions": score.get("scientific_conclusions", []),
-        "critical_failures": score.get("critical_failures", []),
-        "evidence_gate_failures": score.get("evidence_gate_failures", []),
-        "objective_issue_flags": score.get("objective_issue_flags", []),
-        "judge_consistency_warnings": score.get("judge_consistency_warnings", []),
-        "applied_score_cap": score.get("applied_score_cap"),
         "rationale": score.get("rationale"),
         "error": score.get("error") or score.get("parse_error"),
         "score_id": score.get("score_id"),
-        **_final_result_fields(score),
+        "whole_case_verdict": score.get("whole_case_verdict"),
     }
     # Current facts, including zero counts, supersede cached metadata/old scores.
     tools = {label: process[key] for label, key in {
@@ -208,8 +191,6 @@ def build_workspace_results(workspace: str | Path) -> dict[str, Any]:
             "reference_schema": score.get("reference_schema")
             or meta.get("reference_schema", ""),
             "scientific_mode": meta.get("scientific_mode", ""),
-            "evaluation_mode": score.get("evaluation_mode", ""),
-            "evaluation_profile": score.get("evaluation_profile", ""),
         },
         "run": {
             "id": meta.get("run_id", root.name),
@@ -233,6 +214,7 @@ def build_workspace_results(workspace: str | Path) -> dict[str, Any]:
             "execution_reconciliation": meta.get("execution_reconciliation"),
             "cumulative_usage": meta.get("usage"),
             "run_elapsed_seconds": meta.get("run_elapsed_seconds"),
+            "research_time": meta.get("research_time"),
             "timeout_policy": meta.get("timeout_policy", {}),
             "resource_budget": meta.get("resource_budget", {}),
         },
@@ -249,8 +231,6 @@ def build_workspace_results(workspace: str | Path) -> dict[str, Any]:
         "judge": {
             "model": score.get("judge_model") or meta.get("configured_judge_model", ""),
             "scored_at": score.get("scored_at"),
-            "evaluator_adapter_id": score.get("evaluator_adapter_id", ""),
-            "evaluation_policy_id": score.get("evaluation_policy_id", ""),
             "usage": judge_tokens,
         },
         "score": score_summary,
@@ -304,6 +284,8 @@ def write_batch_results(
     for workspace in sorted(path for path in root.iterdir() if path.is_dir() and (path / "_meta.json").is_file()):
         runs.append(write_workspace_results(workspace))
     unstarted = [row for row in _load_json(root / "eval_report.json").get("runs", []) if not row.get("workspace")]
+    total_runs = len(runs) + len(unstarted)
+    maxima = {item["score"]["maximum"] for item in runs if item["score"]["total"] is not None}
     scores = [
         float(item["score"]["total"])
         for item in runs
@@ -314,14 +296,6 @@ def write_batch_results(
         for item in runs
         if item["score"]["normalized"] is not None
     ]
-    from ..scoring.final_results import batch_finality_fields
-    finality = batch_finality_fields([
-        {"score": item["score"]["total"], "score_max": item["score"]["maximum"],
-         "normalized_score": item["score"]["normalized"],
-         **{key: item["score"][key] for key in ("score_is_final", "pending_science_score", "whole_case_verdict")
-            if key in item["score"]}}
-        for item in runs
-    ] + [{"score": None} for _ in unstarted])
     result = {
         "schema_version": RESULTS_SCHEMA_VERSION,
         "result_type": "researchchembench_batch",
@@ -330,7 +304,7 @@ def write_batch_results(
         "config": config,
         "unstarted_runs": unstarted,
         "summary": {
-            "runs": len(runs) + len(unstarted),
+            "runs": total_runs,
             "preflight_failed": sum(row.get("status") == "preflight_failed" for row in unstarted),
             "completed": sum(item["run"]["status"] == "completed" for item in runs),
             "failed": sum(item["run"]["status"] == "failed" for item in runs),
@@ -338,13 +312,12 @@ def write_batch_results(
             **{state: sum(item["run"]["status"] == state for item in runs) for state in (
                 "suspended_infrastructure", "recovery_blocked", "cancelled", "budget_exhausted")},
             "scored": len(scores),
-            "score_coverage": {"scored": len(scores), "total": len(runs)},
+            "score_coverage": {"scored": len(scores), "total": total_runs},
             "evaluation_states": dict(Counter(item["scoring"]["evaluation_status"] for item in runs)),
             "unscored_reasons": dict(Counter(item["scoring"].get("evaluation_reason") or item["scoring"]["evaluation_status"]
                                              for item in runs if item["score"]["total"] is None)),
-            "mean_score": statistics.mean(scores) if scores else None,
+            "mean_score": statistics.mean(scores) if scores and len(maxima) == 1 else None,
             "mean_normalized_score": statistics.mean(normalized) if normalized else None,
-            **finality,
             "duration_seconds_sum": sum(
                 float(item["run"]["duration_seconds"] or 0.0) for item in runs
             ),

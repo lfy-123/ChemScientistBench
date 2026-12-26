@@ -19,12 +19,13 @@ from chemistry_toolbox.src.discovery import (
     search_actions as _search_actions,
     search_resources as _search_resources,
 )
-from chemistry_toolbox.src.catalog import action_specs
+from chemistry_toolbox.src.catalog import visible_action_specs as action_specs
 from chemistry_toolbox.src.distributed_pool import distributed_enabled, pool_snapshot
 from chemistry_toolbox.src.resource_budget import (
     active_resource_jobs,
     active_resource_usage,
     evaluation_resource_budget,
+    take_batch_slot,
     normalize_resource_limits,
 )
 from chemistry_toolbox.src.service import execute_action as _execute_action
@@ -63,8 +64,8 @@ PROGRESSIVE_DISCOVERY_TOOL_NAMES = (
 
 TOOL_DESCRIPTIONS = {
     "list_action_domains": (
-        "Return the compact complete domain index, counts, and by default every exact action_id "
-        "grouped by domain. This does not select a domain or infer anything from the task."
+        "Return visible domain names and counts. Set include_action_ids=true only for all visible "
+        "IDs grouped by domain. This does not select a domain or infer a scientific method."
     ),
     "browse_action_category": (
         "Return all compact Action summaries in one exact category selected from "
@@ -72,7 +73,7 @@ TOOL_DESCRIPTIONS = {
         "the complete local choice set before inspecting one Action."
     ),
     "search_actions": (
-        "Search the complete frozen Action catalog using English aliases and BM25 relevance. "
+        "Search the visible frozen Action catalog using English aliases and BM25 relevance. "
         "Hybrid mode adds offline all-MiniLM-L6-v2 semantic recall when its local cache is present; "
         "it never downloads a model or changes the catalog."
     ),
@@ -253,20 +254,8 @@ def _select_distributed_batch_launches(
         if len(selected) >= limit:
             break
         resources = item[2]
-        candidates = [
-            (slot["cpu_cores"], slot["memory_mb"], index)
-            for index, slot in enumerate(slots)
-            if resources["cpu_cores"] <= slot["cpu_cores"]
-            and resources["memory_mb"] <= slot["memory_mb"]
-            and resources["gpu_count"] <= slot["gpu_count"]
-        ]
-        if not candidates:
-            continue
-        _cpu, _memory, slot_index = max(candidates)
-        slot = slots[slot_index]
-        for name in ("cpu_cores", "memory_mb", "gpu_count"):
-            slot[name] -= resources[name]
-        selected.append(item)
+        if take_batch_slot(slots, resources):
+            selected.append(item)
     return selected
 
 

@@ -207,15 +207,10 @@ def _array_elements(value: Any) -> int:
     return 1
 
 
-
-def _parse_quantum_output(request: dict[str, Any]) -> dict[str, Any]:
-    import cclib
-
-    inputs, _method, settings = request_parts(request)
-    source = resolve_input_file(inputs["output_file"])
+def validate_cclib_settings(settings: dict[str, Any]) -> tuple[list[str], str, int]:
     requested = settings["properties"]
     if not isinstance(requested, (list, tuple)) or not requested:
-        raise ValueError("properties must be a non-empty list")
+        raise ValueError('properties must be a non-empty JSON list, e.g. ["energies", "atom_coordinates"]')
     groups = []
     for value in requested:
         group = str(value).strip().lower()
@@ -234,7 +229,15 @@ def _parse_quantum_output(request: dict[str, Any]) -> dict[str, Any]:
     maximum = int(settings["max_array_elements"])
     if maximum < 1 or maximum > 100000000:
         raise ValueError("max_array_elements must be between 1 and 100000000")
+    return groups, coordinate_frames, maximum
 
+
+def _parse_quantum_output(request: dict[str, Any]) -> dict[str, Any]:
+    import cclib
+
+    inputs, _method, settings = request_parts(request)
+    groups, coordinate_frames, maximum = validate_cclib_settings(settings)
+    source = resolve_input_file(inputs["output_file"])
     version = getattr(cclib, "__version__", None) or module_version("cclib")
     parsed, parse_details = _read_quantum_output(source)
     if parsed is None:

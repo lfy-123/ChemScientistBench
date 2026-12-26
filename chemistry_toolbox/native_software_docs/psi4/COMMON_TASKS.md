@@ -5,7 +5,7 @@ topics: ["common-tasks", "inputs", "outputs", "convergence"]
 aliases: ["Psi4", "psi4"]
 inputs: ["input.dat"]
 outputs: ["output.dat", "optional molecule", "wavefunction", "cube", "and scratch files"]
-last_smoke_tested: "2026-08-06"
+last_smoke_tested: null
 generated_from: chemistry_toolbox/config/native_software_manual_profiles.yaml + chemistry_toolbox/config/native_software_example_contracts.yaml
 ---
 # Psi4 Common Tasks

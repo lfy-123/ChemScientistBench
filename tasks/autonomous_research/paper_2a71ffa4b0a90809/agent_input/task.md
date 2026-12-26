@@ -1,15 +1,32 @@
-# Scientific objective
+## Scientific question
 
-Determine the rotational free-energy profile and barrier for neutral singlet perfluoroiodoarene XB donor 1a (C18F12I2), using the supplied 1a-syn Cartesian structure as the starting state. The measured endpoint is the maximum/endpoint Gibbs free-energy difference along the defined ring–linker dihedral rotation, in kcal mol−1. Do not assume an author mechanism or interpretation; infer the conformational/rigidity conclusion from your calculations and validation.
+How do catalysts A–E promote the initial activation of the isoquinoline Mukaiyama–Mannich reaction, and which molecular differences explain their principal activity contrasts? This is an explanation task: the measured yields are given; the molecular explanation must come from your calculations.
 
-# Public inputs and scientific boundaries
+## Input files
 
-The public input `data/inputs/1a_syn.xyz` is an XYZ file with 32 atoms, neutral charge and singlet multiplicity. Its atom order is the order in the file and its coordinates are in Å. The molecule is C18F12I2: 18 carbon atoms, 12 fluorine atoms and 2 iodine atoms. The scan dihedral is the signed torsion defined by the four atoms explicitly identified in your report as F–C–C–I, where the first F and its bonded aromatic C belong to one C6F4I ring and the second C is the linker carbon bonded to the other ring; use a connectivity-aware definition and state the exact atom indices. The supplied structure represents the syn starting conformer and its starting dihedral is expected to be near 69°, but you must measure and report it. The physical boundary is an isolated molecule in implicit THF at 193.15 K; no experimental rate or catalytic yield is requested. You may generate conformers and choose software/model chemistry, but disclose all choices, units, charge, multiplicity and convergence settings.
+- `data/system.json` supplies the molecular identities, amounts, mixing order and conditions. A/B are separately prepared axial isomers; their relative iodine arrangements supplement the constitution-only SMILES.
+- `data/observations.json` supplies seven time points for A–E and the uncatalyzed control. Replicate uncertainties are unavailable.
+- `data/README.md` describes the input inventory.
 
-# Required scientific validation/investigation
+## Scope
 
-Independently optimize the supplied structure and establish a defensible relaxed constrained profile while varying the defined dihedral toward 0°. Generate a finite, explicitly reported set of scan states that covers the interval from the measured starting angle to 0°; deduplicate repeated/failed states, record failures, and identify whether the largest relative Gibbs free energy is an endpoint or an interior state. Validate every advanced state by reporting convergence, absence of imaginary frequencies when a frequency check is performed, preserved connectivity, and the actual dihedral. Report at least one sensitivity or robustness check (for example nearby starting geometries, scan spacing, or a defensible alternative model) and explain its effect. Completion requires an auditable profile with at least five distinct converged states including the starting and near-zero/end state, a stated energy reference, and a reproducible barrier extraction. Stop when the interval is covered, the profile maximum is identified, and additional refinement changes the extracted barrier by no more than 1.0 kcal mol−1 or you explain why that criterion cannot be met and provide a bounded limitation. Do not claim an experimental activation free energy.
+Study the supplied catalyst series with isoquinoline, 2,2,2-trichloroethyl chloroformate and the specified ketene silyl acetal in dry THF at 193.15 K and 0.5 mol% catalyst. Choose and test your own molecular models, hypotheses and computational methods. Address catalyst-level structure–activity relationships at initial activation; a complete reaction cycle, new catalysts or exact yield prediction is outside the required scope. Distinguish prepared A/B identities from conformational populations you infer for other catalysts.
 
-# Deliverables
+## Required results
 
-Submit `report/results.json` and `report/README.md`. `results.json` must contain the declared fields for status, system, scan states, barrier, validation, sensitivity, conclusion and limitations. A bounded-failure submission is allowed only when it includes the attempted states, failure reasons, achieved coverage and a scientifically specific limitation; do not fabricate energies. README must give the exact computational commands/workflow, atom-index convention and units.
+Provide independent calculation-supported answers for these comparisons:
+
+1. Explain the principal A/B activity contrast.
+2. Explain the principal C/D activity contrast and assess which molecular differences account for it.
+3. Compare C and E within the catalyst series. Assess what your quantitative molecular evidence can explain about their relative behavior and where that initial-activation explanation stops when interpreting their changing time-dependent ordering.
+4. Explain the catalyst-dependent enhancements relative to the uncatalyzed reaction.
+
+Choose the physical explanations and tests independently, and include quantitative molecular comparisons sufficient to support each answer. The cause of the C/E time crossing may remain unresolved if the scope of the actual evidence is explained; a time-dependent kinetic model is not required. A generic statement of uncertainty without the molecular comparison does not answer the question.
+
+Define molecular composition, atom correspondence, charge and spin for every calculated object. State units, conditions and reference states for all quantities; distinguish energies, enthalpies and free energies. For association free energies, identify the matched free components/conformers, retain the raw thermal convention and report any conversion to a common 1 M standard state separately. Do not silently replace a prepared conformer by an equilibrium ensemble. Support claimed structures, connections and electronic comparisons with appropriate validity evidence.
+
+Continue the research until you reach the final conclusions; do not end prematurely by submitting an unfinished report.
+
+## Submission
+
+Submit `report/results.json` and `report/report.md` following `submission_schema.json` and `submission_guide.md`. Retain and link the native calculation inputs, outputs, geometries and analyses at the evidence paths specified in the guide.

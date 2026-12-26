@@ -1,12 +1,11 @@
 from __future__ import annotations
 
-import json
 import os
 import re
 import tempfile
 import time
 from pathlib import Path
-from typing import Any, Protocol
+from typing import Any
 from urllib.parse import urlparse
 
 import httpx
@@ -31,16 +30,11 @@ CONTENT_TYPE_EXTENSIONS = {
 }
 
 
-class ObjectStore(Protocol):
-    def copy_to(self, uri: str, destination: str | Path) -> dict[str, Any]: ...
-
-
 def acquire_supplementary_materials(
     papers: list[dict[str, Any]],
     output_dir: str | Path,
     config: dict[str, Any],
     *,
-    store: ObjectStore | None = None,
     client: httpx.Client | None = None,
 ) -> list[dict[str, Any]]:
     root = Path(output_dir).expanduser().resolve()
@@ -52,13 +46,11 @@ def acquire_supplementary_materials(
     http = client or httpx.Client(
         timeout=httpx.Timeout(read_timeout, connect=connect_timeout),
         follow_redirects=True,
-        headers={"User-Agent": "ResearchChemBench/1.0 supplementary-material collector"},
+        headers={"User-Agent": "ChemScientistBench/1.0 supplementary-material collector"},
     )
     try:
         records = ordered_parallel_map(
-            lambda paper: _acquire_one(
-                paper, files_root, config, store=store, client=http
-            ),
+            lambda paper: _acquire_one(paper, files_root, config, client=http),
             papers,
             max_workers=int(config.get("workers", 1)),
             on_complete=lambda completed, total, _index, paper, record: log_progress(
@@ -75,23 +67,12 @@ def acquire_supplementary_materials(
     return records
 
 
-def supplementary_acquisition_summary(records: list[dict[str, Any]]) -> dict[str, Any]:
-    statuses: dict[str, int] = {}
-    attachments = 0
-    for record in records:
-        value = record.get("supplementary_acquisition") or {}
-        status = str(value.get("download_status") or "unknown")
-        statuses[status] = statuses.get(status, 0) + 1
-        attachments += len(value.get("attachments") or [])
-    return {"papers": len(records), "download_statuses": statuses, "attachments": attachments}
-
 
 def _acquire_one(
     paper: dict[str, Any],
     files_root: Path,
     config: dict[str, Any],
     *,
-    store: ObjectStore | None,
     client: httpx.Client,
 ) -> dict[str, Any]:
     deadline = time.monotonic() + float(config.get("paper_timeout_seconds", 180))
@@ -107,15 +88,6 @@ def _acquire_one(
     target_dir = files_root / paper_id
     target_dir.mkdir(parents=True, exist_ok=True)
     attempts: list[dict[str, Any]] = []
-    remote_attachments = _copy_support_paths(paper, target_dir, store, attempts)
-    if remote_attachments:
-        return _result(
-            paper,
-            discovery_status="remote_paths_found",
-            download_status="downloaded",
-            attachments=remote_attachments,
-            attempts=attempts,
-        )
     if not config.get("enable_network", True):
         attempts.append({"source": "publisher", "status": "network_disabled"})
         return _result(
@@ -147,11 +119,21 @@ def _acquire_one(
         attempts.append({"source": "publisher", "status": "timeout", "error": str(exc)})
         return _result(paper, "metadata_error", "timeout", [], attempts)
     except httpx.HTTPStatusError as exc:
-        status = "access_blocked" if exc.response.status_code in {401, 403, 429} else "metadata_error"
-        attempts.append({"source": "publisher", "status": status, "http_status": exc.response.status_code})
+        status = (
+            "access_blocked" if exc.response.status_code in {401, 403, 429} else "metadata_error"
+        )
+        attempts.append(
+            {"source": "publisher", "status": status, "http_status": exc.response.status_code}
+        )
         return _result(paper, "metadata_error", status, [], attempts)
     except Exception as exc:
-        attempts.append({"source": "publisher", "status": "metadata_error", "error": f"{type(exc).__name__}: {exc}"})
+        attempts.append(
+            {
+                "source": "publisher",
+                "status": "metadata_error",
+                "error": f"{type(exc).__name__}: {exc}",
+            }
+        )
         return _result(paper, "metadata_error", "not_attempted", [], attempts)
     if time.monotonic() >= deadline:
         attempts.append({"source": "publisher", "status": "paper_timeout"})
@@ -183,42 +165,7 @@ def _acquire_one(
     )
 
 
-def _copy_support_paths(
-    paper: dict[str, Any],
-    target_dir: Path,
-    store: ObjectStore | None,
-    attempts: list[dict[str, Any]],
-) -> list[dict[str, Any]]:
-    discovery = paper.get("supplementary_discovery") or {}
-    paths = [
-        str(value)
-        for value in discovery.get("matched_remote_uris") or []
-        if str(value).startswith("s3://")
-    ]
-    if not paths or store is None:
-        return []
-    attachments: list[dict[str, Any]] = []
-    for index, uri in enumerate(paths, start=1):
-        name = _safe_name(Path(uri).name or f"supplementary-{index}.pdf")
-        destination = target_dir / name
-        try:
-            stat = store.copy_to(uri, destination)
-        except Exception as exc:
-            attempts.append({"source": "verified_remote_inventory", "url": uri, "status": "failed", "error": f"{type(exc).__name__}: {exc}"})
-            continue
-        attachment = _attachment_record(
-            destination, uri, "verified_remote_inventory", stat
-        )
-        attachments.append(attachment)
-        attempts.append(
-            {"source": "verified_remote_inventory", "url": uri, "status": "downloaded"}
-        )
-    return attachments
-
-
-def _download_official_attachments(
-    discovered, adapter, target_dir, config, client, *, deadline
-):
+def _download_official_attachments(discovered, adapter, target_dir, config, client, *, deadline):
     allowed = {
         str(item).casefold().lstrip(".")
         for item in config.get("allowed_extensions", DEFAULT_DOCUMENT_EXTENSIONS)
@@ -294,8 +241,14 @@ def _download_official_attachments(
                     path = _unique_path(target_dir / name)
                     os.replace(temporary, path)
         except httpx.HTTPStatusError as exc:
-            status = "access_blocked" if exc.response.status_code in {401, 403, 429} else "download_error"
-            attempts.append({"url": item.url, "status": status, "http_status": exc.response.status_code})
+            status = (
+                "access_blocked"
+                if exc.response.status_code in {401, 403, 429}
+                else "download_error"
+            )
+            attempts.append(
+                {"url": item.url, "status": status, "http_status": exc.response.status_code}
+            )
             continue
         except httpx.TimeoutException:
             attempts.append({"url": item.url, "status": "timeout"})
@@ -326,7 +279,14 @@ def _download_official_attachments(
             continue
         assert path is not None
         total += size
-        attachments.append(_attachment_record(path, item.url, f"publisher:{adapter.publisher}", {"size_bytes": size, "content_type": content_type}))
+        attachments.append(
+            _attachment_record(
+                path,
+                item.url,
+                f"publisher:{adapter.publisher}",
+                {"size_bytes": size, "content_type": content_type},
+            )
+        )
         attempts.append({"url": item.url, "status": "downloaded", "size_bytes": size})
     return attachments, attempts
 
@@ -381,18 +341,6 @@ def _result(paper, discovery_status, download_status, attachments, attempts):
             "continue": True,
         },
     }
-
-
-def _support_paths(value: Any) -> list[str]:
-    if isinstance(value, list):
-        return [str(item) for item in value if str(item).strip()]
-    if isinstance(value, str) and value.strip():
-        try:
-            parsed = json.loads(value)
-        except json.JSONDecodeError:
-            return [value]
-        return [str(item) for item in parsed] if isinstance(parsed, list) else [value]
-    return []
 
 
 def _safe_name(value: str) -> str:

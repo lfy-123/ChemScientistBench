@@ -61,11 +61,23 @@ def main() -> int:
         execution_request = dict(payload["request"])
         execution_request["inputs"] = {**execution_request.get("inputs", {}), **payload.get("resolved_electronic_inputs", {})}
         with redirect_stdout(stdout), redirect_stderr(stderr):
-            result = execute_local(
-                str(payload["action_id"]),
-                str(payload["backend_id"]),
-                execution_request,
-            )
+            if payload.get("validation_only"):
+                from .backends.structure import RDKIT_EMBEDDING_BACKENDS, _rdkit_molecule, rdkit_embedding_support
+                if payload["backend_id"] == "goodvibes":
+                    from .backends.goodvibes import validate_inputs
+                    validate_inputs(payload["action_id"], execution_request)
+                    result = {"status": "success"}
+                elif RDKIT_EMBEDDING_BACKENDS.get(payload["action_id"]) == payload["backend_id"]:
+                    molecule = _rdkit_molecule(execution_request["inputs"]["molecule"], add_hydrogens=True)
+                    result = rdkit_embedding_support(molecule) or {"status": "success"}
+                else:
+                    raise ValueError("No runtime input validator for this action/backend")
+            else:
+                result = execute_local(
+                    str(payload["action_id"]),
+                    str(payload["backend_id"]),
+                    execution_request,
+                )
     except (ValueError, FileNotFoundError) as exc:
         repair = _repair_details(payload, message=str(exc))
         result = {

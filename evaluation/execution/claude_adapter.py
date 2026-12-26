@@ -35,6 +35,12 @@ def prepare(runner, env):
     if saved is not None and saved != provider:
         raise RunRecoveryError("claude_provider_configuration_drift")
     store.put_record("claude", "provider", provider, immutable=True)
+    # Output budget may be increased on an operator resume after output_limit.
+    # Record the CLI request separately from the frozen model/context settings.
+    store.put_record('claude', 'output_budget', {
+        'max_output_tokens': int(env.get('CLAUDE_CODE_MAX_OUTPUT_TOKENS', '32000')),
+        'source': 'environment' if env.get('CLAUDE_CODE_MAX_OUTPUT_TOKENS') else 'cli_default',
+    })
     home = session_home(runner)
     home.mkdir(parents=True, exist_ok=True, mode=0o700)
     env.update(CLAUDE_CONFIG_DIR=str(home), DISABLE_AUTOUPDATER="1")
@@ -61,15 +67,20 @@ def session_path(runner, *, required=False):
         raise RunRecoveryError("claude_session_path_invalid")
     if required:
         found = False
-        with path.open(encoding="utf-8") as handle:
+        workspace = runner.workspace.resolve()
+        checked_directories = set()
+        with path.open("rb", buffering=1024 * 1024) as handle:
             for line in handle:
-                if not line.endswith("\n"):
+                if not line.endswith(b"\n"):
                     break  # An interrupted final append is not a saved message.
-                event = json.loads(line)
+                event = json.loads(line.decode("utf-8"))
                 if event.get("type") not in {"user", "assistant"}:
                     continue
-                if event.get("sessionId") != sid or not Path(event.get("cwd", "")).resolve().is_relative_to(runner.workspace.resolve()):
+                cwd = event.get("cwd", "")
+                if event.get("sessionId") != sid or (cwd not in checked_directories
+                        and not Path(cwd).resolve().is_relative_to(workspace)):
                     raise RunRecoveryError("claude_session_workspace_or_identity_mismatch")
+                checked_directories.add(cwd)
                 found = True
         if not found:
             raise RunRecoveryError("claude_session_has_no_messages")
@@ -78,7 +89,16 @@ def session_path(runner, *, required=False):
 
 def capture(runner, event):
     from .recovery import RunRecoveryError
+    if event.get("type") == "assistant":
+        message = event.get("message", {})
+        if message.get("id") != getattr(runner, "_claude_response_id", None):
+            runner._claude_response_blocks = set()
+        runner._claude_response_id = message.get("id")
+        runner._claude_response_blocks = getattr(runner, "_claude_response_blocks", set()) | {
+            block.get("type") for block in message.get("content", []) if isinstance(block, dict)
+        }
     if event.get("type") == "system" and event.get("subtype") == "init":
+        runner._claude_response_id, runner._claude_response_blocks = None, set()
         sid = event.get("session_id")
         try:
             uuid.UUID(str(sid))
@@ -90,7 +110,19 @@ def capture(runner, event):
         if runner.recovery_enabled:
             runner._persist_run_manifest(run_state="running", provider_session_id=sid)
     if event.get("type") == "result":
+        if (event.get("origin") or {}).get("kind") == "task-notification":
+            return {**event, "type": "system", "subtype": "task_notification_result"}
         success = event.get("subtype") == "success" and not event.get("is_error")
+        gateway = getattr(runner, '_network_gateway', None)
+        transport_error = ((getattr(gateway, 'model_event', None) or {}).get('error') or {})
+        if success and not event.get('result') and transport_error.get('code') == 'empty_model_response':
+            return {**event, 'type': 'turn.failed', 'error': transport_error}
+        blocks = getattr(runner, "_claude_response_blocks", set())
+        if success and not str(event.get("result") or "").strip() and blocks and blocks <= {"thinking", "redacted_thinking"}:
+            return {**event, "type": "turn.failed", "error": {
+                "code": "empty_visible_model_response", "status_code": 502,
+                "message": "Model ended with reasoning only and no visible answer or tool call; resume the original session.",
+            }}
         if success:
             runner.final_message_path.parent.mkdir(parents=True, exist_ok=True)
             runner.final_message_path.write_text(str(event.get("result") or ""), encoding="utf-8")
@@ -107,8 +139,10 @@ def refresh_usage(runner, *, force=False):
     store = runner_store(runner)
     path = session_path(runner)
     if path:
-        for _ in range(8 if force else 1):
+        previous_offset = -1
+        while True:
             value = ingest_file(store, path, session_id=runner._resume_session_id, kind="claude")
-            if value.get("backlog_bytes", 0) < 2 * 1024 * 1024:
+            if not force or not value.get('backlog_bytes') or value['offset'] == previous_offset:
                 break
+            previous_offset = value['offset']
     return store.usage_details()

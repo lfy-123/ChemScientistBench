@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import queue
 import threading
 from concurrent.futures import Future, ThreadPoolExecutor, as_completed
 from typing import Callable, TypeVar, cast
@@ -58,9 +59,11 @@ def ordered_pipeline_map(
 ) -> list[OutputT]:
     """Run dependent stages in separate bounded pools while preserving order.
 
-    A boundary semaphore counts work queued or running in the next stage.  When a
-    downstream stage is saturated, only the upstream completion callbacks block;
-    unrelated downstream pools continue draining normally.
+    A boundary semaphore counts work queued or running in the next stage.  Future
+    callbacks never wait for a boundary slot: they release their inbound slot and
+    enqueue the continuation for a dedicated dispatcher thread.  This is
+    important when an upstream pool has one worker; blocking its completion
+    callback on a saturated downstream pool otherwise deadlocks the pipeline.
     """
 
     if not functions:
@@ -76,6 +79,9 @@ def ordered_pipeline_map(
 
     executors = [ThreadPoolExecutor(max_workers=int(value)) for value in max_workers]
     boundaries = [threading.BoundedSemaphore(int(buffer_size)) for _ in functions[:-1]]
+    continuation_queues: list[queue.Queue[object]] = [queue.Queue() for _ in functions[:-1]]
+    stop_dispatchers = threading.Event()
+    dispatcher_sentinel = object()
     completions: list[Future[object]] = [Future() for _ in items]
     submitted: list[Future[object]] = []
     state_lock = threading.Lock()
@@ -118,13 +124,51 @@ def ordered_pipeline_map(
                 if aborted.is_set():
                     fail(item_index, abort_error[0] or RuntimeError("pipeline execution aborted"))
                     return
-                outbound = boundaries[stage_index]
-                outbound.acquire()
-                submit(stage_index + 1, item_index, result, outbound)
+                # Never wait for the downstream boundary in this callback.  A
+                # callback runs in the completing executor's worker thread; a
+                # synchronous acquire here can occupy the only worker in a
+                # stage while the downstream stage is waiting on a long request.
+                continuation_queues[stage_index].put((item_index, result))
             except BaseException as exc:
                 fail(item_index, exc)
 
         future.add_done_callback(completed)
+
+    def dispatch(stage_index: int) -> None:
+        """Forward completed results without occupying an upstream worker."""
+
+        inbound = boundaries[stage_index]
+        continuations = continuation_queues[stage_index]
+        while not stop_dispatchers.is_set():
+            try:
+                entry = continuations.get(timeout=0.2)
+            except queue.Empty:
+                continue
+            if entry is dispatcher_sentinel:
+                return
+            item_index, result = cast(tuple[int, object], entry)
+            acquired = False
+            while not stop_dispatchers.is_set():
+                # Use a timed acquire so shutdown can interrupt a dispatcher
+                # waiting behind a genuinely stalled downstream stage.
+                if inbound.acquire(timeout=0.2):
+                    acquired = True
+                    break
+            if not acquired:
+                return
+            submit(stage_index + 1, item_index, result, inbound)
+
+    dispatchers = [
+        threading.Thread(
+            target=dispatch,
+            args=(stage_index,),
+            name=f"ordered-pipeline-dispatch-{stage_index}",
+            daemon=True,
+        )
+        for stage_index in range(len(functions) - 1)
+    ]
+    for dispatcher in dispatchers:
+        dispatcher.start()
 
     try:
         for index, item in enumerate(items):
@@ -145,12 +189,17 @@ def ordered_pipeline_map(
         return cast(list[OutputT], output)
     finally:
         aborted.set()
+        stop_dispatchers.set()
+        for continuations in continuation_queues:
+            continuations.put(dispatcher_sentinel)
         with state_lock:
             pending = list(submitted)
         for future in pending:
             future.cancel()
         for executor in executors:
             executor.shutdown(wait=True, cancel_futures=True)
+        for dispatcher in dispatchers:
+            dispatcher.join(timeout=2)
 
 
 __all__ = ["ordered_parallel_map", "ordered_pipeline_map"]

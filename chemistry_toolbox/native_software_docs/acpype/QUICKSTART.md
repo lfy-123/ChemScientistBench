@@ -5,7 +5,7 @@ topics: ["quickstart", "staging", "submission", "resources"]
 aliases: ["ACPYPE", "acpype"]
 inputs: ["PDB MOL2 or MDL molecular structure", "or matching prmtop and inpcrd files"]
 outputs: ["AMBER prmtop and inpcrd", "GROMACS top itp and gro", "optional CNS or CHARMM files"]
-last_smoke_tested: "2026-08-06"
+last_smoke_tested: null
 generated_from: chemistry_toolbox/config/native_software_manual_profiles.yaml + chemistry_toolbox/config/native_software_example_contracts.yaml
 ---
 # ACPYPE Quickstart
