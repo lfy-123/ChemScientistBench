@@ -2,11 +2,18 @@
 # Main experiment: 40 papers x 2 modes. Run from any directory.
 # Fill in values below or export them in the launch shell. Never commit keys.
 
-# Research: codex | claude | antigravity
+# Research: codex | claude | antigravity | external
 export RCB_AGENT="${RCB_AGENT:-}"
 export RCB_MODEL="${RCB_MODEL:-}"
 export RCB_API_BASE="${RCB_API_BASE:-}"
 export RCB_API_KEY="${RCB_API_KEY:-}"
+
+# External only. Use a dedicated source directory, never the benchmark root.
+# Alternatively pass --external-command and its arguments last on the CLI.
+export RCB_EXTERNAL_ROOT="${RCB_EXTERNAL_ROOT:-}"
+export RCB_EXTERNAL_PYTHON="${RCB_EXTERNAL_PYTHON:-}"
+RCB_EXTERNAL_COMMAND=()
+# RCB_EXTERNAL_COMMAND=(main.py --prompt-file '{instructions}' --mcp-config '{mcp_config}')
 
 # Judge: Responses API. Leave blank with --no-score.
 export JUDGE_MODEL_NAME="${JUDGE_MODEL_NAME:-}"
@@ -68,6 +75,10 @@ if [[ ${BASH_SOURCE[0]} == "$0" ]]; then
   )
 
   export RCB_MAIN40_DEFAULTS="${params[*]}"
+  if (( ${#RCB_EXTERNAL_COMMAND[@]} )); then
+    printf -v RCB_COMMAND_DEFAULT '%q ' "${RCB_EXTERNAL_COMMAND[@]}"
+    export RCB_COMMAND_DEFAULT
+  fi
   exec "$PYTHON" "$ROOT/scripts/run_main40.py" "$@"
 fi
 

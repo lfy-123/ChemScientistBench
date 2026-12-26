@@ -48,9 +48,13 @@ def prepare(runner):
         runner._network_env['GOOGLE_GEMINI_BASE_URL'] = gateway.model(env['GOOGLE_GEMINI_BASE_URL'], event_log=event_log,
             request_allowed=request_allowed, request_transform=lambda path, body: request_policy(runner, path, body))
     elif kind == 'external':
+        budget = None
+        if runner.agent['model_budget_enforcement'] == 'gateway':
+            from ..agent_plugins.budget import ExternalBudget
+            budget = ExternalBudget(runner)
         for key, value in env.items():
             if key.endswith('_BASE_URL') and value.startswith(('http://', 'https://')):
-                runner._network_env[key] = gateway.model(value, event_log=event_log)
+                runner._network_env[key] = gateway.model(value, event_log=event_log, external_budget=budget)
     elif kind == 'opencode':
         from evaluation.settings import OPENCODE_BASE_URL
         runner._network_model_url = gateway.model(OPENCODE_BASE_URL, event_log=event_log)

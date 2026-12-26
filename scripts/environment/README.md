@@ -1,11 +1,10 @@
 # Installation dependencies
 
-See the [one-command and manual instructions](../../README.md#reproducing-the-three-environments)
+See the [one-command and manual instructions](../../examples/guides/setup.md#reproducing-the-three-environments)
 and the [dependency index](DEPENDENCIES.md). Both installation paths use the
 same three Linux x86-64 environments. The framework and MCP server are installed
 in `general-modern-openmpi5`. The `reaction-kinetics` specification creates
-`kinetics-legacy`. Keep new installation requirements and lock files in
-this directory, grouped by environment or tool.
+`kinetics-legacy`. The files below are grouped by environment and tool.
 
 | Environment or component | Files |
 |---|---|
@@ -32,11 +31,6 @@ The installer and runtime accept `RESEARCHCHEMBENCH_ENV_ROOT` instead of
 `.cache/envs` and `RESEARCHCHEMBENCH_SOFTWARE_ROOT` instead of `.cache/software`.
 Use the same absolute paths at install and run time. For the manual instructions,
 substitute the custom environment root in all prefix paths.
-
-Maintainers: after intentionally changing the reference environments, run
-`bash chemistry_toolbox/scripts/capture_environment_locks.sh` from the
-repository root. This rewrites the lock files, Python inventories and manifest.
-Validate by installing into an empty environment root before publishing.
 
 ## Compatibility boundaries
 

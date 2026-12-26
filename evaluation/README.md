@@ -1,14 +1,15 @@
 # Evaluation engine
 
-This package owns benchmark orchestration and scoring. Scientific software
-execution remains in `chemistry_toolbox/`, while task inputs and evaluator-only
-targets remain in `tasks/`.
+The evaluation engine prepares isolated workspaces, runs agents and scores their submissions. The [chemistry toolbox](../chemistry_toolbox/README.md) runs scientific software. The [task packages](../tasks/README.md) separate public inputs from private grading criteria.
+
+## Components
 
 | Path | Responsibility |
 |---|---|
 | `cli.py` | Single-run and batch command-line orchestration |
 | `settings.py` | Environment-backed evaluator settings and Agent presets |
 | `schemas/` | Validated task models and evaluation launch specifications |
+| [`agent_plugins/`](../examples/custom_harness/README.md) | External CLI arguments, request and event formats, sandbox checks and shared response limits. External research sessions do not resume. |
 | `execution/` | Workspace construction, Agent adapters, process supervision, and live progress |
 | `scoring/` | Judge prompts, deterministic scoring policies, and scoring service |
 | `provenance/` | Managed traces, model I/O, token usage, and result summaries |
@@ -16,7 +17,9 @@ targets remain in `tasks/`.
 | `web/` | Flask API and static browser interface |
 | `testing/` | Deterministic test Agent used by local validation |
 
-For the 40 paired papers, follow the [root README](../README.md) and use `bash scripts/run_main40.sh` from the repository root. The generic entry points are:
+## Entry points
+
+For the 40 paired questions, follow the [evaluation guide](../examples/guides/run.md). Use the [grading guide](../examples/guides/grading.md) to score saved reports. The following commands start the web application and check one task from the command line, respectively:
 
 ```bash
 python -m evaluation

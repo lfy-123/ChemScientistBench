@@ -398,7 +398,7 @@ class AgentAdapterMixin:
         kind = self.agent.get("kind")
         if kind == "external":
             from ..agent_plugins.external import build_external_argv
-            return build_external_argv(self.agent, self.workspace / "_agent_protocol/request.json")
+            return build_external_argv(self)
         executable = self.agent.get("executable", "")
         prompt = self.instructions_path.read_text(encoding="utf-8")
         if not self._resume_session_id and self._recovery_notice:

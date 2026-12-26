@@ -54,9 +54,10 @@ class SSECommentFilter:
 class ResponseProgress:
     """Recognize inference progress without retaining response content."""
     def __init__(self, streaming):
-        self.streaming, self.buffer = streaming, b''
+        self.streaming, self.buffer, self.useful = streaming, b'', False
         self.response_id, self.completed = None, False
         self.message_content, self.error = False, None
+        self.usage = {}
 
     def feed(self, chunk):
         self.useful = False
@@ -100,6 +101,11 @@ class ResponseProgress:
 
     def observe(self, event):
         kind = event.get('type')
+        for obj in (event, event.get('response'), event.get('message')):
+            if isinstance(obj, dict):
+                counts = obj.get('usage') or obj.get('usageMetadata')
+                if isinstance(counts, dict):
+                    self.usage.update(counts)
         if kind in {'error', 'response.failed'} or event.get('error'):
             self.error = event.get('error') or event.get('response', {}).get('error') or {'message': 'Model response failed'}
         if any(c.get('finish_reason') for c in event.get('choices', [])):
@@ -246,7 +252,8 @@ class Gateway:
                     relay(self.request, upstream)
         return self.add(Tunnel)
 
-    def model(self, base_url, *, codex_request_log=None, event_log=None, request_allowed=None, request_transform=None):
+    def model(self, base_url, *, codex_request_log=None, event_log=None, request_allowed=None, request_transform=None,
+              external_budget=None):
         from httpx import DecodingError
         from httpx._decoders import SUPPORTED_DECODERS, MultiDecoder
         base = urlsplit(base_url)
@@ -270,10 +277,14 @@ class Gateway:
                         'stage': stage, **details}) + '\n')
 
             def do_POST(self):
-                self.forward()
+                self.reserved = False
+                try:
+                    self.forward()
+                finally:
+                    if self.reserved:
+                        external_budget.finish(self.request_id, self.meter)
 
-            def do_GET(self):
-                self.forward()
+            do_GET = do_POST
 
             def forward(self):
                 path = urlsplit(self.path)
@@ -293,6 +304,14 @@ class Gateway:
                         self.send_error(403, 'Server-side web search and URL retrieval are disabled'); return
                 except ValueError:
                     self.send_error(400, 'Model request must be JSON'); return
+                if external_budget and self.command == 'POST' and not relative.endswith(('/count_tokens', ':countTokens')):
+                    status = external_budget.reserve(relative, payload)
+                    if status:
+                        self.record('external_budget_rejected', status=status)
+                        self.send_error(status, 'External model request rejected by run policy'); return
+                    self.reserved = True
+                    self.meter = None
+                    body = json.dumps(payload).encode()
                 if request_transform is not None:
                     transformed = request_transform(relative, payload)
                     if isinstance(transformed, tuple):
@@ -391,6 +410,8 @@ class Gateway:
                         raise http.client.HTTPException('Model response encoding cannot be observed')
                     decoder = MultiDecoder([SUPPORTED_DECODERS[name.strip()]() for name in encodings])
                     progress = ResponseProgress('text/event-stream' in response.getheader('Content-Type', ''))
+                    if self.reserved and 200 <= response.status < 300:
+                        self.meter = progress
                     # Strip heartbeat comments from Gemini streams without altering model data.
                     comments = SSECommentFilter() if (gemini_stream and progress.streaming
                         and response.getheader('Content-Encoding', 'identity').lower() == 'identity') else None

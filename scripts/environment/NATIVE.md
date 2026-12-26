@@ -1,6 +1,6 @@
 # Native software and scientific data
 
-[Installation](../../README.md#installation) · [Environment locks](README.md) · [Resource registry](../../chemistry_toolbox/config/toolbox_resources.json)
+[Installation](../../examples/guides/software.md) · [Environment locks](README.md) · [Resource registry](../../chemistry_toolbox/config/toolbox_resources.json)
 
 Run commands at the checkout root. **Do not copy an old software cache.** The
 setup script builds the public components and installs only the operator inputs
@@ -109,7 +109,6 @@ from the 53 software families and 48 backend probes. No CSD database is bundled:
 supply authorised local CIFs when applicable. PubChem calls require connectivity.
 The only retrieval weights downloaded by setup are MiniLM.
 
-Do not import legacy build trees, verification outputs, document caches, ML
-potentials or prior run state. The repository provides its own manuals and creates
-new indexes. Configuration strings beginning with `.envs/` or `.software_cache/`
-are logical aliases resolved to the current cache, not directories to recreate.
+Setup indexes the manuals bundled with the repository. Paths beginning with
+`.envs/` or `.software_cache/` in configuration files are logical aliases for
+the managed cache. No additional directories are required.

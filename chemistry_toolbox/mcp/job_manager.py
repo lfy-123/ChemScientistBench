@@ -396,7 +396,9 @@ class JobManager:
         config = run.get("config", {})
         # The controller/gateway enforce native response budgets and allow the
         # last response to deliver its final event before stopping the Agent.
-        turns_exhausted = run.get("agent_kind") not in NATIVE_BUDGET_AGENTS and config.get("max_turns") and totals["turns"] >= config["max_turns"]
+        turns_exhausted = (run.get("agent_kind") not in NATIVE_BUDGET_AGENTS
+                           and run.get("model_budget_enforcement") != "gateway"
+                           and config.get("max_turns") and totals["turns"] >= config["max_turns"])
         usage_exhausted = (config.get("max_tokens") and totals["input_tokens"] + totals["output_tokens"] >= config["max_tokens"]) or turns_exhausted
         stopping = expired or usage_exhausted or control.get("command") in {"cancel", "finalize"}
         if expired:

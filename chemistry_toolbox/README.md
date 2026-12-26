@@ -1,8 +1,6 @@
 # ChemScientistBench three-layer chemistry toolbox
 
-This directory is the canonical home of the composable chemistry toolbox.
-
-The MCP surface has three peer execution layers:
+Agents can run calculations through the [MCP server](mcp/README.md) in three ways:
 
 1. 81 predefined Scientific/Data Actions for validated common operations;
 2. reviewed software-native commands for Agent-authored input decks when no Action fits;
@@ -12,6 +10,8 @@ No layer selects a workflow, software, method, or scientific parameter for the
 Agent, and there is no automatic fallback. The [public manifest](config/public_toolbox_manifest_v2.json)
 lists 53 software/tool families. The MCP inventory distinguishes these entries
 from locally available ones (`available_only=true`). See the [tool catalog](mcp/TOOL_CATALOG.md).
+
+## Directory layout
 
 ```text
 chemistry_toolbox/
@@ -25,6 +25,8 @@ chemistry_toolbox/
 ├── scripts/                    setup, audit, smoke, and report commands
 └── patches/                    reviewed upstream compatibility patches
 ```
+
+## Validate the toolbox
 
 Check the 81 Action IDs, 53 software families, and MCP registration against the release manifest and server specifications:
 
@@ -40,14 +42,16 @@ configured runtime-only commands.
 The default check needs only the framework environment. After installing the
 chemistry runtimes, add `--smoke` to exercise local calculations and file collection.
 
-Large runtime assets live under the Git-ignored project cache. Run
-[`bash scripts/setup.sh`](../README.md#installation) from the repository root.
+## Local installation
 
-- `../.cache/software`: installed scientific programs and local documentation
-- `../.cache/models`: MiniLM tool retrieval weights and tokenizer
-- `../.cache/envs/general-modern-openmpi5`: framework, development, and audit environment
-- `../.cache/envs/*`: three chemistry environments, including the framework environment
-- `../.cache/harness/*`: pinned research and judge CLIs (installed separately from Conda)
+Run
+[`bash scripts/setup.sh`](../examples/guides/software.md) from the repository root. The installer uses these paths relative to that root:
+
+- `.cache/software`: installed scientific programs and local documentation
+- `.cache/models`: MiniLM tool retrieval weights and tokenizer
+- `.cache/envs/general-modern-openmpi5`: framework, development, and audit environment
+- `.cache/envs/*`: three chemistry environments, including the framework environment
+- `.cache/harness/*`: pinned research and judge CLIs (installed separately from Conda)
 
 See the [environment specifications](../scripts/environment/README.md) and
 [software installation guide](software_management/README.md) for setup.

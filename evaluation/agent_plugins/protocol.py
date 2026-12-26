@@ -35,6 +35,7 @@ def write_external_request(runner, definition) -> Path:
                "submission_schema_file": str(runner.workspace / "submission_schema.json"),
                "research_time_budget_seconds": runner.timeout_seconds, "resource_budget": runner.resource_budget_record(),
                "model_budget": {"max_tokens": runner.max_tokens, "max_turns": runner.max_turns,
+                                "report_reserve": runner.report_reserve,
                                 "enforcement": definition["model_budget_enforcement"]},
                "tools": {"backend": definition["execution_backend"], "config_file": str(directory / "tools.json")},
                "options": definition["options"]}

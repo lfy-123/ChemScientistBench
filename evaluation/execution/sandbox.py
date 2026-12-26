@@ -6,6 +6,7 @@ import shutil
 import signal
 import socket
 import subprocess
+import sys
 import time
 from urllib.request import Request, urlopen
 from urllib.error import URLError
@@ -101,6 +102,16 @@ def launch(runner, argv, env, **kwargs):
         argv = ['/bin/sh', '-c', 'set -e; ln -s "$1/.gemini" /tmp/.gemini; shift; exec "$@"',
                 'rcb-antigravity', str(home), *argv]
     if runner.agent.get('kind') == 'external':
+        guest = Path(__file__).parent.parent / 'agent_plugins/guest.py'
+        mounts.append((guest, False))
+        if root := runner.agent.get('root'):
+            mounts.append((Path(root), False))
+        python_prefix = Path(runner.agent['command'][0]).parent.parent
+        if (python_prefix / 'pyvenv.cfg').is_file():
+            mounts.append((python_prefix, False))
+        else:
+            mounts.append((Path(runner.agent['command'][0]), False))
+        argv = [sys.executable, '-S', str(guest), *argv]
         mounts.extend((Path(arg), False) for arg in runner.agent['command'][1:] if Path(arg).is_absolute() and Path(arg).is_file())
         mounts.append((Path(env['HOME']), True))
         mounts.append((Path(__file__).with_name('resume_policy.py'), False))

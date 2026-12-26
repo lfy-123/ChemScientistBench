@@ -76,7 +76,10 @@ class Blind:
     def __init__(self, workspace, meta):
         self.workspace = str(Path(workspace).resolve())
         model = meta.get('configured_agent_model') or meta.get('agent_model') or meta.get('model') or ''
-        names = {model, model.split('/')[-1], model.removesuffix('-official'), model.removesuffix('-tiered')}
+        models = {model}
+        if meta.get('agent_kind') == 'external':
+            models.update(m.strip() for m in (meta.get('model') or '').split(','))
+        names = {name for m in models for name in (m, m.split('/')[-1], m.removesuffix('-official'), m.removesuffix('-tiered'))}
         names |= {n.removeprefix('claude-') for n in names}
         # Reports can use a display name (Claude Opus 5.5) instead of the API ID.
         names |= {re.sub(r'(?<=\d)-(?=\d)', '.', n).replace('-', ' ') for n in names}

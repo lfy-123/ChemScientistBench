@@ -146,7 +146,7 @@ def _write_batch_report(batch_dir: Path, rows: list[dict[str, Any]], config: dic
     return markdown_path
 
 
-def run_eval(config_path: Path, *, dry_run: bool = False, no_score: bool = False, resume: bool | None = None,
+def run_eval(config_path: Path, *, dry_run: bool = False, no_score: bool = False, check_harness: bool = False, resume: bool | None = None,
              agent_key: str | None = None, resume_policy: dict | None = None) -> int:
     config = load_yaml(config_path)
     if resume_policy:
@@ -375,7 +375,10 @@ def run_eval(config_path: Path, *, dry_run: bool = False, no_score: bool = False
             )
             runner.configured_judge_model = judge_model(judge) if judge["enabled"] else ""
             active.append(runner)
-            if dry_run:
+            if check_harness:
+                from .agent_plugins.external import check
+                check(runner)
+            if dry_run or check_harness:
                 return {"paper_id": spec.paper_id, "task_type": spec.task_type, "agent_key": spec.agent_key,
                         "repeat": spec.repeat, "run_id": None, "workspace": None, "status": "preflight_ready",
                         "api_verified": False, "provider_diagnostics": runner._provider_diagnostics}
@@ -438,6 +441,8 @@ def run_eval(config_path: Path, *, dry_run: bool = False, no_score: bool = False
                 except Exception as exc:
                     row = failure_row(spec, exc)
                 rows.append(row)
+                if check_harness and row.get("error"):
+                    _log(row["error"]["message"], stream=sys.stderr)
                 _write_batch_report(batch_dir, rows, config)
                 _log(
                     f"[{len(rows)}/{len(specs)}] {row['task_type']}/{row['paper_id']} "
@@ -486,7 +491,7 @@ def run_eval(config_path: Path, *, dry_run: bool = False, no_score: bool = False
     _log(f"Batch directory: {batch_dir}")
     _log(f"Evaluation report: {report}")
     _log(f"Results summary: {batch_dir / 'results.json'}")
-    if dry_run:
+    if dry_run or check_harness:
         return 0 if all(row["status"] == "preflight_ready" for row in rows) else 2
     codes = [execution_exit_code(row["status"], row.get("evaluation_status")) for row in rows]
     return next((code for code in (2, 1, 3, 4) if code in codes), 0)

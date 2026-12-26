@@ -102,6 +102,7 @@ class RunLifecycleMixin:
             meta["antigravity_terminal_adjustments"] = runner_store(self).records("antigravity_terminal_adjustment")
         if self.agent.get("kind") == "external":
             meta.update(agent_kind="external", agent_protocol="rcb-agent-request-v1",
+                        reasoning_effort=self.agent["options"].get("effort"),
                         execution_backend=self.agent["execution_backend"],
                         model_budget_enforcement=self.agent["model_budget_enforcement"])
         if self._task_source is not None:
@@ -135,7 +136,7 @@ class RunLifecycleMixin:
         if self.agent.get("kind") == "external":
             from ..provenance.agent_events import load_agent_events
             return ", ".join(sorted({e["model"] for e in load_agent_events(self.workspace)
-                                     if isinstance(e.get("model"), str) and e["model"]}))
+                                     if isinstance(e.get("model"), str) and e["model"]})) or self.agent.get("model", "")
         if not self.output_path.exists():
             return ""
         for line in self.output_path.read_text(encoding="utf-8", errors="replace").splitlines()[:100]:

@@ -35,10 +35,22 @@ def _atomic_json(path: Path, value: dict[str, Any]) -> None:
 
 
 def _agent_usage(workspace: Path) -> dict[str, Any]:
-    if _load_json(workspace / "_meta.json").get("agent_kind") == "external":
+    meta = _load_json(workspace / "_meta.json")
+    if meta.get("agent_kind") == "external":
         from ..agent_plugins.protocol import external_usage
         from .agent_events import load_agent_events
-        return external_usage(load_agent_events(workspace))
+        usage = external_usage(load_agent_events(workspace))
+        if meta.get("model_budget_enforcement") == "gateway":
+            from chemistry_toolbox.mcp.execution_store import ExecutionStore
+            store = ExecutionStore.open_existing(workspace)
+            rows = list(store.records("usage").values()) if store else []
+            usage.update(enforcement="gateway", model_step_count=len(rows), coverage="gateway_requests")
+            if rows and all("input_tokens" in r and "output_tokens" in r for r in rows):
+                inputs = sum(r["input_tokens"] for r in rows)
+                outputs = sum(r["output_tokens"] for r in rows)
+                usage.update(available=True, accounting_status="gateway_reported")
+                usage["tokens"].update(input=inputs, output=outputs, total=inputs + outputs)
+        return usage
     try:
         usage = workspace_token_usage(workspace)
     except (FileNotFoundError, OSError, ValueError):

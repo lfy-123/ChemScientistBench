@@ -4,7 +4,7 @@
 
 将论文 PDF 和补充材料（SI）转换为**自主科研**与**方法引导**两版任务。两版共享科学问题、基础输入、参考结论和评分规则；方法引导版额外提供作者的方法与路线。两版都通过盲审后才成对发布。
 
-**仅运行已有的 40 篇任务？** 请直接使用[主项目](../README.md)。构建新任务时请保留完整仓库，Stage05 会读取同级的 [chemistry_toolbox](../chemistry_toolbox/)。以下命令从仓库根目录进入管线后执行：
+运行现有的 40 道题请看[评估指南](../examples/guides/run_zh.md)。构建新任务需要完整仓库，Stage05 会读取同级的[化学工具箱](../chemistry_toolbox/)。先从仓库根目录进入数据管线目录：
 
 ```bash
 cd data_pipeline
@@ -128,7 +128,7 @@ bash scripts/run_pipeline.sh run --stop-after stage05
 
 ## 合成与审核
 
-Stage06/07 需要 Node.js（主项目使用 24.14.0）、可从 `PATH` 调用的 Codex CLI 和支持私有 procfs 的 Linux 命名空间。使用主项目的 [CLI 安装说明](../README.md#external-agent-clis) 或只安装仓库锁定的 Codex CLI：
+Stage06/07 需要 Node.js 24.14.0、可从 `PATH` 调用的 Codex CLI 和支持私有 procfs 的 Linux 命名空间。使用主项目的 [CLI 安装说明](../examples/guides/software_zh.md#智能体客户端) 或只安装仓库锁定的 Codex CLI：
 
 ```bash
 npm ci --prefix ../scripts/environment/harnesses/codex-0.165.0
@@ -210,28 +210,28 @@ Stage05 直接读取主项目的[公开工具清单](../chemistry_toolbox/config
 
 - 公开范围为 **81 个 Action、53 个软件与工具家族**。其中 46 个家族提供 142 条 Action 绑定，其余 7 个通过原生软件或分析接口使用。某个家族没有预定义 Action，不代表它不可用。
 - 复核模型按论文中的计算逐项判断方法、体系和必要输入是否匹配。程序核对 `backend_ids` 是否都是公开家族 ID。未公开软件、独立 Python 依赖不能单独作为通过依据。
-- 结果记录 `toolbox_catalog_hash`。清单与实现不一致时停止加载；正常重启后，工具范围变化会影响 Stage05 缓存和模型池检查点。显式保留的历史结果仍是原版本的判断。
-- 此处检查声明的科学能力。运行任务前仍需按[主项目安装说明](../README.md#installation)确认本机软件、数据与授权是否就绪。
+- `toolbox_catalog_hash` 标识筛选时使用的工具清单。清单与实现不符时停止加载。更改清单后请核对 Stage05 缓存和模型池检查点。
+- 此处检查声明的科学能力。运行任务前仍需按[主项目安装说明](../examples/guides/software_zh.md)确认本机软件、数据与授权是否就绪。
 
 ### 各阶段职责
 
-| 阶段 | 当前行为 |
+| 阶段 | 主要职责 |
 |---|---|
 | 01 | 正文可用时继续；记录 SI 不可获得、解析失败或未确认状态。来源身份冲突仍阻断。 |
-| 02 | 区分原始研究、作者计算与背景引用/常规处理；没有小分子/均相/有机反应领域筛选调用。原始计算研究或实验与计算结合的研究均可继续。 |
+| 02 | 识别原始研究，区分作者的计算与背景引用或常规处理。纯计算研究和实验结合计算的研究均可进入下一阶段。 |
 | 03 | 根据轻量原文筛选作者是否实际做了计算化学，记录计算内容和来源；不设计问题、不检查工具箱，证据不清楚时进入深解析。 |
 | 04 | 保留正文/SI、图表/结构及来源哈希；缺少非必要 SI 不直接阻断。资料都属于私有证据。 |
 | 05 | 纯论文筛选：核对原始研究、作者计算及结果、必要证据和工具箱初步适配；不设计题目、输入、路线或评分，不设求解资源/难度限制。 |
-| 06 | 从原始论文和 SI 独立阅读并构建问题、输入、私有参考及评分，Stage06 自己生成 `research_contract`；不接收 Stage03/05 的设计。程序确定性派生复现版。 |
+| 06 | 从原始论文和 SI 构建科学问题、公开输入、私有参考和评分规则，生成 `research_contract`，并派生方法引导版。 |
 | 07 | 审核并修复共同核心，修复同步到两版；两份最终公开文件分别盲审。任一不成立则整对拒绝，不回传 Stage05/06。两版全部校验成功后一起发布，写入失败回滚整对。 |
 
 Stage05 处置包括 `pass_to_stage06`、`defer_missing_evidence`、`scientific_rejection`、`technical_blocked`。缺少关键分子身份或计算结果必须补资料，不得合成为“仅报告无法研究”即可完成的题目。
 
-Stage05 的 `paper_screening` 和 `paper_screening_review` 记录论文筛选依据；通过记录中的候选仅包含论文标识及资料校验信息。Stage06 输入采用白名单：历史 Stage05 的科学问题、参考答案、公开输入和工具路线同样不会进入合成工作区。Stage06 必须自行阅读完整原文/SI，不能把筛选模型的摘要当作作者证据。
+`paper_screening` 和 `paper_screening_review` 保存 Stage05 的筛选依据。Stage06 仅接收候选论文标识和资料校验信息，独立阅读原文与 SI，依据原始证据设计任务。
 
 分子名称出现在论文中不等于身份正确。Stage05 只判断必要体系身份是否可确定；精确公开输入、来源冲突修正、任务边界、可评价结论及公开信息隔离由 Stage06/07 完成。`evaluation/research_contract.json` 由 Stage06 生成并绑定原文；后续公开措辞修正仍可记录于私有 `evaluation/task_definition.json`，由 Stage07 独立审查。真正矛盾的关键原始记录不能靠改写题面消除。
 
-恢复时可用显式、逐文件哈希校验的 `screening_history.json` / `*.history.json` 保留已完成历史筛选。历史记录保留原政策版本，不视作新规则重新审查；新论文与未完成论文使用纯筛选规则。每批摘要的 `decision_contract_versions` 区分不同版本。没有显式迁移凭据的旧缓存仍按政策版本失效。
+如需复用已有筛选结果，请提供可逐文件校验哈希的 `screening_history.json` 或 `*.history.json`。复用结果保留其筛选规则版本。批次摘要中的 `decision_contract_versions` 标识适用版本。未提供明确迁移凭据时，与规则版本不符的缓存会失效。
 
 合成与来源审计工作区保留私有原始 PDF/SI，并为每页建立证据定位记录。`document_query.py --document DOC --render-page N --output scratch/page.png` 可按需渲染任意原文页；Stage07 需额外指定 `--root inputs/source`。隔离环境只读挂载 PyMuPDF 包，不暴露主机目录或凭据，也不为每次审计复制依赖库。模型须实际查看结构、普通结果图及扫描页；访问/渲染失败记为 `technical_blocked`，不能当成论文没有相应证据。原图和 PDF 均不能进入求解器公开输入。
 
@@ -263,15 +263,15 @@ release/tasks/<autonomous_research 或 paper_reproduction>/<paper_id>/
 
 求解器只能获得 `agent_input/`，提交 `report/results.json`、`report/report.md` 和 `research/`。统一 schema 要求结构化的研究、证据、结论和制品路径；空研究不能声明完成或已解决问题。Stage07 的盲审上下文只获得公开任务、输入、提交 schema 和指南；它没有论文、来源索引或评价文件。公开资料变化后，Stage07 对新文件哈希重新执行隔离盲审。
 
-盲审收到明确的必需分子身份 ID 列表。额外解释的对象保留为诊断信息，不再被误判为遗漏；真正缺失或重复的必需 ID 会触发有具体反馈的有限协议重试。歧义分为阻断身份、模型选择和待研究未知量；真实身份缺口进入 Stage07 来源审计修复，不能自动通过。每次重试保留独立轨迹，最终发布仍须通过相同公开文件哈希的盲审与完整来源审计。
+盲审按必需分子身份 ID 列表核对输入。缺失或重复的必需 ID 会触发有限次数的重试，其他解释对象仅作诊断。若歧义涉及分子身份，Stage07 须核查来源；建模选择和待研究的未知量由求解智能体判断。最终发布须通过来源审计，并确保盲审文件与发布文件的哈希一致。
 
-发布目录的私有 `papers/<paper_id>/paper_info.json` 引用冻结来源库并记录文件哈希，不再重复复制原始 PDF。原 PDF 已清理时会明确记录其不可用；已核验的解析证据仍须存在，后续重审应保留该私有来源库。
+私有文件 `papers/<paper_id>/paper_info.json` 通过哈希引用来源库。请保留原始 PDF 和解析证据以便复核；原始 PDF 不可用时，仍须保留已核验的解析证据。
 
-Judge 同时获得程序生成的 `solver_input_manifest.json`，列明公开文件和哈希。临时候选中与题面相邻的 `task_info.json` 仍是私有元数据，其标题/DOI 不属于公开泄露；文件若实际进入公开 `data/` 则照常检查。来源审计须按发布投影判断访问边界。
+`solver_input_manifest.json` 列出求解智能体可见的文件和哈希。来源审计以该清单为准，区分私有 `task_info.json` 中的标题、DOI 和实际进入公开 `data/` 的内容。
 
 ### 评分与发布
 
-以论文对应的最终结论拆分评分要点；不再给中间计算过程单独计分；相反结论不得该项分数。
+评分项对应论文中的最终科学结论。中间计算作为证据，不单独计分；结论与参考相反时该项为零分。
 
 评分版本：`paper-final-conclusions/v1-20261101`。
 
@@ -302,7 +302,7 @@ Stage07 只在导出副本中生成 `scientific_rubric`，然后计算任务包�
 
 安装脚本固定 [GROBID 0.9.0](https://github.com/grobidOrg/grobid/tree/0.9.0)、[MinerU 源码版本](https://github.com/opendatalab/MinerU/tree/79d6d8d79fb8f3ddba5cc34c07a16f0ec36f56c7)、PyTorch 2.6.0 和 torchvision 0.21.0（CUDA 12.4）。`uv.lock` 不锁定 Conda 构建、解析器的全部间接依赖、模型权重或远程服务。复现实验时还应保存论文与 SI 哈希、运行快照、解析器权重版本和实际返回的模型 ID。
 
-**常见问题**
+## 常见问题
 
 - GROBID 未就绪：检查终端 A 的日志和本机 8070 端口；健康检查通过后再开始解析。
 - 找不到模型：核对服务上的模型 ID、接口协议和脚本顶部的回退列表。不使用回退时把两个 `*_FALLBACK_MODELS` 设为空字符串。
