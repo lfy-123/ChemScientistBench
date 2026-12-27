@@ -131,7 +131,9 @@ Once the research agent and judge are configured, running `bash scripts/run_main
 
 ## Paper results
 
-The [`results/`](results/) directory contains the reports submitted by the agents for all experiments in the paper.
+[**Download the 960 reports and linked computational evidence**](https://huggingface.co/datasets/lfy-hg/ChemScientistBench-results/resolve/main/ChemScientistBench-results.zip?download=true) (ZIP, 2.72 GB) · [Hugging Face dataset](https://huggingface.co/datasets/lfy-hg/ChemScientistBench-results) · [SHA-256](https://huggingface.co/datasets/lfy-hg/ChemScientistBench-results/resolve/main/ChemScientistBench-results.zip.sha256?download=true)
+
+Extract the archive and open `results/browse.md` to browse reports by model, experiment and task. The archive includes the original submissions, structured results and linked calculation files.
 
 [![Figure 5a. Scientific score in blue, model responses in green and effective research hours in orange, averaged over 40 questions per agent.](assets/figure-5a.svg)](assets/autonomous-research.png)
 

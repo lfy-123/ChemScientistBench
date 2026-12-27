@@ -131,7 +131,9 @@ bash scripts/run_main40.sh --mode autonomous_research \
 
 ## 论文结果
 
-论文中各项实验的智能体提交报告均可在 [`results/`](results/) 目录中查阅。
+[**下载 960 份研究报告及其计算证据**](https://huggingface.co/datasets/lfy-hg/ChemScientistBench-results/resolve/main/ChemScientistBench-results.zip?download=true)（ZIP，2.72 GB） · [Hugging Face 数据集](https://huggingface.co/datasets/lfy-hg/ChemScientistBench-results) · [SHA-256 校验文件](https://huggingface.co/datasets/lfy-hg/ChemScientistBench-results/resolve/main/ChemScientistBench-results.zip.sha256?download=true)
+
+解压后打开 `results/browse.md`，即可按模型、实验条件和题号查阅报告。压缩包包含智能体提交的原始报告、结构化结果和报告引用的计算文件。
 
 [![图 5a：14 个智能体各完成 40 道题。蓝色为平均科学得分，绿色为平均模型响应次数，橙色为平均有效科研小时数。](assets/figure-5a.svg)](assets/autonomous-research.png)
 
