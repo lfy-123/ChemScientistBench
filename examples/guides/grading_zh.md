@@ -8,9 +8,11 @@
 
 ## 论文评估与发布版默认设置
 
+图 4c 展示的是公开工具箱。论文成绩对应下表的主实验配置。每次评估的计算作业成功率为正常结束的作业数除以实际执行的作业数。对 560 次自主科研评估的成功率等权平均，得到 82.45%。在这 560 次评估中，计算作业成功率与科学得分的 Spearman 相关系数为 0.224，正文保留两位小数为 0.22。
+
 | 设置 | 论文主实验 | 发布版 |
 |---|---|---|
-| 工具清单 | 94 个 Action、80 个家族 | [81 个 Action、53 个家族](../../chemistry_toolbox/config/public_toolbox_manifest_v2.json) |
+| 工具清单 | 94 个 Action，覆盖 80 个软件与工具家族 | [81 个 Action，覆盖 53 个软件与工具家族](../../chemistry_toolbox/config/public_toolbox_manifest_v2.json) |
 | 整理报告 | 预留 1 小时；超额仅可用于收尾和提交 | [剩余 2 小时时提醒](../../chemistry_toolbox/src/research_time.py)，短任务最多按预算的一半。[原时间与响应上限仍然有效](../../evaluation/execution/network.py)。 |
 | 评分 | 3 位裁判，各自独立评分 3 次 | 默认 1 位裁判轻量评分 1 次 |
 | 主实验推理强度 | GPT-6-astra、GPT-6.1-sol 和 Claude Opus-5.5 使用 Medium | 适用的科研客户端默认 `medium`，裁判默认 `high` |

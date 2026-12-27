@@ -132,7 +132,7 @@ Once the research agent and judge are configured, running `bash scripts/run_main
 
 *Figure 5a. Error bars show variation among judges’ scores. Select the chart to view the full figure.*
 
-[**Autonomous research**](assets/autonomous-research.png) · Fourteen agents each tackled 40 questions, yielding 560 reports. Their mean scientific scores ranged from **13.54 to 69.08** out of 100. Across runs that executed jobs, the mean job completion rate was **82.51%**. Its correlation with scientific score was weak (Spearman ρ = 0.23).
+[**Autonomous research**](assets/autonomous-research.png) · Fourteen agents each tackled 40 questions, yielding 560 reports. Their mean scientific scores ranged from **13.54 to 64.67** out of 100. Across the 560 runs, the computational job success rate averaged **82.45%** and showed a weak positive correlation with scientific score (Spearman ρ = 0.22).
 
 [**Method guidance**](assets/method-guidance.png) · Six agents, selected primarily from those with lower autonomous scores, also ran the same 40 questions with a research plan. Their mean rose from **40.21 to 49.42** (**+9.21**). Only **1.59 points** came from criteria that had scored zero without guidance. Most gains came from improving answers that had already earned partial credit.
 
@@ -141,7 +141,7 @@ Once the research agent and judge are configured, running `bash scripts/run_main
 
 | Agent | AR | MG | MG − AR |
 |---|---:|---:|---:|
-| Claude Opus-5.5 | **69.08** | – | – |
+| Claude Opus-5.5 | **64.67** | – | – |
 | GPT-6-astra | 62.29 | – | – |
 | GPT-6.1-sol | 60.96 | – | – |
 | DeepSeek-v4.1-flash | 51.82 | **63.16** | +11.34 |
@@ -204,7 +204,7 @@ Experts and six model judges independently evaluated five reports on one questio
 </details>
 
 > [!IMPORTANT]
-> **Comparing scores.** The study used 94 actions and 80 software families. Three judges each graded every submission three times independently. The final score was the equally weighted mean of the three judge averages. This release provides 81 actions and 53 families and defaults to one grade from one judge. See the [study protocol](examples/guides/grading.md) and report your tool inventory, budgets and judge settings.
+> **Comparing scores.** The [public toolkit](chemistry_toolbox/config/public_toolbox_manifest_v2.json) contains **81 actions across 53 software and tool families** (Fig. 4c). The results above come from the main study, which used a larger tool inventory and three independent grades from each of three judges. The public release defaults to a single grade from one judge. See the [study protocol and release defaults](examples/guides/grading.md#study-protocol-and-release-defaults) before comparing scores.
 
 ## Documentation
 

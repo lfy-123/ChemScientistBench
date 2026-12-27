@@ -8,9 +8,11 @@ The [judge](../../evaluation/scoring/lightweight.py) reads the report first. For
 
 ## Study protocol and release defaults
 
+Figure 4c describes the public toolkit. The paper scores were obtained with the study inventory shown below. For each run, the computational job success rate is the fraction of executed jobs that terminated normally. The reported 82.45% is the unweighted mean of these rates across 560 autonomous runs. The Spearman correlation with scientific score uses those same runs (ρ = 0.224, rounded to 0.22 in the main text).
+
 | Setting | Main study | Public release |
 |---|---|---|
-| Tool catalog | 94 actions / 80 families | [81 actions / 53 families](../../chemistry_toolbox/config/public_toolbox_manifest_v2.json) |
+| Tool inventory | 94 actions across 80 software and tool families | [81 actions across 53 software and tool families](../../chemistry_toolbox/config/public_toolbox_manifest_v2.json) |
 | Reporting | 1 h reserved; overruns only for finishing the report and submission | [Reminder at 2 h remaining](../../chemistry_toolbox/src/research_time.py), capped at half of short budgets. [Time and response limits still apply](../../evaluation/execution/network.py). |
 | Grading | Three judges × three independent grades | One lightweight judge pass by default |
 | Main-run effort | Medium for GPT-6-astra, GPT-6.1-sol and Claude Opus-5.5 | `medium` where supported; judge `high` |
