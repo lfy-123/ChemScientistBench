@@ -1,0 +1,368 @@
+{
+  "schema_version": "research-submission/v1-20261014",
+  "hypotheses": [
+    {
+      "hypothesis_id": "H1_nitrogen_site_selectivity",
+      "statement": "The imine nitrogen (=NH) and the anilide nitrogen (NH-Ph) of N-phenylbenzamidine have different initial-access routes to benzil; their addition minima differ by ~50 kcal/mol at GFN2-xTB, so the two nitrogen sites are not equivalent entry points.",
+      "status": "supported_with_caveats"
+    },
+    {
+      "hypothesis_id": "H2_bf3_activation",
+      "statement": "BF3 acts as a Lewis acid by binding benzil carbonyl oxygen (B-O ~1.5-1.7 A), lowering the energy of N-C addition structures by ~11 kcal/mol relative to the unassisted analogues; without BF3 no stable connected addition minimum is found near the reactants.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H3_cyclic_diol_minimum",
+      "statement": "The canonical 5-membered cyclic diol intermediate (both N-C bonds formed on intact benzil) is a stable minimum on the GFN2-xTB surface.",
+      "status": "rejected"
+    },
+    {
+      "hypothesis_id": "H4_radical_pathway",
+      "statement": "A radical-chain mechanism contributes to the reaction (tested by the supplied BHT-additive observation).",
+      "status": "not_computed_ruled_out_by_control"
+    },
+    {
+      "hypothesis_id": "H5_water_inhibition",
+      "statement": "Water, the coproduct of the net condensation, suppresses conversion; removing it (molecular sieves) shifts the condensation forward (tested by the supplied sieves observation).",
+      "status": "not_computed_consistent_with_balance"
+    }
+  ],
+  "investigations": [
+    {
+      "investigation_id": "INV1_structure_library",
+      "purpose": "Build verified 3D starting structures with explicit atom-index maps for amidine, benzil, product, BF3, Et2O, H2O.",
+      "method": "RDKit ETKDGv3 embedding + MMFF pre-relaxation (managed analysis job), followed by GFN2-xTB tight optimization of all six monomers through the optimize_geometry Action (batch_f6de552d31474bc2b5badfe80855f1d1).",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/structures/index_maps/amidine.json",
+        "outputs/structures/index_maps/benzil.json",
+        "outputs/structures/index_maps/product.json",
+        "outputs/xtb_structures/amidine_gfn2.xyz",
+        "outputs/xtb_structures/benzil_gfn2.xyz",
+        "outputs/xtb_structures/product_gfn2.xyz",
+        "outputs/xtb_structures/bf3_gfn2.xyz"
+      ],
+      "outcome": "Six converged gas-phase GFN2 minima with fixed atom ordering: amidine -39.76582571 Eh, benzil -43.14842587 Eh, product -77.92742747 Eh, BF3 -15.57451539 Eh, Et2O -17.72046020 Eh, H2O -5.07054444 Eh.",
+      "next_decision": "Use these energies as the balanced-inventory reference for all branch comparisons."
+    },
+    {
+      "investigation_id": "INV2_initial_N_attack",
+      "purpose": "Compare initial bond formation by the two inequivalent amidine nitrogens, with and without BF3 coordination to the second carbonyl.",
+      "method": "Coordinate surgery from the optimized monomers (managed build job build-intermed-002), then GFN2-xTB normal optimization of I1a (imine-N), I1b (anilide-N), I1a_BF3, I1b_BF3 (batch_7c5a9b2e78394faab6db4c58d6fabd52); Wiberg bond orders for I1a/I1b (jobs wbo-I1a-001, wbo-I1b-001); distance-based connectivity audits (connectivity_audit, atom_remap).",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/xtb_structures/opt_intermediates/I1a_opt.xyz",
+        "outputs/xtb_structures/opt_intermediates/I1b_opt.xyz",
+        "outputs/xtb_structures/opt_intermediates/I1a_BF3_opt.xyz",
+        "outputs/xtb_structures/opt_intermediates/I1b_BF3_opt.xyz",
+        "outputs/research/connectivity_audit.json",
+        "outputs/research/atom_remap.json",
+        "outputs/research/wbo_final.json",
+        "outputs/research/energy_ledger_gas.json"
+      ],
+      "outcome": "Neither unassisted branch retains a hemiaminal: I1a relaxes to a Schiff-base-like structure (N1=C36 WBO 2.05, benzil C29-C36 cleaved, +32.12 kcal/mol vs reactants); I1b gives O-protonated benzil-cleaved product (+81.96 kcal/mol). With BF3 the same structural motifs are 20.68 (imine-N branch) and 47.42 (anilide-N branch) kcal/mol above amidine+benzil+BF3. The imine-N branch is the lower-energy entry in both cases (~50-52 kcal/mol preference).",
+      "next_decision": "Pursue ring-closure tests from the connected branches; treat the naive stepwise diol route with caution."
+    },
+    {
+      "investigation_id": "INV3_ring_closure",
+      "purpose": "Test formation of the 5-membered cyclic diol framework (both N-C bonds on intact benzil), including cis/trans and BF3-assisted variants.",
+      "method": "Restart geometries with the second N placed at bonding distance and its H moved to the second carbonyl O (managed build job cyc-restart-001), GFN2-xTB optimization (batch_19793c2d28bf4944ab14d5a997f0557e for cyc_I1b/cyc_I2_cis/cyc_I2_trans; batch_baf418c5a30a4e4da7125e74f920769a for cyc_BF3); connectivity and WBO audits (cyclic_audit, cyc_bf3_audit, wbo_final).",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/xtb_structures/opt_intermediates/cyc_I1b_opt.xyz",
+        "outputs/xtb_structures/opt_intermediates/cyc_I2_cis_opt.xyz",
+        "outputs/xtb_structures/opt_intermediates/cyc_I2_trans_opt.xyz",
+        "outputs/xtb_structures/opt_intermediates/cyc_BF3_opt.xyz",
+        "outputs/research/cyclic_audit.json",
+        "outputs/research/cyc_bf3_audit.json",
+        "outputs/research/wbo_final.json"
+      ],
+      "outcome": "H3 rejected. All ring-closure optimizations cleave the benzil C29-C36 bond (3.7 A, WBO < 0.15); cis and trans variants converge to the same ring-contracted artifact (energies identical to 0.001 kcal/mol: -82.791809067095 vs -82.791808161801 Eh) with a spurious 3-membered N-C-C ring. BF3-assisted closure still fails (N2-C28 stays at 2.38 A; +60.55 kcal/mol). No 5-membered cyclic diol minimum exists on the GFN2 gas-phase surface in these searches.",
+      "next_decision": "Report the cyclic-diol route as unsupported at this level; the stereochemical cis/trans comparison collapses because both relax to the same structure."
+    },
+    {
+      "investigation_id": "INV4_balanced_endpoints",
+      "purpose": "Establish the balanced product-containing endpoint and the net reaction energy on explicit atom-balanced inventories.",
+      "method": "Build product+BF3+H2O and product+BF3+H2O+Et2O supersystems (build-intermed-002), GFN2-xTB optimization (batch_7c5a9b2e78394faab6db4c58d6fabd52), connectivity audit (END_noether/END_ether in connectivity_audit.json), ledger arithmetic (energy_ledger_gas.py).",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/xtb_structures/opt_intermediates/END_noether_opt.xyz",
+        "outputs/xtb_structures/opt_intermediates/END_ether_opt.xyz",
+        "outputs/research/connectivity_audit.json",
+        "outputs/research/energy_ledger_gas.json"
+      ],
+      "outcome": "product + BF3 + H2O relaxes as three separated fragments (fragment census 50/4/3 atoms, no cross-fragment bonds). Net organic balance amidine + benzil -> product + H2O: Delta-E(gas, electronic) = -52.54 kcal/mol. Endpoint vs amidine + benzil + BF3: -61.29 kcal/mol. The Et2O-containing endpoint retained BF3 as an OEt2 Lewis adduct, showing BF3 sequestration by the ether; it is reported as an observation, not used in the main reference.",
+      "next_decision": "Use -52.54 kcal/mol (gas-phase electronic) as the stabilized-product endpoint value and state its limitations."
+    },
+    {
+      "investigation_id": "INV5_model_condition_audit",
+      "purpose": "Verify the actual method conditions applied by the execution layer (solvation, charge, multiplicity).",
+      "method": "Direct inspection of every executed xTB program call in the job stdout logs and of the dispatcher effective_inputs blocks.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_53d41668b7d04ac781eaee190c607a91/outputs/optimize_geometry/xtb/01c67e61708b/stdout.log"
+      ],
+      "outcome": "All 19 xTB optimizations ran gas phase GFN2 (--gfn 2 --chrg 0 --uhf 0), with no --alpb flag despite the request; ALPB/GBSA false in the setup block. All reported energies are gas-phase electronic energies at 0 K reference geometry; no thermal corrections were applied.",
+      "next_decision": "State the gas-phase limitation explicitly in conclusions; do not claim toluene-solution free energies."
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "EV1_branch_energetics",
+      "investigation_ids": ["INV1", "INV2"],
+      "description": "Gas-phase GFN2-xTB electronic energies of the two initial-N-attack branches relative to balanced references. Unassisted reference = amidine + benzil (-82.914252 Eh); assisted reference = amidine + benzil + BF3 (-98.488767 Eh).",
+      "artifact_paths": [
+        "outputs/research/energy_ledger_gas.json",
+        "outputs/research/connectivity_audit.json",
+        "outputs/research/wbo_final.json"
+      ],
+      "quantities": [
+        {
+          "name": "I1a_imineN_branch_relative_energy",
+          "value": 32.12,
+          "unit": "kcal/mol",
+          "conditions": "GFN2-xTB gas phase, electronic energy, optimization level normal, chrg 0 uhf 0; reference amidine+benzil separated minima",
+          "definition": "E(I1a optimized) - E(amidine) - E(benzil), hartree converted at 627.5094740621 kcal/mol per hartree; structure relaxed to a benzil-C-C-cleaved Schiff-base-like connectivity (not a hemiaminal)"
+        },
+        {
+          "name": "I1b_anilideN_branch_relative_energy",
+          "value": 81.96,
+          "unit": "kcal/mol",
+          "conditions": "GFN2-xTB gas phase, electronic energy; same reference as I1a",
+          "definition": "E(I1b optimized) - E(amidine) - E(benzil); structure: benzil C-C cleaved, H transferred to carbonyl O"
+        },
+        {
+          "name": "I1a_BF3_relative_energy",
+          "value": 20.68,
+          "unit": "kcal/mol",
+          "conditions": "GFN2-xTB gas phase; reference amidine+benzil+BF3 separated minima (-98.488767 Eh)",
+          "definition": "E(I1a_BF3) - E(amidine) - E(benzil) - E(BF3); BF3 O-bound (B-O 1.546 A)"
+        },
+        {
+          "name": "I1b_BF3_relative_energy",
+          "value": 47.42,
+          "unit": "kcal/mol",
+          "conditions": "GFN2-xTB gas phase; same assisted reference",
+          "definition": "E(I1b_BF3) - E(amidine) - E(benzil) - E(BF3); BF3 O-bound (B-O 1.510 A)"
+        },
+        {
+          "name": "imine_vs_anilide_N_preference_unassisted",
+          "value": 49.84,
+          "unit": "kcal/mol",
+          "conditions": "GFN2-xTB gas phase, electronic energies",
+          "definition": "E(I1b) - E(I1a); the imine-N branch lies lower"
+        }
+      ]
+    },
+    {
+      "evidence_id": "EV2_ring_closure_rejection",
+      "investigation_ids": ["INV3"],
+      "description": "Ring-closure attempts for the 5-membered cyclic diol, including cis/trans and BF3-assisted variants, all fail to retain the benzil C-C bond.",
+      "artifact_paths": [
+        "outputs/research/cyclic_audit.json",
+        "outputs/research/cyc_bf3_audit.json",
+        "outputs/research/structural_interpretation.json"
+      ],
+      "quantities": [
+        {
+          "name": "benzil_CC_distance_in_cyc_I2_cis",
+          "value": 3.685,
+          "unit": "angstrom",
+          "conditions": "GFN2-xTB optimized cyc_I2_cis structure",
+          "definition": "Distance between the two benzil carbonyl-derived carbons (0-based idx 28 and 35); Wiberg bond order below the 0.15 reporting threshold"
+        },
+        {
+          "name": "cyc_I2_cis_relative_energy",
+          "value": 76.83,
+          "unit": "kcal/mol",
+          "conditions": "GFN2-xTB gas phase; reference amidine+benzil",
+          "definition": "E(cyc_I2_cis) - E(amidine) - E(benzil); ring-contracted artifact, not a cyclic diol"
+        },
+        {
+          "name": "cis_trans_energy_gap",
+          "value": 0.0006,
+          "unit": "kcal/mol",
+          "conditions": "GFN2-xTB gas phase",
+          "definition": "E(cyc_I2_trans) - E(cyc_I2_cis); both relax to the same ring-contracted minimum, so the cis/trans stereochemical comparison collapses"
+        },
+        {
+          "name": "cyc_BF3_relative_energy",
+          "value": 60.55,
+          "unit": "kcal/mol",
+          "conditions": "GFN2-xTB gas phase; reference amidine+benzil+BF3",
+          "definition": "E(cyc_BF3) - E(amidine) - E(benzil) - E(BF3); BF3 bound to remaining carbonyl O (B-O 1.71 A), second N-C bond still 2.38 A"
+        }
+      ]
+    },
+    {
+      "evidence_id": "EV3_endpoint_stabilization",
+      "investigation_ids": ["INV4"],
+      "description": "Balanced product-containing endpoints on conserved inventories with fragment verification.",
+      "artifact_paths": [
+        "outputs/research/energy_ledger_gas.json",
+        "outputs/research/connectivity_audit.json",
+        "outputs/xtb_structures/opt_intermediates/END_noether_opt.xyz"
+      ],
+      "quantities": [
+        {
+          "name": "net_organic_reaction_energy",
+          "value": -52.54,
+          "unit": "kcal/mol",
+          "conditions": "GFN2-xTB gas-phase electronic energies; stoichiometry amidine + benzil -> imidazolone + H2O",
+          "definition": "E(product) + E(H2O) - E(amidine) - E(benzil) = (-77.92742747) + (-5.07054444) - (-39.76582571) - (-43.14842587) Eh"
+        },
+        {
+          "name": "assisted_endpoint_vs_assisted_reference",
+          "value": -61.29,
+          "unit": "kcal/mol",
+          "conditions": "GFN2-xTB gas phase; conserved BF3 inventory",
+          "definition": "E(product+BF3+H2O complex) - E(amidine) - E(benzil) - E(BF3); complex verified as three separated fragments (product, BF3, H2O) with no cross-fragment bonds"
+        },
+        {
+          "name": "product_endpoint_fragment_separation",
+          "value": 0,
+          "unit": "count of cross-fragment bonds",
+          "conditions": "distance-based bond detection (covalent radii x 1.25) on END_noether_opt.xyz",
+          "definition": "No bond detected between the 50-atom product, 4-atom BF3, and 3-atom H2O fragments; BF3 internal B-F 1.305-1.315 A, H2O O-H 0.961 A"
+        }
+      ]
+    },
+    {
+      "evidence_id": "EV4_BF3_binding_evidence",
+      "investigation_ids": ["INV2", "INV3"],
+      "description": "Direct molecular evidence for the role of BF3: B-O bond formation and its effect on branch energies.",
+      "artifact_paths": [
+        "outputs/research/connectivity_audit.json",
+        "outputs/research/cyc_bf3_audit.json",
+        "outputs/research/energy_ledger_gas.json"
+      ],
+      "quantities": [
+        {
+          "name": "B_O_distance_I1a_BF3",
+          "value": 1.546,
+          "unit": "angstrom",
+          "conditions": "GFN2-xTB optimized I1a_BF3",
+          "definition": "Boron-to-carbonyl-oxygen distance; B-F 1.348-1.384 A"
+        },
+        {
+          "name": "B_O_distance_cyc_BF3",
+          "value": 1.707,
+          "unit": "angstrom",
+          "conditions": "GFN2-xTB optimized cyc_BF3",
+          "definition": "Boron-to-carbonyl-oxygen distance in the ring-closure attempt; weaker binding (longer B-O) than in I1a_BF3"
+        },
+        {
+          "name": "BF3_stabilization_of_imineN_branch",
+          "value": -11.44,
+          "unit": "kcal/mol",
+          "conditions": "GFN2-xTB gas phase",
+          "definition": "E(I1a_BF3)-E(BF3) minus E(I1a), i.e. the change in imine-N-branch energy upon including BF3 (20.68 - 32.12)"
+        }
+      ]
+    },
+    {
+      "evidence_id": "EV5_model_condition",
+      "investigation_ids": ["INV5"],
+      "description": "Verification that all reported energies are gas-phase GFN2-xTB electronic energies without solvent correction.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_53d41668b7d04ac781eaee190c607a91/outputs/optimize_geometry/xtb/01c67e61708b/stdout.log"
+      ],
+      "quantities": [
+        {
+          "name": "solvation_applied",
+          "value": 0,
+          "unit": "boolean",
+          "conditions": "verified in executed xtb command lines of all 19 optimization jobs",
+          "definition": "No --alpb/--gbsa flag present; 'GBSA solvation false' in Calculation Setup; requested ALPB(toluene) was not applied by the backend"
+        }
+      ]
+    }
+  ],
+  "conclusions": [
+    {
+      "conclusion_id": "C1_mechanistic_account",
+      "statement": "On the GFN2-xTB gas-phase surface explored here, the naive stepwise route (single N-C addition -> proton transfer -> second N-C ring closure -> dehydration) does not proceed through stable N-C hemiaminal or 5-membered cyclic-diol minima: every optimized candidate instead cleaves the benzil C-C bond, and the amidine condenses toward benzoyl-imine-type connectivities. The observed imidazolone product is thermodynamically strongly favored (net amidine + benzil -> product + H2O at -52.54 kcal/mol gas-phase electronic), so the reaction is product-driven, but the computed intermediates refute the simplest stepwise addition picture at this level of theory and condition set.",
+      "evidence_ids": ["EV1", "EV2", "EV3"],
+      "scope_and_uncertainty": "Semi-empirical GFN2-xTB, gas phase, no thermal corrections, no transition states located. The benzil C-C cleavage in relaxed candidates may be an artifact of the starting geometries and the level; DFT confirmation was not performed in this run. Claims are limited to minima actually located."
+    },
+    {
+      "conclusion_id": "C2_nitrogen_site_comparison",
+      "statement": "The two amidine nitrogen sites are inequivalent in the computed candidates: the imine-N (=NH) branch lies ~50 kcal/mol below the anilide-N (NH-Ph) branch in both unassisted (32.12 vs 81.96 kcal/mol) and BF3-assisted (20.68 vs 47.42 kcal/mol) forms, making the imine nitrogen the computed preferred initial-connection site.",
+      "evidence_ids": ["EV1"],
+      "scope_and_uncertainty": "Comparison of optimized minima only; no barrier comparison, so this orders thermodynamic accessibility of candidate wells, not kinetic preference. Both branches' minima have benzil-cleaved connectivity, so the comparison characterizes the branches rather than confirming either as the productive path."
+    },
+    {
+      "conclusion_id": "C3_BF3_role",
+      "statement": "BF3 binds the benzil carbonyl oxygen (B-O 1.51-1.71 A across candidates) and lowers the connected-candidate energies by ~11 kcal/mol (32.12 -> 20.68 kcal/mol for the imine-N branch), demonstrating Lewis-acid carbonyl activation as a molecular-level effect consistent with the experimental requirement for BF3.OEt2 (no product without it). BF3 does not by itself enable ring closure in the searches performed.",
+      "evidence_ids": ["EV4", "EV1"],
+      "scope_and_uncertainty": "Binding and energy lowering are computed for actual optimized structures; the link to the observed catalyst control (0% yield without BF3) is an interpretation, not a computed rate statement. DMAP suppression of yield is consistent with competitive N->B quenching but was not computed."
+    },
+    {
+      "conclusion_id": "C4_stereochemistry",
+      "statement": "The cis/trans stereochemical alternatives along the ring-forming pathway collapse: both cyclic-closure attempts relax to the same ring-contracted minimum (energy difference 0.0006 kcal/mol), so no cis/trans ordering can be established from these searches and the intended diol stereochemistry comparison is moot at this level.",
+      "evidence_ids": ["EV2"],
+      "scope_and_uncertainty": "This is a negative result about candidate minima, not about transition-state stereochemistry; a path-based (TS/IRC) study would be needed to compare stereochemical routes properly."
+    },
+    {
+      "conclusion_id": "C5_highest_energy_region",
+      "statement": "On the common balanced reference (amidine + benzil, or + BF3 for the assisted inventory), the highest computed regions are the ring-closure endpoints: +76.8 to +83.3 kcal/mol unassisted and +60.6 kcal/mol assisted. The most stable connected candidate is the BF3-assisted imine-N structure at +20.7 kcal/mol. No local barriers were computed; these relative energies do not by themselves identify a rate-determining step.",
+      "evidence_ids": ["EV1", "EV2"],
+      "scope_and_uncertainty": "Electronic energies only; the profile omits entropic contributions (association of two or three molecules would be entropically penalized in free energy) and lacks TS evidence, so it bounds candidate-well energies, not rates."
+    },
+    {
+      "conclusion_id": "C6_additive_controls",
+      "statement": "The supplied control observations are consistent with the computed polar Lewis-acid picture: BHT (radical inhibitor) leaves yield unchanged (62% vs 64%), ruling against a radical chain; molecular sieves slightly improve yield (70%), consistent with a condensation equilibrium producing water; DMAP suppresses yield (30%), consistent with Lewis-base sequestration of BF3. These are interpretations of the supplied observations; the additive effects themselves were not computed.",
+      "evidence_ids": ["EV3", "EV4"],
+      "scope_and_uncertainty": "Interpretive linkage only; no DMAP/BHT/sieve calculations were performed. The BF3-OEt2 adduct found in the Et2O-containing endpoint optimization (B-O(Et2) 1.649 A) provides direct molecular support that strong Lewis bases can sequester BF3."
+    }
+  ],
+  "limitations": [
+    "GFN2-xTB semi-empirical level only; no DFT (e.g. B3LYP-D3/def2-SVP) or ab initio confirmation was completed in this run.",
+    "All energies are gas-phase electronic energies: the requested ALPB(toluene) solvation was not applied by the action backend (verified from executed command lines), so toluene-solution free energies are not available.",
+    "No thermal (entropy/enthalpy) corrections and no transition-state locations or IRC verifications; local activation barriers are therefore not reported and the energy profile does not establish a rate-determining step.",
+    "All optimized 'addition' candidates cleaved the benzil C-C bond; the intended hemiaminal/cyclic-diol intermediates were not found as minima. This may reflect the GFN2 level, the hand-built starting geometries, or genuinely different chemistry; it is reported as computed evidence, not adjudicated.",
+    "The BF3-assisted reference uses separated amidine + benzil + BF3; the association energy of BF3 to the carbonyl is embedded in the reported relative energies, and no separate BF3-substrate binding-energy decomposition was computed.",
+    "The Et2O spectator was modeled in only one supersystem, which relaxed to a BF3-OEt2 adduct; no separate BF3-OEt2 binding energy was computed, so the ether-containing ledger entry is qualitative.",
+    "Catalyst turnover, branching fractions, and quantitative yield prediction are outside the computed scope; additive-control effects (DMAP, BHT, sieves) are interpreted, not computed."
+  ],
+  "reproducibility": {
+    "software": [
+      "xTB 6.7.1 (via optimize_geometry / calculate_energy / calculate_bond_orders Actions, backend xtb)",
+      "RDKit (ETKDGv3 conformer generation, managed analysis runtime core)",
+      "NumPy (structure audits, managed analysis runtime core)"
+    ],
+    "model_and_settings": "GFN2-xTB Hamiltonian, charge 0, multiplicity 1 (uhf 0), optimization levels tight (monomers) and normal (assemblies and intermediates), gas phase (ALPB requested but not applied by backend), coordinate files in Angstrom; Wiberg bond orders from calculate_bond_orders with minimum_bond_order 0.15; connectivity audits use covalent-radius*1.25 distance criterion and union-find fragment decomposition; all energy differences use 1 Eh = 627.5094740621 kcal/mol.",
+    "artifact_index": [
+      "outputs/structures/index_maps/amidine.json",
+      "outputs/structures/index_maps/benzil.json",
+      "outputs/structures/index_maps/product.json",
+      "outputs/xtb_structures/amidine_gfn2.xyz",
+      "outputs/xtb_structures/benzil_gfn2.xyz",
+      "outputs/xtb_structures/product_gfn2.xyz",
+      "outputs/xtb_structures/bf3_gfn2.xyz",
+      "outputs/xtb_structures/oet2_gfn2.xyz",
+      "outputs/xtb_structures/h2o_gfn2.xyz",
+      "outputs/xtb_structures/opt_intermediates/I1a_opt.xyz",
+      "outputs/xtb_structures/opt_intermediates/I1b_opt.xyz",
+      "outputs/xtb_structures/opt_intermediates/I1a_BF3_opt.xyz",
+      "outputs/xtb_structures/opt_intermediates/I1b_BF3_opt.xyz",
+      "outputs/xtb_structures/opt_intermediates/I2_cis_BF3_opt.xyz",
+      "outputs/xtb_structures/opt_intermediates/cyc_I1b_opt.xyz",
+      "outputs/xtb_structures/opt_intermediates/cyc_I2_cis_opt.xyz",
+      "outputs/xtb_structures/opt_intermediates/cyc_I2_trans_opt.xyz",
+      "outputs/xtb_structures/opt_intermediates/cyc_BF3_opt.xyz",
+      "outputs/xtb_structures/opt_intermediates/END_noether_opt.xyz",
+      "outputs/xtb_structures/opt_intermediates/END_ether_opt.xyz",
+      "outputs/research/connectivity_audit.json",
+      "outputs/research/atom_remap.json",
+      "outputs/research/cyclic_audit.json",
+      "outputs/research/cyc_bf3_audit.json",
+      "outputs/research/wbo_final.json",
+      "outputs/research/energy_ledger_gas.json",
+      "outputs/research/structural_interpretation.json",
+      "outputs/research/final_summary.json",
+      "outputs/execution_results/76fa1eb46fa69785961cf748859d700fdf2521b6929901766705c175b5fcc52a.json",
+      "outputs/execution_results/b4024d3e900a5455509b75325dd9765deda0f5e1b9ff6dc1a194f7d2c90b9901.json"
+    ]
+  }
+}

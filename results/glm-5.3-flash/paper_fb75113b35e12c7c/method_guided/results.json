@@ -1,0 +1,637 @@
+{
+ "schema_version": "research-submission/v1-20261014",
+ "hypotheses": [
+  {
+   "hypothesis_id": "H1",
+   "statement": "For PI1, the beta-prime addition site (map C21, ring-ketone enolate) is the thermodynamically favored initial MeS- addition site, ahead of alpha (C2) and delta (C5).",
+   "status": "supported"
+  },
+  {
+   "hypothesis_id": "H2",
+   "statement": "For PI1, simple protonated monoadducts dominate over O-cyclized products: alpha-closure endpoints are thermodynamically penalized and gamma-closure endpoints are at best degenerate with simple adducts.",
+   "status": "supported"
+  },
+  {
+   "hypothesis_id": "H3",
+   "statement": "A second MeSH addition to a PI1 monoadduct is thermodynamically competitive (exergonic increment, delta-site attack on the remaining enoate).",
+   "status": "supported"
+  },
+  {
+   "hypothesis_id": "H4",
+   "statement": "For PI2, the gamma-cyclized connectivity is the most stable product class (anion and neutral) and competes with simple beta-prime/delta adducts.",
+   "status": "supported"
+  },
+  {
+   "hypothesis_id": "H5",
+   "statement": "PI2 gamma cyclization is endpoint-favored while PI1 gamma cyclization is not, i.e. the cyclization propensity differs between the 5- and 6-membered substrates.",
+   "status": "supported"
+  },
+  {
+   "hypothesis_id": "H6",
+   "statement": "The selectivity-relevant matched energy differences are robust to the electronic treatment, while absolute anion/cyclic formation energies shift by >15 kcal.",
+   "status": "partially_supported"
+  },
+  {
+   "hypothesis_id": "H7",
+   "statement": "The exact protonation-position ranking among C-protonated PI1 monoadduct tautomers (alpha/delta/beta-prime) is resolvable beyond method noise.",
+   "status": "refuted"
+  }
+ ],
+ "investigations": [
+  {
+   "investigation_id": "INV1",
+   "purpose": "Verify substrate identity, site mapping, and build all candidate product graphs with correct valence/charge/proton balance.",
+   "method": "RDKit RWMol graph editing of mapped SMILES (ETKDGv3, MMFF94s, 16 confs); formula and net-charge checks after each transformation.",
+   "status": "completed",
+   "artifact_paths": [
+    "outputs/structures/all_species.json",
+    "outputs/structures/species_registry.json",
+    "outputs/structures/species_registry_b.json",
+    "code/build_stage1.py",
+    "code/build_stage1b.py"
+   ],
+   "outcome": "35 species built; 2 mis-built tautomers excluded (pi1_n_alpha_O25, pi2_n_alpha_O26).",
+   "next_decision": "Proceed to xTB screening with 35 species, DFT refinement with 31."
+  },
+  {
+   "investigation_id": "INV2",
+   "purpose": "Conformer-level screening optimization of every candidate in chloroform.",
+   "method": "GFN2-xTB/ALPB(chloroform) --opt on all 35 species (charges declared, uhf 0).",
+   "status": "completed",
+   "artifact_paths": [
+    "outputs/structures/xtb_screen_results.json",
+    "outputs/structures/xtb_jobmap.json",
+    "outputs/structures/xtb_reaction_energies.json",
+    "research/stage2_screening_notes.md"
+   ],
+   "outcome": "35/35 converged; xTB electronic reaction energies computed for all matched compositions.",
+   "next_decision": "Select 31 species for B97-3c refinement."
+  },
+  {
+   "investigation_id": "INV3",
+   "purpose": "DFT-quality geometries, stationary-point verification and thermal corrections.",
+   "method": "ORCA 6.1.1 B97-3c Opt Freq TightSCF, gas phase, charge/multiplicity declared per species.",
+   "status": "completed",
+   "artifact_paths": [
+    "outputs/structures/orca_jobmap.json",
+    "outputs/structures/b973c_results_raw.json",
+    "outputs/structures/b973c_opt",
+    "outputs/structures/b973c_summary_table.md"
+   ],
+   "outcome": "31/31 converged minima (zero frequencies below -5 cm-1); cyclized neutral bridges retained (O-C 1.44-1.48 A); anionic gamma seeds opened (O...C 2.5-2.7 A).",
+   "next_decision": "Use geometries for refined single points; report seed opening per route validation rule."
+  },
+  {
+   "investigation_id": "INV4",
+   "purpose": "Refined solution electronic energies and electronic-treatment sensitivity axis.",
+   "method": "ORCA 6.1.1 wB97X-V/def2-TZVP TightSCF SMD(chloroform) single points on all 31 B97-3c geometries.",
+   "status": "completed",
+   "artifact_paths": [
+    "outputs/structures/wb97xv_sp_jobmap.json",
+    "outputs/structures/wb97xv_sp_results.json",
+    "outputs/structures/refined_energetics_1M.json",
+    "outputs/structures/final_species_energetics.json",
+    "research/stage4_refinement_notes.md"
+   ],
+   "outcome": "31/31 normal termination, SCF converged; refined 1M-corrected reaction energies assembled.",
+   "next_decision": "Assemble selectivity conclusions and quantify method sensitivity."
+  },
+  {
+   "investigation_id": "INV5",
+   "purpose": "Assemble all reaction free energies with a single 1 M correction and quantify electronic-treatment sensitivity of every comparison.",
+   "method": "G_i = E_refined,SMD + (G_geom - E_geom) + RT ln(C0 RT/p0); stoichiometric sums on identical compositions across xTB / B97-3c gas / wB97X-V+SMD.",
+   "status": "completed",
+   "artifact_paths": [
+    "outputs/structures/refined_energetics_1M.json",
+    "outputs/structures/b973c_energetics_1M.json",
+    "outputs/structures/xtb_reaction_energies.json",
+    "outputs/structures/sensitivity_method_change.json",
+    "outputs/structures/final_species_energetics.json",
+    "research/final_analysis_notes.md"
+   ],
+   "outcome": "beta-prime preference among anions holds at all treatments; PI2 gamma-cyclic preference sign-consistent (xTB -13.0 / B97-3c -11.3 / refined -6.9 kcal); PI1 alpha-cyclic penalty sign-consistent (+17.0/+10.5); absolute anion energies shift +18 to +34 kcal with treatment.",
+   "next_decision": "Write conclusions; unresolved items (PI1 alpha-vs-delta, C-protonated tautomer ranking) reported without forcing an ordering."
+  }
+ ],
+ "evidence": [
+  {
+   "evidence_id": "E1",
+   "investigation_ids": [
+    "INV3",
+    "INV4",
+    "INV5"
+   ],
+   "description": "PI1 anionic addition site thermodynamics (sub + MeS- -> adduct anion).",
+   "artifact_paths": [
+    "outputs/structures/refined_energetics_1M.json",
+    "outputs/structures/b973c_energetics_1M.json",
+    "outputs/structures/xtb_reaction_energies.json"
+   ],
+   "quantities": [
+    {
+     "name": "dG_anion_pi1_alpha",
+     "value": -3.53,
+     "unit": "kcal/mol",
+     "conditions": "wB97X-V/def2-TZVP/SMD(CHCl3)//B97-3c opt+freq, 298.15 K, 1 M standard state; thermal corr. from B97-3c gas freq",
+     "definition": "G(adduct) - G(substrate) - G(MeS-), 1M"
+    },
+    {
+     "name": "dG_anion_pi1_delta",
+     "value": 6.93,
+     "unit": "kcal/mol",
+     "conditions": "wB97X-V/def2-TZVP/SMD(CHCl3)//B97-3c opt+freq, 298.15 K, 1 M standard state; thermal corr. from B97-3c gas freq",
+     "definition": "G(adduct) - G(substrate) - G(MeS-), 1M"
+    },
+    {
+     "name": "dG_anion_pi1_betapC",
+     "value": -8.83,
+     "unit": "kcal/mol",
+     "conditions": "wB97X-V/def2-TZVP/SMD(CHCl3)//B97-3c opt+freq, 298.15 K, 1 M standard state; thermal corr. from B97-3c gas freq",
+     "definition": "G(adduct) - G(substrate) - G(MeS-), 1M"
+    },
+    {
+     "name": "dG_anion_pi1_betapC_b973c",
+     "value": -32.3,
+     "unit": "kcal/mol",
+     "conditions": "B97-3c gas opt+freq, 1M",
+     "definition": "G(adduct) - G(substrate) - G(MeS-), 1M"
+    },
+    {
+     "name": "dG_anion_pi1_betap_xtb",
+     "value": -29.44,
+     "unit": "kcal/mol",
+     "conditions": "GFN2-xTB/ALPB(chloroform) electronic, xTB geometries, 1M",
+     "definition": "E(adduct) - E(substrate) - E(MeS-), 1M"
+    }
+   ]
+  },
+  {
+   "evidence_id": "E2",
+   "investigation_ids": [
+    "INV3",
+    "INV4",
+    "INV5"
+   ],
+   "description": "PI1 neutral simple-addition product thermodynamics (sub + MeSH -> product).",
+   "artifact_paths": [
+    "outputs/structures/refined_energetics_1M.json",
+    "outputs/structures/b973c_energetics_1M.json"
+   ],
+   "quantities": [
+    {
+     "name": "dG_neutral_pi1_alpha_H3",
+     "value": -3.81,
+     "unit": "kcal/mol",
+     "conditions": "wB97X-V/def2-TZVP/SMD(CHCl3)//B97-3c opt+freq, 298.15 K, 1 M standard state; thermal corr. from B97-3c gas freq",
+     "definition": "G(product) - G(substrate) - G(MeSH), 1M"
+    },
+    {
+     "name": "dG_neutral_pi1_delta_H4",
+     "value": -3.61,
+     "unit": "kcal/mol",
+     "conditions": "wB97X-V/def2-TZVP/SMD(CHCl3)//B97-3c opt+freq, 298.15 K, 1 M standard state; thermal corr. from B97-3c gas freq",
+     "definition": "G(product) - G(substrate) - G(MeSH), 1M"
+    },
+    {
+     "name": "dG_neutral_pi1_betap_H20",
+     "value": -0.86,
+     "unit": "kcal/mol",
+     "conditions": "wB97X-V/def2-TZVP/SMD(CHCl3)//B97-3c opt+freq, 298.15 K, 1 M standard state; thermal corr. from B97-3c gas freq",
+     "definition": "G(product) - G(substrate) - G(MeSH), 1M"
+    },
+    {
+     "name": "dG_neutral_pi1_betap_O25",
+     "value": 9.17,
+     "unit": "kcal/mol",
+     "conditions": "wB97X-V/def2-TZVP/SMD(CHCl3)//B97-3c opt+freq, 298.15 K, 1 M standard state; thermal corr. from B97-3c gas freq",
+     "definition": "O-protonated enol tautomer"
+    },
+    {
+     "name": "dG_neutral_pi1_delta_O1",
+     "value": 21.56,
+     "unit": "kcal/mol",
+     "conditions": "wB97X-V/def2-TZVP/SMD(CHCl3)//B97-3c opt+freq, 298.15 K, 1 M standard state; thermal corr. from B97-3c gas freq",
+     "definition": "O1-protonated ester-enol tautomer"
+    }
+   ]
+  },
+  {
+   "evidence_id": "E3",
+   "investigation_ids": [
+    "INV3",
+    "INV4",
+    "INV5"
+   ],
+   "description": "PI1 simple-vs-cyclized matched-composition endpoint comparisons.",
+   "artifact_paths": [
+    "outputs/structures/refined_energetics_1M.json",
+    "outputs/structures/b973c_energetics_1M.json",
+    "outputs/structures/xtb_reaction_energies.json"
+   ],
+   "quantities": [
+    {
+     "name": "pi1_cyc_alpha_anion_minus_simple_betap",
+     "value": 17.14,
+     "unit": "kcal/mol",
+     "conditions": "wB97X-V/def2-TZVP/SMD(CHCl3)//B97-3c opt+freq, 298.15 K, 1 M standard state; thermal corr. from B97-3c gas freq",
+     "definition": "G(cyclic alpha anion) - G(simple betap anion); same composition sub+MeS-"
+    },
+    {
+     "name": "pi1_cyc_gamma_anion_minus_simple_betap",
+     "value": -0.03,
+     "unit": "kcal/mol",
+     "conditions": "wB97X-V/def2-TZVP/SMD(CHCl3)//B97-3c opt+freq, 298.15 K, 1 M standard state; thermal corr. from B97-3c gas freq",
+     "definition": "G(cyclic gamma anion) - G(simple betap anion)"
+    },
+    {
+     "name": "pi1_cyc_alpha_neutral_minus_simple_betap",
+     "value": 10.52,
+     "unit": "kcal/mol",
+     "conditions": "wB97X-V/def2-TZVP/SMD(CHCl3)//B97-3c opt+freq, 298.15 K, 1 M standard state; thermal corr. from B97-3c gas freq",
+     "definition": "G(cyclic alpha neutral) - G(simple betap_H20); composition sub+MeSH"
+    },
+    {
+     "name": "pi1_cyc_gamma_neutral_minus_simple_betap",
+     "value": -0.69,
+     "unit": "kcal/mol",
+     "conditions": "wB97X-V/def2-TZVP/SMD(CHCl3)//B97-3c opt+freq, 298.15 K, 1 M standard state; thermal corr. from B97-3c gas freq",
+     "definition": "G(cyclic gamma neutral) - G(simple betap_H20)"
+    }
+   ]
+  },
+  {
+   "evidence_id": "E4",
+   "investigation_ids": [
+    "INV3"
+   ],
+   "description": "Structural verification of cyclized endpoints (B97-3c optimized bridges and seed opening).",
+   "artifact_paths": [
+    "outputs/structures/b973c_opt",
+    "outputs/structures/b973c_results_raw.json"
+   ],
+   "quantities": [
+    {
+     "name": "pi1_cyc_alpha_H3_bridge_O25_C2_A",
+     "value": 1.45,
+     "unit": "angstrom",
+     "conditions": "B97-3c opt gas",
+     "definition": "O25-C2 distance in relaxed neutral alpha-cyclized PI1"
+    },
+    {
+     "name": "pi1_cyc_gamma_H5_bridge_O25_C4_A",
+     "value": 1.48,
+     "unit": "angstrom",
+     "conditions": "B97-3c opt gas",
+     "definition": "O25-C4 distance in relaxed neutral gamma-cyclized PI1"
+    },
+    {
+     "name": "pi2_cyc_gamma_H5_bridge_O26_C4_A",
+     "value": 1.46,
+     "unit": "angstrom",
+     "conditions": "B97-3c opt gas",
+     "definition": "O26-C4 distance in relaxed neutral gamma-cyclized PI2"
+    },
+    {
+     "name": "pi1_cyc_gamma_anion_opened_O25_C4_A",
+     "value": 2.7,
+     "unit": "angstrom",
+     "conditions": "B97-3c opt gas, unconstrained",
+     "definition": "O25...C4 distance after anionic gamma seed relaxation (bridge lost)"
+    },
+    {
+     "name": "pi2_cyc_gamma_anion_opened_O26_C4_A",
+     "value": 2.5,
+     "unit": "angstrom",
+     "conditions": "B97-3c opt gas, unconstrained",
+     "definition": "O26...C4 distance after anionic gamma seed relaxation (bridge lost)"
+    }
+   ]
+  },
+  {
+   "evidence_id": "E5",
+   "investigation_ids": [
+    "INV4",
+    "INV5"
+   ],
+   "description": "PI1 second MeSH addition increments.",
+   "artifact_paths": [
+    "outputs/structures/refined_energetics_1M.json",
+    "outputs/structures/b973c_energetics_1M.json"
+   ],
+   "quantities": [
+    {
+     "name": "dG_second_pi1_alpha_delta",
+     "value": -7.64,
+     "unit": "kcal/mol",
+     "conditions": "wB97X-V/def2-TZVP/SMD(CHCl3)//B97-3c opt+freq, 298.15 K, 1 M standard state; thermal corr. from B97-3c gas freq",
+     "definition": "G(bis) - G(mono pi1_n_alpha_H3) - G(MeSH), 1M"
+    },
+    {
+     "name": "dG_second_pi1_alpha_betap",
+     "value": -1.98,
+     "unit": "kcal/mol",
+     "conditions": "wB97X-V/def2-TZVP/SMD(CHCl3)//B97-3c opt+freq, 298.15 K, 1 M standard state; thermal corr. from B97-3c gas freq",
+     "definition": "G(bis) - G(mono) - G(MeSH), 1M"
+    },
+    {
+     "name": "dG_second_pi1_alpha_betap_enol",
+     "value": 7.63,
+     "unit": "kcal/mol",
+     "conditions": "wB97X-V/def2-TZVP/SMD(CHCl3)//B97-3c opt+freq, 298.15 K, 1 M standard state; thermal corr. from B97-3c gas freq",
+     "definition": "G(bis enol) - G(mono) - G(MeSH), 1M"
+    },
+    {
+     "name": "dG_second_pi1_alpha_delta_b973c",
+     "value": -6.78,
+     "unit": "kcal/mol",
+     "conditions": "B97-3c gas, 1M",
+     "definition": "method-sensitivity check of the increment"
+    }
+   ]
+  },
+  {
+   "evidence_id": "E6",
+   "investigation_ids": [
+    "INV3",
+    "INV4",
+    "INV5"
+   ],
+   "description": "PI2 anion and neutral product thermodynamics and simple-vs-cyclic comparisons.",
+   "artifact_paths": [
+    "outputs/structures/refined_energetics_1M.json",
+    "outputs/structures/b973c_energetics_1M.json",
+    "outputs/structures/xtb_reaction_energies.json"
+   ],
+   "quantities": [
+    {
+     "name": "dG_anion_pi2_alpha",
+     "value": -0.05,
+     "unit": "kcal/mol",
+     "conditions": "wB97X-V/def2-TZVP/SMD(CHCl3)//B97-3c opt+freq, 298.15 K, 1 M standard state; thermal corr. from B97-3c gas freq",
+     "definition": "G(adduct) - G(substrate) - G(MeS-), 1M"
+    },
+    {
+     "name": "dG_anion_pi2_delta",
+     "value": -1.16,
+     "unit": "kcal/mol",
+     "conditions": "wB97X-V/def2-TZVP/SMD(CHCl3)//B97-3c opt+freq, 298.15 K, 1 M standard state; thermal corr. from B97-3c gas freq",
+     "definition": "G(adduct) - G(substrate) - G(MeS-), 1M"
+    },
+    {
+     "name": "dG_anion_pi2_betap",
+     "value": -1.18,
+     "unit": "kcal/mol",
+     "conditions": "wB97X-V/def2-TZVP/SMD(CHCl3)//B97-3c opt+freq, 298.15 K, 1 M standard state; thermal corr. from B97-3c gas freq",
+     "definition": "G(adduct) - G(substrate) - G(MeS-), 1M"
+    },
+    {
+     "name": "dG_neutral_pi2_delta_H4",
+     "value": -5.79,
+     "unit": "kcal/mol",
+     "conditions": "wB97X-V/def2-TZVP/SMD(CHCl3)//B97-3c opt+freq, 298.15 K, 1 M standard state; thermal corr. from B97-3c gas freq",
+     "definition": "G(product) - G(substrate) - G(MeSH), 1M"
+    },
+    {
+     "name": "dG_neutral_pi2_cyc_gamma_H5",
+     "value": -9.16,
+     "unit": "kcal/mol",
+     "conditions": "wB97X-V/def2-TZVP/SMD(CHCl3)//B97-3c opt+freq, 298.15 K, 1 M standard state; thermal corr. from B97-3c gas freq",
+     "definition": "G(cyclic gamma neutral) - G(substrate) - G(MeSH), 1M"
+    },
+    {
+     "name": "pi2_cyc_gamma_anion_minus_simple_betap",
+     "value": -5.04,
+     "unit": "kcal/mol",
+     "conditions": "wB97X-V/def2-TZVP/SMD(CHCl3)//B97-3c opt+freq, 298.15 K, 1 M standard state; thermal corr. from B97-3c gas freq",
+     "definition": "cyclic-vs-simple anion difference"
+    },
+    {
+     "name": "pi2_cyc_gamma_neutral_minus_simple_betap_H20",
+     "value": -6.9,
+     "unit": "kcal/mol",
+     "conditions": "wB97X-V/def2-TZVP/SMD(CHCl3)//B97-3c opt+freq, 298.15 K, 1 M standard state; thermal corr. from B97-3c gas freq",
+     "definition": "cyclic-vs-simple neutral difference"
+    }
+   ]
+  },
+  {
+   "evidence_id": "E7",
+   "investigation_ids": [
+    "INV5"
+   ],
+   "description": "Electronic-treatment sensitivity of reaction energies (refined minus B97-3c gas, matched compositions).",
+   "artifact_paths": [
+    "outputs/structures/sensitivity_method_change.json",
+    "outputs/structures/xtb_reaction_energies.json"
+   ],
+   "quantities": [
+    {
+     "name": "max_shift_anion_formation",
+     "value": 33.65,
+     "unit": "kcal/mol",
+     "conditions": "wB97X-V/def2-TZVP/SMD(CHCl3)//B97-3c opt+freq, 298.15 K, 1 M standard state; thermal corr. from B97-3c gas freq",
+     "definition": "largest |refined - B97-3c| shift among anion formation energies (PI1 delta)"
+    },
+    {
+     "name": "min_shift_anion_formation",
+     "value": 18.21,
+     "unit": "kcal/mol",
+     "conditions": "wB97X-V/def2-TZVP/SMD(CHCl3)//B97-3c opt+freq, 298.15 K, 1 M standard state; thermal corr. from B97-3c gas freq",
+     "definition": "smallest |shift| among anion formations"
+    },
+    {
+     "name": "shift_pi2_gamma_neutral_pair_xTB_to_refined",
+     "value": 18.08,
+     "unit": "kcal/mol",
+     "conditions": "xTB value -24.98, refined -6.90",
+     "definition": "change of the PI2 cyclic-gamma-vs-simple neutral difference across treatments"
+    },
+    {
+     "name": "shift_pi1_alpha_cyclic_neutral_pair",
+     "value": -6.47,
+     "unit": "kcal/mol",
+     "conditions": "B97-3c 16.99, refined 10.52",
+     "definition": "change of PI1 cyclic-alpha penalty across DFT treatments"
+    }
+   ]
+  }
+ ],
+ "conclusions": [
+  {
+   "conclusion_id": "C1",
+   "statement": "The preferred initial MeS- addition site is beta-prime (C21, ring-ketone enolate) for both PI1 and PI2; for PI1 the margin over alpha is >=5.3 kcal at all three electronic treatments, and the alpha-vs-delta ranking is unresolved (treatment-dependent, up to 10.5 kcal apart).",
+   "evidence_ids": [
+    "E1",
+    "E6"
+   ],
+   "scope_and_uncertainty": "Endpoint free energies at wB97X-V/def2-TZVP/SMD(CHCl3)//B97-3c with B97-3c thermal corrections, 1M; absolute anion energies shift +18 to +34 kcal between treatments so only same-treatment relative values are interpreted; single conformer per species."
+  },
+  {
+   "conclusion_id": "C2",
+   "statement": "PI1 remains a simple-addition case: neutral C-protonated monoadducts (alpha_H3, delta_H4, betap_H20) form an almost-degenerate set (2.95 kcal spread) whose internal ranking is not resolved beyond method noise, while alpha O-cyclization is penalized (+10.5 kcal) and gamma O-cyclization is at best degenerate (-0.7 kcal) with the simple adducts.",
+   "evidence_ids": [
+    "E2",
+    "E3",
+    "E7"
+   ],
+   "scope_and_uncertainty": "Endpoint comparison only; no transition states or scans computed, so no kinetic accessibility claim is made; the neutral gamma-cyclic endpoint is a stable minimum with an intact 1.476 A O25-C4 bridge."
+  },
+  {
+   "conclusion_id": "C3",
+   "statement": "A second MeSH addition to PI1 monoadduct pi1_n_alpha_H3 is exergonic by 7.6 kcal (delta-site attack), i.e. thermodynamically competitive as an endpoint increment; ring beta-prime attack is marginal (-2.0 kcal) and its enol tautomer is endergonic (+7.6).",
+   "evidence_ids": [
+    "E5"
+   ],
+   "scope_and_uncertainty": "Increment only (mono + MeSH -> bis); method sensitivity of the delta increment is 0.86 kcal (B97-3c gas -6.78). This is an equilibrium statement, not an observed fraction or rate."
+  },
+  {
+   "conclusion_id": "C4",
+   "statement": "PI2 gamma-cyclization is the most stable product class: the cyclic gamma neutral (-9.16) lies 6.9 kcal below the best simple neutral and the cyclic gamma anion lies 5.0 kcal below the simple beta-prime anion; the preference is sign-consistent at all three electronic treatments (-13.0/-11.3/-6.9 kcal for the neutral pair).",
+   "evidence_ids": [
+    "E6",
+    "E7"
+   ],
+   "scope_and_uncertainty": "Endpoint thermodynamics only; the anionic gamma seed opened on unconstrained relaxation (O26...C4 = 2.51 A), which bounds what can be claimed about the cyclic anion; the neutral cyclic endpoint survives relaxation with a 1.456 A bridge."
+  },
+  {
+   "conclusion_id": "C5",
+   "statement": "The PI1/PI2 cyclization contrast is robust in sign: the six-membered PI2 is endpoint-favored for gamma cyclization while the five-membered PI1 is not, differing by ~7.6 kcal on the matched neutral cyclic-vs-simple comparison.",
+   "evidence_ids": [
+    "E3",
+    "E6",
+    "E7"
+   ],
+   "scope_and_uncertainty": "Thermodynamic endpoint statement; assumes thermodynamic control, which was not independently established; no rate or barrier evidence."
+  },
+  {
+   "conclusion_id": "C6",
+   "statement": "Prediction reliability: selectivity-relevant matched differences (beta-prime preference, PI2 gamma-cyclic preference, PI1 alpha-cyclic penalty, second-addition increment) are stable or sign-consistent across three electronic treatments, while absolute formation energies are not (shifts up to 34 kcal); O1-protonated ester-enol tautomers (~+20 kcal) and O-protonated enols (>=+5) are reliably excluded.",
+   "evidence_ids": [
+    "E1",
+    "E2",
+    "E3",
+    "E5",
+    "E6",
+    "E7"
+   ],
+   "scope_and_uncertainty": "Three treatments on matched geometries (xTB-screening, B97-3c gas, wB97X-V/SMD); conformation sensitivity quantified only at the xTB screening stage; single DFT conformer per species."
+  }
+ ],
+ "limitations": [
+  "No transition states, IRCs or relaxed scans were computed; all simple-vs-cyclic statements are endpoint-stability and seed-survival statements, not kinetic accessibility proofs.",
+  "The anionic gamma-cyclization seeds for both substrates opened during unconstrained optimization (O...C 2.5-2.7 A); their energies describe those seeds only.",
+  "One MMFF94s-selected conformer per species was carried into DFT; conformation sensitivity is unquantified at the refined level.",
+  "Absolute anion and cyclic formation energies shift by +18 to +34 kcal between electronic treatments; only matched-composition relative differences are interpreted.",
+  "Two mis-built tautomers (pi1_n_alpha_O25, pi2_n_alpha_O26) were excluded after outlier screening (-328 kcal) and are documented in research/stage2_screening_notes.md.",
+  "SMD(CHCl3) continuum solvation evaluated on fixed B97-3c gas-phase geometries; no explicit solvent and no in-solution geometry optimization.",
+  "Thermal corrections are from gas-phase B97-3c frequency calculations (single correction per molecule; 1M correction +1.894 kcal/mol applied once).",
+  "Second-addition competitiveness is thermodynamic only; no rate, barrier, or product-ratio claim is made."
+ ],
+ "reproducibility": {
+  "software": [
+   "RDKit 2025.09.5 (candidate graph construction, ETKDGv3/MMFF94s conformer generation)",
+   "GFN2-xTB 6.7.1 (screening optimizations, --gfn 2 --opt --chrg N --uhf 0 --alpb chloroform)",
+   "ORCA 6.1.1 (B97-3c Opt Freq TightSCF gas phase; wB97X-V/def2-TZVP TightSCF SMD(chloroform) single points)",
+   "Python 3 stdlib + json (energy assembly scripts; three-level reaction-energy bookkeeping)"
+  ],
+  "model_and_settings": "G_i = E_wB97X-V/def2-TZVP,SMD(CHCl3)(B97-3c geometry) + (G_B97-3c,gas - E_B97-3c,gas) + RT ln(C0 RT/p0) = +1.894 kcal/mol per molecule (298.15 K, p0 = 1 atm, R = 0.0820574 L atm/mol/K). Charges: substrates/MeSH 0, MeS- and addition/cyclic anions -1, all singlets. ORCA decks TightSCF, %pal nprocs 8 (2 for MeSH/MeS-), %maxcore 4000. All 31 B97-3c opt+freq jobs converged with zero frequencies below -5 cm-1; all 31 wB97X-V SMD single points normal termination. Reaction definitions: dG_anion = G_adduct - G_substrate - G_MeS-; dG_neutral = G_product - G_substrate - G_MeSH; dG_second = G_bis - G_mono - G_MeSH. Comparisons only between identical-composition stoichiometric sums on the same electronic treatment.",
+  "artifact_index": [
+   "code/build_candidates.py",
+   "code/build_stage1.py",
+   "code/build_stage1b.py",
+   "code/build_stage2_screening.py",
+   "outputs/execution_jobs/job_0298bc3d83a64cc2b8883860f61aad4a/collection.json",
+   "outputs/execution_jobs/job_0e3420e095fc4d00bb0c9a0dab663a16/collection.json",
+   "outputs/execution_jobs/job_154f959de8c640c3bf3bb3f141ef01cc/collection.json",
+   "outputs/execution_jobs/job_1a0d9db0c10c484581b6f39d5f419509/collection.json",
+   "outputs/execution_jobs/job_1f89ce841ada4788a09769de9fbfcb8e/collection.json",
+   "outputs/execution_jobs/job_1ffd8b45ee7b4cb89e4b173055508f99/collection.json",
+   "outputs/execution_jobs/job_242b57812018436d8e6ae88422b4e90f/collection.json",
+   "outputs/execution_jobs/job_259a3a856af44aefa424c20eb4bc7ca6/collection.json",
+   "outputs/execution_jobs/job_26017ef2ef724dd1b72d00ca94620436/collection.json",
+   "outputs/execution_jobs/job_2ddd73087f344b8aa0d47081cce8ca8c/collection.json",
+   "outputs/execution_jobs/job_332cbd116ee2421e9e4d1fec0b82da63/collection.json",
+   "outputs/execution_jobs/job_374d866c56e54ccb9fdfc63bad0fd57b/collection.json",
+   "outputs/execution_jobs/job_3ad4eedc44ee4e0da9b7e879602e3b8e/collection.json",
+   "outputs/execution_jobs/job_42e89af157104dbe83e17c15e7b49c9b/collection.json",
+   "outputs/execution_jobs/job_434b5952db2140b38a5f1df088cc7ae8/collection.json",
+   "outputs/execution_jobs/job_437a6ac3bceb4a2c8e77b9a2dd682518/collection.json",
+   "outputs/execution_jobs/job_48572408f94e4d14a607aca4b9715dd1/collection.json",
+   "outputs/execution_jobs/job_48832402ff9e4cb6a92e9663352394ab/collection.json",
+   "outputs/execution_jobs/job_4a828cbd21b14579afd29c56475320ec/collection.json",
+   "outputs/execution_jobs/job_5be5b53b14fd46fbb5663fd7b3394f64/collection.json",
+   "outputs/execution_jobs/job_5c633ab7df4e4998a5da22d9291b2864/collection.json",
+   "outputs/execution_jobs/job_5d09586d240b48c78ee847435fb51333/collection.json",
+   "outputs/execution_jobs/job_60d828951dc54451b18349ad060e4d20/collection.json",
+   "outputs/execution_jobs/job_61cdac69da0f41cdaf22ef324d1b444d/collection.json",
+   "outputs/execution_jobs/job_6a3bcf9c45bf429b87eff2eb160c4683/collection.json",
+   "outputs/execution_jobs/job_6ae3b749bde44ed7943d28d0d5641837/collection.json",
+   "outputs/execution_jobs/job_6ba4d560b28445139b26672db8ad36da/collection.json",
+   "outputs/execution_jobs/job_73326a03b03f438a9c89f47b6b623b15/collection.json",
+   "outputs/execution_jobs/job_735517ab8d564b1295008e3013790ccb/collection.json",
+   "outputs/execution_jobs/job_7e44effe0f7d400caec2c406baf5971b/collection.json",
+   "outputs/execution_jobs/job_7e7c5a4bfce946f2b1ac617d9598ac97/collection.json",
+   "outputs/execution_jobs/job_820ea2a3b95d4c5d926585d9db4820cf/collection.json",
+   "outputs/execution_jobs/job_876dc1a383c5493d995f82872faf1bea/collection.json",
+   "outputs/execution_jobs/job_8d4b15f3c0ac42eabb2a0c438e9bd480/collection.json",
+   "outputs/execution_jobs/job_8fe64cebc5f54484b60272be9181f295/collection.json",
+   "outputs/execution_jobs/job_94bbdaa8cf3e46a699698b0a05950dda/collection.json",
+   "outputs/execution_jobs/job_97093eb0f3d1466c9dd687692addf25e/collection.json",
+   "outputs/execution_jobs/job_9a80a289f0b7498cbf286d129dfa054a/collection.json",
+   "outputs/execution_jobs/job_9f0a617502d841f69a87abbbc470d524/collection.json",
+   "outputs/execution_jobs/job_9f198a60fd9245d0b462a7454227237c/collection.json",
+   "outputs/execution_jobs/job_a148726039e14dfba7910e8ff943ed21/collection.json",
+   "outputs/execution_jobs/job_a366fc972a03415aabc7dce75f719856/collection.json",
+   "outputs/execution_jobs/job_acfde224f1e043bcbaac3339c1564470/collection.json",
+   "outputs/execution_jobs/job_b469033f54fa40b6b0713f074ee12b22/collection.json",
+   "outputs/execution_jobs/job_b490ba4087ae446a8f4ab86dd013da7f/collection.json",
+   "outputs/execution_jobs/job_b50b8898b78445f888edfe0e841fac7d/collection.json",
+   "outputs/execution_jobs/job_b84a0bd1e0ec4eabbd5d598da5eece87/collection.json",
+   "outputs/execution_jobs/job_c37e2eb7063a4ebca354a8cb69bb2b42/collection.json",
+   "outputs/execution_jobs/job_c4576534cd2c4f73bab2b30fe7bb965f/collection.json",
+   "outputs/execution_jobs/job_cbc4333dfa2d4e898059d3606c3a4e79/collection.json",
+   "outputs/execution_jobs/job_cf344ba518b3410fb63f7585638c0cc9/collection.json",
+   "outputs/execution_jobs/job_d497855098284d4c8d66df715286773a/collection.json",
+   "outputs/execution_jobs/job_dbcb276da72b4b648e5f3b388da174f5/collection.json",
+   "outputs/execution_jobs/job_eb1e1aa9acd347c8baea6b1d2c5071fa/collection.json",
+   "outputs/execution_jobs/job_ecef6eb353544f82b23c49410d00c355/collection.json",
+   "outputs/execution_jobs/job_edda22dc55014ac98ac430546c2c9ef4/collection.json",
+   "outputs/execution_jobs/job_f1dc658d6636418ab52c92ef446a71f6/collection.json",
+   "outputs/execution_jobs/job_f5447bbc442544a685595df900ddcf32/collection.json",
+   "outputs/execution_jobs/job_f5b1bb21d7d1434383a583f8ba09faab/collection.json",
+   "outputs/execution_jobs/job_f9dc003585244d6ca7a6974f7bccc452/collection.json",
+   "outputs/execution_jobs/job_f9e651936ec94cff8298b40122907b76/collection.json",
+   "outputs/execution_jobs/job_fa57a5eb07f2402183522ecd5b9e38c2/collection.json",
+   "outputs/report_draft.md",
+   "outputs/structures/all_species.json",
+   "outputs/structures/b973c_energetics_1M.json",
+   "outputs/structures/b973c_opt",
+   "outputs/structures/b973c_results_raw.json",
+   "outputs/structures/b973c_summary_table.md",
+   "outputs/structures/final_species_energetics.json",
+   "outputs/structures/orca_jobmap.json",
+   "outputs/structures/orca_refine_plan.json",
+   "outputs/structures/orca_submissions.json",
+   "outputs/structures/refined_energetics_1M.json",
+   "outputs/structures/sensitivity_method_change.json",
+   "outputs/structures/species_registry.json",
+   "outputs/structures/species_registry_b.json",
+   "outputs/structures/wb97xv_sp_jobmap.json",
+   "outputs/structures/wb97xv_sp_plan.json",
+   "outputs/structures/wb97xv_sp_results.json",
+   "outputs/structures/xtb_jobmap.json",
+   "outputs/structures/xtb_opt",
+   "outputs/structures/xtb_reaction_energies.json",
+   "outputs/structures/xtb_screen_plan.json",
+   "outputs/structures/xtb_screen_results.json",
+   "outputs/structures/xtb_screen_summary.json",
+   "outputs/structures/xyz",
+   "report/report.md",
+   "report/results.json",
+   "research/final_analysis_notes.md",
+   "research/stage1_species_plan.md",
+   "research/stage2_screening_notes.md",
+   "research/stage4_refinement_notes.md"
+  ]
+ }
+}

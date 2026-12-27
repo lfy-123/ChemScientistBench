@@ -1,0 +1,671 @@
+{
+ "schema_version": "research-submission/v1-20261014",
+ "hypotheses": [
+  {
+   "hypothesis_id": "h_PI1_delta",
+   "statement": "PI1 favors delta (C4) simple monoaddition, with alpha (C3) near-degenerate.",
+   "status": "supported_with_caveat"
+  },
+  {
+   "hypothesis_id": "h_PI1_kinetic_simple",
+   "statement": "PI1 simple addition is kinetically favored over cyclization despite stable cyclic endpoints.",
+   "status": "supported"
+  },
+  {
+   "hypothesis_id": "h_second_addition",
+   "statement": "Second MeSH addition to PI1 monoadduct is thermodynamically competitive (more exergonic than first).",
+   "status": "supported"
+  },
+  {
+   "hypothesis_id": "h_PI2_O_gamma_sink",
+   "statement": "PI2 O_gamma cyclic product is the thermodynamic sink but not kinetically accessible.",
+   "status": "supported"
+  },
+  {
+   "hypothesis_id": "h_robust",
+   "statement": "Rankings and accessibility contrast are robust to method/solvation.",
+   "status": "supported"
+  }
+ ],
+ "investigations": [
+  {
+   "investigation_id": "inv_structures",
+   "purpose": "Build 3D conformers of PI1, PI2, methanethiolate and methanethiol from the supplied 2D SDF graphs, retaining atom maps and 2Z/4E alkene stereochemistry.",
+   "method": "RDKit ETKDG embedding + r2SCAN-3c/CPCM(chloroform) geometry optimization (ORCA 6.1.1); charge/spin declared per species (MeS- charge -1 mult 1; neutrals 0/1).",
+   "status": "completed",
+   "artifact_paths": [
+    "research/gv_thermo_table.json",
+    "research/stageE_jobs.json"
+   ],
+   "outcome": "Lowest-energy conformers located for all 29 species (substrates, 8 addition enolates, 7+7 protonated simple/cyclic products, 2 bis-adducts, MeS-/MeSH).",
+   "next_decision": "Use these geometries for frequencies, thermochemistry and TS searches."
+  },
+  {
+   "investigation_id": "inv_thermo",
+   "purpose": "Compute reaction free energies for initial S-addition (R1), proton transfer from MeSH (R2), net simple addition (R3), net cyclization (R4) and second MeSH addition (R5/R6) at 298.15 K, 1 M.",
+   "method": "ORCA r2SCAN-3c/CPCM(chloroform) Opt+Freq; GoodVibes 4.3.0 qRRHO (Grimme entropy, Head-Gordon enthalpy, 100 cm-1 cutoffs, global inertia, 1 M, scale 1.0); balanced reactions with explicit MeSH/MeS- proton/thiol reservoirs; 1 Eh = 627.509474 kcal/mol.",
+   "status": "completed",
+   "artifact_paths": [
+    "research/gv_thermo_table.json",
+    "research/reaction_dG_summary.json",
+    "outputs/execution_jobs/job_1549b97b078c4b50b1fc04b77876d588/outputs/thermo_equilibrium.json"
+   ],
+   "outcome": "Complete \u0394G table for 29 species and 29 balanced reactions. PI1 net delta -2.18, alpha -0.54, bp +1.39; PI2 net delta -1.29 only exergonic simple; PI2 cyc_O_gamma -5.16 lowest overall isomer; PI1 cyc_O_gamma +2.78 best PI1 cyclic; second addition bis_delta_alpha -4.88 (2.70 more exergonic than first).",
+   "next_decision": "Distinguish thermodynamic stability from kinetic accessibility; search TSs."
+  },
+  {
+   "investigation_id": "inv_ts_addition",
+   "purpose": "Determine whether initial thiolate S-addition to each site (alpha, delta, bp) is kinetically accessible.",
+   "method": "ORCA r2SCAN-3c/CPCM relaxed constrained ScanTS (FullScan) along S-C forming bond 3.0->1.7 A; OptTS+Freq with TS_Mode bond following for interior maxima; GoodVibes qRRHO on validated TS; wB97X-D3/def2-TZVP/SMD SP sensitivity.",
+   "status": "completed",
+   "artifact_paths": [
+    "research/ts_gibbs_table.json",
+    "research/kinetics_summary.md",
+    "research/stageE_jobs.json",
+    "outputs/execution_jobs/job_c406bac17f9a49a782396942bd451cf0/optts_v8_TSadd_PI2_delta_f1.xyz",
+    "outputs/execution_jobs/job_c406bac17f9a49a782396942bd451cf0/optts_v8_TSadd_PI2_delta_f1.hess",
+    "outputs/execution_jobs/job_b7c5f709ddb84bbcba429837b30dc42e/stdout.log"
+   ],
+   "outcome": "All simple additions near-barrierless: profiles lie below separated PIx+MeS- asymptote with only shallow submerged bumps. PI2 delta true TS dG\u2021 +3.09 (dE\u2021 -6.95 submerged, imag -131.97, S-C 2.261, proj 0.898); PI2 bp_f2 loose submerged approach saddle (imag -57.29, S-C 2.74). Connectivity probes confirm PI2 delta TS links approach complex to delta adduct.",
+   "next_decision": "Simple addition adducts are the kinetically accessible first-formed products."
+  },
+  {
+   "investigation_id": "inv_ts_cyclization",
+   "purpose": "Determine which enolate ring-closure connectivities (C_alpha, C_gamma, O_alpha, O_gamma) are accessible from the bp-adduct anion, distinguishing initial S-addition site from ring-closure site.",
+   "method": "ORCA r2SCAN-3c/CPCM ScanTS along forming C-C/O-C bond from bp-adduct conformers; OptTS+Freq (TS_Mode, TS_Active_Atoms, modify_internal variants) for interior maxima; GoodVibes qRRHO; imag-mode \u00b10.35 A displacement + unconstrained Opt connectivity probes; wB97X-D3/SMD SP.",
+   "status": "completed",
+   "artifact_paths": [
+    "research/ts_gibbs_table.json",
+    "research/kinetics_summary.md",
+    "research/stageE_jobs.json",
+    "outputs/execution_jobs/job_0ee879683d784d96b17da076fc397389/scants_v13_TScyc_PI1_O_alpha.xyz",
+    "outputs/execution_jobs/job_8cd16ccd7610496c91596ba2a348551d/scants_v13_TScyc_PI2_O_alpha.xyz",
+    "outputs/execution_jobs/job_940797c9338c488697a247553c6dfdf7/optts_v21_TScyc_PI1_C_alpha.xyz",
+    "outputs/execution_jobs/job_940797c9338c488697a247553c6dfdf7/optts_v21_TScyc_PI1_C_alpha.hess"
+   ],
+   "outcome": "Alpha closures have REAL but HIGH barriers from bp adduct: PI1 O_alpha dG\u2021 28.53, PI2 O_alpha 21.39, PI1 C_alpha 36.37 (all connectivity-confirmed bp-adduct->closed-ring). PI2 C_alpha TS not converged (5 OptTS attempts (v20-v24) drifted to H-rotation); scan interior max ~+37 kcal electronic bound. Gamma closures (C_gamma, O_gamma both substrates) show monotonic rising profiles with NO accessible interior barrier from sampled conformers. Anionic closed rings are endergonic vs bp adduct; favorable neutral cyclic thermo requires protonation.",
+   "next_decision": "Cyclic products are NOT kinetically accessible via low-barrier routes despite favorable endpoint thermo; report accessibility contrast PI1 vs PI2."
+  },
+  {
+   "investigation_id": "inv_sensitivity",
+   "purpose": "Quantify robustness of rankings and barriers to electronic-structure method and solvation model.",
+   "method": "wB97X-D3/def2-TZVP/SMD(chloroform) single points on r2SCAN-3c geometries + identical GoodVibes qRRHO corrections; compare reaction \u0394G and TS dE\u2021.",
+   "status": "completed",
+   "artifact_paths": [
+    "research/sp_wb97xd3_smd_table.json",
+    "research/reaction_dG_summary.json",
+    "outputs/execution_jobs/job_e7a9a9e22ceb40a3831525fb1c271be6/outputs/sensitivity_analysis.json"
+   ],
+   "outcome": "All key rankings preserved. PI1 alpha/delta neutral gap narrows 1.64->0.65 (near-degenerate); PI2 cyc_O_gamma remains lowest; second addition remains more exergonic than first. TS barriers shift +3.6 to +4.7 kcal (O_alpha) and +3.9 (C_alpha) but remain high; addition barriers remain near-zero/submerged.",
+   "next_decision": "Conclusions robust to method/solvation choice within ~1-5 kcal/mol."
+  }
+ ],
+ "evidence": [
+  {
+   "evidence_id": "ev_R1_anion",
+   "investigation_ids": [
+    "inv_thermo"
+   ],
+   "description": "Initial thiolate S-addition free energies (PIx + MeS- -> enolate). bp_C20 is the most stable anion for both substrates; alpha/delta additions less favorable.",
+   "artifact_paths": [
+    "research/reaction_dG_summary.json",
+    "outputs/execution_jobs/job_1549b97b078c4b50b1fc04b77876d588/outputs/thermo_equilibrium.json"
+   ],
+   "quantities": [
+    {
+     "name": "R1_PI1_bp_C20_dG",
+     "value": -3.93,
+     "unit": "kcal/mol",
+     "conditions": "298.15 K, 1 M, CHCl3, r2SCAN-3c/CPCM+qRRHO",
+     "definition": "G(PI1_an_bp_C20)-G(PI1)-G(MeS-)"
+    },
+    {
+     "name": "R1_PI1_alpha_C3_dG",
+     "value": -2.07,
+     "unit": "kcal/mol",
+     "conditions": "same",
+     "definition": "G(PI1_an_alpha_C3)-G(PI1)-G(MeS-)"
+    },
+    {
+     "name": "R1_PI1_delta_C4_dG",
+     "value": 1.67,
+     "unit": "kcal/mol",
+     "conditions": "same",
+     "definition": "G(PI1_an_delta_C4)-G(PI1)-G(MeS-)"
+    },
+    {
+     "name": "R1_PI2_bp_C20_dG",
+     "value": -2.52,
+     "unit": "kcal/mol",
+     "conditions": "same",
+     "definition": "G(PI2_an_bp_C20)-G(PI2)-G(MeS-)"
+    },
+    {
+     "name": "R1_PI2_alpha_C3_dG",
+     "value": 3.66,
+     "unit": "kcal/mol",
+     "conditions": "same",
+     "definition": "G(PI2_an_alpha_C3)-G(PI2)-G(MeS-)"
+    },
+    {
+     "name": "R1_PI2_delta_C4_dG",
+     "value": 3.99,
+     "unit": "kcal/mol",
+     "conditions": "same",
+     "definition": "G(PI2_an_delta_C4)-G(PI2)-G(MeS-)"
+    }
+   ]
+  },
+  {
+   "evidence_id": "ev_R3_simple",
+   "investigation_ids": [
+    "inv_thermo"
+   ],
+   "description": "Net simple (protonated) monoaddition free energies PIx + MeSH -> prod. PI1 delta most exergonic; PI2 delta only exergonic simple product.",
+   "artifact_paths": [
+    "research/reaction_dG_summary.json"
+   ],
+   "quantities": [
+    {
+     "name": "R3_PI1_delta_dG",
+     "value": -2.18,
+     "unit": "kcal/mol",
+     "conditions": "298.15 K, 1 M, CHCl3",
+     "definition": "G(PI1_prod_delta)-G(PI1)-G(MeSH)"
+    },
+    {
+     "name": "R3_PI1_alpha_dG",
+     "value": -0.54,
+     "unit": "kcal/mol",
+     "conditions": "same",
+     "definition": "G(PI1_prod_alpha)-G(PI1)-G(MeSH)"
+    },
+    {
+     "name": "R3_PI1_bp_dG",
+     "value": 1.39,
+     "unit": "kcal/mol",
+     "conditions": "same",
+     "definition": "G(PI1_prod_bp)-G(PI1)-G(MeSH)"
+    },
+    {
+     "name": "R3_PI2_delta_dG",
+     "value": -1.29,
+     "unit": "kcal/mol",
+     "conditions": "same",
+     "definition": "G(PI2_prod_delta)-G(PI2)-G(MeSH)"
+    },
+    {
+     "name": "R3_PI2_alpha_dG",
+     "value": 3.72,
+     "unit": "kcal/mol",
+     "conditions": "same",
+     "definition": "G(PI2_prod_alpha)-G(PI2)-G(MeSH)"
+    },
+    {
+     "name": "R3_PI2_bp_dG",
+     "value": 6.42,
+     "unit": "kcal/mol",
+     "conditions": "same",
+     "definition": "G(PI2_prod_bp)-G(PI2)-G(MeSH)"
+    }
+   ]
+  },
+  {
+   "evidence_id": "ev_R4_cyclic",
+   "investigation_ids": [
+    "inv_thermo"
+   ],
+   "description": "Net cyclization free energies PIx + MeSH -> cyclic product. PI2 O_gamma is the lowest-energy isomer overall; PI1 O_gamma best PI1 cyclic but still above simple delta.",
+   "artifact_paths": [
+    "research/reaction_dG_summary.json"
+   ],
+   "quantities": [
+    {
+     "name": "R4_PI2_O_gamma_dG",
+     "value": -5.16,
+     "unit": "kcal/mol",
+     "conditions": "298.15 K, 1 M, CHCl3",
+     "definition": "G(PI2_cyc_bp_O_gamma)-G(PI2)-G(MeSH)"
+    },
+    {
+     "name": "R4_PI1_O_gamma_dG",
+     "value": 2.78,
+     "unit": "kcal/mol",
+     "conditions": "same",
+     "definition": "G(PI1_cyc_bp_O_gamma)-G(PI1)-G(MeSH)"
+    },
+    {
+     "name": "R4_PI1_C_alpha_dG",
+     "value": 6.83,
+     "unit": "kcal/mol",
+     "conditions": "same",
+     "definition": "G(PI1_cyc_bp_C_alpha)-G(PI1)-G(MeSH)"
+    },
+    {
+     "name": "R4_PI2_C_alpha_dG",
+     "value": 6.24,
+     "unit": "kcal/mol",
+     "conditions": "same",
+     "definition": "G(PI2_cyc_bp_C_alpha)-G(PI2)-G(MeSH)"
+    },
+    {
+     "name": "R4_PI2_O_alpha_dG",
+     "value": 9.5,
+     "unit": "kcal/mol",
+     "conditions": "same",
+     "definition": "G(PI2_cyc_bp_O_alpha)-G(PI2)-G(MeSH)"
+    }
+   ]
+  },
+  {
+   "evidence_id": "ev_neutral_rank",
+   "investigation_ids": [
+    "inv_thermo",
+    "inv_sensitivity"
+   ],
+   "description": "Neutral monoadduct isomer rankings (relative to most stable). PI1: prod_delta < prod_alpha < prod_bp < cyc_O_gamma. PI2: cyc_O_gamma < prod_delta < prod_alpha. Rankings robust under wB97X-D3/SMD.",
+   "artifact_paths": [
+    "research/reaction_dG_summary.json",
+    "outputs/execution_jobs/job_e7a9a9e22ceb40a3831525fb1c271be6/outputs/sensitivity_analysis.json"
+   ],
+   "quantities": [
+    {
+     "name": "PI1_prod_alpha_rel_primary",
+     "value": 1.64,
+     "unit": "kcal/mol",
+     "conditions": "r2SCAN-3c/CPCM+qRRHO",
+     "definition": "G(PI1_prod_alpha)-G(PI1_prod_delta)"
+    },
+    {
+     "name": "PI1_prod_alpha_rel_sens",
+     "value": 0.65,
+     "unit": "kcal/mol",
+     "conditions": "wB97X-D3/SMD+qRRHO",
+     "definition": "G(PI1_prod_alpha)-G(PI1_prod_delta)"
+    },
+    {
+     "name": "PI2_prod_delta_rel_primary",
+     "value": 3.87,
+     "unit": "kcal/mol",
+     "conditions": "r2SCAN-3c/CPCM+qRRHO",
+     "definition": "G(PI2_prod_delta)-G(PI2_cyc_bp_O_gamma)"
+    },
+    {
+     "name": "PI2_prod_delta_rel_sens",
+     "value": 2.39,
+     "unit": "kcal/mol",
+     "conditions": "wB97X-D3/SMD+qRRHO",
+     "definition": "G(PI2_prod_delta)-G(PI2_cyc_bp_O_gamma)"
+    }
+   ]
+  },
+  {
+   "evidence_id": "ev_second_addition",
+   "investigation_ids": [
+    "inv_thermo",
+    "inv_sensitivity"
+   ],
+   "description": "Second MeSH addition to PI1 delta monoadduct. bis_delta_alpha is 2.70 kcal/mol MORE exergonic than the first addition; thermodynamically competitive/favored. This is a thermodynamic statement, not a rate or observed-fraction claim.",
+   "artifact_paths": [
+    "research/reaction_dG_summary.json"
+   ],
+   "quantities": [
+    {
+     "name": "R6_bis_delta_alpha_dG",
+     "value": -4.88,
+     "unit": "kcal/mol",
+     "conditions": "298.15 K, 1 M, CHCl3",
+     "definition": "G(PI1_bis_delta_alpha)-G(PI1_prod_delta)-G(MeSH)"
+    },
+    {
+     "name": "R6_bis_delta_bp_dG",
+     "value": -0.64,
+     "unit": "kcal/mol",
+     "conditions": "same",
+     "definition": "G(PI1_bis_delta_bp)-G(PI1_prod_delta)-G(MeSH)"
+    },
+    {
+     "name": "second_minus_first_dG",
+     "value": -2.7,
+     "unit": "kcal/mol",
+     "conditions": "same",
+     "definition": "R6_bis_delta_alpha - R3_PI1_delta"
+    },
+    {
+     "name": "R6_bis_delta_alpha_dG_sens",
+     "value": -5.92,
+     "unit": "kcal/mol",
+     "conditions": "wB97X-D3/SMD+qRRHO",
+     "definition": "G(PI1_bis_delta_alpha)-G(PI1_prod_delta)-G(MeSH)"
+    }
+   ]
+  },
+  {
+   "evidence_id": "ev_ts_addition",
+   "investigation_ids": [
+    "inv_ts_addition",
+    "inv_sensitivity"
+   ],
+   "description": "Simple-addition accessibility: all S-C approach profiles near-barrierless (below separated-reactant asymptote). PI2 delta true TS dG\u2021 3.09 (mostly entropic; dE\u2021 -6.95 submerged).",
+   "artifact_paths": [
+    "research/ts_gibbs_table.json",
+    "research/kinetics_summary.md",
+    "outputs/execution_jobs/job_c406bac17f9a49a782396942bd451cf0/optts_v8_TSadd_PI2_delta_f1.hess"
+   ],
+   "quantities": [
+    {
+     "name": "TSadd_PI2_delta_dG_act",
+     "value": 3.09,
+     "unit": "kcal/mol",
+     "conditions": "298.15 K, 1 M, CHCl3",
+     "definition": "G(TS)-G(PI2)-G(MeS-)"
+    },
+    {
+     "name": "TSadd_PI2_delta_dE_act",
+     "value": -6.95,
+     "unit": "kcal/mol",
+     "conditions": "r2SCAN-3c/CPCM electronic",
+     "definition": "E(TS)-E(PI2)-E(MeS-)"
+    },
+    {
+     "name": "TSadd_PI2_delta_dE_act_sens",
+     "value": 0.16,
+     "unit": "kcal/mol",
+     "conditions": "wB97X-D3/SMD electronic",
+     "definition": "E(TS)-E(PI2)-E(MeS-)"
+    },
+    {
+     "name": "TSadd_PI2_delta_imag",
+     "value": -131.97,
+     "unit": "cm-1",
+     "conditions": "r2SCAN-3c Hessian",
+     "definition": "lowest vibrational frequency"
+    }
+   ]
+  },
+  {
+   "evidence_id": "ev_ts_closure",
+   "investigation_ids": [
+    "inv_ts_cyclization",
+    "inv_sensitivity"
+   ],
+   "description": "Ring-closure accessibility from bp-adduct anion: alpha closures have real but HIGH barriers (connectivity-confirmed); gamma closures show no accessible interior barrier. PI2 C_alpha TS not converged (5 OptTS attempts v20-v24); Hessian mode analysis at the scan-max geometry shows the lowest modes are conformational H-rotations and the only strong C9-C1 closure-character mode (proj 0.42) is a high-eigenvalue stretch (+0.111), so the constrained scan max is not a true full-space closure saddle at this conformation. Scan bound ~+37 kcal; PI1 C_alpha analog converged (36.37).",
+   "artifact_paths": [
+    "research/ts_gibbs_table.json",
+    "research/kinetics_summary.md",
+    "outputs/execution_jobs/job_940797c9338c488697a247553c6dfdf7/optts_v21_TScyc_PI1_C_alpha.hess",
+    "outputs/execution_jobs/job_0ee879683d784d96b17da076fc397389/scants_v13_TScyc_PI1_O_alpha.hess"
+   ],
+   "quantities": [
+    {
+     "name": "TScyc_PI1_O_alpha_dG_act",
+     "value": 28.53,
+     "unit": "kcal/mol",
+     "conditions": "298.15 K, 1 M, vs PI1_an_bp_C20",
+     "definition": "G(TS)-G(PI1_an_bp_C20)"
+    },
+    {
+     "name": "TScyc_PI2_O_alpha_dG_act",
+     "value": 21.39,
+     "unit": "kcal/mol",
+     "conditions": "same, vs PI2_an_bp_C20",
+     "definition": "G(TS)-G(PI2_an_bp_C20)"
+    },
+    {
+     "name": "TScyc_PI1_C_alpha_dG_act",
+     "value": 36.37,
+     "unit": "kcal/mol",
+     "conditions": "same, vs PI1_an_bp_C20",
+     "definition": "G(TS)-G(PI1_an_bp_C20)"
+    },
+    {
+     "name": "TScyc_PI1_O_alpha_overall",
+     "value": 24.6,
+     "unit": "kcal/mol",
+     "conditions": "from PI1+MeS-",
+     "definition": "R1_PI1_bp_C20 + TScyc_PI1_O_alpha_dG_act"
+    },
+    {
+     "name": "TScyc_PI2_O_alpha_overall",
+     "value": 18.87,
+     "unit": "kcal/mol",
+     "conditions": "from PI2+MeS-",
+     "definition": "R1_PI2_bp_C20 + TScyc_PI2_O_alpha_dG_act"
+    },
+    {
+     "name": "TScyc_PI1_C_alpha_overall",
+     "value": 32.44,
+     "unit": "kcal/mol",
+     "conditions": "from PI1+MeS-",
+     "definition": "R1_PI1_bp_C20 + TScyc_PI1_C_alpha_dG_act"
+    },
+    {
+     "name": "PI2_C_alpha_scan_max",
+     "value": 37.2,
+     "unit": "kcal/mol",
+     "conditions": "r2SCAN-3c electronic, vs PI2_an_bp_C20",
+     "definition": "relaxed constrained scan interior maximum near C-C 2.0 A (TS not converged)"
+    }
+   ]
+  },
+  {
+   "evidence_id": "ev_connectivity",
+   "investigation_ids": [
+    "inv_ts_cyclization",
+    "inv_ts_addition"
+   ],
+   "description": "IRC-substitute connectivity: imag-mode \u00b10.35 A displacement + unconstrained Opt confirms each closure TS links the C20-bonded bp adduct (reactant side) to the closed-ring anion (product side); addition TS links approach complex to adduct. Anionic closed rings are endergonic vs bp adduct (favorable neutral cyclic thermo requires protonation).",
+   "artifact_paths": [
+    "research/stageE_jobs.json",
+    "research/kinetics_summary.md",
+    "outputs/execution_jobs/job_3967d1d4808b47509773903e9a90b077/outputs/displacement_manifest.json"
+   ],
+   "quantities": [
+    {
+     "name": "PI1_O_alpha_plus_ring_E_offset",
+     "value": 18.6,
+     "unit": "kcal/mol",
+     "conditions": "vs PI1_an_bp_C20",
+     "definition": "E(O-closed ring anion)-E(bp adduct anion)"
+    },
+    {
+     "name": "PI2_O_alpha_plus_ring_E_offset",
+     "value": 4.8,
+     "unit": "kcal/mol",
+     "conditions": "vs PI2_an_bp_C20",
+     "definition": "E(O-closed ring anion)-E(bp adduct anion)"
+    },
+    {
+     "name": "PI1_C_alpha_minus_ring_E_offset",
+     "value": 21.4,
+     "unit": "kcal/mol",
+     "conditions": "vs PI1_an_bp_C20",
+     "definition": "E(C_alpha-closed ring anion)-E(bp adduct anion)"
+    }
+   ]
+  }
+ ],
+ "conclusions": [
+  {
+   "conclusion_id": "c_PI1_site",
+   "statement": "For PI1, the preferred monoaddition assignment is the delta (C4) simple-addition product: it is the most exergonic net simple addition (\u0394G -2.18 kcal/mol) and the most stable neutral monoadduct. The alpha (C3) product is near-degenerate (\u0394G -0.54; only 0.65 kcal/mol above delta under wB97X-D3/SMD sensitivity), so the alpha/delta assignment is unresolved at this level of theory. The bp (C20) addition gives the most stable ANION (\u0394G -3.93) but its protonated simple product is endergonic (+1.39); bp is best regarded as a reactive enolate intermediate rather than the favored isolated simple product.",
+   "evidence_ids": [
+    "ev_R1_anion",
+    "ev_R3_simple",
+    "ev_neutral_rank",
+    "ev_ts_addition"
+   ],
+   "scope_and_uncertainty": "Thermodynamic (endpoint) assignment at 298.15 K, 1 M, CHCl3; alpha/delta gap 0.65-1.64 kcal/mol is within method uncertainty, so the two cannot be cleanly distinguished. No measured product distribution supplied; this is not a claim about observed fractions."
+  },
+  {
+   "conclusion_id": "c_PI1_simple_vs_cyclic",
+   "statement": "PI1 favors SIMPLE addition over cyclization under kinetic control. All simple S-additions are near-barrierless, whereas every ring-closure route from the bp-adduct enolate has a high barrier (O_alpha \u0394G\u2021 28.53, C_alpha 36.37 kcal/mol from the bp adduct; +24.6/+32.4 overall) or no accessible interior barrier (gamma closures). Although the O_gamma cyclic product is the most stable PI1 cyclic isomer (+2.78 net), it is NOT reached via a low-barrier route. Accessibility (TS/connectivity) and endpoint stability are thus distinguished: the stable cyclic endpoint does not imply an accessible formation route.",
+   "evidence_ids": [
+    "ev_ts_addition",
+    "ev_ts_closure",
+    "ev_connectivity",
+    "ev_R4_cyclic"
+   ],
+   "scope_and_uncertainty": "Barriers from sampled bp-adduct conformers; a different enolate conformation could in principle lower a closure barrier, but none was found across extensive scans. Gamma-closure absence is a constrained-scan bound, not a proof of impossibility."
+  },
+  {
+   "conclusion_id": "c_second_addition",
+   "statement": "The second MeSH addition to the PI1 delta monoadduct is thermodynamically competitive and favored: bis_delta_alpha \u0394G -4.88 kcal/mol, which is 2.70 kcal/mol MORE exergonic than the first addition (-2.18). The incremental free energy is therefore negative and larger in magnitude than the first step, so the bis-adduct is thermodynamically accessible. This is a thermodynamic statement; it does not establish the rate or the observed fraction of bis-adduct (no measured distribution supplied).",
+   "evidence_ids": [
+    "ev_second_addition",
+    "ev_R3_simple"
+   ],
+   "scope_and_uncertainty": "Thermodynamic competitiveness only; the second-addition TS was not located, so kinetic accessibility of the bis-adduct is not quantified. Robust under sensitivity (-5.92 kcal/mol)."
+  },
+  {
+   "conclusion_id": "c_PI2_stability",
+   "statement": "For PI2, the cyclic O_gamma product is the most stable isomer overall (net \u0394G -5.16 kcal/mol), more stable than the best simple product (delta, -1.29; 3.87 kcal/mol above O_gamma). Among competing cyclic connectivities, O_gamma (-5.16) < C_alpha (+6.24) < O_alpha (+9.50) < C_gamma (+19.47). Thus the thermodynamic sink is the six-membered O_gamma cyclic connectivity, not a simple adduct.",
+   "evidence_ids": [
+    "ev_R4_cyclic",
+    "ev_R3_simple",
+    "ev_neutral_rank"
+   ],
+   "scope_and_uncertainty": "Endpoint thermodynamic ranking at 298.15 K, 1 M, CHCl3; robust under wB97X-D3/SMD (O_gamma remains lowest, delta 2.39 kcal/mol above). Stability does not imply formation accessibility."
+  },
+  {
+   "conclusion_id": "c_PI2_accessible_contrast",
+   "statement": "The PI2 connectivities supported as KINETICALLY ACCESSIBLE are the simple addition adducts (near-barrierless S-addition; delta true TS \u0394G\u2021 3.09). The thermodynamically favored O_gamma cyclic product is NOT accessible via a low-barrier route from the bp adduct (monotonic rising scan, no interior barrier). The O_alpha closure has a real but high barrier (\u0394G\u2021 21.39 from bp adduct; +18.9 overall) and C_alpha a ~+37 kcal scan bound. Contrast with PI1: both substrates favor kinetically accessible simple addition over cyclization, but PI2 has a deeper thermodynamic cyclic sink (O_gamma -5.16) that remains kinetically unreachable, whereas PI1 cyclic products are themselves endergonic. The accessibility conclusion rests on competing formation-route evidence (TS barriers + connectivity), not endpoint stability alone.",
+   "evidence_ids": [
+    "ev_ts_addition",
+    "ev_ts_closure",
+    "ev_connectivity",
+    "ev_R4_cyclic"
+   ],
+   "scope_and_uncertainty": "PI2 C_alpha TS not converged (5 attempts v20-v24); Hessian mode analysis shows the closure coordinate is strongly coupled to chain/H conformational reorganization (lowest modes are H-rotations; the strong closure-character mode is a high-eigenvalue stretch). Its barrier is a ~+37 kcal scan bound, consistent with the converged PI1 C_alpha analog (36.37). Gamma-closure inaccessibility is a constrained-scan result from sampled conformers."
+  },
+  {
+   "conclusion_id": "c_robustness",
+   "statement": "Conclusions are robust to electronic-structure method and solvation model. wB97X-D3/def2-TZVP/SMD single points preserve all key rankings (PI1 delta/alpha near-degenerate, PI2 O_gamma lowest, second addition more exergonic than first) and shift closure barriers by only +3.6 to +4.7 kcal/mol while leaving them high; addition barriers remain near-zero/submerged. Quantitative sensitivity is within ~1-5 kcal/mol.",
+   "evidence_ids": [
+    "ev_neutral_rank",
+    "ev_second_addition",
+    "ev_ts_closure",
+    "ev_ts_addition"
+   ],
+   "scope_and_uncertainty": "Sensitivity tested via SP on r2SCAN-3c geometries (not full re-optimization); qRRHO corrections held identical. Larger basis/functional changes could shift absolute values but not the qualitative accessibility contrast."
+  }
+ ],
+ "limitations": [
+  "No measured product distribution is supplied; all selectivity statements are computed thermodynamic/kinetic predictions, not observed fractions.",
+  "SDF coordinates are 2D depictions; 3D conformers were generated independently (ETKDG + DFT), retaining atom maps and 2Z/4E alkene stereochemistry.",
+  "Relaxed constrained scan profiles are electronic energies along one forming-bond coordinate, not exact multidimensional Gibbs barriers; exit-55 endpoint-maximum results bound accessibility from sampled conformers only.",
+  "PI2 C_alpha closure TS could not be converged (5 OptTS attempts (v20-v24) drifted to H-rotation saddles); its barrier is reported as a ~+37 kcal scan bound, supported by the converged PI1 C_alpha analog (36.37 kcal/mol).",
+  "Gamma-closure inaccessibility is a constrained-scan result from the sampled bp-adduct conformers; a different enolate conformation was not exhaustively searched.",
+  "Connectivity established by imag-mode displacement + unconstrained optimization (IRC substitute), not full IRC.",
+  "Sensitivity via single points on r2SCAN-3c geometries with identical qRRHO corrections, not full re-optimization at the higher level.",
+  "Anionic closed-ring intermediates are endergonic vs the bp adduct; favorable neutral cyclic-product thermochemistry requires protonation, so cyclic stability is assessed on protonated products.",
+  "Second-addition kinetic accessibility (TS) not quantified; only thermodynamic competitiveness established.",
+  "qRRHO low-frequency treatment (100 cm-1 cutoffs) and implicit solvation introduce ~1-2 kcal/mol uncertainty in absolute free energies."
+ ],
+ "reproducibility": {
+  "software": [
+   "ORCA 6.1.1",
+   "GoodVibes 4.3.0",
+   "RDKit (ETKDG)",
+   "numpy (managed analysis runtime)"
+  ],
+  "model_and_settings": "Geometries: r2SCAN-3c/CPCM(chloroform), TightSCF, Opt/OptTS/ScanTS(FullScan). Thermochemistry: GoodVibes qRRHO, Grimme entropy + Head-Gordon enthalpy, 100 cm-1 cutoffs, global inertia, 298.15 K, 1 mol/L standard state, frequency/zpe scale 1.0, imaginary modes retained. Sensitivity: wB97X-D3/def2-TZVP/SMD(chloroform) single points on r2SCAN-3c geometries + identical qRRHO. Conversion 1 Eh = 627.509474 kcal/mol. Charges/spins declared: MeS- and all enolate/adduct anions charge -1 mult 1; neutrals charge 0 mult 1. TS validation: single imaginary mode + forming-bond projection + imag-mode displacement connectivity probes.",
+  "artifact_index": [
+   "code/optts_v24_TScyc_PI2_C_alpha.inp",
+   "code/splice_gv_ts_log.py",
+   "code/ts_displacement_probes.py",
+   "outputs/execution_jobs/job_065951dc2aa64cc492d62b4d84639d7e/stdout.log",
+   "outputs/execution_jobs/job_09c2dbfb3031400fab6250f5a6906147/stdout.log",
+   "outputs/execution_jobs/job_0af0f16647544f99bc789a18be656e0e/stdout.log",
+   "outputs/execution_jobs/job_0ee879683d784d96b17da076fc397389/scants_v13_TScyc_PI1_O_alpha.hess",
+   "outputs/execution_jobs/job_0ee879683d784d96b17da076fc397389/scants_v13_TScyc_PI1_O_alpha.xyz",
+   "outputs/execution_jobs/job_0ee879683d784d96b17da076fc397389/stdout.log",
+   "outputs/execution_jobs/job_0f90fc4536474edcaabe98b2fd292879/stdout.log",
+   "outputs/execution_jobs/job_1549b97b078c4b50b1fc04b77876d588/outputs/thermo_equilibrium.json",
+   "outputs/execution_jobs/job_18c14deba1c440bba8e034aafd60efed/outputs/displacement_manifest.json",
+   "outputs/execution_jobs/job_2870bf3d528b4be8a94cbd55b9a04e26/stdout.log",
+   "outputs/execution_jobs/job_291e550b9dae427ab05c858fb626a933/stdout.log",
+   "outputs/execution_jobs/job_3262e45ea7f245c899cce1ab4c2220e3/stdout.log",
+   "outputs/execution_jobs/job_349e626824cb4d26a77292951f9d7f53/stdout.log",
+   "outputs/execution_jobs/job_366ed0acea2f4d018aee453cecbf9f1e/stdout.log",
+   "outputs/execution_jobs/job_3863def857c64d7a8f3856baa3626b4f/stdout.log",
+   "outputs/execution_jobs/job_3967d1d4808b47509773903e9a90b077/outputs/displacement_manifest.json",
+   "outputs/execution_jobs/job_3dd3ae9b573845878a3f9ba5ac5e670a/stdout.log",
+   "outputs/execution_jobs/job_4316d0f87897497cac79844ffea68049/stdout.log",
+   "outputs/execution_jobs/job_48f617545dce4bb8b191c47eacfa9e85/stdout.log",
+   "outputs/execution_jobs/job_4b3cffd56ce74def90e764a680393c3b/stdout.log",
+   "outputs/execution_jobs/job_5a96c733ccae4875a09936883b049916/stdout.log",
+   "outputs/execution_jobs/job_5c68967911984d8f9b6e58fc16e7db24/stdout.log",
+   "outputs/execution_jobs/job_5e80737bbe5a432b893a9a834b966ebb/stdout.log",
+   "outputs/execution_jobs/job_63af939c6ade433a875ea546d3f5a864/stdout.log",
+   "outputs/execution_jobs/job_64d5fef67bbb4928b3430d6f3cc598f4/stdout.log",
+   "outputs/execution_jobs/job_6adb0b1a7cf04125a09a56f2c059c4a7/stdout.log",
+   "outputs/execution_jobs/job_6d14ec11ea654d368fcc0a947d962922/stdout.log",
+   "outputs/execution_jobs/job_72b57c3c1fc24a38a48060d27acf5d4d/stdout.log",
+   "outputs/execution_jobs/job_786c8ec044904b38a6bdd08902c17b99/stdout.log",
+   "outputs/execution_jobs/job_7af986e13ec94f4f8c197f6ef7517a7f/stdout.log",
+   "outputs/execution_jobs/job_7e796b335da84687acc2df3a019723ef/stdout.log",
+   "outputs/execution_jobs/job_84b60295d02e4ee4b15f64177529808e/stdout.log",
+   "outputs/execution_jobs/job_8593ee08051a41ce96a128832b88b93d/stdout.log",
+   "outputs/execution_jobs/job_8677231bdf4949b0bbe9a62bd69bbea8/stdout.log",
+   "outputs/execution_jobs/job_89c569f1fba4425fb98b5b0cb222f7b8/stdout.log",
+   "outputs/execution_jobs/job_8cd16ccd7610496c91596ba2a348551d/scants_v13_TScyc_PI2_O_alpha.hess",
+   "outputs/execution_jobs/job_8cd16ccd7610496c91596ba2a348551d/scants_v13_TScyc_PI2_O_alpha.xyz",
+   "outputs/execution_jobs/job_8cd16ccd7610496c91596ba2a348551d/stdout.log",
+   "outputs/execution_jobs/job_8f7c53eea2a847e49f6ea68c91f2d5b9/stdout.log",
+   "outputs/execution_jobs/job_940797c9338c488697a247553c6dfdf7/optts_v21_TScyc_PI1_C_alpha.hess",
+   "outputs/execution_jobs/job_940797c9338c488697a247553c6dfdf7/optts_v21_TScyc_PI1_C_alpha.xyz",
+   "outputs/execution_jobs/job_940797c9338c488697a247553c6dfdf7/stdout.log",
+   "outputs/execution_jobs/job_95299c47f7be446c994b59dd47826e04/stdout.log",
+   "outputs/execution_jobs/job_96debd0b509342d89deb980f1f2d545d/stdout.log",
+   "outputs/execution_jobs/job_98d359518ca9411f90bc25c586348471/stdout.log",
+   "outputs/execution_jobs/job_9969f707548a4ed98f6b91cfc7479508/stdout.log",
+   "outputs/execution_jobs/job_99bc3f2f17b140daae38112636c4a276/stdout.log",
+   "outputs/execution_jobs/job_a8235b12d10e445a8a8391b727888021/stdout.log",
+   "outputs/execution_jobs/job_aa405da9705d457d82fd27e914fdbd72/stdout.log",
+   "outputs/execution_jobs/job_acbf6a0b4203495cbdc0b90d63bb8f93/stdout.log",
+   "outputs/execution_jobs/job_b461ac978564444aa1dd6c282045f50d/stdout.log",
+   "outputs/execution_jobs/job_b55d2fffa6e94ba788ba723d627340ef/stdout.log",
+   "outputs/execution_jobs/job_b7ad1e439b554e0cafb67bfe68bb8c85/stdout.log",
+   "outputs/execution_jobs/job_b7c5f709ddb84bbcba429837b30dc42e/stdout.log",
+   "outputs/execution_jobs/job_bcb98a1ef48a41c699ae510eebc8921d/stdout.log",
+   "outputs/execution_jobs/job_bd1ca45c0f0b42e997f6e0556bbca0a9/stdout.log",
+   "outputs/execution_jobs/job_c33fe365bb3b4a429cf8cbe3927b2173/stdout.log",
+   "outputs/execution_jobs/job_c3ddd88b2ad74cafbc3c614b049e7f15/stdout.log",
+   "outputs/execution_jobs/job_c406bac17f9a49a782396942bd451cf0/optts_v8_TSadd_PI2_delta_f1.hess",
+   "outputs/execution_jobs/job_c406bac17f9a49a782396942bd451cf0/optts_v8_TSadd_PI2_delta_f1.xyz",
+   "outputs/execution_jobs/job_c406bac17f9a49a782396942bd451cf0/stdout.log",
+   "outputs/execution_jobs/job_c79070e48ef1478abb8905fd74be012d/stdout.log",
+   "outputs/execution_jobs/job_c80ec197009d4341a149ec0287127322/stdout.log",
+   "outputs/execution_jobs/job_cbce88cca20e4cdc95ace76fdd2d1f86/stdout.log",
+   "outputs/execution_jobs/job_d3f66d25058942b49f95cef7d206c2aa/stdout.log",
+   "outputs/execution_jobs/job_d645848f475d41c59641b368419b03a4/stdout.log",
+   "outputs/execution_jobs/job_d9110f6b51284e36946d940b83d0f8ab/stdout.log",
+   "outputs/execution_jobs/job_da6e3a8289f440d59fc9492447076d76/stdout.log",
+   "outputs/execution_jobs/job_dc6180dd4cfb4fa19fcbb44f48a14e9d/stdout.log",
+   "outputs/execution_jobs/job_dc980b582a1945d59cb2536b481aafaa/stdout.log",
+   "outputs/execution_jobs/job_dc9dcd73f68946fb910ec2572c429160/stdout.log",
+   "outputs/execution_jobs/job_dd4f9d8eebee4ebfbb1e2238bbdae435/stdout.log",
+   "outputs/execution_jobs/job_dd828dc7e55f4ec9a711e4767c03dfe5/stdout.log",
+   "outputs/execution_jobs/job_e010b65b2c3e4640ae8261600be06ff6/stdout.log",
+   "outputs/execution_jobs/job_e7a9a9e22ceb40a3831525fb1c271be6/outputs/sensitivity_analysis.json",
+   "outputs/execution_jobs/job_e7e98ed5cf894384b0d2d4a9b5db5977/stdout.log",
+   "outputs/execution_jobs/job_e8d69c91699341899aeeab7f59fa37e2/stdout.log",
+   "outputs/execution_jobs/job_e949cc4dabe8468bb39a2611d4a94cd7/stdout.log",
+   "outputs/execution_jobs/job_ea00f20eb26140b8b85a587e14b707ce/stdout.log",
+   "outputs/execution_jobs/job_ee1e10d2ba234da09227258fed5ce2bd/stdout.log",
+   "outputs/execution_jobs/job_efd03daa65c64045b7239a909bc8e3fa/stdout.log",
+   "outputs/execution_jobs/job_f0ba9834fc6d4dfe8e26b2e0c59cdd98/stdout.log",
+   "outputs/execution_jobs/job_f1012e88e50d412e8bd4dccb2b256d7b/stdout.log",
+   "outputs/execution_jobs/job_f64bdabce69c44bd8538e05a715532dd/stdout.log",
+   "outputs/execution_jobs/job_fdcb449c3f104cf6907aad4ff5b3f33e/stdout.log",
+   "research/gv_thermo_table.json",
+   "research/kinetics_summary.md",
+   "research/partial_scan_profiles_interrupted.json",
+   "research/reaction_dG_summary.json",
+   "research/sp_wb97xd3_smd_table.json",
+   "research/stageE_jobs.json",
+   "research/ts_gibbs_table.json"
+  ]
+ }
+}

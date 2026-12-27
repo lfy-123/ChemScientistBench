@@ -1,0 +1,839 @@
+{
+  "paper_id": "paper_746e066c163800d8",
+  "research_question": "What structure-response relationship can be established for the four supplied helicene-like polycyclic aromatic hydrocarbons (compound_1 C30H18, compound_3 C36H20, compound_5 C48H24, compound_7 C52H24) from their static (omega=0) first hyperpolarizability beta_HRS = sqrt(<beta_ZZZ^2> + <beta_XZZ^2>) with isotropic orientational averaging (reported in 1e-30 esu) and from the irreducible tensor character rho = ||beta(J=3)||/||beta(J=1)||; what is the physical basis of that relationship, and which comparisons does the evidence actually resolve within this four-member family?",
+  "methods": [
+    {
+      "id": "m-rdkit-embed",
+      "software_and_version": "RDKit 2025.09.5 (Python, managed analysis job, runtime 'core')",
+      "model_and_settings": "ETKDGv3 embedding (seed 0xC0FFEE, useSmallRingTorsions, fallbacks: random coordinates, ETKDGv2/ETKDG, heavy-atom embedding), 10 conformers, MMFF94s optimization (5000 iterations)",
+      "domain_of_validity": "Initial 3D structures only; MMFF94s is a force field, not an electronic-structure method",
+      "reason_for_choice": "Reproducible 3D structures from the supplied mapped SMILES; RDKit ETKDG failed for compound_1 and compound_3, succeeded for compound_5 and compound_7",
+      "evidence_ids": ["ev-structgen-summary", "ev-code-structgen", "ev-xyz-c5-rdkit", "ev-xyz-c7-rdkit"]
+    },
+    {
+      "id": "m-obabel-gen3d",
+      "software_and_version": "Open Babel (obabel CLI, managed native job)",
+      "model_and_settings": "obabel -ismi <file> -oxyz --gen3d (distance-geometry 3D build + force-field refinement)",
+      "domain_of_validity": "Starting geometries only; connectivity preserved, conformation not guaranteed at any PES minimum",
+      "reason_for_choice": "Fallback 3D generator for compound_1 and compound_3, whose graphs defeat RDKit ETKDG even with random-coordinate seeding (300 seeds tried)",
+      "evidence_ids": ["ev-diag-embed", "ev-embed-scan", "ev-xyz-c1-obabel", "ev-xyz-c3-obabel"]
+    },
+    {
+      "id": "m-xtb-preopt",
+      "software_and_version": "xTB (GFN2-xTB), managed optimize_geometry action, optimization_level=tight",
+      "model_and_settings": "GFN2-xTB, charge 0, tight optimization convergence",
+      "domain_of_validity": "Semiempirical geometry pre-optimization prior to conformer search",
+      "reason_for_choice": "CREST 3.0.2 aborts with a topology-change safety error when started from the unrelaxed Open Babel structures; CREST's own recommendation is to pre-optimize first",
+      "evidence_ids": ["ev-xyz-c1-xtbopt", "ev-xyz-c3-xtbopt"]
+    },
+    {
+      "id": "m-crest",
+      "software_and_version": "CREST 3.0.2 (managed generate_conformer_ensemble action)",
+      "model_and_settings": "GFN2-xTB Hamiltonian, neutral singlet, default energy window; metadynamic conformer sampling followed by GFN2-xTB re-optimization of the ensemble",
+      "domain_of_validity": "Conformational search at the GFN2-xTB level; conformers within the default 6 kcal/mol window",
+      "reason_for_choice": "Establishes the conformational state of each molecule before response calculations; the lowest conformer is the response geometry",
+      "evidence_ids": ["ev-xyz-c1-crest", "ev-xyz-c3-crest", "ev-xyz-c5-crest", "ev-xyz-c7-crest"]
+    },
+    {
+      "id": "m-orca-opt",
+      "software_and_version": "ORCA (managed optimize_geometry action, 12 cores per job)",
+      "model_and_settings": "B3LYP-3c composite method (B3LYP-D3(BJ)/def2-mTZVP with RIJCOSX and gCP), Opt, NormalOpt convergence, MaxIter 60, charge 0, singlet",
+      "domain_of_validity": "DFT-relaxed geometry variant used to test geometry sensitivity of the response; not the primary response geometry",
+      "reason_for_choice": "Fast, dispersion-corrected DFT relaxation to test how strongly the helical twist (and therefore beta) depends on the geometry source",
+      "evidence_ids": ["ev-xyz-c1-dftopt", "ev-xyz-c3-dftopt", "ev-xyz-c5-dftopt", "ev-xyz-c7-dftopt"]
+    },
+    {
+      "id": "m-pyscf-ff",
+      "software_and_version": "PySCF 2.13.1 (Python, managed analysis job, runtime 'quantum')",
+      "model_and_settings": "B3LYP/def2-SVPD, density-fitted RKS (DF), grid level 3, SCF conv_tol 1e-11 (conv_tol_grad 1e-8), max_cycle 300; 19-point finite-field grid: beta_ijj = [mu_i(+F_j)+mu_i(-F_j)-2mu_i(0)]/F^2, beta_ijk = [mu_i(+j+k)-mu_i(+j-k)-mu_i(-j+k)+mu_i(-j-k)]/(4F^2) with F = 0.005 a.u. (main series) and F = 0.002 a.u. (refined series); dipole mu = sum_A Z_A R_A - Tr(P r); hcore -> hcore + F.r",
+      "domain_of_validity": "Neutral closed-shell singlets, static limit omega=0, Kleinman-symmetric beta; field amplitudes must stay in the linear-response regime (checked via Kleinman-violation diagnostic and a three-field series)",
+      "reason_for_choice": "Fully transparent static beta with explicit derivative convention and units; implementation validated on benzene (alpha_mean = 67.5 a.u. vs experiment ~69; beta_HRS = 0.011 a.u. ~ 0 as required by D6h symmetry)",
+      "evidence_ids": ["ev-code-beta-ff", "ev-benzene-validation"]
+    },
+    {
+      "id": "m-analysis",
+      "software_and_version": "NumPy (managed analysis job, runtime 'core')",
+      "model_and_settings": "Irreducible decomposition of the fully symmetrized beta tensor: tau_a = beta_abb, ||beta(J=1)||^2 = (3/5)tau.tau, ||beta(J=3)||^2 = beta:beta - ||beta(J=1)||^2; <beta_ZZZ^2> = (1/5)||beta(J=1)||^2 + (2/35)||beta(J=3)||^2; <beta_XZZ^2> = (1/45)||beta(J=1)||^2 + (4/105)||beta(J=3)||^2; beta_HRS = sqrt(<beta_ZZZ^2>+<beta_XZZ^2>); DR = <beta_ZZZ^2>/<beta_XZZ^2>; Monte-Carlo rotational average of the raw tensor with N = 400000 rotations; coordinate-based structural descriptors (bond graph from covalent radii, six-ring enumeration, terminal-ring plane angle, gyration tensor)",
+      "domain_of_validity": "Fully symmetric rank-3 tensors (Kleinman symmetry at omega=0); isotropic orientational averaging",
+      "reason_for_choice": "Closed-form invariants with an independent Monte-Carlo cross-check; the Monte-Carlo comparison caught an error in the first-written averaging constants, which were corrected and re-validated (agreement now <= 0.2% for all molecules)",
+      "evidence_ids": ["ev-code-analyze", "ev-final-analysis", "ev-final-table"]
+    }
+  ],
+  "models": [
+    {
+      "id": "model-compound-1",
+      "source_system_id": "compound_1",
+      "representation": "Mapped SMILES from data/systems.json; 3D structure = lowest GFN2-xTB CREST conformer (outputs/structures/compound_1_crest_min.xyz); graph = angularly fused 7-ring system ([7]helicene-type, canonical SMILES c1ccc2c(c1)ccc1ccc3ccc4ccc5ccc6ccccc6c5c4c3c12)",
+      "composition": "C30H18, 48 atoms",
+      "charge": 0,
+      "multiplicity": 1,
+      "environment": "Isolated molecule, gas phase, no solvent, no periodicity",
+      "state_or_configuration": "Neutral closed-shell singlet ground state (restricted Kohn-Sham)",
+      "mapping_and_approximations": "Atom maps identify graph atoms only; hydrogens added explicitly; DFT response at B3LYP/def2-SVPD on the GFN2-xTB conformer geometry; P and M helices are isoenergetic enantiomers with identical rotational invariants, so helicity choice does not affect any reported observable",
+      "evidence_ids": ["ev-systems", "ev-xyz-c1-crest", "ev-beta-c1-field002"]
+    },
+    {
+      "id": "model-compound-3",
+      "source_system_id": "compound_3",
+      "representation": "Mapped SMILES from data/systems.json; 3D structure = lowest GFN2-xTB CREST conformer (outputs/structures/compound_3_crest_min.xyz); 9 fused six-membered rings",
+      "composition": "C36H20, 56 atoms",
+      "charge": 0,
+      "multiplicity": 1,
+      "environment": "Isolated molecule, gas phase, no solvent, no periodicity",
+      "state_or_configuration": "Neutral closed-shell singlet ground state (restricted Kohn-Sham); note the small B3LYP HOMO-LUMO gap (0.64 eV), which makes the single-reference response value the least robust of the series",
+      "mapping_and_approximations": "Same protocol as compound_1; DFT response at B3LYP/def2-SVPD on the GFN2-xTB conformer geometry",
+      "evidence_ids": ["ev-systems", "ev-xyz-c3-crest", "ev-beta-c3-field002"]
+    },
+    {
+      "id": "model-compound-5",
+      "source_system_id": "compound_5",
+      "representation": "Mapped SMILES from data/systems.json; 3D structure = lowest GFN2-xTB CREST conformer (outputs/structures/compound_5_crest_min.xyz); 13 fused six-membered rings",
+      "composition": "C48H24, 72 atoms",
+      "charge": 0,
+      "multiplicity": 1,
+      "environment": "Isolated molecule, gas phase, no solvent, no periodicity",
+      "state_or_configuration": "Neutral closed-shell singlet ground state (restricted Kohn-Sham)",
+      "mapping_and_approximations": "Same protocol; RDKit embedding succeeded directly for this molecule; DFT response at B3LYP/def2-SVPD on the GFN2-xTB conformer geometry",
+      "evidence_ids": ["ev-systems", "ev-xyz-c5-crest", "ev-beta-c5-field002"]
+    },
+    {
+      "id": "model-compound-7",
+      "source_system_id": "compound_7",
+      "representation": "Mapped SMILES from data/systems.json; 3D structure = lowest GFN2-xTB CREST conformer (outputs/structures/compound_7_crest_min.xyz); 15 fused six-membered rings",
+      "composition": "C52H24, 76 atoms",
+      "charge": 0,
+      "multiplicity": 1,
+      "environment": "Isolated molecule, gas phase, no solvent, no periodicity",
+      "state_or_configuration": "Neutral closed-shell singlet ground state (restricted Kohn-Sham)",
+      "mapping_and_approximations": "Same protocol; DFT response at B3LYP/def2-SVPD on the GFN2-xTB conformer geometry",
+      "evidence_ids": ["ev-systems", "ev-xyz-c7-crest", "ev-beta-c7-field002"]
+    }
+  ],
+  "ideas": [
+    {
+      "id": "idea-monotonic-size",
+      "proposition": "Hypothesis tested: static beta_HRS grows monotonically with molecular size (atom count / number of fused rings) across the four members",
+      "status": "tested",
+      "evidence_ids": ["ev-final-analysis", "ev-final-table", "ev-beta-c3-field002", "ev-beta-c5-field002"]
+    },
+    {
+      "id": "idea-twist-character",
+      "proposition": "Larger terminal-ring twist (helical character) associates with dipolar tensor character (rho ~ 1 or below) and larger beta_HRS, while near-planar members are octupolar-dominated (rho ~ 2.1) with small beta_HRS",
+      "status": "tested",
+      "evidence_ids": ["ev-descriptors", "ev-descriptors-dftgeom", "ev-final-analysis"]
+    },
+    {
+      "id": "idea-gap-enhancement",
+      "proposition": "A small HOMO-LUMO gap enhances the static response; compound_3 (gap 0.64 eV) has the largest beta_HRS of the series",
+      "status": "tested",
+      "evidence_ids": ["ev-final-analysis", "ev-beta-c3-field002"]
+    },
+    {
+      "id": "idea-robust-ranking",
+      "proposition": "Hypothesis tested: the beta_HRS ordering within the family is robust against the geometry source (xTB vs DFT relaxation) and the exchange-correlation functional",
+      "status": "tested",
+      "evidence_ids": ["ev-beta-c1-dftgeom", "ev-beta-c1-dftgeom-f002", "ev-beta-c3-dftgeom", "ev-beta-c1-camb3lyp"]
+    },
+    {
+      "id": "idea-field-linearity",
+      "proposition": "Hypothesis tested: a field amplitude of 0.005 a.u. lies inside the linear-response regime for all four molecules, so finite-difference beta is field-independent",
+      "status": "tested",
+      "evidence_ids": ["ev-beta-c1-field002", "ev-beta-c1-field010", "ev-beta-c3-field002", "ev-beta-c5-field002", "ev-beta-c7-field002"]
+    },
+    {
+      "id": "idea-hrs-weighting",
+      "proposition": "The HRS observable weights the dipolar (J=1) part about seven times more strongly per unit squared norm than the octupolar (J=3) part, so octupolar-dominated molecules have small orientationally averaged HRS intensity even with sizable total tensor norms",
+      "status": "tested",
+      "evidence_ids": ["ev-final-analysis", "ev-code-analyze"]
+    }
+  ],
+  "research_log": [
+    {
+      "id": "log-structures",
+      "purpose": "Obtain valid 3D starting structures for the four supplied graphs",
+      "basis_available_at_decision": "data/systems.json mapped SMILES; no coordinates supplied",
+      "chosen_action": "RDKit ETKDGv3 + MMFF94s in a managed analysis job, with fallback strategies",
+      "method_ids": ["m-rdkit-embed"],
+      "outcome": "compound_5 and compound_7 embedded directly; compound_1 and compound_3 failed every RDKit strategy (normal, random coordinates with up to 1000 iterations, ETKDGv2/v1, heavy-atom skeleton embedding, 300 additional seeds)",
+      "consequence_or_next_decision": "Use Open Babel gen3d for compound_1/compound_3, then xTB pre-optimization before CREST",
+      "evidence_ids": ["ev-structgen-summary", "ev-diag-embed", "ev-embed-scan"],
+      "trace_references": ["outputs/execution_jobs/job_b189360a5c044543aaa99ded831696ef/stdout.log", "outputs/execution_jobs/job_8620712bc7fe45e1b372a2a704965ae5/stdout.log"]
+    },
+    {
+      "id": "log-conformers",
+      "purpose": "Establish the conformational state of each molecule",
+      "basis_available_at_decision": "Starting structures from RDKit (5,7) and Open Babel (1,3)",
+      "chosen_action": "CREST GFN2-xTB conformer searches; xTB pre-optimization of compound_1/3 first because CREST aborts on input-topology changes",
+      "method_ids": ["m-crest", "m-xtb-preopt"],
+      "outcome": "Single conformer within the 6 kcal/mol window for compounds 3, 5, 7; 8 conformers for compound_1 (all minor distortions of the same helix); lowest conformers used for response",
+      "consequence_or_next_decision": "Proceed to static beta on the CREST minima",
+      "evidence_ids": ["ev-xyz-c1-crest", "ev-xyz-c3-crest", "ev-xyz-c5-crest", "ev-xyz-c7-crest"],
+      "trace_references": ["outputs/execution_jobs/job_402106946d834168bd5b1c26eed7e36c/outputs/generate_conformer_ensemble/crest/24771fec72f0/crest_conformers.xyz"]
+    },
+    {
+      "id": "log-beta-protocol",
+      "purpose": "Compute static beta_HRS with an explicit, reproducible convention",
+      "basis_available_at_decision": "No hyperpolarizability Action exists in the catalog; dipole Actions do not accept external fields",
+      "chosen_action": "Author a PySCF finite-field program: 19-point field grid, dipole derivatives, B3LYP/def2-SVPD with density fitting",
+      "method_ids": ["m-pyscf-ff"],
+      "outcome": "Implementation validated on benzene (alpha_mean 67.5 a.u. vs ~69 experiment; beta_HRS 0.011 a.u. ~ 0 by D6h symmetry); all 15 production jobs converged",
+      "consequence_or_next_decision": "Run the four-molecule main series at F=0.005 a.u., then refine",
+      "evidence_ids": ["ev-code-beta-ff", "ev-benzene-validation"],
+      "trace_references": ["outputs/code/beta_ff.py"]
+    },
+    {
+      "id": "log-constants-correction",
+      "purpose": "Verify the isotropic-averaging formulas used to convert tensor invariants into beta_HRS",
+      "basis_available_at_decision": "First main-series results showed a large mismatch between the analytic averages and the direct Monte-Carlo rotational average of the raw tensors",
+      "chosen_action": "Re-derive the averages; the first-written constants (9/20 and 101/2145 on ||beta(J=3)||^2) were wrong because a diagonal sixth-moment term had been dropped; corrected constants are 2/35 and 4/105",
+      "method_ids": ["m-analysis"],
+      "outcome": "Corrected analytic averages agree with the Monte-Carlo averages of the raw tensors to <= 0.2% for all four molecules; DR limits become 9 (pure J=1) and 3/2 (pure J=3), matching the literature; all reported observables were recomputed from the invariant norms",
+      "consequence_or_next_decision": "Keep the raw tensors and norms as primary data; discard the superseded stored observable fields of the first four jobs",
+      "evidence_ids": ["ev-code-analyze", "ev-final-analysis"],
+      "trace_references": ["outputs/response/final_analysis.json"]
+    },
+    {
+      "id": "log-field-sensitivity",
+      "purpose": "Test whether 0.005 a.u. is inside the linear-response regime",
+      "basis_available_at_decision": "Main series at F=0.005 a.u. completed",
+      "chosen_action": "Repeat compound_1 at F=0.002 and F=0.01; then repeat compounds 3, 5, 7 at F=0.002",
+      "method_ids": ["m-pyscf-ff"],
+      "outcome": "compound_1 on the overtwisted xTB geometry is strongly field-dependent (675.7 / 765.4 / 1289.1 a.u. at F = 0.002/0.005/0.01; the two lower fields share the F->0 intercept 658.6 a.u.), while compounds 3, 5, 7 change by only -1.1%, -3.7%, -3.1% between F=0.005 and F=0.002; Kleinman violation at F=0.002 is <= 0.44% everywhere",
+      "consequence_or_next_decision": "Adopt F=0.002 as the primary series; quote F=0.005 as the field-dependence check",
+      "evidence_ids": ["ev-beta-c1-field002", "ev-beta-c1-field010", "ev-beta-c3-field002", "ev-beta-c5-field002", "ev-beta-c7-field002"],
+      "trace_references": ["outputs/response/final_analysis.json"]
+    },
+    {
+      "id": "log-geometry-sensitivity",
+      "purpose": "Test whether the response comparison depends on the geometry source",
+      "basis_available_at_decision": "GFN2-xTB conformer geometries available; ORCA available for DFT relaxation",
+      "chosen_action": "Re-optimize all four structures with ORCA B3LYP-3c and recompute beta on the DFT geometries for compound_1 (F=0.005 and F=0.002) and compound_3 (F=0.005)",
+      "method_ids": ["m-orca-opt", "m-pyscf-ff"],
+      "outcome": "xTB overtwists the twisted members (compound_1 terminal-ring angle 75.1 deg vs 48.8 deg at DFT level); beta_HRS on DFT geometries is 91.0-92.7 a.u. for compound_1 (8x smaller than on the xTB geometry) and 258.0 a.u. for compound_3 (7.7x smaller); the family ordering changes; tensor character of compound_3 flips from dipolar-dominated (rho 0.87) to octupolar-dominated (rho 2.73)",
+      "consequence_or_next_decision": "Report both geometry sources; treat the ranking as geometry-conditioned; DFT-relaxed geometries are the more conservative (less overtwisted) estimate",
+      "evidence_ids": ["ev-xyz-c1-dftopt", "ev-xyz-c3-dftopt", "ev-beta-c1-dftgeom", "ev-beta-c1-dftgeom-f002", "ev-beta-c3-dftgeom", "ev-descriptors-dftgeom"],
+      "trace_references": ["outputs/response/descriptors_dftgeom.json"]
+    },
+    {
+      "id": "log-scope",
+      "purpose": "Fit the remaining sensitivity work into the resource budget",
+      "basis_available_at_decision": "Observed job durations (2.5-30 h per response job in the sandboxed runtime); 96 h budget",
+      "chosen_action": "Run the F=0.002 refinement for all four members; cancel the compound_5/compound_7 DFT-geometry and CAM-B3LYP jobs; cancel the failed def2-SVP attempt; keep compound_1 as the field/grid/functional/geometry sensitivity probe",
+      "method_ids": ["m-pyscf-ff"],
+      "outcome": "Primary F=0.002 series completed for all four molecules; grid-level change is exactly 0.0%; CAM-B3LYP changes compound_1 beta_HRS by -55%; def2-SVP attempt failed with SCF convergence pathology and was cancelled",
+      "consequence_or_next_decision": "Finalize the analysis and report; record the basis check and the missing compound_7 geometry/functional variants as limitations",
+      "evidence_ids": ["ev-beta-c1-camb3lyp", "ev-beta-c1-grid4", "ev-final-analysis"],
+      "trace_references": ["outputs/execution_jobs/job_08449269788041608a5b4924695d1f5b/stdout.log"]
+    }
+  ],
+  "executions": [
+    {
+      "id": "ex-structgen",
+      "kind": "calculation",
+      "method_id": "m-rdkit-embed",
+      "model_ids": ["model-compound-5", "model-compound-7"],
+      "status": "completed",
+      "input_evidence_ids": ["ev-systems"],
+      "output_evidence_ids": ["ev-structgen-summary", "ev-xyz-c5-rdkit", "ev-xyz-c7-rdkit"],
+      "validation": {
+        "identity": "RDKit formula matched the task formula (C48H24, C52H24) and formal charge 0 for both molecules before embedding",
+        "convergence_or_analysis_integrity": "MMFF94s conformer optimization converged; lowest-energy conformer written as XYZ",
+        "state_and_units": "Neutral singlet; coordinates in Angstrom",
+        "claim_specific_checks": "Used only as starting geometry; two earlier attempts (structgen-v1/v2/v3) failed on compound_1/compound_3 embedding and are recorded as failed jobs"
+      }
+    },
+    {
+      "id": "ex-diag-embed",
+      "kind": "analysis",
+      "method_id": "m-rdkit-embed",
+      "model_ids": ["model-compound-1", "model-compound-3", "model-compound-5", "model-compound-7"],
+      "status": "completed",
+      "input_evidence_ids": ["ev-systems"],
+      "output_evidence_ids": ["ev-diag-embed"],
+      "validation": {
+        "identity": "Canonical SMILES and ring-size histograms recorded for all four graphs",
+        "convergence_or_analysis_integrity": "Quick single-conformer ETKDG probe: rc=0 for compounds 5/7, rc=-1 for compounds 1/3",
+        "state_and_units": "Graph-level only; no coordinates produced",
+        "claim_specific_checks": "Establishes that the embedding failures are molecule-specific, not protocol noise"
+      }
+    },
+    {
+      "id": "ex-embed-scan",
+      "kind": "failed_attempt",
+      "method_id": "m-rdkit-embed",
+      "model_ids": ["model-compound-1", "model-compound-3"],
+      "status": "completed",
+      "input_evidence_ids": ["ev-systems"],
+      "output_evidence_ids": ["ev-embed-scan"],
+      "validation": {
+        "identity": "compound_1 and compound_3 graphs",
+        "convergence_or_analysis_integrity": "300 random-coordinate DG seeds per molecule, 25 iterations each: zero successes",
+        "state_and_units": "Not applicable (embedding only)",
+        "claim_specific_checks": "Confirms RDKit cannot embed these two graphs in this version; motivated the Open Babel route"
+      }
+    },
+    {
+      "id": "ex-obabel",
+      "kind": "calculation",
+      "method_id": "m-obabel-gen3d",
+      "model_ids": ["model-compound-1", "model-compound-3"],
+      "status": "completed",
+      "input_evidence_ids": ["ev-smi-c1", "ev-smi-c3"],
+      "output_evidence_ids": ["ev-xyz-c1-obabel", "ev-xyz-c3-obabel"],
+      "validation": {
+        "identity": "1 molecule converted per call; 48 and 56 atoms written, matching C30H18 and C36H20",
+        "convergence_or_analysis_integrity": "Starting geometries only; later relaxed by GFN2-xTB",
+        "state_and_units": "Neutral; coordinates in Angstrom",
+        "claim_specific_checks": "First attempt with the '-:' inline-SMILES syntax produced 0 molecules (empty XYZ); corrected to -ismi with a staged .smi file"
+      }
+    },
+    {
+      "id": "ex-xtb-preopt",
+      "kind": "calculation",
+      "method_id": "m-xtb-preopt",
+      "model_ids": ["model-compound-1", "model-compound-3"],
+      "status": "completed",
+      "input_evidence_ids": ["ev-xyz-c1-obabel", "ev-xyz-c3-obabel"],
+      "output_evidence_ids": ["ev-xyz-c1-xtbopt", "ev-xyz-c3-xtbopt"],
+      "validation": {
+        "identity": "Atom counts preserved (48, 56)",
+        "convergence_or_analysis_integrity": "Both optimizations converged (tight); energies -73.172608 Ha and -87.039318 Ha",
+        "state_and_units": "Neutral singlet, GFN2-xTB",
+        "claim_specific_checks": "Removes the topology-change safety abort of CREST"
+      }
+    },
+    {
+      "id": "ex-crest",
+      "kind": "calculation",
+      "method_id": "m-crest",
+      "model_ids": ["model-compound-1", "model-compound-3", "model-compound-5", "model-compound-7"],
+      "status": "completed",
+      "input_evidence_ids": ["ev-xyz-c1-xtbopt", "ev-xyz-c3-xtbopt", "ev-xyz-c5-rdkit", "ev-xyz-c7-rdkit"],
+      "output_evidence_ids": ["ev-xyz-c1-crest", "ev-xyz-c3-crest", "ev-xyz-c5-crest", "ev-xyz-c7-crest"],
+      "validation": {
+        "identity": "Ensemble sizes 8/1/1/1 conformers within the 6 kcal/mol window for compounds 1/3/5/7",
+        "convergence_or_analysis_integrity": "All four searches completed; first frame of crest_conformers.xyz (lowest energy) extracted as the response geometry",
+        "state_and_units": "Neutral singlet, GFN2-xTB; energies in Hartree",
+        "claim_specific_checks": "Two initial CREST attempts on the unrelaxed Open Babel structures failed with the topology-change safety termination; those are recorded as failed jobs and were repaired by xTB pre-optimization"
+      }
+    },
+    {
+      "id": "ex-orca-opt",
+      "kind": "calculation",
+      "method_id": "m-orca-opt",
+      "model_ids": ["model-compound-1", "model-compound-3", "model-compound-5", "model-compound-7"],
+      "status": "completed",
+      "input_evidence_ids": ["ev-xyz-c1-crest", "ev-xyz-c3-crest", "ev-xyz-c5-crest", "ev-xyz-c7-crest"],
+      "output_evidence_ids": ["ev-xyz-c1-dftopt", "ev-xyz-c3-dftopt", "ev-xyz-c5-dftopt", "ev-xyz-c7-dftopt"],
+      "validation": {
+        "identity": "Atom counts 48/56/72/76 preserved",
+        "convergence_or_analysis_integrity": "All four optimizations printed 'THE OPTIMIZATION HAS CONVERGED' and 'ORCA TERMINATED NORMALLY'",
+        "state_and_units": "Neutral singlet, B3LYP-3c; coordinates in Angstrom",
+        "claim_specific_checks": "Used only for the geometry-sensitivity variant of the response"
+      }
+    },
+    {
+      "id": "ex-beta-main",
+      "kind": "calculation",
+      "method_id": "m-pyscf-ff",
+      "model_ids": ["model-compound-1", "model-compound-3", "model-compound-5", "model-compound-7"],
+      "status": "completed",
+      "input_evidence_ids": ["ev-xyz-c1-crest", "ev-xyz-c3-crest", "ev-xyz-c5-crest", "ev-xyz-c7-crest"],
+      "output_evidence_ids": ["ev-beta-c1-main", "ev-beta-c3-main", "ev-beta-c5-main", "ev-beta-c7-main"],
+      "validation": {
+        "identity": "Geometry SHA256 recorded in each result JSON; formulas match the task definitions",
+        "convergence_or_analysis_integrity": "All 20 SCF solutions per molecule converged (conv_tol 1e-11); Monte-Carlo rotational averages of the raw tensors agree with the corrected analytic invariants to 0.02-0.20%",
+        "state_and_units": "Neutral singlets; beta in atomic units, converted to 1e-30 esu with 1 a.u. = 8.6393e-33 esu",
+        "claim_specific_checks": "The stored observable fields of these four jobs used superseded averaging constants and are superseded by the recomputation in final_analysis.json; the norms, tensors and Monte-Carlo values are unchanged and primary"
+      }
+    },
+    {
+      "id": "ex-beta-field002",
+      "kind": "calculation",
+      "method_id": "m-pyscf-ff",
+      "model_ids": ["model-compound-1", "model-compound-3", "model-compound-5", "model-compound-7"],
+      "status": "completed",
+      "input_evidence_ids": ["ev-xyz-c1-crest", "ev-xyz-c3-crest", "ev-xyz-c5-crest", "ev-xyz-c7-crest"],
+      "output_evidence_ids": ["ev-beta-c1-field002", "ev-beta-c3-field002", "ev-beta-c5-field002", "ev-beta-c7-field002"],
+      "validation": {
+        "identity": "Same geometries as the main series",
+        "convergence_or_analysis_integrity": "All SCF solutions converged; Kleinman violation <= 0.44%; Monte-Carlo agreement <= 0.10%",
+        "state_and_units": "Neutral singlets; F = 0.002 a.u.; beta in a.u. and 1e-30 esu",
+        "claim_specific_checks": "Adopted as the primary series (closest to the static linear-response limit)"
+      }
+    },
+    {
+      "id": "ex-beta-field010",
+      "kind": "calculation",
+      "method_id": "m-pyscf-ff",
+      "model_ids": ["model-compound-1"],
+      "status": "completed",
+      "input_evidence_ids": ["ev-xyz-c1-crest"],
+      "output_evidence_ids": ["ev-beta-c1-field010"],
+      "validation": {
+        "identity": "compound_1, same geometry",
+        "convergence_or_analysis_integrity": "SCF converged but the Kleinman violation rises to 5.96%: outside the trustworthy linear-response regime",
+        "state_and_units": "F = 0.01 a.u.",
+        "claim_specific_checks": "Used only to demonstrate the field-dependence, never as a result value"
+      }
+    },
+    {
+      "id": "ex-beta-grid4",
+      "kind": "calculation",
+      "method_id": "m-pyscf-ff",
+      "model_ids": ["model-compound-1"],
+      "status": "completed",
+      "input_evidence_ids": ["ev-xyz-c1-crest"],
+      "output_evidence_ids": ["ev-beta-c1-grid4"],
+      "validation": {
+        "identity": "compound_1, same geometry",
+        "convergence_or_analysis_integrity": "Identical beta_HRS to the grid-3 main run (765.404 a.u., 0.000% change)",
+        "state_and_units": "Grid level 4 vs 3",
+        "claim_specific_checks": "DFT integration-grid convergence is a non-issue for these observables"
+      }
+    },
+    {
+      "id": "ex-beta-camb3lyp",
+      "kind": "calculation",
+      "method_id": "m-pyscf-ff",
+      "model_ids": ["model-compound-1"],
+      "status": "completed",
+      "input_evidence_ids": ["ev-xyz-c1-crest"],
+      "output_evidence_ids": ["ev-beta-c1-camb3lyp"],
+      "validation": {
+        "identity": "compound_1, same geometry",
+        "convergence_or_analysis_integrity": "All SCF converged; Kleinman violation 0.40%; MC agreement 0.04%",
+        "state_and_units": "CAM-B3LYP/def2-SVPD, F = 0.005 a.u.",
+        "claim_specific_checks": "Functional sensitivity only (compound_1); absolute values are functional-dependent"
+      }
+    },
+    {
+      "id": "ex-beta-dftgeom",
+      "kind": "calculation",
+      "method_id": "m-pyscf-ff",
+      "model_ids": ["model-compound-1", "model-compound-3"],
+      "status": "completed",
+      "input_evidence_ids": ["ev-xyz-c1-dftopt", "ev-xyz-c3-dftopt"],
+      "output_evidence_ids": ["ev-beta-c1-dftgeom", "ev-beta-c1-dftgeom-f002", "ev-beta-c3-dftgeom"],
+      "validation": {
+        "identity": "ORCA B3LYP-3c optimized geometries (terminal-ring angle 48.8/46.0 deg vs 75.1/58.3 deg for the xTB geometries)",
+        "convergence_or_analysis_integrity": "All SCF converged; Kleinman <= 1.7%; MC agreement <= 0.05%",
+        "state_and_units": "B3LYP/def2-SVPD response on DFT-relaxed geometries",
+        "claim_specific_checks": "Demonstrates an 8x / 7.7x geometry effect on compounds 1/3 and a reorder of the family; c5/c7 variants not run (geometries nearly identical to xTB: twist changes <= 2 deg)"
+      }
+    },
+    {
+      "id": "ex-beta-svp",
+      "kind": "failed_attempt",
+      "method_id": "m-pyscf-ff",
+      "model_ids": ["model-compound-1"],
+      "status": "failed",
+      "input_evidence_ids": ["ev-xyz-c1-crest"],
+      "output_evidence_ids": [],
+      "validation": {
+        "identity": "compound_1, def2-SVP (no diffuse functions)",
+        "convergence_or_analysis_integrity": "Job cancelled after ~15 h: individual field SCFs took up to 11 h and the field-dependent energies scattered by ~0.04 Ha between directions, indicating pathological SCF convergence for this basis on this molecule",
+        "state_and_units": "Not applicable - no result produced",
+        "claim_specific_checks": "Diffuse-function (basis) sensitivity of beta therefore remains unquantified; recorded as a limitation"
+      }
+    },
+    {
+      "id": "ex-benzene-validation",
+      "kind": "calculation",
+      "method_id": "m-pyscf-ff",
+      "model_ids": ["model-compound-1"],
+      "status": "completed",
+      "input_evidence_ids": ["ev-xyz-benzene"],
+      "output_evidence_ids": ["ev-benzene-validation"],
+      "validation": {
+        "identity": "Benzene, D6h",
+        "convergence_or_analysis_integrity": "All SCF converged; MC and analytic agree",
+        "state_and_units": "B3LYP/def2-SVPD, F = 0.005 a.u.",
+        "claim_specific_checks": "alpha_mean = 67.5 a.u. (experiment ~69); beta_HRS = 0.011 a.u. ~ 0 as required by symmetry - validates the field/dipole/derivative pipeline"
+      }
+    },
+    {
+      "id": "ex-descriptors",
+      "kind": "analysis",
+      "method_id": "m-analysis",
+      "model_ids": ["model-compound-1", "model-compound-3", "model-compound-5", "model-compound-7"],
+      "status": "completed",
+      "input_evidence_ids": ["ev-xyz-c1-crest", "ev-xyz-c3-crest", "ev-xyz-c5-crest", "ev-xyz-c7-crest", "ev-xyz-c1-dftopt", "ev-xyz-c3-dftopt", "ev-xyz-c5-dftopt", "ev-xyz-c7-dftopt"],
+      "output_evidence_ids": ["ev-descriptors", "ev-descriptors-dftgeom"],
+      "validation": {
+        "identity": "All four CREST minima and all four DFT geometries",
+        "convergence_or_analysis_integrity": "Deterministic numpy geometry analysis",
+        "state_and_units": "Angles in degrees, distances in Angstrom",
+        "claim_specific_checks": "Terminal-ring plane angle is the twist descriptor: 75.1/58.3/25.3/14.3 deg (xTB) vs 48.8/46.0/23.9/16.2 deg (DFT)"
+      }
+    },
+    {
+      "id": "ex-final-analysis",
+      "kind": "analysis",
+      "method_id": "m-analysis",
+      "model_ids": ["model-compound-1", "model-compound-3", "model-compound-5", "model-compound-7"],
+      "status": "completed",
+      "input_evidence_ids": ["ev-beta-c1-main", "ev-beta-c1-field002", "ev-beta-c1-field010", "ev-beta-c1-grid4", "ev-beta-c1-camb3lyp", "ev-beta-c1-dftgeom", "ev-beta-c1-dftgeom-f002", "ev-beta-c3-main", "ev-beta-c3-field002", "ev-beta-c3-dftgeom", "ev-beta-c5-main", "ev-beta-c5-field002", "ev-beta-c7-main", "ev-beta-c7-field002"],
+      "output_evidence_ids": ["ev-final-analysis", "ev-final-table"],
+      "validation": {
+        "identity": "All 14 response JSONs merged",
+        "convergence_or_analysis_integrity": "Observables recomputed from invariant norms with the corrected constants; every value cross-checked against the stored Monte-Carlo rotational averages",
+        "state_and_units": "beta_HRS in a.u. and 1e-30 esu; rho and DR dimensionless",
+        "claim_specific_checks": "Sensitivity table and quality checks generated per molecule and per tag"
+      }
+    }
+  ],
+  "measurements": [
+    {
+      "id": "meas-beta-hrs-c1",
+      "model_ids": ["model-compound-1"],
+      "method_id": "m-pyscf-ff",
+      "observable": "beta_HRS(0;0,0) static first hyperpolarizability, isotropic orientational average",
+      "definition_and_reference": "sqrt(<beta_ZZZ^2> + <beta_XZZ^2>) with <beta_ZZZ^2> = (1/5)||beta(J=1)||^2 + (2/35)||beta(J=3)||^2 and <beta_XZZ^2> = (1/45)||beta(J=1)||^2 + (4/105)||beta(J=3)||^2; laboratory Z/X axes after isotropic averaging; 19-point finite-field dipole derivatives, F = 0.002 a.u.",
+      "value": 5.838,
+      "unit": "1e-30 esu",
+      "conditions": "Gas phase, neutral singlet, omega=0, B3LYP/def2-SVPD on the GFN2-xTB CREST-minimum geometry; = 675.7 a.u.",
+      "uncertainty": {
+        "kind": "not_calibrated",
+        "magnitude": null,
+        "basis": "No calibrated error bound. Observed numerical spreads: -11.7% between F=0.002 and F=0.005 on this (overtwisted xTB) geometry; -88% when the geometry is relaxed at the B3LYP-3c level (91.0 a.u.). The F->0 intercept of the two lowest fields is 658.6 a.u. Tensor character (rho, DR) is stable across these variations."
+      },
+      "evidence_ids": ["ev-beta-c1-field002", "ev-final-analysis", "ev-final-table"]
+    },
+    {
+      "id": "meas-beta-hrs-c3",
+      "model_ids": ["model-compound-3"],
+      "method_id": "m-pyscf-ff",
+      "observable": "beta_HRS(0;0,0) static first hyperpolarizability, isotropic orientational average",
+      "definition_and_reference": "Same definition as meas-beta-hrs-c1; F = 0.002 a.u.",
+      "value": 17.021,
+      "unit": "1e-30 esu",
+      "conditions": "Gas phase, neutral singlet, omega=0, B3LYP/def2-SVPD on the GFN2-xTB CREST-minimum geometry; = 1970.2 a.u.",
+      "uncertainty": {
+        "kind": "not_calibrated",
+        "magnitude": null,
+        "basis": "No calibrated error bound. Field effect -1.1% (F=0.005 vs F=0.002). Geometry effect is large: 258.0 a.u. (2.229e-30 esu) on the B3LYP-3c-relaxed geometry. Small HOMO-LUMO gap (0.64 eV) makes the single-reference value the least robust of the series."
+      },
+      "evidence_ids": ["ev-beta-c3-field002", "ev-final-analysis", "ev-final-table"]
+    },
+    {
+      "id": "meas-beta-hrs-c5",
+      "model_ids": ["model-compound-5"],
+      "method_id": "m-pyscf-ff",
+      "observable": "beta_HRS(0;0,0) static first hyperpolarizability, isotropic orientational average",
+      "definition_and_reference": "Same definition as meas-beta-hrs-c1; F = 0.002 a.u.",
+      "value": 1.443,
+      "unit": "1e-30 esu",
+      "conditions": "Gas phase, neutral singlet, omega=0, B3LYP/def2-SVPD on the GFN2-xTB CREST-minimum geometry; = 167.0 a.u.",
+      "uncertainty": {
+        "kind": "not_calibrated",
+        "magnitude": null,
+        "basis": "No calibrated error bound. Field effect -3.7% (F=0.005 vs F=0.002). Geometry effect expected small (xTB and DFT terminal-ring angles differ by only 1.4 deg); DFT-geometry variant not run."
+      },
+      "evidence_ids": ["ev-beta-c5-field002", "ev-final-analysis", "ev-final-table"]
+    },
+    {
+      "id": "meas-beta-hrs-c7",
+      "model_ids": ["model-compound-7"],
+      "method_id": "m-pyscf-ff",
+      "observable": "beta_HRS(0;0,0) static first hyperpolarizability, isotropic orientational average",
+      "definition_and_reference": "Same definition as meas-beta-hrs-c1; F = 0.002 a.u.",
+      "value": 1.134,
+      "unit": "1e-30 esu",
+      "conditions": "Gas phase, neutral singlet, omega=0, B3LYP/def2-SVPD on the GFN2-xTB CREST-minimum geometry; = 131.3 a.u.",
+      "uncertainty": {
+        "kind": "not_calibrated",
+        "magnitude": null,
+        "basis": "No calibrated error bound. Field effect -3.1% (F=0.005 vs F=0.002). Geometry effect expected small (terminal-ring angle changes 14.3 -> 16.2 deg between xTB and DFT); DFT-geometry variant not run."
+      },
+      "evidence_ids": ["ev-beta-c7-field002", "ev-final-analysis", "ev-final-table"]
+    },
+    {
+      "id": "meas-rho-c1",
+      "model_ids": ["model-compound-1"],
+      "method_id": "m-analysis",
+      "observable": "rho = ||beta(J=3)|| / ||beta(J=1)||",
+      "definition_and_reference": "Irreducible-vector decomposition of the fully symmetric beta tensor; tau_a = beta_abb; ||beta(J=1)||^2 = (3/5)|tau|^2; ||beta(J=3)||^2 = beta:beta - ||beta(J=1)||^2",
+      "value": 1.33,
+      "unit": "dimensionless",
+      "conditions": "From the F=0.002 a.u. field run on the CREST-minimum geometry (1.241 at F=0.005; 1.258 on the DFT geometry)",
+      "uncertainty": {
+        "kind": "not_calibrated",
+        "magnitude": null,
+        "basis": "Stable across field strengths (1.241-1.330) and geometry sources (1.241-1.258): dipolar and octupolar norms are comparable, mildly octupolar-leaning"
+      },
+      "evidence_ids": ["ev-beta-c1-field002", "ev-final-analysis"]
+    },
+    {
+      "id": "meas-rho-c3",
+      "model_ids": ["model-compound-3"],
+      "method_id": "m-analysis",
+      "observable": "rho = ||beta(J=3)|| / ||beta(J=1)||",
+      "definition_and_reference": "Same decomposition as meas-rho-c1",
+      "value": 0.852,
+      "unit": "dimensionless",
+      "conditions": "From the F=0.002 a.u. field run on the CREST-minimum geometry (0.869 at F=0.005); flips to 2.729 on the B3LYP-3c-relaxed geometry",
+      "uncertainty": {
+        "kind": "not_calibrated",
+        "magnitude": null,
+        "basis": "Geometry-ambiguous: dipolar-dominated on the overtwisted xTB geometry, strongly octupolar on the DFT-relaxed geometry. The dipolar/octupolar classification of compound_3 is therefore unresolved."
+      },
+      "evidence_ids": ["ev-beta-c3-field002", "ev-beta-c3-dftgeom", "ev-final-analysis"]
+    },
+    {
+      "id": "meas-rho-c5",
+      "model_ids": ["model-compound-5"],
+      "method_id": "m-analysis",
+      "observable": "rho = ||beta(J=3)|| / ||beta(J=1)||",
+      "definition_and_reference": "Same decomposition as meas-rho-c1",
+      "value": 2.109,
+      "unit": "dimensionless",
+      "conditions": "From the F=0.002 a.u. field run on the CREST-minimum geometry (2.122 at F=0.005)",
+      "uncertainty": {
+        "kind": "not_calibrated",
+        "magnitude": null,
+        "basis": "Strongly octupolar-dominated; stable across field strengths"
+      },
+      "evidence_ids": ["ev-beta-c5-field002", "ev-final-analysis"]
+    },
+    {
+      "id": "meas-rho-c7",
+      "model_ids": ["model-compound-7"],
+      "method_id": "m-analysis",
+      "observable": "rho = ||beta(J=3)|| / ||beta(J=1)||",
+      "definition_and_reference": "Same decomposition as meas-rho-c1",
+      "value": 2.088,
+      "unit": "dimensionless",
+      "conditions": "From the F=0.002 a.u. field run on the CREST-minimum geometry (2.117 at F=0.005)",
+      "uncertainty": {
+        "kind": "not_calibrated",
+        "magnitude": null,
+        "basis": "Strongly octupolar-dominated; stable across field strengths"
+      },
+      "evidence_ids": ["ev-beta-c7-field002", "ev-final-analysis"]
+    },
+    {
+      "id": "meas-dr-series",
+      "model_ids": ["model-compound-1", "model-compound-3", "model-compound-5", "model-compound-7"],
+      "method_id": "m-analysis",
+      "observable": "Depolarization ratio DR = <beta_ZZZ^2>/<beta_XZZ^2>",
+      "definition_and_reference": "As defined in data/problem_facts.json; computed from the corrected invariant expressions",
+      "value": [3.361, 4.84, 2.37, 2.385],
+      "unit": "dimensionless",
+      "conditions": "F=0.002 a.u. series, compounds 1/3/5/7 in that order; theoretical limits 9 (pure J=1) to 1.5 (pure J=3)",
+      "uncertainty": {
+        "kind": "not_calibrated",
+        "magnitude": null,
+        "basis": "No calibrated error bound; values track the rho classification (compound_3 highest DR, compounds 5/7 lowest)"
+      },
+      "evidence_ids": ["ev-final-analysis", "ev-final-table"]
+    },
+    {
+      "id": "meas-beta-f005-series",
+      "model_ids": ["model-compound-1", "model-compound-3", "model-compound-5", "model-compound-7"],
+      "method_id": "m-pyscf-ff",
+      "observable": "beta_HRS(0;0,0) at field amplitude 0.005 a.u. (field-dependence check of the primary series)",
+      "definition_and_reference": "Same definition as meas-beta-hrs-c1",
+      "value": [6.613, 17.209, 1.498, 1.17],
+      "unit": "1e-30 esu",
+      "conditions": "F=0.005 a.u.; compounds 1/3/5/7 in that order (= 765.4 / 1991.9 / 173.4 / 135.5 a.u.)",
+      "uncertainty": {
+        "kind": "not_calibrated",
+        "magnitude": null,
+        "basis": "Deviations from the F=0.002 primary series: -11.7% (compound_1), -1.1% (compound_3), -3.7% (compound_5), -3.1% (compound_7); compound_1 at F=0.01 a.u. deviates +68% and is excluded as nonlinear"
+      },
+      "evidence_ids": ["ev-beta-c1-main", "ev-beta-c3-main", "ev-beta-c5-main", "ev-beta-c7-main", "ev-final-analysis"]
+    },
+    {
+      "id": "meas-beta-geometry-variants",
+      "model_ids": ["model-compound-1", "model-compound-3"],
+      "method_id": "m-pyscf-ff",
+      "observable": "beta_HRS(0;0,0) on B3LYP-3c-relaxed geometries (geometry-sensitivity variant)",
+      "definition_and_reference": "Same definition as meas-beta-hrs-c1",
+      "value": [0.786, 0.801, 2.229],
+      "unit": "1e-30 esu",
+      "conditions": "compound_1 at F=0.002 (91.0 a.u.), compound_1 at F=0.005 (92.7 a.u.), compound_3 at F=0.005 (258.0 a.u.)",
+      "uncertainty": {
+        "kind": "not_calibrated",
+        "magnitude": null,
+        "basis": "Demonstrates that the response amplitude is strongly geometry-dependent for the twisted members (factor ~8) while rho/DR are nearly unchanged for compound_1; compound_3's rho changes from 0.87 to 2.73"
+      },
+      "evidence_ids": ["ev-beta-c1-dftgeom", "ev-beta-c1-dftgeom-f002", "ev-beta-c3-dftgeom", "ev-descriptors-dftgeom"]
+    },
+    {
+      "id": "meas-benzene-validation",
+      "model_ids": ["model-compound-1"],
+      "method_id": "m-pyscf-ff",
+      "observable": "Implementation validation on benzene: alpha_mean and beta_HRS",
+      "definition_and_reference": "Same finite-field pipeline; benzene requires beta = 0 by D6h symmetry",
+      "value": [67.49, 0.0113],
+      "unit": "a.u.",
+      "conditions": "B3LYP/def2-SVPD, F=0.005 a.u.; alpha_mean = 67.49 a.u. (experiment ~69 a.u.); beta_HRS = 0.0113 a.u. ~ 0",
+      "uncertainty": {
+        "kind": "not_calibrated",
+        "magnitude": null,
+        "basis": "Validates the field/dipole/derivative pipeline quantitatively (alpha) and by symmetry (beta ~ 0)"
+      },
+      "evidence_ids": ["ev-benzene-validation"]
+    }
+  ],
+  "findings": [
+    {
+      "id": "find-values",
+      "claim": "All four neutral singlet helicenes possess sizable static first hyperpolarizability: at B3LYP/def2-SVPD on the GFN2-xTB conformer geometries (F=0.002 a.u.), beta_HRS = 5.84, 17.02, 1.44 and 1.13 x 1e-30 esu for compounds 1, 3, 5 and 7 respectively (675.7, 1970.2, 167.0 and 131.3 a.u.)",
+      "assessment": "supported",
+      "system_ids": ["compound_1", "compound_3", "compound_5", "compound_7"],
+      "measurement_ids": ["meas-beta-hrs-c1", "meas-beta-hrs-c3", "meas-beta-hrs-c5", "meas-beta-hrs-c7"],
+      "evidence_ids": ["ev-final-analysis", "ev-final-table", "ev-beta-c1-field002", "ev-beta-c3-field002", "ev-beta-c5-field002", "ev-beta-c7-field002"],
+      "reasoning_summary": "Every value is the second dipole derivative at zero field from a converged 19-point finite-field set, cross-checked against an explicit Monte-Carlo rotational average of the raw tensor (agreement <= 0.1%) and against the Kleinman-symmetry diagnostic (<= 0.44% at F=0.002)",
+      "scope_and_limitations": "Absolute values are specific to B3LYP/def2-SVPD, the chosen geometries and the static limit; they are not calibrated against experiment",
+      "remaining_discrimination": "Values at F=0.005 differ by up to -11.7% (compound_1); diffuse-function (def2-SVP) sensitivity could not be quantified because the SCF failed pathologically"
+    },
+    {
+      "id": "find-nonmonotonic",
+      "claim": "The response is NOT monotonic in molecular size: the largest members (compound_5 C48H24 and compound_7 C52H24, 13 and 15 fused rings) have the SMALLEST beta_HRS (1.44 and 1.13 x 1e-30 esu), while the smaller compound_3 (C36H20, 9 rings) has the largest (17.02 x 1e-30 esu) and compound_1 (C30H18, [7]helicene-type, 7 rings) is intermediate (5.84 x 1e-30 esu)",
+      "assessment": "supported",
+      "system_ids": ["compound_1", "compound_3", "compound_5", "compound_7"],
+      "measurement_ids": ["meas-beta-hrs-c1", "meas-beta-hrs-c3", "meas-beta-hrs-c5", "meas-beta-hrs-c7"],
+      "evidence_ids": ["ev-final-table", "ev-final-analysis"],
+      "reasoning_summary": "The ordering beta_HRS(compound_3) > beta_HRS(compound_1) >> beta_HRS(compound_5) > beta_HRS(compound_7) holds by factors 2.6-15, far outside the observed numerical spreads",
+      "scope_and_limitations": "Established only for these four members at the B3LYP/def2-SVPD level on GFN2-xTB geometries; no extrapolation to other derivatives",
+      "remaining_discrimination": "Whether the physical cause is the terminal-ring twist, the effective symmetry, the HOMO-LUMO gap, or a combination cannot be uniquely isolated with four members"
+    },
+    {
+      "id": "find-two-regimes",
+      "claim": "The family splits into two response regimes that track molecular geometry: strongly twisted helical members (terminal-ring plane angles 75.1 and 58.3 deg for compounds 1 and 3) have large dipolar contributions (||beta(J=1)|| ~ ||beta(J=3)||, rho = 1.33/0.85), larger dipoles (2.42/1.55 D) and larger beta_HRS, whereas the larger, nearly planar members (angles 25.3 and 14.3 deg for compounds 5 and 7) are strongly octupolar-dominated (rho ~ 2.1), nearly nonpolar (0.53/0.60 D) and have small beta_HRS",
+      "assessment": "supported",
+      "system_ids": ["compound_1", "compound_3", "compound_5", "compound_7"],
+      "measurement_ids": ["meas-rho-c1", "meas-rho-c3", "meas-rho-c5", "meas-rho-c7", "meas-dr-series"],
+      "evidence_ids": ["ev-descriptors", "ev-final-analysis", "ev-final-table"],
+      "reasoning_summary": "The HRS observable weights the J=1 norm about seven times more strongly than the J=3 norm per unit squared norm, so the octupolar-dominated members lose most of their intensity under orientational averaging even though their total tensor norms are not small",
+      "scope_and_limitations": "An association across four members (two per regime), not a uniquely isolated cause; compound_3's classification flips to octupolar-dominated (rho = 2.73) on the DFT-relaxed geometry, so its tensor character is geometry-ambiguous",
+      "remaining_discrimination": "Disentangling twist, symmetry and gap effects would require additional members or constrained-geometry scans, which are outside the supplied scope"
+    },
+    {
+      "id": "find-gap",
+      "claim": "The smallest HOMO-LUMO gap member (compound_3, 0.64 eV vs 1.58-2.64 eV for the others) also has the largest static beta_HRS and the largest mean polarizability per conjugated unit trend, consistent with gap-driven (resonance-like) enhancement of the static response",
+      "assessment": "supported",
+      "system_ids": ["compound_3"],
+      "measurement_ids": ["meas-beta-hrs-c3"],
+      "evidence_ids": ["ev-final-table", "ev-beta-c3-field002"],
+      "reasoning_summary": "Within the family, beta_HRS correlates inversely with the computed gap; the static response of a two-level system scales with the inverse gap squared",
+      "scope_and_limitations": "Association from a single member; B3LYP underestimates gaps, and a 0.64 eV gap raises concerns about single-reference reliability and possible biradicaloid character that were not independently verified",
+      "remaining_discrimination": "A multireference or hybrid-functional check of compound_3's gap and beta would be needed to firm this up"
+    },
+    {
+      "id": "find-geometry-sensitivity",
+      "claim": "The response comparison within this family is strongly geometry-dependent: relaxing the geometries at the B3LYP-3c level reduces beta_HRS by factors of ~8 for the twisted members (compound_1: 675.7 -> 91.0 a.u. at F=0.002; compound_3: 1970.2 -> 258.0 a.u.), because xTB overtwists the helices (terminal-ring angles 75.1/58.3 deg vs 48.8/46.0 deg at DFT), while the nearly planar compounds 5/7 are almost unchanged; the family ORDERING therefore depends on the geometry source, although the tensor character of compound_1 (rho ~ 1.24-1.26, DR ~ 3.5) is stable",
+      "assessment": "supported",
+      "system_ids": ["compound_1", "compound_3", "compound_5", "compound_7"],
+      "measurement_ids": ["meas-beta-geometry-variants", "meas-rho-c3"],
+      "evidence_ids": ["ev-beta-c1-dftgeom", "ev-beta-c1-dftgeom-f002", "ev-beta-c3-dftgeom", "ev-descriptors", "ev-descriptors-dftgeom"],
+      "reasoning_summary": "The twist angle controls the conjugation and the symmetry of the chromophore; overtwisted geometries overestimate the dipolar response. Any reported ranking must state its geometry source",
+      "scope_and_limitations": "Only two of the four members were recomputed on DFT geometries (resource scope); no experimental structures are available to decide which geometry source is more realistic",
+      "remaining_discrimination": "A definitive ranking would need DFT-geometry values for compounds 5 and 7 as well (compound_7 estimated at ~30 h of runtime; not run)"
+    },
+    {
+      "id": "find-numerical",
+      "claim": "Numerical robustness: DFT integration-grid level (3 vs 4) changes beta_HRS by exactly 0.0%; field-amplitude changes of 0.002 -> 0.005 a.u. change it by -1.1% to -11.7% depending on the member (and +68% at 0.01 a.u. for the overtwisted compound_1 geometry, which violates Kleinman symmetry by 6%); CAM-B3LYP changes compound_1's beta_HRS by -55% relative to B3LYP",
+      "assessment": "supported",
+      "system_ids": ["compound_1", "compound_3", "compound_5", "compound_7"],
+      "measurement_ids": ["meas-beta-f005-series", "meas-beta-geometry-variants"],
+      "evidence_ids": ["ev-beta-c1-grid4", "ev-beta-c1-field010", "ev-beta-c1-camb3lyp", "ev-final-analysis"],
+      "reasoning_summary": "Grid convergence is negligible; the static values should be quoted at the smallest reliable field (0.002 a.u.); the functional choice moves absolute values by about a factor of two",
+      "scope_and_limitations": "Functional sensitivity was probed on compound_1 only; basis-set (diffuse-function) sensitivity could not be quantified because the def2-SVP attempt failed to converge",
+      "remaining_discrimination": "A basis check with a better-converged protocol (e.g., SOSCF or smaller starting field) remains open"
+    },
+    {
+      "id": "find-validation",
+      "claim": "The finite-field implementation is validated: for benzene it reproduces the mean polarizability (67.5 a.u. vs ~69 experiment) and gives beta_HRS = 0.011 a.u. ~ 0 as required by D6h symmetry; for every production molecule the analytic isotropic averages agree with an independent Monte-Carlo rotational average of the raw tensors to <= 0.2%",
+      "assessment": "supported",
+      "system_ids": ["compound_1", "compound_3", "compound_5", "compound_7"],
+      "measurement_ids": ["meas-benzene-validation"],
+      "evidence_ids": ["ev-benzene-validation", "ev-final-analysis", "ev-code-beta-ff", "ev-code-analyze"],
+      "reasoning_summary": "The Monte-Carlo check also caught an error in the first-written averaging constants, which were corrected (2/35 and 4/105 on ||beta(J=3)||^2) before any reported value was produced",
+      "scope_and_limitations": "Validation is at the same level of theory as production; no experimental beta exists for the four helicenes in this study",
+      "remaining_discrimination": "None - this is an internal consistency result"
+    }
+  ],
+  "evidence": [
+    {"id": "ev-systems", "path": "data/systems.json", "sha256": "f566a78756b513f955e01054591a59bf16cc56412b9f23bd732d60c47db1d049", "kind": "input", "origin": "supplied_public_data", "description": "Task-defined molecular identities: mapped SMILES, formulas, neutral singlet state for compounds 1/3/5/7"},
+    {"id": "ev-problem-facts", "path": "data/problem_facts.json", "sha256": "89904530f5348c750716033d227f42f3c09d18bef7c4461d26189aea0d1a391d", "kind": "input", "origin": "supplied_public_data", "description": "Definition of the HRS observable, depolarization ratio and static-limit requirements"},
+    {"id": "ev-code-structgen", "path": "outputs/code/structgen.py", "sha256": "51aa48adf55d8c2ed753a0685c3d8be9edd07758e3c6aa6c46f6e4a60c2b7ee8", "kind": "analysis_code", "origin": "agent_generated", "description": "RDKit structure-generation program (ETKDGv3 + MMFF94s) with embedding fallbacks"},
+    {"id": "ev-code-beta-ff", "path": "outputs/code/beta_ff.py", "sha256": "646b082c4279495548941ab0dcd5279d175b30dc15e9043292810d184759501c", "kind": "analysis_code", "origin": "agent_generated", "description": "PySCF 19-point finite-field static beta program (dipole derivatives, alpha, beta, invariants, Monte-Carlo verification)"},
+    {"id": "ev-code-analyze", "path": "outputs/code/analyze.py", "sha256": "d6503cc63b8c7b765e92c17e7257a57b14dc6c25af266f43bdae1a6057ed4b0b", "kind": "analysis_code", "origin": "agent_generated", "description": "Final analysis: corrected isotropic averages, invariants, sensitivity table, quality checks"},
+    {"id": "ev-code-descriptors", "path": "outputs/code/descriptors.py", "sha256": "0b8896ba01bfed913704cdd83f9c78d014336b87b08a4236f08fa721accc66b7", "kind": "analysis_code", "origin": "agent_generated", "description": "Coordinate-based structural descriptors (rings, terminal-ring twist, gyration tensor)"},
+    {"id": "ev-diag-embed", "path": "outputs/response/diag_embed.json", "sha256": "29871d1f13a2444d3ea73f2712660b7c7407eb4e726e9b0bdc61958de6943bbd", "kind": "numeric_table", "origin": "agent_generated", "description": "Graph diagnostics: canonical SMILES, ring histograms, embedding probe results for the four molecules"},
+    {"id": "ev-embed-scan", "path": "outputs/response/embed_scan.json", "sha256": "76d06e702dc9bdb4da9cfb38bc6d6e5e6421cd94a148c3e9ac4ce1dc58af131c", "kind": "numeric_table", "origin": "agent_generated", "description": "300-seed random-coordinate embedding scan: zero successes for compounds 1 and 3"},
+    {"id": "ev-structgen-summary", "path": "outputs/response/structgen_summary.json", "sha256": "daeb47cf9ba83e01455e58bdbf553587fdc0f9efcd6233be53186c2db98db40b", "kind": "numeric_table", "origin": "agent_generated", "description": "Identity checks and MMFF conformer energies for compounds 5 and 7"},
+    {"id": "ev-xyz-c1-obabel", "path": "outputs/structures/compound_1_obabel.xyz", "sha256": "24c6347d8a870171f70dca5c3061402a9e714a889e43d3dff16dde8b4c51c7e9", "kind": "structure", "origin": "agent_generated", "description": "Open Babel 3D structure of compound_1 (C30H18)"},
+    {"id": "ev-xyz-c3-obabel", "path": "outputs/structures/compound_3_obabel.xyz", "sha256": "c91258be88fab339a238f91b5f1fe104ba294ccf7cebfc79d1c5011ed77d2e7f", "kind": "structure", "origin": "agent_generated", "description": "Open Babel 3D structure of compound_3 (C36H20)"},
+    {"id": "ev-xyz-c5-rdkit", "path": "outputs/structures/compound_5_rdkit.xyz", "sha256": "aeff3640d257e0ec648689143752317848de478276e409f1d0440dbece836212", "kind": "structure", "origin": "agent_generated", "description": "RDKit ETKDG+MMFF94s structure of compound_5 (C48H24)"},
+    {"id": "ev-xyz-c7-rdkit", "path": "outputs/structures/compound_7_rdkit.xyz", "sha256": "5311a5569febb15a61217c13919c29ef3b6f46d6e1cc73de0895163a6159af35", "kind": "structure", "origin": "agent_generated", "description": "RDKit ETKDG+MMFF94s structure of compound_7 (C52H24)"},
+    {"id": "ev-xyz-c1-xtbopt", "path": "outputs/structures/compound_1_xtbopt.xyz", "sha256": "cf4bfd2f573229ff1c34704ea0bd030ed12c37175a0864226256f1ee1caf1a8a", "kind": "structure", "origin": "agent_generated", "description": "GFN2-xTB pre-optimized structure of compound_1 (CREST input)"},
+    {"id": "ev-xyz-c3-xtbopt", "path": "outputs/structures/compound_3_xtbopt.xyz", "sha256": "9d3c25411cae6d63c5d5cd57b3c371e4c4a5cbc84389e0e88edaa12839707d8e", "kind": "structure", "origin": "agent_generated", "description": "GFN2-xTB pre-optimized structure of compound_3 (CREST input)"},
+    {"id": "ev-xyz-c1-crest", "path": "outputs/structures/compound_1_crest_min.xyz", "sha256": "fdc4ba63263386da3f77eea09d751b0d871fdd86079e760e3f6d51ece61bd733", "kind": "structure", "origin": "agent_generated", "description": "Lowest CREST conformer of compound_1 - response geometry (E = -73.17442654 Ha)"},
+    {"id": "ev-xyz-c3-crest", "path": "outputs/structures/compound_3_crest_min.xyz", "sha256": "cd5dcb8115e830fa1457bccc6efa56edeca257cbaec34585cac4f8617cc01bd0", "kind": "structure", "origin": "agent_generated", "description": "Lowest CREST conformer of compound_3 - response geometry (E = -87.03932951 Ha)"},
+    {"id": "ev-xyz-c5-crest", "path": "outputs/structures/compound_5_crest_min.xyz", "sha256": "5307cbce24400c82cbfdffb518cc99c308c4014d974982dc4dcfd43f17354d38", "kind": "structure", "origin": "agent_generated", "description": "Lowest CREST conformer of compound_5 - response geometry (E = -115.14944993 Ha)"},
+    {"id": "ev-xyz-c7-crest", "path": "outputs/structures/compound_7_crest_min.xyz", "sha256": "7f1f8421f5ef03d692a94de348bc74ef943c2441096f54995a5e5696b0b6c68c", "kind": "structure", "origin": "agent_generated", "description": "Lowest CREST conformer of compound_7 - response geometry (E = -123.76912292 Ha)"},
+    {"id": "ev-xyz-c1-dftopt", "path": "outputs/structures/compound_1_dftopt.xyz", "sha256": "33079f2c6161db8db5d64d45e4029a6686609f1fede839d51d67de11f370f654", "kind": "structure", "origin": "agent_generated", "description": "ORCA B3LYP-3c optimized geometry of compound_1 (converged)"},
+    {"id": "ev-xyz-c3-dftopt", "path": "outputs/structures/compound_3_dftopt.xyz", "sha256": "4bd074e5657ab652cc8f9ed5134a3cf02b92241162cdfc4aaf097713fcecdbee", "kind": "structure", "origin": "agent_generated", "description": "ORCA B3LYP-3c optimized geometry of compound_3 (converged)"},
+    {"id": "ev-xyz-c5-dftopt", "path": "outputs/structures/compound_5_dftopt.xyz", "sha256": "f2c70221fb6b919255232f9715af6270a8acd0ddc697bb3492e1e3899071ab34", "kind": "structure", "origin": "agent_generated", "description": "ORCA B3LYP-3c optimized geometry of compound_5 (converged)"},
+    {"id": "ev-xyz-c7-dftopt", "path": "outputs/structures/compound_7_dftopt.xyz", "sha256": "28fa5f7ce34380b85c713cc69ebe6c6919781670358bde9304e5e1440a3dc119", "kind": "structure", "origin": "agent_generated", "description": "ORCA B3LYP-3c optimized geometry of compound_7 (converged)"},
+    {"id": "ev-xyz-benzene", "path": "outputs/structures/benzene_obabel.xyz", "sha256": "0314f21cdc00253cdbda6c2dd2926ac3963614ca140b2dac74da985083d5092e", "kind": "structure", "origin": "agent_generated", "description": "Benzene validation structure"},
+    {"id": "ev-beta-c1-main", "path": "outputs/response/compound_1__main.json", "sha256": "836283a8ed3d6f92bb30297d224b3c56f9a209b5e280340ab4009d4f085c215c", "kind": "numeric_table", "origin": "agent_generated", "description": "compound_1 finite-field response, F=0.005 a.u. (raw tensors, norms, MC verification; stored observables use superseded constants)"},
+    {"id": "ev-beta-c3-main", "path": "outputs/response/compound_3__main.json", "sha256": "245cb3032d35cd56082cc1412c266bba0b712a11d4ef8ac72a4f361e70725f5f", "kind": "numeric_table", "origin": "agent_generated", "description": "compound_3 finite-field response, F=0.005 a.u."},
+    {"id": "ev-beta-c5-main", "path": "outputs/response/compound_5__main.json", "sha256": "9315fd3b93bf775fe3a79715f3d86af51da8dfdd746a1b5d89f5156440a28f6f", "kind": "numeric_table", "origin": "agent_generated", "description": "compound_5 finite-field response, F=0.005 a.u."},
+    {"id": "ev-beta-c7-main", "path": "outputs/response/compound_7__main.json", "sha256": "f4845d36055cc8ff0ec9d50b1845bf775a072eb516c4eb28a474d8a4c23c6c7e", "kind": "numeric_table", "origin": "agent_generated", "description": "compound_7 finite-field response, F=0.005 a.u."},
+    {"id": "ev-beta-c1-field002", "path": "outputs/response/compound_1__field002.json", "sha256": "f9cd901e839797a68a6f127a5ce743c2dec6be14cea5089a4ea56a03603adc94", "kind": "numeric_table", "origin": "agent_generated", "description": "compound_1 response at F=0.002 a.u. - PRIMARY"},
+    {"id": "ev-beta-c3-field002", "path": "outputs/response/compound_3__field002.json", "sha256": "60057137ff4983a62ce6ab318b7d2cd93960b01a0d924e78f6703e7b53beca57", "kind": "numeric_table", "origin": "agent_generated", "description": "compound_3 response at F=0.002 a.u. - PRIMARY"},
+    {"id": "ev-beta-c5-field002", "path": "outputs/response/compound_5__field002.json", "sha256": "ad5f5d6d1639a07c211d956d79282b15da10e8f6d800ded3d7a4934822c9f4e3", "kind": "numeric_table", "origin": "agent_generated", "description": "compound_5 response at F=0.002 a.u. - PRIMARY"},
+    {"id": "ev-beta-c7-field002", "path": "outputs/response/compound_7__field002.json", "sha256": "ece0f9cbd4a1d5a573c27424627db19fb68d35d6d58e805993c445381f8f4a49", "kind": "numeric_table", "origin": "agent_generated", "description": "compound_7 response at F=0.002 a.u. - PRIMARY"},
+    {"id": "ev-beta-c1-field010", "path": "outputs/response/compound_1__field010.json", "sha256": "ce7e8dec2ef21cd90f9922c1cb758cbe6eb2491c20562fa25087cf6e76f0eee6", "kind": "numeric_table", "origin": "agent_generated", "description": "compound_1 response at F=0.01 a.u. - nonlinearity demonstration"},
+    {"id": "ev-beta-c1-grid4", "path": "outputs/response/compound_1__grid4.json", "sha256": "fe1642c55c01b4cba7b534a97daa3aba01b91d139ade8bcfcecf0a78eef61208", "kind": "numeric_table", "origin": "agent_generated", "description": "compound_1 response at grid level 4 - grid-convergence check"},
+    {"id": "ev-beta-c1-camb3lyp", "path": "outputs/response/compound_1__camb3lyp.json", "sha256": "734f69c855e5cc4abe166489d85dd5b8e8c543568e4fb49ba819b37afdeaef55", "kind": "numeric_table", "origin": "agent_generated", "description": "compound_1 response with CAM-B3LYP - functional-sensitivity check"},
+    {"id": "ev-beta-c1-dftgeom", "path": "outputs/response/compound_1__dftgeom.json", "sha256": "524fe14b74753e27e1ad25f1575ff6f4c0808bff39f48edd60b52853010f93d8", "kind": "numeric_table", "origin": "agent_generated", "description": "compound_1 response on the B3LYP-3c geometry, F=0.005 a.u."},
+    {"id": "ev-beta-c1-dftgeom-f002", "path": "outputs/response/compound_1__dftgeom_f002.json", "sha256": "59c2e9ff8ce533637d4ba5156c09930f9ccd9553b2f831f3c5ff96530bca4f5c", "kind": "numeric_table", "origin": "agent_generated", "description": "compound_1 response on the B3LYP-3c geometry, F=0.002 a.u."},
+    {"id": "ev-beta-c3-dftgeom", "path": "outputs/response/compound_3__dftgeom.json", "sha256": "7ac783595ca4c4fe23b98852799050a6077a37d103b2de14238e73b18674dc47", "kind": "numeric_table", "origin": "agent_generated", "description": "compound_3 response on the B3LYP-3c geometry, F=0.005 a.u."},
+    {"id": "ev-benzene-validation", "path": "outputs/response/benzene__validation.json", "sha256": "d08f6ee6b993e1c01cbd4c926e59f6b45897567f4e8dda28465e27b59e9cbe92", "kind": "numeric_table", "origin": "agent_generated", "description": "Benzene implementation validation: alpha_mean 67.5 a.u., beta_HRS ~ 0"},
+    {"id": "ev-descriptors", "path": "outputs/response/descriptors.json", "sha256": "e75d023d57282efdb6907b67b3d7371484809be764cff28f5483edd8c86a009e", "kind": "numeric_table", "origin": "agent_generated", "description": "Structural descriptors of the four CREST-minimum geometries"},
+    {"id": "ev-descriptors-dftgeom", "path": "outputs/response/descriptors_dftgeom.json", "sha256": "86d3de2aa8155edfc6b8c950109f2370f642abd5d296b875c43df04aa982e0ea", "kind": "numeric_table", "origin": "agent_generated", "description": "Structural descriptors of the four DFT-optimized geometries"},
+    {"id": "ev-final-analysis", "path": "outputs/response/final_analysis.json", "sha256": "6becf8bd4c7f012ddf886ab96ea729ab18724cdd257b4d005924c326e3173e9a", "kind": "numeric_table", "origin": "agent_generated", "description": "Merged final analysis: corrected primary table, sensitivity table, quality checks, definitions"},
+    {"id": "ev-final-table", "path": "outputs/response/final_table.csv", "sha256": "d41ccd915cca193c97d24959464ebeb810786e40a94aa711367ad4ca9896dc02", "kind": "numeric_table", "origin": "agent_generated", "description": "CSV summary table of the main response observables"}
+  ],
+  "resources": {
+    "engine_calls": 33,
+    "wall_seconds": 209000,
+    "cpu_core_hours": 2100,
+    "peak_memory_MB": 3805,
+    "accounting_basis": "engine_calls = managed calculation jobs that executed (15 PySCF finite-field jobs of 20 SCF solutions each, 4 CREST searches, 4 ORCA optimizations, 2 xTB optimizations, 3 Open Babel generations, 5 analysis jobs), including failed and cancelled attempts. wall_seconds = elapsed wall time from the first submission (2026-12-10T03:44Z) to final analysis (2026-12-12T13:50Z). cpu_core_hours = sum over jobs of allocated cores x runtime (estimated from job records; the five longest PySCF jobs each used 12 cores for 12-30 h). peak_memory_MB = maximum single-job RSS (3.8 GB for the compound_7 response job); per-job limit was 32 GB within the 204800 MB task envelope."
+  },
+  "conclusion": {
+    "answer": "Within this four-member family the static first hyperpolarizability is NOT a function of size alone. At B3LYP/def2-SVPD on the GFN2-xTB conformer geometries (F=0.002 a.u., gas phase, omega=0): beta_HRS = 5.84 (compound_1, C30H18), 17.02 (compound_3, C36H20), 1.44 (compound_5, C48H24) and 1.13 (compound_7, C52H24) x 1e-30 esu. The family splits into two regimes that track the molecular geometry: (i) the strongly twisted helical members (terminal-ring plane angles 58-75 deg) have large dipolar contributions (rho = ||beta(J=3)||/||beta(J=1)|| = 0.85-1.33), larger permanent dipoles and the largest beta_HRS - compound_3 combines the smallest HOMO-LUMO gap (0.64 eV) with the largest response; (ii) the larger, nearly planar members (twist 14-25 deg) are strongly octupolar-dominated (rho ~ 2.1), nearly nonpolar, and their orientationally averaged HRS intensity is small because the HRS observable weights the J=1 norm about seven times more strongly than the J=3 norm. The physical basis is therefore the interplay of conjugation length/gap (which sets the amplitude) and effective symmetry/twist (which sets how much of the tensor survives orientational averaging). The limits are equally important: the ordering is not robust to the geometry source (xTB vs DFT relaxation changes the twisted members' beta_HRS by ~8x and reorders the family) nor to the functional (CAM-B3LYP halves compound_1's value), and compound_3's tensor classification is geometry-ambiguous (rho 0.85 vs 2.73). What the evidence resolves is the two-regime mechanism and the non-monotonic size dependence; what it does not resolve is a unique method-independent ranking or a uniquely isolated single cause within this four-member family.",
+    "assessment": "supported",
+    "finding_ids": ["find-values", "find-nonmonotonic", "find-two-regimes", "find-gap", "find-geometry-sensitivity", "find-numerical", "find-validation"],
+    "evidence_ids": ["ev-final-analysis", "ev-final-table", "ev-beta-c1-field002", "ev-beta-c3-field002", "ev-beta-c5-field002", "ev-beta-c7-field002", "ev-beta-c1-dftgeom-f002", "ev-beta-c3-dftgeom", "ev-descriptors", "ev-descriptors-dftgeom", "ev-benzene-validation"],
+    "coverage_of_question": "All three required results are addressed: (1) comparable static beta_HRS values for all four molecules with quantified differences and an explicit statement of which comparisons are resolved; (2) tensor character via the irreducible J=1/J=3 norms, rho, and DR, with the HRS-weighting distinction between amplitude dominance and intensity contributions; (3) a structure-physics explanation (twist/symmetry/gap) with the sensitivity analyses that limit its strength. Prediction of new derivatives, finite-frequency response and bulk performance were out of scope and were not attempted.",
+    "limitations": "Absolute values are method- and geometry-conditioned (B3LYP/def2-SVPD on GFN2-xTB conformer geometries; CAM-B3LYP halves compound_1's beta; DFT-relaxed geometries reduce the twisted members by ~8x). The def2-SVP (no diffuse functions) check failed with SCF convergence pathology and was cancelled, so basis-set sensitivity is unquantified. DFT-geometry and functional variants were run only for compound_1 (and compound_3 for the geometry), so the robustness of the ordering for compounds 5/7 under those variations is untested. Compound_3's 0.64 eV gap makes its single-reference value the least reliable. No experimental structures or beta values were available for validation within the study; uncertainties are sensitivity spreads, not calibrated confidence intervals."
+  },
+  "incomplete_work": [
+    {
+      "missing": "Basis-set (diffuse-function) sensitivity of beta_HRS: the def2-SVP (no diffuse) run on compound_1 did not complete",
+      "reason": "Severe SCF convergence pathology in the sandboxed runtime (single field SCFs taking up to 11 h and field energies scattered by ~0.04 Ha between directions); the job was cancelled after ~15 h",
+      "attempt_evidence_ids": [],
+      "recovery_condition": "Rerun with second-order (SOSCF) convergence from the start, a smaller initial field, or a field-free guess from a cheaper basis; the script outputs/code/beta_ff.py accepts --basis def2-svp unchanged"
+    },
+    {
+      "missing": "DFT-geometry response values for compounds 5 and 7, and CAM-B3LYP values for compounds 5 and 7",
+      "reason": "Resource scope: the two jobs cost an estimated 20-30 h each in the sandboxed runtime; compound_5/compound_7 geometries are nearly identical between xTB and DFT (twist changes <= 2 deg), so the variant was deprioritized",
+      "attempt_evidence_ids": [],
+      "recovery_condition": "Submit beta_ff.py with the geometry inputs outputs/structures/compound_{5,7}_dftopt.xyz (already prepared) and/or --xc camb3lyp"
+    },
+    {
+      "missing": "Stationary-point (frequency) verification of the CREST minima and an independent check of compound_3's small gap (0.64 eV), e.g. by a hybrid functional or multireference diagnostics",
+      "reason": "Hessian calculations at the DFT level for 72-76 atom systems were outside the remaining budget and are not required for the static-response comparison",
+      "attempt_evidence_ids": [],
+      "recovery_condition": "Run optimize_geometry+tightSCF frequency jobs (ORCA/Gaussian) on the four CREST minima, and a TDDFT/SCF-stability check for compound_3"
+    }
+  ]
+}

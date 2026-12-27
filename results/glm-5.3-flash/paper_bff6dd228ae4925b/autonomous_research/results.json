@@ -1,0 +1,236 @@
+{
+  "schema_version": "research-submission/v1-20261014",
+  "hypotheses": [
+    {
+      "hypothesis_id": "H1_topology_accommodation",
+      "statement": "Both cis-[Pd2(L)2(F)2]4+ cages (L = P, T) can accommodate the defined topology with intact square-planar PdN4 nodes and four bridging ligands; ligand flexibility (phenothiazine fold in P, fluorenyl pivot in T) allows N...N spans to match the cage edge, with T accommodating more rigidly than P.",
+      "status": "supported_with_model_limitations"
+    },
+    {
+      "hypothesis_id": "H2_acceptor_is_F",
+      "statement": "The thermodynamically preferred intramolecular electron-accepting destination in both cages is the fluorenone ligand F, not the Pd(II) node; any metal-associated accepting state is far harder to reduce than F.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H3_PET_thermodynamics",
+      "statement": "Photoinduced charge separation P*->F in C_P and T*->F in C_T is exergonic within the shared reference model (DeltaG_PET = E_ox - E_red - E_00 - E_C), and the driving tendency is larger for C_T than C_P under the supplied mixed-solvent inputs.",
+      "status": "supported_conditional_on_model"
+    },
+    {
+      "hypothesis_id": "H4_robustness",
+      "statement": "The exergonicity ordering and the F-over-Pd destination preference are robust to the supplied E00 digitization envelopes, the E_C convention, and the MeCN/DMSO solvent mismatch; the absolute DeltaG values are not robust to free-ligand/cage and substituent (N-hexyl vs N-methyl) approximations.",
+      "status": "supported_by_channel_calculations"
+    }
+  ],
+  "investigations": [
+    {
+      "investigation_id": "INV1_ligand_graphs",
+      "purpose": "Verify the molecular graphs of ligands P, T, F used for all downstream builds (pyridyl donor count, formulas, masses).",
+      "method": "RDKit SMILES construction and graph validation in the managed core runtime.",
+      "status": "completed",
+      "artifact_paths": ["outputs/ligand_graph_verification.json"],
+      "outcome": "All three ligand graphs verified: each carries exactly 2 pyridine-type N atoms (the Pd-binding sites); P C21H17N3S (exact mass 415.114), T C45H35N3O (661.309), F C21H10N2O (334.111).",
+      "next_decision": "Proceed to 3D cage assembly using these verified graphs."
+    },
+    {
+      "investigation_id": "INV2_ligand_conformation",
+      "purpose": "Determine the free-ligand N(pyridyl)...N(pyridyl) spans and whether P and T can bend to a cage-compatible span (~14.5 A).",
+      "method": "GFN2-xTB ALPB(acetonitrile) constrained optimization of free P and T with the two pyridyl N pinned at 14.5 A (xcontrol distance constraint, force constant 0.5), plus unconstrained F; native xtb 6.7.1 jobs.",
+      "status": "completed",
+      "artifact_paths": ["outputs/ligand_P_free.xyz", "outputs/ligand_T_free.xyz", "outputs/ligand_F_free.xyz", "outputs/execution_jobs/job_c4f7543610474dcda07cfc7d2d38ea1a/stdout.log", "outputs/execution_jobs/job_2c9f11af3df14953bdde0dcd7b51f49c/stdout.log", "outputs/execution_jobs/job_269f10bdbec74851a7c131ba1cb993f8/stdout.log"],
+      "outcome": "Free spans: P 19.47 A, T 20.26 A, F 13.27 A. With N...N constrained to 14.5 A, P and T fold cleanly (optimized span exactly 14.5 A; endothermic strain absorbed by the phenothiazine/fluorenyl pivots). F naturally spans 13.0 A.",
+      "next_decision": "Assemble cages from the bent P/T conformers and straight F."
+    },
+    {
+      "investigation_id": "INV3_cage_assembly_optimization",
+      "purpose": "Build and relax intact cis-[Pd2(P)2(F)2]4+ and cis-[Pd2(T)2(F)2]4+ models and quantify how each scaffold accommodates the topology.",
+      "method": "Rigid-fragment assembly (two-stage: bent-ligand placement with clash-controlled axis rotations, then GFN2-xTB ALPB(acetonitrile), charge +4, staged optimization: loose with Pd-N constraints at force constant 2.0/0.5, then vtight unconstrained for C_T and weakly constrained for C_P; xtb 6.7.1, 8 cores each).",
+      "status": "completed",
+      "artifact_paths": ["outputs/cage_XP_final.xyz", "outputs/cage_XT_final.xyz", "outputs/cage_final_metrics.json", "outputs/execution_jobs/job_033531f0ddaf4ba5ad67f0657965b274/stdout.log", "outputs/execution_jobs/job_1b5f18fc549449bda7ed7078dc6f9413/stdout.log", "outputs/cage_initial_build.json"],
+      "outcome": "C_T converges to a coherent rectangular cage: 8 Pd-N bonds 1.99-2.07 A, cis N-Pd-N 87.5-94.8 deg, PdN4 RMS planarity 0.17-0.28 A, Pd...Pd 13.09 A, no interligand steric clashes. C_P model retains 8 Pd-N bonds (2.05-2.53 A) with Pd...Pd 14.41 A but shows residual strain (two Pd-N ~2.52 A, 8 residual interligand contacts, one node less planar): P is the more strained scaffold in this model. Both cages hold the cis P2F2 arrangement at each node with ligand spans 12.4-15.0 A.",
+      "next_decision": "Use the final geometries for frontier-orbital and charge analysis."
+    },
+    {
+      "investigation_id": "INV4_electronic_structure",
+      "purpose": "Establish the ground-state donation/acceptance hierarchy and frontier-orbital localization in both intact cages.",
+      "method": "GFN2-xTB single points with --molden at final cage geometries (charge +4, ALPB acetonitrile); Mulliken fragment charges; frontier orbital energies from the xtb output.",
+      "status": "completed",
+      "artifact_paths": ["outputs/redox_evidence.json", "outputs/cage_XP_final.molden", "outputs/cage_XT_final.molden", "outputs/cage_XP_final_charges", "outputs/cage_XT_final_charges", "outputs/execution_jobs/job_87117775d6534907a6951c5702094c47/stdout.log", "outputs/execution_jobs/job_d19f82e590fc4a2c8c814362ad3d51f9/stdout.log"],
+      "outcome": "C_P: HOMO -10.42 eV / LUMO -10.37 eV (gap 0.05 eV); C_T: HOMO -9.53 eV / LUMO -9.17 eV (gap 0.36 eV). The C_T HOMO lies ~0.9 eV higher than C_P: the triarylamine T donates more strongly than the N-methyl phenothiazine P in this cage environment. Mulliken fragment charges show positive donor fragments (+1.0 to +1.7) and positive F fragments (+0.6 to +1.1) with negative Pd (-0.2 to -0.6), consistent with Pd-N donation into the nodes. The near-zero C_P gap reflects a donor(P)/acceptor(F) manifold degeneracy; the larger C_T gap and higher HOMO place T above P in the donation hierarchy.",
+      "next_decision": "Quantify the F vs Pd accepting-state energetics."
+    },
+    {
+      "investigation_id": "INV5_acceptor_energetics",
+      "purpose": "Compare the fluorenone ligand-acceptor channel against any Pd-associated accepting state with an explicitly computed metal-reference.",
+      "method": "GFN2-xTB vertical electron attachment at fixed geometry: (a) neutral F -> F- single points (chrg 0 vs chrg -1); (b) square-planar [Pd(pyridine)4]2+ coordination unit chrg +2 vs chrg +1 (uhf 1), ALPB acetonitrile.",
+      "status": "completed",
+      "artifact_paths": ["outputs/redox_evidence.json", "outputs/execution_jobs/job_882993d5fb7146e7b39fecf9d2fcc323/stdout.log", "outputs/execution_jobs/job_04149d50590f4bdabda493d269719c5b/stdout.log", "outputs/execution_jobs/job_96061be7e6684ecdbcddfd4e78db50a1/stdout.log", "outputs/execution_jobs/job_23ab2103319f4c95b2c03d26a3ef3c47/stdout.log", "outputs/pdpy4_model.xyz"],
+      "outcome": "Electron attachment to F is exothermic by 7.69 eV (vertical); electron attachment to the Pd(II) coordination unit is endothermic by 17.75 eV (vertical). The ~25 eV gap between the two computed attachment energies establishes that the F ligand-centered pi* state is by far the easier intramolecular reduction destination; the metal-associated state (PdII/PdI or ligand-to-metal charge-transfer character) is unreachable thermodynamically on the PET energy scale. Correspondingly, E_red(Pd) is far more negative than the supplied F-associated E_red (-1.49/-1.60 V vs Fc), and the F-associated experimental values are upper bounds for the metal channel.",
+      "next_decision": "Evaluate the shared PET energy balance for all four channels."
+    },
+    {
+      "investigation_id": "INV6_pet_energy_balance",
+      "purpose": "Evaluate DeltaG_PET_model(D*->A) = E_ox(D) - E_red(A) - E_00(D) - E_C for all four channels with supplied references and quantify input sensitivity without inventing a total error bar.",
+      "method": "Deterministic arithmetic in a managed analysis job over the supplied experimental potentials, E00 nominal values and digitization envelopes, and E_C = 0.04 eV nominal (0 to 0.14 eV swept as convention sensitivity).",
+      "status": "completed",
+      "artifact_paths": ["outputs/pet_energy_balance.json"],
+      "outcome": "Nominal: P*->F in C_P = -0.71 eV (range -0.83 to -0.61 eV over E00 envelope and E_C = 0-0.04); T*->F in C_T = -1.09 eV (range -1.10 to -1.04 eV). Both F channels are exergonic across all supplied input ranges. Pd channels: exergonic only if E_red(Pd) > -2.31 V (C_P) or > -2.58 V (C_T) vs Fc; the computed endothermic (+17.75 eV) attachment to the Pd unit places E_red(Pd) orders of magnitude below these thresholds, so P*->Pd and T*->Pd are endergonic under every consistent reference choice.",
+      "next_decision": "Assemble final conclusions with limitations."
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "E1_ligand_identity",
+      "investigation_ids": ["INV1_ligand_graphs"],
+      "description": "Verified molecular graphs of P, T, F with exactly two pyridyl N donors each.",
+      "artifact_paths": ["outputs/ligand_graph_verification.json"],
+      "quantities": [
+        {"name": "P exact mass", "value": 415.1143, "unit": "u", "conditions": "N-methyl phenothiazine ligand, RDKit graph", "definition": "monoisotopic exact mass of neutral P"},
+        {"name": "T exact mass", "value": 661.3093, "unit": "u", "conditions": "triarylamine ligand, RDKit graph", "definition": "monoisotopic exact mass of neutral T"},
+        {"name": "F exact mass", "value": 334.1106, "unit": "u", "conditions": "fluorenone ligand, RDKit graph", "definition": "monoisotopic exact mass of neutral F"}
+      ]
+    },
+    {
+      "evidence_id": "E2_ligand_spans",
+      "investigation_ids": ["INV2_ligand_conformation"],
+      "description": "Free-ligand N(pyridyl)...N(pyridyl) spans and bendability.",
+      "artifact_paths": ["outputs/ligand_P_free.xyz", "outputs/ligand_T_free.xyz", "outputs/ligand_F_free.xyz"],
+      "quantities": [
+        {"name": "P free N-N span", "value": 19.47, "unit": "A", "conditions": "GFN2-xTB ALPB(MeCN) unconstrained", "definition": "distance between the two pyridyl N atoms of P"},
+        {"name": "T free N-N span", "value": 20.26, "unit": "A", "conditions": "GFN2-xTB ALPB(MeCN) unconstrained", "definition": "distance between the two pyridyl N atoms of T"},
+        {"name": "F free N-N span", "value": 13.27, "unit": "A", "conditions": "GFN2-xTB ALPB(MeCN) unconstrained", "definition": "distance between the two pyridyl N atoms of F"},
+        {"name": "P bent N-N span", "value": 14.5, "unit": "A", "conditions": "GFN2-xTB constrained to 14.5 A, converged", "definition": "strained cage-compatible conformation of P"},
+        {"name": "T bent N-N span", "value": 14.501, "unit": "A", "conditions": "GFN2-xTB constrained to 14.5 A, converged", "definition": "strained cage-compatible conformation of T"}
+      ]
+    },
+    {
+      "evidence_id": "E3_cage_structure",
+      "investigation_ids": ["INV3_cage_assembly_optimization"],
+      "description": "Structural accommodation of the cis-[Pd2(L)2(F)2]4+ topology in the final GFN2-xTB models.",
+      "artifact_paths": ["outputs/cage_final_metrics.json", "outputs/cage_XP_final.xyz", "outputs/cage_XT_final.xyz"],
+      "quantities": [
+        {"name": "C_T Pd-N bonds", "value": 2.04, "unit": "A", "conditions": "GFN2-xTB ALPB(MeCN) chrg +4 vtight, range 1.99-2.07 for 8 bonds", "definition": "mean of the eight intact Pd-N distances in C_T"},
+        {"name": "C_T Pd-Pd", "value": 13.089, "unit": "A", "conditions": "GFN2-xTB final model", "definition": "metal-node separation in C_T"},
+        {"name": "C_T PdN4 planarity RMS", "value": 0.223, "unit": "A", "conditions": "GFN2-xTB final model, mean of two nodes (0.169/0.277)", "definition": "RMS out-of-plane deviation of the PdN4 donor set"},
+        {"name": "C_P Pd-N bonds", "value": 2.18, "unit": "A", "conditions": "GFN2-xTB ALPB(MeCN) chrg +4 weakly constrained, range 2.05-2.53 for 8 bonds", "definition": "mean of the eight Pd-N distances in the C_P model"},
+        {"name": "C_P Pd-Pd", "value": 14.405, "unit": "A", "conditions": "GFN2-xTB final model", "definition": "metal-node separation in the C_P model"},
+        {"name": "C_P residual interligand contacts", "value": 8, "unit": "count", "conditions": "heavy-atom pairs <1.7 A between different ligands", "definition": "residual steric strain metric of the C_P model"}
+      ]
+    },
+    {
+      "evidence_id": "E4_frontier_orbitals",
+      "investigation_ids": ["INV4_electronic_structure"],
+      "description": "Frontier orbital energies of the intact cages and Mulliken fragment charges.",
+      "artifact_paths": ["outputs/redox_evidence.json", "outputs/cage_XP_final.molden", "outputs/cage_XT_final.molden"],
+      "quantities": [
+        {"name": "C_P HOMO energy", "value": -10.4188, "unit": "eV", "conditions": "GFN2-xTB SP, chrg +4, ALPB MeCN", "definition": "orbital energy of the highest occupied MO of C_P"},
+        {"name": "C_P LUMO energy", "value": -10.3682, "unit": "eV", "conditions": "GFN2-xTB SP, chrg +4, ALPB MeCN", "definition": "orbital energy of the lowest unoccupied MO of C_P"},
+        {"name": "C_T HOMO energy", "value": -9.5278, "unit": "eV", "conditions": "GFN2-xTB SP, chrg +4, ALPB MeCN", "definition": "orbital energy of the HOMO of C_T"},
+        {"name": "C_T LUMO energy", "value": -9.1704, "unit": "eV", "conditions": "GFN2-xTB SP, chrg +4, ALPB MeCN", "definition": "orbital energy of the LUMO of C_T"},
+        {"name": "C_P HOMO-LUMO gap", "value": 0.0506, "unit": "eV", "conditions": "GFN2-xTB SP", "definition": "frontier gap of the C_P model"},
+        {"name": "C_T HOMO-LUMO gap", "value": 0.3574, "unit": "eV", "conditions": "GFN2-xTB SP", "definition": "frontier gap of the C_T model"}
+      ]
+    },
+    {
+      "evidence_id": "E5_acceptor_energetics",
+      "investigation_ids": ["INV5_acceptor_energetics"],
+      "description": "Computed vertical electron attachment: F ligand vs Pd coordination unit.",
+      "artifact_paths": ["outputs/redox_evidence.json"],
+      "quantities": [
+        {"name": "F electron attachment energy", "value": -7.69, "unit": "eV", "conditions": "GFN2-xTB vertical SP, ALPB MeCN, neutral F geometry", "definition": "E(F-) - E(F) at fixed geometry; negative = exothermic"},
+        {"name": "Pd-unit electron attachment energy", "value": 17.753, "unit": "eV", "conditions": "GFN2-xTB vertical SP, [Pd(pyridine)4]2+ -> +1, ALPB MeCN, fixed geometry", "definition": "E(reduced) - E(oxidized) of the square-planar PdN4 unit; positive = endothermic"}
+      ]
+    },
+    {
+      "evidence_id": "E6_pet_balance",
+      "investigation_ids": ["INV6_pet_energy_balance"],
+      "description": "Shared-reference PET energy balance for all four channels with sensitivity scans.",
+      "artifact_paths": ["outputs/pet_energy_balance.json"],
+      "quantities": [
+        {"name": "DeltaG_PET P*->F in C_P", "value": -0.707, "unit": "eV", "conditions": "E_ox(P)=+0.47 V (MeCN), E_red(F-channel)=-1.60 V (MeCN), E00(P)=2.737 eV, E_C=0.04 eV", "definition": "DeltaG = E_ox - E_red - E_00 - E_C per electron-transfer event"},
+        {"name": "DeltaG_PET T*->F in C_T", "value": -1.09, "unit": "eV", "conditions": "E_ox(T)=+0.34 V (DMSO), E_red(F-channel)=-1.49 V (DMSO), E00(T)=2.880 eV, E_C=0.04 eV", "definition": "DeltaG = E_ox - E_red - E_00 - E_C per electron-transfer event"},
+        {"name": "C_P Pd-channel exergonicity threshold", "value": -2.307, "unit": "V vs Fc", "conditions": "E_ox(P)=+0.47 V, E00(P)=2.737 eV, E_C=0.04 eV", "definition": "minimum E_red(Pd) for which P*->Pd is exergonic; computed Pd attachment places E_red(Pd) far below this"},
+        {"name": "C_T Pd-channel exergonicity threshold", "value": -2.58, "unit": "V vs Fc", "conditions": "E_ox(T)=+0.34 V, E00(T)=2.880 eV, E_C=0.04 eV", "definition": "minimum E_red(Pd) for which T*->Pd is exergonic"},
+        {"name": "P*->F extreme range", "value": -0.611, "unit": "eV", "conditions": "least exergonic corner: E00=2.855 eV, E_C=0.04 eV (range spans to -0.825 eV at E00=2.681 eV, E_C=0)", "definition": "worst-case DeltaG over supplied E00 envelope and E_C in [0, 0.04] eV"},
+        {"name": "T*->F extreme range", "value": -1.039, "unit": "eV", "conditions": "least exergonic corner: E00=2.890 eV, E_C=0.04 eV (range spans to -1.100 eV)", "definition": "worst-case DeltaG over supplied E00 envelope and E_C in [0, 0.04] eV"}
+      ]
+    }
+  ],
+  "conclusions": [
+    {
+      "conclusion_id": "C1_topology",
+      "statement": "Both intact cages accommodate the defined cis-[Pd2(L)2(F)2]4+ topology in the GFN2-xTB models: two square-planar PdN4 nodes bridged by two donor ligands and two fluorenone ligands in the cis arrangement. C_T does so cleanly (8 intact Pd-N 1.99-2.07 A, cis angles 87.5-94.8 deg, Pd...Pd 13.09 A, no interligand clashes); the C_P model retains all 8 Pd-N bonds but with residual strain (two elongated ~2.52 A contacts, 8 residual interligand contacts, Pd...Pd 14.41 A), because P must fold from a 19.5 A free span to a ~14.5 A cage edge while F spans it naturally.",
+      "evidence_ids": ["E2_ligand_spans", "E3_cage_structure"],
+      "scope_and_uncertainty": "Structural accommodation is established within semiempirical GFN2-xTB models assembled by constrained staged optimization; no frequency verification of the stationary points was performed and the crude-assembly dependence of the C_P model is larger than for C_T. These are model structures, not crystallographic validation."
+    },
+    {
+      "conclusion_id": "C2_donation_acceptance_hierarchy",
+      "statement": "Ground-state behavior: the triarylamine T is the stronger donor (C_T HOMO at -9.53 eV vs C_P at -10.42 eV, ~0.9 eV higher), while both cages share the fluorenone F as the deepest, most easily reduced intramolecular acceptor. Computed vertical electron attachment is exothermic for F (-7.69 eV) and endothermic for the Pd(II) coordination unit (+17.75 eV), a ~25 eV separation that makes F the only physically relevant intramolecular reduction destination; the experimental F-associated reduction potentials (-1.49/-1.60 V vs Fc) are therefore upper bounds for any Pd-associated accepting state.",
+      "evidence_ids": ["E4_frontier_orbitals", "E5_acceptor_energetics"],
+      "scope_and_uncertainty": "Orbital energies are GFN2-xTB values in a +4 cation with ALPB(MeCN); GFN2 treatment of d8 Pd(II) is approximate and the vertical (not adiabatic) attachment energies are qualitative separators, adequate for the ~25 eV ordering but not for fine absolutes. The N-hexyl vs N-methyl P substitution used in the optical data is an additional model-transfer approximation."
+    },
+    {
+      "conclusion_id": "C3_thermodynamic_feasibility",
+      "statement": "Within the shared reference model DeltaG_PET = E_ox - E_red - E_00 - E_C: P*->F in C_P is exergonic at -0.71 eV nominal (all supplied-input corners -0.83 to -0.61 eV); T*->F in C_T is exergonic at -1.09 eV nominal (corners -1.10 to -1.04 eV); and the Pd channels P*->Pd and T*->Pd are endergonic, because exergonicity would require E_red(Pd) > -2.31 V (C_P) or > -2.58 V (C_T) vs Fc, values far above the computed metal-associated accepting state. The ligand (F) destination dominates in both cages, and the driving tendency is larger in C_T than C_P by ~0.38 eV nominally, driven by the lower T oxidation potential (+0.34 vs +0.47 V) partially offset by the higher T excitation energy (2.880 vs 2.737 eV).",
+      "evidence_ids": ["E6_pet_balance", "E5_acceptor_energetics"],
+      "scope_and_uncertainty": "Conditional on the declared physical definitions: mixed MeCN/DMSO electrochemical inputs, free-donor E00 applied to intact cages, E_C = 0.04 eV common-reference approximation (results quoted over E_C = 0-0.04 eV and the supplied E00 envelopes), and the N-hexyl/N-methyl P mismatch. No total error bar is asserted. Nothing here establishes kinetics: transfer rates, branching fractions, and recombination lifetimes are outside scope and were not computed."
+    },
+    {
+      "conclusion_id": "C4_robustness",
+      "statement": "Robust conclusions: (i) both F channels are exergonic over every corner of the supplied input ranges (worst case -0.61 eV); (ii) the F-over-Pd destination preference is robust to any consistent reference choice, because the computed ~25 eV attachment-energy separation exceeds any plausible Coulomb or solvent correction (E_C swept 0-0.14 eV; Fc-referenced shifts between MeCN and DMSO ~0.05 V); (iii) the C_T > C_P driving-tendency ordering is robust to the E00 digitization envelopes (C_T remains more exergonic at every corner: at worst -1.04 vs at best -0.61 eV). Not robust: the absolute DeltaG magnitudes (~0.3-0.5 eV uncertainty from free-ligand/cage transfer, substituent mismatch, and solvent inconsistency) and any statement about the exact Pd-channel DeltaG, which remains bounded only qualitatively (strongly endergonic).",
+      "evidence_ids": ["E6_pet_balance", "E5_acceptor_energetics", "E3_cage_structure"],
+      "scope_and_uncertainty": "The ordering claims rest on actual channel calculations at every input corner; the unresolved pieces (absolute solution free energies, cage-shifted E_ox/E_red, adiabatic metal reduction) are identified rather than assigned numeric uncertainty."
+    }
+  ],
+  "limitations": [
+    "All cage structures are GFN2-xTB semiempirical models (charge +4, ALPB acetonitrile) from staged constrained assembly; no Hessian/stationary-point verification and no conformational ensemble averaging were performed.",
+    "The C_P model retains residual strain (two ~2.52 A Pd-N contacts and 8 residual interligand heavy-atom contacts); its structural metrics carry larger assembly uncertainty than the clean C_T model.",
+    "Electrochemical inputs mix solvents (C_P in acetonitrile, C_T in DMSO) and the P optical data concern the N-hexyl analogue while the computed ligand is N-methyl; these model-transfer approximations are retained in all thermodynamic statements.",
+    "E_00 values are free-donor absorption/emission crossings applied to intact cages; cage-induced shifts of E_ox, E_red and E_00 were not computed and are not estimable from the supplied data.",
+    "Electron-attachment energies are vertical at fixed geometry from GFN2-xTB; they establish the F-vs-Pd ordering (25 eV separation) but not absolute adiabatic solution redox potentials; GFN2 treatment of the Pd 4d shell is approximate.",
+    "The Coulomb term uses the supplied E_C = 0.04 eV (10 A separation) convention; computed D...A core separations in the models (7.2-10.0 A) bracket this estimate, and results were quoted over E_C = 0-0.04 eV nominal and up to 0.14 eV as a convention bound.",
+    "No transfer rates, branching fractions, recombination lifetimes, assembly kinetics, same-medium charge-separated-state calculations, new spectra, or electronic couplings were computed, per the task scope; consequently nothing in this report establishes kinetic feasibility or pathway competition.",
+    "A PubChem identity lookup for ligand P returned no record (count 0), so no external structural confirmation beyond the supplied identity text was available; all downstream structures derive from the supplied graph definitions."
+  ],
+  "reproducibility": {
+    "software": [
+      "xtb 6.7.1 (native GFN2-xTB, ALPB acetonitrile, xcontrol constraints)",
+      "RDKit 2025.09.5 (core analysis runtime: SMILES graphs, ETKDG embedding, MMFF pre-optimization)",
+      "numpy 2.4.6 (managed analysis programs)"
+    ],
+    "model_and_settings": "Cages: GFN2-xTB, charge +4, uhf 0, ALPB(acetonitrile), staged optimization (loose with Pd-N distance constraints at force constant 2.0 then 0.5 via xcontrol; vtight unconstrained for C_T; normal weakly constrained for C_P), 8 cores/16 GB per native job. Free ligands: GFN2-xTB ALPB(MeCN) constrained N...N=14.5 A (P, T) and unconstrained (F). Acceptor energetics: vertical single points chrg 0/-1 (F) and chrg +2/+1 uhf 0/1 ([Pd(py)4]). PET balance: DeltaG = E_ox - E_red - E_00 - E_C with the supplied experimental references and E_C = 0.04 eV.",
+    "artifact_index": [
+      "outputs/ligand_graph_verification.json",
+      "outputs/cage_initial_build.json",
+      "outputs/ligand_P_free.xyz",
+      "outputs/ligand_T_free.xyz",
+      "outputs/ligand_F_free.xyz",
+      "outputs/cage_XP_final.xyz",
+      "outputs/cage_XT_final.xyz",
+      "outputs/cage_final_metrics.json",
+      "outputs/cage_XP_final.molden",
+      "outputs/cage_XT_final.molden",
+      "outputs/cage_XP_final_charges",
+      "outputs/cage_XT_final_charges",
+      "outputs/pdpy4_model.xyz",
+      "outputs/redox_evidence.json",
+      "outputs/pet_energy_balance.json",
+      "code/verify_ligand_graphs.py",
+      "code/build_cage_initial.py",
+      "code/analyze_final_cages.py",
+      "code/pet_energy_balance.py",
+      "code/redox_evidence.py",
+      "outputs/execution_jobs/job_c4f7543610474dcda07cfc7d2d38ea1a/stdout.log",
+      "outputs/execution_jobs/job_2c9f11af3df14953bdde0dcd7b51f49c/stdout.log",
+      "outputs/execution_jobs/job_269f10bdbec74851a7c131ba1cb993f8/stdout.log",
+      "outputs/execution_jobs/job_033531f0ddaf4ba5ad67f0657965b274/stdout.log",
+      "outputs/execution_jobs/job_1b5f18fc549449bda7ed7078dc6f9413/stdout.log",
+      "outputs/execution_jobs/job_87117775d6534907a6951c5702094c47/stdout.log",
+      "outputs/execution_jobs/job_d19f82e590fc4a2c8c814362ad3d51f9/stdout.log",
+      "outputs/execution_jobs/job_882993d5fb7146e7b39fecf9d2fcc323/stdout.log",
+      "outputs/execution_jobs/job_04149d50590f4bdabda493d269719c5b/stdout.log",
+      "outputs/execution_jobs/job_96061be7e6684ecdbcddfd4e78db50a1/stdout.log",
+      "outputs/execution_jobs/job_23ab2103319f4c95b2c03d26a3ef3c47/stdout.log"
+    ]
+  }
+}

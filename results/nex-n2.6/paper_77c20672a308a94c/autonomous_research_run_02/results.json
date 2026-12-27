@@ -1,0 +1,354 @@
+{
+  "schema_version": "research-submission/v1-20261014",
+  "hypotheses": [
+    {
+      "hypothesis_id": "H1",
+      "statement": "Replacing the fourth BDD residue by 3T-CN in the PM6-derived four-unit backbone changes donor electronic behavior only weakly, because the backbone HOMO/LUMO are delocalized over all units and the terminal junction is not their dominant contributor.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H2",
+      "statement": "3T-CN is intrinsically a weaker acceptor than BDD (higher LUMO, lower electron affinity), so in the incorporated chain the LUMO weight shifts away from the substituted fourth unit toward the remaining BDD unit instead of the chain LUMO energy moving.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H3",
+      "statement": "The main molecular-level effect of the substitution is structural at the terminal junction: the BDT-F--3T-CN junction (4''-alkyl ortho to the coupling bond) is sterically more congested than BDT-F--BDD, making the backbone softer and less planar, which modifies the molecular contribution to aggregation.",
+      "status": "supported"
+    }
+  ],
+  "investigations": [
+    {
+      "investigation_id": "INV1_build",
+      "purpose": "Construct the exact computational objects required by the task: unit controls BDT-F, BDD, 3T-CN (H-capped backbone sites, methyl side chains) and the matched four-unit chains BDT-F-BDD-BDT-F-BDD and BDT-F-BDD-BDT-F-3T-CN with the defined connection sites (BDT-F 2,6 positions; BDD thienyl 5-positions; 3T-CN 5/5'' ends, unprimed 5 end H-capped).",
+      "method": "Managed RDKit program (runtime 'core') building explicit Kekule graphs from the labelled definitions in data/inputs/system.json, sanitization to aromatic perception, explicit hydrogens, ETKDGv3 conformer embedding + MMFF94s relaxation, XYZ export and an atom-index manifest (unit boundaries, terminal-junction bond and dihedral atoms, caps).",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_d35869ac4843442fa0880ad90a3dbc76/outputs/build_manifest.json",
+        "outputs/execution_jobs/job_d35869ac4843442fa0880ad90a3dbc76/outputs/structures/chain_bdd_c0.xyz",
+        "outputs/execution_jobs/job_d35869ac4843442fa0880ad90a3dbc76/outputs/structures/chain_tcn_c0.xyz",
+        "outputs/execution_jobs/job_d35869ac4843442fa0880ad90a3dbc76/outputs/structures/bdtf_control_c0.xyz",
+        "outputs/execution_jobs/job_d35869ac4843442fa0880ad90a3dbc76/outputs/structures/bdd_control_c0.xyz",
+        "outputs/execution_jobs/job_d35869ac4843442fa0880ad90a3dbc76/outputs/structures/tcn_control_c0.xyz"
+      ],
+      "outcome": "Five molecules with verified formulas: BDT-F C20H12F2S4 (38 atoms), BDD C20H12O2S4 (38), 3T-CN C15H11NS3 (30), chain_bdd C80H42F4O4S16 (146), chain_tcn C75H41F4NO2S15 (138). Canonical SMILES recorded in the manifest confirm the intended constitution.",
+      "next_decision": "Use these structures as inputs for GFN2-xTB screening and r2SCAN-3c refinement."
+    },
+    {
+      "investigation_id": "INV2_xtb_screening",
+      "purpose": "Cheap GFN2-xTB relaxation and conformer ranking of all five molecules to provide physically sensible starting geometries and a first read on junction conformational preferences.",
+      "method": "Managed Python program (runtime 'quantum', tblite 0.4.0 + ASE 3.29 LBFGS, GFN2-xTB, accuracy 1.0, fmax 0.02 eV/A).",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_73698a548ce84c10bede876c6ac6e1b6/outputs/xtb_results.json"
+      ],
+      "outcome": "GFN2-xTB ranks the anti-type junction conformer of chain_bdd 11.2 kcal/mol below the syn-type conformer; for chain_tcn the two kept conformers differ by 4.5 kcal/mol with the more anti-like one lower. Unit-control energies recorded.",
+      "next_decision": "Proceed to r2SCAN-3c optimization of the lowest conformers; drop the xTB HOMO/LUMO extras (low-level tblite interface not usable in this build)."
+    },
+    {
+      "investigation_id": "INV3_xtb_scan_abandoned",
+      "purpose": "Relaxed terminal-junction torsion scans at GFN2-xTB level using ASE FixInternals dihedral constraints.",
+      "method": "Managed Python program (runtime 'quantum'); manual rigid rotation of the fourth-unit fragment about the junction bond plus FixInternals dihedral hold, LBFGS constrained optimization per 15 deg point.",
+      "status": "failed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_ad56f88f1db5462d9aa5f543e22b8139/stderr.log",
+        "outputs/execution_jobs/job_7c92db72572f4cf9a63c31d723ceaa0d/stderr.log"
+      ],
+      "outcome": "Abandoned: ASE FixInternals repeatedly failed for these 146-atom systems ('FixInternals.adjust_positions did not converge'; earlier runs produced non-target dihedrals and one distorted-geometry point 104 kcal/mol too high). The xTB route was replaced by native ORCA relaxed scans at r2SCAN-3c level, which also improves the quality of the profile.",
+      "next_decision": "Use ORCA %geom Scan relaxed scans at r2SCAN-3c for the junction profiles."
+    },
+    {
+      "investigation_id": "INV4_dft_opt",
+      "purpose": "Reference geometries and total energies for the three unit controls and the two four-unit chains at a consistent DFT level.",
+      "method": "Action optimize_geometry, backend orca (ORCA 6.1.1), method r2SCAN-3c (composite: r2SCAN + def2-mTZVP + D4 dispersion + geometrical counterpoise), charge 0, multiplicity 1, Normal convergence, max 300 steps; 8 cores per control, 16 cores per chain.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_results/9fedace2b4e9fe5c8b8c469a6447c3e8baa18872fe5fd19cc4b6b6928646b566.json",
+        "outputs/execution_results/7235fb1a0c311a4cf78c67a6b2907106760debb2397df4cbb928d6d85d29fc52.json",
+        "outputs/execution_results/77c3e9d9614730947ee4bf2b6edae09a665032a4e36df79f8611360643b53632.json",
+        "outputs/execution_results/96a593c58b88dcf6e4f3bdf0c81894d4f4df6de35cef31194269a0babdb9c715.json",
+        "outputs/execution_results/0c0b9807fa9861b91210f489bc976ef239434f87fc920ec8b1a947d59d1a57a6.json",
+        "outputs/execution_jobs/job_0604d1c0d34140cb859aee3b20a3e1b8/_tool_artifacts/objects/art_f4410024720346eba0f7441b59cbf2f1.json",
+        "outputs/execution_jobs/job_c18c01067f8247e488172196f62f4782/_tool_artifacts/objects/art_c7410c6d4d9b410e96740326a62423ec.json"
+      ],
+      "outcome": "All five optimizations converged. Total energies (Eh): BDT-F -2561.559734, BDD -2512.314217, 3T-CN -1827.319300, chain_bdd -10144.231784, chain_tcn -9459.234319. Optimized chain_bdd junction dihedral +179.7 deg (planar anti); chain_tcn -163.2 deg (17 deg twisted from planar anti).",
+      "next_decision": "Use optimized structures for relaxed scans, orbital analysis and DeltaSCF ionization states."
+    },
+    {
+      "investigation_id": "INV5_torsion_scans",
+      "purpose": "Quantify the preferred conformation and rotational stiffness of the substituted terminal junction (third BDT-F to fourth unit) in both chains - the structural quantity most directly linked to backbone planarity and packing.",
+      "method": "Native ORCA 6.1.1 jobs: r2SCAN-3c Opt TightSCF with %geom Scan of the dihedral bB-bA-C5-C4 (atoms 63-62-98-97 in chain_bdd, 63-62-95-94 in chain_tcn), 13 relaxed points from 180 to 0 deg in 15 deg steps, 16 cores each; energies parsed from the ORCA logs by a managed analysis program.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_cc840432581440758ab511f351de6db6/stdout.log",
+        "outputs/execution_jobs/job_70e4f3c3063849549bcc6f9f24b2703a/stdout.log",
+        "outputs/execution_jobs/job_fb022817f390459fbc72f806d077f186/outputs/scan_profiles.json"
+      ],
+      "outcome": "chain_bdd junction: minimum at 180 deg (planar anti), syn (0 deg) 0.60 kcal/mol higher, rotational barrier 5.82 kcal/mol at 90 deg. chain_tcn junction: much softer - barrier only 3.96 kcal/mol at 90 deg, shallow minimum near 30 deg with the anti-planar region (180 deg) only 0.54 kcal/mol above; the fully optimized chain adopts a 163 deg twisted junction 0.5 kcal/mol above the twisted scan minimum. Both scans parsed 13/13 optimization points, normal termination.",
+      "next_decision": "Combine with frontier-orbital analysis and stacking proxies to answer the scientific question."
+    },
+    {
+      "investigation_id": "INV6_orbitals",
+      "purpose": "Determine HOMO/LUMO energies, gaps and the per-unit composition of the frontier orbitals, to separate unit-intrinsic electronic effects from effects of incorporation into the backbone.",
+      "method": "orca_2json export (MOCoefficients + Basisset + S overlap matrix) of the converged r2SCAN-3c wavefunctions at the optimized geometries, followed by a managed analysis program computing HOMO/LUMO levels and Mulliken gross-population composition per residue unit.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_d3c8ac22d7ea46c5a6a63a71981af3c0/outputs/orbital_summary.json",
+        "outputs/execution_jobs/job_8307b2573d644036bdd522f6c971e725/job.json",
+        "outputs/execution_jobs/job_475bd055a5e4495b827a58d8e66a3b93/job.json",
+        "outputs/execution_jobs/job_a278bf22a1b34e02b20d9a8dc8a5b071/job.json",
+        "outputs/execution_jobs/job_a0165e3e69bf4f0e8387861af4496fb7/job.json",
+        "outputs/execution_jobs/job_18ae9cd0b8f1497fb6583a8c0472e877/job.json"
+      ],
+      "outcome": "Unit controls: BDT-F HOMO -5.000 eV (highest = donor); BDD LUMO -2.973 eV and EA 1.270 eV (deepest acceptor); 3T-CN LUMO -2.838 eV and EA 1.057 eV (weaker acceptor). Chains: HOMO and LUMO energies of chain_bdd and chain_tcn agree within 0.015 eV; HOMO delocalized over all four units in both; LUMO concentrated on the BDD units, with the fourth-unit LUMO weight dropping from 28.9% (BDD) to 12.4% (3T-CN).",
+      "next_decision": "Add DeltaSCF vertical IP/EA for the donor energetics and cofacial dimer stacking for the aggregation proxy."
+    },
+    {
+      "investigation_id": "INV7_ip_ea",
+      "purpose": "Vertical ionization potentials and electron affinities of the unit controls and both chains (donor energetics relevant to open-circuit voltage and acceptor strength).",
+      "method": "Action calculate_energy, backend orca, r2SCAN-3c single points on the optimized neutral geometries with charge +1/multiplicity 2 (cation) and charge -1/multiplicity 2 (anion); IP = E(cation) - E(neutral), EA = E(neutral) - E(anion).",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_results/c9d8d7e1072484c541063552f836f4fa551b0eb27d9d2e362e9542984962bfd8.json",
+        "outputs/execution_results/11785a316fd4b5f2564a69a5fa25b7285943f5efb4d8a6a164505af623cc4281.json",
+        "outputs/execution_results/dc3abc013a22cc274f1a4a3440a6fd49c0d0a8221be09dfa108389f3642b6e9e.json",
+        "outputs/execution_results/f00f15f71ca06009e17340cb817d5d869352f01ca8202a308ad7534ff3f2b0e9.json",
+        "outputs/execution_results/5b2a962853b446d28a893709630b7e8d3895bc09774d533d1491a4abc3635ba8.json",
+        "outputs/execution_results/2eac4bd61be8768f3e5ec50d94e733d936cc340f72f48cec93143ad60a8a4bb9.json",
+        "outputs/execution_results/575169d8fef59fa6063c5eaf6a5cc7df41dcbf449d2dec85b1680a082e640c46.json",
+        "outputs/execution_results/a0f6b8cd1c2d93cf2e01aa7212d0bc307b3f7013c25baf603f7a22c83ab3c03e.json",
+        "outputs/execution_results/309e44d36be6f9e339472275476d33e8aa01e08a9a4f18dc36f0054892008966.json",
+        "outputs/execution_results/7a6b0488192ea6c26c678db3d05c862ed6608404ee59d581676a947d2c12fe6a.json"
+      ],
+      "outcome": "Vertical IP: BDT-F 6.671 eV, BDD 6.864 eV, 3T-CN 7.012 eV; chain_bdd 5.637 eV, chain_tcn 5.662 eV. Vertical EA: BDT-F 0.709 eV, BDD 1.270 eV, 3T-CN 1.057 eV; chain_bdd 2.359 eV, chain_tcn 2.328 eV.",
+      "next_decision": "All electronic evidence collected; compute stacking proxy and assemble the report."
+    },
+    {
+      "investigation_id": "INV8_dimers",
+      "purpose": "Molecular-level aggregation proxy: cofacial stacking interaction of two identical chains, comparing the BDD- and 3T-CN-terminated backbones.",
+      "method": "Managed Python program (runtime 'quantum'); dimers built from the r2SCAN-3c optimized chains (second copy placed 3.5 A along the terminal-thiophene-plane normal + 2.5 A along the chain axis), then GFN2-xTB relaxed; IE = E(dimer) - 2 E(chain). An earlier attempt (job_6fff77841b7e465eba23539bbbe74828) started from unrelaxed monomers with an ill-defined stacking plane for the twisted 3T-CN junction and was discarded.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_2bb64457707041d987fcea4152c5511f/outputs/dimer_results2.json",
+        "outputs/execution_jobs/job_6fff77841b7e465eba23539bbbe74828/outputs/dimer_results.json"
+      ],
+      "outcome": "chain_bdd dimer IE -139.8 kcal/mol (-0.96 per atom), terminal-ring separation 3.29 A; chain_tcn dimer IE -118.7 kcal/mol (-0.86 per atom), separation 3.44 A. Both stacked states are dispersion-dominated with only H...H contacts below vdW distance (2.32-2.44 A). The raw difference largely tracks the different contact area (the BDD chain has 8 more atoms), so the dimer proxy does not by itself establish a stronger intrinsic stacking per contact for either substitution.",
+      "next_decision": "Assemble the scientific account: unit-intrinsic vs incorporated effects, and the aggregation-relevant structural differences."
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "EV_units_frontier",
+      "investigation_ids": ["INV6_orbitals"],
+      "description": "Isolated-unit frontier-orbital levels (r2SCAN-3c optimized, H-capped, methyl side chains).",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_d3c8ac22d7ea46c5a6a63a71981af3c0/outputs/orbital_summary.json"
+      ],
+      "quantities": [
+        {"name": "BDT-F HOMO", "value": -5.0, "unit": "eV", "conditions": "r2SCAN-3c, gas phase, optimized geometry", "definition": "highest occupied molecular orbital energy from orca_2json orbital export"},
+        {"name": "BDD HOMO", "value": -5.193, "unit": "eV", "conditions": "r2SCAN-3c, gas phase, optimized geometry", "definition": "highest occupied molecular orbital energy"},
+        {"name": "3T-CN HOMO", "value": -5.228, "unit": "eV", "conditions": "r2SCAN-3c, gas phase, optimized geometry", "definition": "highest occupied molecular orbital energy"},
+        {"name": "BDT-F LUMO", "value": -2.365, "unit": "eV", "conditions": "r2SCAN-3c, gas phase, optimized geometry", "definition": "lowest unoccupied molecular orbital energy"},
+        {"name": "BDD LUMO", "value": -2.973, "unit": "eV", "conditions": "r2SCAN-3c, gas phase, optimized geometry", "definition": "lowest unoccupied molecular orbital energy"},
+        {"name": "3T-CN LUMO", "value": -2.838, "unit": "eV", "conditions": "r2SCAN-3c, gas phase, optimized geometry", "definition": "lowest unoccupied molecular orbital energy"},
+        {"name": "BDT-F HOMO-LUMO gap", "value": 2.635, "unit": "eV", "conditions": "r2SCAN-3c, gas phase", "definition": "LUMO - HOMO"},
+        {"name": "BDD HOMO-LUMO gap", "value": 2.221, "unit": "eV", "conditions": "r2SCAN-3c, gas phase", "definition": "LUMO - HOMO"},
+        {"name": "3T-CN HOMO-LUMO gap", "value": 2.389, "unit": "eV", "conditions": "r2SCAN-3c, gas phase", "definition": "LUMO - HOMO"}
+      ]
+    },
+    {
+      "evidence_id": "EV_units_IP_EA",
+      "investigation_ids": ["INV7_ip_ea"],
+      "description": "Isolated-unit vertical ionization potentials and electron affinities (DeltaSCF).",
+      "artifact_paths": [
+        "outputs/execution_results/c9d8d7e1072484c541063552f836f4fa551b0eb27d9d2e362e9542984962bfd8.json",
+        "outputs/execution_results/11785a316fd4b5f2564a69a5fa25b7285943f5efb4d8a6a164505af623cc4281.json",
+        "outputs/execution_results/dc3abc013a22cc274f1a4a3440a6fd49c0d0a8221be09dfa108389f3642b6e9e.json",
+        "outputs/execution_results/2eac4bd61be8768f3e5ec50d94e733d936cc340f72f48cec93143ad60a8a4bb9.json",
+        "outputs/execution_results/575169d8fef59fa6063c5eaf6a5cc7df41dcbf449d2dec85b1680a082e640c46.json",
+        "outputs/execution_results/a0f6b8cd1c2d93cf2e01aa7212d0bc307b3f7013c25baf603f7a22c83ab3c03e.json"
+      ],
+      "quantities": [
+        {"name": "BDT-F vertical IP", "value": 6.671, "unit": "eV", "conditions": "r2SCAN-3c DeltaSCF at neutral optimized geometry, cation doublet", "definition": "E(cation) - E(neutral); arithmetic: (-2561.314582) - (-2561.559734) = 0.245152 Eh x 27.211386 = 6.671 eV"},
+        {"name": "BDD vertical IP", "value": 6.864, "unit": "eV", "conditions": "r2SCAN-3c DeltaSCF at neutral optimized geometry, cation doublet", "definition": "E(cation) - E(neutral); arithmetic: (-2512.061971) - (-2512.314217) = 0.252246 Eh x 27.211386 = 6.864 eV"},
+        {"name": "3T-CN vertical IP", "value": 7.012, "unit": "eV", "conditions": "r2SCAN-3c DeltaSCF at neutral optimized geometry, cation doublet", "definition": "E(cation) - E(neutral); arithmetic: (-1827.061595) - (-1827.319300) = 0.257705 Eh x 27.211386 = 7.012 eV"},
+        {"name": "BDT-F vertical EA", "value": 0.709, "unit": "eV", "conditions": "r2SCAN-3c DeltaSCF at neutral optimized geometry, anion doublet", "definition": "E(neutral) - E(anion); arithmetic: (-2561.559734) - (-2561.585794) = 0.026060 Eh x 27.211386 = 0.709 eV"},
+        {"name": "BDD vertical EA", "value": 1.27, "unit": "eV", "conditions": "r2SCAN-3c DeltaSCF at neutral optimized geometry, anion doublet", "definition": "E(neutral) - E(anion); arithmetic: (-2512.314217) - (-2512.360888) = 0.046671 Eh x 27.211386 = 1.270 eV"},
+        {"name": "3T-CN vertical EA", "value": 1.057, "unit": "eV", "conditions": "r2SCAN-3c DeltaSCF at neutral optimized geometry, anion doublet", "definition": "E(neutral) - E(anion); arithmetic: (-1827.319300) - (-1827.358162) = 0.038862 Eh x 27.211386 = 1.057 eV"}
+      ]
+    },
+    {
+      "evidence_id": "EV_chains_frontier",
+      "investigation_ids": ["INV6_orbitals", "INV7_ip_ea"],
+      "description": "Frontier levels, gaps and DeltaSCF IP/EA of the two four-unit chains (matched segments differing only in the fourth unit).",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_d3c8ac22d7ea46c5a6a63a71981af3c0/outputs/orbital_summary.json",
+        "outputs/execution_results/f00f15f71ca06009e17340cb817d5d869352f01ca8202a308ad7534ff3f2b0e9.json",
+        "outputs/execution_results/5b2a962853b446d28a893709630b7e8d3895bc09774d533d1491a4abc3635ba8.json",
+        "outputs/execution_results/309e44d36be6f9e339472275476d33e8aa01e08a9a4f18dc36f0054892008966.json",
+        "outputs/execution_results/7a6b0488192ea6c26c678db3d05c862ed6608404ee59d581676a947d2c12fe6a.json"
+      ],
+      "quantities": [
+        {"name": "chain_bdd HOMO", "value": -4.772, "unit": "eV", "conditions": "r2SCAN-3c, BDT-F-BDD-BDT-F-BDD, optimized", "definition": "HOMO energy"},
+        {"name": "chain_tcn HOMO", "value": -4.785, "unit": "eV", "conditions": "r2SCAN-3c, BDT-F-BDD-BDT-F-3T-CN, optimized", "definition": "HOMO energy"},
+        {"name": "chain_bdd LUMO", "value": -3.338, "unit": "eV", "conditions": "r2SCAN-3c, BDT-F-BDD-BDT-F-BDD, optimized", "definition": "LUMO energy"},
+        {"name": "chain_tcn LUMO", "value": -3.34, "unit": "eV", "conditions": "r2SCAN-3c, BDT-F-BDD-BDT-F-3T-CN, optimized", "definition": "LUMO energy"},
+        {"name": "chain_bdd HOMO-LUMO gap", "value": 1.433, "unit": "eV", "conditions": "r2SCAN-3c", "definition": "LUMO - HOMO"},
+        {"name": "chain_tcn HOMO-LUMO gap", "value": 1.445, "unit": "eV", "conditions": "r2SCAN-3c", "definition": "LUMO - HOMO"},
+        {"name": "chain_bdd vertical IP", "value": 5.637, "unit": "eV", "conditions": "r2SCAN-3c DeltaSCF, cation doublet on neutral geometry", "definition": "E(cation) - E(neutral); arithmetic: (-10144.024638) - (-10144.231784) = 0.207146 Eh x 27.211386 = 5.637 eV"},
+        {"name": "chain_tcn vertical IP", "value": 5.662, "unit": "eV", "conditions": "r2SCAN-3c DeltaSCF, cation doublet on neutral geometry", "definition": "E(cation) - E(neutral); arithmetic: (-9459.026252) - (-9459.234319) = 0.208067 Eh x 27.211386 = 5.662 eV"},
+        {"name": "chain_bdd vertical EA", "value": 2.359, "unit": "eV", "conditions": "r2SCAN-3c DeltaSCF, anion doublet on neutral geometry", "definition": "E(neutral) - E(anion); arithmetic: (-10144.231784) - (-10144.318476) = 0.086692 Eh x 27.211386 = 2.359 eV"},
+        {"name": "chain_tcn vertical EA", "value": 2.328, "unit": "eV", "conditions": "r2SCAN-3c DeltaSCF, anion doublet on neutral geometry", "definition": "E(neutral) - E(anion); arithmetic: (-9459.234319) - (-9459.319860) = 0.085541 Eh x 27.211386 = 2.328 eV"}
+      ]
+    },
+    {
+      "evidence_id": "EV_frontier_composition",
+      "investigation_ids": ["INV6_orbitals"],
+      "description": "Per-unit Mulliken gross-population composition of the chain HOMO and LUMO (percent of the orbital's electron density on each residue unit).",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_d3c8ac22d7ea46c5a6a63a71981af3c0/outputs/orbital_summary.json"
+      ],
+      "quantities": [
+        {"name": "chain_bdd HOMO on BDT-F(1)", "value": 11.5, "unit": "percent", "conditions": "r2SCAN-3c Mulliken gross population", "definition": "sum of HOMO gross populations of all basis functions assigned to unit 1"},
+        {"name": "chain_bdd HOMO on BDD(2)", "value": 30.6, "unit": "percent", "conditions": "r2SCAN-3c Mulliken gross population", "definition": "HOMO population share of unit 2"},
+        {"name": "chain_bdd HOMO on BDT-F(3)", "value": 38.6, "unit": "percent", "conditions": "r2SCAN-3c Mulliken gross population", "definition": "HOMO population share of unit 3"},
+        {"name": "chain_bdd HOMO on BDD(4)", "value": 19.3, "unit": "percent", "conditions": "r2SCAN-3c Mulliken gross population", "definition": "HOMO population share of unit 4"},
+        {"name": "chain_tcn HOMO on BDT-F(1)", "value": 11.7, "unit": "percent", "conditions": "r2SCAN-3c Mulliken gross population", "definition": "HOMO population share of unit 1"},
+        {"name": "chain_tcn HOMO on BDD(2)", "value": 30.5, "unit": "percent", "conditions": "r2SCAN-3c Mulliken gross population", "definition": "HOMO population share of unit 2"},
+        {"name": "chain_tcn HOMO on BDT-F(3)", "value": 39.7, "unit": "percent", "conditions": "r2SCAN-3c Mulliken gross population", "definition": "HOMO population share of unit 3"},
+        {"name": "chain_tcn HOMO on 3T-CN(4)", "value": 18.2, "unit": "percent", "conditions": "r2SCAN-3c Mulliken gross population", "definition": "HOMO population share of unit 4"},
+        {"name": "chain_bdd LUMO on BDD(2)", "value": 47.2, "unit": "percent", "conditions": "r2SCAN-3c Mulliken gross population", "definition": "LUMO population share of unit 2"},
+        {"name": "chain_bdd LUMO on BDD(4)", "value": 28.9, "unit": "percent", "conditions": "r2SCAN-3c Mulliken gross population", "definition": "LUMO population share of unit 4"},
+        {"name": "chain_tcn LUMO on BDD(2)", "value": 62.6, "unit": "percent", "conditions": "r2SCAN-3c Mulliken gross population", "definition": "LUMO population share of unit 2"},
+        {"name": "chain_tcn LUMO on 3T-CN(4)", "value": 12.4, "unit": "percent", "conditions": "r2SCAN-3c Mulliken gross population", "definition": "LUMO population share of unit 4"}
+      ]
+    },
+    {
+      "evidence_id": "EV_junction_scans",
+      "investigation_ids": ["INV5_torsion_scans"],
+      "description": "Relaxed r2SCAN-3c torsion profiles of the terminal junction (third BDT-F to fourth unit), 13 points 180->0 deg.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_fb022817f390459fbc72f806d077f186/outputs/scan_profiles.json",
+        "outputs/execution_jobs/job_cc840432581440758ab511f351de6db6/stdout.log",
+        "outputs/execution_jobs/job_70e4f3c3063849549bcc6f9f24b2703a/stdout.log"
+      ],
+      "quantities": [
+        {"name": "chain_bdd junction preferred dihedral", "value": 180.0, "unit": "degree", "conditions": "r2SCAN-3c relaxed scan", "definition": "dihedral bB-bA-C5-C4 at the profile minimum (planar anti)"},
+        {"name": "chain_bdd junction rotational barrier", "value": 5.823, "unit": "kcal/mol", "conditions": "r2SCAN-3c relaxed scan", "definition": "relative energy at 90 deg vs 180 deg minimum"},
+        {"name": "chain_bdd junction syn energy", "value": 0.599, "unit": "kcal/mol", "conditions": "r2SCAN-3c relaxed scan", "definition": "relative energy at 0 deg (syn planar) vs 180 deg minimum"},
+        {"name": "chain_tcn junction preferred dihedral", "value": 30.0, "unit": "degree", "conditions": "r2SCAN-3c relaxed scan", "definition": "dihedral bB-bA-C5''-C4'' at the shallow profile minimum (twisted)"},
+        {"name": "chain_tcn junction rotational barrier", "value": 3.956, "unit": "kcal/mol", "conditions": "r2SCAN-3c relaxed scan", "definition": "relative energy at 90 deg vs 30 deg minimum"},
+        {"name": "chain_tcn junction anti-planar energy", "value": 0.541, "unit": "kcal/mol", "conditions": "r2SCAN-3c relaxed scan", "definition": "relative energy at 180 deg vs 30 deg minimum"},
+        {"name": "chain_bdd optimized junction dihedral", "value": 179.672, "unit": "degree", "conditions": "r2SCAN-3c full optimization", "definition": "dihedral of the fully optimized chain_bdd"},
+        {"name": "chain_tcn optimized junction dihedral", "value": -163.175, "unit": "degree", "conditions": "r2SCAN-3c full optimization", "definition": "dihedral of the fully optimized chain_tcn (17 deg twisted from planar anti)"}
+      ]
+    },
+    {
+      "evidence_id": "EV_dimers",
+      "investigation_ids": ["INV8_dimers"],
+      "description": "GFN2-xTB cofacial dimer stacking interaction energies and packing diagnostics (qualitative aggregation proxy).",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_2bb64457707041d987fcea4152c5511f/outputs/dimer_results2.json"
+      ],
+      "quantities": [
+        {"name": "chain_bdd dimer interaction energy", "value": -139.763, "unit": "kcal/mol", "conditions": "GFN2-xTB, dimers of r2SCAN-3c-optimized chains, 0 K, gas phase", "definition": "E(dimer) - 2 E(chain); -6.0607 eV"},
+        {"name": "chain_tcn dimer interaction energy", "value": -118.684, "unit": "kcal/mol", "conditions": "GFN2-xTB, dimers of r2SCAN-3c-optimized chains, 0 K, gas phase", "definition": "E(dimer) - 2 E(chain); -5.1466 eV"},
+        {"name": "chain_bdd dimer IE per atom", "value": -0.957, "unit": "kcal/mol/atom", "conditions": "GFN2-xTB", "definition": "interaction energy divided by dimer atom count (146+146)"},
+        {"name": "chain_tcn dimer IE per atom", "value": -0.86, "unit": "kcal/mol/atom", "conditions": "GFN2-xTB", "definition": "interaction energy divided by dimer atom count (138+138)"},
+        {"name": "chain_bdd terminal-ring stacking separation", "value": 3.286, "unit": "angstrom", "conditions": "GFN2-xTB optimized dimer", "definition": "mean distance between the two terminal thiophene rings along their plane normal"},
+        {"name": "chain_tcn terminal-ring stacking separation", "value": 3.441, "unit": "angstrom", "conditions": "GFN2-xTB optimized dimer", "definition": "mean distance between the two terminal thiophene rings along their plane normal"}
+      ]
+    }
+  ],
+  "conclusions": [
+    {
+      "conclusion_id": "C1_donor_energetics",
+      "statement": "Within the matched four-unit backbones, replacing the terminal BDD by 3T-CN leaves the donor electronic behavior essentially unchanged: HOMO -4.772 -> -4.785 eV, vertical IP 5.637 -> 5.662 eV, LUMO -3.338 -> -3.340 eV, vertical EA 2.359 -> 2.328 eV, gap 1.433 -> 1.445 eV. All changes are <= 0.03 eV, i.e. at or below the method's own resolution.",
+      "evidence_ids": ["EV_chains_frontier"],
+      "scope_and_uncertainty": "Calculated for the exact methyl-substituted, H-capped BDT-F-BDD-BDT-F-X segments at r2SCAN-3c (gas phase, 0 K). Absolute frontier levels carry a typical DFT uncertainty of 0.1-0.3 eV; only the relative comparison between the two matched chains is meaningful. The HOMO/IP change is +0.013/-0.025 eV (sign differs between orbital-energy and DeltaSCF measures), i.e. no resolvable shift."
+    },
+    {
+      "conclusion_id": "C2_unit_vs_backbone",
+      "statement": "The isolated units predict a clear electronic difference - 3T-CN is a weaker acceptor than BDD (LUMO -2.838 vs -2.973 eV; EA 1.057 vs 1.270 eV) - but incorporation into the backbone converts this into a redistribution, not an energy shift: the chain LUMO weight on the fourth unit falls from 28.9% (BDD) to 12.4% (3T-CN) while the LUMO concentrates on the remaining BDD unit (47.2% -> 62.6%) and the chain LUMO energy stays put. The HOMO stays delocalized over all four units (largest share on the central BDT-F(3), ~39-40%) in both chains.",
+      "evidence_ids": ["EV_units_frontier", "EV_units_IP_EA", "EV_frontier_composition", "EV_chains_frontier"],
+      "scope_and_uncertainty": "Established for the finite four-unit segments; the random-sequence composition range x = 5-20% of the real PM6-CN materials is not sampled. Mulliken composition is basis-set-partition dependent; the trend (large LUMO shift between units) is robust, the exact percentages are not."
+    },
+    {
+      "conclusion_id": "C3_junction_structure",
+      "statement": "The dominant calculated difference caused by the substitution is conformational at the terminal junction. The BDT-F--BDD junction is rigidly planar-anti (optimized dihedral 179.7 deg; relaxed-scan minimum at 180 deg; 5.8 kcal/mol rotational barrier; syn planar 0.6 kcal/mol up). The BDT-F--3T-CN junction is much softer (3.96 kcal/mol barrier) with two shallow minima - a twisted ~30 deg minimum and the anti-planar region only 0.54 kcal/mol higher; the fully optimized chain adopts a 163 deg twisted junction. The molecular origin is steric: the 3T-CN outer ring carries a 4''-alkyl substituent (methyl here, n-octyl in the material) ortho to the junction bond, whereas the BDD thienyl junction carbon carries only hydrogen.",
+      "evidence_ids": ["EV_junction_scans"],
+      "scope_and_uncertainty": "Calculated for the terminal junction only, as required; the internal junctions are BDT-F--BDD in both chains and were not the comparison target. The 0.49 kcal/mol energy difference between the twisted (~30 deg) and anti (163-180 deg) 3T-CN junction conformers is within r2SCAN-3c conformational accuracy; both should be regarded as accessible room-temperature conformations."
+    },
+    {
+      "conclusion_id": "C4_aggregation",
+      "statement": "Molecular aggregation proxy: cofacial dimers of the two chains are strongly bound at GFN2-xTB (-139.8 and -118.7 kcal/mol, i.e. -0.96 and -0.86 kcal/mol per atom, terminal-ring separations 3.29 and 3.44 A). Because the two chains differ in size, the raw difference mainly tracks contact area; what the substitution changes is the conformational pre-organization of the stacking surface - a rigidly planar BDD-terminated backbone versus a softer, locally twisted 3T-CN junction that can relieve packing strain by rotating.",
+      "evidence_ids": ["EV_dimers", "EV_junction_scans"],
+      "scope_and_uncertainty": "GFN2-xTB overbinds pi-stacking (roughly a factor of two vs high-level references), so the absolute numbers are not transferable; the dimer is a two-chain proxy, not a bulk morphology calculation. The size mismatch between the two chains (146 vs 138 atoms) confounds the raw IE comparison; per-atom values and the junction planarity/stiffness are the more meaningful comparison."
+    },
+    {
+      "conclusion_id": "C5_bulk_proposal",
+      "statement": "Proposed (not calculated) material-level implication: because the donor levels (HOMO/IP) and the acceptor-strength distribution are nearly preserved while the 3T-CN junction softens and partially twists the backbone, PM6-CN-type compositions are expected to retain PM6-like donor energetics while differing in solid-state packing - the softer, slightly less planar junction reduces the rigidity of the planar pi-surface available for cofacial aggregation, so aggregation differences between the materials are expected to be conformational/packing-driven rather than driven by a change of the molecular stacking strength per contact.",
+      "evidence_ids": ["C1_donor_energetics", "C3_junction_structure", "C4_aggregation"],
+      "scope_and_uncertainty": "This is an extrapolation from four-unit molecular calculations to the material; bulk aggregation free energies, morphology, polymer entropy, random-sequence ensembles (x = 5-20%), side-chain packing of the real 2-ethylhexyl/n-octyl groups, and device metrics were explicitly out of scope and were not computed."
+    }
+  ],
+  "limitations": [
+    "Side chains were replaced by methyl groups and backbone termini capped with H (as required by the task convention); the real 2-ethylhexyl and n-octyl chains influence packing and solubility and are not represented.",
+    "Only the two exact four-unit segments were studied; the random copolymer compositions PM6-CN-x (x = 5, 10, 15, 20), sequence statistics and periodic (infinite-chain) limits were not simulated.",
+    "r2SCAN-3c provides reliable relative trends but absolute HOMO/LUMO/IP/EA values carry ~0.1-0.3 eV uncertainty; no hybrid-functional or experimental calibration was performed.",
+    "IP and EA are vertical (DeltaSCF at the neutral optimized geometry); adiabatic values and the relaxation of the charged states were not computed.",
+    "The GFN2-xTB dimer interaction energies overbind pi-stacking and the two chains differ in atom count, so the dimer numbers are qualitative proxies only.",
+    "chain_tcn possesses two shallow terminal-junction minima (optimized -163 deg; scan minimum near 30 deg, 0.49 kcal/mol lower); the reported chain_tcn orbital levels and IP/EA refer to the -163 deg conformer, and conformer sensitivity of the frontier levels was not quantified.",
+    "All calculations are gas-phase, 0 K, single-molecule (or two-molecule dimer) models; no solvent, temperature, entropy or morphology effects are included.",
+    "The xTB-level constrained-scan route (ASE FixInternals) failed for these system sizes and was replaced by native ORCA relaxed scans; the ORCA scans were verified to contain 13 converged optimization points each."
+  ],
+  "reproducibility": {
+    "software": [
+      "RDKit 2025.09.5 (runtime 'core') - graph construction, ETKDGv3 conformers, MMFF94s",
+      "tblite 0.4.0 / ASE 3.29.0 (runtime 'quantum') - GFN2-xTB conformer screening and dimer relaxation",
+      "ORCA 6.1.1 (backend 'orca' via Actions and native jobs) - r2SCAN-3c optimizations, relaxed scans, DeltaSCF single points",
+      "orca_2json 6.1.1 - orbital/overlap export",
+      "Managed analysis programs (numpy) - scan parsing, Mulliken composition, dimer diagnostics"
+    ],
+    "model_and_settings": "All geometries: r2SCAN-3c (r2SCAN meta-GGA + def2-mTZVP + D4 dispersion + geometrical counterpoise), ORCA 6.1.1, TightSCF, Normal optimization convergence, max 300 steps, gas phase, neutral singlets (charge 0, multiplicity 1); DeltaSCF cations/anions at charge +/-1, multiplicity 2 on the neutral geometries (vertical IP/EA). Relaxed scans: 13 points, 180->0 deg, 15 deg steps, dihedral bB-bA-C5-C4 of the terminal junction (0-based atoms 63-62-98-97 in chain_bdd, 63-62-95-94 in chain_tcn). GFN2-xTB (tblite) for conformer screening and dimers, accuracy 1.0, LBFGS fmax 0.02 eV/A (conformers) / 0.05 eV/A (dimers). Side chains: 2-ethylhexyl and n-octyl replaced by methyl; free backbone valences capped with H; 3T-CN connected through its 5'' end to the third BDT-F with the unprimed 5 end H-capped, per data/inputs/system.json.",
+    "artifact_index": [
+      "data/inputs/system.json",
+      "outputs/execution_jobs/job_d35869ac4843442fa0880ad90a3dbc76/outputs/build_manifest.json",
+      "outputs/execution_jobs/job_d35869ac4843442fa0880ad90a3dbc76/outputs/structures/bdtf_control_c0.xyz",
+      "outputs/execution_jobs/job_d35869ac4843442fa0880ad90a3dbc76/outputs/structures/bdd_control_c0.xyz",
+      "outputs/execution_jobs/job_d35869ac4843442fa0880ad90a3dbc76/outputs/structures/tcn_control_c0.xyz",
+      "outputs/execution_jobs/job_d35869ac4843442fa0880ad90a3dbc76/outputs/structures/chain_bdd_c0.xyz",
+      "outputs/execution_jobs/job_d35869ac4843442fa0880ad90a3dbc76/outputs/structures/chain_tcn_c0.xyz",
+      "outputs/execution_jobs/job_73698a548ce84c10bede876c6ac6e1b6/outputs/xtb_results.json",
+      "outputs/execution_jobs/job_ad56f88f1db5462d9aa5f543e22b8139/stderr.log",
+      "outputs/execution_results/9fedace2b4e9fe5c8b8c469a6447c3e8baa18872fe5fd19cc4b6b6928646b566.json",
+      "outputs/execution_results/7235fb1a0c311a4cf78c67a6b2907106760debb2397df4cbb928d6d85d29fc52.json",
+      "outputs/execution_results/77c3e9d9614730947ee4bf2b6edae09a665032a4e36df79f8611360643b53632.json",
+      "outputs/execution_results/96a593c58b88dcf6e4f3bdf0c81894d4f4df6de35cef31194269a0babdb9c715.json",
+      "outputs/execution_results/0c0b9807fa9861b91210f489bc976ef239434f87fc920ec8b1a947d59d1a57a6.json",
+      "outputs/execution_jobs/job_0604d1c0d34140cb859aee3b20a3e1b8/_tool_artifacts/objects/art_f4410024720346eba0f7441b59cbf2f1.json",
+      "outputs/execution_jobs/job_c18c01067f8247e488172196f62f4782/_tool_artifacts/objects/art_c7410c6d4d9b410e96740326a62423ec.json",
+      "outputs/execution_jobs/job_cc840432581440758ab511f351de6db6/stdout.log",
+      "outputs/execution_jobs/job_70e4f3c3063849549bcc6f9f24b2703a/stdout.log",
+      "outputs/execution_jobs/job_fb022817f390459fbc72f806d077f186/outputs/scan_profiles.json",
+      "outputs/execution_jobs/job_8307b2573d644036bdd522f6c971e725/job.json",
+      "outputs/execution_jobs/job_475bd055a5e4495b827a58d8e66a3b93/job.json",
+      "outputs/execution_jobs/job_a278bf22a1b34e02b20d9a8dc8a5b071/job.json",
+      "outputs/execution_jobs/job_a0165e3e69bf4f0e8387861af4496fb7/job.json",
+      "outputs/execution_jobs/job_18ae9cd0b8f1497fb6583a8c0472e877/job.json",
+      "outputs/execution_jobs/job_d3c8ac22d7ea46c5a6a63a71981af3c0/outputs/orbital_summary.json",
+      "outputs/execution_results/c9d8d7e1072484c541063552f836f4fa551b0eb27d9d2e362e9542984962bfd8.json",
+      "outputs/execution_results/11785a316fd4b5f2564a69a5fa25b7285943f5efb4d8a6a164505af623cc4281.json",
+      "outputs/execution_results/dc3abc013a22cc274f1a4a3440a6fd49c0d0a8221be09dfa108389f3642b6e9e.json",
+      "outputs/execution_results/f00f15f71ca06009e17340cb817d5d869352f01ca8202a308ad7534ff3f2b0e9.json",
+      "outputs/execution_results/5b2a962853b446d28a893709630b7e8d3895bc09774d533d1491a4abc3635ba8.json",
+      "outputs/execution_results/2eac4bd61be8768f3e5ec50d94e733d936cc340f72f48cec93143ad60a8a4bb9.json",
+      "outputs/execution_results/575169d8fef59fa6063c5eaf6a5cc7df41dcbf449d2dec85b1680a082e640c46.json",
+      "outputs/execution_results/a0f6b8cd1c2d93cf2e01aa7212d0bc307b3f7013c25baf603f7a22c83ab3c03e.json",
+      "outputs/execution_results/309e44d36be6f9e339472275476d33e8aa01e08a9a4f18dc36f0054892008966.json",
+      "outputs/execution_results/7a6b0488192ea6c26c678db3d05c862ed6608404ee59d581676a947d2c12fe6a.json",
+      "outputs/execution_jobs/job_2bb64457707041d987fcea4152c5511f/outputs/dimer_results2.json",
+      "outputs/execution_jobs/job_6fff77841b7e465eba23539bbbe74828/outputs/dimer_results.json"
+    ]
+  }
+}

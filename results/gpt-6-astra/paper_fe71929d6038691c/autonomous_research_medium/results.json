@@ -1,0 +1,245 @@
+{
+  "schema_version": "research-submission/v1-20261014",
+  "hypotheses": [
+    {
+      "hypothesis_id": "H1",
+      "statement": "The same-handed relative arrangement of the two BIPHEP axial stereogenic backbones is lower in free energy than the opposite-handed arrangement for the isolated intact anion near 298 K.",
+      "status": "supported by r2SCAN-3c quasi-RRHO free energies and same-sign GFN2-xTB/PBE0-D4 electronic comparisons"
+    },
+    {
+      "hypothesis_id": "H2",
+      "statement": "Reduced close interligand crowding contributes to the same-handed preference.",
+      "status": "structurally supported interpretation; interaction energy not separately quantified"
+    },
+    {
+      "hypothesis_id": "H3",
+      "statement": "The observed salt anion has same-handed ligand axes, while crystal inversion produces the opposite absolute enantiomer without changing the relative handedness class.",
+      "status": "supported by symmetry-expanded CIF geometry"
+    }
+  ],
+  "investigations": [
+    {
+      "investigation_id": "I1",
+      "purpose": "Recover complete salt components under the supplied C 2/c symmetry and identify the observed anion handedness.",
+      "method": "Managed Python analysis expanded all eight CIF symmetry operations, deduplicated special positions, unwrapped bonded components, retained atom labels, and identified the target anion by composition.",
+      "status": "completed",
+      "artifact_paths": [
+        "data/inputs/crystal_structures/structure_03.cif",
+        "outputs/execution_jobs/job_4158edcfeccf470883d9427bec9c1246/outputs/crystal_mapping.json",
+        "outputs/execution_jobs/job_4158edcfeccf470883d9427bec9c1246/outputs/candidates/crystal.xyz",
+        "code/build_candidates.py"
+      ],
+      "outcome": "Recovered four C72H56Cl5P4Ru2 anions and four C4H12N cations per cell. The complete observed anion has same-sign axial dihedrals of about +72.8 degrees for both ligand backbones. The CIF reports THF solvent in the formula but has no resolved oxygen sites.",
+      "next_decision": "Use this geometry as one same-handed starting candidate only; test both relative configurations independently."
+    },
+    {
+      "investigation_id": "I2",
+      "purpose": "Screen same- and opposite-handed candidates and conformational starting alternatives without changing anion composition or coordination.",
+      "method": "Four isolated charge -1 singlet GFN2-xTB 6.7.1 geometry optimizations, tight convergence and accuracy 0.2, with two starting orientations per relative-handedness class.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_417bfaa90f89433b874e0af352c64f81/stdout.log",
+        "outputs/execution_jobs/job_675b32fd1fde4855ab48e18c9ac4ecde/stdout.log",
+        "outputs/execution_jobs/job_a12ddde9279e485b937487bcacb78386/stdout.log",
+        "outputs/execution_jobs/job_72d04ad41fea45f5a8466a4b17aa58d6/stdout.log",
+        "outputs/execution_jobs/job_fdfbd4373d5049d685c0e101add55d51/outputs/screen_analysis.json"
+      ],
+      "outcome": "All four optimizations converged with retained Ru2Cl5 core and the intended handedness. The two starts within each class converged to practically identical minima. The lowest seed energies differ by -0.966 kcal/mol (same minus opposite), providing a preliminary same-handed preference.",
+      "next_decision": "Refine one representative minimum in each class at a dispersion-inclusive density-functional level and compute thermochemistry."
+    },
+    {
+      "investigation_id": "I3",
+      "purpose": "Refine both relative-handedness minima, verify stationary-point character and compare 298 K molecular free energies.",
+      "method": "ORCA 6.1.1 r2SCAN-3c/TightSCF/TightOpt optimizations and analytical Freq calculations, gas phase, charge -1, singlet; 298.00 K, 1 atm, quasi-RRHO with 100 cm-1 reference frequency and 1 cm-1 cutoff.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_5a65cc278d6e446c9e0f0ab55046fd57/stdout.log",
+        "outputs/execution_jobs/job_e5497d5c52e54623b36259851843f215/stdout.log",
+        "outputs/execution_jobs/job_cec077387118459b84dbc6c21dc7feb8/stdout.log",
+        "outputs/execution_jobs/job_3bc41465e5284ba69b12ae20673927c5/stdout.log",
+        "code/refine.inp",
+        "code/frequency.inp"
+      ],
+      "outcome": "Both optimizations converged. Each harmonic analysis yielded 411 internal modes after six rigid-body zero modes and no negative internal modes. G(same)=-6632.488856 Eh and G(opposite)=-6632.486206 Eh at 298 K, giving delta G=-1.663 kcal/mol. The result assumes ideal-gas statistical mechanics; the lowest positive modes (6.88 and 14.45 cm-1) make the quasi-RRHO treatment important.",
+      "next_decision": "Test whether the electronic ordering survives an independent functional and dielectric model, then interpret structural contacts conservatively."
+    },
+    {
+      "investigation_id": "I4",
+      "purpose": "Test electronic preference sensitivity to a second functional and polar dielectric continuum.",
+      "method": "Matched ORCA PBE0-D4/def2-TZVP, def2/J, RIJCOSX, TightSCF, DEFGRID3 single points on the r2SCAN-3c geometries, in gas phase and CPCM THF.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_1555935914a942e3a27618e76425563a/stdout.log",
+        "outputs/execution_jobs/job_705f3cc901c248e89e14b37d687baa2d/stdout.log",
+        "outputs/execution_jobs/job_787209052b234471a97e8253d581f581/stdout.log",
+        "outputs/execution_jobs/job_b59c3aead37d4c44a079b42138b96a6b/stdout.log",
+        "code/hybrid_gas.inp",
+        "code/hybrid_thf.inp"
+      ],
+      "outcome": "The same-handed geometry is lower by 1.533 kcal/mol in gas phase and 2.370 kcal/mol in CPCM THF. These are single-point electronic differences, not solvent-phase Gibbs energies and not explicit-ion-pair results.",
+      "next_decision": "Use this consistent sign as qualitative robustness evidence; do not treat continuum results as salt thermodynamics."
+    },
+    {
+      "investigation_id": "I5",
+      "purpose": "Integrate structure, energy, frequency and geometry-derived interligand contacts and generate traceable numerical results.",
+      "method": "Managed Python/numpy analysis of named XYZ/log/mapping inputs, parsing ORCA frequency and Gibbs-energy fields and measuring mapped Ru/Cl/P distances, axial dihedrals and cross-ligand atom-pair contacts.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_02c046366bc8497caa76f834d3500ed1/outputs/final_analysis.json",
+        "code/final_analysis.py",
+        "outputs/execution_jobs/job_41b74e736e1241ff97c57eb64da62202/stderr.log"
+      ],
+      "outcome": "The opposite-handed DFT minimum has 11 interligand atom-pair contacts below 3.0 A and a shortest H-H distance of 2.265 A; the same-handed minimum has 2 such contacts and a shortest H-H distance of 2.852 A. The corresponding class free-energy model gives a 16.6:1 ratio at 298 K for equal enantiomer-pair degeneracies and only these two minima. An initial analysis serialization attempt failed on numpy integer values; the preserved corrected rerun succeeded.",
+      "next_decision": "Use close-contact congestion as a structural explanation only, not a separate interaction-energy result; report molecular and salt conclusions separately."
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "E1",
+      "investigation_ids": ["I1"],
+      "description": "Symmetry-expanded CIF components, atom map, observed anion geometry and relative axial handedness.",
+      "artifact_paths": [
+        "data/inputs/crystal_structures/structure_03.cif",
+        "outputs/execution_jobs/job_4158edcfeccf470883d9427bec9c1246/outputs/crystal_mapping.json",
+        "outputs/execution_jobs/job_4158edcfeccf470883d9427bec9c1246/outputs/candidates/crystal.xyz"
+      ],
+      "quantities": [
+        {"name": "expanded CIF atoms", "value": 624, "unit": "atoms", "conditions": "Eight symmetry operations with special-position deduplication", "definition": "Total non-disorder sites after symmetry expansion and deduplication"},
+        {"name": "target anions per unit cell", "value": 4, "unit": "anions", "conditions": "C 2/c, CIF formula units Z=4", "definition": "Recovered complete C72H56Cl5P4Ru2 components"},
+        {"name": "observed ligand axial dihedrals", "value": 72.781, "unit": "degrees each", "conditions": "183.1 K crystal geometry", "definition": "Signed four-atom biphenyl-backbone dihedrals; both have the same sign"}
+      ]
+    },
+    {
+      "evidence_id": "E2",
+      "investigation_ids": ["I2"],
+      "description": "Converged GFN2-xTB screening minima and structural integrity validation.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_417bfaa90f89433b874e0af352c64f81/stdout.log",
+        "outputs/execution_jobs/job_675b32fd1fde4855ab48e18c9ac4ecde/stdout.log",
+        "outputs/execution_jobs/job_a12ddde9279e485b937487bcacb78386/stdout.log",
+        "outputs/execution_jobs/job_72d04ad41fea45f5a8466a4b17aa58d6/stdout.log",
+        "outputs/execution_jobs/job_fdfbd4373d5049d685c0e101add55d51/outputs/screen_analysis.json"
+      ],
+      "quantities": [
+        {"name": "screen delta electronic energy, same minus opposite", "value": -0.966, "unit": "kcal mol-1", "conditions": "Gas-phase GFN2-xTB, lowest of two optimized starts per class", "definition": "Difference of total xTB energies converted from Eh using 627.509474 kcal mol-1 Eh-1"},
+        {"name": "Ru-Ru distance in same-handed screened minimum", "value": 3.292, "unit": "angstrom", "conditions": "GFN2-xTB optimized geometry", "definition": "Distance between two Ru atoms"},
+        {"name": "Ru-Ru distance in opposite-handed screened minimum", "value": 3.315, "unit": "angstrom", "conditions": "GFN2-xTB optimized geometry", "definition": "Distance between two Ru atoms"}
+      ]
+    },
+    {
+      "evidence_id": "E3",
+      "investigation_ids": ["I3"],
+      "description": "r2SCAN-3c optimized anion minima and gas-phase 298 K quasi-RRHO thermochemistry.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_5a65cc278d6e446c9e0f0ab55046fd57/stdout.log",
+        "outputs/execution_jobs/job_5a65cc278d6e446c9e0f0ab55046fd57/refine.xyz",
+        "outputs/execution_jobs/job_e5497d5c52e54623b36259851843f215/stdout.log",
+        "outputs/execution_jobs/job_e5497d5c52e54623b36259851843f215/refine.xyz",
+        "outputs/execution_jobs/job_cec077387118459b84dbc6c21dc7feb8/stdout.log",
+        "outputs/execution_jobs/job_3bc41465e5284ba69b12ae20673927c5/stdout.log"
+      ],
+      "quantities": [
+        {"name": "same-handed Gibbs energy", "value": -6632.48885641, "unit": "Eh", "conditions": "r2SCAN-3c, 298.00 K, 1 atm, ideal gas, quasi-RRHO", "definition": "ORCA final Gibbs free energy for the charge -1 singlet anion"},
+        {"name": "opposite-handed Gibbs energy", "value": -6632.48620573, "unit": "Eh", "conditions": "r2SCAN-3c, 298.00 K, 1 atm, ideal gas, quasi-RRHO", "definition": "ORCA final Gibbs free energy for the charge -1 singlet anion"},
+        {"name": "delta G same minus opposite", "value": -1.6633, "unit": "kcal mol-1", "conditions": "298.00 K; equal class degeneracy assumed for population illustration", "definition": "Difference of the above Gibbs energies converted using 627.509474 kcal mol-1 Eh-1"},
+        {"name": "same/opposite two-class Boltzmann ratio", "value": 16.59, "unit": "ratio", "conditions": "298.00 K; equal enantiomer-pair degeneracies; no other conformers", "definition": "exp[-deltaG/(RT)]"},
+        {"name": "same-handed class fraction", "value": 0.9431, "unit": "fraction", "conditions": "Same conditional two-class model", "definition": "1/(1+exp[deltaG/(RT)])"},
+        {"name": "r2SCAN-3c electronic delta E", "value": -0.5996, "unit": "kcal mol-1", "conditions": "Optimized gas-phase r2SCAN-3c geometries", "definition": "Same minus opposite electronic energy"},
+        {"name": "relative thermal correction delta (G-E)", "value": -1.0637, "unit": "kcal mol-1", "conditions": "298 K quasi-RRHO", "definition": "Same minus opposite difference in G minus electronic energy"},
+        {"name": "internal imaginary modes", "value": 0, "unit": "modes per candidate", "conditions": "ORCA Freq outputs; six zero rigid modes; 411 internal modes", "definition": "Count of negative internal vibrational frequencies"}
+      ]
+    },
+    {
+      "evidence_id": "E4",
+      "investigation_ids": ["I4"],
+      "description": "Independent PBE0-D4 electronic comparison in gas and THF continuum.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_1555935914a942e3a27618e76425563a/stdout.log",
+        "outputs/execution_jobs/job_705f3cc901c248e89e14b37d687baa2d/stdout.log",
+        "outputs/execution_jobs/job_787209052b234471a97e8253d581f581/stdout.log",
+        "outputs/execution_jobs/job_b59c3aead37d4c44a079b42138b96a6b/stdout.log"
+      ],
+      "quantities": [
+        {"name": "PBE0-D4 gas delta E, same minus opposite", "value": -1.5326, "unit": "kcal mol-1", "conditions": "Single points on r2SCAN-3c geometries, gas phase", "definition": "Difference of converged PBE0-D4 total electronic energies"},
+        {"name": "PBE0-D4 CPCM THF delta E, same minus opposite", "value": -2.3698, "unit": "kcal mol-1", "conditions": "Single points on r2SCAN-3c geometries, CPCM THF", "definition": "Difference of converged PBE0-D4 total electronic energies"}
+      ]
+    },
+    {
+      "evidence_id": "E5",
+      "investigation_ids": ["I5"],
+      "description": "Managed geometry analysis reports preserved core distances, axial handedness and interligand contact counts.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_02c046366bc8497caa76f834d3500ed1/outputs/final_analysis.json",
+        "outputs/execution_jobs/job_7227115665ab41bd9e2cef3748031e3b/outputs/final_analysis.json"
+      ],
+      "quantities": [
+        {"name": "interligand contacts below 3.0 A, same-handed", "value": 2, "unit": "atom pairs", "conditions": "r2SCAN-3c minimum geometry", "definition": "Cross-ligand atom pairs with distance less than 3.0 angstrom"},
+        {"name": "interligand contacts below 3.0 A, opposite-handed", "value": 11, "unit": "atom pairs", "conditions": "r2SCAN-3c minimum geometry", "definition": "Cross-ligand atom pairs with distance less than 3.0 angstrom"},
+        {"name": "shortest opposite-handed interligand contact", "value": 2.2653, "unit": "angstrom", "conditions": "r2SCAN-3c minimum geometry", "definition": "Shortest listed cross-ligand H-H pair distance"},
+        {"name": "shortest same-handed interligand contact", "value": 2.8524, "unit": "angstrom", "conditions": "r2SCAN-3c minimum geometry", "definition": "Shortest listed cross-ligand H-H pair distance"},
+        {"name": "same-handed Ru-Ru distance", "value": 3.3645, "unit": "angstrom", "conditions": "r2SCAN-3c optimized geometry", "definition": "Distance between Ru centers"},
+        {"name": "opposite-handed Ru-Ru distance", "value": 3.3927, "unit": "angstrom", "conditions": "r2SCAN-3c optimized geometry", "definition": "Distance between Ru centers"}
+      ]
+    }
+  ],
+  "conclusions": [
+    {
+      "conclusion_id": "C1",
+      "statement": "The accessible relative-handedness alternatives are not thermodynamically equivalent in the isolated-anion gas-phase model: the same-handed class is lower by 1.66 kcal mol-1 at 298 K. With equal enantiomer-pair degeneracies and only these two minima, the conditional equilibrium illustration is approximately 94% same-handed versus 6% opposite-handed.",
+      "evidence_ids": ["E2", "E3", "E4"],
+      "scope_and_uncertainty": "The r2SCAN-3c free-energy difference is based on one optimized minimum per class and ideal-gas quasi-RRHO thermochemistry. GFN2-xTB and PBE0-D4 agree on ordering but differ in magnitude. No exhaustive conformational ensemble or explicit counterion was included; actual populations require equilibration and are not measured here."
+    },
+    {
+      "conclusion_id": "C2",
+      "statement": "The opposite-handed optimized minimum has more very short interligand contacts, consistent with greater steric compression; this is a plausible molecular contribution to the same-handed preference.",
+      "evidence_ids": ["E3", "E5"],
+      "scope_and_uncertainty": "Contact distances are structural descriptors only. Steric repulsion and attractive dispersion were not separately quantified, so this is not an interaction-energy decomposition or a unique causal assignment."
+    },
+    {
+      "conclusion_id": "C3",
+      "statement": "The crystal-derived anion is same-handed, matching the favored isolated-anion relative configuration. Its inversion-related counterpart is the absolute enantiomer with the same relative ligand-handedness class; the centrosymmetric crystal therefore contains equal absolute enantiomers and is not evidence of an enantiopure sample.",
+      "evidence_ids": ["E1", "E3"],
+      "scope_and_uncertainty": "The experimental structure is a 183.1 K salt geometry in C 2/c. Diethylammonium, unresolved THF, crystal packing and the crystal-to-solution change are not modeled in the free-energy comparison. Relative handedness preference does not imply enantiomeric excess."
+    }
+  ],
+  "limitations": [
+    "No exhaustive conformational search; the two screened starts per relative-handedness class relaxed to duplicate minima.",
+    "The gas-phase ideal-gas quasi-RRHO model treats low-frequency modes approximately; the lowest positive modes are below 15 cm-1.",
+    "No explicit diethylammonium, solvent molecules, lattice electrostatics or crystal-packing free energies were calculated. The THF CPCM results are electronic single-point sensitivities only.",
+    "No interconversion barriers, rates, ligand exchange, absolute solution populations or catalytic properties were calculated.",
+    "Contact geometry supports a crowding interpretation but does not quantify pairwise interaction energies or separate steric and dispersion terms."
+  ],
+  "reproducibility": {
+    "software": [
+      "xTB 6.7.1",
+      "ORCA 6.1.1",
+      "managed core Python analysis runtime (numpy 2.4.6)"
+    ],
+    "model_and_settings": "Isolated [{RuCl(BIPHEP)}2(mu-Cl)3]- singlet anion (C72H56Cl5P4Ru2), charge -1. Four GFN2-xTB gas-phase geometry optimizations (12 cores each, tight/acc 0.2) screened same/opposite relative biphenyl axial handedness and two starts per class. One per class was optimized with ORCA r2SCAN-3c TightSCF/TightOpt in gas phase and analyzed with analytical Freq at 298 K, 1 atm, quasi-RRHO, 100 cm-1 reference, 1 cm-1 cutoff. PBE0-D4/def2-TZVP, def2/J, RIJCOSX, TightSCF, DEFGRID3 gas and CPCM THF single points were run on the same r2SCAN-3c geometries. r2SCAN jobs requested 24 cores and 85000 MB; PBE0 jobs requested 12 cores and 55000 MB. The Boltzmann ratio assumes equal counts of enantiomer pairs and only the two representative minima.",
+    "artifact_index": [
+      "data/inputs/system.json",
+      "data/inputs/crystal_structures/index.json",
+      "data/inputs/crystal_structures/structure_03.cif",
+      "research/plan.md",
+      "code/build_candidates.py",
+      "code/analyze_structures.py",
+      "code/final_analysis.py",
+      "code/refine.inp",
+      "code/frequency.inp",
+      "code/hybrid_gas.inp",
+      "code/hybrid_thf.inp",
+      "outputs/execution_jobs/job_4158edcfeccf470883d9427bec9c1246/outputs/crystal_mapping.json",
+      "outputs/execution_jobs/job_02c046366bc8497caa76f834d3500ed1/outputs/final_analysis.json",
+      "outputs/execution_jobs/job_7227115665ab41bd9e2cef3748031e3b/outputs/final_analysis.json",
+      "outputs/execution_jobs/job_41b74e736e1241ff97c57eb64da62202/stderr.log",
+      "outputs/execution_jobs/job_5a65cc278d6e446c9e0f0ab55046fd57/stdout.log",
+      "outputs/execution_jobs/job_e5497d5c52e54623b36259851843f215/stdout.log",
+      "outputs/execution_jobs/job_cec077387118459b84dbc6c21dc7feb8/stdout.log",
+      "outputs/execution_jobs/job_3bc41465e5284ba69b12ae20673927c5/stdout.log",
+      "outputs/execution_jobs/job_1555935914a942e3a27618e76425563a/stdout.log",
+      "outputs/execution_jobs/job_705f3cc901c248e89e14b37d687baa2d/stdout.log",
+      "outputs/execution_jobs/job_787209052b234471a97e8253d581f581/stdout.log",
+      "outputs/execution_jobs/job_b59c3aead37d4c44a079b42138b96a6b/stdout.log"
+    ]
+  }
+}

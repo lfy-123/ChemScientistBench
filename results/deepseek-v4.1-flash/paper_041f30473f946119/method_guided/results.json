@@ -1,0 +1,807 @@
+{
+  "schema_version": "research-submission/v1-20261014",
+  "hypotheses": [
+    {
+      "hypothesis_id": "H1-monomer-intramolecular-CT",
+      "statement": "The delayed emission of isolated BO-QAD is enabled by an intramolecular donor-to-acceptor charge-transfer excited state: S1 is a B/O-carbazole-donor to fused-diketone-acceptor CT state, and a triplet of the same CT character lies within a few hundredths of an electronvolt of S1, so 1CT/3CT near-degeneracy gives a small singlet-triplet gap for reverse intersystem crossing. The lowest triplet, a locally excited acceptor pi-pi* state about 0.5 eV below S1, is NOT the state that sets the RISC gap.",
+      "status": "supported at PBE0/def2-SVP and PBE0/def2-TZVP; the S1 character assignment is functional-dependent (CAM-B3LYP reverses it)"
+    },
+    {
+      "hypothesis_id": "H2-pair-intermolecular-CT",
+      "statement": "In each of the four separate BO-QAD:partner binary films a new intermolecular charge-transfer excited state forms in which the partner amine acts as donor and the BO-QAD fused-diketone unit as acceptor. This state lies below the lowest local excitation of either component, which is why all four films emit to the red of both components, and its 1CT and 3CT components are near-degenerate so delayed emission survives in every blend.",
+      "status": "supported by all four 1:1 pair models at PBE0/def2-SVP and, in character, by CAM-B3LYP for three of four partners"
+    },
+    {
+      "hypothesis_id": "H3-alignment-sets-partner-trend",
+      "statement": "The partner dependence of the film emission is set by the alignment separation between the partner-associated occupied frontier level and the BO-QAD-associated accepting frontier level in a comparable pair model: a smaller separation places the partner-to-BO-QAD CT state lower and gives redder emission. The order of the observed film peaks should therefore follow the partner ionisation (HOMO) energy.",
+      "status": "supported for the ordering and the correlation; the magnitude of the calculated response is about twice the observed one and the TCTA/DMAC-DPS sub-ordering is not resolved"
+    },
+    {
+      "hypothesis_id": "H4-passive-host-matrix",
+      "statement": "Alternative: the partners act only as a passive host matrix, so the emission changes reflect matrix polarity, rigidity or dilution rather than the formation of a distinct partner-BO-QAD charge-transfer species, and no new electronic state is required.",
+      "status": "rejected by the calculations and by the observation itself: the film peaks lie 0.69-1.30 eV below the lowest vertical excitation of either component, which a dilution/polarity effect on a local emitter cannot produce, and the observed ordering tracks partner HOMO energy rather than partner optical gap or size"
+    }
+  ],
+  "investigations": [
+    {
+      "investigation_id": "I1-identities-and-conformers",
+      "purpose": "Fix molecular identity and connectivity for BO-QAD and the four partners, and generate independent three-dimensional conformations, since the identity inputs supply no geometry.",
+      "method": "SMILES parsing and formula check with RDKit 2025.9.5; ETKDGv3 embedding (seed 20261207, 24 requested conformers, prune RMS 0.5 A), MMFF94 optimisation, RMSD clustering at 0.75 A; donor/acceptor substructure detection for BO-QAD. Executed as a managed analysis program.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/structures/structure_manifest.json",
+        "outputs/structures/BOQAD_conf0.xyz",
+        "outputs/structures/BOQAD_conf1.xyz",
+        "code/build_structures.py"
+      ],
+      "outcome": "All five formulae reproduce the supplied ones (BO-QAD C46H36BNO4, 88 atoms; DMAC-DPS C42H36N2O2S; TCTA C54H36N4; TAPC C46H46N2; m-MTDATA C57H48N4). BO-QAD resolves into a 29-heavy-atom B/O-carbazole donor fragment (indices 0-24, 48-51) and a 23-heavy-atom fused-diketone acceptor fragment (indices 25-47) joined by the C24-C25 bond, preserving the stated ring-system linkage. BO-QAD gave 2 distinct conformer clusters, the partners 2-4 each.",
+      "next_decision": "Optimise each selected cluster representative at a composite DFT level before any excited-state work; carry the BO-QAD fragment labels into every later calculation."
+    },
+    {
+      "investigation_id": "I2-ground-state-geometries",
+      "purpose": "Obtain converged ground-state minima for BO-QAD (two conformers) and all four partners, and describe the BO-QAD donor-acceptor arrangement.",
+      "method": "ORCA 6.1.1 native jobs, r2SCAN-3c composite method, Opt TightOpt, gas phase, charge 0, multiplicity 1. Six independent native submissions.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/orca_results/OPT_BOQAD_c0.out",
+        "outputs/orca_results/OPT_BOQAD_c1.out",
+        "outputs/orca_results/OPT_DMAC_DPS.out",
+        "outputs/orca_results/OPT_TCTA.out",
+        "outputs/orca_results/OPT_TAPC.out",
+        "outputs/orca_results/OPT_m_MTDATA.out",
+        "outputs/optimized/BOQAD_c0_opt.xyz",
+        "outputs/decks/deck_manifest.json"
+      ],
+      "outcome": "All six optimisations report 'THE OPTIMIZATION HAS CONVERGED'. The two BO-QAD minima differ in inter-ring twist: 23.26 deg and 42.03 deg between donor and acceptor ring planes, donor-acceptor centroid distances 7.424 and 7.575 A, linkage dihedrals +44.81 and -43.80 deg. The two minima are therefore genuine torsional isomers of the same connectivity.",
+      "next_decision": "Run the excited-state scan on both BO-QAD minima to test whether the state assignment depends on the inter-ring twist, and on one minimum per partner."
+    },
+    {
+      "investigation_id": "I3-monomer-excited-states",
+      "purpose": "Establish the character and energetics of the low singlet and triplet states of isolated BO-QAD and of each partner, resolving the actual S1 and T1 and each state's transition-orbital character separately.",
+      "method": "TDA-DFT in ORCA 6.1.1 on the r2SCAN-3c minima, singlets and triplets in one job (Triplets true), 10 roots each, ETol/RTol 1e-6, NTOs for states 1-3, Loewdin fragment populations per MO. Levels: PBE0/def2-SVP RIJCOSX def2/J for everything, plus PBE0/def2-TZVP and CAM-B3LYP/def2-SVP on BO-QAD and PBE0/def2-SVP on the second conformer. Gas phase, charge 0, multiplicity 1, no solvent model, 0 K vertical energies.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/orca_results/BOQAD_conf0_PBE0_SVP.out",
+        "outputs/orca_results/BOQAD_conf0_PBE0_TZVP.out",
+        "outputs/orca_results/BOQAD_conf0_CAMB3LYP_SVP.out",
+        "outputs/orca_results/BOQAD_conf1_PBE0_SVP.out",
+        "outputs/orca_results/DMAC_DPS_PBE0_SVP.out",
+        "outputs/orca_results/TCTA_PBE0_SVP.out",
+        "outputs/orca_results/TAPC_PBE0_SVP.out",
+        "outputs/orca_results/m_MTDATA_PBE0_SVP.out",
+        "outputs/decks_excited/excited_deck_manifest.json"
+      ],
+      "outcome": "BO-QAD S1 is an intramolecular CT state (dominant configuration 177a->178a, weight 0.974, NTO weight n=0.996; hole 97.6% donor / 2.4% acceptor, electron 2.1% donor / 97.9% acceptor, CT index 0.955) at 3.145 eV with f=0.0132. T1 at 2.651 eV is a LOCAL acceptor-centred 3pi-pi* state (CT index 0.008). A triplet carrying the S1 CT character sits at 3.101 eV, i.e. 0.044 eV below S1, while T1 lies 0.494 eV below S1. The same pattern holds at TZVP (3.044 eV S1, 3CT 0.013 eV below) and for the second conformer (3.154 eV, 3CT 0.011 eV below). At CAM-B3LYP the CT state moves above a local pi-pi* state (S1 3.732 eV, f=0.194, CT index 0.016, Delta-E(S1-T1)=0.797 eV). Partner monomers: DMAC-DPS S1 2.934 / T1 2.921 eV, TCTA 3.674 / 3.112, TAPC 3.843 / 3.229, m-MTDATA 3.307 / 2.842 eV.",
+      "next_decision": "Because the CT state is the emitting state of the isolated emitter, test whether an intermolecular CT state of the same acceptor becomes the lowest excited state when a donor partner is placed against the BO-QAD diketone unit."
+    },
+    {
+      "investigation_id": "I4-association-models",
+      "purpose": "Define and build one explicit, comparable 1:1 molecular association model for each of the four partners, since a 1:1 film mass ratio does not define a unique molecular-pair structure.",
+      "method": "Geometric construction from the optimised monomers, executed as a managed analysis program. The partner's amine-bearing aromatic ring system is stacked face-to-face and parallel on the BO-QAD fused-diketone acceptor plane; the partner is displaced along the acceptor-plane normal by bisection until the shortest intermolecular heavy-atom contact equals 3.40 A; among 72 in-plane rotations the placement maximising the number of heavy-atom contacts below 4.5 A is kept. ORCA fragment labels 1 = BO-QAD donor, 2 = BO-QAD diketone acceptor, 3 = partner are written into every XYZ.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/pairs/pair_manifest.json",
+        "outputs/pairs/DMAC_DPS_pair.xyz",
+        "outputs/pairs/TCTA_pair.xyz",
+        "outputs/pairs/TAPC_pair.xyz",
+        "outputs/pairs/m_MTDATA_pair.xyz",
+        "code/build_pairs.py"
+      ],
+      "outcome": "Four pi-stacked pairs built with the same rule: 171, 182, 182 and 197 atoms; vertical displacements 5.399, 7.712, 6.279 and 6.397 A; chosen in-plane rotations 240, 240, 140 and 260 deg; achieved minimum heavy-atom contact exactly 3.40 A in all four. The first attempt at a rigid 3.40 A plane separation failed for DMAC-DPS (1.63 A clash) and was replaced by the per-rotation bisection; that failed run is retained as evidence of the discarded construction.",
+      "next_decision": "Treat the stacks as comparable models of the same motif rather than as predicted film structures, and scan one pair's separation to test how strongly the conclusions depend on the chosen contact distance."
+    },
+    {
+      "investigation_id": "I5-pair-excited-states",
+      "purpose": "Identify the actual S1 and T1 of each pair, their transition-orbital character and their relation to the partner-localised and BO-QAD-localised excitations.",
+      "method": "TDA-DFT in ORCA 6.1.1, PBE0/def2-SVP RIJCOSX def2/J, 6 roots each for singlets and triplets in one job (Triplets true), ETol/RTol 1e-6, NTOs for states 1-2, Loewdin fragment populations per MO and per state. Charge 0, multiplicity 1, gas phase, 0 K vertical energies at the constructed stack geometry (no excited-state relaxation).",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/orca_results/PAIR_DMAC_DPS_PBE0_SVP.out",
+        "outputs/orca_results/PAIR_TCTA_PBE0_SVP.out",
+        "outputs/orca_results/PAIR_TAPC_PBE0_SVP.out",
+        "outputs/orca_results/PAIR_m_MTDATA_PBE0_SVP.out",
+        "outputs/decks_pairs/pair_deck_manifest.json"
+      ],
+      "outcome": "In all four pairs S1 is a partner-to-BO-QAD-acceptor intermolecular CT state with a single dominant configuration (NTO weight 0.9999) whose hole is 99.9-100% on the partner fragment and whose electron is 96.8-97.7% on the BO-QAD diketone fragment; CT index 0.999-1.000; oscillator strength 1.6e-5 to 6.1e-4. S1 energies are 1.932 (m-MTDATA), 2.120 (TAPC), 2.482 (DMAC-DPS) and 2.621 (TCTA) eV. In every pair a triplet of the same CT character is the lowest triplet, with Delta-E(S1-T1) of 0.000-0.001 eV, so the CT triplet is the global triplet minimum within the computed window rather than a higher state.",
+      "next_decision": "Re-evaluate the same four pair geometries with a range-separated functional to test how much of the CT energetics is functional-driven, and check the frontier alignment under one declared convention."
+    },
+    {
+      "investigation_id": "I6-frontier-alignment",
+      "purpose": "Establish a comparable molecular energy alignment for every partner-BO-QAD pair under one declared electronic-energy convention, and relate its partner dependence to the supplied film-emission series.",
+      "method": "From the printed Kohn-Sham orbital energies and Loewdin fragment populations of each pair SCF (same job, same geometry, same functional): H_P = highest occupied MO carrying at least 50% population on the partner fragment; L_A = lowest unoccupied MO carrying at least 50% population on the BO-QAD diketone fragment; alignment separation D = E(L_A) - E(H_P). D is an orbital-energy separation, explicitly not a driving force, Gibbs energy or kinetic barrier. Pearson correlations, a linear fit and rank comparison against the supplied 298 K film peaks converted with 1239.841984 nm-eV.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/analysis/alignment_series.csv",
+        "outputs/analysis/excited_state_analysis.json",
+        "code/analyze_final.py"
+      ],
+      "outcome": "D = +2.264 (m-MTDATA), +2.575 (TAPC), +3.012 (TCTA), +3.039 (DMAC-DPS) eV; the partner-localised occupied levels are -4.666, -4.978, -5.463 and -5.471 eV and the BO-QAD acceptor levels -2.402, -2.403, -2.451 and -2.432 eV, so essentially all of the spread in D comes from the partner side. The D order equals the observed redness order exactly. Pearson r(D, S1_CT) = 0.9732, r(S1_CT, observed) = 0.8229, r(D, observed) = 0.9239; slope of S1 on D 0.8313; mean offset S1_CT - observed +0.204 eV, maximum +0.476 eV. An independent isolated-molecule version of the same separation (BO-QAD monomer LUMO minus partner monomer HOMO) gives 2.310, 2.652, 3.113, 3.162 eV, within 0.046-0.123 eV of the pair values.",
+      "next_decision": "Test the model-dependence of the CT energetics with a range-separated functional and with a separation scan before attributing the residual mismatch to the model."
+    },
+    {
+      "investigation_id": "I7-camb3lyp-sensitivity",
+      "purpose": "Quantify how much of the pair CT energetics is a functional artefact, using a range-separated functional on exactly the same geometries and settings.",
+      "method": "CAM-B3LYP/def2-SVP RIJCOSX def2/J on all four pair geometries, same TDA settings; 10 roots for m-MTDATA for better triplet coverage. Executed as native ORCA jobs.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/orca_results/PAIR_DMAC_DPS_CAMB3LYP_SVP.out",
+        "outputs/orca_results/PAIR_TCTA_CAMB3LYP_SVP.out",
+        "outputs/orca_results/PAIR_TAPC_CAMB3LYP_SVP.out",
+        "outputs/orca_results/PAIR_m_MTDATA_CAMB3LYP_SVP.out",
+        "outputs/orca_results/PAIR_m_MTDATA_CAMB3LYP_SVP_nr10.out",
+        "outputs/decks_pairs_cam/cam_pair_deck_manifest.json"
+      ],
+      "outcome": "CAM-B3LYP keeps the CT character of S1 for m-MTDATA, TAPC and DMAC-DPS (CT index 0.998-0.999) but raises S1 to 3.386, 3.440 and 3.707 eV and opens Delta-E(S1-T1) to 0.450, 0.507 and 0.769 eV; for TCTA the CT state is pushed above a local excitation so S1 becomes local (CT index 0.013, f=0.164) with Delta-E 0.789 eV. The alignment separation becomes 4.300, 4.672, 5.061 and 5.175 eV - the same ordering, uniformly larger. The mean offset to the observed peaks grows from +0.204 to +1.478 eV (max 1.575 eV).",
+      "next_decision": "Report the CT energies as functional-dependent to within about 1.3-1.6 eV in absolute position while treating the ordering and the CT character as robust; do not average or subtract PBE0 and CAM-B3LYP numbers."
+    },
+    {
+      "investigation_id": "I8-separation-scan",
+      "purpose": "Test how strongly the conclusions depend on the single chosen stacking contact distance, given that a film composition fixes no unique pair geometry.",
+      "method": "The partner fragment of the m-MTDATA pair was rigidly translated by +1.0, +2.0 and +3.0 A along the BO-QAD acceptor-plane normal with fragment labels preserved; each displaced structure was rerun at PBE0/def2-SVP with the same TDA settings.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/orca_results/SCAN_m_MTDATA_sep1.0A.out",
+        "outputs/orca_results/SCAN_m_MTDATA_sep2.0A.out",
+        "outputs/orca_results/SCAN_m_MTDATA_sep3.0A.out",
+        "outputs/decks_scan/scan_manifest.json",
+        "code/make_separation_scan.py"
+      ],
+      "outcome": "Across 3.0 A of added separation S1 moves only from 1.932 to 1.968, 1.996 and 2.019 eV (+0.087 eV in total) and D only from 2.264 to 2.270, 2.275 and 2.278 eV (+0.014 eV); S1 remains a pure CT state with Delta-E(S1-T1) = 0.000 eV at every separation. The pair energetics in this model are therefore governed by the partner ionisation level, not by the stacking distance.",
+      "next_decision": "Treat the contact-distance choice as a weak perturbation on the reported alignments and note that this insensitivity is specific to a rigid, weakly coupled stack."
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "E1-identities-connectivity",
+      "investigation_ids": ["I1-identities-and-conformers"],
+      "description": "Formula and connectivity verification for all five molecules, plus the BO-QAD donor/acceptor fragmentation and linkage used throughout the analysis.",
+      "artifact_paths": ["outputs/structures/structure_manifest.json"],
+      "quantities": [
+        {
+          "name": "BO_QAD_heavy_atom_count",
+          "value": 52,
+          "unit": "atoms",
+          "conditions": "neutral C46H36BNO4, SMILES as supplied, RDKit parse of data/inputs/boqad_identity.json",
+          "definition": "Number of non-hydrogen atoms in the parsed molecule; 88 atoms including hydrogens"
+        },
+        {
+          "name": "BO_QAD_donor_fragment_heavy_atoms",
+          "value": 29,
+          "unit": "atoms",
+          "conditions": "BO-QAD substructure assignment",
+          "definition": "Heavy atoms in the B/O-carbazole-containing ring system (indices 0-24 and 48-51) that acts as the intramolecular donor"
+        },
+        {
+          "name": "BO_QAD_acceptor_fragment_heavy_atoms",
+          "value": 23,
+          "unit": "atoms",
+          "conditions": "BO-QAD substructure assignment",
+          "definition": "Heavy atoms in the fused-diketone acceptor (indices 25-47) joined to the donor by the C24-C25 bond"
+        },
+        {
+          "name": "BO_QAD_formula_match",
+          "value": 1,
+          "unit": "boolean",
+          "conditions": "RDKit molecular formula versus supplied C46H36BNO4",
+          "definition": "1 if the parsed formula equals the supplied formula, else 0"
+        }
+      ]
+    },
+    {
+      "evidence_id": "E2-boqad-geometry",
+      "investigation_ids": ["I2-ground-state-geometries"],
+      "description": "r2SCAN-3c minima of BO-QAD in two conformer families, described by the donor/acceptor inter-ring geometry. Both are converged minima of the same connectivity.",
+      "artifact_paths": [
+        "outputs/orca_results/OPT_BOQAD_c0.out",
+        "outputs/orca_results/OPT_BOQAD_c1.out",
+        "outputs/optimized/BOQAD_c0_opt.xyz",
+        "outputs/optimized/BOQAD_c1_opt.xyz"
+      ],
+      "quantities": [
+        {
+          "name": "inter_ring_plane_angle_conf0",
+          "value": 23.26,
+          "unit": "degree",
+          "conditions": "r2SCAN-3c gas-phase minimum, conf0, 0 K",
+          "definition": "Angle between the least-squares planes of the 29-atom donor and 23-atom acceptor fragments"
+        },
+        {
+          "name": "inter_ring_plane_angle_conf1",
+          "value": 42.03,
+          "unit": "degree",
+          "conditions": "r2SCAN-3c gas-phase minimum, conf1, 0 K",
+          "definition": "Angle between the least-squares planes of the donor and acceptor fragments"
+        },
+        {
+          "name": "donor_acceptor_centroid_distance_conf0",
+          "value": 7.424,
+          "unit": "angstrom",
+          "conditions": "r2SCAN-3c gas-phase minimum, conf0",
+          "definition": "Distance between the fragment centroids"
+        },
+        {
+          "name": "linkage_dihedral_conf0",
+          "value": 44.81,
+          "unit": "degree",
+          "conditions": "r2SCAN-3c gas-phase minimum, conf0",
+          "definition": "Dihedral C48-C24-C25-C46 across the donor-acceptor linking bond"
+        },
+        {
+          "name": "linkage_dihedral_conf1",
+          "value": -43.8,
+          "unit": "degree",
+          "conditions": "r2SCAN-3c gas-phase minimum, conf1",
+          "definition": "Dihedral C48-C24-C25-C46 across the donor-acceptor linking bond"
+        }
+      ]
+    },
+    {
+      "evidence_id": "E3-monomer-state-character",
+      "investigation_ids": ["I3-monomer-excited-states"],
+      "description": "BO-QAD S1 is an intramolecular donor-to-acceptor CT state; a same-character CT triplet lies 0.044 eV below it while the lowest triplet is a local acceptor 3pi-pi* state 0.494 eV below S1. The assignment is stable to basis set and to inter-ring twist but not to the choice of functional.",
+      "artifact_paths": [
+        "outputs/orca_results/BOQAD_conf0_PBE0_SVP.out",
+        "outputs/orca_results/BOQAD_conf0_PBE0_TZVP.out",
+        "outputs/orca_results/BOQAD_conf1_PBE0_SVP.out",
+        "outputs/orca_results/BOQAD_conf0_CAMB3LYP_SVP.out"
+      ],
+      "quantities": [
+        {
+          "name": "BO_QAD_S1_vertical_energy_PBE0_SVP",
+          "value": 3.145,
+          "unit": "eV",
+          "conditions": "PBE0/def2-SVP RIJCOSX, TDA, r2SCAN-3c conf0 geometry, gas phase, 0 K vertical, charge 0 singlet",
+          "definition": "Lowest singlet TDA excitation energy printed by ORCA (state 1)"
+        },
+        {
+          "name": "BO_QAD_S1_CT_character_index",
+          "value": 0.955,
+          "unit": "dimensionless",
+          "conditions": "PBE0/def2-SVP, conf0, dominant configuration 177a->178a weight 0.974",
+          "definition": "0.5*sum_frag|hole%-electron%|/100; 0 = local excitation, 1 = complete charge separation"
+        },
+        {
+          "name": "BO_QAD_S1_oscillator_strength",
+          "value": 0.0132,
+          "unit": "dimensionless",
+          "conditions": "PBE0/def2-SVP, conf0",
+          "definition": "Electric-dipole oscillator strength of state 1 from the ORCA absorption-spectrum table"
+        },
+        {
+          "name": "BO_QAD_T1_vertical_energy",
+          "value": 2.651,
+          "unit": "eV",
+          "conditions": "PBE0/def2-SVP, conf0, same job as the singlets",
+          "definition": "Lowest triplet TDA excitation energy (state 11 in the combined singlet/triplet list)"
+        },
+        {
+          "name": "BO_QAD_T1_CT_character_index",
+          "value": 0.008,
+          "unit": "dimensionless",
+          "conditions": "PBE0/def2-SVP, conf0",
+          "definition": "Same CT index for T1; value near 0 means the hole and electron are on the same (acceptor) fragment, i.e. a local 3pi-pi* state"
+        },
+        {
+          "name": "BO_QAD_3CT_vertical_energy",
+          "value": 3.101,
+          "unit": "eV",
+          "conditions": "PBE0/def2-SVP, conf0",
+          "definition": "Lowest triplet whose dominant configuration has the same hole/electron fragment pair as S1 (i.e. the triplet CT state)"
+        },
+        {
+          "name": "BO_QAD_delta_E_S1_minus_3CT",
+          "value": 0.044,
+          "unit": "eV",
+          "conditions": "PBE0/def2-SVP, conf0, vertical, same method and geometry",
+          "definition": "E(S1) - E(3CT): the singlet-triplet gap relevant to reverse intersystem crossing"
+        },
+        {
+          "name": "BO_QAD_delta_E_S1_minus_T1",
+          "value": 0.494,
+          "unit": "eV",
+          "conditions": "PBE0/def2-SVP, conf0, vertical, same method and geometry",
+          "definition": "E(S1) - E(T1) where T1 is the local acceptor 3pi-pi* state; NOT the RISC gap"
+        },
+        {
+          "name": "BO_QAD_delta_E_S1_minus_3CT_TZVP",
+          "value": 0.013,
+          "unit": "eV",
+          "conditions": "PBE0/def2-TZVP, conf0",
+          "definition": "Same gap at triple-zeta basis"
+        },
+        {
+          "name": "BO_QAD_delta_E_S1_minus_3CT_conf1",
+          "value": 0.011,
+          "unit": "eV",
+          "conditions": "PBE0/def2-SVP, conf1 (42.03 deg inter-ring twist)",
+          "definition": "Same gap for the second converged conformer"
+        },
+        {
+          "name": "BO_QAD_S1_vertical_energy_CAM_B3LYP",
+          "value": 3.732,
+          "unit": "eV",
+          "conditions": "CAM-B3LYP/def2-SVP, conf0",
+          "definition": "Lowest singlet TDA energy at the range-separated level; the state is local (CT index 0.016) with f = 0.194"
+        },
+        {
+          "name": "BO_QAD_delta_E_S1_minus_T1_CAM_B3LYP",
+          "value": 0.797,
+          "unit": "eV",
+          "conditions": "CAM-B3LYP/def2-SVP, conf0",
+          "definition": "E(S1) - E(T1) at the range-separated level, where both states are local"
+        }
+      ]
+    },
+    {
+      "evidence_id": "E4-partner-monomer-states",
+      "investigation_ids": ["I3-monomer-excited-states"],
+      "description": "Vertical S1 and T1 of each partner monomer from the same level and settings, used as the local-excitation reference against which the pair states are compared.",
+      "artifact_paths": [
+        "outputs/orca_results/DMAC_DPS_PBE0_SVP.out",
+        "outputs/orca_results/TCTA_PBE0_SVP.out",
+        "outputs/orca_results/TAPC_PBE0_SVP.out",
+        "outputs/orca_results/m_MTDATA_PBE0_SVP.out"
+      ],
+      "quantities": [
+        {
+          "name": "DMAC_DPS_S1_vertical_energy",
+          "value": 2.934,
+          "unit": "eV",
+          "conditions": "PBE0/def2-SVP, r2SCAN-3c minimum, gas phase, 0 K vertical",
+          "definition": "Lowest singlet TDA excitation energy of the isolated partner"
+        },
+        {
+          "name": "DMAC_DPS_T1_vertical_energy",
+          "value": 2.921,
+          "unit": "eV",
+          "conditions": "same",
+          "definition": "Lowest triplet TDA excitation energy of the isolated partner"
+        },
+        {
+          "name": "TCTA_S1_vertical_energy",
+          "value": 3.674,
+          "unit": "eV",
+          "conditions": "same",
+          "definition": "Lowest singlet TDA excitation energy of the isolated partner"
+        },
+        {
+          "name": "TAPC_S1_vertical_energy",
+          "value": 3.843,
+          "unit": "eV",
+          "conditions": "same",
+          "definition": "Lowest singlet TDA excitation energy of the isolated partner"
+        },
+        {
+          "name": "m_MTDATA_S1_vertical_energy",
+          "value": 3.307,
+          "unit": "eV",
+          "conditions": "same",
+          "definition": "Lowest singlet TDA excitation energy of the isolated partner"
+        },
+        {
+          "name": "m_MTDATA_T1_vertical_energy",
+          "value": 2.842,
+          "unit": "eV",
+          "conditions": "same",
+          "definition": "Lowest triplet TDA excitation energy of the isolated partner"
+        }
+      ]
+    },
+    {
+      "evidence_id": "E5-association-model",
+      "investigation_ids": ["I4-association-models"],
+      "description": "The single declared 1:1 stacking motif applied identically to all four partners, with the geometric parameters that define each model.",
+      "artifact_paths": [
+        "outputs/pairs/pair_manifest.json",
+        "outputs/pairs/DMAC_DPS_pair.xyz",
+        "outputs/pairs/TCTA_pair.xyz",
+        "outputs/pairs/TAPC_pair.xyz",
+        "outputs/pairs/m_MTDATA_pair.xyz"
+      ],
+      "quantities": [
+        {
+          "name": "minimum_heavy_atom_contact",
+          "value": 3.4,
+          "unit": "angstrom",
+          "conditions": "all four pairs, rigid parallel-plane stack",
+          "definition": "Shortest intermolecular heavy-atom distance enforced by bisection along the acceptor-plane normal"
+        },
+        {
+          "name": "vertical_displacement_DMAC_DPS",
+          "value": 5.399,
+          "unit": "angstrom",
+          "conditions": "DMAC-DPS pair",
+          "definition": "Displacement of the partner along the acceptor-plane normal from an arbitrary reference plane"
+        },
+        {
+          "name": "vertical_displacement_TCTA",
+          "value": 7.712,
+          "unit": "angstrom",
+          "conditions": "TCTA pair",
+          "definition": "Same displacement definition"
+        },
+        {
+          "name": "vertical_displacement_TAPC",
+          "value": 6.279,
+          "unit": "angstrom",
+          "conditions": "TAPC pair",
+          "definition": "Same displacement definition"
+        },
+        {
+          "name": "vertical_displacement_m_MTDATA",
+          "value": 6.397,
+          "unit": "angstrom",
+          "conditions": "m-MTDATA pair",
+          "definition": "Same displacement definition"
+        },
+        {
+          "name": "pair_atom_count_m_MTDATA",
+          "value": 197,
+          "unit": "atoms",
+          "conditions": "m-MTDATA pair, includes hydrogens",
+          "definition": "88 BO-QAD atoms + 109 m-MTDATA atoms"
+        }
+      ]
+    },
+    {
+      "evidence_id": "E6-pair-CT-states",
+      "investigation_ids": ["I5-pair-excited-states"],
+      "description": "In every pair the lowest singlet is a partner-to-BO-QAD-diketone intermolecular CT state with negligible oscillator strength, and the lowest triplet carries the same CT character with a gap of at most 0.001 eV.",
+      "artifact_paths": [
+        "outputs/orca_results/PAIR_m_MTDATA_PBE0_SVP.out",
+        "outputs/orca_results/PAIR_TAPC_PBE0_SVP.out",
+        "outputs/orca_results/PAIR_TCTA_PBE0_SVP.out",
+        "outputs/orca_results/PAIR_DMAC_DPS_PBE0_SVP.out",
+        "outputs/analysis/excited_state_analysis.json"
+      ],
+      "quantities": [
+        {
+          "name": "m_MTDATA_pair_S1_energy",
+          "value": 1.932,
+          "unit": "eV",
+          "conditions": "PBE0/def2-SVP, stack geometry, gas phase, 0 K vertical (S1 = 386a->387a, weight 0.980, NTO n=0.9999)",
+          "definition": "Lowest singlet TDA excitation energy of the pair"
+        },
+        {
+          "name": "m_MTDATA_pair_S1_CT_index",
+          "value": 1.0,
+          "unit": "dimensionless",
+          "conditions": "same",
+          "definition": "CT index from hole 100% partner / electron 97.7% BO-QAD acceptor"
+        },
+        {
+          "name": "TAPC_pair_S1_energy",
+          "value": 2.12,
+          "unit": "eV",
+          "conditions": "same level and model",
+          "definition": "Lowest singlet TDA excitation energy of the pair"
+        },
+        {
+          "name": "TCTA_pair_S1_energy",
+          "value": 2.621,
+          "unit": "eV",
+          "conditions": "same level and model",
+          "definition": "Lowest singlet TDA excitation energy of the pair"
+        },
+        {
+          "name": "DMAC_DPS_pair_S1_energy",
+          "value": 2.482,
+          "unit": "eV",
+          "conditions": "same level and model",
+          "definition": "Lowest singlet TDA excitation energy of the pair"
+        },
+        {
+          "name": "pair_S1_oscillator_strength_range_low",
+          "value": 1.59e-05,
+          "unit": "dimensionless",
+          "conditions": "m-MTDATA pair, PBE0/def2-SVP",
+          "definition": "Electric-dipole oscillator strength of the CT S1; the four values span 1.6e-5 to 6.1e-4"
+        },
+        {
+          "name": "pair_S1_oscillator_strength_range_high",
+          "value": 6.12e-04,
+          "unit": "dimensionless",
+          "conditions": "DMAC-DPS pair, PBE0/def2-SVP",
+          "definition": "Electric-dipole oscillator strength of the CT S1"
+        },
+        {
+          "name": "pair_delta_E_S1_minus_T1_max",
+          "value": 0.001,
+          "unit": "eV",
+          "conditions": "all four pairs, PBE0/def2-SVP, same geometry and method for both states",
+          "definition": "Largest E(S1) - E(T1) across the four pairs, where T1 is the same-character CT triplet"
+        },
+        {
+          "name": "m_MTDATA_pair_NTO_weight_S1",
+          "value": 0.9999,
+          "unit": "dimensionless",
+          "conditions": "PBE0/def2-SVP, state 1, NTO threshold 1e-3",
+          "definition": "Occupation number of the single dominant natural transition orbital pair (386a->387a), i.e. S1 is a one-configuration transition"
+        }
+      ]
+    },
+    {
+      "evidence_id": "E7-frontier-alignment-series",
+      "investigation_ids": ["I6-frontier-alignment"],
+      "description": "The declared alignment separation D per pair, the underlying partner-localised occupied and BO-QAD-localised accepting orbital energies, and the comparison with the supplied 298 K film peaks.",
+      "artifact_paths": [
+        "outputs/analysis/alignment_series.csv",
+        "outputs/analysis/excited_state_analysis.json",
+        "outputs/orca_results/PAIR_m_MTDATA_PBE0_SVP.out",
+        "outputs/orca_results/PAIR_TAPC_PBE0_SVP.out",
+        "outputs/orca_results/PAIR_TCTA_PBE0_SVP.out",
+        "outputs/orca_results/PAIR_DMAC_DPS_PBE0_SVP.out"
+      ],
+      "quantities": [
+        {
+          "name": "D_m_MTDATA",
+          "value": 2.264,
+          "unit": "eV",
+          "conditions": "PBE0/def2-SVP pair SCF; H_P = -4.666 eV (100% partner), L_A = -2.402 eV (97.7% BO-QAD acceptor)",
+          "definition": "D = E(BO-QAD acceptor-localised LUMO) - E(partner-localised HOMO); an orbital-energy separation, not a driving force"
+        },
+        {
+          "name": "D_TAPC",
+          "value": 2.575,
+          "unit": "eV",
+          "conditions": "same convention; H_P = -4.978 eV, L_A = -2.403 eV",
+          "definition": "Same definition"
+        },
+        {
+          "name": "D_TCTA",
+          "value": 3.012,
+          "unit": "eV",
+          "conditions": "same convention; H_P = -5.463 eV, L_A = -2.451 eV",
+          "definition": "Same definition"
+        },
+        {
+          "name": "D_DMAC_DPS",
+          "value": 3.039,
+          "unit": "eV",
+          "conditions": "same convention; H_P = -5.471 eV, L_A = -2.432 eV",
+          "definition": "Same definition"
+        },
+        {
+          "name": "pearson_D_vs_S1_CT",
+          "value": 0.9732,
+          "unit": "dimensionless",
+          "conditions": "four PBE0 pairs",
+          "definition": "Pearson correlation coefficient between D and the pair CT S1 energy"
+        },
+        {
+          "name": "pearson_D_vs_observed_peak",
+          "value": 0.9239,
+          "unit": "dimensionless",
+          "conditions": "four PBE0 pairs; observed peaks 552, 578, 590, 671 nm converted with 1239.841984 nm-eV",
+          "definition": "Pearson correlation coefficient between D and the observed film emission energy"
+        },
+        {
+          "name": "pearson_S1_CT_vs_observed_peak",
+          "value": 0.8229,
+          "unit": "dimensionless",
+          "conditions": "four PBE0 pairs",
+          "definition": "Pearson correlation coefficient between the computed pair CT S1 and the observed film emission energy"
+        },
+        {
+          "name": "slope_S1_CT_per_D",
+          "value": 0.8313,
+          "unit": "dimensionless",
+          "conditions": "linear fit over four PBE0 pairs",
+          "definition": "dE(S1_CT)/dD; the corresponding observed slope is 0.4202"
+        },
+        {
+          "name": "mean_offset_S1_CT_minus_observed",
+          "value": 0.204,
+          "unit": "eV",
+          "conditions": "four PBE0 pairs; computed at 0 K vertical gas phase, observed at 298 K in film",
+          "definition": "Mean of E(S1_CT) - E(observed peak)"
+        },
+        {
+          "name": "max_offset_S1_CT_minus_observed",
+          "value": 0.476,
+          "unit": "eV",
+          "conditions": "TCTA pair, PBE0",
+          "definition": "Largest positive offset between computed CT S1 and observed film peak"
+        },
+        {
+          "name": "isolated_molecule_alignment_m_MTDATA",
+          "value": 2.31,
+          "unit": "eV",
+          "conditions": "BO-QAD monomer LUMO (-2.412 eV) minus m-MTDATA monomer HOMO (-4.722 eV), separate SCFs, same level",
+          "definition": "Cross-check of D computed without forming the pair"
+        },
+        {
+          "name": "max_isolated_vs_pair_alignment_difference",
+          "value": 0.123,
+          "unit": "eV",
+          "conditions": "DMAC-DPS; other partners 0.046-0.101 eV",
+          "definition": "Largest |D(isolated molecules) - D(pair)| across the four partners"
+        }
+      ]
+    },
+    {
+      "evidence_id": "E8-camb3lyp-sensitivity",
+      "investigation_ids": ["I7-camb3lyp-sensitivity"],
+      "description": "Range-separated re-evaluation of the same four pair geometries: the CT ordering survives, but the absolute CT energies and the singlet-triplet gaps change by roughly 1.3-1.6 eV and 0.45-0.79 eV respectively.",
+      "artifact_paths": [
+        "outputs/orca_results/PAIR_m_MTDATA_CAMB3LYP_SVP.out",
+        "outputs/orca_results/PAIR_TAPC_CAMB3LYP_SVP.out",
+        "outputs/orca_results/PAIR_TCTA_CAMB3LYP_SVP.out",
+        "outputs/orca_results/PAIR_DMAC_DPS_CAMB3LYP_SVP.out",
+        "outputs/decks_pairs_cam/cam_pair_deck_manifest.json"
+      ],
+      "quantities": [
+        {
+          "name": "D_m_MTDATA_CAM_B3LYP",
+          "value": 4.3,
+          "unit": "eV",
+          "conditions": "CAM-B3LYP/def2-SVP, m-MTDATA pair",
+          "definition": "Same alignment definition, different functional"
+        },
+        {
+          "name": "D_DMAC_DPS_CAM_B3LYP",
+          "value": 5.175,
+          "unit": "eV",
+          "conditions": "CAM-B3LYP/def2-SVP, DMAC-DPS pair",
+          "definition": "Same alignment definition, different functional"
+        },
+        {
+          "name": "pair_delta_E_S1_minus_T1_min_CAM_B3LYP",
+          "value": 0.45,
+          "unit": "eV",
+          "conditions": "CAM-B3LYP/def2-SVP, m-MTDATA pair",
+          "definition": "Smallest S1-T1 gap of the four pairs at the range-separated level"
+        },
+        {
+          "name": "pair_delta_E_S1_minus_T1_max_CAM_B3LYP",
+          "value": 0.789,
+          "unit": "eV",
+          "conditions": "CAM-B3LYP/def2-SVP, TCTA pair (S1 local)",
+          "definition": "Largest S1-T1 gap of the four pairs at the range-separated level"
+        },
+        {
+          "name": "mean_offset_S1_CT_minus_observed_CAM_B3LYP",
+          "value": 1.478,
+          "unit": "eV",
+          "conditions": "four CAM-B3LYP pairs versus the supplied film peaks",
+          "definition": "Mean of E(S1) - E(observed peak) at the range-separated level"
+        }
+      ]
+    },
+    {
+      "evidence_id": "E9-separation-insensitivity",
+      "investigation_ids": ["I8-separation-scan"],
+      "description": "Rigidly increasing the partner-BO-QAD separation by up to 3 A changes the CT energy by less than 0.09 eV and the alignment by less than 0.02 eV, so the reported partner ordering is not a stacking-distance artefact.",
+      "artifact_paths": [
+        "outputs/orca_results/SCAN_m_MTDATA_sep1.0A.out",
+        "outputs/orca_results/SCAN_m_MTDATA_sep2.0A.out",
+        "outputs/orca_results/SCAN_m_MTDATA_sep3.0A.out",
+        "outputs/decks_scan/scan_manifest.json"
+      ],
+      "quantities": [
+        {
+          "name": "S1_energy_at_plus3A_separation",
+          "value": 2.019,
+          "unit": "eV",
+          "conditions": "PBE0/def2-SVP, m-MTDATA pair with the partner shifted +3.0 A along the acceptor normal",
+          "definition": "CT S1 energy at the largest scanned separation"
+        },
+        {
+          "name": "S1_change_over_3A_separation",
+          "value": 0.087,
+          "unit": "eV",
+          "conditions": "m-MTDATA pair, PBE0/def2-SVP, 0 K vertical, gas phase, partner shifted +1.0 to +3.0 A",
+          "definition": "E(S1, +3.0 A) - E(S1, 0 A) = 2.019 - 1.932"
+        },
+        {
+          "name": "D_at_plus3A_separation",
+          "value": 2.278,
+          "unit": "eV",
+          "conditions": "same",
+          "definition": "Alignment separation at the largest scanned separation; change from 0 A is +0.014 eV"
+        }
+      ]
+    }
+  ],
+  "conclusions": [
+    {
+      "conclusion_id": "C1-monomer-answer",
+      "statement": "The delayed emission of isolated BO-QAD is explained by an intramolecular charge-transfer excited state with a near-degenerate triplet. At PBE0/def2-SVP the S1 state at 3.145 eV (f = 0.013) is a B/O-carbazole-donor to fused-diketone-acceptor CT state (CT index 0.955, 177a->178a), and a triplet with the same CT character lies at 3.101 eV, only 0.044 eV below it; that 0.044 eV is the gap that makes reverse intersystem crossing and hence delayed fluorescence possible. The lowest triplet of the molecule is a different, acceptor-local 3pi-pi* state at 2.651 eV, 0.494 eV below S1, and quoting that 0.494 eV as the RISC gap would be wrong. The gap is 0.013 eV at PBE0/def2-TZVP and 0.011 eV for the second converged conformer, so it is not a basis-set or single-conformer artefact.",
+      "evidence_ids": ["E1-identities-connectivity", "E2-boqad-geometry", "E3-monomer-state-character"],
+      "scope_and_uncertainty": "Vertical 0 K gas-phase TDA energies at r2SCAN-3c minima with no excited-state relaxation and no environment. The S1 character assignment is functional-dependent: at CAM-B3LYP the CT state moves above a local pi-pi* state (S1 3.732 eV, f = 0.194, CT index 0.016) and the apparent S1-T1 gap becomes 0.797 eV. The absorption-to-emission Stokes shift and the 2 wt% mCP environment are not modelled."
+    },
+    {
+      "conclusion_id": "C2-pair-CT-state",
+      "statement": "In every one of the four binary systems the lowest excited singlet is a new intermolecular partner-to-BO-QAD charge-transfer state, not a perturbed local excitation of either component: the hole is 99.9-100% on the partner and the electron 96.8-97.7% on the BO-QAD fused-diketone acceptor, with a single dominant natural transition orbital (n = 0.9999). The oscillator strength is very small (1.6e-5 to 6.1e-4), and a triplet of the same CT character is the lowest triplet with E(S1) - E(T1) of only 0.000-0.001 eV. This one state accounts simultaneously for the red-shifted, broadened film emission (the CT state absorbs and emits at lower energy than either component) and for the delayed component persisting in all four blends.",
+      "evidence_ids": ["E4-partner-monomer-states", "E5-association-model", "E6-pair-CT-states"],
+      "scope_and_uncertainty": "Computed at 0 K vertical gas-phase TDA on a single rigid 3.40 A parallel-plane stack per partner, without excited-state relaxation, dimer relaxation, disorder or a dielectric environment. The near-zero 1CT-3CT gap is a vertical, single-geometry result; a real film has a distribution of geometries and the CT state will relax, which will broaden and shift these values."
+    },
+    {
+      "conclusion_id": "C3-alignment-explains-order",
+      "statement": "The partner dependence of the film emission is accounted for by the partner-BO-QAD frontier alignment in a comparable pair model. With D = E(BO-QAD acceptor-localised LUMO) - E(partner-localised HOMO), the PBE0 values are +2.264 (m-MTDATA), +2.575 (TAPC), +3.012 (TCTA) and +3.039 (DMAC-DPS) eV. The spread is carried almost entirely by the partner occupied level (-4.666, -4.978, -5.463, -5.471 eV) because the BO-QAD acceptor level is pinned near -2.40 to -2.45 eV. This order is exactly the observed redness order m-MTDATA > TAPC > TCTA > DMAC-DPS, and D correlates with the observed emission energy at r = 0.9239 (r = 0.9732 against the computed CT energy). The 0.775 eV spread in D maps to a 0.689 eV spread in computed CT energy and a 0.398 eV spread in the observed peaks.",
+      "evidence_ids": ["E7-frontier-alignment-series", "E9-separation-insensitivity"],
+      "scope_and_uncertainty": "D is an orbital-energy separation under one declaration and is not a driving force, Gibbs energy or barrier; the correlation is over four points only, so r is indicative, not a fitted model. The alignment computed from separate isolated-molecule SCFs agrees with the pair value to within 0.046-0.123 eV, which supports transferability of the convention but also shows the pair binding contributes little to D."
+    },
+    {
+      "conclusion_id": "C4-what-does-not-transfer",
+      "statement": "Two features of the series are not reproduced and must be reported as model-dependent rather than explained. First, the calculated response is roughly twice too steep: the slope of the computed CT energy against D is 0.831 while the observed slope is 0.420, all computed CT energies lie above the observed peaks by +0.02 to +0.48 eV (mean +0.204 eV), and the computed CT spread (0.689 eV) exceeds the observed spread (0.398 eV). Second, the TCTA and DMAC-DPS sub-ordering is not resolved: their partner HOMO levels differ by only 0.008 eV (-5.463 versus -5.471 eV) so the computed CT energies invert relative to the observed peaks (2.621 versus 2.482 eV computed, 2.145 versus 2.246 eV observed), a 0.14 eV discrepancy of the same size as the functional sensitivity of a single CT energy.",
+      "evidence_ids": ["E7-frontier-alignment-series", "E8-camb3lyp-sensitivity"],
+      "scope_and_uncertainty": "The over-steep response is consistent with comparing a 0 K vertical gas-phase CT excitation with a 298 K relaxed film emission peak from a distribution of geometries; part of it is expected to come from excited-state relaxation and dielectric screening, neither of which is modelled. The TCTA/DMAC-DPS inversion is within the accuracy of the frontier-level comparison and cannot be settled without a treatment that resolves 0.01 eV in partner ionisation energy or that includes the film environment."
+    },
+    {
+      "conclusion_id": "C5-absolute-energies-are-method-dependent",
+      "statement": "The absolute CT energetics are strongly functional-dependent while the CT assignment and its ordering are not. Repeating the identical four pair calculations at CAM-B3LYP/def2-SVP keeps S1 as a partner-to-BO-QAD CT state for m-MTDATA, TAPC and DMAC-DPS (CT index 0.998-0.999), keeps the D ordering unchanged, and raises the alignment to 4.300-5.175 eV, but pushes S1 up by 1.3-1.5 eV (mean offset to the observed peaks +1.478 eV) and opens the S1-T1 gap to 0.450-0.789 eV. For TCTA the CT state even moves above a local excitation (S1 CT index 0.013). No quantitative CT energy, gap or emission wavelength from this work should therefore be quoted without its functional.",
+      "evidence_ids": ["E8-camb3lyp-sensitivity", "E3-monomer-state-character"],
+      "scope_and_uncertainty": "Two functionals only, and neither is tuned; PBE0/def2-SVP is expected to over-delocalise and underestimate CT energies while CAM-B3LYP over-corrects for a weakly coupled stack. PBE0 numbers are used for the ordering argument because they land within 0.02-0.48 eV of the observed peaks, but that agreement is a consistency check, not a validation."
+    },
+    {
+      "conclusion_id": "C6-rejects-passive-host",
+      "statement": "A passive-host explanation is rejected. The film peaks (1.848-2.246 eV) lie 0.69-1.30 eV below the lowest vertical excitation of either isolated component (BO-QAD 3.145 eV; DMAC-DPS 2.934, TCTA 3.674, TAPC 3.843, m-MTDATA 3.307 eV), which a polarity or dilution effect on a local emitter cannot produce, and the observed order follows the partner ionisation energy rather than the partner optical gap: TCTA and DMAC-DPS have nearly identical HOMOs but optical gaps of 4.43 and 3.70 eV, and their film peaks differ by only 0.10 eV, whereas TAPC and m-MTDATA, which differ strongly in HOMO, differ by 0.25 eV in film peak.",
+      "evidence_ids": ["E4-partner-monomer-states", "E6-pair-CT-states", "E7-frontier-alignment-series"],
+      "scope_and_uncertainty": "This argument rests on comparing isolated-molecule vertical excitation energies with film emission maxima, an energy comparison of the correct sign and magnitude but not a spectral simulation; a full rejection of matrix effects would need environment models with several dielectric constants, which were not run."
+    }
+  ],
+  "limitations": [
+    "A single association motif is used for all four partners: one rigid parallel-plane face-to-face stack of the partner amine-bearing ring system on the BO-QAD diketone acceptor at a 3.40 A minimum heavy-atom contact, chosen from 72 in-plane rotations. Real films contain a distribution of relative orientations, distances and local packing; the separation scan shows this particular coordinate is a weak perturbation (S1 moves 0.087 eV over 3 A), but rotation, tilt and multiple stacking contacts were not sampled.",
+    "No excited-state geometry relaxation is performed. All reported S1, T1 and CT-triplet energies are 0 K vertical TDA energies at ground-state minima, so they are neither absorption nor emission maxima; the systematic +0.02 to +0.48 eV offset above the observed film peaks is consistent with this and with the absence of dielectric screening.",
+    "No environment is modelled: no solvent, no solid-state polarisation, no mCP matrix for the 2 wt% BO-QAD reference measurement. Intermolecular CT energies in particular are strongly screened in a real film, which is expected to compress the computed 0.689 eV spread toward the observed 0.398 eV.",
+    "The absolute CT energetics depend strongly on the functional: PBE0/def2-SVP and CAM-B3LYP/def2-SVP differ by 1.34-1.58 eV in S1 and by 0.45-0.79 eV in the S1-T1 gap on identical geometries. Neither functional is optimally tuned, and no wavefunction-based benchmark was run.",
+    "Only vertical excitation energies and oscillator strengths are reported; no radiative or non-radiative rate constants, no RISC or ISC rates, no delayed-fluorescence lifetimes and no photoluminescence spectra are computed. The claim that the near-degenerate 1CT/3CT pair enables delayed fluorescence is a mechanistic inference from the state energetics, not a rate calculation.",
+    "The monomer T1 used in the S1-T1 comparison is a local acceptor 3pi-pi* state, while the RISC-relevant triplet is the 3CT state at 3.101 eV; a full treatment would need the 3CT and 1CT minima, since the local triplet lies 0.45 eV lower in the vertical picture and may open a competing 3CT -> local-3pi-pi* relaxation channel.",
+    "The TCTA and DMAC-DPS partners have partner-localised HOMOs that differ by only 0.008 eV, below the accuracy of the frontier-level comparison, so their computed CT energies invert relative to the observed peaks; this sub-ordering is unresolved rather than explained.",
+    "Partner monomer geometries come from one MMFF94 cluster representative each, optimised at r2SCAN-3c; the BO-QAD inter-ring twist was tested with two conformers (S1 agrees to 0.009 eV) but partner conformational flexibility inside the stack was not sampled.",
+    "Two pipeline runs failed and are retained rather than repaired silently: the first pair construction (rigid 3.40 A plane separation, DMAC-DPS clash of 1.63 A) and the first analysis program (KeyError on the observed-peak lookup). Both were superseded by corrected runs; no scientific result depends on the failed attempts."
+  ],
+  "reproducibility": {
+    "software": [
+      "ORCA 6.1.1 (native jobs: r2SCAN-3c geometry optimisation; PBE0 and CAM-B3LYP TDA-DFT excited states with RIJCOSX/def2-J)",
+      "RDKit 2025.9.5 (ETKDGv3 embedding, MMFF94, RMSD clustering, substructure assignment)",
+      "Python 3 with NumPy (managed analysis programs: ORCA text parsing, geometry descriptors, alignment and correlation statistics)"
+    ],
+    "model_and_settings": "Molecules: neutral BO-QAD (C46H36BNO4) and neutral DMAC-DPS, TCTA, TAPC, m-MTDATA from the supplied identities; charge 0, multiplicity 1 throughout. Conformers: ETKDGv3 (seed 20261207, 24 requested, prune RMS 0.5 A) + MMFF94 + RMSD clustering at 0.75 A; one cluster representative optimised per partner, two for BO-QAD. Ground states: ORCA 6.1.1 r2SCAN-3c, Opt TightOpt, gas phase. Excited states: TDA-DFT, singlets and triplets in the same job (Triplets true), 10 roots for monomers and 6 for pairs, ETol/RTol 1e-6, NTOs enabled, Loewdin fragment populations per MO printed; PBE0/def2-SVP RIJCOSX def2/J as the common level, with PBE0/def2-TZVP and CAM-B3LYP/def2-SVP as sensitivity levels. Association models: one declared motif, partner amine-bearing ring system pi-stacked parallel on the BO-QAD fused-diketone acceptor, minimum intermolecular heavy-atom contact 3.40 A, best of 72 in-plane rotations, ORCA fragments 1 = BO-QAD donor, 2 = BO-QAD diketone acceptor, 3 = partner. Alignment convention: D = E(lowest unoccupied MO with >=50% on BO-QAD fragment 2) - E(highest occupied MO with >=50% on partner fragment 3) within one pair SCF; not a driving force, Gibbs energy or barrier. CT index = 0.5*sum_frag|hole%-electron%|/100 from the dominant TDA configuration. All energies are 0 K vertical gas-phase values in eV as printed by ORCA (1 Ha = 27.211386 eV); observed peaks converted with 1239.841984 nm-eV. No temperature correction, solvation or thermodynamic quantity is constructed. No energies are combined across different methods.",
+    "artifact_index": [
+      "report/report.md",
+      "outputs/analysis/excited_state_analysis.json",
+      "outputs/analysis/alignment_series.csv",
+      "outputs/structures/structure_manifest.json",
+      "outputs/pairs/pair_manifest.json",
+      "outputs/decks/deck_manifest.json",
+      "outputs/decks_excited/excited_deck_manifest.json",
+      "outputs/decks_pairs/pair_deck_manifest.json",
+      "outputs/decks_pairs_cam/cam_pair_deck_manifest.json",
+      "outputs/decks_scan/scan_manifest.json",
+      "outputs/orca_results/OPT_BOQAD_c0.out",
+      "outputs/orca_results/OPT_BOQAD_c1.out",
+      "outputs/orca_results/OPT_DMAC_DPS.out",
+      "outputs/orca_results/OPT_TCTA.out",
+      "outputs/orca_results/OPT_TAPC.out",
+      "outputs/orca_results/OPT_m_MTDATA.out",
+      "outputs/orca_results/BOQAD_conf0_PBE0_SVP.out",
+      "outputs/orca_results/BOQAD_conf0_PBE0_TZVP.out",
+      "outputs/orca_results/BOQAD_conf0_CAMB3LYP_SVP.out",
+      "outputs/orca_results/BOQAD_conf1_PBE0_SVP.out",
+      "outputs/orca_results/DMAC_DPS_PBE0_SVP.out",
+      "outputs/orca_results/TCTA_PBE0_SVP.out",
+      "outputs/orca_results/TAPC_PBE0_SVP.out",
+      "outputs/orca_results/m_MTDATA_PBE0_SVP.out",
+      "outputs/orca_results/PAIR_DMAC_DPS_PBE0_SVP.out",
+      "outputs/orca_results/PAIR_TCTA_PBE0_SVP.out",
+      "outputs/orca_results/PAIR_TAPC_PBE0_SVP.out",
+      "outputs/orca_results/PAIR_m_MTDATA_PBE0_SVP.out",
+      "outputs/orca_results/PAIR_DMAC_DPS_CAMB3LYP_SVP.out",
+      "outputs/orca_results/PAIR_TCTA_CAMB3LYP_SVP.out",
+      "outputs/orca_results/PAIR_TAPC_CAMB3LYP_SVP.out",
+      "outputs/orca_results/PAIR_m_MTDATA_CAMB3LYP_SVP.out",
+      "outputs/orca_results/SCAN_m_MTDATA_sep1.0A.out",
+      "outputs/orca_results/SCAN_m_MTDATA_sep2.0A.out",
+      "outputs/orca_results/SCAN_m_MTDATA_sep3.0A.out",
+      "code/build_structures.py",
+      "code/make_monomer_opt_decks.py",
+      "code/make_excited_decks.py",
+      "code/build_pairs.py",
+      "code/make_pair_decks.py",
+      "code/make_separation_scan.py",
+      "code/analyze_final.py"
+    ]
+  }
+}

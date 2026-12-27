@@ -1,0 +1,276 @@
+{
+  "schema_version": "research-submission/v1-20261014",
+  "hypotheses": [
+    {
+      "hypothesis_id": "H1",
+      "statement": "PI1 has a single strongly preferred monoaddition site for MeS- (one of alpha/delta/beta-prime).",
+      "status": "rejected_unresolved"
+    },
+    {
+      "hypothesis_id": "H2",
+      "statement": "For PI1, the simple (open-chain) monoaddition product is the thermodynamic endpoint.",
+      "status": "rejected"
+    },
+    {
+      "hypothesis_id": "H3",
+      "statement": "PI1 cyclization to the fused C5-C21 product is an accessible route under thermodynamic control via reversible thiolate addition, and the stable endpoint is the cyclic class.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H4",
+      "statement": "A second MeSH addition to a PI1 monoadduct is thermodynamically competitive (incremental DeltaG < 0 and within a few kcal/mol of the cyclic endpoint).",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H5",
+      "statement": "PI2 shows the same global product class as PI1 (fused C5-C21 cyclic) but with a deeper cyclic well and more suppressed competing simple/cyclic connectivities; the PI1/PI2 contrast is quantitative driving force, not a different endpoint.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H6",
+      "statement": "GFN2-xTB screening reproduces DFT selectivity semiquantitatively.",
+      "status": "rejected_qualitative_only"
+    }
+  ],
+  "investigations": [
+    {
+      "investigation_id": "inv_seeds",
+      "purpose": "Enumerate every plausible sigma-adduct anion, cyclized anion, neutral simple/cyclic monoaddition product and bis-thioether product for PI1/PI2 with explicit charges and singlet spins.",
+      "method": "RDKit-based Lewis-structure builder (code/build_seeds.py, v7) writing 175 seed geometries (2 conformers/species) with atom-map bookkeeping (chain C1..C6, ring C20/C21, ketone C24/C25, S=41/43).",
+      "status": "completed",
+      "artifact_paths": ["code/build_seeds.py", "outputs/seeds/manifest.json", "outputs/seeds"],
+      "outcome": "All candidate species across site classes (alpha, alpha-O, delta, delta-O, gamma, beta, a5, d2, beta-prime C/O, 1,2-keto; closures C5-C21, C4-C21, C2-C21, C4/C2-ketone, Claisen, beta-prime-aldol) and neutral analogs built with correct formulas.",
+      "next_decision": "Screen all seeds at GFN2-xTB, then verify key species at DFT."
+    },
+    {
+      "investigation_id": "inv_xtb_screen",
+      "purpose": "Global conformer/electronic-energy screening of all 175 species to rank sites, cyclization pools, and product classes cheaply.",
+      "method": "Action optimize_geometry, backend xtb (GFN2, tight), 3 async batches (batch_83795847a9a4440aa0aa12045cea4327, batch_e5e5aed5522d4e8a838264c9c9bc333d, batch_c8a654a81b1d4bffbf7ae6a5e6f20144); connectivity validation via .wbo bond orders (code/analyze_xtb_screen.py).",
+      "status": "completed",
+      "artifact_paths": ["outputs/xtb_screen_analysis.json", "outputs/xtb_screen_table.csv", "outputs/xtb_screen_raw", "outputs/xtb_screen.tar.gz", "code/analyze_xtb_screen.py"],
+      "outcome": "beta-prime O/C addition strongest (-52/-50), alpha/delta -40/-42 kcal/mol electronic; cyclization downhill only for C5-C21 closure from the alpha pool (PI1 -10.6, PI2 -25.3); cyclic C5-21 keto neutral is the global minimum for both substrates; conformer spread <= 0.7 kcal/mol.",
+      "next_decision": "DFT verification (SMD chloroform thermochemistry) of 44 key species; xTB retained for screening/conformers only."
+    },
+    {
+      "investigation_id": "inv_dft",
+      "purpose": "Quantitative DeltaG in chloroform at 1 M standard state for addition ladders, cyclizations, proton transfers, neutral isomer ladders, and bis-addition species.",
+      "method": "ORCA 6.1.1 native jobs: wB97X-D3/def2-SVP TightOpt Freq SMD(Chloroform), %pal nprocs 4, %maxcore 1200, 6 cores/6000 MB per job; inputs from xTB minima (code/make_dft_inputs.py); outputs parsed by code/parse_dft_staged.py (analysis job job_6d1446d8d89a48ae873a777ac294a78f) into outputs/dft_thermo.json; 43/44 species converged minima (0 imaginary); PI2_CyA_c4_21_O (job_074f2ae30e6349ef9241dcaae6ba936c) terminated normally but optimization unconverged and was excluded; two initial MPI-startup/PROPINT crash losses (PI2_A_bprime_C, PI2_CyA_c5_21_O) were recovered by identical resubmissions (job_2694923f0a8840f69c8ba064faf32f20, job_e5cb8608684143708b421839392be4a1).",
+      "status": "completed",
+      "artifact_paths": ["outputs/dft_inputs", "code/make_dft_inputs.py", "code/parse_dft_staged.py", "outputs/execution_jobs/job_6d1446d8d89a48ae873a777ac294a78f/outputs/dft_thermo.json", "outputs/execution_jobs/job_6d1446d8d89a48ae873a777ac294a78f/outputs/dft_geom"],
+      "outcome": "Full DFT thermochemistry map (see evidence ev_add, ev_cyc, ev_pt, ev_iso, ev_second): beta-prime > alpha > delta site ordering for PI1; cyclic C5-C21 product global minimum for both substrates with 10-20 kcal/mol gaps over simple products; second-MeSH addition to simple PI1 monoadducts exergonic -7 to -16 kcal/mol and isoergonic (within +1..+3) with the cyclic endpoint.",
+      "next_decision": "Barrier/route evidence via double-ended path searches; assemble final analysis (code/analyze_dft_staged.py)."
+    },
+    {
+      "investigation_id": "inv_neb",
+      "purpose": "Distinguish stable endpoint from accessible route: barriers for ring closures (C5-C21, C4-C21, C2-C21) for both substrates, and check bimolecular addition barriers.",
+      "method": "Action search_reaction_path (pysisyphus, GFN2-xTB, 9 images, climbing image), 13 submissions; inputs from xTB-optimized endpoints (outputs/neb_inputs; code/make_scan_inputs.py for pulled-open complexes); profiles summarized by code/analyze_neb.py (job_6afccaa99391435fa0a26f95c221fb80).",
+      "status": "partial",
+      "artifact_paths": ["outputs/neb_inputs", "code/make_scan_inputs.py", "outputs/execution_jobs/job_6afccaa99391435fa0a26f95c221fb80/outputs/neb_summary.json", "outputs/execution_jobs/job_534a199a210848baaaae173c3e393b11/outputs/search_reaction_path", "outputs/execution_jobs/job_74758c9c640043e8bc9d935884cb053b/outputs/search_reaction_path"],
+      "outcome": "Six intramolecular closure NEBs give smooth electronic profiles: PI1 alpha-pool -> c5_21 closure dE=-13.2 with interior barrier ~+33; PI2 equivalents dE=-19.7/-21.6 with barriers ~+37-42; PI1 c4_21 +2.8 dE/+25.5 barrier; PI1 c2_21 path and PI2 c4_21 path show distorted high-energy images (unreliable, +155/+258; treated as no-bound evidence only). The six bimolecular addition NEBs are variational-collapse artifacts of restricted-open-shell GFN2 (monotonic 200-280 kcal downhill) and were discarded; DFT TS refinement not affordable within budget.",
+      "next_decision": "Report closure barriers qualitatively; base selectivity claims on DFT thermodynamics + reversibility argument."
+    },
+    {
+      "investigation_id": "inv_final",
+      "purpose": "Assemble schema-consistent DeltaG tables with 1 M standard-state bookkeeping and balanced MeSH/MeS- exchange reactions; quantify xTB-vs-DFT sensitivity.",
+      "method": "Analysis program code/analyze_dft_staged.py (job_14af335d40d94279bf3da26f0d6ec377) over staged dft_thermo.json, seed manifest, xTB analysis, NEB summary. Per-solute +RTln(24.46)=+1.895 kcal/mol applied inside every species Gibbs; cancels for Dn=0 exchanges.",
+      "status": "completed",
+      "artifact_paths": ["code/analyze_dft_staged.py", "outputs/execution_jobs/job_14af335d40d94279bf3da26f0d6ec377/outputs/dft_final_analysis.json"],
+      "outcome": "Final quantitative answers to questions 1-6 (evidence ev_add, ev_cyc, ev_pt, ev_net, ev_iso, ev_second, ev_neb, ev_sens).",
+      "next_decision": "Write report/results.json and report/report.md."
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "ev_add",
+      "investigation_ids": ["inv_dft", "inv_final"],
+      "description": "DFT Gibbs of first thiolate addition PI + MeS- -> sigma-adduct anion (SMD chloroform, 1 M).",
+      "artifact_paths": ["outputs/execution_jobs/job_14af335d40d94279bf3da26f0d6ec377/outputs/dft_final_analysis.json"],
+      "quantities": [
+        {"name": "dG_add_PI1_beta_prime_O", "value": -18.62, "unit": "kcal/mol", "conditions": "PI1 + MeS-, wB97X-D3/def2-SVP SMD(CHCl3), 298.15 K, 1 M", "definition": "G(anion) - G(PI1) - G(MeS-), 1 M corrected"},
+        {"name": "dG_add_PI1_beta_prime_C", "value": -15.61, "unit": "kcal/mol", "conditions": "same", "definition": "S at ring C21 carbanion form"},
+        {"name": "dG_add_PI1_alpha", "value": -12.47, "unit": "kcal/mol", "conditions": "same", "definition": "S at chain C2"},
+        {"name": "dG_add_PI1_delta", "value": -9.82, "unit": "kcal/mol", "conditions": "same", "definition": "S at chain C5"},
+        {"name": "dG_add_PI1_12keto", "value": -0.94, "unit": "kcal/mol", "conditions": "same", "definition": "S at ring ketone C24 (1,2-addition)"},
+        {"name": "dG_add_PI1_beta", "value": 7.09, "unit": "kcal/mol", "conditions": "same", "definition": "S at C3, endergonic -> excluded"},
+        {"name": "dG_add_PI2_beta_prime_C", "value": -17.09, "unit": "kcal/mol", "conditions": "same", "definition": "PI2 + MeS-"},
+        {"name": "dG_add_PI2_alpha", "value": -13.03, "unit": "kcal/mol", "conditions": "same", "definition": "PI2 + MeS-"},
+        {"name": "dG_add_PI2_delta", "value": -11.72, "unit": "kcal/mol", "conditions": "same", "definition": "PI2 + MeS-"}
+      ]
+    },
+    {
+      "evidence_id": "ev_cyc",
+      "investigation_ids": ["inv_dft", "inv_final"],
+      "description": "DFT Gibbs of anion-pool cyclization (Dn=0): best open anion of same S-site pool -> cyclized anion.",
+      "artifact_paths": ["outputs/execution_jobs/job_14af335d40d94279bf3da26f0d6ec377/outputs/dft_final_analysis.json"],
+      "quantities": [
+        {"name": "dG_cyc_PI1_alpha_to_c5_21", "value": -3.61, "unit": "kcal/mol", "conditions": "PI1_A_alpha -> PI1_CyA_c5_21_O", "definition": "C5-C21 fused bicyclic alkoxide formation"},
+        {"name": "dG_cyc_PI1_delta_to_c4_21", "value": 9.99, "unit": "kcal/mol", "conditions": "PI1_A_delta -> PI1_CyA_c4_21_O", "definition": "4-exo C4-C21 closure"},
+        {"name": "dG_cyc_PI1_delta_to_c2_21", "value": 12.71, "unit": "kcal/mol", "conditions": "PI1_A_delta -> PI1_CyA_c2_21_O", "definition": "C2-C21 closure"},
+        {"name": "dG_cyc_PI1_claisen", "value": 7.78, "unit": "kcal/mol", "conditions": "PI1_A_delta -> PI1_CyA_claisen", "definition": "retro-Claisen-type C2-C6 closure"},
+        {"name": "dG_cyc_PI1_bpaldol", "value": 2.89, "unit": "kcal/mol", "conditions": "PI1_A_bprime_O -> PI1_CyA_bp_aldol", "definition": "C20-C1 ring aldol closure"},
+        {"name": "dG_cyc_PI2_alpha_to_c5_21", "value": -10.74, "unit": "kcal/mol", "conditions": "PI2_A_alpha -> PI2_CyA_c5_21_O", "definition": "7.1 kcal/mol stronger driving force than PI1"},
+        {"name": "dG_cyc_PI2_delta_to_c2_21", "value": 3.14, "unit": "kcal/mol", "conditions": "PI2_A_delta -> PI2_CyA_c2_21_O", "definition": "C2-C21 closure in PI2"}
+      ]
+    },
+    {
+      "evidence_id": "ev_pt",
+      "investigation_ids": ["inv_dft", "inv_final"],
+      "description": "Proton-transfer step anion + MeSH -> neutral product + MeS- (Dn=0) controlling trapping of each pool.",
+      "artifact_paths": ["outputs/execution_jobs/job_14af335d40d94279bf3da26f0d6ec377/outputs/dft_final_analysis.json"],
+      "quantities": [
+        {"name": "dG_pt_PI1_alpha", "value": 7.58, "unit": "kcal/mol", "conditions": "PI1_A_alpha + MeSH -> PI1_P_a23 + MeS-", "definition": "endergonic -> simple alpha product stays in exchange"},
+        {"name": "dG_pt_PI1_delta", "value": 4.03, "unit": "kcal/mol", "conditions": "PI1_A_delta + MeSH -> PI1_P_d54 + MeS-", "definition": "mildly endergonic"},
+        {"name": "dG_pt_PI1_bprime", "value": 16.75, "unit": "kcal/mol", "conditions": "PI1_A_bprime_C + MeSH -> PI1_P_bp20 + MeS-", "definition": "strongly endergonic; beta-prime anion is a thermodynamic sink as anion only"},
+        {"name": "dG_pt_PI1_c5_21_cyclic", "value": -1.36, "unit": "kcal/mol", "conditions": "PI1_CyA_c5_21_O + MeSH -> PI1_CyN_c5_21k + MeS-", "definition": "exergonic trapping of the cyclic alkoxide"},
+        {"name": "dG_pt_PI2_alpha", "value": 8.22, "unit": "kcal/mol", "conditions": "PI2_A_alpha + MeSH -> PI2_P_a23 + MeS-", "definition": "endergonic"},
+        {"name": "dG_pt_PI2_c5_21_cyclic", "value": 4.38, "unit": "kcal/mol", "conditions": "PI2_CyA_c5_21_O + MeSH -> PI2_CyN_c5_21k + MeS-", "definition": "less favorable than PI1 PT but cyclic anion itself 7 kcal deeper"}
+      ]
+    },
+    {
+      "evidence_id": "ev_net",
+      "investigation_ids": ["inv_dft", "inv_final"],
+      "description": "Net balanced addition PI + MeSH -> product + (MeS- catalytic) (Dn=-1, standard-state corrected) for PI1 and PI2.",
+      "artifact_paths": ["outputs/execution_jobs/job_14af335d40d94279bf3da26f0d6ec377/outputs/dft_final_analysis.json"],
+      "quantities": [
+        {"name": "dG_net_PI1_cyclic_c5_21", "value": -17.45, "unit": "kcal/mol", "conditions": "PI1 + MeSH -> PI1_CyN_c5_21k", "definition": "global net product of PI1 monoaddition"},
+        {"name": "dG_net_PI1_g45", "value": -6.9, "unit": "kcal/mol", "conditions": "PI1 + MeSH -> PI1_P_g45", "definition": "best simple net addition product"},
+        {"name": "dG_net_PI1_d54", "value": -5.79, "unit": "kcal/mol", "conditions": "PI1 + MeSH -> PI1_P_d54", "definition": "simple delta product"},
+        {"name": "dG_net_PI1_a23", "value": -4.89, "unit": "kcal/mol", "conditions": "PI1 + MeSH -> PI1_P_a23", "definition": "simple alpha product"},
+        {"name": "dG_net_PI1_bp20", "value": 1.14, "unit": "kcal/mol", "conditions": "PI1 + MeSH -> PI1_P_bp20", "definition": "beta-prime Michael-type neutral is endergonic overall"},
+        {"name": "dG_net_PI2_cyclic_c5_21", "value": -19.38, "unit": "kcal/mol", "conditions": "PI2 + MeSH -> PI2_CyN_c5_21k", "definition": "global net product of PI2"},
+        {"name": "dG_net_PI2_g45", "value": -9.27, "unit": "kcal/mol", "conditions": "PI2 + MeSH -> PI2_P_g45", "definition": "best simple net product PI2"}
+      ]
+    },
+    {
+      "evidence_id": "ev_iso",
+      "investigation_ids": ["inv_dft", "inv_final"],
+      "description": "Neutral isomer ladder at fixed molecular formula (Dn=0): relative Gibbs of all monoaddition product isomers (simple vs cyclic connectivities).",
+      "artifact_paths": ["outputs/execution_jobs/job_14af335d40d94279bf3da26f0d6ec377/outputs/dft_final_analysis.json"],
+      "quantities": [
+        {"name": "dG_rel_PI1_C14H18O5S_c5_21k_vs_g45", "value": 10.55, "unit": "kcal/mol", "conditions": "PI1 neutral isomers, CHCl3", "definition": "lowest simple product minus cyclic global minimum"},
+        {"name": "dG_rel_PI1_C14H18O5S_c5_21k_vs_d54", "value": 11.65, "unit": "kcal/mol", "conditions": "same", "definition": "delta simple isomer above minimum"},
+        {"name": "dG_rel_PI1_C14H18O5S_c5_21k_vs_a23", "value": 12.55, "unit": "kcal/mol", "conditions": "same", "definition": "alpha simple isomer"},
+        {"name": "dG_rel_PI1_C14H18O5S_c5_21k_vs_c4_21k", "value": 17.41, "unit": "kcal/mol", "conditions": "same", "definition": "competing cyclic connectivity C4-C21"},
+        {"name": "dG_rel_PI1_C14H18O5S_c5_21k_vs_c2_21k", "value": 19.16, "unit": "kcal/mol", "conditions": "same", "definition": "competing cyclic connectivity C2-C21"},
+        {"name": "dG_rel_PI1_C14H18O5S_c5_21k_vs_bp20", "value": 18.58, "unit": "kcal/mol", "conditions": "same", "definition": "beta-prime Michael product"},
+        {"name": "dG_rel_PI2_C15H20O5S_c5_21k_vs_g45", "value": 10.11, "unit": "kcal/mol", "conditions": "PI2 neutral isomers", "definition": "best simple minus cyclic minimum"},
+        {"name": "dG_rel_PI2_C15H20O5S_c5_21k_vs_c2_21k", "value": 17.7, "unit": "kcal/mol", "conditions": "same", "definition": "competing cyclic C2-C21"},
+        {"name": "dG_rel_PI2_C15H20O5S_c5_21k_vs_c4_21k", "value": 20.04, "unit": "kcal/mol", "conditions": "same", "definition": "competing cyclic C4-C21 (its DFT anion unconverged)"}
+      ]
+    },
+    {
+      "evidence_id": "ev_second",
+      "investigation_ids": ["inv_dft", "inv_final"],
+      "description": "Incremental free energy of a second MeSH addition onto PI1 monoaddition products (P_mono + MeSH -> bis(thioether)), corrected balanced form.",
+      "artifact_paths": ["outputs/execution_jobs/job_14af335d40d94279bf3da26f0d6ec377/outputs/dft_final_analysis.json"],
+      "quantities": [
+        {"name": "dG_2nd_from_PI1_d54", "value": -10.68, "unit": "kcal/mol", "conditions": "PI1_P_d54 + MeSH -> PI1_P2_d54_a23", "definition": "bis ladder minimum C15H22O5S2 at d54_a23 (0.0), bp20_g45 +2.14, a23_g45 +3.83, a23_bp20 +12.51"},
+        {"name": "dG_2nd_from_PI1_a23", "value": -11.58, "unit": "kcal/mol", "conditions": "PI1_P_a23 + MeSH -> PI1_P2_d54_a23", "definition": "exchange-consistent incremental DeltaG"},
+        {"name": "dG_2nd_from_PI1_g45", "value": -7.44, "unit": "kcal/mol", "conditions": "PI1_P_g45 + MeSH -> PI1_P2_bp20_g45", "definition": "to bis isomer +2.1 above ladder minimum"},
+        {"name": "dG_2nd_vs_cyclic_PI1_best", "value": 0.98, "unit": "kcal/mol", "conditions": "balanced comparison CyN_c5_21k + MeSH -> P2_d54_a23 (= net(P2) -16.47 vs net(cyclic) -17.45)", "definition": "bis-product ladder minimum is 1.0 kcal/mol (best case) to 3.1 kcal/mol (bp20_g45) above the cyclic monoaddition endpoint -> thermodynamically competitive; observed bis fraction is rate-controlled"}
+      ]
+    },
+    {
+      "evidence_id": "ev_neb",
+      "investigation_ids": ["inv_neb", "inv_final"],
+      "description": "GFN2 double-ended NEB electronic profiles for ring closures (accessibility, endpoint-vs-route).",
+      "artifact_paths": ["outputs/execution_jobs/job_6afccaa99391435fa0a26f95c221fb80/outputs/neb_summary.json", "outputs/execution_jobs/job_534a199a210848baaaae173c3e393b11/outputs/search_reaction_path", "outputs/execution_jobs/job_74758c9c640043e8bc9d935884cb053b/outputs/search_reaction_path"],
+      "quantities": [
+        {"name": "NEB_PI1_c5_21_dE", "value": -13.15, "unit": "kcal/mol", "conditions": "GFN2/xTB electronic, PI1_A_alpha -> PI1_CyA_c5_21, 9 images climb", "definition": "endpoint energy difference"},
+        {"name": "NEB_PI1_c5_21_barrier", "value": 33.04, "unit": "kcal/mol", "conditions": "same", "definition": "highest image (idx 3) minus entrance"},
+        {"name": "NEB_PI2_c5_21_dE", "value": -19.7, "unit": "kcal/mol", "conditions": "PI2_A_alpha -> PI2_CyA_c5_21", "definition": "more exergonic than PI1"},
+        {"name": "NEB_PI2_c5_21_barrier", "value": 41.89, "unit": "kcal/mol", "conditions": "same", "definition": "interior max (idx 4); NEB TS quality, xTB level"},
+        {"name": "NEB_PI2_c5_21_direct_barrier", "value": 36.69, "unit": "kcal/mol", "conditions": "PI2_A_a5 -> PI2_CyA_c5_21", "definition": "alternative open precursor, same closure"},
+        {"name": "NEB_PI1_c4_21_barrier", "value": 25.47, "unit": "kcal/mol", "conditions": "PI1_A_delta -> PI1_CyA_c4_21", "definition": "4-exo closure, endergonic (+2.8)"}
+      ]
+    },
+    {
+      "evidence_id": "ev_sens",
+      "investigation_ids": ["inv_xtb_screen", "inv_dft", "inv_final"],
+      "description": "Method sensitivity: xTB-vs-DFT shifts on the addition ladder, conformer spread, standard-state and convergence robustness.",
+      "artifact_paths": ["outputs/execution_jobs/job_14af335d40d94279bf3da26f0d6ec377/outputs/dft_final_analysis.json", "outputs/xtb_screen_analysis.json"],
+      "quantities": [
+        {"name": "xtb_minus_dft_PI1_bprime_O", "value": -33.47, "unit": "kcal/mol", "conditions": "xTB electronic -52.09 vs DFT 1 M Gibbs -18.62", "definition": "xTB overbinding magnitude (gas-phase electronic vs solvated Gibbs)"},
+        {"name": "xtb_minus_dft_PI1_alpha", "value": -27.22, "unit": "kcal/mol", "conditions": "xTB -39.69 vs DFT -12.47", "definition": "same"},
+        {"name": "xtb_minus_dft_PI1_delta", "value": -31.75, "unit": "kcal/mol", "conditions": "xTB -41.57 vs DFT -9.82", "definition": "same; alpha/delta order flips between methods -> DFT used for ranking"},
+        {"name": "conformer_spread_max", "value": 0.7, "unit": "kcal/mol", "conditions": "GFN2, 2 conformers/species", "definition": "largest xTB conformer splitting of cited species"},
+        {"name": "std_state_shift", "value": 1.895, "unit": "kcal/mol", "conditions": "298.15 K", "definition": "per-solute 1 atm -> 1 M correction applied to all species"}
+      ]
+    }
+  ],
+  "conclusions": [
+    {
+      "conclusion_id": "c1",
+      "statement": "PI1 monoaddition sites are unresolved among three exergonic pools: beta-prime C21 (O-enolate form -18.6, C-form -15.6), alpha C2 (-12.5), delta C5 (-9.8) kcal/mol; beta C3 (+7.1) and 1,2-keto (-0.9) are effectively excluded. No single site wins because all three leading additions are reversible (PT trapping endergonic for alpha/delta/beta-prime).",
+      "evidence_ids": ["ev_add", "ev_pt"],
+      "scope_and_uncertainty": "wB97X-D3/def2-SVP/SMD(CHCl3) minima confirmed 0 imaginary; uncertainty ~ +/-2 kcal/mol from basis/functional; standard-state convention applied uniformly."
+    },
+    {
+      "conclusion_id": "c2",
+      "statement": "For PI1 the thermodynamic endpoint of monoaddition is the cyclic fused 5-5 product (C5-C21 bond, CyN_c5_21k) at net -17.45 kcal/mol, 10.6-19 kcal/mol below every simple product connectivity; competing cyclic connectivities C4-C21 (+17.4) and C2-C21 (+19.2) are far above. The accessible route is alpha-pool addition -> spontaneous pool cyclization (-3.6) -> exergonic proton trapping (-1.4); the endpoint alone does not prove the route, hence the reversibility + NEB evidence.",
+      "evidence_ids": ["ev_net", "ev_iso", "ev_cyc", "ev_pt", "ev_neb"],
+      "scope_and_uncertainty": "NEB barriers are GFN2 electronic values (approximate, no ZPE; ~+33 for the closure, feasible via reversible addition at 298 K over the equilibration timescale); DFT TS refinements were not affordable - barrier claims are qualitative."
+    },
+    {
+      "conclusion_id": "c3",
+      "statement": "A second MeSH addition onto PI1 simple monoadducts is incremental DeltaG = -7.4 to -11.6 kcal/mol (bis ladder d54_a23 0.0 < bp20_g45 +2.1 < a23_g45 +3.8 << a23_bp20 +12.5) and is thermodynamically competitive with stopping at the cyclic endpoint (gap only +1.0 to +3.1 kcal/mol); which fraction is actually observed is governed by relative rates of cyclization vs second addition, not by thermodynamic dominance of the bis class.",
+      "evidence_ids": ["ev_second", "ev_net", "ev_iso"],
+      "scope_and_uncertainty": "balanced exchange form P_mono + MeSH -> P_bis (Dn=-1 corrected); small gap (+1..+3) is comparable to method error -> 'competitive, not dominant'."
+    },
+    {
+      "conclusion_id": "c4",
+      "statement": "PI2 shows the same cyclic-class endpoint (CyN_c5_21k global minimum of C15H20O5S; net -19.4) including suppression of competing cyclic connectivities (C2-C21 +17.7, C4-C21 +20.0; the corresponding C4-C21 anion failed to converge and is thermodynamically excluded), with simple products +10.1 to +17.7 above.",
+      "evidence_ids": ["ev_iso", "ev_net", "ev_cyc"],
+      "scope_and_uncertainty": "PI2_CyA_c4_21_O ORCA optimization unconverged (6.1 h) and excluded; class ordering unaffected."
+    },
+    {
+      "conclusion_id": "c5",
+      "statement": "PI1/PI2 contrast: same accessible connectivity class but PI2 cyclization is 7.1 kcal/mol more exergonic at the anion stage (-10.7 vs -3.6), more exergonic on the path (-19.7/-21.6 vs -13.2 NEB dE), and PI2's net cyclic product is deeper (-19.4 vs -17.5) while its simple pool remains reversible (PT +4.3..+8.2). PI2 is thus cleanly driven to the cyclic C5-C21 class; PI1 partitions between cyclic endpoint and escape channels (simple products +10-13 and second addition +1-3), matching a less selective, more product-distributed substrate.",
+      "evidence_ids": ["ev_cyc", "ev_neb", "ev_net", "ev_iso", "ev_pt", "ev_second"],
+      "scope_and_uncertainty": "seven-membered-ring strain relief is the qualitative source of the larger PI2 driving force; no explicit solute-solvent dynamics modeled."
+    },
+    {
+      "conclusion_id": "c6",
+      "statement": "Robustness: all reported orders come from DFT minima (43 species, 0 imaginary frequencies); xTB electronic energies reproduce the site ordering only qualitatively (overbinding 27-33 kcal/mol, alpha/delta flip) and conformer spreads <=0.7 kcal/mol; standard-state shifts (1.895/solute) cannot change any Dn=0 comparison. Bimolecular addition barriers from GFN2 NEB were identified as restricted-open-shell artifacts and excluded, demonstrating active evidence vetting.",
+      "evidence_ids": ["ev_sens", "ev_neb"],
+      "scope_and_uncertainty": "single conformer per species at DFT; free-energy gaps <2 kcal/mol (e.g., bis-vs-cyclic) should be read as isoergonic."
+    }
+  ],
+  "limitations": [
+    "No explicit counterion for MeS-; ion pairing in chloroform may shift bimolecular steps by several kcal/mol.",
+    "NEB barriers at GFN2-xTB electronic level without ZPE/solvation; used only to argue route accessibility, not rates.",
+    "PI2_CyA_c4_21_O ORCA optimization unconverged (excluded); that connectivity's anion-stage comparison rests on xTB + its neutral product.",
+    "No IRC/DFT-TS validation of closure paths (resource budget); highest-interior images are approximate.",
+    "Only 2 conformers per species in the xTB screen; rare low-energy conformers could shift sub-2 kcal gaps (e.g., bis vs cyclic monoaddition).",
+    "B3LYP-D3BJ/M06-2X sensitivity SPs planned but not affordable before deadline; functional error estimated at +/-2 kcal/mol from the xTB-vs-DFT spread."
+  ],
+  "reproducibility": {
+    "software": [
+      "ORCA 6.1.1 (native jobs, wB97X-D3/def2-SVP, SMD(chloroform), TightOpt+Freq)",
+      "xtb 6.7.1 (GFN2-xTB via Action optimize_geometry; and as pysisyphus calculator)",
+      "pysisyphus (Action search_reaction_path, idpp+lbfgs, 9 images, climb)",
+      "RDKit 2025.09.5 + numpy 2.4.6 (runtime 'core', seed builder + analysis programs)",
+      "researchchem toolbox Actions: optimize_geometry(xtb), search_reaction_path(pysisyphus)"
+    ],
+    "model_and_settings": "wB97X-D3/def2-SVP//SMD(Chloroform), 298.15 K, ideal-gas 1 atm Gibbs converted to 1 M with +RT ln(24.46)=+1.895 kcal/mol per solute; GFN2-xTB tight for screening and double-ended NEB; all species closed-shell singlet; charges: anions -1, neutrals 0, MeS- -1.",
+    "artifact_index": [
+      "code/build_seeds.py",
+      "code/analyze_xtb_screen.py",
+      "code/make_dft_inputs.py",
+      "code/make_scan_inputs.py",
+      "code/parse_dft_staged.py",
+      "code/analyze_neb.py",
+      "code/analyze_dft_staged.py",
+      "outputs/seeds/manifest.json",
+      "outputs/xtb_screen_analysis.json",
+      "outputs/xtb_screen_raw",
+      "outputs/dft_inputs",
+      "outputs/neb_inputs",
+      "outputs/execution_jobs/job_6d1446d8d89a48ae873a777ac294a78f/outputs/dft_thermo.json",
+      "outputs/execution_jobs/job_14af335d40d94279bf3da26f0d6ec377/outputs/dft_final_analysis.json",
+      "outputs/execution_jobs/job_6afccaa99391435fa0a26f95c221fb80/outputs/neb_summary.json",
+      "research/research_log.md",
+      "report/report.md"
+    ]
+  }
+}

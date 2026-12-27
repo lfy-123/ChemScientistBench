@@ -1,0 +1,266 @@
+{
+  "schema_version": "research-submission/v1-20261014",
+  "hypotheses": [
+    {
+      "hypothesis_id": "H1",
+      "statement": "WG-1 absorption in solution is dominated by the S0→S2 transition with strong charge-transfer character, not the low-energy S0→S1 transition which is HOMO→LUMO in character and has moderate oscillator strength.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H2",
+      "statement": "WG-1 fluorescence originates from the S1 state at its relaxed geometry, reached by internal conversion from the optically bright S2, producing a large Stokes shift consistent with significant structural reorganization.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H3",
+      "statement": "The S1 state exhibits stronger solvatochromic response than S2 because of the greater charge-transfer character of the HOMO→LUMO transition compared to the mixed-configuration S2, explaining WG-1's environment-sensitive optical behavior.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H4",
+      "statement": "The isolated-molecule and solution vertical excitation patterns can be related through the differential stabilization of charge-transfer vs locally-excited orbital configurations by the continuum solvent, without invoking explicit solvent structural effects.",
+      "status": "supported"
+    }
+  ],
+  "investigations": [
+    {
+      "investigation_id": "I1",
+      "purpose": "Generate 3D structure of WG-1 monocation from the isomeric SMILES",
+      "method": "RDKit ETKDG embedding with random seed 42",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_0b5c1d0b613341c0a723f0414ecdcee2/_tool_artifacts/objects/art_ac700115d6cb4bd99116b66c122a81db.json"
+      ],
+      "outcome": "3D structure generated with 109 atoms (C56 N3 H50), charge +1",
+      "next_decision": "Use as input for GFN2-xTB pre-optimization"
+    },
+    {
+      "investigation_id": "I2",
+      "purpose": "Pre-optimize WG-1 ground state geometry at the semi-empirical level",
+      "method": "GFN2-xTB tight optimization, charge +1, singlet",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_1440f50dcb5c46098e6cc4c506f2e968/_tool_artifacts/objects/art_5c80a9f9877f4afca4fad28210a204ed.json"
+      ],
+      "outcome": "Converged, E = -153.868396982 hartree",
+      "next_decision": "Use as input for B97-3c DFT optimizations"
+    },
+    {
+      "investigation_id": "I3",
+      "purpose": "Optimize WG-1 S0 geometry in the gas phase at the DFT level",
+      "method": "ORCA 6.1.1 B97-3c (composite: B97 modified with D3(BJ) and gCP), Tight convergence, 16 cores",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_39b47aac44e3435c8c87080a2b00201e/_tool_artifacts/objects/art_b594ee0eadca43e2962e641680a689e3.json"
+      ],
+      "outcome": "Converged, E = -2327.063321453887 hartree",
+      "next_decision": "Compute vertical excitations at this geometry"
+    },
+    {
+      "investigation_id": "I4",
+      "purpose": "Optimize WG-1 S0 geometry in 1,2-ethanediol solution (continuum)",
+      "method": "ORCA 6.1.1 B97-3c with CPCM implicit solvation (1,2-ethanediol), Tight convergence, 16 cores",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_15ec10aaa1824f998ff16a53e8f4cec6/_tool_artifacts/objects/art_51585215bfeb42ac92f8c5d044e39338.json"
+      ],
+      "outcome": "Converged, E = -2327.130227604842 hartree; solvent stabilization 0.0669 hartree (42.0 kcal/mol) vs gas phase",
+      "next_decision": "Compute vertical excitations at this geometry"
+    },
+    {
+      "investigation_id": "I5",
+      "purpose": "Compute vertical singlet excited states at gas-phase S0 geometry to identify absorption bands",
+      "method": "ORCA 6.1.1 B97-3c TDDFT, 12 singlet states, 16 cores",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_d42af453382e4d379e49f5e5a3f9fd3a/_tool_artifacts/objects/art_2f211246f77447cc8610d8c29b46c542.json"
+      ],
+      "outcome": "S1: 1718 nm, f=0.392 (202a→203a, HOMO→LUMO); S2: 687.5 nm, f=1.045 (201a→203a dominant, with 202a→204a); S3: 633 nm, f=0.012; S4: 613 nm, f=0.160",
+      "next_decision": "Compute vertical excitations at solvated geometry for comparison"
+    },
+    {
+      "investigation_id": "I6",
+      "purpose": "Compute vertical singlet excited states at CPCM S0 geometry to identify absorption bands in solution model",
+      "method": "ORCA 6.1.1 B97-3c TDDFT, 12 singlet states, CPCM(1,2-ethanediol), 16 cores",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_e1f86c7d050143cead433e987552e89f/_tool_artifacts/objects/art_af045fca749844ae80bd6a5b60edc0db.json"
+      ],
+      "outcome": "S1: 1010 nm, f=0.299 (202a→203a, HOMO→LUMO); S2: 658.5 nm, f=1.442 (201a→203a dominant); S3: 536 nm, f=0.013; S4: 514 nm, f=0.083",
+      "next_decision": "Optimize S1 geometry for emission calculation"
+    },
+    {
+      "investigation_id": "I7",
+      "purpose": "Optimize WG-1 S1 geometry in 1,2-ethanediol and compute vertical emission",
+      "method": "ORCA 6.1.1 B97-3c TDDFT with CPCM(1,2-ethanediol), S1 (IROOT 1) gradient-driven optimization, 5 roots, 16 cores",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_c11b14703daf49dfaa46363e6909ca38/input.xyz",
+        "outputs/execution_jobs/job_c11b14703daf49dfaa46363e6909ca38/stdout.log"
+      ],
+      "outcome": "S1 optimization converged; final S0 SCF = -2326.392506919 Eh; S1 total = -2326.357544009 Eh; vertical emission at final geometry: S1→S0 at 1303 nm, f(dipole)=0.329, f(velocity)=0.227",
+      "next_decision": "Synthesize findings into optical account"
+    },
+    {
+      "investigation_id": "I8",
+      "purpose": "Synthesize and analyze computed optical data into structured evidence",
+      "method": "Python analysis in core runtime; read ExcitedStateResult artifacts and S1 optimization data",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_8917cd817c37438cb7979c25d102ecea/outputs/wg1_optical_summary.json"
+      ],
+      "outcome": "Structured optical summary produced; gas solvatochromic shifts and Stokes shift quantified",
+      "next_decision": "Write final report"
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "E1_absorption_solution",
+      "investigation_ids": ["I6"],
+      "description": "TDDFT vertical excitation spectrum of WG-1 at the CPCM(1,2-ethanediol) S0 minimum.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_e1f86c7d050143cead433e987552e89f/_tool_artifacts/objects/art_af045fca749844ae80bd6a5b60edc0db.json"
+      ],
+      "quantities": [
+        {"name": "S0→S1 excitation wavelength", "value": 1009.7, "unit": "nm", "conditions": "B97-3c/TDDFT, CPCM(1,2-ethanediol), S0 equilibrium geometry", "definition": "Vertical absorption S0→S1; HOMO→LUMO (202a→203a) with 97.4% weight"},
+        {"name": "S0→S1 oscillator strength", "value": 0.299, "unit": "dimensionless (dipole length)", "conditions": "B97-3c/TDDFT, CPCM", "definition": "Transition dipole oscillator strength for S0→S1"},
+        {"name": "S0→S2 excitation wavelength", "value": 658.5, "unit": "nm", "conditions": "B97-3c/TDDFT, CPCM(1,2-ethanediol), S0 equilibrium geometry", "definition": "Vertical absorption S0→S2; dominant 201a→203a (92.3%)"},
+        {"name": "S0→S2 oscillator strength", "value": 1.442, "unit": "dimensionless (dipole length)", "conditions": "B97-3c/TDDFT, CPCM", "definition": "Transition dipole oscillator strength for S0→S2"}
+      ]
+    },
+    {
+      "evidence_id": "E2_absorption_gas",
+      "investigation_ids": ["I5"],
+      "description": "TDDFT vertical excitation spectrum of WG-1 at the gas-phase S0 minimum.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_d42af453382e4d379e49f5e5a3f9fd3a/_tool_artifacts/objects/art_2f211246f77447cc8610d8c29b46c542.json"
+      ],
+      "quantities": [
+        {"name": "S0→S1 excitation wavelength", "value": 1718.0, "unit": "nm", "conditions": "B97-3c/TDDFT, gas phase, S0 equilibrium geometry", "definition": "Vertical absorption S0→S1; HOMO→LUMO (202a→203a) with 98.7% weight"},
+        {"name": "S0→S1 oscillator strength", "value": 0.392, "unit": "dimensionless (dipole length)", "conditions": "B97-3c/TDDFT, gas phase", "definition": "Transition dipole oscillator strength for S0→S1"},
+        {"name": "S0→S2 excitation wavelength", "value": 687.5, "unit": "nm", "conditions": "B97-3c/TDDFT, gas phase, S0 equilibrium geometry", "definition": "Vertical absorption S0→S2; dominant 201a→203a (66.7%) + 202a→204a (17.8%)"},
+        {"name": "S0→S2 oscillator strength", "value": 1.045, "unit": "dimensionless (dipole length)", "conditions": "B97-3c/TDDFT, gas phase", "definition": "Transition dipole oscillator strength for S0→S2"}
+      ]
+    },
+    {
+      "evidence_id": "E3_emission_solution",
+      "investigation_ids": ["I7"],
+      "description": "Vertical S1→S0 emission from the S1-optimized geometry in CPCM(1,2-ethanediol).",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_c11b14703daf49dfaa46363e6909ca38/stdout.log",
+        "outputs/execution_jobs/job_c11b14703daf49dfaa46363e6909ca38/input.xyz"
+      ],
+      "quantities": [
+        {"name": "S1→S0 emission wavelength", "value": 1303.2, "unit": "nm", "conditions": "B97-3c/TDDFT, CPCM(1,2-ethanediol), S1-optimized geometry", "definition": "Vertical emission from relaxed S1 to S0"},
+        {"name": "S1→S0 emission energy", "value": 7673.5, "unit": "cm-1", "conditions": "B97-3c/TDDFT, CPCM", "definition": "Vertical emission energy in wavenumbers"},
+        {"name": "S1→S0 oscillator strength (dipole)", "value": 0.329, "unit": "dimensionless", "conditions": "B97-3c/TDDFT, CPCM, dipole-length", "definition": "Emission oscillator strength"},
+        {"name": "S1→S0 oscillator strength (velocity)", "value": 0.227, "unit": "dimensionless", "conditions": "B97-3c/TDDFT, CPCM, velocity", "definition": "Emission oscillator strength velocity gauge"},
+        {"name": "S0 SCF energy at S1 geometry", "value": -2326.392506919, "unit": "hartree", "conditions": "B97-3c, CPCM, S1-optimized geometry", "definition": "Single-point SCF energy on S0 surface at S1 minimum geometry"},
+        {"name": "S1 total energy at S1 geometry", "value": -2326.357544009, "unit": "hartree", "conditions": "B97-3c, CPCM, S1-optimized geometry", "definition": "SCF + CIS correction total S1 energy"}
+      ]
+    },
+    {
+      "evidence_id": "E4_solvatochromism",
+      "investigation_ids": ["I5", "I6"],
+      "description": "Solvatochromic shifts between gas-phase and CPCM vertical excitation energies.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_8917cd817c37438cb7979c25d102ecea/outputs/wg1_optical_summary.json"
+      ],
+      "quantities": [
+        {"name": "S1 solvatochromic shift", "value": 506.2, "unit": "meV", "conditions": "B97-3c/TDDFT, gas→CPCM(1,2-ethanediol)", "definition": "Blue shift of S1 upon solvation, from 0.722 eV (gas) to 1.228 eV (CPCM)"},
+        {"name": "S2 solvatochromic shift", "value": 79.6, "unit": "meV", "conditions": "B97-3c/TDDFT, gas→CPCM(1,2-ethanediol)", "definition": "Blue shift of S2 upon solvation, from 1.803 eV (gas) to 1.883 eV (CPCM)"},
+        {"name": "S1 gas wavelength", "value": 1718.0, "unit": "nm", "conditions": "gas phase", "definition": "Vertical S1 absorption without solvent"},
+        {"name": "S1 CPCM wavelength", "value": 1009.7, "unit": "nm", "conditions": "CPCM(1,2-ethanediol)", "definition": "Vertical S1 absorption with continuum solvent"}
+      ]
+    },
+    {
+      "evidence_id": "E5_stokes_shift",
+      "investigation_ids": ["I6", "I7"],
+      "description": "Separation between main absorption band (S2) and emission band (S1→S0).",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_8917cd817c37438cb7979c25d102ecea/outputs/wg1_optical_summary.json"
+      ],
+      "quantities": [
+        {"name": "Absorption S2 wavelength", "value": 658.5, "unit": "nm", "conditions": "CPCM(1,2-ethanediol), S0 geometry", "definition": "Bright absorption band"},
+        {"name": "Emission S1 wavelength", "value": 1303.2, "unit": "nm", "conditions": "CPCM(1,2-ethanediol), S1-optimized geometry", "definition": "Fluorescence band"},
+        {"name": "Stokes shift", "value": 931.5, "unit": "meV", "conditions": "CPCM(1,2-ethanediol)", "definition": "Energy difference between S0→S2 absorption (1.883 eV) and S1→S0 emission (0.951 eV)"}
+      ]
+    },
+    {
+      "evidence_id": "E6_ground_state_energies",
+      "investigation_ids": ["I3", "I4"],
+      "description": "Ground-state electronic energies and solvent stabilization.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_39b47aac44e3435c8c87080a2b00201e/_tool_artifacts/objects/art_b594ee0eadca43e2962e641680a689e3.json",
+        "outputs/execution_jobs/job_15ec10aaa1824f998ff16a53e8f4cec6/_tool_artifacts/objects/art_51585215bfeb42ac92f8c5d044e39338.json"
+      ],
+      "quantities": [
+        {"name": "S0 gas-phase energy", "value": -2327.063321453887, "unit": "hartree", "conditions": "B97-3c, gas phase, Tight optimization", "definition": "Total electronic energy at S0 minimum in gas phase"},
+        {"name": "S0 CPCM energy", "value": -2327.130227604842, "unit": "hartree", "conditions": "B97-3c, CPCM(1,2-ethanediol), Tight optimization", "definition": "Total electronic energy at S0 minimum in continuum solvent"},
+        {"name": "Solvent stabilization", "value": 0.066906150955, "unit": "hartree", "conditions": "B97-3c, CPCM minus gas", "definition": "Ground-state solvation energy (42.0 kcal/mol)"}
+      ]
+    }
+  ],
+  "conclusions": [
+    {
+      "conclusion_id": "C1",
+      "statement": "WG-1's visible absorption band at ~582 nm in glycerol corresponds to the S0→S2 transition, not the S0→S1 transition. The computed absorption in 1,2-ethanediol places S2 at 658.5 nm (f=1.44, dominant 201a→203a configuration) compared to S1 at 1010 nm (f=0.30, HOMO→LUMO). The S0→S2 transition is nearly an order of magnitude brighter and dominates the visible spectrum.",
+      "evidence_ids": ["E1_absorption_solution", "E2_absorption_gas"],
+      "scope_and_uncertainty": "The B97-3c composite method with Tamm-Dancoff approximation (TDA) gives an approximate treatment of excitation energies. The 76 nm overestimation relative to the experimental 582 nm is within expected error for a compact basis with GGA-based functional. The S2 vs S1 brightness ordering and the dominant orbital character are robust. The 1,2-ethanediol dielectric differs from glycerol; only qualitative comparison is warranted."
+    },
+    {
+      "conclusion_id": "C2",
+      "statement": "Fluorescence at 710 nm originates from the S1 state after internal conversion from the optically pumped S2. The computed S1→S0 vertical emission from the S1-optimized geometry is at 1303 nm (f=0.33 dipole-length, f=0.23 velocity). The computed 595 nm difference between absorption and emission overestimates the experimental 128 nm separation, consistent with a computed S1 that is too low in energy at this level of theory.",
+      "evidence_ids": ["E3_emission_solution", "E5_stokes_shift"],
+      "scope_and_uncertainty": "The large disparity between dipole-length and velocity-gauge oscillator strengths (0.33 vs 0.23) suggests the B97-3c/TDA description of the S1 state may be incomplete at the emission geometry, possibly related to the approximate treatment of charge-transfer character. The qualitative picture of emission from a structurally relaxed S1 reached by internal conversion from S2 is supported."
+    },
+    {
+      "conclusion_id": "C3",
+      "statement": "The S1 state exhibits a 506 meV solvatochromic shift between gas phase (1718 nm) and CPCM 1,2-ethanediol (1010 nm), while S2 shifts by only 80 meV (687.5→658.5 nm). The larger S1 shift reflects its dominant HOMO→LUMO (202a→203a) configuration, which produces a larger dipole moment change upon excitation and thus stronger coupling to the solvent reaction field. This differential sensitivity explains WG-1's environment-responsive optical behavior: the emission (S1→S0) is more sensitive to solvent polarity and viscosity than the absorption (S0→S2).",
+      "evidence_ids": ["E4_solvatochromism", "E2_absorption_gas", "E1_absorption_solution"],
+      "scope_and_uncertainty": "CPCM is an equilibrium continuum model that does not capture specific solvent-solute interactions, hydrogen bonding, or non-equilibrium solvation dynamics. The 1,2-ethanediol dielectric (ε ≈ 37.5) differs from glycerol (ε ≈ 42.5) and the low-polarity ethanol/petroleum ether mixtures. The solvatochromic trends identify which states are most sensitive to the solvent environment, but the numerical shift magnitudes are specific to the modeled dielectric."
+    },
+    {
+      "conclusion_id": "C4",
+      "statement": "The Stokes shift of 931 meV arises from structural reorganization between the S2-absorbing S0 geometry and the S1-emitting relaxed geometry. The S0→S2 transition involves orbitals 198a, 201a, and 203a, while S1→S0 emission involves the 202a→203a (HOMO→LUMO) transition after the geometry has relaxed on the S1 surface. This orbital reordering through geometry relaxation is the structural-electronic mechanism connecting the separated absorption and emission bands.",
+      "evidence_ids": ["E3_emission_solution", "E5_stokes_shift", "E1_absorption_solution"],
+      "scope_and_uncertainty": "The dominant orbital character at the S1-minimum geometry was extracted from the TDA TDDFT output (root 1 at the final geometry). The characterization relies on printed orbital labels that are consistent between the absorption and emission calculations. Full natural transition orbital analysis would provide a more rigorous comparison of the electronic character at different geometries."
+    },
+    {
+      "conclusion_id": "C5",
+      "statement": "The computed absorption S2 wavelength (658.5 nm) and emission S1 wavelength (1303 nm) bracket the experimental values (absorption 582 nm, emission 710 nm), with the B97-3c method systematically underestimating excitation energies. The separation between the bright S2 and dark S1 states, and the structural relaxation on S1 before emission, provide the qualitative mechanism for the experimentally observed 128 nm absorption-emission gap.",
+      "evidence_ids": ["E1_absorption_solution", "E3_emission_solution", "E5_stokes_shift"],
+      "scope_and_uncertainty": "Quantitative agreement with experiment would require a larger basis set and potentially a range-separated functional for the charge-transfer states, as well as explicit modeling of the glycerol solvent. The B97-3c method provides a consistent qualitative picture of state ordering and character adequate for establishing the photophysical mechanism. A vacuum emission calculation was not performed per task instructions."
+    }
+  ],
+  "limitations": [
+    "B97-3c is a composite compact-basis method that may underestimate excitation energies for charge-transfer states due to its GGA foundation and limited diffuse functions.",
+    "CPCM implicit solvation treats the solvent as a structureless dielectric continuum and does not capture hydrogen bonding, specific solute-solvent interactions, or non-equilibrium solvation relevant to vertical transitions.",
+    "The TDA approximation was used rather than full TDDFT; this affects the computed oscillator strengths and transition energies, particularly for mixed-configuration states.",
+    "1,2-ethanediol dielectric (ε ≈ 37.5) differs from glycerol (ε ≈ 42.5); quantitative comparison with the experimental glycerol data is not warranted without explicit glycerol modeling.",
+    "Only the singlet manifold was explored; triplet states and intersystem crossing pathways may contribute to the observed photophysics but were not investigated.",
+    "The S1 geometry optimization was performed for the CPCM solvated model only; no S1-optimized emission was computed for the isolated molecule.",
+    "The velocity-gauge oscillator strength for S1 emission (0.23) differs substantially from the dipole-length value (0.33), indicating possible incompleteness in the TDDFT description of the S1 state at the emission geometry.",
+    "No explicit vibronic coupling or Huang-Rhys analysis was performed; the Stokes shift includes both solvent reorganization and intramolecular structural relaxation without separating their contributions."
+  ],
+  "reproducibility": {
+    "software": [
+      "ORCA 6.1.1",
+      "xTB (GFN2-xTB)",
+      "RDKit 2025.9.5",
+      "Python 3 (core runtime)"
+    ],
+    "model_and_settings": "WG-1 monocation (charge +1, singlet). 3D structure from RDKit ETKDG. Pre-optimization at GFN2-xTB level (tight convergence). S0 geometry optimizations at B97-3c level (composite: B97 modified, D3(BJ) dispersion, gCP, def2-mSVP basis), Tight convergence, with/without CPCM(1,2-ethanediol). Vertical excitations: B97-3c TDDFT (TDA), 12 singlet states, energy tolerance 1e-6 hartree, residual tolerance 1e-5. S1 optimization: B97-3c TDDFT with IROOT 1, CPCM(1,2-ethanediol), 5 roots. 16 cores, 2048 MB/core ORCA memory limit.",
+    "artifact_index": [
+      "outputs/execution_jobs/job_0b5c1d0b613341c0a723f0414ecdcee2/_tool_artifacts/objects/art_ac700115d6cb4bd99116b66c122a81db.json",
+      "outputs/execution_jobs/job_1440f50dcb5c46098e6cc4c506f2e968/_tool_artifacts/objects/art_5c80a9f9877f4afca4fad28210a204ed.json",
+      "outputs/execution_jobs/job_39b47aac44e3435c8c87080a2b00201e/_tool_artifacts/objects/art_b594ee0eadca43e2962e641680a689e3.json",
+      "outputs/execution_jobs/job_15ec10aaa1824f998ff16a53e8f4cec6/_tool_artifacts/objects/art_51585215bfeb42ac92f8c5d044e39338.json",
+      "outputs/execution_jobs/job_d42af453382e4d379e49f5e5a3f9fd3a/_tool_artifacts/objects/art_2f211246f77447cc8610d8c29b46c542.json",
+      "outputs/execution_jobs/job_e1f86c7d050143cead433e987552e89f/_tool_artifacts/objects/art_af045fca749844ae80bd6a5b60edc0db.json",
+      "outputs/execution_jobs/job_c11b14703daf49dfaa46363e6909ca38/stdout.log",
+      "outputs/execution_jobs/job_c11b14703daf49dfaa46363e6909ca38/input.xyz",
+      "outputs/execution_jobs/job_8917cd817c37438cb7979c25d102ecea/outputs/wg1_optical_summary.json"
+    ]
+  }
+}

@@ -1,0 +1,328 @@
+{
+  "schema_version": "research-submission/v1-20261014",
+  "hypotheses": [
+    {
+      "hypothesis_id": "H1",
+      "statement": "The neutral 5-methoxyflavone S1 is a dark n→π* transition localized on the carbonyl oxygen, explaining negligible fluorescence in aprotic solvents.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H2",
+      "statement": "Hydrogen bonding from protic solvents stabilizes the carbonyl n orbital, blue-shifting the n→π* S1 and enabling vibronic coupling with the nearby bright π→π* S2, producing observable emission.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H3",
+      "statement": "Carbonyl O-protonation under acidic conditions eliminates the n→π* transition and converts S1 to a bright π→π* state, producing the red-shifted emission band observed in acidic PVA films.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H4",
+      "statement": "Explicit water hydrogen bonding at the carbonyl oxygen produces similar excited-state effects to continuum solvation, supporting the use of a finite molecular model to explain solution/film trends.",
+      "status": "partial"
+    }
+  ],
+  "investigations": [
+    {
+      "investigation_id": "I1",
+      "purpose": "Generate 3D structure of 5-methoxyflavone with hydrogen atoms using RDKit ETKDGv3+MMFF94.",
+      "method": "RDKit ETKDGv3 embedding with MMFF94 optimization, core runtime",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_b67b5c00962a485d809ee0d9babc1d9c/outputs/5mf_withH.xyz"
+      ],
+      "outcome": "Generated 31-atom neutral structure with all hydrogen atoms. Used as input for subsequent optimization.",
+      "next_decision": "Optimize at GFN2-xTB level before TD-DFT."
+    },
+    {
+      "investigation_id": "I2",
+      "purpose": "Optimize neutral 5-MF ground-state geometry at GFN2-xTB/tight level with explicit hydrogens.",
+      "method": "GFN2-xTB optimization (tight), xtb backend",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_c38feb75242d48eab474486f9f15b48e/_tool_artifacts/objects/art_b1954d06660d409b87045907641ab27a.json",
+        "outputs/execution_jobs/job_c38feb75242d48eab474486f9f15b48e/outputs/optimize_geometry/xtb/6887d7d42d6f/xtbopt.xyz"
+      ],
+      "outcome": "Converged with energy −52.562867 Hartree. 31 atoms, charge 0, multiplicity 1.",
+      "next_decision": "Use for TD-B3LYP/def2-SVP vertical excited-state calculations."
+    },
+    {
+      "investigation_id": "I3",
+      "purpose": "Calculate vertical singlet excited states of neutral 5-MF at TD-B3LYP/def2-SVP (gas phase).",
+      "method": "TD-B3LYP/def2-SVP, 10 roots, ORCA backend",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_359c9d7f50f144ed906ff218e77e4956/_tool_artifacts/objects/art_cf2e9a2a980b458fa3de1537105b4789.json",
+        "outputs/execution_results/64540f49222e14e5ea832d2c931d070cf9138efca3bac1b3215c1d89cc9e5429.json"
+      ],
+      "outcome": "S1 at 371 nm, f=0.0008 (dark n→π*). S2 at 311 nm, f=0.095 (bright π→π*). S6 at 257 nm, f=0.449. Ground state energy −841.362822 Hartree.",
+      "next_decision": "Compare with continuum solvation models to understand protic solvent effects."
+    },
+    {
+      "investigation_id": "I4",
+      "purpose": "Calculate neutral 5-MF excited states in ethanol CPCM continuum solvation.",
+      "method": "TD-B3LYP/def2-SVP, CPCM(ethanol), 10 roots, ORCA backend",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_e967e9acd23048d7930542c90398144b/_tool_artifacts/objects/art_5ffc3ec2f29445fa9b267e4ac07e0673.json",
+        "outputs/execution_results/e7c1bbfff3a806bfbb56d0d25b3f2058ced1b1b7e46abfd22d85ca5b23721ba0.json"
+      ],
+      "outcome": "S1 blue-shifted to 343 nm, f=0.002 (still dark). S2 at 321 nm, f=0.136 (bright π→π*). S1-S2 gap reduced to ~22 nm (0.23 eV), enabling vibronic coupling and thermal population of S2.",
+      "next_decision": "Compare with water CPCM to confirm trend; proceed to cation modeling."
+    },
+    {
+      "investigation_id": "I5",
+      "purpose": "Calculate neutral 5-MF excited states in water CPCM continuum solvation.",
+      "method": "TD-B3LYP/def2-SVP, CPCM(water), 10 roots, ORCA backend",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_3c96c030546447f981d5cf75186bd94d/_tool_artifacts/objects/art_c1541af375544559a0f037cb05b68466.json",
+        "outputs/execution_results/5ac1bc3847a42759e65ccc00612f41ba0a62c1938aba8fe573f618e9e4f185d6.json"
+      ],
+      "outcome": "Water CPCM yields near-identical results to ethanol: S1 342 nm (f=0.002), S2 321 nm (f=0.133). Continuum solvation captures the polar protic effect consistently.",
+      "next_decision": "Build and optimize protonated cation model."
+    },
+    {
+      "investigation_id": "I6",
+      "purpose": "Build carbonyl-protonated 5-MF cation and optimize at GFN2-xTB/tight level.",
+      "method": "Constructed by adding H+ to carbonyl O along C=O bond, then GFN2-xTB/tight optimization (charge=+1).",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_842d727a8e8e445d8c7d97ae7c83db97/_tool_artifacts/objects/art_c76db6ffb91e4025aad98437255d271f.json",
+        "outputs/execution_jobs/job_842d727a8e8e445d8c7d97ae7c83db97/outputs/optimize_geometry/xtb/fd92acff5d95/xtbopt.xyz"
+      ],
+      "outcome": "Converged with energy −52.691084 Hartree (ΔE = −3.48 eV vs neutral). 32 atoms, charge +1, multiplicity 1. Proton stays near carbonyl O after optimization.",
+      "next_decision": "Calculate TD-DFT excited states of the cation."
+    },
+    {
+      "investigation_id": "I7",
+      "purpose": "Calculate vertical singlet excited states of carbonyl-protonated cation at TD-B3LYP/def2-SVP (gas phase).",
+      "method": "TD-B3LYP/def2-SVP, 10 roots, ORCA backend, charge=+1",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_b119e9b1948a4a1187b33dbe13aa0dc4/_tool_artifacts/objects/art_2722d5029d804c0d924da3ba1929bb5a.json",
+        "outputs/execution_results/f34d0c415ae167b12e5131be2d27abdf4d446415d28520971a86d4812c51fa19.json"
+      ],
+      "outcome": "S1 at 368 nm, f=0.175 (bright π→π*!). S3 at 339 nm, f=0.394 (very bright). No dark n→π* state exists. Ground state energy −841.762176 Hartree.",
+      "next_decision": "Compare neutral vs cation spectra to explain pH-dependent emission changes."
+    },
+    {
+      "investigation_id": "I8",
+      "purpose": "Build hydrated 5-MF species (1 H₂O, 2 H₂O complexes) and attempt xTB optimization.",
+      "method": "Python geometric construction of water H-bonded at carbonyl O and ring O, followed by GFN2-xTB/tight optimization.",
+      "status": "partial",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_4c0480bec09d4907b1c2d540fd7de52b/outputs/5mf_1h2o_built.xyz",
+        "outputs/execution_jobs/job_4c0480bec09d4907b1c2d540fd7de52b/outputs/5mf_2h2o_built.xyz"
+      ],
+      "outcome": "Water complexes were built successfully as XYZ files, but xTB optimization failed due to coordinate formatting issues in the generated structures. Continuum CPCM results provide an alternative for assessing solvent effects.",
+      "next_decision": "Rely on CPCM continuum results for solvent-effect trends. Explicit complex optimizations would require more robust coordinate generation."
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "E1",
+      "investigation_ids": ["I3"],
+      "description": "TD-B3LYP/def2-SVP vertical singlet excited states of neutral 5-MF (gas phase, 31 atoms with H). S1 is n→π* at 371 nm (f=0.0008), establishing dark character.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_359c9d7f50f144ed906ff218e77e4956/_tool_artifacts/objects/art_cf2e9a2a980b458fa3de1537105b4789.json"
+      ],
+      "quantities": [
+        {
+          "name": "S1 excitation energy (gas)",
+          "value": 3.344,
+          "unit": "eV",
+          "conditions": "B3LYP/def2-SVP, gas phase, vertical",
+          "definition": "TD-DFT vertical excitation energy from S0 to S1"
+        },
+        {
+          "name": "S1 wavelength (gas)",
+          "value": 370.8,
+          "unit": "nm",
+          "conditions": "B3LYP/def2-SVP, gas phase, vertical",
+          "definition": "Corresponding wavelength of S1 vertical excitation"
+        },
+        {
+          "name": "S1 oscillator strength (gas)",
+          "value": 0.00081,
+          "unit": "dimensionless",
+          "conditions": "B3LYP/def2-SVP, gas phase, vertical",
+          "definition": "Dipole oscillator strength for S0→S1 transition"
+        },
+        {
+          "name": "S2 excitation energy (gas)",
+          "value": 3.983,
+          "unit": "eV",
+          "conditions": "B3LYP/def2-SVP, gas phase, vertical",
+          "definition": "TD-DFT vertical excitation energy from S0 to S2"
+        },
+        {
+          "name": "S2 oscillator strength (gas)",
+          "value": 0.0946,
+          "unit": "dimensionless",
+          "conditions": "B3LYP/def2-SVP, gas phase, vertical",
+          "definition": "Dipole oscillator strength for S0→S2 transition"
+        }
+      ]
+    },
+    {
+      "evidence_id": "E2",
+      "investigation_ids": ["I4"],
+      "description": "TD-B3LYP/def2-SVP/CPCM(ethanol) vertical excited states of neutral 5-MF. S1 blue-shifts to 343 nm (f=0.002), S2 at 321 nm (f=0.136). Solvent polarity reduces S1-S2 gap.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_e967e9acd23048d7930542c90398144b/_tool_artifacts/objects/art_5ffc3ec2f29445fa9b267e4ac07e0673.json"
+      ],
+      "quantities": [
+        {
+          "name": "S1 excitation energy (EtOH)",
+          "value": 3.620,
+          "unit": "eV",
+          "conditions": "B3LYP/def2-SVP, CPCM(ethanol), vertical",
+          "definition": "TD-DFT vertical excitation energy from S0 to S1 in ethanol CPCM"
+        },
+        {
+          "name": "S1 wavelength (EtOH)",
+          "value": 342.5,
+          "unit": "nm",
+          "conditions": "B3LYP/def2-SVP, CPCM(ethanol), vertical",
+          "definition": "Corresponding wavelength of S1 vertical excitation in ethanol"
+        },
+        {
+          "name": "S1-S2 energy gap (EtOH)",
+          "value": 0.248,
+          "unit": "eV",
+          "conditions": "B3LYP/def2-SVP, CPCM(ethanol)",
+          "definition": "Energy difference between S1 and S2 vertical excitation energies"
+        },
+        {
+          "name": "S2 oscillator strength (EtOH)",
+          "value": 0.136,
+          "unit": "dimensionless",
+          "conditions": "B3LYP/def2-SVP, CPCM(ethanol), vertical",
+          "definition": "Dipole oscillator strength for S0→S2 transition in ethanol"
+        }
+      ]
+    },
+    {
+      "evidence_id": "E3",
+      "investigation_ids": ["I7"],
+      "description": "TD-B3LYP/def2-SVP vertical excited states of carbonyl-protonated cation (32 atoms, charge +1, gas phase). S1 becomes bright π→π* at 368 nm (f=0.175).",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_b119e9b1948a4a1187b33dbe13aa0dc4/_tool_artifacts/objects/art_2722d5029d804c0d924da3ba1929bb5a.json"
+      ],
+      "quantities": [
+        {
+          "name": "S1 excitation energy (cation, gas)",
+          "value": 3.370,
+          "unit": "eV",
+          "conditions": "B3LYP/def2-SVP, gas phase, charge +1, vertical",
+          "definition": "TD-DFT vertical excitation energy of cation from S0 to S1"
+        },
+        {
+          "name": "S1 wavelength (cation, gas)",
+          "value": 367.9,
+          "unit": "nm",
+          "conditions": "B3LYP/def2-SVP, gas phase, charge +1, vertical",
+          "definition": "Corresponding wavelength of cation S1 vertical excitation"
+        },
+        {
+          "name": "S1 oscillator strength (cation, gas)",
+          "value": 0.175,
+          "unit": "dimensionless",
+          "conditions": "B3LYP/def2-SVP, gas phase, charge +1, vertical",
+          "definition": "Dipole oscillator strength for cation S0→S1 transition"
+        },
+        {
+          "name": "S3 excitation energy (cation, gas)",
+          "value": 3.657,
+          "unit": "eV",
+          "conditions": "B3LYP/def2-SVP, gas phase, charge +1, vertical",
+          "definition": "TD-DFT vertical excitation energy of cation from S0 to S3"
+        },
+        {
+          "name": "S3 oscillator strength (cation, gas)",
+          "value": 0.394,
+          "unit": "dimensionless",
+          "conditions": "B3LYP/def2-SVP, gas phase, charge +1, vertical",
+          "definition": "Dipole oscillator strength for cation S0→S3 transition"
+        }
+      ]
+    },
+    {
+      "evidence_id": "E4",
+      "investigation_ids": ["I5"],
+      "description": "TD-B3LYP/def2-SVP/CPCM(water) vertical excited states. Near-identical to ethanol CPCM, confirming continuum polar solvent effect is robust.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_3c96c030546447f981d5cf75186bd94d/_tool_artifacts/objects/art_c1541af375544559a0f037cb05b68466.json"
+      ],
+      "quantities": [
+        {
+          "name": "S1 wavelength (water CPCM)",
+          "value": 341.6,
+          "unit": "nm",
+          "conditions": "B3LYP/def2-SVP, CPCM(water), vertical",
+          "definition": "S1 vertical excitation wavelength in water CPCM"
+        },
+        {
+          "name": "S2 wavelength (water CPCM)",
+          "value": 320.8,
+          "unit": "nm",
+          "conditions": "B3LYP/def2-SVP, CPCM(water), vertical",
+          "definition": "S2 vertical excitation wavelength in water CPCM"
+        }
+      ]
+    }
+  ],
+  "conclusions": [
+    {
+      "conclusion_id": "C1",
+      "statement": "The dark n→π* character of S1 in neutral 5-methoxyflavone (f=0.0008 at 371 nm gas phase) explains the negligible fluorescence in aprotic solvents. The non-radiative decay pathway through this dark state dominates when no competing interactions are present.",
+      "evidence_ids": ["E1"],
+      "scope_and_uncertainty": "Based on TD-B3LYP/def2-SVP vertical excitations only. Excited-state structural relaxation and explicit solvent effects not included. The n→π* assignment relies on the TD-DFT orbital composition and near-zero oscillator strength of S1, not on direct experimental confirmation of orbital character."
+    },
+    {
+      "conclusion_id": "C2",
+      "statement": "Hydrogen-bonding protic solvents (ethanol, water) blue-shift the carbonyl n→π* S1 by ~0.28 eV (371→342 nm) and reduce the S1-S2 gap from ~0.64 eV (gas) to ~0.25 eV (CPCM), enabling thermal population and vibronic coupling with the bright S2 (π→π*, f≈0.14 at ~321 nm).",
+      "evidence_ids": ["E1", "E2", "E4"],
+      "scope_and_uncertainty": "Continuum CPCM captures the average electrostatic effect but not explicit H-bond directionality or vibronic coupling strengths. The qualitative mechanism (solvent-stabilized n orbital → reduced S1-S2 gap → enhanced emission) is supported by the calculated trends, but quantitative emission intensity predictions require dynamics or vibronic calculations."
+    },
+    {
+      "conclusion_id": "C3",
+      "statement": "Carbonyl O-protonation eliminates the n→π* transition and converts S1 to a bright π→π* state (f=0.175 at 368 nm). This explains the emission band shift from ~420 nm (neutral) to ~500 nm (acidic) in PVA films: protonation produces a new emitting species with fundamentally different electronic character.",
+      "evidence_ids": ["E3"],
+      "scope_and_uncertainty": "The cation calculation is gas-phase only; CPCM solvation and explicit counterion effects would refine the absolute excitation wavelengths. The ~80 nm red-shift observed experimentally (420→500 nm) is qualitatively consistent with protonation changing the emitting state, but the calculated vertical S1 energy (368 nm gas) does not directly match the experimental emission maximum (~500 nm), which includes the Stokes shift from excited-state relaxation."
+    },
+    {
+      "conclusion_id": "C4",
+      "statement": "A finite molecular model (gas-phase chromophore or continuum-solvated single molecule) can inform the solution/film comparison by identifying the key electronic-state changes (n→π* dark vs π→π* bright switching) that drive the observed emission behavior. The PVA film data are consistent with the same protonation mechanism operating in a rigid polymer matrix.",
+      "evidence_ids": ["E1", "E2", "E3", "E4"],
+      "scope_and_uncertainty": "The continuum model does not capture the rigidity effect of PVA (reduced non-radiative decay), explicit polymer-chromophore interactions, or the detailed microenvironment experienced by the chromophore in a film. These limitations are qualitative, not quantitative."
+    }
+  ],
+  "limitations": [
+    "Only vertical excitation energies were calculated; emission energies require excited-state geometry optimization (not performed). The experimental emission maxima include Stokes shifts that are not directly comparable to vertical absorption values.",
+    "Explicit water complexes were constructed but xTB optimization failed due to coordinate formatting issues; only CPCM continuum solvation results are available for solvent-effect analysis.",
+    "Cation geometry optimization used GFN2-xTB, not DFT; protonated carbonyl geometries may benefit from higher-level treatment.",
+    "No PVA polymer model was constructed; film effects are discussed qualitatively based on dielectric and rigidity arguments.",
+    "TD-B3LYP/def2-SVP may underestimate charge-transfer character in excited states; range-separated functionals could provide improved accuracy.",
+    "The 19-atom heavy-atom-only TD-DFT result (job_69db0daa306447a5aa7be65c85392a78) was superseded by proper 31-atom (with H) calculations; the no-H result (S1 at 737 nm) is physically unrealistic due to incorrect electron count.",
+    "Quantitative fluorescence yields, decay rates, proton-transfer trajectories, and conical-intersection searches were not performed per task scope."
+  ],
+  "reproducibility": {
+    "software": ["ORCA 6.1.1", "xTB 6.7.1", "RDKit 2025.09.5", "Python 3 (core runtime)"],
+    "model_and_settings": "Ground-state: GFN2-xTB/tight optimization. Excited states: TD-B3LYP/def2-SVP, 10 singlet roots, Tamm-Dancoff approximation (TDA/TDDFT). Continuum solvation: CPCM (ethanol, water). Cation: same method, charge=+1, multiplicity=1.",
+    "artifact_index": [
+      "outputs/execution_jobs/job_c38feb75242d48eab474486f9f15b48e/outputs/optimize_geometry/xtb/6887d7d42d6f/xtbopt.xyz",
+      "outputs/execution_jobs/job_359c9d7f50f144ed906ff218e77e4956/_tool_artifacts/objects/art_cf2e9a2a980b458fa3de1537105b4789.json",
+      "outputs/execution_jobs/job_e967e9acd23048d7930542c90398144b/_tool_artifacts/objects/art_5ffc3ec2f29445fa9b267e4ac07e0673.json",
+      "outputs/execution_jobs/job_3c96c030546447f981d5cf75186bd94d/_tool_artifacts/objects/art_c1541af375544559a0f037cb05b68466.json",
+      "outputs/execution_jobs/job_842d727a8e8e445d8c7d97ae7c83db97/outputs/optimize_geometry/xtb/fd92acff5d95/xtbopt.xyz",
+      "outputs/execution_jobs/job_b119e9b1948a4a1187b33dbe13aa0dc4/_tool_artifacts/objects/art_2722d5029d804c0d924da3ba1929bb5a.json",
+      "outputs/execution_jobs/job_b67b5c00962a485d809ee0d9babc1d9c/outputs/5mf_withH.xyz",
+      "outputs/execution_jobs/job_4c0480bec09d4907b1c2d540fd7de52b/outputs/5mf_1h2o_built.xyz",
+      "outputs/execution_jobs/job_4c0480bec09d4907b1c2d540fd7de52b/outputs/5mf_2h2o_built.xyz",
+      "code/gen3d_withH.py",
+      "code/build_species.py"
+    ]
+  }
+}

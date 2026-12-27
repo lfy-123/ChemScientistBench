@@ -1,0 +1,440 @@
+{
+  "schema_version": "research-submission/v1-20261014",
+  "hypotheses": [
+    {
+      "hypothesis_id": "H1",
+      "statement": "The amidine adds to benzil through its imine (=NH) nitrogen, not its amine (NH-Ph) nitrogen, because only the imine N is strongly activated by BF3 and only that branch places the two nitrogens so that the second N-C bond closes the five-membered imidazolone ring with the observed phenyl count.",
+      "status": "supported for the first C-N step at the level of adduct stability; the imine-N-first open adduct is however 21 kcal/mol higher in Gibbs energy than the amine-N-first open adduct, so the nitrogen selectivity is decided later in the sequence, not at the first addition"
+    },
+    {
+      "hypothesis_id": "H2",
+      "statement": "BF3 acts as a Lewis-acid catalyst by (i) activating one benzil carbonyl toward nucleophilic attack and (ii) converting the departing hydroxide into a [BF3-OH]- / BF3.H2O leaving group; both effects are required because without BF3 no product is observed.",
+      "status": "supported: the free-energy cost of the same C16-O17 cleavage drops from +19.9 kcal/mol (no BF3) to +0.3 kcal/mol (BF3 on O17), and the overall catalysed endpoint is 13.7-14.0 kcal/mol exergonic on both references"
+    },
+    {
+      "hypothesis_id": "H3",
+      "statement": "The 64% yield and the 30% yield with DMAP / 62% with BHT / 70% with 4 A sieves are explained by competitive BF3 sequestration: DMAP binds BF3 more strongly than the substrate does, whereas BHT is a poor BF3 acceptor and molecular sieves only remove water.",
+      "status": "partially supported: computed BF3 affinities (DMAP -17.1, amidine N1 -15.8, water -0.4, BHT +8.5 kcal/mol at 298 K) reproduce the DMAP inhibition and BHT non-inhibition qualitatively, but the quantitative yield ordering is not reproduced by these static affinities alone"
+    },
+    {
+      "hypothesis_id": "H4",
+      "statement": "The cis and trans 1,2-diols are both accessible and differ little in energy; the observed product does not require a particular diastereomer because the C-O cleavage step erases the stereochemical information at the migrating carbon.",
+      "status": "supported: A3cis and A3trans differ by 1.8 kcal/mol (298 K), ring closure to the cis diol is 7.0 kcal/mol downhill and to the trans diol 5.2 kcal/mol downhill from the same open precursor; the C16-O17 cleavage is essentially barrierless with BF3 in both cases"
+    },
+    {
+      "hypothesis_id": "H5",
+      "statement": "Product connectivity is selected kinetically at the aryl-migration step, not by product thermodynamics, because the two isomeric imidazolones are nearly isoenergetic.",
+      "status": "supported: the observed and alternative endpoints differ by only 0.36 kcal/mol, while the two contact ion pairs that precede migration differ by 15.0 kcal/mol and the corresponding migration maxima by 9.9 kcal/mol on the common reference"
+    },
+    {
+      "hypothesis_id": "H6",
+      "statement": "Hydroxide departure can occur from either carbonyl-derived carbon (O17 or O25), and the two departure sites lead to different cation connectivities and therefore to different products.",
+      "status": "supported: O25 departure is 9.8 kcal/mol uphill at its scan maximum versus 0.3 kcal/mol for O17, and the resulting alternative contact ion pair sits 15.0 kcal/mol above the observed one; departure from O17 is therefore both kinetically and thermodynamically preferred"
+    }
+  ],
+  "investigations": [
+    {
+      "investigation_id": "I1",
+      "purpose": "Build one consistent, explicitly atom-mapped 3D inventory for every species in the network (reactants, BF3/ether/water spectators, all adducts, diols, ion pairs, products, control additives) so that every reported energy belongs to a defined stoichiometric object.",
+      "method": "RDKit ETKDGv3 embedding (12 attempts) + MMFF94s optimisation, RDKit stereoisomer enumeration for the diol diastereomers, geometric construction of BF3 dative adducts (dative SMILES not parseable by RDKit) at O/N donors with 1.58-1.62 A donor-B distances, atom maps preserved across all species (maps 1-3 amidine N/C/N, 16/17 and 24/25 the two benzil C=O pairs, 18 and 26 the two phenyl ipso carbons, 32-35 BF3, 36 ether O, 41 water O, 52/54 DMAP N, 61 BHT O, 101/103 the two original N-H protons).",
+      "status": "completed",
+      "artifact_paths": [
+        "code/build_species.py",
+        "outputs/artifacts/structure_manifest.json",
+        "outputs/execution_jobs/job_e72229c7ba8743439a3b59fef3fb31cf/stdout.log"
+      ],
+      "outcome": "32 mapped structures written (53-57 atoms for the C27 assemblies; 31-62 atoms for the smaller reagents and BF3 complexes); formulas verified element-by-element (C27H22N2O2 for the diols, C27H20N2O for the products, C27H22N2O2BF3 for the BF3 adducts).",
+      "next_decision": "Use this manifest as the single source of atom identity for all geometry, scan and thermochemistry work; re-audit connectivity of every optimised structure because geometric BF3 placement can relax to a different species."
+    },
+    {
+      "investigation_id": "I2",
+      "purpose": "Obtain a homogeneous set of DFT minima with Gibbs energies at the experimental temperature and at 298.15 K.",
+      "method": "ORCA 6.1.1, B97-3c composite functional (GGA + def2-mTZVP + D3(3c)), CPCM(toluene), TightOpt/TightSCF/DefGrid3, analytic frequencies (AnFreq), quasi-RRHO thermochemistry (Grimme), 1 atm ideal-gas standard state, temperatures 298.15 K and 388.15 K (388.15 K = 115 C bath).",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/artifacts/energies_final.json",
+        "code/gen_inputs.py",
+        "outputs/execution_jobs/job_204a0d18250c44bfbfe27eac741791e2/stdout.log"
+      ],
+      "outcome": "33 records in the final table: 32 minima (31 from the stage-2 set plus A3alt) and the saddle TS_mig. All minima converged with 0 imaginary modes except DMAP.BF3, which retains a -11.3 cm-1 mode and is used only as a control; TS_mig has exactly one imaginary mode by construction. Two BF3 complexes (BF3.OEt2, amidine-N3.BF3) were re-run after the connectivity audit.",
+      "next_decision": "Recompute BF3.OEt2 and amidine-N3.BF3 from corrected guesses, because their first optimisations had changed connectivity."
+    },
+    {
+      "investigation_id": "I3",
+      "purpose": "Verify that each optimised structure is the intended chemical species and not a rearranged or fragmented isomer.",
+      "method": "Distance-based covalent-connectivity audit: for every optimised geometry, all heavy-heavy contacts with d < 1.25 (r_cov(i)+r_cov(j)) are enumerated and compared with the intended atom-map graph.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/artifacts/covalent_audit.json",
+        "code/cov_audit.py",
+        "outputs/execution_jobs/job_79e78f7533c141d987958f5152237170/stdout.log"
+      ],
+      "outcome": "21 of 23 audited structures match their intended graph exactly. Two do not: amidine_N3_BF3 (B...N3 = 4.54 A, BF3 expelled during optimisation, i.e. a van der Waals complex) and BHT_BF3 (B...O = 2.84 A, also non-bonded). A first BF3.OEt2 optimisation had fragmented (BF3 migrated to an ethyl carbon, one F to oxygen) and was discarded and rebuilt.",
+      "next_decision": "Treat the N3 and BHT BF3 affinities as upper bounds (weakest possible binding) and never quote them as true adduct energies; rebuild BF3.OEt2 from a geometry with B on the O lone pair."
+    },
+    {
+      "investigation_id": "I4",
+      "purpose": "Compare the two inequivalent amidine nitrogen sites and test whether BF3 changes which one is attacked.",
+      "method": "Separate BF3 adducts at the imine N1 and the amine N3, plus BF3 adducts of benzil, water, ether, DMAP and BHT; absolute binding free energies BF3 + host -> adduct and transfer free energies from BF3.OEt2; geometric descriptors (B-donor distances, N1/N3-C distances) at B97-3c.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/artifacts/ledger_final.json",
+        "outputs/artifacts/descriptors.json",
+        "outputs/execution_jobs/job_d400b2adbd8d4cf8b775b69c6dc120da/stdout.log",
+        "outputs/execution_jobs/job_1105c671aeee46f5ad4aa0b69308f489/stdout.log"
+      ],
+      "outcome": "BF3 binds the imine N1 exergonically (-15.8 kcal/mol at 298 K, B-N 1.60 A) but has no net affinity for the amine N3 (the optimised 'adduct' expels BF3 and is +7.4 kcal/mol). Benzil's carbonyl O binds BF3 only weakly (+5.3 kcal/mol). DMAP binds more strongly than the substrate (-17.1 kcal/mol).",
+      "next_decision": "Use the N1 adduct as the catalytically relevant BF3 species for the imine route, and treat all N3 numbers as upper bounds."
+    },
+    {
+      "investigation_id": "I5",
+      "purpose": "Establish the first C-N addition: which nitrogen attacks which carbonyl carbon, with and without BF3, and how the two hydrogens are distributed in the resulting amino alcohol.",
+      "method": "Full optimisation of A2 (imine-N attack, H on O17), A2alt (amine-N attack, H on O25), and the BF3 adducts A2_BF3 and A2alt_BF3; proton-host assignment from nearest-heavy-atom distances; relaxed scans of N1-C16 and N3-C24 stretching at B97-3c/CPCM(toluene).",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/artifacts/ledger_final.json",
+        "outputs/artifacts/scan_analysis_final.json",
+        "outputs/execution_jobs/job_ad6fdabcf9be4c80aece6402f4c402b9/stdout.log",
+        "outputs/execution_jobs/job_45afa9d05f704479b4bcc21f2227a985/stdout.log"
+      ],
+      "outcome": "Both additions are endergonic on their reference (A2 +18.0, A2alt +14.1 kcal/mol at 298 K without BF3; A2_BF3 +22.1, A2alt_BF3 +1.1 with BF3). The N1-C16 scan without BF3 shows a 26.5 kcal/mol maximum; with BF3 the N3-C24 scan maximum falls to 12.5 kcal/mol and the N1-C16 maximum is 22.4 kcal/mol but the scan is incomplete. Proton transfer to oxygen is spontaneous in the imine branch (H ends on O17, O-H 0.97-1.02 A) and in the amine branch (H on O25, 0.99 A).",
+      "next_decision": "Carry both branches forward: the amine-N-first branch is the thermodynamic sink at the open-adduct stage and must be tested for whether it can reach the observed connectivity."
+    },
+    {
+      "investigation_id": "I6",
+      "purpose": "Test the ring-closure step and the cis/trans diol alternatives, including their stereochemical descriptors.",
+      "method": "Optimisation of A3cis, A3trans, A3alt and their BF3 adducts; dihedral O17-C16-C24-O25 and the two semipinacol dihedrals C26-C24-C16-O17 and C18-C16-C24-O25; relaxed scan of N3-C24 closure from the open adduct.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/artifacts/descriptors.json",
+        "outputs/artifacts/ledger_final.json",
+        "outputs/execution_jobs/job_795ecd07cb6a488c9da0212ceab05688/stdout.log"
+      ],
+      "outcome": "A3cis (dihedral +21.8 deg) is 1.8 kcal/mol below A3trans (-151.5 deg); ring closure is downhill by 7.0 (cis) and 5.2 (trans) kcal/mol from A2_BF3; the N3-C24 closure scan has a 30.2 kcal/mol maximum only because the scan constrains the N-H proton to stay on nitrogen, so it is an upper bound, not a saddle. A3alt, reached from the amine-N-first branch, has the same connectivity as A3cis and is isoenergetic with it (+9.88 vs +9.84 kcal/mol).",
+      "next_decision": "Both diastereomers are energetically accessible, so do not use the diol energy to select a product; examine the departure step instead."
+    },
+    {
+      "investigation_id": "I7",
+      "purpose": "Test hydroxyl departure at both carbonyl-derived carbons, with and without BF3, and quantify the leaving-group role of the boron reagent.",
+      "method": "Relaxed scans of C16-O17 (in A3cis_BF3 and in BF3-free A3cis) and of C24-O25 (in A3cis_BF3_altO), plus optimisation of the two contact ion pairs A4pair and A4pair_alt ([cation]+[BF3OH]-) and of the separated-ion limits.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/artifacts/scan_analysis_final.json",
+        "outputs/artifacts/ledger_final.json",
+        "outputs/execution_jobs/job_7ab5da90562a4ae08af283a154142761/stdout.log",
+        "outputs/execution_jobs/job_83622e39deba47478117b608ddd8aedd/stdout.log"
+      ],
+      "outcome": "With BF3 on O17 the C16-O17 scan is downhill after a 0.3 kcal/mol shoulder (final -13.4 kcal/mol); without BF3 the same bond has a 19.9 kcal/mol maximum and remains +4.0 kcal/mol uphill. Cleavage of C24-O25 (BF3 on O25) has a 9.8 kcal/mol maximum. The observed contact ion pair A4pair is -1.8 kcal/mol on the L2 reference, the alternative A4pair_alt +13.2 kcal/mol; separated ions cost 29.8 kcal/mol more.",
+      "next_decision": "Treat O17 departure as the productive step and A4pair as the branch point for the migration; quantify the BF3 effect as the difference between the two departure profiles."
+    },
+    {
+      "investigation_id": "I8",
+      "purpose": "Characterise the aryl migration that sets the product connectivity, for both the observed and the alternative migrating phenyl.",
+      "method": "Relaxed scans of Ph26 migration C24->C16 (observed) and Ph18 migration C16->C24 (alternative) in the respective contact ion pairs; OptTS eigenvector following (Calc_Hess true) started from the converged geometry at the observed scan maximum (C16...C26 = 1.834 A), followed by analytic frequencies.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_81b6ff4ed101431e9a4b66aadb5e01b0/stdout.log",
+        "outputs/execution_jobs/job_5bbc699359c7451b967f8e2ae7a7707d/stdout.log",
+        "outputs/execution_jobs/job_35e77ede4d6647878788044d5305eb37/stdout.log",
+        "outputs/artifacts/ledger_final.json"
+      ],
+      "outcome": "One genuine saddle was obtained: TS_mig, imaginary mode -411.5 cm-1, G298 = -1625.560527 Eh, i.e. +20.56 kcal/mol on the L2 reference and a local barrier of 22.37 kcal/mol (298 K) / 22.41 kcal/mol (388 K) from A4pair. The two migration scans peak at 27.5 (observed) and 24.8 (alternative) kcal/mol above their own minima, i.e. +9.1 and +19.0 kcal/mol on the common reference. A 1.83 A C16...C26 bridge and a 1.57 A C24...C26 contact are visible at the observed maximum.",
+      "next_decision": "Use the converged saddle for the local barrier and the scan maxima only as upper bounds for the alternative route, where no saddle was converged."
+    },
+    {
+      "investigation_id": "I9",
+      "purpose": "Build one atom-balanced Gibbs ledger with explicit spectator accounting, so that every comparison is stoichiometrically legitimate.",
+      "method": "Stoichiometric-vector ledger in which every entry is a list of (species, coefficient); elemental composition and total charge are asserted to balance at run time. Two references: L1 = amidine + benzil; L2 = amidine + benzil + BF3.OEt2 (with OEt2 released and BF3 ending as BF3.H2O). Gibbs energies at 298.15 and 388.15 K, plus electronic energies for the scan maxima.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/artifacts/ledger_final.json",
+        "code/ledger4.py",
+        "outputs/execution_jobs/job_f86118cca4084777876e4fdd731519d3/stdout.log"
+      ],
+      "outcome": "Balanced endpoints: observed product + BF3.H2O + OEt2 is -14.02 kcal/mol (298 K) and -13.27 (388 K) relative to L2; the alternative isomer is -13.66 / -12.78, i.e. only 0.36 kcal/mol apart. On L1 the product + H2O endpoint is -13.74 kcal/mol, so the reaction is exergonic with or without the Lewis acid.",
+      "next_decision": "Report endpoints on L2 and identify the highest common-reference region separately from local barriers."
+    },
+    {
+      "investigation_id": "I10",
+      "purpose": "Explain the additive-control observations (no BF3 = 0%, +DMAP 30%, +BHT 62%, +4 A sieves 70%) with molecular evidence.",
+      "method": "Absolute BF3 binding free energies for every plausible donor present in the mixture (amidine N1 and N3, benzil O, water, ether, DMAP pyridine N, BHT phenol O) computed at the same level; comparison of the resulting sequestration ordering with the observed yields.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/artifacts/ledger_final.json",
+        "outputs/execution_jobs/job_4e0e9f4fe70d4112939e546bcd7e3ddf/stdout.log",
+        "outputs/execution_jobs/job_2402a986bf9e49a2b8190621ea22099d/stdout.log"
+      ],
+      "outcome": "BF3 affinities (298 K): DMAP -17.1, amidine N1 -15.8, A2alt O_b -13.1, ether -0.2, water -0.4, benzil O +5.3, BHT +8.5 kcal/mol. DMAP therefore outcompetes the substrate for BF3, consistent with the drop from 64% to 30%; BHT is a much poorer acceptor than benzil or the amidine, consistent with the near-unchanged 62%. The sieve effect is not a BF3 effect: water is only a -0.4 kcal/mol BF3 acceptor, so drying cannot act by freeing BF3, and the 70% is best read as suppression of hydrolytic or water-mediated side reactions.",
+      "next_decision": "State the qualitative agreement and explicitly flag that static affinities cannot reproduce the size of the DMAP effect or the sieve effect quantitatively."
+    },
+    {
+      "investigation_id": "I11",
+      "purpose": "Attempt direct transition-state optimisation for every elementary step with an explicit atom-mapped guess, so that local barriers are true saddle points rather than scan maxima.",
+      "method": "Nine ORCA OptTS jobs (B97-3c, CPCM(toluene), Calc_Hess true, MaxIter 200, Trust 0.10) built by geometric deformation of the mapped minima: four first-addition saddles (imine/amine N x BF3/no BF3), two ring-closure saddles (cis/trans), one departure saddle and two migration saddles.",
+      "status": "failed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_2170780cbfb041a2baa29d4d53c3ef50/stdout.log",
+        "outputs/execution_jobs/job_92eb5948d42d4842bbb7b934c50ff861/stdout.log",
+        "outputs/execution_jobs/job_61ebe237a6684508a4f34abf14fa5934/stdout.log",
+        "code/gen_ts.py"
+      ],
+      "outcome": "All nine jobs hit the 200-cycle limit without converging and retained 4-11 imaginary modes; the intended reaction modes were present in the final geometries (e.g. ts3_obs ended with C16-C26 = 1.435 A, i.e. phenyl transferred) but the structures are not saddle points. These results are retained as failed attempts and are not used as barriers.",
+      "next_decision": "Replace hand-built guesses with the converged geometry at the relaxed-scan maximum, which is a much better starting point; this succeeded for the migration (TS_mig)."
+    },
+    {
+      "investigation_id": "I12",
+      "purpose": "Derive the report numbers (stoichiometry, Eyring estimates, common-reference scan placements, route discrimination) reproducibly from the machine-readable tables rather than by hand.",
+      "method": "Managed analysis program reading ledger_final.json, scan_analysis_final.json and energies_final.json; all arithmetic (unit conversions 627.509474063 kcal/mol per hartree, 2625.499638 kJ/mol, Eyring k = (kB T/h) exp(-dG/RT)) is executed and printed by the program.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/artifacts/derived.json",
+        "code/derived.py",
+        "outputs/execution_jobs/job_116149a8ae974096a3017fa3b8d71dc3/stdout.log"
+      ],
+      "outcome": "Derived: product MW 388.47 g/mol, 0.192 mmol = 74.6 mg at 64% on the 0.3 mmol scale; TS_mig k(388 K) = 1.95 s-1 (t1/2 = 0.36 s) and k(298 K) = 2.5e-4 s-1; the observed-vs-alternative migration maxima differ by 9.9 kcal/mol on the common reference.",
+      "next_decision": "Use these printed values verbatim in the report so that no number is transcribed by hand."
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "E1",
+      "investigation_ids": ["I2", "I3", "I9"],
+      "description": "Balanced product endpoint on the catalysed reference. L2 reference = 1 amidine + 1 benzil + 1 BF3.OEt2 with G(298.15 K) = -1859.04361950 Eh; endpoint = 1 product + 1 BF3.H2O + 1 OEt2 with the same elemental composition (C31H32N2O4BF3).",
+      "artifact_paths": ["outputs/artifacts/ledger_final.json", "outputs/artifacts/energies_final.json"],
+      "quantities": [
+        {"name": "dG298 observed endpoint (L2)", "value": -14.02, "unit": "kcal/mol", "conditions": "B97-3c/CPCM(toluene), 298.15 K, 1 atm ideal gas, quasi-RRHO", "definition": "G(prod + BF3.H2O + OEt2) - G(amidine + benzil + BF3.OEt2)"},
+        {"name": "dG388 observed endpoint (L2)", "value": -13.27, "unit": "kcal/mol", "conditions": "388.15 K (115 C bath)", "definition": "same stoichiometric vector at 388.15 K"},
+        {"name": "dG298 alternative endpoint (L2)", "value": -13.66, "unit": "kcal/mol", "conditions": "298.15 K", "definition": "G(isoprod + BF3.H2O + OEt2) - G(amidine + benzil + BF3.OEt2)"},
+        {"name": "dG298 observed endpoint (L1, product + H2O)", "value": -13.74, "unit": "kcal/mol", "conditions": "298.15 K, no Lewis acid", "definition": "G(prod + H2O) - G(amidine + benzil)"},
+        {"name": "endpoint isomer energy difference", "value": 0.36, "unit": "kcal/mol", "conditions": "298.15 K", "definition": "dG298(isoprod endpoint) - dG298(prod endpoint)"}
+      ]
+    },
+    {
+      "evidence_id": "E2",
+      "investigation_ids": ["I4", "I10"],
+      "description": "Absolute BF3 binding free energies, BF3 + host -> adduct, showing the donor ordering that underlies both catalysis and the additive controls.",
+      "artifact_paths": ["outputs/artifacts/ledger_final.json", "outputs/execution_jobs/job_d400b2adbd8d4cf8b775b69c6dc120da/stdout.log"],
+      "quantities": [
+        {"name": "BF3 affinity amidine N1 (imine)", "value": -15.83, "unit": "kcal/mol", "conditions": "298.15 K, gas-phase ideal standard state over CPCM(toluene) solvation", "definition": "dG298 of amidine + BF3 -> amidine-N1.BF3; B-N = 1.60 A"},
+        {"name": "BF3 affinity amidine N3 (amine, upper bound)", "value": 7.39, "unit": "kcal/mol", "conditions": "298.15 K; optimised structure expels BF3 (B...N = 4.54 A)", "definition": "dG298 of amidine + BF3 -> non-bonded amidine...BF3; a true N3 adduct would be more negative"},
+        {"name": "BF3 affinity benzil carbonyl O", "value": 5.30, "unit": "kcal/mol", "conditions": "298.15 K", "definition": "dG298 of benzil + BF3 -> benzil-O.BF3 (B-O = 1.65 A)"},
+        {"name": "BF3 affinity DMAP pyridine N", "value": -17.13, "unit": "kcal/mol", "conditions": "298.15 K", "definition": "dG298 of DMAP + BF3 -> DMAP.BF3 (B-N = 1.62 A)"},
+        {"name": "BF3 affinity water", "value": -0.43, "unit": "kcal/mol", "conditions": "298.15 K", "definition": "dG298 of H2O + BF3 -> BF3.H2O (B-O = 1.72 A)"},
+        {"name": "BF3 affinity BHT phenol O (upper bound)", "value": 8.53, "unit": "kcal/mol", "conditions": "298.15 K; optimised structure is non-bonded (B...O = 2.84 A)", "definition": "dG298 of BHT + BF3 -> non-bonded complex"},
+        {"name": "BF3 affinity diethyl ether (reference)", "value": -0.15, "unit": "kcal/mol", "conditions": "298.15 K", "definition": "dG298 of OEt2 + BF3 -> BF3.OEt2 (B-O = 1.63 A)"}
+      ]
+    },
+    {
+      "evidence_id": "E3",
+      "investigation_ids": ["I4", "I5"],
+      "description": "First C-N addition, expressed as balanced formation of the open amino alcohol from its own precursors, so that BF3-on-N and BF3-on-O routes can be compared on equal footing.",
+      "artifact_paths": ["outputs/artifacts/derived.json", "outputs/artifacts/ledger_final.json"],
+      "quantities": [
+        {"name": "dG298 A2_BF3 from A1 + amidine (BF3 on carbonyl O)", "value": 16.65, "unit": "kcal/mol", "conditions": "298.15 K", "definition": "G(A2_BF3) - G(A1) - G(amidine)"},
+        {"name": "dG298 A2_BF3 from amidine-N1.BF3 + benzil (BF3 on imine N)", "value": 37.78, "unit": "kcal/mol", "conditions": "298.15 K", "definition": "G(A2_BF3) - G(amidine_N1_BF3) - G(benzil)"},
+        {"name": "dG298 A2 from amidine + benzil (no BF3)", "value": 18.01, "unit": "kcal/mol", "conditions": "298.15 K", "definition": "G(A2) - G(amidine) - G(benzil)"},
+        {"name": "dG298 A2alt_BF3 from amidine...BF3 + benzil (amine N)", "value": -6.42, "unit": "kcal/mol", "conditions": "298.15 K; upper bound because the N3 complex is non-bonded", "definition": "G(A2alt_BF3) - G(amidine_N3_BF3) - G(benzil)"}
+      ]
+    },
+    {
+      "evidence_id": "E4",
+      "investigation_ids": ["I5", "I8"],
+      "description": "Relaxed-scan profiles for stretching the two possible first C-N bonds, with and without BF3. Maxima are upper bounds on the corresponding barrier (electronic energy, no ZPE/thermal correction).",
+      "artifact_paths": ["outputs/artifacts/scan_analysis_final.json", "outputs/artifacts/derived.json"],
+      "quantities": [
+        {"name": "N1-C16 scan maximum, no BF3", "value": 26.46, "unit": "kcal/mol above A2", "conditions": "B97-3c/CPCM(toluene), electronic energy, scan 1.44->3.40 A, 10 points, all converged", "definition": "max E_elec along the N1-C16 coordinate minus E_elec(A2)"},
+        {"name": "N1-C16 scan maximum, BF3", "value": 22.42, "unit": "kcal/mol above A2_BF3", "conditions": "scan 1.43->3.40 A; only 5 of 10 points completed (ORCA PROPERTIES error at step 5)", "definition": "incomplete profile; value is a lower bound on the maximum of an incomplete scan"},
+        {"name": "N3-C24 scan maximum, no BF3", "value": 13.06, "unit": "kcal/mol above A2alt", "conditions": "scan 1.49->3.40 A, 10 points", "definition": "max E_elec along N3-C24 minus E_elec(A2alt)"},
+        {"name": "N3-C24 scan maximum, BF3", "value": 12.49, "unit": "kcal/mol above A2alt_BF3", "conditions": "scan 1.53->3.40 A, 10 points", "definition": "max E_elec along N3-C24 minus E_elec(A2alt_BF3)"}
+      ]
+    },
+    {
+      "evidence_id": "E5",
+      "investigation_ids": ["I6"],
+      "description": "Stereochemical characterisation of the diol diastereomers: the O17-C16-C24-O25 dihedral separates cis from trans, and the two semipinacol dihedrals show which group is antiperiplanar to the departing C-O bond.",
+      "artifact_paths": ["outputs/artifacts/descriptors.json"],
+      "quantities": [
+        {"name": "dihedral O17-C16-C24-O25 in A3cis_BF3", "value": 26.5, "unit": "degree", "conditions": "B97-3c/CPCM(toluene) optimised", "definition": "signed dihedral of the two C-O bonds across the C16-C24 bond"},
+        {"name": "dihedral O17-C16-C24-O25 in A3trans_BF3", "value": -153.9, "unit": "degree", "conditions": "same level", "definition": "same dihedral in the trans diastereomer"},
+        {"name": "dihedral C26-C24-C16-O17 in A3cis_BF3", "value": 152.5, "unit": "degree", "conditions": "same level", "definition": "semipinacol descriptor: migrating phenyl C26 relative to the departing O17"},
+        {"name": "dihedral C26-C24-C16-O17 in A3trans_BF3", "value": -29.0, "unit": "degree", "conditions": "same level", "definition": "same descriptor in the trans diastereomer (phenyl not antiperiplanar to O17)"},
+        {"name": "dG298 cis minus trans diol (BF3)", "value": -1.83, "unit": "kcal/mol", "conditions": "298.15 K, L2 reference", "definition": "dG298(A3cis_BF3) - dG298(A3trans_BF3)"}
+      ]
+    },
+    {
+      "evidence_id": "E6",
+      "investigation_ids": ["I7"],
+      "description": "Hydroxyl departure at the two carbonyl-derived carbons, showing that BF3 turns the C16-O17 cleavage into a downhill step and that O25 departure is not competitive.",
+      "artifact_paths": ["outputs/artifacts/scan_analysis_final.json", "outputs/artifacts/derived.json"],
+      "quantities": [
+        {"name": "C16-O17 scan maximum with BF3 on O17", "value": 0.30, "unit": "kcal/mol above A3cis_BF3", "conditions": "electronic energy, scan 1.57->3.10 A, 9 points", "definition": "max E_elec along C16-O17 minus E_elec(A3cis_BF3); the profile then falls to -13.4 kcal/mol"},
+        {"name": "C16-O17 scan maximum without BF3", "value": 19.88, "unit": "kcal/mol above A3cis", "conditions": "electronic energy, scan 1.44->3.10 A, 9 points", "definition": "max E_elec along C16-O17 minus E_elec(A3cis); endpoint stays +4.0 kcal/mol"},
+        {"name": "C24-O25 scan maximum (BF3 on O25)", "value": 9.79, "unit": "kcal/mol above A3cis_BF3_altO", "conditions": "electronic energy, scan 1.43->3.10 A, 9 points", "definition": "max E_elec along C24-O25 minus E_elec(A3cis_BF3_altO)"},
+        {"name": "contact ion pair A4pair on L2", "value": -1.81, "unit": "kcal/mol", "conditions": "298.15 K", "definition": "G(A4pair + OEt2) - G(amidine + benzil + BF3.OEt2); A4pair = [A4cat]+ [BF3OH]- contact pair"},
+        {"name": "contact ion pair A4pair_alt on L2", "value": 13.23, "unit": "kcal/mol", "conditions": "298.15 K", "definition": "same vector for the alternative (O25-departed) ion pair"},
+        {"name": "separated-ion penalty (observed)", "value": 29.80, "unit": "kcal/mol", "conditions": "298.15 K", "definition": "G(A4cat) + G(BF3OH-) + G(OEt2) - G(A4pair) - G(OEt2), i.e. the contact-pair binding free energy"}
+      ]
+    },
+    {
+      "evidence_id": "E7",
+      "investigation_ids": ["I8"],
+      "description": "The single converged transition structure (TS_mig) and its local barrier, plus the relaxed-scan maxima for the observed and alternative migrating phenyl placed on the common reference.",
+      "artifact_paths": ["outputs/execution_jobs/job_81b6ff4ed101431e9a4b66aadb5e01b0/stdout.log", "outputs/artifacts/ledger_final.json"],
+      "quantities": [
+        {"name": "TS_mig imaginary frequency", "value": -411.5, "unit": "cm^-1", "conditions": "B97-3c/CPCM(toluene), OptTS from the relaxed-scan maximum, analytic Hessian", "definition": "the single imaginary mode; eigenvector is the C_b-C_a phenyl transfer"},
+        {"name": "Gibbs barrier A4pair -> TS_mig at 298.15 K", "value": 22.37, "unit": "kcal/mol", "conditions": "298.15 K, both species with the same OEt2 spectator", "definition": "G(TS_mig) - G(A4pair), local barrier from the immediately preceding minimum"},
+        {"name": "Gibbs barrier A4pair -> TS_mig at 388.15 K", "value": 22.41, "unit": "kcal/mol", "conditions": "388.15 K (bath temperature)", "definition": "same difference at 388.15 K"},
+        {"name": "electronic barrier A4pair -> TS_mig", "value": 24.25, "unit": "kcal/mol", "conditions": "electronic energy only, no ZPE/thermal", "definition": "E_elec(TS_mig) - E_elec(A4pair)"},
+        {"name": "TS_mig on the L2 Gibbs reference", "value": 20.56, "unit": "kcal/mol", "conditions": "298.15 K, common Gibbs reference", "definition": "G(TS_mig + OEt2) - G(amidine + benzil + BF3.OEt2); this is a REGION on the Gibbs reference, not a barrier"},
+        {"name": "TS_mig on the L2 electronic reference", "value": 5.84, "unit": "kcal/mol", "conditions": "electronic energy, common reference", "definition": "(E_elec(TS_mig) + E_elec(OEt2)) - E_elec(amidine + benzil + BF3.OEt2); this is the number comparable with the scan maxima below"},
+        {"name": "observed relaxed-scan maximum, local (electronic)", "value": 27.46, "unit": "kcal/mol above A4pair", "conditions": "electronic energy, 9/9 points", "definition": "max E_elec along C16...C26 minus E_elec(A4pair); 3.2 kcal/mol above the true electronic saddle (24.25), as expected for an upper bound"},
+        {"name": "observed migration scan maximum on L2 (electronic)", "value": 9.05, "unit": "kcal/mol", "conditions": "electronic energy, 9/9 points", "definition": "(E_elec at scan maximum + E_elec(OEt2)) - E_elec(amidine + benzil + BF3.OEt2)"},
+        {"name": "alternative migration scan maximum on L2 (electronic)", "value": 19.00, "unit": "kcal/mol", "conditions": "electronic energy, 9/9 points", "definition": "same construction for Ph18 migration in A4pair_alt"},
+        {"name": "observed minus alternative migration maximum", "value": -9.94, "unit": "kcal/mol", "conditions": "298.15 K reference energies for the minima", "definition": "difference of the two common-reference maxima; implies a 2.5e-6 rate ratio at 388 K"}
+      ]
+    },
+    {
+      "evidence_id": "E8",
+      "investigation_ids": ["I9", "I12"],
+      "description": "Eyring estimates derived from the converged saddle, to show that the computed barrier is compatible with a 10 h reaction at 115 C.",
+      "artifact_paths": ["outputs/artifacts/derived.json"],
+      "quantities": [
+        {"name": "rate constant at 388.15 K", "value": 1.95, "unit": "s^-1", "conditions": "dG = 22.41 kcal/mol, transmission coefficient 1", "definition": "k = (kB T/h) exp(-dG/RT)"},
+        {"name": "half-life at 388.15 K", "value": 0.36, "unit": "s", "conditions": "same", "definition": "ln2/k"},
+        {"name": "rate constant at 298.15 K", "value": 0.000249, "unit": "s^-1", "conditions": "dG = 22.37 kcal/mol", "definition": "k = (kB T/h) exp(-dG/RT)"}
+      ]
+    },
+    {
+      "evidence_id": "E9",
+      "investigation_ids": ["I1", "I2"],
+      "description": "Stoichiometry and scale arithmetic for the reported 64% yield.",
+      "artifact_paths": ["outputs/artifacts/derived.json"],
+      "quantities": [
+        {"name": "balanced organic equation", "value": null, "unit": "dimensionless", "conditions": "element balance C: 13+14=27, H: 12+10=20+2, N: 2=2, O: 2=1+1", "definition": "C13H12N2 + C14H10O2 -> C27H20N2O + H2O"},
+        {"name": "product molar mass", "value": 388.47, "unit": "g/mol", "conditions": "C27H20N2O", "definition": "sum of atomic masses"},
+        {"name": "product amount at 64% on 0.3 mmol", "value": 0.192, "unit": "mmol", "conditions": "0.3 mmol benzil, 0.3 mmol amidine, 5 mol% BF3.OEt2", "definition": "0.3 x 0.64"},
+        {"name": "product mass at 64% on 0.3 mmol", "value": 74.6, "unit": "mg", "conditions": "same", "definition": "0.192 mmol x 388.47 g/mol"}
+      ]
+    },
+    {
+      "evidence_id": "E10",
+      "investigation_ids": ["I3"],
+      "description": "Connectivity audit result, which is the basis for labelling two BF3 affinities as upper bounds and for discarding one discarded BF3.OEt2 geometry.",
+      "artifact_paths": ["outputs/artifacts/covalent_audit.json"],
+      "quantities": [
+        {"name": "structures matching intended graph", "value": 21, "unit": "count", "conditions": "distance criterion d < 1.25 (r_i + r_j), heavy atoms only", "definition": "23 species audited"},
+        {"name": "B...N3 distance in optimised amidine_N3_BF3", "value": 4.537, "unit": "angstrom", "conditions": "B97-3c/CPCM(toluene) optimised", "definition": "no dative bond; species is a van der Waals complex"},
+        {"name": "B...O distance in optimised BHT_BF3", "value": 2.842, "unit": "angstrom", "conditions": "same level", "definition": "no hydrogen-bond-scale contact either; complex is non-bonded"}
+      ]
+    },
+    {
+      "evidence_id": "E11",
+      "investigation_ids": ["I11"],
+      "description": "Record of the failed direct transition-state searches, retained so that the scan-maximum treatment is not mistaken for saddle-point evidence.",
+      "artifact_paths": ["outputs/execution_jobs/job_2170780cbfb041a2baa29d4d53c3ef50/stdout.log", "outputs/execution_jobs/job_92eb5948d42d4842bbb7b934c50ff861/stdout.log"],
+      "quantities": [
+        {"name": "non-converged OptTS jobs", "value": 9, "unit": "count", "conditions": "MaxIter 200, Trust 0.10, Calc_Hess true", "definition": "no job satisfied the ORCA convergence criteria"},
+        {"name": "imaginary modes retained in the worst case", "value": 11, "unit": "count", "conditions": "ts1_imine_BF3 and ts2_cis_BF3", "definition": "number of modes below -10 cm^-1 in the final Hessian"}
+      ]
+    }
+  ],
+  "conclusions": [
+    {
+      "conclusion_id": "C1",
+      "statement": "N-phenylbenzamidine and benzil condense to the tetraphenyl imidazolone by a BF3-catalysed sequence of (i) C-N addition of a benzil carbonyl to an amidine nitrogen, (ii) proton transfer from nitrogen to the other carbonyl oxygen giving an open amino alcohol, (iii) ring closure to a 1,2-diol, (iv) BF3-assisted departure of one hydroxyl as [BF3-OH]-, and (v) phenyl migration with deprotonation to the neutral imidazolone, releasing BF3.H2O and diethyl ether. The net organic balance is C13H12N2 + C14H10O2 -> C27H20N2O + H2O, and the fully balanced catalysed form is C13H12N2 + C14H10O2 + C4H10OBF3 -> C27H20N2O + H2OBF3 + C4H10O.",
+      "evidence_ids": ["E1", "E3", "E4", "E6", "E7", "E9"],
+      "scope_and_uncertainty": "Connectivity is established at the level of distance-audited DFT minima; only one elementary step (the aryl migration) is a true saddle point. Barrier values are B97-3c/CPCM(toluene) with quasi-RRHO thermochemistry at 1 atm, accurate to roughly 2-3 kcal/mol; no explicit solvent dynamics, no conformer ensemble, and proton-transfer steps were not saddle-searched."
+    },
+    {
+      "conclusion_id": "C2",
+      "statement": "The two amidine nitrogens are not equivalent, and BF3 discriminates them strongly: BF3 binds the imine N1 exergonically (-15.8 kcal/mol at 298 K) but has no net affinity for the amine N3 (the optimised adduct expels BF3, +7.4 kcal/mol). Consequently the Lewis acid, not the amidine itself, sets which nitrogen is activated toward the first C-N step.",
+      "evidence_ids": ["E2", "E3"],
+      "scope_and_uncertainty": "The N3 number is an upper bound because the optimised structure is a non-bonded complex; a genuinely N3-bound adduct would be more stable, so the N1/N3 gap of 23 kcal/mol is a maximum estimate of the discrimination. The conclusion concerns BF3 binding, not the rate of the subsequent addition."
+    },
+    {
+      "conclusion_id": "C3",
+      "statement": "BF3 acts at two distinct points in the mechanism. First, it activates a benzil carbonyl: the lowest-energy first-addition route is BF3 on a carbonyl oxygen followed by amidine attack (+16.6 kcal/mol at 298 K), which is 21 kcal/mol cheaper than first binding BF3 to the imine nitrogen and then adding benzil (+37.8 kcal/mol). Second, it converts the departing hydroxide into a borate leaving group: the same C16-O17 cleavage costs 19.9 kcal/mol without BF3 but only 0.3 kcal/mol with BF3 on that oxygen, and the resulting contact ion pair is 1.8 kcal/mol below the catalysed reference.",
+      "evidence_ids": ["E3", "E6", "E2"],
+      "scope_and_uncertainty": "The first-addition comparison uses adduct-formation free energies rather than true addition barriers, because the four OptTS searches for this step did not converge. The 'lowest-energy route' statement is therefore thermodynamic, not kinetic. The leaving-group statement rests on relaxed scans (electronic energies) and is an upper bound on the barrier."
+    },
+    {
+      "conclusion_id": "C4",
+      "statement": "Cis and trans diols are both energetically accessible and differ by only 1.8 kcal/mol in favour of cis; ring closure is downhill from the open adduct in both cases. The diol stereochemistry therefore does not select the product, and the semipinacol descriptors show that in the cis diol the migrating phenyl C26 is antiperiplanar to the departing O17 (dihedral 152.5 deg) while in the trans diol it is not (-29.0 deg) - so the cis diastereomer is also the one geometrically set up for the observed 1,2-shift.",
+      "evidence_ids": ["E5", "E6"],
+      "scope_and_uncertainty": "Dihedral criteria are geometric, not computed barriers. The trans diol could still react through a different conformer; no conformational search of the diol was performed."
+    },
+    {
+      "conclusion_id": "C5",
+      "statement": "Hydroxyl departure is site-selective: departure of O17 (the oxygen that carries the transferred imine proton) is essentially barrierless with BF3 (+0.3 kcal/mol) and gives the contact ion pair that is 15.0 kcal/mol more stable than the pair obtained by departing O25 (which costs 9.8 kcal/mol and lies at +13.2 kcal/mol on the reference). This step is the origin of the observed regiochemistry, because the more stable ion pair is the one that can deliver the phenyl to the correct carbon.",
+      "evidence_ids": ["E6", "E7"],
+      "scope_and_uncertainty": "Both departure profiles are relaxed scans on the electronic surface; the 15.0 kcal/mol ion-pair difference is a Gibbs energy and is the more reliable number. The attribution of regiochemistry to this step is supported by the subsequent migration comparison (C6)."
+    },
+    {
+      "conclusion_id": "C6",
+      "statement": "Product connectivity is kinetically controlled, not thermodynamically controlled. The two isomeric imidazolones are nearly isoenergetic (0.36 kcal/mol), but the observed migration has a converged saddle (TS_mig, -411.5 cm-1) with a local Gibbs barrier of 22.4 kcal/mol from its preceding ion pair, and the observed migration maximum lies 9.9 kcal/mol below the alternative one on the common electronic reference - a rate ratio of about 3e-6 at 388 K in favour of the observed connectivity.",
+      "evidence_ids": ["E7", "E1"],
+      "scope_and_uncertainty": "Only the observed migration has a true saddle; the alternative is represented by a relaxed-scan maximum, which is an upper bound. The 9.9 kcal/mol discrimination compares two scan maxima on the ELECTRONIC surface and must not be mixed with the Gibbs barrier; on the Gibbs reference TS_mig is at +20.56 kcal/mol while its electronic counterpart is at +5.84. If the alternative's true saddle is lower than its scan maximum, the discrimination would shrink. The barrier of 22.4 kcal/mol at 388 K corresponds to k = 1.95 s-1, a sub-second step, consistent with 10 h at 115 C but not a quantitative yield prediction."
+    },
+    {
+      "conclusion_id": "C7",
+      "statement": "The additive observations are consistent with BF3 sequestration and with water removal, but only qualitatively. DMAP binds BF3 17.1 kcal/mol exergonically, stronger than the substrate's best site (-15.8), so 7 mol% DMAP can capture a large fraction of the 5 mol% BF3 and cut the yield from 64% to 30%. BHT binds BF3 only weakly (+8.5 kcal/mol, non-bonded) and leaves the yield nearly unchanged (62%). Water binds BF3 only -0.4 kcal/mol, so 4 A sieves cannot act by freeing BF3; the 70% yield is better attributed to removing water that otherwise hydrolyses or redirects the intermediate. The absence of product without BF3 is reproduced by the 19.9 kcal/mol cost of the un-catalysed C-O cleavage.",
+      "evidence_ids": ["E2", "E6", "E1"],
+      "scope_and_uncertainty": "Static binding affinities ignore concentration, speciation and kinetics, so they cannot reproduce the magnitude of the DMAP effect (a 30% yield implies partial, not complete, sequestration) or the sieve effect. The sieve interpretation is an inference, not a computed result; no water-mediated pathway was calculated."
+    }
+  ],
+  "limitations": [
+    "Only one elementary step (the aryl migration, TS_mig) is a genuine converged saddle point with a single imaginary mode. Nine other OptTS searches (four first-addition, two ring-closure, one departure, two migration guesses) failed to converge within 200 cycles and retained 4-11 imaginary modes; they are retained as failed attempts and are never used as barriers.",
+    "All other kinetic statements use maxima of relaxed surface scans on the electronic energy surface. These carry no ZPE or thermal correction, are not stationary points in the full space, and are upper bounds only. One such scan (N1-C16 with BF3) is incomplete: it stopped after 5 of 10 points because ORCA's PROPERTIES module failed to read a SHARK input file.",
+    "Two BF3 affinities are upper bounds rather than true adduct energies: amidine-N3.BF3 and BHT.BF3 both optimised to non-bonded complexes (B...N 4.54 A, B...O 2.84 A). A first BF3.OEt2 optimisation had fragmented (BF3 migrated onto an ethyl carbon and one F onto oxygen, 41 kcal/mol too high) and was discarded and rebuilt; only the rebuilt value is used.",
+    "Thermochemistry uses the quasi-RRHO ideal-gas model at 1 atm. Bimolecular association steps therefore carry the full translational entropy penalty; at a 1 M standard state each net loss of a particle would become more negative by about 1.9 kcal/mol. Absolute association free energies are consequently more positive than solution-phase values, although comparisons at equal particle count largely cancel.",
+    "A single conformer per species was used (lowest MMFF energy from 12 ETKDGv3 embeddings). No conformational ensemble, no explicit toluene molecules, and no counterion or aggregation effects were modelled; the contact ion pair is treated as an isolated neutral pair in a polarisable continuum.",
+    "B97-3c is a composite GGA functional with a small basis; relative energies are expected to be accurate to roughly 2-3 kcal/mol, and barriers somewhat worse. No higher-level single-point refinement was performed.",
+    "The 115 C bath temperature is used as a thermal-correction temperature (388.15 K) in addition to 298.15 K; the bath temperature is not assumed to equal the molecular temperature, and both values are reported so the dependence is explicit.",
+    "Proton-transfer steps (N-H to O) were optimised as minima only; no saddle was located for them, and the ring-closure scan that would contain such a transfer constrained the proton to nitrogen, so its 30.2 kcal/mol maximum overstates the true ring-closure barrier.",
+    "No attempt is made to predict branch fractions or the 64% yield quantitatively; yields are used only as qualitative constraints on the mechanism."
+  ],
+  "reproducibility": {
+    "software": [
+      "ORCA 6.1.1 (B97-3c, CPCM, Opt/OptTS/AnFreq, relaxed surface scans)",
+      "RDKit (ETKDGv3 embedding, MMFF94s, stereoisomer enumeration)",
+      "Python 3.10 with numpy (managed analysis jobs)"
+    ],
+    "model_and_settings": "B97-3c composite DFT (GGA + def2-mTZVP + D3 dispersion) with CPCM(toluene) implicit solvation; TightOpt, TightSCF, DefGrid3; analytic frequencies (AnFreq); quasi-RRHO thermochemistry (Grimme) at 298.15 K and 388.15 K, 1 atm ideal-gas standard state; charge 0 singlet for all closed-shell species, charge +1 for the three cations (-1 for [BF3OH]-); OptTS with Calc_Hess true, MaxIter 200-250, Trust 0.08-0.10; relaxed scans with %geom Scan over the stated atom pairs, 9-10 points, MaxIter 150. Conversion factors 627.509474063 kcal/mol and 2625.499638 kJ/mol per hartree.",
+    "artifact_index": [
+      "report/results.json",
+      "report/report.md",
+      "outputs/artifacts/ledger_final.json",
+      "outputs/artifacts/scan_analysis_final.json",
+      "outputs/artifacts/energies_final.json",
+      "outputs/artifacts/derived.json",
+      "outputs/artifacts/descriptors.json",
+      "outputs/artifacts/covalent_audit.json",
+      "outputs/artifacts/structure_manifest.json",
+      "code/build_species.py",
+      "code/gen_inputs.py",
+      "code/gen_ts.py",
+      "code/gen_scan2.py",
+      "code/analyze_scan.py",
+      "code/merge_energies.py",
+      "code/merge_ts.py",
+      "code/cov_audit.py",
+      "code/descriptors.py",
+      "code/ledger4.py",
+      "code/derived.py",
+      "code/dft_opt_geoms.tgz",
+      "code/orca_inp",
+      "code/fixdecks",
+      "outputs/execution_jobs/job_81b6ff4ed101431e9a4b66aadb5e01b0/stdout.log",
+      "outputs/execution_jobs/job_c5e10fca83d54220a28ac23c580cdc96/stdout.log",
+      "outputs/execution_jobs/job_f86118cca4084777876e4fdd731519d3/stdout.log",
+      "outputs/execution_jobs/job_116149a8ae974096a3017fa3b8d71dc3/stdout.log",
+      "outputs/execution_jobs/job_79e78f7533c141d987958f5152237170/stdout.log",
+      "outputs/execution_jobs/job_73497b2d2f6d48779f5f74b3e69d5f86/stdout.log",
+      "outputs/execution_jobs/job_45afa9d05f704479b4bcc21f2227a985/stdout.log",
+      "outputs/execution_jobs/job_7ab5da90562a4ae08af283a154142761/stdout.log",
+      "outputs/execution_jobs/job_35e77ede4d6647878788044d5305eb37/stdout.log",
+      "outputs/execution_jobs/job_83622e39deba47478117b608ddd8aedd/stdout.log",
+      "outputs/execution_jobs/job_ad6fdabcf9be4c80aece6402f4c402b9/stdout.log"
+    ]
+  }
+}

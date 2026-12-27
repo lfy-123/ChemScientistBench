@@ -1,0 +1,408 @@
+{
+  "schema_version": "research-submission/v1-20261014",
+  "hypotheses": [
+    {
+      "hypothesis_id": "H1",
+      "statement": "In C_P, photoinduced electron transfer from the excited phenothiazine donor (P*) to the fluorenone acceptor (F) is thermodynamically exergonic under the supplied Rehm-Weller balance.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H2",
+      "statement": "In C_T, photoinduced electron transfer from the excited triarylamine donor (T*) to the fluorenone acceptor (F) is thermodynamically exergonic.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H3",
+      "statement": "Reduction of the Pd(II) nodes, modeled by the [Pd(pyridine)4]2+/+ couple with a computed F-anchored reduction potential, is an energetically plausible alternative charge-separation destination in both cages (P*->Pd and T*->Pd channels exergonic).",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H4",
+      "statement": "In the intact cage cations the lowest acceptor state is localized on the fluorenone F ligand rather than on the Pd nodes, so F is the physical electron destination; the Pd node is thermodynamically accessible as an acceptor reference but does not capture the added electron at the cage ground-state orbital level.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H5",
+      "statement": "The exergonic sign of all four channels is robust to the supplied E_00 sensitivity envelopes, to geometry-derived Coulomb-term alternatives, and to the remaining computed-reference uncertainty (PBE0 vs TPSSh, anchor choice).",
+      "status": "supported"
+    }
+  ],
+  "investigations": [
+    {
+      "investigation_id": "INV1",
+      "purpose": "Build explicit 3D models of cis-[Pd2(P)2(F)2]4+ (C_P) and cis-[Pd2(T)2(F)2]4+ (C_T) and assess whether the cages structurally accommodate donor-to-acceptor charge separation.",
+      "method": "Deterministic lantern assembly from MMFF-folded ligands (RDKit) with square-planar PdN4 sites at Pd-N 2.05 A, followed by GFN2-xTB optimization in the gas phase (charge +4, singlet) and full geometric analysis (Pd-N distances, N-Pd-N angles, PdN4 planarity, donor-acceptor separations, Coulomb-term estimates).",
+      "status": "completed",
+      "artifact_paths": [
+        "code/build_cages_lantern.py",
+        "outputs/execution_jobs/job_8ce805ec44984bf981d5f228d89b0d69/outputs/structures/build_report.json",
+        "outputs/execution_jobs/job_c792e8dd67ce4a8eb067f4da39366010/xtbopt.xyz",
+        "outputs/execution_jobs/job_61633d7b92da4aa9b6c9cc1a56817eed/xtbopt.xyz",
+        "code/analyze_cage_geoms.py",
+        "outputs/execution_jobs/job_c2a8ffd30ad5438688967c0f871acb3a/outputs/cage_geom_analysis/cage_geometry_analysis.json"
+      ],
+      "outcome": "Both cages are well accommodated: mean Pd-N 1.951 A (C_P) and 1.950 A (C_T), PdN4 out-of-plane deviations <= 0.015 A, cis N-Pd-N angles 85.9-92.8 deg, trans angles 176.4-178.4 deg, Pd...Pd 14.77/14.87 A. Donor cores lie 7.43 A (C_P) and 9.20 A (C_T) from the nearest F carbonyl O and 10.97/12.44 A from the nearest Pd, giving E_C(donor-F) = 0.054/0.044 eV and E_C(donor-Pd) = 0.037/0.032 eV, consistent with the supplied E_C = 0.04 eV convention. F ligand N...N spans (13.47-13.88 A) remain close to the free-ligand value (13.61 A), i.e. the cage does not pre-organize charge separation geometrically but leaves cofacial donor-acceptor contacts at the E_C-relevant scale.",
+      "next_decision": "Use these geometries for cage single-point electronic-structure calculations and use the geometry-derived E_C values as sensitivity alternatives to the supplied 0.04 eV."
+    },
+    {
+      "investigation_id": "INV2",
+      "purpose": "Provide a computed, explicitly justified reduction reference for the Pd(II) node acceptor site.",
+      "method": "Node model [Pd(pyridine)4]2+ representing the PdN4 site: PBE0-D4/def2-TZVP gas-phase optimization+frequency for 2+ (singlet, r01) and + (doublet, r02, <S^2> = 0.755), then CPCM(acetonitrile) single points at the gas-phase optima (s01/t01 PBE0/TPSSh for 2+; s02/t02 for +). Absolute reduction potential E_abs = (G_solv(ox) - G_solv(red))/e with G_solv = E_solv + (G_gas - E_gas).",
+      "status": "completed",
+      "artifact_paths": [
+        "code/build_node_models.py",
+        "outputs/execution_jobs/job_5ad8a9571bce4aa88486320e9bea259d/stdout.log",
+        "outputs/execution_jobs/job_259a97e87ce14a2abcae817d24960c3b/stdout.log",
+        "outputs/execution_jobs/job_69d5842293814c8681c13317b8b36215/stdout.log",
+        "outputs/execution_jobs/job_b36bce2377554e0ea5c1e3d122f6a26c/stdout.log",
+        "outputs/execution_jobs/job_48c4ae6fb9424acbb80ec876d52e7b8c/stdout.log",
+        "outputs/execution_jobs/job_2c50f6ee94cd47458999ce9bdb20355c/stdout.log"
+      ],
+      "outcome": "E_abs([Pd(py)4]2+/+) = 3.402 V (PBE0) and 3.231 V (TPSSh) vs the vacuum electron; both spin states are clean doublets where required. This absolute value is converted to the Fc/Fc+ scale only through the F-anchored route (see INV5) because the directly computed ferrocene reference failed validation.",
+      "next_decision": "Combine with the computed F/F- absolute potential to anchor E_red(Pd) to the supplied experimental cage reduction potentials."
+    },
+    {
+      "investigation_id": "INV3",
+      "purpose": "Compute the absolute reduction potential of the fluorenone ligand couple F/F- on the same level, for use as the anchoring couple and as a validation of the protocol against the supplied experimental cage reduction.",
+      "method": "PBE0-D4/def2-TZVP gas-phase opt+freq for neutral F (singlet, r05) and radical anion F- (doublet, r06, <S^2> = 0.760), then CPCM(acetonitrile) single points (s04/t04 neutral; s05/t05 anion) at the gas-phase optima; same G_solv construction as INV2.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_38936cbdc6054cefbff310be21ebf19a/stdout.log",
+        "outputs/execution_jobs/job_ec1db0e957a24d5b8d9ce52b694b98fc/stdout.log",
+        "outputs/execution_jobs/job_c6a582792cb94b7fbf146f923312f706/stdout.log",
+        "outputs/execution_jobs/job_97854f3dae1b47b097971c2de5a56ded/stdout.log",
+        "outputs/execution_jobs/job_33576f628d9644c8b2456258e12c0c85/stdout.log",
+        "outputs/execution_jobs/job_65a0d4fd030b46d983c3279e221bdc74/stdout.log"
+      ],
+      "outcome": "E_abs(F/F-) = 3.307 V (PBE0) and 3.284 V (TPSSh) vs the vacuum electron. The two functionals agree to 0.023 V, and the PBE0-TPSSh spread of the Pd couple (0.171 V) bounds the method uncertainty of the anchored difference.",
+      "next_decision": "Anchor the node potential: E_red(Pd) vs Fc = E_red(F, supplied) + [E_abs(Pd) - E_abs(F)]_computed."
+    },
+    {
+      "investigation_id": "INV4",
+      "purpose": "Provide an independent Fc/Fc+ reference on the computed scale (direct route: E_red(Pd) = E_abs(Pd) - E_abs(Fc+/Fc)).",
+      "method": "PBE0-D4/def2-TZVP gas-phase opt+freq for ferrocene (r03) and ferrocenium (r04b, charge +1 doublet), with CPCM(acetonitrile) single points (s03/t03 ferrocene; s06/t06 ferrocenium).",
+      "status": "partial",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_6bb254e99fa744258228c5a875776c06/stdout.log",
+        "outputs/execution_jobs/job_ea3bd6179a504a9480a85a3a44bea00c/stdout.log",
+        "outputs/execution_jobs/job_b6a2cecb23fe4b56b0467ab15d0d00ba/stdout.log",
+        "outputs/execution_jobs/job_76ddaab396c44c639ffd487decb67ba5/stdout.log",
+        "outputs/execution_jobs/job_21d2c6df29b14caabe1d88e3e3ada22c/stdout.log"
+      ],
+      "outcome": "The unrestricted ferrocenium SCF converged to a spin-contaminated high-spin solution (<S^2> = 4.995 instead of 0.75; spin on the Cp rings), giving an unphysical E_abs(Fc+/Fc) of 6.60 V (PBE0) / 7.50 V (TPSSh) vs the vacuum electron instead of the expected ~4.8-5.0 V. The direct-Fc route therefore fails internal validation (it would place the computed F reduction at -3.29 V vs Fc against the supplied -1.60/-1.49 V) and is excluded from the conclusions; the diagnostic is retained in the analysis output.",
+      "next_decision": "Use the F-anchored route (INV2 + INV3) as the sole computed reference for the Pd node potential."
+    },
+    {
+      "investigation_id": "INV5",
+      "purpose": "Determine the ground-state electronic destinations of an added electron (reduced cage, charge +3) and of a hole (oxidized cage, charge +5) in each intact cage, and obtain the intact-cage frontier orbitals.",
+      "method": "PBE0-D4/def2-SVP CPCM(acetonitrile) single points on the GFN2-xTB geometries for C_P and C_T at charges +4 (singlet), +3 (doublet) and +5 (doublet); Mulliken spin-population analysis summed over Pd nodes, donor ligands and F ligands; HOMO/LUMO of the intact +4 cages.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_193fc5a02bdd40d185b258fb13d1b1af/stdout.log",
+        "outputs/execution_jobs/job_c741dd3928964b07af1e85c96a0f1cf8/stdout.log",
+        "outputs/execution_jobs/job_f783878109c04d4397060ffc5a7dc0f9/stdout.log",
+        "outputs/execution_jobs/job_e05c264bf4dc4c2a9ec06215f86584a4/stdout.log",
+        "outputs/execution_jobs/job_6623619fc0d54fa292948bce993b15b1/stdout.log",
+        "outputs/execution_jobs/job_1c9641df431c46b9b45dba3929eecc98/stdout.log"
+      ],
+      "outcome": "All open-shell states are clean doublets. Added electron: spin population 0.998 (C_P) and 0.999 (C_T) on the F ligands, 0.0005 on the Pd nodes, ~0.001 on the donors. Hole: spin population 1.001 (C_P) and 1.000 (C_T) on the donor ligands (phenothiazine N/S for P; triarylamine N for T). Intact-cage Kohn-Sham gaps: 2.726 eV (C_P), 2.254 eV (C_T).",
+      "next_decision": "Interpret the Pd-channel thermodynamics against the F-localized acceptor character of the intact cages."
+    },
+    {
+      "investigation_id": "INV6",
+      "purpose": "Validate the supplied E_00 values against computed vertical excited states of the free donors.",
+      "method": "TDA-TDDFT (PBE0-D4/def2-TZVP, CPCM: acetonitrile for P, DMSO for T) on the donor ligands, 8 singlet roots.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_970aed857b8746afb4764c7913c52b25/stdout.log",
+        "outputs/execution_jobs/job_1e3c154be3374d90a9b08a50fc56877c/stdout.log"
+      ],
+      "outcome": "S1 = 3.015 eV (P) and 2.992 eV (T), both donor-centered HOMO->LUMO transitions. The computed vertical S1 energies bracket the supplied 0-0 crossing energies (P 2.737 eV, T 2.880 eV) consistently (vertical above 0-0 by 0.28/0.11 eV), supporting use of the supplied E_00 values.",
+      "next_decision": "Carry the supplied E_00 envelopes into the sensitivity analysis."
+    },
+    {
+      "investigation_id": "INV7",
+      "purpose": "Synthesize the four Rehm-Weller channel free energies with sensitivity ranges and produce the final thermodynamic dataset.",
+      "method": "Managed analysis program (code/final_analysis.py) that parses all ORCA logs, builds G_solv for every species, derives E_abs for the Pd node and F couples, anchors E_red(Pd) to the supplied cage F reductions, evaluates dG = (E_ox - E_red) - E_00 - E_C over the E_00 envelopes, the supplied and geometry-derived E_C values, and the four anchored E_red(Pd) variants, and collects cage spin localization.",
+      "status": "completed",
+      "artifact_paths": [
+        "code/final_analysis.py",
+        "outputs/execution_jobs/job_5e4a433e3f1444c185b4f99e0db27a25/outputs/final_analysis/thermodynamics.json"
+      ],
+      "outcome": "All four channels are exergonic under every sampled variant: C_P P*->F -0.707 eV [-0.839, -0.651]; C_P P*->Pd -0.802 eV [-1.030, -0.594]; C_T T*->F -1.090 eV [-1.104, -1.079]; C_T T*->Pd -1.185 eV [-1.195, -0.908].",
+      "next_decision": "Report conclusions with the retained limitations."
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "E1",
+      "investigation_ids": ["INV7"],
+      "description": "Rehm-Weller photoinduced electron-transfer free energies for all four donor-acceptor channels in both cages, with sensitivity ranges over the supplied E_00 envelopes, the supplied (0.04 eV) and geometry-derived E_C values, and the four F-anchored E_red(Pd) variants.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_5e4a433e3f1444c185b4f99e0db27a25/outputs/final_analysis/thermodynamics.json"
+      ],
+      "quantities": [
+        {
+          "name": "dG_PET P*->F in C_P",
+          "value": -0.707,
+          "unit": "eV",
+          "conditions": "acetonitrile, E_ox 0.47 V, E_red(F) -1.60 V, E_00 2.737 eV, E_C 0.04 eV",
+          "definition": "dG = (E_ox - E_red) - E_00 - E_C; range -0.839 to -0.651 eV over sampled variants; exergonic in all variants"
+        },
+        {
+          "name": "dG_PET P*->Pd in C_P",
+          "value": -0.802,
+          "unit": "eV",
+          "conditions": "acetonitrile, E_ox 0.47 V, E_red(Pd) -1.395 to -1.653 V vs Fc (F-anchored), E_00 2.681-2.855 eV, E_C 0.037-0.054 eV",
+          "definition": "dG = (E_ox - E_red) - E_00 - E_C; range -1.030 to -0.594 eV; exergonic in all variants; exergonicity requires E_red(Pd) > -2.307 V vs Fc"
+        },
+        {
+          "name": "dG_PET T*->F in C_T",
+          "value": -1.09,
+          "unit": "eV",
+          "conditions": "DMSO inputs, E_ox 0.34 V, E_red(F) -1.49 V, E_00 2.880 eV, E_C 0.04 eV",
+          "definition": "dG = (E_ox - E_red) - E_00 - E_C; range -1.104 to -1.079 eV; exergonic in all variants"
+        },
+        {
+          "name": "dG_PET T*->Pd in C_T",
+          "value": -1.185,
+          "unit": "eV",
+          "conditions": "DMSO inputs, E_ox 0.34 V, E_red(Pd) -1.395 to -1.653 V vs Fc (F-anchored), E_00 2.869-2.890 eV, E_C 0.032-0.044 eV",
+          "definition": "dG = (E_ox - E_red) - E_00 - E_C; range -1.195 to -0.908 eV; exergonic in all variants; exergonicity requires E_red(Pd) > -2.580 V vs Fc"
+        }
+      ]
+    },
+    {
+      "evidence_id": "E2",
+      "investigation_ids": ["INV2", "INV3", "INV5", "INV7"],
+      "description": "Computed effective reduction reference of the Pd node, anchored to the supplied experimental cage F-centered reduction through the computed difference of absolute reduction potentials.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_5e4a433e3f1444c185b4f99e0db27a25/outputs/final_analysis/thermodynamics.json"
+      ],
+      "quantities": [
+        {
+          "name": "E_abs [Pd(py)4]2+/+ computed",
+          "value": 3.402,
+          "unit": "V",
+          "conditions": "PBE0-D4/def2-TZVP, CPCM(acetonitrile), gas-phase thermochemistry (TPSSh: 3.231 V)",
+          "definition": "E_abs = (G_solv(2+) - G_solv(+))/e vs the vacuum electron"
+        },
+        {
+          "name": "E_abs F/F- computed",
+          "value": 3.307,
+          "unit": "V",
+          "conditions": "PBE0-D4/def2-TZVP, CPCM(acetonitrile), gas-phase thermochemistry (TPSSh: 3.284 V)",
+          "definition": "E_abs = (G_solv(F) - G_solv(F-))/e vs the vacuum electron"
+        },
+        {
+          "name": "E_red(Pd) vs Fc, F-anchored",
+          "value": -1.505,
+          "unit": "V",
+          "conditions": "anchor E_red(F,exp) = -1.60 V (C_P, MeCN); PBE0 (TPSSh anchor: -1.653 V; CT anchors: -1.395/-1.543 V)",
+          "definition": "E_red(Pd) = E_red(F,exp) + [E_abs(Pd) - E_abs(F)]_computed"
+        }
+      ]
+    },
+    {
+      "evidence_id": "E3",
+      "investigation_ids": ["INV5"],
+      "description": "Localization of the added electron (charge +3 doublet) and of the hole (charge +5 doublet) in each intact cage from Mulliken spin populations summed over fragments.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_5e4a433e3f1444c185b4f99e0db27a25/outputs/final_analysis/thermodynamics.json",
+        "outputs/execution_jobs/job_c741dd3928964b07af1e85c96a0f1cf8/stdout.log",
+        "outputs/execution_jobs/job_f783878109c04d4397060ffc5a7dc0f9/stdout.log",
+        "outputs/execution_jobs/job_6623619fc0d54fa292948bce993b15b1/stdout.log",
+        "outputs/execution_jobs/job_1c9641df431c46b9b45dba3929eecc98/stdout.log"
+      ],
+      "quantities": [
+        {
+          "name": "spin on F ligands, reduced C_P",
+          "value": 0.998,
+          "unit": "fraction of 1 unpaired electron",
+          "conditions": "PBE0-D4/def2-SVP CPCM(MeCN), charge +3 doublet (<S^2> = 0.757)",
+          "definition": "sum of Mulliken spin populations over both F ligands (C_T: 0.999); Pd nodes 0.0005, donor ligands ~0.001"
+        },
+        {
+          "name": "spin on donor ligands, oxidized C_P",
+          "value": 1.001,
+          "unit": "fraction of 1 unpaired electron",
+          "conditions": "PBE0-D4/def2-SVP CPCM(MeCN), charge +5 doublet",
+          "definition": "sum of Mulliken spin populations over both P donor ligands (C_T: 1.000); Pd nodes <= 0.0002, F ligands ~0"
+        },
+        {
+          "name": "intact-cage Kohn-Sham gap",
+          "value": 2.726,
+          "unit": "eV",
+          "conditions": "PBE0-D4/def2-SVP CPCM(MeCN), charge +4 singlet",
+          "definition": "LUMO-HOMO orbital energy difference (C_T: 2.254 eV)"
+        }
+      ]
+    },
+    {
+      "evidence_id": "E4",
+      "investigation_ids": ["INV1"],
+      "description": "Structural accommodation metrics of both cages from the GFN2-xTB optimized geometries.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_c2a8ffd30ad5438688967c0f871acb3a/outputs/cage_geom_analysis/cage_geometry_analysis.json",
+        "outputs/execution_jobs/job_c792e8dd67ce4a8eb067f4da39366010/xtbopt.xyz",
+        "outputs/execution_jobs/job_61633d7b92da4aa9b6c9cc1a56817eed/xtbopt.xyz"
+      ],
+      "quantities": [
+        {
+          "name": "mean Pd-N distance",
+          "value": 1.951,
+          "unit": "A",
+          "conditions": "GFN2-xTB optimized C_P (C_T: 1.950 A)",
+          "definition": "average of the eight Pd-N(pyridyl) distances per cage"
+        },
+        {
+          "name": "max PdN4 out-of-plane deviation",
+          "value": 0.015,
+          "unit": "A",
+          "conditions": "GFN2-xTB optimized cages",
+          "definition": "maximum atom deviation of the four coordinating N atoms from the least-squares PdN4 plane (C_P: 0.004 A; C_T: 0.007-0.015 A)"
+        },
+        {
+          "name": "donor core to F carbonyl O distance",
+          "value": 7.431,
+          "unit": "A",
+          "conditions": "GFN2-xTB optimized C_P (C_T: 9.195 A)",
+          "definition": "minimum distance between a donor core atom (phenothiazine/triarylamine N) and a fluorenone carbonyl O; sets E_C(donor-F) = 0.054/0.044 eV"
+        },
+        {
+          "name": "E_C(donor-Pd) from geometry",
+          "value": 0.037,
+          "unit": "eV",
+          "conditions": "14.3996/(35.94 * r) with r = 10.973 A (C_P); C_T: 0.032 eV at 12.444 A",
+          "definition": "geometry-derived Coulomb alternative to the supplied E_C = 0.04 eV for the Pd channels"
+        }
+      ]
+    },
+    {
+      "evidence_id": "E5",
+      "investigation_ids": ["INV6"],
+      "description": "Computed TDA-TDDFT S1 energies of the free donor ligands compared with the supplied E_00 values.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_970aed857b8746afb4764c7913c52b25/stdout.log",
+        "outputs/execution_jobs/job_1e3c154be3374d90a9b08a50fc56877c/stdout.log"
+      ],
+      "quantities": [
+        {
+          "name": "TDDFT S1 of P",
+          "value": 3.015,
+          "unit": "eV",
+          "conditions": "TDA-PBE0-D4/def2-TZVP CPCM(acetonitrile), donor-centered HOMO->LUMO",
+          "definition": "vertical S1 excitation energy; supplied E_00(P) = 2.737 eV [2.681-2.855]"
+        },
+        {
+          "name": "TDDFT S1 of T",
+          "value": 2.992,
+          "unit": "eV",
+          "conditions": "TDA-PBE0-D4/def2-TZVP CPCM(DMSO), donor-centered HOMO->LUMO",
+          "definition": "vertical S1 excitation energy; supplied E_00(T) = 2.880 eV [2.869-2.890]"
+        }
+      ]
+    },
+    {
+      "evidence_id": "E6",
+      "investigation_ids": ["INV4"],
+      "description": "Diagnostic for excluding the direct-Fc reference: the computed Fc+/Fc absolute potential and the spin contamination of the ferrocenium reference state.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_5e4a433e3f1444c185b4f99e0db27a25/outputs/final_analysis/thermodynamics.json",
+        "outputs/execution_jobs/job_ea3bd6179a504a9480a85a3a44bea00c/stdout.log"
+      ],
+      "quantities": [
+        {
+          "name": "computed E_abs(Fc+/Fc)",
+          "value": 6.596,
+          "unit": "V",
+          "conditions": "PBE0-D4/def2-TZVP CPCM(MeCN); TPSSh: 7.505 V; unphysical vs ~4.8-5.0 V expected",
+          "definition": "excluded from conclusions because the UKS ferrocenium reference converged to a high-spin contaminated state (<S^2> = 4.995 instead of 0.75)"
+        }
+      ]
+    }
+  ],
+  "conclusions": [
+    {
+      "conclusion_id": "C1",
+      "statement": "All four charge-separation channels are thermodynamically exergonic in both cages: P*->F -0.707 eV, P*->Pd -0.802 eV in C_P; T*->F -1.090 eV, T*->Pd -1.185 eV in C_T. In C_P the two destinations are nearly isoenergetic (Pd channel ~0.1 eV more driving); in C_T the F channel and Pd channel are also close (~0.1 eV apart), with both clearly exergonic.",
+      "evidence_ids": ["E1", "E2"],
+      "scope_and_uncertainty": "Thermodynamic (Rehm-Weller) feasibility only; no kinetics or branching fractions are claimed. Ranges from the supplied E_00 envelopes (P 2.681-2.855 eV; T 2.869-2.890 eV), the supplied E_C = 0.04 eV and geometry-derived E_C alternatives (0.032-0.054 eV), and the four F-anchored E_red(Pd) variants: C_P P*->F [-0.839, -0.651] eV, C_P P*->Pd [-1.030, -0.594] eV, C_T T*->F [-1.104, -1.079] eV, C_T T*->Pd [-1.195, -0.908] eV. The sign (exergonic) is preserved in every sampled variant, so the ranking of destinations is the robust statement, while the ~0.1 eV differences between channels lie within the remaining model uncertainty and should not be over-interpreted."
+    },
+    {
+      "conclusion_id": "C2",
+      "statement": "The computed effective reduction potential of the Pd node is E_red = -1.40 to -1.65 V vs Fc/Fc+ (F-anchored to the supplied cage reductions of -1.60 V in MeCN and -1.49 V in DMSO). Since exergonicity of the Pd channel requires E_red(Pd) > -2.307 V (C_P) or > -2.580 V (C_T), the node reduction is energetically plausible as a charge-separation destination with a margin of roughly 0.65-0.92 V.",
+      "evidence_ids": ["E1", "E2"],
+      "scope_and_uncertainty": "The node model [Pd(pyridine)4]2+/+ represents the isolated PdN4 site; the anchored difference cancels the absolute-solvation error common to the two computed couples, but the transfer of the free-ligand anchor to the cage environment and the PBE0/TPSSh spread (0.17 V on the Pd couple) remain. The direct Fc-referenced route was excluded because the computed ferrocenium reference is spin-contaminated and unphysical (E6)."
+    },
+    {
+      "conclusion_id": "C3",
+      "statement": "In the intact cage cations the acceptor state that actually captures an added electron is localized on the fluorenone F ligand (spin population 0.998-0.999 on the F ligands, <= 0.0005 on the Pd nodes), while the hole of the oxidized cage is localized on the donor ligand (1.000-1.001). The physical charge-separated state is therefore donor(+)-to-F(-) in both cages; the Pd node is a thermodynamically plausible but higher-lying acceptor destination that is not populated in the cage ground-state orbital picture.",
+      "evidence_ids": ["E3", "E1"],
+      "scope_and_uncertainty": "Mulliken spin populations are qualitative, basis-dependent indicators; the conclusion concerns the relative ordering of acceptor states in the intact cages at the PBE0/def2-SVP level on xTB geometries. The node-model thermodynamics (C2) and the cage orbital localization (C3) are consistent: node reduction is allowed but F is the lower acceptor."
+    },
+    {
+      "conclusion_id": "C4",
+      "statement": "Both cages structurally accommodate donor-to-acceptor charge separation: the PdN4 nodes remain square-planar (Pd-N 1.934-1.966 A, plane deviations <= 0.015 A) and the donor cores face the fluorenone acceptors at 7.4-9.2 A (donor-F) and 11.0-12.4 A (donor-Pd), distances at which the Coulomb term (0.032-0.054 eV) matches the supplied 0.04 eV convention.",
+      "evidence_ids": ["E4"],
+      "scope_and_uncertainty": "Geometries are GFN2-xTB on MMFF-folded lantern assemblies with rigid ligands, so they are model structures rather than experimental structures; the conclusion concerns the plausibility of the cage topology hosting the charge-separated states, not precise bond metrics."
+    }
+  ],
+  "limitations": [
+    "The optical P sample is the N-hexyl analogue while the defined computational P is N-methyl; E_00(P) is therefore transferred across a small chemical difference.",
+    "The supplied inputs mix solvents: C_P electrochemistry in acetonitrile, C_T electrochemistry and T optical data in DMSO; the balance combines them without solvent corrections, as required by the task.",
+    "The Pd node reference uses the [Pd(pyridine)4]2+/+ model, which neglects the mixed donor/F ligand field of the real cage nodes and any inter-node electronic coupling.",
+    "The F-anchored reference assumes the computed absolute-potential difference E_abs(Pd) - E_abs(F) is transferable to the cage environment; continuum (CPCM) solvation errors cancel only partially between a 2+/1+ couple and a 0/-1 couple.",
+    "The direct Fc/Fc+ reference could not be used: the unrestricted ferrocenium SCF converged to a spin-contaminated high-spin solution (<S^2> = 4.995), giving an unphysical absolute potential (6.60-7.50 V vs vacuum); this is documented as a failed validation rather than silently dropped.",
+    "Cage geometries come from GFN2-xTB on MMFF-folded rigid-ligand assemblies; DFT was run as single points on these geometries, so no DFT-level geometry relaxation of the cages is included.",
+    "Several gas-phase reference optimizations retain small spurious imaginary frequencies on flat modes (ferrocene torsion -146 cm-1; [Pd(py)4] modes -20 to -33 cm-1), and the staggered ferrocene re-optimization did not converge within its cycle budget; the thermochemistry of those species is approximate, though none of them enters the F-anchored conclusions except through the excluded Fc route.",
+    "No counterions or explicit solvent molecules are included; acetonitrile (and DMSO for the T optical reference) is treated as a continuum.",
+    "Mulliken spin populations are qualitative localization indicators and depend on the basis set.",
+    "Transfer rates, branching fractions, recombination lifetimes and assembly kinetics are outside the requested scope and are not modeled."
+  ],
+  "reproducibility": {
+    "software": [
+      "RDKit (RDKit 2024.09.x, Python runtime 'core') for ligand folding and cage assembly",
+      "GFN2-xTB via xtb (ALPB acetonitrile, charge +4, singlet) for cage geometry optimization",
+      "ORCA 6.1.1 for all DFT: PBE0-D4 and TPSSh-D4, def2-TZVP (reference species) and def2-SVP (cages), RIJCOSX, TightSCF, CPCM(acetonitrile)/CPCM(DMSO), TDA-TDDFT (8 roots)",
+      "NumPy for geometry analysis",
+      "Managed job layer: submit_analysis_program / submit_native_job / wait_execution_jobs"
+    ],
+    "model_and_settings": "Cages were assembled deterministically (lantern model, Pd-N 2.05 A, cis donor sites and cis F sites) from MMFF-folded ligands with the donor N...N distance constrained, then optimized with GFN2-xTB (charge +4, singlet, ALPB acetonitrile). All electronic-structure calculations declare charge and multiplicity explicitly: reference species at PBE0-D4/def2-TZVP gas-phase opt+freq ([Pd(py)4]2+ singlet; [Pd(py)4]+ doublet <S^2>=0.755; ferrocene singlet; ferrocenium doublet; F singlet; F- doublet <S^2>=0.760), followed by CPCM(acetonitrile) single points at the gas-phase optima with PBE0-D4 and TPSSh-D4. Cages: PBE0-D4/def2-SVP CPCM(acetonitrile) single points at charges +4 (singlet), +3 (doublet) and +5 (doublet) on the xTB geometries. Donors: TDA-TDDFT PBE0-D4/def2-TZVP, 8 singlet roots, CPCM(acetonitrile) for P and CPCM(DMSO) for T. Solution free energies use G_solv = E_solv(CPCM SP) + (G_gas - E_gas) from the gas-phase frequencies. Absolute reduction potentials E_abs = (G_solv(ox) - G_solv(red))/e; the Pd node potential is anchored to the supplied experimental cage F-centered reductions via E_red(Pd) = E_red(F,exp) + [E_abs(Pd) - E_abs(F)]. Channels: dG = (E_ox - E_red) - E_00 - E_C with the supplied E_00 envelopes and E_C = 0.04 eV plus geometry-derived alternatives 14.3996/(35.94*r). All decks, logs, parsed datasets and the final thermodynamics JSON are retained under outputs/ with stable submission keys per stage.",
+    "artifact_index": [
+      "code/build_cages_lantern.py",
+      "code/build_node_models.py",
+      "code/make_orca_inputs.py",
+      "code/analyze_cage_geoms.py",
+      "code/final_analysis.py",
+      "code/plan_cage_sp.json",
+      "code/plan_redox_sp.json",
+      "code/plan_redox_sp2.json",
+      "code/plan_redox_sp3.json",
+      "code/plan_redox_sp4.json",
+      "outputs/execution_jobs/job_8ce805ec44984bf981d5f228d89b0d69/outputs/structures/build_report.json",
+      "outputs/execution_jobs/job_c792e8dd67ce4a8eb067f4da39366010/xtbopt.xyz",
+      "outputs/execution_jobs/job_61633d7b92da4aa9b6c9cc1a56817eed/xtbopt.xyz",
+      "outputs/execution_jobs/job_c2a8ffd30ad5438688967c0f871acb3a/outputs/cage_geom_analysis/cage_geometry_analysis.json",
+      "outputs/execution_jobs/job_5ad8a9571bce4aa88486320e9bea259d/stdout.log",
+      "outputs/execution_jobs/job_259a97e87ce14a2abcae817d24960c3b/stdout.log",
+      "outputs/execution_jobs/job_69d5842293814c8681c13317b8b36215/stdout.log",
+      "outputs/execution_jobs/job_b36bce2377554e0ea5c1e3d122f6a26c/stdout.log",
+      "outputs/execution_jobs/job_c6a582792cb94b7fbf146f923312f706/stdout.log",
+      "outputs/execution_jobs/job_33576f628d9644c8b2456258e12c0c85/stdout.log",
+      "outputs/execution_jobs/job_97854f3dae1b47b097971c2de5a56ded/stdout.log",
+      "outputs/execution_jobs/job_65a0d4fd030b46d983c3279e221bdc74/stdout.log",
+      "outputs/execution_jobs/job_38936cbdc6054cefbff310be21ebf19a/stdout.log",
+      "outputs/execution_jobs/job_ec1db0e957a24d5b8d9ce52b694b98fc/stdout.log",
+      "outputs/execution_jobs/job_193fc5a02bdd40d185b258fb13d1b1af/stdout.log",
+      "outputs/execution_jobs/job_c741dd3928964b07af1e85c96a0f1cf8/stdout.log",
+      "outputs/execution_jobs/job_f783878109c04d4397060ffc5a7dc0f9/stdout.log",
+      "outputs/execution_jobs/job_e05c264bf4dc4c2a9ec06215f86584a4/stdout.log",
+      "outputs/execution_jobs/job_6623619fc0d54fa292948bce993b15b1/stdout.log",
+      "outputs/execution_jobs/job_1c9641df431c46b9b45dba3929eecc98/stdout.log",
+      "outputs/execution_jobs/job_970aed857b8746afb4764c7913c52b25/stdout.log",
+      "outputs/execution_jobs/job_1e3c154be3374d90a9b08a50fc56877c/stdout.log",
+      "outputs/execution_jobs/job_5e4a433e3f1444c185b4f99e0db27a25/outputs/final_analysis/thermodynamics.json"
+    ]
+  }
+}

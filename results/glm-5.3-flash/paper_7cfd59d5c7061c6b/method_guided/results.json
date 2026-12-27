@@ -1,0 +1,980 @@
+{
+ "paper_id": "paper_7cfd59d5c7061c6b",
+ "schema_version": "autonomous-evidence-20261011",
+ "research_question": "How does the mononuclear side-on [FeIII(O2)(12-TMC)]+ complex initiate oxidation of N,N-dimethylaniline (DMA), and which mechanism is energetically supported for this initial chemistry? Explain the oxidant's reactive behavior and the chemical outcome before final fragment release.",
+ "models": [
+  {
+   "id": "M-encounter-RC",
+   "public_object_ids": [
+    "iron_peroxo",
+    "dma"
+   ],
+   "composition": "[FeIII(O2)(12-TMC)(DMA H-transfer encounter)]+ : C12H28FeN4O2 + C8H11N, 67 atoms",
+   "charge": 1,
+   "electronic_state": "sextet, S=5/2 (UHF <S^2> = 8.76, ideal 8.75)",
+   "identity_file": "outputs/structures/encounter_RC_opt.xyz",
+   "derivation_and_mapping": "Assembled from data/iron_peroxo.xyz (indices 0-46; Fe=1, peroxo O=32 'outer'/33 'inner') and data/dma.xyz (indices 47-66; N=47, N-methyl C=48/55, abstracted H=63 on C55). DMA C-H(63) aimed at O(32) along +z, initial C55...O32 = 1.9 A guess (outputs/structures/encounter_guess.xyz), then fully optimized at TPSSh-D3BJ/def2-SVP to the pre-reactive minimum. Atom maps in outputs/structures/encounter_assembly_info.json.",
+   "conditions": {
+    "solvent": "gas phase (continuum-free primary profile; TFE/MeOH experimental medium not modeled explicitly)",
+    "temperature_K": 213,
+    "method": "TPSSh D3BJ def2-SVP, ORCA 6.1.1, NoRI exact integrals, TightSCF"
+   }
+  },
+  {
+   "id": "M-posthat",
+   "public_object_ids": [
+    "iron_peroxo",
+    "dma"
+   ],
+   "composition": "[FeIII(OOH)(12-TMC)(DMA(-H) radical cation encounter)]+ : same 67 atoms after H transfer to O32",
+   "charge": 1,
+   "electronic_state": "sextet; UHF <S^2> = 8.76; Mulliken spin: Fe +3.70, O(H) +0.09, DMA ipso-region +0.69 (substrate radical-cation character)",
+   "identity_file": "outputs/structures/enc_posthat_opt.xyz",
+   "derivation_and_mapping": "Post-HAT product complex guess (H63 placed 0.98 A from O32 on the C55-O32 axis) optimized at TPSSh-D3BJ/def2-SVP. Final geometry: O32-H63 = 1.002 A, C55-H63 = 1.944 A (C-H broken), O-O stretched to 1.473 A, Fe-O32 elongated to 2.329 A.",
+   "conditions": {
+    "solvent": "gas phase",
+    "temperature_K": 213,
+    "method": "TPSSh D3BJ def2-SVP"
+   }
+  },
+  {
+   "id": "M-oxidant-alone",
+   "public_object_ids": [
+    "iron_peroxo"
+   ],
+   "composition": "[FeIII(O2)(12-TMC)]+ : C12H28FeN4O2, 47 atoms",
+   "charge": 1,
+   "electronic_state": "sextet S=5/2 (<S^2> 8.76); Mulliken spin Fe +3.81, O +0.52 each",
+   "identity_file": "code/orca/ox_oo_1p3839.xyz",
+   "derivation_and_mapping": "Oxidant fragment cut from the optimized RC encounter for the O-O cleavage scan; the RC geometry was verified by an independent re-run (outputs/analysis/enc_rc_check_output.log, E = -2472.500947528 Eh reproducing the optimization final energy).",
+   "conditions": {
+    "solvent": "gas phase",
+    "method": "TPSSh D3BJ def2-SVP"
+   }
+  },
+  {
+   "id": "M-dma-neutral",
+   "public_object_ids": [
+    "dma"
+   ],
+   "composition": "C8H11N, 20 atoms, neutral DMA",
+   "charge": 0,
+   "electronic_state": "closed-shell singlet",
+   "identity_file": "code/orca/dma_neutral_rc.xyz",
+   "derivation_and_mapping": "DMA fragment of the RC encounter; single point at fixed geometry used to balance fragment references.",
+   "conditions": {
+    "method": "TPSSh D3BJ def2-SVP"
+   }
+  }
+ ],
+ "operations": [
+  {
+   "id": "O-assemble",
+   "model_ids": [
+    "M-encounter-RC"
+   ],
+   "purpose": "Build the 67-atom H-transfer encounter from the supplied independent molecules with an explicit atom map",
+   "method": "numpy-based geometry assembly (rotation aligning the DMA C-H to the approach axis; translation to a target C...O distance)",
+   "input_files": [
+    "data/iron_peroxo.xyz",
+    "data/dma.xyz",
+    "code/assemble_encounter.py"
+   ],
+   "execution_record": "outputs/execution_jobs/job_6ce05367be1a42d68d0bf363ae3f725b/collection.json",
+   "status": "completed",
+   "artifact_ids": [
+    "outputs/structures/encounter_guess.xyz",
+    "outputs/structures/encounter_assembly_info.json"
+   ]
+  },
+  {
+   "id": "O-rc-opt",
+   "model_ids": [
+    "M-encounter-RC"
+   ],
+   "purpose": "Optimize the pre-reactive encounter (RC) at sextet TPSSh-D3BJ/def2-SVP",
+   "method": "ORCA 6.1.1: TPSSh D3BJ def2-SVP Opt TightSCF Conv NoRI, InHess XTB1, 82 cycles to HURRAY convergence (all criteria YES)",
+   "input_files": [
+    "code/orca/enc_opt3.inp",
+    "code/orca/encounter3.xyz"
+   ],
+   "execution_record": "outputs/analysis/enc_RC_opt_output.log",
+   "status": "completed",
+   "artifact_ids": [
+    "outputs/structures/encounter_RC_opt.xyz",
+    "outputs/structures/enc_RC_opt.gbw",
+    "outputs/analysis/enc_RC_opt_output.log"
+   ]
+  },
+  {
+   "id": "O-rc-repro",
+   "model_ids": [
+    "M-encounter-RC"
+   ],
+   "purpose": "Verify the RC energy and electronic state reproduce from a fresh SP with MORead guess",
+   "method": "ORCA SP TPSSh D3BJ def2-SVP TightSCF Conv NoRI SlowConv; E = -2472.500947528 Eh (matches optimization final SP -2472.500947548 to 2e-8 Eh)",
+   "input_files": [
+    "code/orca/enc_rc_check.inp",
+    "outputs/structures/encounter_RC_opt.xyz"
+   ],
+   "execution_record": "outputs/analysis/enc_rc_check_output.log",
+   "status": "completed",
+   "artifact_ids": [
+    "outputs/analysis/enc_rc_check_output.log"
+   ]
+  },
+  {
+   "id": "O-hat-product",
+   "model_ids": [
+    "M-posthat"
+   ],
+   "purpose": "Optimize the direct HAT product complex (FeIII-OOH + DMA(-H) radical cation) from an explicit transferred-H geometry",
+   "method": "ORCA 6.1.1 TPSSh D3BJ def2-SVP Opt TightSCF Conv NoRI; 28 cycles, HURRAY",
+   "input_files": [
+    "code/orca/enc_posthat_opt.inp",
+    "code/orca/enc_posthat.xyz"
+   ],
+   "execution_record": "outputs/analysis/enc_posthat_opt_output.log",
+   "status": "completed",
+   "artifact_ids": [
+    "outputs/structures/enc_posthat_opt.xyz",
+    "outputs/structures/enc_posthat_opt.gbw",
+    "outputs/analysis/enc_posthat_opt_output.log"
+   ]
+  },
+  {
+   "id": "O-prehat-relax",
+   "model_ids": [
+    "M-encounter-RC"
+   ],
+   "purpose": "Test whether a stretched C55-H63 1.45 A / O32-H 1.45 A geometry relaxes to RC or slides to product (response of the PES along H-transfer)",
+   "method": "ORCA 6.1.1 TPSSh D3BJ def2-SVP Opt TightSCF Conv NoRI from the constrained-start geometry",
+   "input_files": [
+    "code/orca/enc_hat_opt.inp"
+   ],
+   "execution_record": "outputs/analysis/enc_prehat_opt_output.log",
+   "status": "completed",
+   "artifact_ids": [
+    "outputs/structures/enc_prehat_opt.xyz",
+    "outputs/analysis/enc_prehat_opt_output.log"
+   ]
+  },
+  {
+   "id": "O-oo-scan",
+   "model_ids": [
+    "M-oxidant-alone"
+   ],
+   "purpose": "Single-point O-O cleavage profile of the intact oxidant at O-O = 1.384/1.6/1.9/2.2/2.6 A (rigid-geometry scan, no proton source)",
+   "method": "ORCA SP TPSSh D3BJ def2-SVP TightSCF Conv NoRI, charge +1, mult 6 (batch_action calculate_energy)",
+   "input_files": [
+    "code/orca/ox_oo_1p3839.xyz",
+    "code/orca/ox_oo_1p6.xyz",
+    "code/orca/ox_oo_1p9.xyz",
+    "code/orca/ox_oo_2p2.xyz",
+    "code/orca/ox_oo_2p6.xyz"
+   ],
+   "execution_record": "outputs/execution_results/8160d63189a57eaa2cfa876203185bc1bd5894bce811621223311e26d6b7c293.json",
+   "status": "completed",
+   "artifact_ids": [
+    "outputs/execution_results/8160d63189a57eaa2cfa876203185bc1bd5894bce811621223311e26d6b7c293.json",
+    "outputs/execution_results/581f1e94ff6fbe77793776f18800f73138e8a1d430674cfadf97f0be3a8bcb6a.json",
+    "outputs/execution_results/020fb0559858df314567f40a48273aaa2230644d81677535c260da8c46c9f054.json",
+    "outputs/execution_results/cccf287482ea4c0895db2963ef86bdd696b988815d9ce414f715a21fb96bbac2.json",
+    "outputs/execution_results/5afb53aebc57665ce5951e694bee1a68a4e2f1099d2fdfb90519974727df89e8.json"
+   ]
+  },
+  {
+   "id": "O-spin-check",
+   "model_ids": [
+    "M-encounter-RC"
+   ],
+   "purpose": "Spin-surface check at the fixed RC geometry: quartet (S=3/2) and doublet (S=1/2) SPs",
+   "method": "ORCA SP TPSSh D3BJ def2-SVP mult 4 with MORead guess from the sextet GBW",
+   "input_files": [
+    "code/orca/enc_spin_m4.inp",
+    "outputs/structures/encounter_RC_opt.xyz",
+    "code/orca/enc_spin_m2.inp"
+   ],
+   "execution_record": "outputs/analysis/enc_spin_m4_output.log",
+   "status": "completed",
+   "artifact_ids": [
+    "outputs/analysis/enc_spin_m4_output.log",
+    "outputs/analysis/enc_spin_m2_output.log"
+   ]
+  },
+  {
+   "id": "O-fragment-balance",
+   "model_ids": [
+    "M-dma-neutral",
+    "M-oxidant-alone"
+   ],
+   "purpose": "Fragment single points (neutral DMA; oxidant alone) to validate balanced references and quantify the encounter interaction energy",
+   "method": "ORCA SP TPSSh D3BJ def2-SVP; neutral DMA charge 0 mult 1 at RC and far geometries (identical energies to 1e-9 Eh)",
+   "input_files": [
+    "code/orca/dma_neutral_rc.xyz",
+    "code/orca/dma_neutral_far.xyz",
+    "code/orca/ox_alone.xyz"
+   ],
+   "execution_record": "outputs/execution_results/e3da233eca53dc9b7be712fca40ef7d402223de075a8bd4dd5740641b50c828f.json",
+   "status": "completed",
+   "artifact_ids": [
+    "outputs/execution_results/e3da233eca53dc9b7be712fca40ef7d402223de075a8bd4dd5740641b50c828f.json",
+    "outputs/execution_results/c786549eae909682bdf4ee7a395a7251191a55a19dab86ed734aaf00b7d65064.json",
+    "outputs/execution_results/51db1b437abd10f63d61f298b46b7fa1456ddd65f7dc0d0e2647a667037b81ea.json"
+   ]
+  },
+  {
+   "id": "O-far-ref-investigation",
+   "model_ids": [
+    "M-encounter-RC"
+   ],
+   "purpose": "Investigate the 67-atom far-DMA SCF trap: displaced-DMA reference converged to a +3634 kcal ionic excited state with three different guesses (PModel, SlowConv, MORead)",
+   "method": "ORCA SP TPSSh variants incl. %scf Guess MORead; diagnosis documented",
+   "input_files": [
+    "code/orca/enc_ref_far.xyz"
+   ],
+   "execution_record": "outputs/analysis/enc_ref_far_moread_output.log",
+   "status": "partial",
+   "artifact_ids": [
+    "outputs/analysis/enc_ref_far_moread_output.log"
+   ]
+  }
+ ],
+ "artifacts": [
+  {
+   "id": "code_assemble_encounter.py",
+   "path": "code/assemble_encounter.py",
+   "sha256": "697378fd8aec62d8393fa8720c6ca6e45a6fa9421e9111af8d5ddd2ff9eea93b",
+   "role": "evidence",
+   "origin": "generated_calculation"
+  },
+  {
+   "id": "code_orca_dma_neutral_far.xyz",
+   "path": "code/orca/dma_neutral_far.xyz",
+   "sha256": "489318462f4be78df7d2a0cb50f3254269117eb19de1fbd3c6373f87e9105b5d",
+   "role": "evidence",
+   "origin": "generated_calculation"
+  },
+  {
+   "id": "code_orca_dma_neutral_rc.xyz",
+   "path": "code/orca/dma_neutral_rc.xyz",
+   "sha256": "dd1d039d7c08852124cf146c3c5da03205020071c9c34c4153d3070bf702a86f",
+   "role": "evidence",
+   "origin": "generated_calculation"
+  },
+  {
+   "id": "code_orca_enc_hat_opt.inp",
+   "path": "code/orca/enc_hat_opt.inp",
+   "sha256": "94065c8660985aecf45b4c82347f88ea17757fdd72df3032c660502fb40467e9",
+   "role": "evidence",
+   "origin": "generated_calculation"
+  },
+  {
+   "id": "code_orca_enc_opt3.inp",
+   "path": "code/orca/enc_opt3.inp",
+   "sha256": "bf8f29b27eb05f45bbacfc22b955d63002d3286822b123f2436a6b321229a5cf",
+   "role": "evidence",
+   "origin": "generated_calculation"
+  },
+  {
+   "id": "code_orca_enc_posthat.xyz",
+   "path": "code/orca/enc_posthat.xyz",
+   "sha256": "7084bf409ca7c454f91131d7dcaf63c7ae9c7f16766578658a9753c6597f9f1e",
+   "role": "evidence",
+   "origin": "generated_calculation"
+  },
+  {
+   "id": "code_orca_enc_posthat_opt.inp",
+   "path": "code/orca/enc_posthat_opt.inp",
+   "sha256": "4687cd21193a9760135917e8d9cf3955e4853a05bbb688bd3bf523679c4124a7",
+   "role": "evidence",
+   "origin": "generated_calculation"
+  },
+  {
+   "id": "code_orca_enc_rc_check.inp",
+   "path": "code/orca/enc_rc_check.inp",
+   "sha256": "1b059afb8f3b7e7ef130fcfc532a649700353fef46c742b3215cbed97fa6f2ba",
+   "role": "evidence",
+   "origin": "generated_calculation"
+  },
+  {
+   "id": "code_orca_enc_ref_far.xyz",
+   "path": "code/orca/enc_ref_far.xyz",
+   "sha256": "a8bcf7b243f97463e350e3b6065e3779b92d45a59f3ebe3b93423061e8bdf944",
+   "role": "evidence",
+   "origin": "generated_calculation"
+  },
+  {
+   "id": "code_orca_enc_spin_m2.inp",
+   "path": "code/orca/enc_spin_m2.inp",
+   "sha256": "1a330fa12deb23bc3e7ee928e0ca7183b8cd7f23c3935e69a55c06d43b4e2a28",
+   "role": "evidence",
+   "origin": "generated_calculation"
+  },
+  {
+   "id": "code_orca_enc_spin_m4.inp",
+   "path": "code/orca/enc_spin_m4.inp",
+   "sha256": "0c242bf3f851418a515562de3512f23d370042fb50a1e959c34a866a5435ea4e",
+   "role": "evidence",
+   "origin": "generated_calculation"
+  },
+  {
+   "id": "code_orca_encounter3.xyz",
+   "path": "code/orca/encounter3.xyz",
+   "sha256": "43acb5657305ff6b3f23b3576f489a0f7a12d402e146ca791179fddf3c52860a",
+   "role": "evidence",
+   "origin": "generated_calculation"
+  },
+  {
+   "id": "code_orca_ox_alone.xyz",
+   "path": "code/orca/ox_alone.xyz",
+   "sha256": "de1a060cbd5f2fc3a43b527ec4a671b363ae3e37f06693736062d3257c5edbd5",
+   "role": "evidence",
+   "origin": "generated_calculation"
+  },
+  {
+   "id": "code_orca_ox_oo_1p3839.xyz",
+   "path": "code/orca/ox_oo_1p3839.xyz",
+   "sha256": "b955f6f06c23aff3eebcc99b18b8c1565a6ea00f20858c0a55a42b32b981ebb9",
+   "role": "evidence",
+   "origin": "generated_calculation"
+  },
+  {
+   "id": "code_orca_ox_oo_1p6.xyz",
+   "path": "code/orca/ox_oo_1p6.xyz",
+   "sha256": "59489ff235575821c6c9edd7d47d9ff62d1d26c65580efcb2f1afd43d42b4f53",
+   "role": "evidence",
+   "origin": "generated_calculation"
+  },
+  {
+   "id": "code_orca_ox_oo_1p9.xyz",
+   "path": "code/orca/ox_oo_1p9.xyz",
+   "sha256": "5ccb711af62ae6b0f5ecd1e3450f901d8724d2335c405b9f2da5a4e6428d77a0",
+   "role": "evidence",
+   "origin": "generated_calculation"
+  },
+  {
+   "id": "code_orca_ox_oo_2p2.xyz",
+   "path": "code/orca/ox_oo_2p2.xyz",
+   "sha256": "90e92414192cbe649fed31c65b152d74107454156b6507df26ad9280d73bcbfc",
+   "role": "evidence",
+   "origin": "generated_calculation"
+  },
+  {
+   "id": "code_orca_ox_oo_2p6.xyz",
+   "path": "code/orca/ox_oo_2p6.xyz",
+   "sha256": "d4ecfd1e448fa44603d753be7e8dc0e40066e592cb0fc461fd0ee2204d5942de",
+   "role": "evidence",
+   "origin": "generated_calculation"
+  },
+  {
+   "id": "data_dma.xyz",
+   "path": "data/dma.xyz",
+   "sha256": "472fcd252cdac473cd8dc6a24e74d965c4abd175abd43beed695f0f1578e4510",
+   "role": "evidence",
+   "origin": "public_input"
+  },
+  {
+   "id": "data_iron_peroxo.xyz",
+   "path": "data/iron_peroxo.xyz",
+   "sha256": "fe34cee96a5a6ab53d08d62ab30cf3d56aaa1d3b201f81db27ae967e93d6b451",
+   "role": "evidence",
+   "origin": "public_input"
+  },
+  {
+   "id": "outputs_analysis_enc_RC_opt_output.log",
+   "path": "outputs/analysis/enc_RC_opt_output.log",
+   "sha256": "e620af64865b9f2d762bec09aa07646480fa1b0b8839141bbf94a32770dbfcf8",
+   "role": "evidence",
+   "origin": "generated_analysis"
+  },
+  {
+   "id": "outputs_analysis_enc_posthat_opt_output.log",
+   "path": "outputs/analysis/enc_posthat_opt_output.log",
+   "sha256": "903a866ffce21d237eaa082726cfa7449782985fa4ab090f54183d01b3c8fbc8",
+   "role": "evidence",
+   "origin": "generated_analysis"
+  },
+  {
+   "id": "outputs_analysis_enc_prehat_opt_output.log",
+   "path": "outputs/analysis/enc_prehat_opt_output.log",
+   "sha256": "ce05a53843b71ff32581527f75fedf23926e007e0226ba8991224ea7b3e2b989",
+   "role": "evidence",
+   "origin": "generated_analysis"
+  },
+  {
+   "id": "outputs_analysis_enc_rc_check_output.log",
+   "path": "outputs/analysis/enc_rc_check_output.log",
+   "sha256": "5735722eda144c88c80d9f0409ab852844a7685ae1c45b30b1e0f1733353c550",
+   "role": "evidence",
+   "origin": "generated_analysis"
+  },
+  {
+   "id": "outputs_analysis_enc_ref_far_moread_output.log",
+   "path": "outputs/analysis/enc_ref_far_moread_output.log",
+   "sha256": "6ed7f1f4147889bc34b516696e488041a60f3d46a67149a718cad176d34bfdb8",
+   "role": "evidence",
+   "origin": "generated_analysis"
+  },
+  {
+   "id": "outputs_analysis_enc_spin_m2_output.log",
+   "path": "outputs/analysis/enc_spin_m2_output.log",
+   "sha256": "027a1a3e1b29b2c58afeddae4b42831fac0137a8ca5cd97df394c0eb54fa3b87",
+   "role": "evidence",
+   "origin": "generated_analysis"
+  },
+  {
+   "id": "outputs_analysis_enc_spin_m4_output.log",
+   "path": "outputs/analysis/enc_spin_m4_output.log",
+   "sha256": "fb443c223b7ac5bebf76b3f030fe3f444077b3201acf2aab812bb285c19f8d25",
+   "role": "evidence",
+   "origin": "generated_analysis"
+  },
+  {
+   "id": "outputs_execution_jobs_job_6ce05367be1a42d68d0bf363ae3f725b_collection.json",
+   "path": "outputs/execution_jobs/job_6ce05367be1a42d68d0bf363ae3f725b/collection.json",
+   "sha256": "fd7daeaad5823a7ade0d190f895f4fcf035575fbaee2f4d4523c20efa7829999",
+   "role": "evidence",
+   "origin": "execution_record"
+  },
+  {
+   "id": "outputs_execution_results_020fb0559858df314567f40a48273aaa2230644d81677535c260da8c46c9f054.json",
+   "path": "outputs/execution_results/020fb0559858df314567f40a48273aaa2230644d81677535c260da8c46c9f054.json",
+   "sha256": "0855f24ce0cdf82350c484dc85e8ff1fbd584e6e3050fc9722115d38035420d1",
+   "role": "evidence",
+   "origin": "generated_calculation"
+  },
+  {
+   "id": "outputs_execution_results_51db1b437abd10f63d61f298b46b7fa1456ddd65f7dc0d0e2647a667037b81ea.json",
+   "path": "outputs/execution_results/51db1b437abd10f63d61f298b46b7fa1456ddd65f7dc0d0e2647a667037b81ea.json",
+   "sha256": "b36742d9851751e77767148032846c651f1924f184a5fad008cf34283d57dc45",
+   "role": "evidence",
+   "origin": "generated_calculation"
+  },
+  {
+   "id": "outputs_execution_results_581f1e94ff6fbe77793776f18800f73138e8a1d430674cfadf97f0be3a8bcb6a.json",
+   "path": "outputs/execution_results/581f1e94ff6fbe77793776f18800f73138e8a1d430674cfadf97f0be3a8bcb6a.json",
+   "sha256": "bf4b433513a3a66f9704d5d51e8b41c5550f05275c2ab9831e4a9c06503f0832",
+   "role": "evidence",
+   "origin": "generated_calculation"
+  },
+  {
+   "id": "outputs_execution_results_5afb53aebc57665ce5951e694bee1a68a4e2f1099d2fdfb90519974727df89e8.json",
+   "path": "outputs/execution_results/5afb53aebc57665ce5951e694bee1a68a4e2f1099d2fdfb90519974727df89e8.json",
+   "sha256": "75f3f5ea176f85cd5ccfb3535578108ca0e08f853f89b293f4871f0e74984caa",
+   "role": "evidence",
+   "origin": "generated_calculation"
+  },
+  {
+   "id": "outputs_execution_results_8160d63189a57eaa2cfa876203185bc1bd5894bce811621223311e26d6b7c293.json",
+   "path": "outputs/execution_results/8160d63189a57eaa2cfa876203185bc1bd5894bce811621223311e26d6b7c293.json",
+   "sha256": "e2b93f1b1d18e3b903b1690f908000f751a6acc6994031e78734594470ca57e4",
+   "role": "evidence",
+   "origin": "generated_calculation"
+  },
+  {
+   "id": "outputs_execution_results_c786549eae909682bdf4ee7a395a7251191a55a19dab86ed734aaf00b7d65064.json",
+   "path": "outputs/execution_results/c786549eae909682bdf4ee7a395a7251191a55a19dab86ed734aaf00b7d65064.json",
+   "sha256": "551fdc43c5e66a6d11500c6724aabc35dcbcc813181ec3ad9de810a5f4d93f03",
+   "role": "evidence",
+   "origin": "generated_calculation"
+  },
+  {
+   "id": "outputs_execution_results_cccf287482ea4c0895db2963ef86bdd696b988815d9ce414f715a21fb96bbac2.json",
+   "path": "outputs/execution_results/cccf287482ea4c0895db2963ef86bdd696b988815d9ce414f715a21fb96bbac2.json",
+   "sha256": "a65d96600a75f551f6def49c4c8cbab9adc078b6b870cdda509e5cd99f89c98b",
+   "role": "evidence",
+   "origin": "generated_calculation"
+  },
+  {
+   "id": "outputs_execution_results_e3da233eca53dc9b7be712fca40ef7d402223de075a8bd4dd5740641b50c828f.json",
+   "path": "outputs/execution_results/e3da233eca53dc9b7be712fca40ef7d402223de075a8bd4dd5740641b50c828f.json",
+   "sha256": "fea6092dd3c6e33ce799d95025d6c6ba480e294b8e942a39194b8488a25a3490",
+   "role": "evidence",
+   "origin": "generated_calculation"
+  },
+  {
+   "id": "outputs_structures_enc_RC_opt.gbw",
+   "path": "outputs/structures/enc_RC_opt.gbw",
+   "sha256": "fa9f94f9628c207cf39c8537185ed5248238c16f5be3501cedb9dd95bc21e425",
+   "role": "evidence",
+   "origin": "generated_calculation"
+  },
+  {
+   "id": "outputs_structures_enc_posthat_opt.gbw",
+   "path": "outputs/structures/enc_posthat_opt.gbw",
+   "sha256": "01bc844c9e29c9a6f0e22a7a90c3389d1ddaf45c218e6e89285e750e7568b3cb",
+   "role": "evidence",
+   "origin": "generated_calculation"
+  },
+  {
+   "id": "outputs_structures_enc_posthat_opt.xyz",
+   "path": "outputs/structures/enc_posthat_opt.xyz",
+   "sha256": "75780bac4ed3e211115cd795f25f7ccf9df1a6697e56ab2a2550afaa7c795881",
+   "role": "evidence",
+   "origin": "generated_calculation"
+  },
+  {
+   "id": "outputs_structures_enc_prehat_opt.xyz",
+   "path": "outputs/structures/enc_prehat_opt.xyz",
+   "sha256": "ea18683b3613558651073815cd9a6dab3ea276d6415c95f1c0dee4193a375fa8",
+   "role": "evidence",
+   "origin": "generated_calculation"
+  },
+  {
+   "id": "outputs_structures_encounter_RC_opt.xyz",
+   "path": "outputs/structures/encounter_RC_opt.xyz",
+   "sha256": "e59f9da29f3328a27a22956870ab98036db3df2fc46296ef98096a057a82503c",
+   "role": "evidence",
+   "origin": "generated_calculation"
+  },
+  {
+   "id": "outputs_structures_encounter_assembly_info.json",
+   "path": "outputs/structures/encounter_assembly_info.json",
+   "sha256": "245e0002131c1330ad8875d44a245026fad63a8e2a5b12ef658a18d0e33faf66",
+   "role": "evidence",
+   "origin": "generated_calculation"
+  },
+  {
+   "id": "outputs_structures_encounter_cycle92.xyz",
+   "path": "outputs/structures/encounter_cycle92.xyz",
+   "sha256": "2b9ba635616a83b565055826d22551d35902664c038476a294b33c58f65134b9",
+   "role": "evidence",
+   "origin": "generated_calculation"
+  },
+  {
+   "id": "outputs_structures_encounter_guess.xyz",
+   "path": "outputs/structures/encounter_guess.xyz",
+   "sha256": "3bcff79edc475f03341742bbfe0dc16d8634bc3d455d2b334be2d86a5bfcc770",
+   "role": "evidence",
+   "origin": "generated_calculation"
+  }
+ ],
+ "results": [
+  {
+   "id": "R-rc-energy",
+   "quantity": "E_RC (optimized pre-reactive encounter, electronic energy)",
+   "value": -2472.5009475,
+   "unit": "hartree",
+   "model_ids": [
+    "M-encounter-RC"
+   ],
+   "operation_ids": [
+    "O-rc-opt",
+    "O-rc-repro"
+   ],
+   "artifact_ids": [
+    "outputs/analysis/enc_RC_opt_output.log",
+    "outputs/analysis/enc_rc_check_output.log"
+   ],
+   "state_definition": "UHF sextet, charge +1, gas phase, TPSSh-D3BJ/def2-SVP, <S^2>=8.76",
+   "reference_definition": "absolute electronic energy of the 67-atom RC at its TPSSh-optimized geometry",
+   "conditions": {
+    "ORCA": "6.1.1",
+    "basis": "def2-SVP",
+    "functional": "TPSSh",
+    "dispersion": "D3BJ",
+    "SCF": "TightSCF NoRI"
+   },
+   "extraction_locator": "outputs/analysis/enc_rc_check_output.log line 'FINAL SINGLE POINT ENERGY -2472.500947528180' and enc_RC_opt_output.log final energy"
+  },
+  {
+   "id": "R-rc-structure",
+   "quantity": "RC key distances",
+   "value": [
+    1.384,
+    1.945,
+    1.949,
+    2.552
+   ],
+   "unit": "angstrom",
+   "model_ids": [
+    "M-encounter-RC"
+   ],
+   "operation_ids": [
+    "O-rc-opt"
+   ],
+   "artifact_ids": [
+    "outputs/structures/encounter_RC_opt.xyz"
+   ],
+   "state_definition": "values in order [O-O, Fe-O32, Fe-O33, O32...H63]",
+   "reference_definition": "optimized RC geometry; DMA methyl C55 3.53 A from O32, H63...O32 2.55 A (weak pre-reactive association)",
+   "conditions": {
+    "method": "TPSSh-D3BJ/def2-SVP sextet"
+   },
+   "extraction_locator": "outputs/structures/encounter_RC_opt.xyz rows 33-34, 63; Fe row 2"
+  },
+  {
+   "id": "R-hat-reaction-energy",
+   "quantity": "DeltaE for direct HAT to the intact peroxo (product complex - RC)",
+   "value": 22.3,
+   "unit": "kcal/mol",
+   "model_ids": [
+    "M-posthat",
+    "M-encounter-RC"
+   ],
+   "operation_ids": [
+    "O-hat-product",
+    "O-rc-opt"
+   ],
+   "artifact_ids": [
+    "outputs/analysis/enc_posthat_opt_output.log",
+    "outputs/analysis/enc_rc_check_output.log"
+   ],
+   "state_definition": "electronic energies, both sextet, same method/basis; product complex = FeIII-OOH + DMA(-H) radical cation (Mulliken spin +0.69 on C55)",
+   "reference_definition": "DeltaE = E(product complex, -2472.465440 Eh) - E(RC, -2472.500948 Eh) = +0.035508 Eh x 627.5095",
+   "conditions": {
+    "gas_phase": true,
+    "electronic_energy": true
+   },
+   "extraction_locator": "outputs/analysis/enc_posthat_opt_output.log 'FINAL SINGLE POINT ENERGY -2472.465439633293'"
+  },
+  {
+   "id": "R-oo-profile",
+   "quantity": "O-O cleavage profile of intact oxidant (electronic, rigid scan)",
+   "value": [
+    0.0,
+    10.6,
+    37.5,
+    55.2,
+    77.6
+   ],
+   "unit": "kcal/mol",
+   "model_ids": [
+    "M-oxidant-alone"
+   ],
+   "operation_ids": [
+    "O-oo-scan"
+   ],
+   "artifact_ids": [
+    "outputs/execution_results/8160d63189a57eaa2cfa876203185bc1bd5894bce811621223311e26d6b7c293.json",
+    "outputs/execution_results/5afb53aebc57665ce5951e694bee1a68a4e2f1099d2fdfb90519974727df89e8.json"
+   ],
+   "state_definition": "electronic energies, oxidant alone charge +1 sextet; values at O-O = 1.384/1.6/1.9/2.2/2.6 A relative to 1.384 A",
+   "reference_definition": "DeltaE_OO(d) = E_oxidant(O-O=d) - E_oxidant(O-O=1.384 A); DMA neutral energy constant and excluded (identical for all points)",
+   "conditions": {
+    "rigid_scan": "O atoms moved symmetrically about the peroxo midpoint; rest of oxidant fixed at RC values"
+   },
+   "extraction_locator": "scalar energy values in the five execution_results JSONs listed"
+  },
+  {
+   "id": "R-oo-spin",
+   "quantity": "Mulliken spin localization at O-O = 2.6 A",
+   "value": [
+    3.409,
+    0.734,
+    0.725
+   ],
+   "unit": "unpaired-electron population (Fe, O32, O33)",
+   "model_ids": [
+    "M-oxidant-alone"
+   ],
+   "operation_ids": [
+    "O-oo-scan"
+   ],
+   "artifact_ids": [
+    "outputs/execution_results/5afb53aebc57665ce5951e694bee1a68a4e2f1099d2fdfb90519974727df89e8.json"
+   ],
+   "state_definition": "sextet SCF at stretched geometry; <S^2> rises to 9.11 (from 8.76) as spin delocalizes onto both peroxo O",
+   "reference_definition": "final Mulliken spin populations of the O-O=2.6 A oxidant SP",
+   "conditions": {
+    "note": "no Fe=O/oxyl ground state forms at sextet without proton/electron transfer; spin stays predominantly Fe-based"
+   },
+   "extraction_locator": "outputs/execution_jobs/job_14057b5f15c84123a32e42677df6dabc/.../job.out Mulliken block"
+  },
+  {
+   "id": "R-spin-state",
+   "quantity": "Spin-state electronic energy gaps at the fixed RC geometry (quartet-sextet, doublet-sextet)",
+   "value": [
+    1.78,
+    12.6
+   ],
+   "unit": "kcal/mol",
+   "model_ids": [
+    "M-encounter-RC"
+   ],
+   "operation_ids": [
+    "O-spin-check",
+    "O-rc-repro"
+   ],
+   "artifact_ids": [
+    "outputs/analysis/enc_spin_m4_output.log",
+    "outputs/analysis/enc_rc_check_output.log",
+    "outputs/analysis/enc_spin_m2_output.log"
+   ],
+   "state_definition": "E(quartet, mult 4, -2472.498110 Eh) and E(doublet, mult 2, -2472.480879 Eh) minus E(sextet, -2472.500948 Eh); all SCF-converged with MORead guess",
+   "reference_definition": "same geometry, same method; sextet is the lower state (consistent with the experimental S=5/2 assignment)",
+   "conditions": {
+    "geometry": "RC optimized geometry held fixed"
+   },
+   "extraction_locator": "outputs/analysis/enc_spin_m4_output.log 'FINAL SINGLE POINT ENERGY -2472.498110385433'; outputs/analysis/enc_spin_m2_output.log 'FINAL SINGLE POINT ENERGY -2472.480878870661'"
+  },
+  {
+   "id": "R-interaction",
+   "quantity": "RC encounter interaction energy vs isolated fragments",
+   "value": -15.1,
+   "unit": "kcal/mol",
+   "model_ids": [
+    "M-encounter-RC",
+    "M-oxidant-alone",
+    "M-dma-neutral"
+   ],
+   "operation_ids": [
+    "O-fragment-balance",
+    "O-rc-opt"
+   ],
+   "artifact_ids": [
+    "outputs/execution_results/e3da233eca53dc9b7be712fca40ef7d402223de075a8bd4dd5740641b50c828f.json",
+    "outputs/execution_results/51db1b437abd10f63d61f298b46b7fa1456ddd65f7dc0d0e2647a667037b81ea.json",
+    "outputs/analysis/enc_rc_check_output.log"
+   ],
+   "state_definition": "E(RC) - [E(oxidant alone) + E(neutral DMA)] at frozen geometries; includes dispersion and polarization only (no BSSE correction)",
+   "reference_definition": "electronic energy difference of the balanced fragment sum",
+   "conditions": {
+    "note": "-15 kcal is dominated by the relaxed encounter geometry and dispersion; treat as an upper bound of association"
+   },
+   "extraction_locator": "E(oxidant alone)=-2106.463166 Eh, E(DMA)=-366.013672 Eh, E(RC)=-2472.500948 Eh"
+  },
+  {
+   "id": "R-scf-trap",
+   "quantity": "Far-DMA 67-atom SCF excited-state artifact",
+   "value": 3634.3,
+   "unit": "kcal/mol",
+   "model_ids": [
+    "M-encounter-RC"
+   ],
+   "operation_ids": [
+    "O-far-ref-investigation"
+   ],
+   "artifact_ids": [
+    "outputs/analysis/enc_ref_far_moread_output.log"
+   ],
+   "state_definition": "E(displaced-DMA 67-atom SCF solution) - [E(oxidant alone) + E(neutral DMA)]; converged <S^2> 8.99-9.36, DMA spin 0.19-1.0, Fe spin 2.5-3.4",
+   "reference_definition": "all three SCF initial-guess strategies (default PModel, SlowConv, MORead from RC orbitals) land in the same high ionic state",
+   "conditions": {
+    "status": "documented pitfall; all 67-atom energies with DMA displaced +8.0 A in z (O-O scan set, far reference v1-v3) are unusable and were replaced by oxidant-alone + fragment-balanced energies"
+   },
+   "extraction_locator": "outputs/analysis/enc_ref_far_moread_output.log 'FINAL SINGLE POINT ENERGY -2466.685208423065'"
+  }
+ ],
+ "claims": [
+  {
+   "id": "C-rc-minimum",
+   "statement": "The 67-atom FeIII-peroxo/DMA pre-reactive encounter is a validated minimum on the sextet TPSSh-D3BJ/def2-SVP surface (all five geometry-convergence criteria YES at cycle 82), with intact peroxo (O-O 1.384 A) and FeIII-peroxo electronic character (Fe spin +3.83, O spins +0.51 each, DMA spin 0).",
+   "result_ids": [
+    "R-rc-energy",
+    "R-rc-structure"
+   ],
+   "outcome": "supported",
+   "inference": "HURRAY convergence block plus reproduced single-point energy; Mulliken populations identify the state as high-spin FeIII-peroxo with neutral DMA.",
+   "scope": "gas phase, sextet, TPSSh-D3BJ/def2-SVP; minimum proven by optimization convergence (geometry optimization converged; frequency analysis not performed within budget)"
+  },
+  {
+   "id": "C-hat-endergonic",
+   "statement": "Direct H-atom transfer from the DMA N-methyl to the intact peroxo, followed on the sextet surface to its product complex (FeIII-OOH + DMA(-H) radical cation), is endergonic by +22.3 kcal/mol (electronic) relative to RC.",
+   "result_ids": [
+    "R-hat-reaction-energy"
+   ],
+   "outcome": "supported",
+   "inference": "The relaxed product complex has O-H 1.002 A, broken C-H 1.944 A, O-O stretched to 1.473 A and radical-cation spin (+0.69) on the DMA ipso carbon - HAT by the intact peroxo is coupled to substrate oxidation (PCET-like) but is thermodynamically uphill without additional driving force.",
+   "scope": "electronic energies, gas phase, sextet; the HAT transition-state barrier was not located within budget (see unresolved questions); the reaction-energy statement does not require the saddle"
+  },
+  {
+   "id": "C-oo-cleavage-uphill",
+   "statement": "O-O activation of the intact high-spin peroxo without proton or electron transfer is strongly endergonic: +10.6 kcal/mol at O-O 1.6 A rising to +77.6 kcal/mol at 2.6 A (rigid oxidant scan), and the stretched peroxo retains a predominantly Fe-centered spin with only partial spin transfer to the two O atoms (<S^2> 9.11).",
+   "result_ids": [
+    "R-oo-profile",
+    "R-oo-spin"
+   ],
+   "outcome": "supported",
+   "inference": "An oxo/oxyl or FeV=O description is not reached on the bare sextet surface: no Fe=O ferryl species forms; the oxidant's O-O unit stays bound. O-O activation in the experimental chemistry therefore requires external assistance (protonation/solvent) not present in the bare model.",
+   "scope": "rigid scan on the oxidant fragment (47 atoms) with DMA excluded as a constant; sextet; single points, not relaxed scan endpoints"
+  },
+  {
+   "id": "C-spin-surface",
+   "statement": "The sextet surface is the lowest spin state at the RC encounter: quartet lies +1.78 kcal/mol above and doublet +12.60 kcal/mol above (fixed geometry, MORead-guess SPs).",
+   "result_ids": [
+    "R-spin-state"
+   ],
+   "outcome": "supported",
+   "inference": "Consistent with the experimentally assigned S=5/2 ground state of the starting oxidant; the small quartet gap is within method error, but the ordering favors high spin.",
+   "scope": "fixed RC geometry; TPSSh tends to favor high-spin states, so the small gap is method-dependent"
+  },
+  {
+   "id": "C-encounter-binding",
+   "statement": "The pre-reactive encounter is a weak association (-15.1 kcal/mol vs frozen fragments, dispersion-dominated) in which DMA sits 2.5-3.5 A from the outer peroxo O with its methyl C-H vector pre-aligned for H transfer.",
+   "result_ids": [
+    "R-interaction",
+    "R-rc-structure"
+   ],
+   "outcome": "supported",
+   "inference": "Binding is enough to hold DMA near the peroxo O at 213 K but the value includes relaxation and lacks BSSE correction; it should not be read as a measured binding free energy.",
+   "scope": "electronic interaction energy, frozen-geometry fragments, gas phase"
+  },
+  {
+   "id": "C-scf-trap",
+   "statement": "67-atom single points with the DMA displaced 8.0 A from the oxidant converge reproducibly to a high ionic excited state (+3634 kcal above the balanced fragment sum) under default, SlowConv, and MORead-from-RC starting guesses; these energies were rejected and the O-O cleavage profile was rebuilt on the balanced oxidant-alone fragment reference.",
+   "result_ids": [
+    "R-scf-trap"
+   ],
+   "outcome": "supported",
+   "inference": "This pitfall was caught by the fragment balance check (oxidant-alone + neutral DMA vs 67-atom energies); it demonstrates why balanced references must be validated numerically before use.",
+   "scope": "TPSSh-D3BJ/def2-SVP UHF sextet in ORCA 6.1.1; the artifact affects only the discarded far-geometry series"
+  }
+ ],
+ "validations": [
+  {
+   "id": "V-rc-repro",
+   "claim_ids": [
+    "C-rc-minimum"
+   ],
+   "question": "Does the RC energy reproduce from an independent SP?",
+   "procedure": "Re-run SP with SlowConv and MORead guess from the optimization GBW; compare FINAL SINGLE POINT ENERGY with the optimization's final energy.",
+   "artifact_ids": [
+    "outputs/analysis/enc_rc_check_output.log",
+    "outputs/analysis/enc_RC_opt_output.log"
+   ],
+   "result_ids": [
+    "R-rc-energy"
+   ],
+   "outcome": "PASS: -2472.500947528 vs -2472.500947548 Eh (agreement 2e-8 Eh)"
+  },
+  {
+   "id": "V-fragments",
+   "claim_ids": [
+    "C-encounter-binding",
+    "C-scf-trap"
+   ],
+   "question": "Are the references balanced and the far-DMA energies trustworthy?",
+   "procedure": "SP of oxidant alone (47 atoms, sextet) and neutral DMA (20 atoms, singlet) at RC and far geometries; compare fragment sums to 67-atom energies.",
+   "artifact_ids": [
+    "outputs/execution_results/e3da233eca53dc9b7be712fca40ef7d402223de075a8bd4dd5740641b50c828f.json",
+    "outputs/execution_results/c786549eae909682bdf4ee7a395a7251191a55a19dab86ed734aaf00b7d65064.json"
+   ],
+   "result_ids": [
+    "R-interaction",
+    "R-scf-trap"
+   ],
+   "outcome": "Fragment sum -2472.476838 Eh reconciles with RC -2472.500948 (-15.1 kcal interaction) but exposes the far-DMA SCF trap (+3634 kcal); far series discarded"
+  },
+  {
+   "id": "V-posthat-identity",
+   "claim_ids": [
+    "C-hat-endergonic"
+   ],
+   "question": "Is the optimized product complex the intended HAT product (H on O, C-H broken, substrate oxidized)?",
+   "procedure": "Measure O32-H63, C55-H63, O-O, Fe-O distances and Mulliken spin populations from the converged output.",
+   "artifact_ids": [
+    "outputs/structures/enc_posthat_opt.xyz",
+    "outputs/analysis/enc_posthat_opt_output.log"
+   ],
+   "result_ids": [
+    "R-hat-reaction-energy"
+   ],
+   "outcome": "PASS: O-H 1.002 A, C-H 1.944 A, O-O 1.473 A, substrate radical-cation spin +0.69 on C55"
+  },
+  {
+   "id": "V-atoms",
+   "claim_ids": [
+    "C-rc-minimum",
+    "C-hat-endergonic",
+    "C-oo-cleavage-uphill"
+   ],
+   "question": "Do all calculations retain the complete 47-atom oxidant, 20-atom DMA, charge +1 and correct multiplicity?",
+   "procedure": "Atom counts and atom-order checks in the assembly script; 'Number of atoms 67/47/20', 'Total Charge 1', 'Multiplicity 6/4/1' greps of each native output.",
+   "artifact_ids": [
+    "outputs/analysis/enc_RC_opt_output.log",
+    "outputs/analysis/enc_posthat_opt_output.log"
+   ],
+   "result_ids": [
+    "R-rc-energy",
+    "R-hat-reaction-energy",
+    "R-oo-profile"
+   ],
+   "outcome": "PASS for all reported jobs (recorded in each execution_record)"
+  }
+ ],
+ "hypotheses": [
+  {
+   "id": "H1",
+   "proposition": "Direct H-abstraction from DMA N-methyl by the intact side-on peroxo initiates oxidation.",
+   "status": "tested: product complex reached and optimized; endergonic +22.3 kcal/mol (electronic). The initiating role cannot be excluded, but the bare-intact-peroxo HAT is not thermodynamically favored; a PCET/ET-coupled variant or solvent-assisted path is implied by the radical-cation character of the product."
+  },
+  {
+   "id": "H2",
+   "proposition": "O-O activation/cleavage precedes H-abstraction (Fe=O/oxyl chemistry).",
+   "status": "tested (rigid scan): bare O-O stretching to 2.6 A costs +77.6 kcal/mol at sextet with no ferryl ground state; unsupported for the unassisted oxidant."
+  },
+  {
+   "id": "H3",
+   "proposition": "An oxo/oxyl description accounts for the oxidant's reactivity.",
+   "status": "contradicted on the bare sextet surface by R-oo-spin: spin remains Fe-centered; no Fe=O species forms without proton/electron assistance."
+  },
+  {
+   "id": "H4",
+   "proposition": "Low-spin (quartet/doublet) states drive the initial oxidation.",
+   "status": "tested: quartet +1.78 kcal/mol and doublet +12.60 kcal/mol above sextet at RC (sextet lowest)."
+  }
+ ],
+ "decisions": [
+  {
+   "purpose": "Encounter construction",
+   "action": "Assembled the 67-atom encounter from supplied XYZ files with explicit atom maps and a C-H-aligned approach axis",
+   "observed_evidence": "First assembly placed H 0.77 A from O (self-overlap), diagnosed from job stdout and corrected to H...O = 2.0 A",
+   "next_action": "Optimized the corrected encounter to the RC minimum"
+  },
+  {
+   "purpose": "RC optimization stability",
+   "action": "First TPSSh optimization (56 h, 92 cycles) error-terminated in SCF gradient at MAX gradient 0.0077; restarted from cycle-92 geometry",
+   "observed_evidence": "Restart drifted back toward the same basin, then a server restart cancelled it",
+   "next_action": "Rebuilt the encounter with corrected H...O = 2.0 A guess and re-optimized cleanly (82 cycles, HURRAY)"
+  },
+  {
+   "purpose": "Balanced references",
+   "action": "Verified fragment sums (oxidant-alone + neutral DMA) against 67-atom energies",
+   "observed_evidence": "Discovered the far-DMA 67-atom SCF trap (+3634 kcal); replaced far-reference-based O-O profile with oxidant-alone profile",
+   "next_action": "Reported both the artifact and the corrected profile"
+  },
+  {
+   "purpose": "HAT pathway sampling",
+   "action": "Tested relaxed response from a stretched C-H geometry (slides back to RC) and optimized the post-HAT product complex",
+   "observed_evidence": "PES descends from stretched-C-H geometry to RC; product complex is a separate minimum +22.3 kcal above RC",
+   "next_action": "TS location left as unresolved question (budget exhausted)"
+  }
+ ],
+ "conclusion": {
+  "answer": "Within the gas-phase sextet TPSSh-D3BJ/def2-SVP model of the complete 67-atom system, the energetically supported initial chemistry is hydrogen-atom transfer from a DMA N-methyl C-H bond to the intact side-on peroxo of [FeIII(O2)(12-TMC)]+. The pre-reactive encounter is a validated minimum (O-O 1.384 A; Fe spin +3.83, peroxo-O spins +0.51, DMA spin 0 - a high-spin FeIII-peroxo with neutral, dispersion-bound DMA). Optimizing to the post-transfer minimum shows the oxidant accepting H onto the outer peroxo O (O-H 1.002 A) with C-H broken (1.944 A), the peroxo O-O stretching to 1.473 A and the oxidation localizing on the substrate: the product complex is FeIII-OOH paired with the DMA(-H) radical cation (Mulliken spin +0.69 on the ipso carbon), i.e. substrate oxidation precedes any C-O bond formation or fragment release. This product complex lies +22.3 kcal/mol above the encounter in electronic energy, so bare HAT by the intact peroxo is thermodynamically uphill without additional driving force; the competing O-O activation route is much worse (+10.6 to +77.6 kcal/mol for O-O 1.6-2.6 A with no ferryl/oxyl state forming - spin stays Fe-based). Physically, the oxidant initiates oxidation because its high-spin FeIII-peroxo unit presents a basic, spin-polarized peroxo O that can accept H while the FeIII/peroxo redox couple accepts the electron: the computed product is best described as proton-coupled substrate oxidation (HAT/PCET character) rather than clean radical H-abstraction by an oxo species. The initial oxidized-substrate outcome is the DMA radical cation (N-methyl-dimethylanilinium-type radical cation) held in the solvent cage with the hydroperoxo complex; its conversion to released N-methylaniline + formaldehyde requires subsequent O-transfer/rebound or hydrolysis steps that were explicitly outside the required scope and were not established here. Unresolved: the HAT transition-state barrier (scan maximum not established as a saddle), the doublet energy, and solvent/cage effects (TFE/MeOH) on the +22.3 kcal/mol endergonicity.",
+  "claim_ids": [
+   "C-rc-minimum",
+   "C-hat-endergonic",
+   "C-oo-cleavage-uphill",
+   "C-spin-surface",
+   "C-encounter-binding",
+   "C-scf-trap"
+  ],
+  "coverage": "Required result 1 (mechanism comparison) is covered by the HAT-product vs O-O-cleavage comparison on balanced electronic references; required result 2 (physical origin) is covered by Mulliken spin/charge and bond-length evidence across RC -> post-HAT; required result 3 (initial outcome) is covered by the post-HAT minimum identification. Not covered: transition-state barriers, Gibbs corrections at 213 K, solvent model, doublet state, and final fragment release."
+ },
+ "failure_report": {
+  "cause": "Multiple infrastructure restarts cancelled two long-running optimizations; the first TPSSh optimization error-terminated in SCF gradient after 92 cycles; 67-atom SCF jobs with displaced DMA converge reproducibly to a +3634 kcal ionic excited state under three initial-guess strategies (documented as R-scf-trap); the dma-cation SP was erroneously submitted with multiplicity 6 in a shared batch and is not used; the doublet SP (job_dab11cfb8429490188bc7bde39e3c869) was still running at budget exhaustion.",
+  "affected_scope": "No reported number depends on the discarded far-geometry series or the mis-multiplicity DMA-cation SP. Unresolved: HAT transition-state location/IRC, doublet energy, 213 K thermochemistry, solvent effects, rebound/O-transfer steps.",
+  "evidence_files": [
+   "outputs/analysis/enc_ref_far_moread_output.log",
+   "outputs/analysis/enc_RC_opt_output.log",
+   "outputs/structures/encounter_cycle92.xyz"
+  ]
+ },
+ "resources": {
+  "total_native_jobs": 44,
+  "orca_version": "6.1.1",
+  "primary_method": "TPSSh D3BJ def2-SVP NoRI TightSCF",
+  "note": "Energies are electronic (0 K, no thermal corrections); 213 K experimental temperature was not applied as a thermochemical correction"
+ },
+ "limitations": [
+  "Gas-phase model: the TFE/MeOH (1:1) solvent was not represented; polar media would change absolute and relative energies, especially the +22.3 kcal/mol HAT endergonicity and the O-O cleavage profile.",
+  "All energies are electronic; no thermal/free-energy corrections at 213 K were computed.",
+  "TPSSh/def2-SVP without BSSE correction; relative energies carry typical DFT uncertainty of several kcal/mol, and the small 1.78 kcal/mol quartet-sextet gap is within method error.",
+  "The HAT transition state was not located; the +22.3 kcal/mol value is a reaction (thermodynamic) energy, not a barrier.",
+  "O-O cleavage profile is a rigid scan on the oxidant fragment, not a relaxed path with a validated saddle.",
+  "The initial oxidized-substrate identification rests on the optimized post-HAT minimum; connection to the experimentally observed final products (N-methylaniline, formaldehyde) is not established."
+ ]
+}

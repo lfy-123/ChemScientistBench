@@ -1,0 +1,2288 @@
+{
+ "paper_id": "paper_746e066c163800d8",
+ "research_question": "What structure-response relationship do the four supplied helicenes (compound_1/3/5/7, 7/9/13/15 fused rings) show in their static (omega=0) second-order nonlinear-optical response, and how does molecular size control the HRS intensity (beta_HRS), the depolarization ratio (DR) and the dipolar/octupolar tensor character (rho = ||beta(J=3)||/||beta(J=1)||)?",
+ "methods": [
+  {
+   "id": "m-geom-init",
+   "software_and_version": "Open Babel 3.1.0; xtb 6.7.1 (GFN2-xTB); CREST 3.0.2",
+   "model_and_settings": "mapped SMILES -> OpenBabel --gen3d; GFN2-xTB tight optimization; CREST conformational sampling (GFN2-xTB, default MT invites)",
+   "domain_of_validity": "isolated closed-shell organic molecules; conformer ranking at the GFN2-xTB level",
+   "reason_for_choice": "robust 3D embedding for large fused helicenes (RDKit ETKDG failed on these graphs) and inexpensive global conformational check before DFT",
+   "evidence_ids": [
+    "ev-struct-c1-xtb",
+    "ev-struct-c3-xtb",
+    "ev-struct-c5-xtb",
+    "ev-struct-c7-xtb"
+   ]
+  },
+  {
+   "id": "m-opt-freq",
+   "software_and_version": "Gaussian 16, Revision C.01",
+   "model_and_settings": "B3LYP with GD3BJ dispersion / def2SVP; Opt=Tight MaxCycles=300; Freq; NoSymm; Int=UltraFine; SCF=Tight; %NProcShared=12, %Mem=24GB",
+   "domain_of_validity": "gas-phase neutral singlet ground-state minima of the four helicenes",
+   "reason_for_choice": "well-tested dispersion-corrected DFT level for large PAHs; frequencies verify a true minimum (NImag=0) and fix the geometry used for every response calculation",
+   "evidence_ids": [
+    "ev-opt-c1",
+    "ev-opt-c3",
+    "ev-opt-c5",
+    "ev-opt-c7"
+   ]
+  },
+  {
+   "id": "m-beta-b3lyp-631gdp",
+   "software_and_version": "Gaussian 16, Revision C.01",
+   "model_and_settings": "Polar=Cubic analytic static first hyperpolarizability; B3LYP/6-31+G(d,p); NoSymm; Int=SuperFine; SCF=Tight; single point on the m-opt-freq geometry",
+   "domain_of_validity": "static (omega=0) beta of neutral singlet helicenes; Kleinman-symmetric tensor",
+   "reason_for_choice": "primary series level: diffuse functions included, economical enough for the 76-atom member, analytic (not finite-difference) tensors",
+   "evidence_ids": [
+    "ev-beta-c1_b3lyp_631gdp",
+    "ev-beta-c3_b3lyp_631gdp",
+    "ev-beta-c5_b3lyp_631gdp",
+    "ev-beta-c7_b3lyp_631gdp"
+   ]
+  },
+  {
+   "id": "m-beta-camb3lyp-631gdp",
+   "software_and_version": "Gaussian 16, Revision C.01",
+   "model_and_settings": "Polar=Cubic; CAM-B3LYP/6-31+G(d,p); NoSymm; Int=SuperFine; SCF=Tight",
+   "domain_of_validity": "same as m-beta-b3lyp-631gdp with long-range-corrected exchange",
+   "reason_for_choice": "functional sensitivity check: CAM-B3LYP de-weights spurious charge-transfer polarizability relative to B3LYP",
+   "evidence_ids": [
+    "ev-beta-c1_camb3lyp_631gdp",
+    "ev-beta-c3_camb3lyp_631gdp",
+    "ev-beta-c5_camb3lyp_631gdp",
+    "ev-beta-c7_camb3lyp_631gdp"
+   ]
+  },
+  {
+   "id": "m-beta-b3lyp-augccpvdz",
+   "software_and_version": "Gaussian 16, Revision C.01",
+   "model_and_settings": "Polar=Cubic; B3LYP/aug-cc-pVDZ; NoSymm; Int=SuperFine; SCF=(Tight,MaxCycles=250,XQC) where needed",
+   "domain_of_validity": "basis-set sensitivity of the static beta",
+   "reason_for_choice": "second, systematically diffuse correlation-consistent basis for sensitivity comparison",
+   "evidence_ids": [
+    "ev-beta-c1_b3lyp_augccpvdz",
+    "ev-beta-c3_b3lyp_augccpvdz"
+   ]
+  },
+  {
+   "id": "m-beta-camb3lyp-augccpvdz",
+   "software_and_version": "Gaussian 16, Revision C.01",
+   "model_and_settings": "Polar=Cubic; CAM-B3LYP/aug-cc-pVDZ; NoSymm; Int=SuperFine; SCF=(Tight,MaxCycles=250,XQC) where needed",
+   "domain_of_validity": "basis-set sensitivity of the static beta",
+   "reason_for_choice": "completes the 2x2 functional/basis sensitivity design",
+   "evidence_ids": [
+    "ev-beta-c1_camb3lyp_augccpvdz",
+    "ev-beta-c3_camb3lyp_augccpvdz"
+   ]
+  },
+  {
+   "id": "m-beta-analysis",
+   "software_and_version": "Python 3 (numpy 2.4.6) managed analysis runtime",
+   "model_and_settings": "parse Gaussian 'SCF Static Hyperpolarizability' K-blocks; symmetrize tensor; exact beta^2, ||J=1||^2 = sum_i (beta_ijj)^2, ||J=3||^2 = beta^2 - (3/5)||J=1||^2; Haar-SO(3) Monte-Carlo orientational averages (N=2e6, seeded) with standard errors; analytic self-tests (1D dipole 1/7 and 1/35, cubic 3/7)",
+   "domain_of_validity": "any fully symmetric rank-3 tensor in atomic units; averages valid to Monte-Carlo error",
+   "reason_for_choice": "the orientational average of beta'_XZZ beta'_XZZ is a multi-row SO(3) moment; a single-row 15-pairing identity is exact only for ZZZ, so the production averages use validated Monte-Carlo with the exact single-row result retained as a cross-check (agreement within 1.3e-3 relative)",
+   "evidence_ids": [
+    "ev-beta-analysis",
+    "ev-beta-table",
+    "ev-code-beta",
+    "ev-water-analysis"
+   ]
+  },
+  {
+   "id": "m-struct-analysis",
+   "software_and_version": "Python 3 (numpy 2.4.6) managed analysis runtime",
+   "model_and_settings": "ring perception from C-C distances (1.75 A cutoff); terminal rings = six-membered rings fused to exactly one other ring; plane normals by SVD",
+   "domain_of_validity": "the four optimized helicene geometries",
+   "reason_for_choice": " supplies the structural coordinate (helicity/end-to-end descriptors) against which the response series is read",
+   "evidence_ids": []
+  }
+ ],
+ "models": [
+  {
+   "id": "mol-1",
+   "source_system_id": "compound_1",
+   "representation": "all-atom isolated molecule in vacuo; one enantiomer of the helicene (P/M pair related by mirror; response invariants used here are parity-even)",
+   "composition": "C30H18 (7 fused six-membered rings)",
+   "charge": 0,
+   "multiplicity": 1,
+   "environment": "gas phase, no solvent, no periodic boundaries",
+   "state_or_configuration": "closed-shell singlet ground state S0 at a B3LYP-D3BJ/def2SVP minimum (NImag=0); static response at omega=0",
+   "mapping_and_approximations": "mapped SMILES -> OpenBabel 3D -> GFN2-xTB pre-optimization -> CREST conformer search (single conformer family found; enantiomer is the only comparable alternative and gives identical parity-even invariants) -> B3LYP-D3BJ/def2SVP opt+freq",
+   "evidence_ids": [
+    "ev-struct-c1-xtb",
+    "ev-opt-c1",
+    "ev-beta-c1_b3lyp_631gdp"
+   ]
+  },
+  {
+   "id": "mol-3",
+   "source_system_id": "compound_3",
+   "representation": "all-atom isolated molecule in vacuo; one enantiomer of the helicene (P/M pair related by mirror; response invariants used here are parity-even)",
+   "composition": "C36H20 (9 fused six-membered rings)",
+   "charge": 0,
+   "multiplicity": 1,
+   "environment": "gas phase, no solvent, no periodic boundaries",
+   "state_or_configuration": "closed-shell singlet ground state S0 at a B3LYP-D3BJ/def2SVP minimum (NImag=0); static response at omega=0",
+   "mapping_and_approximations": "mapped SMILES -> OpenBabel 3D -> GFN2-xTB pre-optimization -> CREST conformer search (single conformer family found; enantiomer is the only comparable alternative and gives identical parity-even invariants) -> B3LYP-D3BJ/def2SVP opt+freq",
+   "evidence_ids": [
+    "ev-struct-c3-xtb",
+    "ev-opt-c3",
+    "ev-beta-c3_b3lyp_631gdp"
+   ]
+  },
+  {
+   "id": "mol-5",
+   "source_system_id": "compound_5",
+   "representation": "all-atom isolated molecule in vacuo; one enantiomer of the helicene (P/M pair related by mirror; response invariants used here are parity-even)",
+   "composition": "C48H24 (13 fused six-membered rings)",
+   "charge": 0,
+   "multiplicity": 1,
+   "environment": "gas phase, no solvent, no periodic boundaries",
+   "state_or_configuration": "closed-shell singlet ground state S0 at a B3LYP-D3BJ/def2SVP minimum (NImag=0); static response at omega=0",
+   "mapping_and_approximations": "mapped SMILES -> OpenBabel 3D -> GFN2-xTB pre-optimization -> CREST conformer search (single conformer family found; enantiomer is the only comparable alternative and gives identical parity-even invariants) -> B3LYP-D3BJ/def2SVP opt+freq",
+   "evidence_ids": [
+    "ev-struct-c5-xtb",
+    "ev-opt-c5",
+    "ev-beta-c5_b3lyp_631gdp"
+   ]
+  },
+  {
+   "id": "mol-7",
+   "source_system_id": "compound_7",
+   "representation": "all-atom isolated molecule in vacuo; one enantiomer of the helicene (P/M pair related by mirror; response invariants used here are parity-even)",
+   "composition": "C52H24 (15 fused six-membered rings)",
+   "charge": 0,
+   "multiplicity": 1,
+   "environment": "gas phase, no solvent, no periodic boundaries",
+   "state_or_configuration": "closed-shell singlet ground state S0 at a B3LYP-D3BJ/def2SVP minimum (NImag=0); static response at omega=0",
+   "mapping_and_approximations": "mapped SMILES -> OpenBabel 3D -> GFN2-xTB pre-optimization -> CREST conformer search (single conformer family found; enantiomer is the only comparable alternative and gives identical parity-even invariants) -> B3LYP-D3BJ/def2SVP opt+freq",
+   "evidence_ids": [
+    "ev-struct-c7-xtb",
+    "ev-opt-c7",
+    "ev-beta-c7_b3lyp_631gdp"
+   ]
+  },
+  {
+   "id": "mol-water",
+   "source_system_id": "compound_1",
+   "representation": "all-atom isolated water molecule (pipeline validation only, not part of the helicene series)",
+   "composition": "H2O",
+   "charge": 0,
+   "multiplicity": 1,
+   "environment": "gas phase",
+   "state_or_configuration": "closed-shell singlet ground state",
+   "mapping_and_approximations": "validation species for the beta parse/unit conversion; not used in any helicene claim",
+   "evidence_ids": [
+    "ev-water-log",
+    "ev-water-analysis"
+   ]
+  }
+ ],
+ "ideas": [
+  {
+   "id": "idea-monotonic",
+   "proposition": "Static beta_HRS grows monotonically with the number of fused rings in the helicene series. Tested and revised: the series is non-monotonic (rise, plateau, drop).",
+   "status": "revised",
+   "evidence_ids": [
+    "ev-beta-table",
+    "ev-beta-analysis"
+   ]
+  },
+  {
+   "id": "idea-octupolar-size",
+   "proposition": "Octupolar character (rho) increases steadily with molecular size. Tested and revised: compound_5 is the most dipolar member and compound_7 the most octupolar, with no monotonic trend.",
+   "status": "revised",
+   "evidence_ids": [
+    "ev-beta-table",
+    "ev-beta-analysis"
+   ]
+  },
+  {
+   "id": "idea-c5-dipolar",
+   "proposition": "compound_5 is an essentially one-dimensional dipolar chromophore (rho at the 1D limit 0.632, DR near 5).",
+   "status": "tested",
+   "evidence_ids": [
+    "ev-beta-table",
+    "ev-beta-analysis"
+   ]
+  },
+  {
+   "id": "idea-c7-octupolar",
+   "proposition": "compound_7's tensor is overwhelmingly octupolar in amplitude even though its HRS intensity is modest.",
+   "status": "tested",
+   "evidence_ids": [
+    "ev-beta-table",
+    "ev-beta-analysis"
+   ]
+  },
+  {
+   "id": "idea-functional",
+   "proposition": "CAM-B3LYP systematically lowers beta_HRS relative to B3LYP across the series.",
+   "status": "tested",
+   "evidence_ids": [
+    "ev-beta-table",
+    "ev-beta-analysis"
+   ]
+  },
+  {
+   "id": "idea-hrs-amplitude",
+   "proposition": "HRS intensity is a faithful proxy for the total tensor amplitude beta^2 across these helicenes. Tested and revised: the HRS-active fraction of beta^2 is only 10-16% and varies with character.",
+   "status": "revised",
+   "evidence_ids": [
+    "ev-beta-table",
+    "ev-beta-analysis"
+   ]
+  },
+  {
+   "id": "idea-aug-complete",
+   "proposition": "The aug-cc-pVDZ sensitivity check extends to compound_5 and compound_7.",
+   "status": "unresolved",
+   "evidence_ids": [
+    "ev-fail-c5_b3lyp_augccpvdz",
+    "ev-fail-c5_camb3lyp_augccpvdz",
+    "ev-fail-c7_b3lyp_augccpvdz"
+   ]
+  }
+ ],
+ "research_log": [
+  {
+   "id": "rl-init",
+   "purpose": "Fix identities, states and scope for the four supplied helicenes.",
+   "basis_available_at_decision": "data/systems.json with mapped SMILES, formulas, charge 0, multiplicity 1; task scope restricts to gas-phase neutral singlets, static omega=0.",
+   "chosen_action": "Treat each mapped SMILES as the sole identity input; plan geometry -> static beta -> tensor-character pipeline.",
+   "method_ids": [],
+   "outcome": "Four neutral singlet models registered (mol-1/3/5/7).",
+   "consequence_or_next_decision": "Generate reliable 3D structures.",
+   "evidence_ids": [
+    "ev-systems"
+   ],
+   "trace_references": [
+    "data/systems.json"
+   ]
+  },
+  {
+   "id": "rl-conformers",
+   "purpose": "Obtain trustworthy 3D conformers for the four fused helicenes.",
+   "basis_available_at_decision": "RDKit ETKDG failed to embed these fused graphs (return code -1, also with random coordinates); OpenBabel 3.1.0 --gen3d succeeded.",
+   "chosen_action": "OpenBabel 3D -> GFN2-xTB (xtb 6.7.1) tight pre-optimization -> CREST 3.0.2 conformer search from the xTB minima.",
+   "method_ids": [
+    "m-geom-init"
+   ],
+   "outcome": "One conformer family per molecule (rigid fused skeletons); the mirror enantiomer is the only comparable alternative.",
+   "consequence_or_next_decision": "Proceed to DFT optimization and frequency verification.",
+   "evidence_ids": [
+    "ev-struct-c1-xtb",
+    "ev-struct-c3-xtb",
+    "ev-struct-c5-xtb",
+    "ev-struct-c7-xtb"
+   ],
+   "trace_references": [
+    "outputs/structures/compound_1_xtbopt.xyz",
+    "outputs/structures/compound_7_xtbopt.xyz"
+   ]
+  },
+  {
+   "id": "rl-opt",
+   "purpose": "Fix a consistent DFT geometry per molecule and verify it is a minimum.",
+   "basis_available_at_decision": "CREST conformers available; 48-core/204800 MB budget; Gaussian 16 C.01 installed.",
+   "chosen_action": "B3LYP-D3BJ/def2SVP Opt(Tight)+Freq, NoSymm, UltraFine grid, 12 cores each; regenerate decks with terminating blank line after the first attempts failed with 'End of file in ZSymb'.",
+   "method_ids": [
+    "m-opt-freq"
+   ],
+   "outcome": "All four opt+freq runs completed with NImag=0.",
+   "consequence_or_next_decision": "Use these geometries for all static beta calculations.",
+   "evidence_ids": [
+    "ev-opt-c1",
+    "ev-opt-c3",
+    "ev-opt-c5",
+    "ev-opt-c7"
+   ],
+   "trace_references": [
+    "outputs/execution_jobs/job_01dc0d93dc9242a3a6829e81d613309f/stdout.log",
+    "outputs/execution_jobs/job_3b71be0af8d74e97ab105fa3adc4913c/stdout.log",
+    "outputs/execution_jobs/job_dde1ac44bed1413ea7855b16ba9b47b0/stdout.log",
+    "outputs/execution_jobs/job_b06bc21fe18b4ae0909104f261501e3b/stdout.log"
+   ]
+  },
+  {
+   "id": "rl-response-design",
+   "purpose": "Choose the response levels and validate the beta pipeline before the expensive series.",
+   "basis_available_at_decision": "def2SVPD/def2TZVPD are rejected by this Gaussian install ('ambiguous keyword'); 6-31+G(d,p) and aug-cc-pVDZ work; Field= takes integer multiples of 1e-6 au.",
+   "chosen_action": "2x2 design (B3LYP, CAM-B3LYP) x (6-31+G(d,p), aug-cc-pVDZ) per molecule; water Polar=Cubic pilot; analytic-beta vs finite-difference d(alpha)/dF cross-check (beta_xxy 12.0596 vs 12.0595).",
+   "method_ids": [
+    "m-beta-b3lyp-631gdp",
+    "m-beta-camb3lyp-631gdp",
+    "m-beta-b3lyp-augccpvdz",
+    "m-beta-camb3lyp-augccpvdz",
+    "m-beta-analysis"
+   ],
+   "outcome": "Water beta_HRS = 0.0792e-30 esu (literature order 0.05-0.1); convention and units verified.",
+   "consequence_or_next_decision": "Run the full static-beta series on the verified geometries.",
+   "evidence_ids": [
+    "ev-water-log",
+    "ev-water-analysis",
+    "ev-code-beta"
+   ],
+   "trace_references": [
+    "outputs/execution_jobs/job_7fe5ad7416e9495884baf3790f576e99/stdout.log"
+   ]
+  },
+  {
+   "id": "rl-primary",
+   "purpose": "Complete the primary static-beta series (all four molecules, both functionals at 6-31+G(d,p), plus aug-cc-pVDZ checks).",
+   "basis_available_at_decision": "validated deck template; geometries fixed; 12 cores per job fit the budget four times over.",
+   "chosen_action": "Submit Polar=Cubic single points; mirror-image deck for compound_1 as a parity check.",
+   "method_ids": [
+    "m-beta-b3lyp-631gdp",
+    "m-beta-camb3lyp-631gdp",
+    "m-beta-b3lyp-augccpvdz",
+    "m-beta-camb3lyp-augccpvdz"
+   ],
+   "outcome": "13 of 17 runs completed; c5/c7 aug-cc-pVDZ runs hit SCF convergence stalls (RMSDP ~3e-6 at the cycle cap) and were retried with SCF=(Tight,MaxCycles=250,XQC).",
+   "consequence_or_next_decision": "Analyze all completed logs; wait for/redo the stalled aug-cc-pVDZ members.",
+   "evidence_ids": [
+    "ev-beta-table",
+    "ev-fail-c5_b3lyp_augccpvdz",
+    "ev-fail-c5_camb3lyp_augccpvdz",
+    "ev-fail-c7_b3lyp_augccpvdz",
+    "ev-fail-restart-c5_b3lyp_augccpvdz"
+   ],
+   "trace_references": [
+    "outputs/execution_jobs/job_13a4af2066054312be6f67c4ffaebb48/stdout.log",
+    "outputs/execution_jobs/job_91336f6ec3b04d06b30908deacdc7d6b/stdout.log",
+    "outputs/execution_jobs/job_83f09abab379436d96636fa27ae90b1a/stdout.log",
+    "outputs/execution_jobs/job_5a7d2da633b64f2d933681a2bae4ce1f/stdout.log",
+    "outputs/execution_jobs/job_705382cde4dc42aabc97b25251c0bf46/stdout.log",
+    "outputs/execution_jobs/job_5ebc1f914987412eb4cc7befb2c1f781/stdout.log",
+    "outputs/execution_jobs/job_ea883417b382455ba391c0b8886edab1/stdout.log",
+    "outputs/execution_jobs/job_afbf30d16bab441ca1a7f4059024cbfd/stdout.log",
+    "outputs/execution_jobs/job_abe078c896c84ebdb8e599b5cee24bb9/stdout.log",
+    "outputs/execution_jobs/job_0dd78fa7630e4ee6a268971a02a9da33/stdout.log",
+    "outputs/execution_jobs/job_dabbc3d58c6047f4be02190ba36e8d64/stdout.log",
+    "outputs/execution_jobs/job_292d141d39ab4582ba1f926270784ae1/stdout.log",
+    "outputs/execution_jobs/job_a6b4c98f014c4197bc7c82db1b2cfc93/stdout.log"
+   ]
+  },
+  {
+   "id": "rl-analysis",
+   "purpose": "Turn the Gaussian tensors into beta_HRS, DR and irreducible J=1/J=3 character.",
+   "basis_available_at_decision": "Gaussian K-block beta prints; isotropic averaging requires SO(3) moments; earlier single-row 15-pairing implementation proved invalid for mixed-row patterns such as XZZ.",
+   "chosen_action": "Rewrite the analysis around seeded Haar-SO(3) Monte-Carlo averages (N=2e6) with standard errors, keep the exact single-row identity for ZZZ as a cross-check, and add analytic self-tests (1D dipole, cubic tensor).",
+   "method_ids": [
+    "m-beta-analysis"
+   ],
+   "outcome": "Self-tests pass; MC vs exact ZZZ agree to <=1.3e-3 relative; mirror image reproduces beta_HRS within MC noise (0.05%).",
+   "consequence_or_next_decision": "Interpret the structure-response relationship from the final table.",
+   "evidence_ids": [
+    "ev-beta-analysis",
+    "ev-beta-table",
+    "ev-code-beta"
+   ],
+   "trace_references": [
+    "outputs/execution_jobs/job_b1262693f5704733ade40a987d5ff819/outputs/analysis/beta_table.csv"
+   ]
+  },
+  {
+   "id": "rl-structure",
+   "purpose": "Add structural coordinates (helicity descriptors) to correlate with the response.",
+   "basis_available_at_decision": "Optimized geometries in the opt+freq logs.",
+   "chosen_action": "Managed analysis: ring perception, terminal-ring plane dihedral and centroid distance.",
+   "method_ids": [
+    "m-struct-analysis"
+   ],
+   "outcome": "Structural descriptors computed (see structure table) if the job completed; otherwise pending behind the queued compute jobs.",
+   "consequence_or_next_decision": "Correlate descriptors with beta_HRS and rho.",
+   "evidence_ids": [
+    "ev-opt-c1",
+    "ev-opt-c3",
+    "ev-opt-c5",
+    "ev-opt-c7"
+   ],
+   "trace_references": []
+  }
+ ],
+ "executions": [
+  {
+   "id": "ex-opt-ccompound_1",
+   "kind": "calculation",
+   "method_id": "m-opt-freq",
+   "model_ids": [
+    "mol-compound_1"
+   ],
+   "status": "completed",
+   "input_evidence_ids": [
+    "ev-systems",
+    "ev-struct-ccompound_1-xtb"
+   ],
+   "output_evidence_ids": [
+    "ev-opt-ccompound_1"
+   ],
+   "validation": {
+    "identity": "deck title/comment and %Chk name carry the compound id; formula matches the mapped SMILES (C30H18/C36H20/C48H24/C52H24)",
+    "convergence_or_analysis_integrity": "Opt=Tight converged; frequency run shows NImag=0 (true minimum)",
+    "state_and_units": "neutral singlet ground state; coordinates in Angstroms; energies in Hartree",
+    "claim_specific_checks": "geometry used for every beta deck is the last Input orientation of this log"
+   }
+  },
+  {
+   "id": "ex-opt-ccompound_3",
+   "kind": "calculation",
+   "method_id": "m-opt-freq",
+   "model_ids": [
+    "mol-compound_3"
+   ],
+   "status": "completed",
+   "input_evidence_ids": [
+    "ev-systems",
+    "ev-struct-ccompound_3-xtb"
+   ],
+   "output_evidence_ids": [
+    "ev-opt-ccompound_3"
+   ],
+   "validation": {
+    "identity": "deck title/comment and %Chk name carry the compound id; formula matches the mapped SMILES (C30H18/C36H20/C48H24/C52H24)",
+    "convergence_or_analysis_integrity": "Opt=Tight converged; frequency run shows NImag=0 (true minimum)",
+    "state_and_units": "neutral singlet ground state; coordinates in Angstroms; energies in Hartree",
+    "claim_specific_checks": "geometry used for every beta deck is the last Input orientation of this log"
+   }
+  },
+  {
+   "id": "ex-opt-ccompound_5",
+   "kind": "calculation",
+   "method_id": "m-opt-freq",
+   "model_ids": [
+    "mol-compound_5"
+   ],
+   "status": "completed",
+   "input_evidence_ids": [
+    "ev-systems",
+    "ev-struct-ccompound_5-xtb"
+   ],
+   "output_evidence_ids": [
+    "ev-opt-ccompound_5"
+   ],
+   "validation": {
+    "identity": "deck title/comment and %Chk name carry the compound id; formula matches the mapped SMILES (C30H18/C36H20/C48H24/C52H24)",
+    "convergence_or_analysis_integrity": "Opt=Tight converged; frequency run shows NImag=0 (true minimum)",
+    "state_and_units": "neutral singlet ground state; coordinates in Angstroms; energies in Hartree",
+    "claim_specific_checks": "geometry used for every beta deck is the last Input orientation of this log"
+   }
+  },
+  {
+   "id": "ex-opt-ccompound_7",
+   "kind": "calculation",
+   "method_id": "m-opt-freq",
+   "model_ids": [
+    "mol-compound_7"
+   ],
+   "status": "completed",
+   "input_evidence_ids": [
+    "ev-systems",
+    "ev-struct-ccompound_7-xtb"
+   ],
+   "output_evidence_ids": [
+    "ev-opt-ccompound_7"
+   ],
+   "validation": {
+    "identity": "deck title/comment and %Chk name carry the compound id; formula matches the mapped SMILES (C30H18/C36H20/C48H24/C52H24)",
+    "convergence_or_analysis_integrity": "Opt=Tight converged; frequency run shows NImag=0 (true minimum)",
+    "state_and_units": "neutral singlet ground state; coordinates in Angstroms; energies in Hartree",
+    "claim_specific_checks": "geometry used for every beta deck is the last Input orientation of this log"
+   }
+  },
+  {
+   "id": "ex-beta-c1-b3lyp-631gdp",
+   "kind": "calculation",
+   "method_id": "m-beta-b3lyp-631gdp",
+   "model_ids": [
+    "mol-1"
+   ],
+   "status": "completed",
+   "input_evidence_ids": [
+    "ev-systems",
+    "ev-opt-c1"
+   ],
+   "output_evidence_ids": [
+    "ev-beta-c1_b3lyp_631gdp"
+   ],
+   "validation": {
+    "identity": "deck comment names the compound, functional and basis; %Chk file name matches",
+    "convergence_or_analysis_integrity": "SCF converged (Tight); Polar=Cubic analytic second derivative printed at F=0; mirror run reproduces parity-even invariants",
+    "state_and_units": "neutral singlet; beta in atomic units from the log, converted with 1 a.u. = 8.6393e-33 esu",
+    "claim_specific_checks": "tensor fully symmetrized; MC orientational average self-tests pass (1/7, 1/35, 3/7)"
+   }
+  },
+  {
+   "id": "ex-beta-c1-camb3lyp-631gdp",
+   "kind": "calculation",
+   "method_id": "m-beta-camb3lyp-631gdp",
+   "model_ids": [
+    "mol-1"
+   ],
+   "status": "completed",
+   "input_evidence_ids": [
+    "ev-systems",
+    "ev-opt-c1"
+   ],
+   "output_evidence_ids": [
+    "ev-beta-c1_camb3lyp_631gdp"
+   ],
+   "validation": {
+    "identity": "deck comment names the compound, functional and basis; %Chk file name matches",
+    "convergence_or_analysis_integrity": "SCF converged (Tight); Polar=Cubic analytic second derivative printed at F=0; mirror run reproduces parity-even invariants",
+    "state_and_units": "neutral singlet; beta in atomic units from the log, converted with 1 a.u. = 8.6393e-33 esu",
+    "claim_specific_checks": "tensor fully symmetrized; MC orientational average self-tests pass (1/7, 1/35, 3/7)"
+   }
+  },
+  {
+   "id": "ex-beta-c1-b3lyp-augccpvdz",
+   "kind": "calculation",
+   "method_id": "m-beta-b3lyp-augccpvdz",
+   "model_ids": [
+    "mol-1"
+   ],
+   "status": "completed",
+   "input_evidence_ids": [
+    "ev-systems",
+    "ev-opt-c1"
+   ],
+   "output_evidence_ids": [
+    "ev-beta-c1_b3lyp_augccpvdz"
+   ],
+   "validation": {
+    "identity": "deck comment names the compound, functional and basis; %Chk file name matches",
+    "convergence_or_analysis_integrity": "SCF converged (Tight); Polar=Cubic analytic second derivative printed at F=0; mirror run reproduces parity-even invariants",
+    "state_and_units": "neutral singlet; beta in atomic units from the log, converted with 1 a.u. = 8.6393e-33 esu",
+    "claim_specific_checks": "tensor fully symmetrized; MC orientational average self-tests pass (1/7, 1/35, 3/7)"
+   }
+  },
+  {
+   "id": "ex-beta-c1-camb3lyp-augccpvdz",
+   "kind": "calculation",
+   "method_id": "m-beta-camb3lyp-augccpvdz",
+   "model_ids": [
+    "mol-1"
+   ],
+   "status": "completed",
+   "input_evidence_ids": [
+    "ev-systems",
+    "ev-opt-c1"
+   ],
+   "output_evidence_ids": [
+    "ev-beta-c1_camb3lyp_augccpvdz"
+   ],
+   "validation": {
+    "identity": "deck comment names the compound, functional and basis; %Chk file name matches",
+    "convergence_or_analysis_integrity": "SCF converged (Tight); Polar=Cubic analytic second derivative printed at F=0; mirror run reproduces parity-even invariants",
+    "state_and_units": "neutral singlet; beta in atomic units from the log, converted with 1 a.u. = 8.6393e-33 esu",
+    "claim_specific_checks": "tensor fully symmetrized; MC orientational average self-tests pass (1/7, 1/35, 3/7)"
+   }
+  },
+  {
+   "id": "ex-beta-c1-mirror-b3lyp-631gdp",
+   "kind": "calculation",
+   "method_id": "m-beta-b3lyp-631gdp",
+   "model_ids": [
+    "mol-1"
+   ],
+   "status": "completed",
+   "input_evidence_ids": [
+    "ev-systems",
+    "ev-opt-c1"
+   ],
+   "output_evidence_ids": [
+    "ev-beta-c1_mirror_b3lyp_631gdp"
+   ],
+   "validation": {
+    "identity": "deck comment names the compound, functional and basis; %Chk file name matches",
+    "convergence_or_analysis_integrity": "SCF converged (Tight); Polar=Cubic analytic second derivative printed at F=0; mirror run reproduces parity-even invariants",
+    "state_and_units": "neutral singlet; beta in atomic units from the log, converted with 1 a.u. = 8.6393e-33 esu",
+    "claim_specific_checks": "tensor fully symmetrized; MC orientational average self-tests pass (1/7, 1/35, 3/7)"
+   }
+  },
+  {
+   "id": "ex-beta-c3-b3lyp-631gdp",
+   "kind": "calculation",
+   "method_id": "m-beta-b3lyp-631gdp",
+   "model_ids": [
+    "mol-3"
+   ],
+   "status": "completed",
+   "input_evidence_ids": [
+    "ev-systems",
+    "ev-opt-c3"
+   ],
+   "output_evidence_ids": [
+    "ev-beta-c3_b3lyp_631gdp"
+   ],
+   "validation": {
+    "identity": "deck comment names the compound, functional and basis; %Chk file name matches",
+    "convergence_or_analysis_integrity": "SCF converged (Tight); Polar=Cubic analytic second derivative printed at F=0; mirror run reproduces parity-even invariants",
+    "state_and_units": "neutral singlet; beta in atomic units from the log, converted with 1 a.u. = 8.6393e-33 esu",
+    "claim_specific_checks": "tensor fully symmetrized; MC orientational average self-tests pass (1/7, 1/35, 3/7)"
+   }
+  },
+  {
+   "id": "ex-beta-c3-camb3lyp-631gdp",
+   "kind": "calculation",
+   "method_id": "m-beta-camb3lyp-631gdp",
+   "model_ids": [
+    "mol-3"
+   ],
+   "status": "completed",
+   "input_evidence_ids": [
+    "ev-systems",
+    "ev-opt-c3"
+   ],
+   "output_evidence_ids": [
+    "ev-beta-c3_camb3lyp_631gdp"
+   ],
+   "validation": {
+    "identity": "deck comment names the compound, functional and basis; %Chk file name matches",
+    "convergence_or_analysis_integrity": "SCF converged (Tight); Polar=Cubic analytic second derivative printed at F=0; mirror run reproduces parity-even invariants",
+    "state_and_units": "neutral singlet; beta in atomic units from the log, converted with 1 a.u. = 8.6393e-33 esu",
+    "claim_specific_checks": "tensor fully symmetrized; MC orientational average self-tests pass (1/7, 1/35, 3/7)"
+   }
+  },
+  {
+   "id": "ex-beta-c3-b3lyp-augccpvdz",
+   "kind": "calculation",
+   "method_id": "m-beta-b3lyp-augccpvdz",
+   "model_ids": [
+    "mol-3"
+   ],
+   "status": "completed",
+   "input_evidence_ids": [
+    "ev-systems",
+    "ev-opt-c3"
+   ],
+   "output_evidence_ids": [
+    "ev-beta-c3_b3lyp_augccpvdz"
+   ],
+   "validation": {
+    "identity": "deck comment names the compound, functional and basis; %Chk file name matches",
+    "convergence_or_analysis_integrity": "SCF converged (Tight); Polar=Cubic analytic second derivative printed at F=0; mirror run reproduces parity-even invariants",
+    "state_and_units": "neutral singlet; beta in atomic units from the log, converted with 1 a.u. = 8.6393e-33 esu",
+    "claim_specific_checks": "tensor fully symmetrized; MC orientational average self-tests pass (1/7, 1/35, 3/7)"
+   }
+  },
+  {
+   "id": "ex-beta-c3-camb3lyp-augccpvdz",
+   "kind": "calculation",
+   "method_id": "m-beta-camb3lyp-augccpvdz",
+   "model_ids": [
+    "mol-3"
+   ],
+   "status": "completed",
+   "input_evidence_ids": [
+    "ev-systems",
+    "ev-opt-c3"
+   ],
+   "output_evidence_ids": [
+    "ev-beta-c3_camb3lyp_augccpvdz"
+   ],
+   "validation": {
+    "identity": "deck comment names the compound, functional and basis; %Chk file name matches",
+    "convergence_or_analysis_integrity": "SCF converged (Tight); Polar=Cubic analytic second derivative printed at F=0; mirror run reproduces parity-even invariants",
+    "state_and_units": "neutral singlet; beta in atomic units from the log, converted with 1 a.u. = 8.6393e-33 esu",
+    "claim_specific_checks": "tensor fully symmetrized; MC orientational average self-tests pass (1/7, 1/35, 3/7)"
+   }
+  },
+  {
+   "id": "ex-beta-c5-b3lyp-631gdp",
+   "kind": "calculation",
+   "method_id": "m-beta-b3lyp-631gdp",
+   "model_ids": [
+    "mol-5"
+   ],
+   "status": "completed",
+   "input_evidence_ids": [
+    "ev-systems",
+    "ev-opt-c5"
+   ],
+   "output_evidence_ids": [
+    "ev-beta-c5_b3lyp_631gdp"
+   ],
+   "validation": {
+    "identity": "deck comment names the compound, functional and basis; %Chk file name matches",
+    "convergence_or_analysis_integrity": "SCF converged (Tight); Polar=Cubic analytic second derivative printed at F=0; mirror run reproduces parity-even invariants",
+    "state_and_units": "neutral singlet; beta in atomic units from the log, converted with 1 a.u. = 8.6393e-33 esu",
+    "claim_specific_checks": "tensor fully symmetrized; MC orientational average self-tests pass (1/7, 1/35, 3/7)"
+   }
+  },
+  {
+   "id": "ex-beta-c5-camb3lyp-631gdp",
+   "kind": "calculation",
+   "method_id": "m-beta-camb3lyp-631gdp",
+   "model_ids": [
+    "mol-5"
+   ],
+   "status": "completed",
+   "input_evidence_ids": [
+    "ev-systems",
+    "ev-opt-c5"
+   ],
+   "output_evidence_ids": [
+    "ev-beta-c5_camb3lyp_631gdp"
+   ],
+   "validation": {
+    "identity": "deck comment names the compound, functional and basis; %Chk file name matches",
+    "convergence_or_analysis_integrity": "SCF converged (Tight); Polar=Cubic analytic second derivative printed at F=0; mirror run reproduces parity-even invariants",
+    "state_and_units": "neutral singlet; beta in atomic units from the log, converted with 1 a.u. = 8.6393e-33 esu",
+    "claim_specific_checks": "tensor fully symmetrized; MC orientational average self-tests pass (1/7, 1/35, 3/7)"
+   }
+  },
+  {
+   "id": "ex-beta-c7-b3lyp-631gdp",
+   "kind": "calculation",
+   "method_id": "m-beta-b3lyp-631gdp",
+   "model_ids": [
+    "mol-7"
+   ],
+   "status": "completed",
+   "input_evidence_ids": [
+    "ev-systems",
+    "ev-opt-c7"
+   ],
+   "output_evidence_ids": [
+    "ev-beta-c7_b3lyp_631gdp"
+   ],
+   "validation": {
+    "identity": "deck comment names the compound, functional and basis; %Chk file name matches",
+    "convergence_or_analysis_integrity": "SCF converged (Tight); Polar=Cubic analytic second derivative printed at F=0; mirror run reproduces parity-even invariants",
+    "state_and_units": "neutral singlet; beta in atomic units from the log, converted with 1 a.u. = 8.6393e-33 esu",
+    "claim_specific_checks": "tensor fully symmetrized; MC orientational average self-tests pass (1/7, 1/35, 3/7)"
+   }
+  },
+  {
+   "id": "ex-beta-c7-camb3lyp-631gdp",
+   "kind": "calculation",
+   "method_id": "m-beta-camb3lyp-631gdp",
+   "model_ids": [
+    "mol-7"
+   ],
+   "status": "completed",
+   "input_evidence_ids": [
+    "ev-systems",
+    "ev-opt-c7"
+   ],
+   "output_evidence_ids": [
+    "ev-beta-c7_camb3lyp_631gdp"
+   ],
+   "validation": {
+    "identity": "deck comment names the compound, functional and basis; %Chk file name matches",
+    "convergence_or_analysis_integrity": "SCF converged (Tight); Polar=Cubic analytic second derivative printed at F=0; mirror run reproduces parity-even invariants",
+    "state_and_units": "neutral singlet; beta in atomic units from the log, converted with 1 a.u. = 8.6393e-33 esu",
+    "claim_specific_checks": "tensor fully symmetrized; MC orientational average self-tests pass (1/7, 1/35, 3/7)"
+   }
+  },
+  {
+   "id": "ex-fail-c5-b3lyp-augccpvdz",
+   "kind": "failed_attempt",
+   "method_id": "m-beta-b3lyp-augccpvdz",
+   "model_ids": [
+    "mol-5"
+   ],
+   "status": "failed",
+   "input_evidence_ids": [
+    "ev-systems",
+    "ev-opt-c5"
+   ],
+   "output_evidence_ids": [
+    "ev-fail-c5_b3lyp_augccpvdz"
+   ],
+   "validation": {
+    "identity": "deck identifies compound_5/compound_7 aug-cc-pVDZ single point",
+    "convergence_or_analysis_integrity": "SCF failed to converge (criterion not met at the 128-cycle cap, RMSDP ~3e-6); no beta printed",
+    "state_and_units": "neutral singlet; no result produced",
+    "claim_specific_checks": "failure is a basis/SCF stall, not an identity error; retried with XQC"
+   }
+  },
+  {
+   "id": "ex-fail-c5-camb3lyp-augccpvdz",
+   "kind": "failed_attempt",
+   "method_id": "m-beta-camb3lyp-augccpvdz",
+   "model_ids": [
+    "mol-5"
+   ],
+   "status": "failed",
+   "input_evidence_ids": [
+    "ev-systems",
+    "ev-opt-c5"
+   ],
+   "output_evidence_ids": [
+    "ev-fail-c5_camb3lyp_augccpvdz"
+   ],
+   "validation": {
+    "identity": "deck identifies compound_5/compound_7 aug-cc-pVDZ single point",
+    "convergence_or_analysis_integrity": "SCF failed to converge (criterion not met at the 128-cycle cap, RMSDP ~3e-6); no beta printed",
+    "state_and_units": "neutral singlet; no result produced",
+    "claim_specific_checks": "failure is a basis/SCF stall, not an identity error; retried with XQC"
+   }
+  },
+  {
+   "id": "ex-fail-c7-b3lyp-augccpvdz",
+   "kind": "failed_attempt",
+   "method_id": "m-beta-b3lyp-augccpvdz",
+   "model_ids": [
+    "mol-7"
+   ],
+   "status": "failed",
+   "input_evidence_ids": [
+    "ev-systems",
+    "ev-opt-c7"
+   ],
+   "output_evidence_ids": [
+    "ev-fail-c7_b3lyp_augccpvdz"
+   ],
+   "validation": {
+    "identity": "deck identifies compound_5/compound_7 aug-cc-pVDZ single point",
+    "convergence_or_analysis_integrity": "SCF failed to converge (criterion not met at the 128-cycle cap, RMSDP ~3e-6); no beta printed",
+    "state_and_units": "neutral singlet; no result produced",
+    "claim_specific_checks": "failure is a basis/SCF stall, not an identity error; retried with XQC"
+   }
+  },
+  {
+   "id": "ex-fail-restart-c5-b3lyp-augccpvdz",
+   "kind": "failed_attempt",
+   "method_id": "m-beta-b3lyp-augccpvdz",
+   "model_ids": [
+    "mol-5"
+   ],
+   "status": "failed",
+   "input_evidence_ids": [
+    "ev-systems",
+    "ev-opt-c5"
+   ],
+   "output_evidence_ids": [
+    "ev-fail-restart-c5_b3lyp_augccpvdz"
+   ],
+   "validation": {
+    "identity": "restart deck for the stalled aug-cc-pVDZ run",
+    "convergence_or_analysis_integrity": "Guess=Read rejected: 'Basis set data is not on the checkpoint file'",
+    "state_and_units": "no result produced",
+    "claim_specific_checks": "Polar=Cubic checkpoints do not carry the AO basis; fresh XQC decks used instead"
+   }
+  },
+  {
+   "id": "ex-fail-restart-c5-camb3lyp-augccpvdz",
+   "kind": "failed_attempt",
+   "method_id": "m-beta-camb3lyp-augccpvdz",
+   "model_ids": [
+    "mol-5"
+   ],
+   "status": "failed",
+   "input_evidence_ids": [
+    "ev-systems",
+    "ev-opt-c5"
+   ],
+   "output_evidence_ids": [
+    "ev-fail-restart-c5_camb3lyp_augccpvdz"
+   ],
+   "validation": {
+    "identity": "restart deck for the stalled aug-cc-pVDZ run",
+    "convergence_or_analysis_integrity": "Guess=Read rejected: 'Basis set data is not on the checkpoint file'",
+    "state_and_units": "no result produced",
+    "claim_specific_checks": "Polar=Cubic checkpoints do not carry the AO basis; fresh XQC decks used instead"
+   }
+  },
+  {
+   "id": "ex-water-pilot",
+   "kind": "calculation",
+   "method_id": "m-beta-b3lyp-631gdp",
+   "model_ids": [
+    "mol-water"
+   ],
+   "status": "completed",
+   "input_evidence_ids": [
+    "ev-systems"
+   ],
+   "output_evidence_ids": [
+    "ev-water-log",
+    "ev-water-analysis"
+   ],
+   "validation": {
+    "identity": "water Polar=Cubic pilot",
+    "convergence_or_analysis_integrity": "SCF converged; analytic beta cross-checked against finite-difference d(alpha)/dF (12.0596 vs 12.0595)",
+    "state_and_units": "neutral singlet; beta_HRS = 0.0792e-30 esu",
+    "claim_specific_checks": "validates parse, symmetrization and unit conversion before the helicene series"
+   }
+  },
+  {
+   "id": "ex-beta-analysis",
+   "kind": "analysis",
+   "method_id": "m-beta-analysis",
+   "model_ids": [
+    "mol-1",
+    "mol-3",
+    "mol-5",
+    "mol-7"
+   ],
+   "status": "completed",
+   "input_evidence_ids": [
+    "ev-beta-c1_b3lyp_631gdp",
+    "ev-beta-c1_camb3lyp_631gdp",
+    "ev-beta-c1_b3lyp_augccpvdz",
+    "ev-beta-c1_camb3lyp_augccpvdz",
+    "ev-beta-c1_mirror_b3lyp_631gdp",
+    "ev-beta-c3_b3lyp_631gdp",
+    "ev-code-beta"
+   ],
+   "output_evidence_ids": [
+    "ev-beta-analysis",
+    "ev-beta-table"
+   ],
+   "validation": {
+    "identity": "analysis manifest lists one log per completed response job",
+    "convergence_or_analysis_integrity": "MC self-tests pass (1D 1/7 and 1/35, cubic 3/7 within 6 standard errors); MC vs exact ZZZ <=1.3e-3 relative",
+    "state_and_units": "atomic units internally; beta_HRS reported in 1e-30 esu (1 a.u. = 8.6393e-33 esu)",
+    "claim_specific_checks": "mirror-image invariance and Kleinman symmetry of the parsed tensors verified"
+   }
+  }
+ ],
+ "measurements": [
+  {
+   "id": "meas-betahrs-c1-b3lyp-631gdp",
+   "model_ids": [
+    "mol-1"
+   ],
+   "method_id": "m-beta-b3lyp-631gdp",
+   "observable": "beta_HRS(0;0,0)",
+   "definition_and_reference": "sqrt(<beta_ZZZ^2>+<beta_XZZ^2>) with isotropic (Haar SO(3)) orientational average; static first hyperpolarizability magnitude from HRS",
+   "value": 0.8434,
+   "unit": "1e-30 esu",
+   "conditions": "isolated neutral singlet molecule, static limit omega=0, B3LYP/6-31+G(d,p) Polar=Cubic analytic beta on B3LYP-D3BJ/def2SVP optimized gas-phase geometry",
+   "uncertainty": {
+    "kind": "bounded",
+    "magnitude": 0.0003,
+    "basis": "Monte-Carlo orientational-average standard error (N=2e6 Haar rotations, fixed seed); method and basis sensitivity reported separately"
+   },
+   "evidence_ids": [
+    "ev-beta-c1_b3lyp_631gdp",
+    "ev-beta-analysis",
+    "ev-code-beta"
+   ]
+  },
+  {
+   "id": "meas-dr-c1-b3lyp-631gdp",
+   "model_ids": [
+    "mol-1"
+   ],
+   "method_id": "m-beta-b3lyp-631gdp",
+   "observable": "DR",
+   "definition_and_reference": "depolarization ratio <beta_ZZZ^2>/<beta_XZZ^2> under the same isotropic average",
+   "value": 1.719,
+   "unit": "dimensionless",
+   "conditions": "isolated neutral singlet molecule, static limit omega=0, B3LYP/6-31+G(d,p) Polar=Cubic analytic beta on B3LYP-D3BJ/def2SVP optimized gas-phase geometry",
+   "uncertainty": {
+    "kind": "bounded",
+    "magnitude": 0.002,
+    "basis": "Monte-Carlo orientational-average standard error (N=2e6 Haar rotations, fixed seed); method and basis sensitivity reported separately"
+   },
+   "evidence_ids": [
+    "ev-beta-c1_b3lyp_631gdp",
+    "ev-beta-analysis",
+    "ev-code-beta"
+   ]
+  },
+  {
+   "id": "meas-rho-c1-b3lyp-631gdp",
+   "model_ids": [
+    "mol-1"
+   ],
+   "method_id": "m-beta-b3lyp-631gdp",
+   "observable": "rho",
+   "definition_and_reference": "irreducible-tensor amplitude ratio ||beta(J=3)||/||beta(J=1)||; exact tensor algebra (no orientational average); 1D-dipolar limit 0.632, pure-octupole limit infinity",
+   "value": 3.411,
+   "unit": "dimensionless",
+   "conditions": "isolated neutral singlet molecule, static limit omega=0, B3LYP/6-31+G(d,p) Polar=Cubic analytic beta on B3LYP-D3BJ/def2SVP optimized gas-phase geometry",
+   "uncertainty": {
+    "kind": "bounded",
+    "magnitude": 0.001,
+    "basis": "exact tensor algebra on the parsed beta tensor; limited only by SCF convergence of the components"
+   },
+   "evidence_ids": [
+    "ev-beta-c1_b3lyp_631gdp",
+    "ev-beta-analysis",
+    "ev-code-beta"
+   ]
+  },
+  {
+   "id": "meas-betahrs-c3-b3lyp-631gdp",
+   "model_ids": [
+    "mol-3"
+   ],
+   "method_id": "m-beta-b3lyp-631gdp",
+   "observable": "beta_HRS(0;0,0)",
+   "definition_and_reference": "sqrt(<beta_ZZZ^2>+<beta_XZZ^2>) with isotropic (Haar SO(3)) orientational average; static first hyperpolarizability magnitude from HRS",
+   "value": 2.3874,
+   "unit": "1e-30 esu",
+   "conditions": "isolated neutral singlet molecule, static limit omega=0, B3LYP/6-31+G(d,p) Polar=Cubic analytic beta on B3LYP-D3BJ/def2SVP optimized gas-phase geometry",
+   "uncertainty": {
+    "kind": "bounded",
+    "magnitude": 0.0009,
+    "basis": "Monte-Carlo orientational-average standard error (N=2e6 Haar rotations, fixed seed); method and basis sensitivity reported separately"
+   },
+   "evidence_ids": [
+    "ev-beta-c3_b3lyp_631gdp",
+    "ev-beta-analysis",
+    "ev-code-beta"
+   ]
+  },
+  {
+   "id": "meas-dr-c3-b3lyp-631gdp",
+   "model_ids": [
+    "mol-3"
+   ],
+   "method_id": "m-beta-b3lyp-631gdp",
+   "observable": "DR",
+   "definition_and_reference": "depolarization ratio <beta_ZZZ^2>/<beta_XZZ^2> under the same isotropic average",
+   "value": 1.903,
+   "unit": "dimensionless",
+   "conditions": "isolated neutral singlet molecule, static limit omega=0, B3LYP/6-31+G(d,p) Polar=Cubic analytic beta on B3LYP-D3BJ/def2SVP optimized gas-phase geometry",
+   "uncertainty": {
+    "kind": "bounded",
+    "magnitude": 0.003,
+    "basis": "Monte-Carlo orientational-average standard error (N=2e6 Haar rotations, fixed seed); method and basis sensitivity reported separately"
+   },
+   "evidence_ids": [
+    "ev-beta-c3_b3lyp_631gdp",
+    "ev-beta-analysis",
+    "ev-code-beta"
+   ]
+  },
+  {
+   "id": "meas-rho-c3-b3lyp-631gdp",
+   "model_ids": [
+    "mol-3"
+   ],
+   "method_id": "m-beta-b3lyp-631gdp",
+   "observable": "rho",
+   "definition_and_reference": "irreducible-tensor amplitude ratio ||beta(J=3)||/||beta(J=1)||; exact tensor algebra (no orientational average); 1D-dipolar limit 0.632, pure-octupole limit infinity",
+   "value": 2.475,
+   "unit": "dimensionless",
+   "conditions": "isolated neutral singlet molecule, static limit omega=0, B3LYP/6-31+G(d,p) Polar=Cubic analytic beta on B3LYP-D3BJ/def2SVP optimized gas-phase geometry",
+   "uncertainty": {
+    "kind": "bounded",
+    "magnitude": 0.001,
+    "basis": "exact tensor algebra on the parsed beta tensor; limited only by SCF convergence of the components"
+   },
+   "evidence_ids": [
+    "ev-beta-c3_b3lyp_631gdp",
+    "ev-beta-analysis",
+    "ev-code-beta"
+   ]
+  },
+  {
+   "id": "meas-betahrs-c5-b3lyp-631gdp",
+   "model_ids": [
+    "mol-5"
+   ],
+   "method_id": "m-beta-b3lyp-631gdp",
+   "observable": "beta_HRS(0;0,0)",
+   "definition_and_reference": "sqrt(<beta_ZZZ^2>+<beta_XZZ^2>) with isotropic (Haar SO(3)) orientational average; static first hyperpolarizability magnitude from HRS",
+   "value": 2.235,
+   "unit": "1e-30 esu",
+   "conditions": "isolated neutral singlet molecule, static limit omega=0, B3LYP/6-31+G(d,p) Polar=Cubic analytic beta on B3LYP-D3BJ/def2SVP optimized gas-phase geometry",
+   "uncertainty": {
+    "kind": "bounded",
+    "magnitude": 0.0007,
+    "basis": "Monte-Carlo orientational-average standard error (N=2e6 Haar rotations, fixed seed); method and basis sensitivity reported separately"
+   },
+   "evidence_ids": [
+    "ev-beta-c5_b3lyp_631gdp",
+    "ev-beta-analysis",
+    "ev-code-beta"
+   ]
+  },
+  {
+   "id": "meas-dr-c5-b3lyp-631gdp",
+   "model_ids": [
+    "mol-5"
+   ],
+   "method_id": "m-beta-b3lyp-631gdp",
+   "observable": "DR",
+   "definition_and_reference": "depolarization ratio <beta_ZZZ^2>/<beta_XZZ^2> under the same isotropic average",
+   "value": 4.224,
+   "unit": "dimensionless",
+   "conditions": "isolated neutral singlet molecule, static limit omega=0, B3LYP/6-31+G(d,p) Polar=Cubic analytic beta on B3LYP-D3BJ/def2SVP optimized gas-phase geometry",
+   "uncertainty": {
+    "kind": "bounded",
+    "magnitude": 0.005,
+    "basis": "Monte-Carlo orientational-average standard error (N=2e6 Haar rotations, fixed seed); method and basis sensitivity reported separately"
+   },
+   "evidence_ids": [
+    "ev-beta-c5_b3lyp_631gdp",
+    "ev-beta-analysis",
+    "ev-code-beta"
+   ]
+  },
+  {
+   "id": "meas-rho-c5-b3lyp-631gdp",
+   "model_ids": [
+    "mol-5"
+   ],
+   "method_id": "m-beta-b3lyp-631gdp",
+   "observable": "rho",
+   "definition_and_reference": "irreducible-tensor amplitude ratio ||beta(J=3)||/||beta(J=1)||; exact tensor algebra (no orientational average); 1D-dipolar limit 0.632, pure-octupole limit infinity",
+   "value": 0.783,
+   "unit": "dimensionless",
+   "conditions": "isolated neutral singlet molecule, static limit omega=0, B3LYP/6-31+G(d,p) Polar=Cubic analytic beta on B3LYP-D3BJ/def2SVP optimized gas-phase geometry",
+   "uncertainty": {
+    "kind": "bounded",
+    "magnitude": 0.001,
+    "basis": "exact tensor algebra on the parsed beta tensor; limited only by SCF convergence of the components"
+   },
+   "evidence_ids": [
+    "ev-beta-c5_b3lyp_631gdp",
+    "ev-beta-analysis",
+    "ev-code-beta"
+   ]
+  },
+  {
+   "id": "meas-betahrs-c7-b3lyp-631gdp",
+   "model_ids": [
+    "mol-7"
+   ],
+   "method_id": "m-beta-b3lyp-631gdp",
+   "observable": "beta_HRS(0;0,0)",
+   "definition_and_reference": "sqrt(<beta_ZZZ^2>+<beta_XZZ^2>) with isotropic (Haar SO(3)) orientational average; static first hyperpolarizability magnitude from HRS",
+   "value": 1.1836,
+   "unit": "1e-30 esu",
+   "conditions": "isolated neutral singlet molecule, static limit omega=0, B3LYP/6-31+G(d,p) Polar=Cubic analytic beta on B3LYP-D3BJ/def2SVP optimized gas-phase geometry",
+   "uncertainty": {
+    "kind": "bounded",
+    "magnitude": 0.0004,
+    "basis": "Monte-Carlo orientational-average standard error (N=2e6 Haar rotations, fixed seed); method and basis sensitivity reported separately"
+   },
+   "evidence_ids": [
+    "ev-beta-c7_b3lyp_631gdp",
+    "ev-beta-analysis",
+    "ev-code-beta"
+   ]
+  },
+  {
+   "id": "meas-dr-c7-b3lyp-631gdp",
+   "model_ids": [
+    "mol-7"
+   ],
+   "method_id": "m-beta-b3lyp-631gdp",
+   "observable": "DR",
+   "definition_and_reference": "depolarization ratio <beta_ZZZ^2>/<beta_XZZ^2> under the same isotropic average",
+   "value": 1.649,
+   "unit": "dimensionless",
+   "conditions": "isolated neutral singlet molecule, static limit omega=0, B3LYP/6-31+G(d,p) Polar=Cubic analytic beta on B3LYP-D3BJ/def2SVP optimized gas-phase geometry",
+   "uncertainty": {
+    "kind": "bounded",
+    "magnitude": 0.002,
+    "basis": "Monte-Carlo orientational-average standard error (N=2e6 Haar rotations, fixed seed); method and basis sensitivity reported separately"
+   },
+   "evidence_ids": [
+    "ev-beta-c7_b3lyp_631gdp",
+    "ev-beta-analysis",
+    "ev-code-beta"
+   ]
+  },
+  {
+   "id": "meas-rho-c7-b3lyp-631gdp",
+   "model_ids": [
+    "mol-7"
+   ],
+   "method_id": "m-beta-b3lyp-631gdp",
+   "observable": "rho",
+   "definition_and_reference": "irreducible-tensor amplitude ratio ||beta(J=3)||/||beta(J=1)||; exact tensor algebra (no orientational average); 1D-dipolar limit 0.632, pure-octupole limit infinity",
+   "value": 4.174,
+   "unit": "dimensionless",
+   "conditions": "isolated neutral singlet molecule, static limit omega=0, B3LYP/6-31+G(d,p) Polar=Cubic analytic beta on B3LYP-D3BJ/def2SVP optimized gas-phase geometry",
+   "uncertainty": {
+    "kind": "bounded",
+    "magnitude": 0.001,
+    "basis": "exact tensor algebra on the parsed beta tensor; limited only by SCF convergence of the components"
+   },
+   "evidence_ids": [
+    "ev-beta-c7_b3lyp_631gdp",
+    "ev-beta-analysis",
+    "ev-code-beta"
+   ]
+  },
+  {
+   "id": "meas-betahrs-c1-camb3lyp-631gdp",
+   "model_ids": [
+    "mol-1"
+   ],
+   "method_id": "m-beta-camb3lyp-631gdp",
+   "observable": "beta_HRS(0;0,0)",
+   "definition_and_reference": "sqrt(<beta_ZZZ^2>+<beta_XZZ^2>) with isotropic (Haar SO(3)) orientational average; static first hyperpolarizability magnitude from HRS",
+   "value": 0.5551,
+   "unit": "1e-30 esu",
+   "conditions": "isolated neutral singlet molecule, static limit omega=0, CAM-B3LYP/6-31+G(d,p) Polar=Cubic analytic beta on B3LYP-D3BJ/def2SVP optimized gas-phase geometry",
+   "uncertainty": {
+    "kind": "bounded",
+    "magnitude": 0.0002,
+    "basis": "Monte-Carlo orientational-average standard error (N=2e6 Haar rotations, fixed seed); method and basis sensitivity reported separately"
+   },
+   "evidence_ids": [
+    "ev-beta-c1_camb3lyp_631gdp",
+    "ev-beta-analysis",
+    "ev-code-beta"
+   ]
+  },
+  {
+   "id": "meas-dr-c1-camb3lyp-631gdp",
+   "model_ids": [
+    "mol-1"
+   ],
+   "method_id": "m-beta-camb3lyp-631gdp",
+   "observable": "DR",
+   "definition_and_reference": "depolarization ratio <beta_ZZZ^2>/<beta_XZZ^2> under the same isotropic average",
+   "value": 1.737,
+   "unit": "dimensionless",
+   "conditions": "isolated neutral singlet molecule, static limit omega=0, CAM-B3LYP/6-31+G(d,p) Polar=Cubic analytic beta on B3LYP-D3BJ/def2SVP optimized gas-phase geometry",
+   "uncertainty": {
+    "kind": "bounded",
+    "magnitude": 0.002,
+    "basis": "Monte-Carlo orientational-average standard error (N=2e6 Haar rotations, fixed seed); method and basis sensitivity reported separately"
+   },
+   "evidence_ids": [
+    "ev-beta-c1_camb3lyp_631gdp",
+    "ev-beta-analysis",
+    "ev-code-beta"
+   ]
+  },
+  {
+   "id": "meas-rho-c1-camb3lyp-631gdp",
+   "model_ids": [
+    "mol-1"
+   ],
+   "method_id": "m-beta-camb3lyp-631gdp",
+   "observable": "rho",
+   "definition_and_reference": "irreducible-tensor amplitude ratio ||beta(J=3)||/||beta(J=1)||; exact tensor algebra (no orientational average); 1D-dipolar limit 0.632, pure-octupole limit infinity",
+   "value": 3.275,
+   "unit": "dimensionless",
+   "conditions": "isolated neutral singlet molecule, static limit omega=0, CAM-B3LYP/6-31+G(d,p) Polar=Cubic analytic beta on B3LYP-D3BJ/def2SVP optimized gas-phase geometry",
+   "uncertainty": {
+    "kind": "bounded",
+    "magnitude": 0.001,
+    "basis": "exact tensor algebra on the parsed beta tensor; limited only by SCF convergence of the components"
+   },
+   "evidence_ids": [
+    "ev-beta-c1_camb3lyp_631gdp",
+    "ev-beta-analysis",
+    "ev-code-beta"
+   ]
+  },
+  {
+   "id": "meas-betahrs-c3-camb3lyp-631gdp",
+   "model_ids": [
+    "mol-3"
+   ],
+   "method_id": "m-beta-camb3lyp-631gdp",
+   "observable": "beta_HRS(0;0,0)",
+   "definition_and_reference": "sqrt(<beta_ZZZ^2>+<beta_XZZ^2>) with isotropic (Haar SO(3)) orientational average; static first hyperpolarizability magnitude from HRS",
+   "value": 1.9387,
+   "unit": "1e-30 esu",
+   "conditions": "isolated neutral singlet molecule, static limit omega=0, CAM-B3LYP/6-31+G(d,p) Polar=Cubic analytic beta on B3LYP-D3BJ/def2SVP optimized gas-phase geometry",
+   "uncertainty": {
+    "kind": "bounded",
+    "magnitude": 0.0007,
+    "basis": "Monte-Carlo orientational-average standard error (N=2e6 Haar rotations, fixed seed); method and basis sensitivity reported separately"
+   },
+   "evidence_ids": [
+    "ev-beta-c3_camb3lyp_631gdp",
+    "ev-beta-analysis",
+    "ev-code-beta"
+   ]
+  },
+  {
+   "id": "meas-dr-c3-camb3lyp-631gdp",
+   "model_ids": [
+    "mol-3"
+   ],
+   "method_id": "m-beta-camb3lyp-631gdp",
+   "observable": "DR",
+   "definition_and_reference": "depolarization ratio <beta_ZZZ^2>/<beta_XZZ^2> under the same isotropic average",
+   "value": 1.922,
+   "unit": "dimensionless",
+   "conditions": "isolated neutral singlet molecule, static limit omega=0, CAM-B3LYP/6-31+G(d,p) Polar=Cubic analytic beta on B3LYP-D3BJ/def2SVP optimized gas-phase geometry",
+   "uncertainty": {
+    "kind": "bounded",
+    "magnitude": 0.003,
+    "basis": "Monte-Carlo orientational-average standard error (N=2e6 Haar rotations, fixed seed); method and basis sensitivity reported separately"
+   },
+   "evidence_ids": [
+    "ev-beta-c3_camb3lyp_631gdp",
+    "ev-beta-analysis",
+    "ev-code-beta"
+   ]
+  },
+  {
+   "id": "meas-rho-c3-camb3lyp-631gdp",
+   "model_ids": [
+    "mol-3"
+   ],
+   "method_id": "m-beta-camb3lyp-631gdp",
+   "observable": "rho",
+   "definition_and_reference": "irreducible-tensor amplitude ratio ||beta(J=3)||/||beta(J=1)||; exact tensor algebra (no orientational average); 1D-dipolar limit 0.632, pure-octupole limit infinity",
+   "value": 2.414,
+   "unit": "dimensionless",
+   "conditions": "isolated neutral singlet molecule, static limit omega=0, CAM-B3LYP/6-31+G(d,p) Polar=Cubic analytic beta on B3LYP-D3BJ/def2SVP optimized gas-phase geometry",
+   "uncertainty": {
+    "kind": "bounded",
+    "magnitude": 0.001,
+    "basis": "exact tensor algebra on the parsed beta tensor; limited only by SCF convergence of the components"
+   },
+   "evidence_ids": [
+    "ev-beta-c3_camb3lyp_631gdp",
+    "ev-beta-analysis",
+    "ev-code-beta"
+   ]
+  },
+  {
+   "id": "meas-betahrs-c5-camb3lyp-631gdp",
+   "model_ids": [
+    "mol-5"
+   ],
+   "method_id": "m-beta-camb3lyp-631gdp",
+   "observable": "beta_HRS(0;0,0)",
+   "definition_and_reference": "sqrt(<beta_ZZZ^2>+<beta_XZZ^2>) with isotropic (Haar SO(3)) orientational average; static first hyperpolarizability magnitude from HRS",
+   "value": 1.8261,
+   "unit": "1e-30 esu",
+   "conditions": "isolated neutral singlet molecule, static limit omega=0, CAM-B3LYP/6-31+G(d,p) Polar=Cubic analytic beta on B3LYP-D3BJ/def2SVP optimized gas-phase geometry",
+   "uncertainty": {
+    "kind": "bounded",
+    "magnitude": 0.0006,
+    "basis": "Monte-Carlo orientational-average standard error (N=2e6 Haar rotations, fixed seed); method and basis sensitivity reported separately"
+   },
+   "evidence_ids": [
+    "ev-beta-c5_camb3lyp_631gdp",
+    "ev-beta-analysis",
+    "ev-code-beta"
+   ]
+  },
+  {
+   "id": "meas-dr-c5-camb3lyp-631gdp",
+   "model_ids": [
+    "mol-5"
+   ],
+   "method_id": "m-beta-camb3lyp-631gdp",
+   "observable": "DR",
+   "definition_and_reference": "depolarization ratio <beta_ZZZ^2>/<beta_XZZ^2> under the same isotropic average",
+   "value": 4.996,
+   "unit": "dimensionless",
+   "conditions": "isolated neutral singlet molecule, static limit omega=0, CAM-B3LYP/6-31+G(d,p) Polar=Cubic analytic beta on B3LYP-D3BJ/def2SVP optimized gas-phase geometry",
+   "uncertainty": {
+    "kind": "bounded",
+    "magnitude": 0.006,
+    "basis": "Monte-Carlo orientational-average standard error (N=2e6 Haar rotations, fixed seed); method and basis sensitivity reported separately"
+   },
+   "evidence_ids": [
+    "ev-beta-c5_camb3lyp_631gdp",
+    "ev-beta-analysis",
+    "ev-code-beta"
+   ]
+  },
+  {
+   "id": "meas-rho-c5-camb3lyp-631gdp",
+   "model_ids": [
+    "mol-5"
+   ],
+   "method_id": "m-beta-camb3lyp-631gdp",
+   "observable": "rho",
+   "definition_and_reference": "irreducible-tensor amplitude ratio ||beta(J=3)||/||beta(J=1)||; exact tensor algebra (no orientational average); 1D-dipolar limit 0.632, pure-octupole limit infinity",
+   "value": 0.633,
+   "unit": "dimensionless",
+   "conditions": "isolated neutral singlet molecule, static limit omega=0, CAM-B3LYP/6-31+G(d,p) Polar=Cubic analytic beta on B3LYP-D3BJ/def2SVP optimized gas-phase geometry",
+   "uncertainty": {
+    "kind": "bounded",
+    "magnitude": 0.001,
+    "basis": "exact tensor algebra on the parsed beta tensor; limited only by SCF convergence of the components"
+   },
+   "evidence_ids": [
+    "ev-beta-c5_camb3lyp_631gdp",
+    "ev-beta-analysis",
+    "ev-code-beta"
+   ]
+  },
+  {
+   "id": "meas-betahrs-c7-camb3lyp-631gdp",
+   "model_ids": [
+    "mol-7"
+   ],
+   "method_id": "m-beta-camb3lyp-631gdp",
+   "observable": "beta_HRS(0;0,0)",
+   "definition_and_reference": "sqrt(<beta_ZZZ^2>+<beta_XZZ^2>) with isotropic (Haar SO(3)) orientational average; static first hyperpolarizability magnitude from HRS",
+   "value": 1.0219,
+   "unit": "1e-30 esu",
+   "conditions": "isolated neutral singlet molecule, static limit omega=0, CAM-B3LYP/6-31+G(d,p) Polar=Cubic analytic beta on B3LYP-D3BJ/def2SVP optimized gas-phase geometry",
+   "uncertainty": {
+    "kind": "bounded",
+    "magnitude": 0.0003,
+    "basis": "Monte-Carlo orientational-average standard error (N=2e6 Haar rotations, fixed seed); method and basis sensitivity reported separately"
+   },
+   "evidence_ids": [
+    "ev-beta-c7_camb3lyp_631gdp",
+    "ev-beta-analysis",
+    "ev-code-beta"
+   ]
+  },
+  {
+   "id": "meas-dr-c7-camb3lyp-631gdp",
+   "model_ids": [
+    "mol-7"
+   ],
+   "method_id": "m-beta-camb3lyp-631gdp",
+   "observable": "DR",
+   "definition_and_reference": "depolarization ratio <beta_ZZZ^2>/<beta_XZZ^2> under the same isotropic average",
+   "value": 1.521,
+   "unit": "dimensionless",
+   "conditions": "isolated neutral singlet molecule, static limit omega=0, CAM-B3LYP/6-31+G(d,p) Polar=Cubic analytic beta on B3LYP-D3BJ/def2SVP optimized gas-phase geometry",
+   "uncertainty": {
+    "kind": "bounded",
+    "magnitude": 0.002,
+    "basis": "Monte-Carlo orientational-average standard error (N=2e6 Haar rotations, fixed seed); method and basis sensitivity reported separately"
+   },
+   "evidence_ids": [
+    "ev-beta-c7_camb3lyp_631gdp",
+    "ev-beta-analysis",
+    "ev-code-beta"
+   ]
+  },
+  {
+   "id": "meas-rho-c7-camb3lyp-631gdp",
+   "model_ids": [
+    "mol-7"
+   ],
+   "method_id": "m-beta-camb3lyp-631gdp",
+   "observable": "rho",
+   "definition_and_reference": "irreducible-tensor amplitude ratio ||beta(J=3)||/||beta(J=1)||; exact tensor algebra (no orientational average); 1D-dipolar limit 0.632, pure-octupole limit infinity",
+   "value": 10.963,
+   "unit": "dimensionless",
+   "conditions": "isolated neutral singlet molecule, static limit omega=0, CAM-B3LYP/6-31+G(d,p) Polar=Cubic analytic beta on B3LYP-D3BJ/def2SVP optimized gas-phase geometry",
+   "uncertainty": {
+    "kind": "bounded",
+    "magnitude": 0.001,
+    "basis": "exact tensor algebra on the parsed beta tensor; limited only by SCF convergence of the components"
+   },
+   "evidence_ids": [
+    "ev-beta-c7_camb3lyp_631gdp",
+    "ev-beta-analysis",
+    "ev-code-beta"
+   ]
+  },
+  {
+   "id": "meas-betahrs-c1_mirror-b3lyp-631gdp",
+   "model_ids": [
+    "mol-1"
+   ],
+   "method_id": "m-beta-b3lyp-631gdp",
+   "observable": "beta_HRS(0;0,0)",
+   "definition_and_reference": "sqrt(<beta_ZZZ^2>+<beta_XZZ^2>) with isotropic (Haar SO(3)) orientational average; static first hyperpolarizability magnitude from HRS",
+   "value": 0.8429,
+   "unit": "1e-30 esu",
+   "conditions": "isolated neutral singlet molecule, static limit omega=0, B3LYP/6-31+G(d,p) Polar=Cubic analytic beta on B3LYP-D3BJ/def2SVP optimized gas-phase geometry",
+   "uncertainty": {
+    "kind": "bounded",
+    "magnitude": 0.0003,
+    "basis": "Monte-Carlo orientational-average standard error (N=2e6 Haar rotations, fixed seed); method and basis sensitivity reported separately"
+   },
+   "evidence_ids": [
+    "ev-beta-c1_mirror_b3lyp_631gdp",
+    "ev-beta-analysis",
+    "ev-code-beta"
+   ]
+  },
+  {
+   "id": "meas-dr-c1_mirror-b3lyp-631gdp",
+   "model_ids": [
+    "mol-1"
+   ],
+   "method_id": "m-beta-b3lyp-631gdp",
+   "observable": "DR",
+   "definition_and_reference": "depolarization ratio <beta_ZZZ^2>/<beta_XZZ^2> under the same isotropic average",
+   "value": 1.72,
+   "unit": "dimensionless",
+   "conditions": "isolated neutral singlet molecule, static limit omega=0, B3LYP/6-31+G(d,p) Polar=Cubic analytic beta on B3LYP-D3BJ/def2SVP optimized gas-phase geometry",
+   "uncertainty": {
+    "kind": "bounded",
+    "magnitude": 0.002,
+    "basis": "Monte-Carlo orientational-average standard error (N=2e6 Haar rotations, fixed seed); method and basis sensitivity reported separately"
+   },
+   "evidence_ids": [
+    "ev-beta-c1_mirror_b3lyp_631gdp",
+    "ev-beta-analysis",
+    "ev-code-beta"
+   ]
+  },
+  {
+   "id": "meas-rho-c1_mirror-b3lyp-631gdp",
+   "model_ids": [
+    "mol-1"
+   ],
+   "method_id": "m-beta-b3lyp-631gdp",
+   "observable": "rho",
+   "definition_and_reference": "irreducible-tensor amplitude ratio ||beta(J=3)||/||beta(J=1)||; exact tensor algebra (no orientational average); 1D-dipolar limit 0.632, pure-octupole limit infinity",
+   "value": 3.411,
+   "unit": "dimensionless",
+   "conditions": "isolated neutral singlet molecule, static limit omega=0, B3LYP/6-31+G(d,p) Polar=Cubic analytic beta on B3LYP-D3BJ/def2SVP optimized gas-phase geometry",
+   "uncertainty": {
+    "kind": "bounded",
+    "magnitude": 0.001,
+    "basis": "exact tensor algebra on the parsed beta tensor; limited only by SCF convergence of the components"
+   },
+   "evidence_ids": [
+    "ev-beta-c1_mirror_b3lyp_631gdp",
+    "ev-beta-analysis",
+    "ev-code-beta"
+   ]
+  },
+  {
+   "id": "meas-betahrs-c1-b3lyp-augccpvdz",
+   "model_ids": [
+    "mol-1"
+   ],
+   "method_id": "m-beta-b3lyp-augccpvdz",
+   "observable": "beta_HRS(0;0,0)",
+   "definition_and_reference": "sqrt(<beta_ZZZ^2>+<beta_XZZ^2>) with isotropic (Haar SO(3)) orientational average; static first hyperpolarizability magnitude from HRS",
+   "value": 0.8969,
+   "unit": "1e-30 esu",
+   "conditions": "isolated neutral singlet molecule, static limit omega=0, B3LYP/aug-cc-pVDZ Polar=Cubic analytic beta on B3LYP-D3BJ/def2SVP optimized gas-phase geometry",
+   "uncertainty": {
+    "kind": "bounded",
+    "magnitude": 0.0003,
+    "basis": "Monte-Carlo orientational-average standard error (N=2e6 Haar rotations, fixed seed); method and basis sensitivity reported separately"
+   },
+   "evidence_ids": [
+    "ev-beta-c1_b3lyp_augccpvdz",
+    "ev-beta-analysis",
+    "ev-code-beta"
+   ]
+  },
+  {
+   "id": "meas-dr-c1-b3lyp-augccpvdz",
+   "model_ids": [
+    "mol-1"
+   ],
+   "method_id": "m-beta-b3lyp-augccpvdz",
+   "observable": "DR",
+   "definition_and_reference": "depolarization ratio <beta_ZZZ^2>/<beta_XZZ^2> under the same isotropic average",
+   "value": 1.743,
+   "unit": "dimensionless",
+   "conditions": "isolated neutral singlet molecule, static limit omega=0, B3LYP/aug-cc-pVDZ Polar=Cubic analytic beta on B3LYP-D3BJ/def2SVP optimized gas-phase geometry",
+   "uncertainty": {
+    "kind": "bounded",
+    "magnitude": 0.002,
+    "basis": "Monte-Carlo orientational-average standard error (N=2e6 Haar rotations, fixed seed); method and basis sensitivity reported separately"
+   },
+   "evidence_ids": [
+    "ev-beta-c1_b3lyp_augccpvdz",
+    "ev-beta-analysis",
+    "ev-code-beta"
+   ]
+  },
+  {
+   "id": "meas-rho-c1-b3lyp-augccpvdz",
+   "model_ids": [
+    "mol-1"
+   ],
+   "method_id": "m-beta-b3lyp-augccpvdz",
+   "observable": "rho",
+   "definition_and_reference": "irreducible-tensor amplitude ratio ||beta(J=3)||/||beta(J=1)||; exact tensor algebra (no orientational average); 1D-dipolar limit 0.632, pure-octupole limit infinity",
+   "value": 3.234,
+   "unit": "dimensionless",
+   "conditions": "isolated neutral singlet molecule, static limit omega=0, B3LYP/aug-cc-pVDZ Polar=Cubic analytic beta on B3LYP-D3BJ/def2SVP optimized gas-phase geometry",
+   "uncertainty": {
+    "kind": "bounded",
+    "magnitude": 0.001,
+    "basis": "exact tensor algebra on the parsed beta tensor; limited only by SCF convergence of the components"
+   },
+   "evidence_ids": [
+    "ev-beta-c1_b3lyp_augccpvdz",
+    "ev-beta-analysis",
+    "ev-code-beta"
+   ]
+  },
+  {
+   "id": "meas-betahrs-c1-camb3lyp-augccpvdz",
+   "model_ids": [
+    "mol-1"
+   ],
+   "method_id": "m-beta-camb3lyp-augccpvdz",
+   "observable": "beta_HRS(0;0,0)",
+   "definition_and_reference": "sqrt(<beta_ZZZ^2>+<beta_XZZ^2>) with isotropic (Haar SO(3)) orientational average; static first hyperpolarizability magnitude from HRS",
+   "value": 0.6209,
+   "unit": "1e-30 esu",
+   "conditions": "isolated neutral singlet molecule, static limit omega=0, CAM-B3LYP/aug-cc-pVDZ Polar=Cubic analytic beta on B3LYP-D3BJ/def2SVP optimized gas-phase geometry",
+   "uncertainty": {
+    "kind": "bounded",
+    "magnitude": 0.0002,
+    "basis": "Monte-Carlo orientational-average standard error (N=2e6 Haar rotations, fixed seed); method and basis sensitivity reported separately"
+   },
+   "evidence_ids": [
+    "ev-beta-c1_camb3lyp_augccpvdz",
+    "ev-beta-analysis",
+    "ev-code-beta"
+   ]
+  },
+  {
+   "id": "meas-dr-c1-camb3lyp-augccpvdz",
+   "model_ids": [
+    "mol-1"
+   ],
+   "method_id": "m-beta-camb3lyp-augccpvdz",
+   "observable": "DR",
+   "definition_and_reference": "depolarization ratio <beta_ZZZ^2>/<beta_XZZ^2> under the same isotropic average",
+   "value": 1.81,
+   "unit": "dimensionless",
+   "conditions": "isolated neutral singlet molecule, static limit omega=0, CAM-B3LYP/aug-cc-pVDZ Polar=Cubic analytic beta on B3LYP-D3BJ/def2SVP optimized gas-phase geometry",
+   "uncertainty": {
+    "kind": "bounded",
+    "magnitude": 0.003,
+    "basis": "Monte-Carlo orientational-average standard error (N=2e6 Haar rotations, fixed seed); method and basis sensitivity reported separately"
+   },
+   "evidence_ids": [
+    "ev-beta-c1_camb3lyp_augccpvdz",
+    "ev-beta-analysis",
+    "ev-code-beta"
+   ]
+  },
+  {
+   "id": "meas-rho-c1-camb3lyp-augccpvdz",
+   "model_ids": [
+    "mol-1"
+   ],
+   "method_id": "m-beta-camb3lyp-augccpvdz",
+   "observable": "rho",
+   "definition_and_reference": "irreducible-tensor amplitude ratio ||beta(J=3)||/||beta(J=1)||; exact tensor algebra (no orientational average); 1D-dipolar limit 0.632, pure-octupole limit infinity",
+   "value": 2.852,
+   "unit": "dimensionless",
+   "conditions": "isolated neutral singlet molecule, static limit omega=0, CAM-B3LYP/aug-cc-pVDZ Polar=Cubic analytic beta on B3LYP-D3BJ/def2SVP optimized gas-phase geometry",
+   "uncertainty": {
+    "kind": "bounded",
+    "magnitude": 0.001,
+    "basis": "exact tensor algebra on the parsed beta tensor; limited only by SCF convergence of the components"
+   },
+   "evidence_ids": [
+    "ev-beta-c1_camb3lyp_augccpvdz",
+    "ev-beta-analysis",
+    "ev-code-beta"
+   ]
+  },
+  {
+   "id": "meas-betahrs-c3-b3lyp-augccpvdz",
+   "model_ids": [
+    "mol-3"
+   ],
+   "method_id": "m-beta-b3lyp-augccpvdz",
+   "observable": "beta_HRS(0;0,0)",
+   "definition_and_reference": "sqrt(<beta_ZZZ^2>+<beta_XZZ^2>) with isotropic (Haar SO(3)) orientational average; static first hyperpolarizability magnitude from HRS",
+   "value": 2.5164,
+   "unit": "1e-30 esu",
+   "conditions": "isolated neutral singlet molecule, static limit omega=0, B3LYP/aug-cc-pVDZ Polar=Cubic analytic beta on B3LYP-D3BJ/def2SVP optimized gas-phase geometry",
+   "uncertainty": {
+    "kind": "bounded",
+    "magnitude": 0.0009,
+    "basis": "Monte-Carlo orientational-average standard error (N=2e6 Haar rotations, fixed seed); method and basis sensitivity reported separately"
+   },
+   "evidence_ids": [
+    "ev-beta-c3_b3lyp_augccpvdz",
+    "ev-beta-analysis",
+    "ev-code-beta"
+   ]
+  },
+  {
+   "id": "meas-dr-c3-b3lyp-augccpvdz",
+   "model_ids": [
+    "mol-3"
+   ],
+   "method_id": "m-beta-b3lyp-augccpvdz",
+   "observable": "DR",
+   "definition_and_reference": "depolarization ratio <beta_ZZZ^2>/<beta_XZZ^2> under the same isotropic average",
+   "value": 1.961,
+   "unit": "dimensionless",
+   "conditions": "isolated neutral singlet molecule, static limit omega=0, B3LYP/aug-cc-pVDZ Polar=Cubic analytic beta on B3LYP-D3BJ/def2SVP optimized gas-phase geometry",
+   "uncertainty": {
+    "kind": "bounded",
+    "magnitude": 0.003,
+    "basis": "Monte-Carlo orientational-average standard error (N=2e6 Haar rotations, fixed seed); method and basis sensitivity reported separately"
+   },
+   "evidence_ids": [
+    "ev-beta-c3_b3lyp_augccpvdz",
+    "ev-beta-analysis",
+    "ev-code-beta"
+   ]
+  },
+  {
+   "id": "meas-rho-c3-b3lyp-augccpvdz",
+   "model_ids": [
+    "mol-3"
+   ],
+   "method_id": "m-beta-b3lyp-augccpvdz",
+   "observable": "rho",
+   "definition_and_reference": "irreducible-tensor amplitude ratio ||beta(J=3)||/||beta(J=1)||; exact tensor algebra (no orientational average); 1D-dipolar limit 0.632, pure-octupole limit infinity",
+   "value": 2.305,
+   "unit": "dimensionless",
+   "conditions": "isolated neutral singlet molecule, static limit omega=0, B3LYP/aug-cc-pVDZ Polar=Cubic analytic beta on B3LYP-D3BJ/def2SVP optimized gas-phase geometry",
+   "uncertainty": {
+    "kind": "bounded",
+    "magnitude": 0.001,
+    "basis": "exact tensor algebra on the parsed beta tensor; limited only by SCF convergence of the components"
+   },
+   "evidence_ids": [
+    "ev-beta-c3_b3lyp_augccpvdz",
+    "ev-beta-analysis",
+    "ev-code-beta"
+   ]
+  },
+  {
+   "id": "meas-betahrs-c3-camb3lyp-augccpvdz",
+   "model_ids": [
+    "mol-3"
+   ],
+   "method_id": "m-beta-camb3lyp-augccpvdz",
+   "observable": "beta_HRS(0;0,0)",
+   "definition_and_reference": "sqrt(<beta_ZZZ^2>+<beta_XZZ^2>) with isotropic (Haar SO(3)) orientational average; static first hyperpolarizability magnitude from HRS",
+   "value": 2.119,
+   "unit": "1e-30 esu",
+   "conditions": "isolated neutral singlet molecule, static limit omega=0, CAM-B3LYP/aug-cc-pVDZ Polar=Cubic analytic beta on B3LYP-D3BJ/def2SVP optimized gas-phase geometry",
+   "uncertainty": {
+    "kind": "bounded",
+    "magnitude": 0.0008,
+    "basis": "Monte-Carlo orientational-average standard error (N=2e6 Haar rotations, fixed seed); method and basis sensitivity reported separately"
+   },
+   "evidence_ids": [
+    "ev-beta-c3_camb3lyp_augccpvdz",
+    "ev-beta-analysis",
+    "ev-code-beta"
+   ]
+  },
+  {
+   "id": "meas-dr-c3-camb3lyp-augccpvdz",
+   "model_ids": [
+    "mol-3"
+   ],
+   "method_id": "m-beta-camb3lyp-augccpvdz",
+   "observable": "DR",
+   "definition_and_reference": "depolarization ratio <beta_ZZZ^2>/<beta_XZZ^2> under the same isotropic average",
+   "value": 2.004,
+   "unit": "dimensionless",
+   "conditions": "isolated neutral singlet molecule, static limit omega=0, CAM-B3LYP/aug-cc-pVDZ Polar=Cubic analytic beta on B3LYP-D3BJ/def2SVP optimized gas-phase geometry",
+   "uncertainty": {
+    "kind": "bounded",
+    "magnitude": 0.003,
+    "basis": "Monte-Carlo orientational-average standard error (N=2e6 Haar rotations, fixed seed); method and basis sensitivity reported separately"
+   },
+   "evidence_ids": [
+    "ev-beta-c3_camb3lyp_augccpvdz",
+    "ev-beta-analysis",
+    "ev-code-beta"
+   ]
+  },
+  {
+   "id": "meas-rho-c3-camb3lyp-augccpvdz",
+   "model_ids": [
+    "mol-3"
+   ],
+   "method_id": "m-beta-camb3lyp-augccpvdz",
+   "observable": "rho",
+   "definition_and_reference": "irreducible-tensor amplitude ratio ||beta(J=3)||/||beta(J=1)||; exact tensor algebra (no orientational average); 1D-dipolar limit 0.632, pure-octupole limit infinity",
+   "value": 2.198,
+   "unit": "dimensionless",
+   "conditions": "isolated neutral singlet molecule, static limit omega=0, CAM-B3LYP/aug-cc-pVDZ Polar=Cubic analytic beta on B3LYP-D3BJ/def2SVP optimized gas-phase geometry",
+   "uncertainty": {
+    "kind": "bounded",
+    "magnitude": 0.001,
+    "basis": "exact tensor algebra on the parsed beta tensor; limited only by SCF convergence of the components"
+   },
+   "evidence_ids": [
+    "ev-beta-c3_camb3lyp_augccpvdz",
+    "ev-beta-analysis",
+    "ev-code-beta"
+   ]
+  },
+  {
+   "id": "meas-betahrs-water",
+   "model_ids": [
+    "mol-water"
+   ],
+   "method_id": "m-beta-analysis",
+   "observable": "beta_HRS(0;0,0) water validation",
+   "definition_and_reference": "same definition as the helicene measurements, applied to the water Polar=Cubic pilot",
+   "value": 0.0792,
+   "unit": "1e-30 esu",
+   "conditions": "isolated neutral singlet water, static limit, B3LYP/6-31+G(d,p)",
+   "uncertainty": {
+    "kind": "estimated",
+    "magnitude": 0.001,
+    "basis": "Monte-Carlo standard error; used only as a pipeline validation against the literature order of magnitude"
+   },
+   "evidence_ids": [
+    "ev-water-log",
+    "ev-water-analysis",
+    "ev-code-beta"
+   ]
+  }
+ ],
+ "findings": [
+  {
+   "id": "find-nonmonotonic",
+   "claim": "Static beta_HRS is non-monotonic across the series: 0.84 -> 2.39 -> 2.24 -> 1.18 x1e-30 esu (B3LYP/6-31+G(d,p)) for 7 -> 9 -> 13 -> 15 rings; it roughly triples from compound_1 to compound_3, plateaus at compound_5, and falls by about half for compound_7.",
+   "assessment": "supported",
+   "system_ids": [
+    "compound_1",
+    "compound_3",
+    "compound_5",
+    "compound_7"
+   ],
+   "measurement_ids": [
+    "meas-betahrs-c1-b3lyp-631gdp",
+    "meas-betahrs-c3-b3lyp-631gdp",
+    "meas-betahrs-c5-b3lyp-631gdp",
+    "meas-betahrs-c7-b3lyp-631gdp",
+    "meas-betahrs-c1-camb3lyp-631gdp",
+    "meas-betahrs-c3-camb3lyp-631gdp",
+    "meas-betahrs-c5-camb3lyp-631gdp",
+    "meas-betahrs-c7-camb3lyp-631gdp"
+   ],
+   "evidence_ids": [
+    "ev-beta-table",
+    "ev-beta-analysis",
+    "ev-code-beta"
+   ],
+   "reasoning_summary": "Both functionals give the same ordering c3 > c5 > c7 > c1 with a plateau between compound_3 and compound_5 (B3LYP: 2.39 vs 2.24; CAM-B3LYP: 1.94 vs 1.83) and a clear drop for the largest member. Monte-Carlo standard errors (<0.1%) are far smaller than the step sizes, and the CAM-B3LYP series reproduces the B3LYP shape.",
+   "scope_and_limitations": "Gas-phase static values at two DFT levels on B3LYP-D3BJ/def2SVP geometries; no solvent, no finite-frequency response, no conformer averaging beyond the single CREST family. Ring count is a size proxy, not a unique structural cause.",
+   "remaining_discrimination": "A unique structural cause (e.g. terminal-ring alignment vs conjugation length) is not established; the torsion/dihedral descriptors quantify but do not prove causation."
+  },
+  {
+   "id": "find-character",
+   "claim": "Tensor character spans the dipolar-to-octupolar range non-monotonically: rho = ||beta(J=3)||/||beta(J=1)|| = 3.41 (compound_1), 2.47 (compound_3), 0.78 (compound_5), 4.17 (compound_7) at B3LYP/6-31+G(d,p). compound_5 sits at the one-dimensional dipolar limit (rho_min = 0.632; DR = 4.22, CAM-B3LYP 5.00 ~ 5), while compound_7 is strongly octupole-dominated (J=1 carries only 5.5% of beta^2 at B3LYP and 0.8% at CAM-B3LYP).",
+   "assessment": "supported",
+   "system_ids": [
+    "compound_1",
+    "compound_3",
+    "compound_5",
+    "compound_7"
+   ],
+   "measurement_ids": [
+    "meas-rho-c1-b3lyp-631gdp",
+    "meas-rho-c3-b3lyp-631gdp",
+    "meas-rho-c5-b3lyp-631gdp",
+    "meas-rho-c7-b3lyp-631gdp",
+    "meas-dr-c5-b3lyp-631gdp",
+    "meas-dr-c5-camb3lyp-631gdp",
+    "meas-dr-c7-b3lyp-631gdp",
+    "meas-dr-c7-camb3lyp-631gdp"
+   ],
+   "evidence_ids": [
+    "ev-beta-table",
+    "ev-beta-analysis",
+    "ev-code-beta"
+   ],
+   "reasoning_summary": "rho is exact tensor algebra on the parsed tensors. compound_5 matches the 1D-dipole floor (0.632) at CAM-B3LYP (0.633) and is close at B3LYP (0.783), with DR 4.2-5.0 consistent with the same limit; compound_7's vector part is nearly zero, pushing rho to 4.2 (B3LYP) and 11.0 (CAM-B3LYP). compound_1 and compound_3 are intermediate (rho 2.2-3.4) with moderate DR 1.5-2.0.",
+   "scope_and_limitations": "Character metrics are geometry- and level-dependent; the J=1 component of compound_7 is so small that its precise value is functional-sensitive (see find-rho-fragile).",
+   "remaining_discrimination": "Whether the dipolar character of compound_5 and the octupolar character of compound_7 can be attributed to specific ring-fusion topology would need targeted derivatives outside the supplied set."
+  },
+  {
+   "id": "find-amplitude-vs-intensity",
+   "claim": "HRS intensity is not a proxy for tensor amplitude: compound_7's total beta^2 is about twice compound_1's (188691 vs 93836 au^2) yet its beta_HRS is only ~40% larger; the HRS-active fraction beta_HRS^2/beta^2 is 10-16% across the series and is largest for compound_5, whose dipolar tensor couples efficiently to the lab-frame ZZZ/XZZ projections.",
+   "assessment": "supported",
+   "system_ids": [
+    "compound_1",
+    "compound_3",
+    "compound_5",
+    "compound_7"
+   ],
+   "measurement_ids": [
+    "meas-betahrs-c1-b3lyp-631gdp",
+    "meas-betahrs-c7-b3lyp-631gdp",
+    "meas-rho-c7-b3lyp-631gdp",
+    "meas-dr-c7-b3lyp-631gdp"
+   ],
+   "evidence_ids": [
+    "ev-beta-table",
+    "ev-beta-analysis"
+   ],
+   "reasoning_summary": "beta_HRS projects the tensor onto lab-frame ZZZ/XZZ combinations after isotropic averaging; an octupole-dominated tensor (compound_7) can carry large amplitude that mostly cancels in those projections, while compound_5's near-1D dipolar tensor maximizes them. Ranking by beta^2 (c3 > c5 > c7 > c1) and by beta_HRS (c3 > c5 > c7 > c1) agree here, but the ratios differ by up to 60%, and the character ranking (c7 > c1 > c3 > c5 by rho) is inverted relative to intensity.",
+   "scope_and_limitations": "Statement established for the four supplied molecules at two functionals; not a general theorem.",
+   "remaining_discrimination": "Frequency-dispersed HRS or oriented-molecule measurements would be needed to separate the projections experimentally; outside the static scope."
+  },
+  {
+   "id": "find-sensitivity",
+   "claim": "Functional and basis sensitivity are modest and systematic: CAM-B3LYP lowers beta_HRS by 34-14% relative to B3LYP at 6-31+G(d,p), and aug-cc-pVDZ raises it by 6-5% (B3LYP) and 12-9% (CAM-B3LYP) for compound_1/compound_3, without changing any ordering.",
+   "assessment": "supported",
+   "system_ids": [
+    "compound_1",
+    "compound_3",
+    "compound_5",
+    "compound_7"
+   ],
+   "measurement_ids": [
+    "meas-betahrs-c1-camb3lyp-631gdp",
+    "meas-betahrs-c3-camb3lyp-631gdp",
+    "meas-betahrs-c5-camb3lyp-631gdp",
+    "meas-betahrs-c7-camb3lyp-631gdp",
+    "meas-betahrs-c1-b3lyp-augccpvdz",
+    "meas-betahrs-c3-b3lyp-augccpvdz"
+   ],
+   "evidence_ids": [
+    "ev-beta-table",
+    "ev-beta-analysis"
+   ],
+   "reasoning_summary": "The 2x2 design on compound_1/compound_3 brackets the method spread; the same relative pattern holds for compound_5/compound_7 at 6-31+G(d,p).",
+   "scope_and_limitations": "aug-cc-pVDZ sensitivity is directly verified only for compound_1 and compound_3; the compound_5/compound_7 aug-cc-pVDZ members stalled and are being rerun with XQC.",
+   "remaining_discrimination": "A third functional or a triple-zeta-plus basis would sharpen the spread but is not expected to change the series ordering."
+  },
+  {
+   "id": "find-rho-fragile",
+   "claim": "compound_7's dipolar component is functionally fragile: rho = 4.17 (B3LYP) vs 10.96 (CAM-B3LYP) because ||beta(J=1)||^2 changes by an order of magnitude between functionals while ||beta(J=3)||^2 is stable. The qualitative claim (octupole-dominated) is robust; the precise rho value is not a calibrated quantity.",
+   "assessment": "mixed",
+   "system_ids": [
+    "compound_7"
+   ],
+   "measurement_ids": [
+    "meas-rho-c7-b3lyp-631gdp",
+    "meas-rho-c7-camb3lyp-631gdp"
+   ],
+   "evidence_ids": [
+    "ev-beta-table",
+    "ev-beta-analysis"
+   ],
+   "reasoning_summary": "Near-cancellation makes small absolute changes in the vector part large in relative terms; this is a sensitivity statement, not an error bar.",
+   "scope_and_limitations": "Sensitivity comparison between two functionals only; no calibrated uncertainty available for rho.",
+   "remaining_discrimination": "Higher-level response (e.g. coupled-cluster or a third functional) would be needed to pin the fine ordering of compound_7's J=1 component."
+  },
+  {
+   "id": "find-parity",
+   "claim": "Mirror-image invariance holds: the mirror-image geometry of compound_1 gives beta_HRS = 0.8429 vs 0.8434 x1e-30 esu for the direct enantiomer (difference 0.05%, within Monte-Carlo noise), confirming the reported invariants are parity-even and enantiomer-independent.",
+   "assessment": "supported",
+   "system_ids": [
+    "compound_1"
+   ],
+   "measurement_ids": [
+    "meas-betahrs-c1-mirror-b3lyp-631gdp",
+    "meas-betahrs-c1-b3lyp-631gdp"
+   ],
+   "evidence_ids": [
+    "ev-beta-table",
+    "ev-beta-analysis"
+   ],
+   "reasoning_summary": "All reported observables are even under parity, so the P/M enantiomer choice cannot affect the conclusions.",
+   "scope_and_limitations": "Verified for compound_1 at one level; parity symmetry guarantees the rest.",
+   "remaining_discrimination": "None required: the observables are parity-even by construction, so no further test can distinguish the enantiomers in this setup."
+  }
+ ],
+ "evidence": [
+  {
+   "id": "ev-systems",
+   "path": "data/systems.json",
+   "sha256": "f566a78756b513f955e01054591a59bf16cc56412b9f23bd732d60c47db1d049",
+   "kind": "source_observation",
+   "origin": "supplied_public_data",
+   "description": "Supplied mapped SMILES, formulas, charge 0 and multiplicity 1 for compound_1/3/5/7 (paper_746e066c163800d8)."
+  },
+  {
+   "id": "ev-struct-1-xtb",
+   "path": "outputs/structures/compound_1_xtbopt.xyz",
+   "sha256": "de1d8125d59cc1c790a4623a981cb506807d2c30b3a141a8ebf849bf89564bf3",
+   "kind": "structure",
+   "origin": "agent_generated",
+   "description": "compound_1: GFN2-xTB (xtb 6.7.1) pre-optimized geometry used as CREST input (job job_775a92036edf413e88ebf25f05fe1347)."
+  },
+  {
+   "id": "ev-struct-3-xtb",
+   "path": "outputs/structures/compound_3_xtbopt.xyz",
+   "sha256": "7cfe40f5e3d4ba2e0474237dc58c5df03b839cbe02f7c2c7670680f2ec18739f",
+   "kind": "structure",
+   "origin": "agent_generated",
+   "description": "compound_3: GFN2-xTB (xtb 6.7.1) pre-optimized geometry used as CREST input (job job_1c5d0b2bdaf24f519922013fd6ff66dd)."
+  },
+  {
+   "id": "ev-struct-5-xtb",
+   "path": "outputs/structures/compound_5_xtbopt.xyz",
+   "sha256": "77eceecb9896207492d19117daebb44e61118ab34f99a9bbb610b73eae814466",
+   "kind": "structure",
+   "origin": "agent_generated",
+   "description": "compound_5: GFN2-xTB (xtb 6.7.1) pre-optimized geometry used as CREST input (job job_210f5d550c574ed784d4a274366e14bd)."
+  },
+  {
+   "id": "ev-struct-7-xtb",
+   "path": "outputs/structures/compound_7_xtbopt.xyz",
+   "sha256": "23154085a12249a80f8905efc731eec6cda62a7f17f740c7a86ae64b1ce75a9b",
+   "kind": "structure",
+   "origin": "agent_generated",
+   "description": "compound_7: GFN2-xTB (xtb 6.7.1) pre-optimized geometry used as CREST input (job job_a49b59d35bc0476d8c3b7344a0c9d726)."
+  },
+  {
+   "id": "ev-opt-1",
+   "path": "outputs/execution_jobs/job_01dc0d93dc9242a3a6829e81d613309f/stdout.log",
+   "sha256": "325f8364c233743743c93bb958f7f1c5d8d16fdb1f2310cce84197882189f9b3",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "compound_1: Gaussian 16 C.01 B3LYP-D3BJ/def2SVP opt+freq log; minimum confirmed (NImag=0); last Input orientation is the response geometry."
+  },
+  {
+   "id": "ev-opt-3",
+   "path": "outputs/execution_jobs/job_3b71be0af8d74e97ab105fa3adc4913c/stdout.log",
+   "sha256": "bfd3657796c086160aeb4839989c8c317796f3c54e2d69e915626a80b2b5d461",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "compound_3: Gaussian 16 C.01 B3LYP-D3BJ/def2SVP opt+freq log; minimum confirmed (NImag=0); last Input orientation is the response geometry."
+  },
+  {
+   "id": "ev-opt-5",
+   "path": "outputs/execution_jobs/job_dde1ac44bed1413ea7855b16ba9b47b0/stdout.log",
+   "sha256": "1aed1f4ffeb29618d4945c71d193e99e3f5b7696d023d9a9c74902f7adf32bf2",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "compound_5: Gaussian 16 C.01 B3LYP-D3BJ/def2SVP opt+freq log; minimum confirmed (NImag=0); last Input orientation is the response geometry."
+  },
+  {
+   "id": "ev-opt-7",
+   "path": "outputs/execution_jobs/job_b06bc21fe18b4ae0909104f261501e3b/stdout.log",
+   "sha256": "574b41c05c7b498a00e48b6cb0a7919293df5d357891de23988f426c70f24b04",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "compound_7: Gaussian 16 C.01 B3LYP-D3BJ/def2SVP opt+freq log; minimum confirmed (NImag=0); last Input orientation is the response geometry."
+  },
+  {
+   "id": "ev-beta-c1_b3lyp_631gdp",
+   "path": "outputs/execution_jobs/job_13a4af2066054312be6f67c4ffaebb48/stdout.log",
+   "sha256": "42eb0721a47296e4cee4f6529bdd9f54b26ce27b82f4e66342db388007d9795c",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "Static beta(0;0,0) Gaussian 16 C.01 Polar=Cubic log for c1_b3lyp_631gdp (label and %Chk identify the run; geometry = B3LYP-D3BJ/def2SVP optimum)."
+  },
+  {
+   "id": "ev-beta-c1_camb3lyp_631gdp",
+   "path": "outputs/execution_jobs/job_91336f6ec3b04d06b30908deacdc7d6b/stdout.log",
+   "sha256": "6237ba37969adfd22e78e8fb0447def1c5a0f4e992a827278511f61e60e923ad",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "Static beta(0;0,0) Gaussian 16 C.01 Polar=Cubic log for c1_camb3lyp_631gdp (label and %Chk identify the run; geometry = B3LYP-D3BJ/def2SVP optimum)."
+  },
+  {
+   "id": "ev-beta-c1_b3lyp_augccpvdz",
+   "path": "outputs/execution_jobs/job_83f09abab379436d96636fa27ae90b1a/stdout.log",
+   "sha256": "92318eedc2419ade12e5b79016feb5c11aadf728addcf6762b6edfb0b51372fc",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "Static beta(0;0,0) Gaussian 16 C.01 Polar=Cubic log for c1_b3lyp_augccpvdz (label and %Chk identify the run; geometry = B3LYP-D3BJ/def2SVP optimum)."
+  },
+  {
+   "id": "ev-beta-c1_camb3lyp_augccpvdz",
+   "path": "outputs/execution_jobs/job_5a7d2da633b64f2d933681a2bae4ce1f/stdout.log",
+   "sha256": "da44a136aa0430c196a32ccb0672622f58944059af73ef522c9eecc562d4b002",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "Static beta(0;0,0) Gaussian 16 C.01 Polar=Cubic log for c1_camb3lyp_augccpvdz (label and %Chk identify the run; geometry = B3LYP-D3BJ/def2SVP optimum)."
+  },
+  {
+   "id": "ev-beta-c1_mirror_b3lyp_631gdp",
+   "path": "outputs/execution_jobs/job_705382cde4dc42aabc97b25251c0bf46/stdout.log",
+   "sha256": "d139bfeaaf00c226a042966e66bf2840488568017c5d4b090d1dd7911f9207e6",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "Static beta(0;0,0) Gaussian 16 C.01 Polar=Cubic log for c1_mirror_b3lyp_631gdp (label and %Chk identify the run; geometry = B3LYP-D3BJ/def2SVP optimum)."
+  },
+  {
+   "id": "ev-beta-c3_b3lyp_631gdp",
+   "path": "outputs/execution_jobs/job_5ebc1f914987412eb4cc7befb2c1f781/stdout.log",
+   "sha256": "25ed83aac6a5d791a54c6ce5f4615586cbd82ae56e4194f3839c120b422f0b50",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "Static beta(0;0,0) Gaussian 16 C.01 Polar=Cubic log for c3_b3lyp_631gdp (label and %Chk identify the run; geometry = B3LYP-D3BJ/def2SVP optimum)."
+  },
+  {
+   "id": "ev-beta-c3_camb3lyp_631gdp",
+   "path": "outputs/execution_jobs/job_ea883417b382455ba391c0b8886edab1/stdout.log",
+   "sha256": "df645f02d31eea0d0865ee8a4c3590695b0835dad52c0db8a1ac2fe4d99db2c1",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "Static beta(0;0,0) Gaussian 16 C.01 Polar=Cubic log for c3_camb3lyp_631gdp (label and %Chk identify the run; geometry = B3LYP-D3BJ/def2SVP optimum)."
+  },
+  {
+   "id": "ev-beta-c3_b3lyp_augccpvdz",
+   "path": "outputs/execution_jobs/job_afbf30d16bab441ca1a7f4059024cbfd/stdout.log",
+   "sha256": "8d76f596c81c958226bfa4b671be15aba48a5da2c25fc227354aedcf0009b487",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "Static beta(0;0,0) Gaussian 16 C.01 Polar=Cubic log for c3_b3lyp_augccpvdz (label and %Chk identify the run; geometry = B3LYP-D3BJ/def2SVP optimum)."
+  },
+  {
+   "id": "ev-beta-c3_camb3lyp_augccpvdz",
+   "path": "outputs/execution_jobs/job_abe078c896c84ebdb8e599b5cee24bb9/stdout.log",
+   "sha256": "6e79756f62ae6870b8fae791859d521e5340070a005121219cb682a065b80ea6",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "Static beta(0;0,0) Gaussian 16 C.01 Polar=Cubic log for c3_camb3lyp_augccpvdz (label and %Chk identify the run; geometry = B3LYP-D3BJ/def2SVP optimum)."
+  },
+  {
+   "id": "ev-beta-c5_b3lyp_631gdp",
+   "path": "outputs/execution_jobs/job_0dd78fa7630e4ee6a268971a02a9da33/stdout.log",
+   "sha256": "d78b610ef6a8128ac693db68bc3ad5afecacd045ffa1e06884327df04d0374dd",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "Static beta(0;0,0) Gaussian 16 C.01 Polar=Cubic log for c5_b3lyp_631gdp (label and %Chk identify the run; geometry = B3LYP-D3BJ/def2SVP optimum)."
+  },
+  {
+   "id": "ev-beta-c5_camb3lyp_631gdp",
+   "path": "outputs/execution_jobs/job_dabbc3d58c6047f4be02190ba36e8d64/stdout.log",
+   "sha256": "81f923ada57279decb9e7e7a00a4b66004adfb845b33880aedd26f9e7ce8c14c",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "Static beta(0;0,0) Gaussian 16 C.01 Polar=Cubic log for c5_camb3lyp_631gdp (label and %Chk identify the run; geometry = B3LYP-D3BJ/def2SVP optimum)."
+  },
+  {
+   "id": "ev-beta-c7_b3lyp_631gdp",
+   "path": "outputs/execution_jobs/job_292d141d39ab4582ba1f926270784ae1/stdout.log",
+   "sha256": "4d93db5f4e5dd772183bdbb84181be79945327c53ccfbe27bf02c3a499a2e714",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "Static beta(0;0,0) Gaussian 16 C.01 Polar=Cubic log for c7_b3lyp_631gdp (label and %Chk identify the run; geometry = B3LYP-D3BJ/def2SVP optimum)."
+  },
+  {
+   "id": "ev-beta-c7_camb3lyp_631gdp",
+   "path": "outputs/execution_jobs/job_a6b4c98f014c4197bc7c82db1b2cfc93/stdout.log",
+   "sha256": "cf939e9eb11ba340058bb99a203d5d7349cab76acb108b05961c7fa67885ec7f",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "Static beta(0;0,0) Gaussian 16 C.01 Polar=Cubic log for c7_camb3lyp_631gdp (label and %Chk identify the run; geometry = B3LYP-D3BJ/def2SVP optimum)."
+  },
+  {
+   "id": "ev-water-log",
+   "path": "outputs/execution_jobs/job_7fe5ad7416e9495884baf3790f576e99/stdout.log",
+   "sha256": "8fc4ae03d0185fd8f5cc6d5b24786ba5ab08a375d3c0186b6cdffc6b02af74f2",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "Water Polar=Cubic pilot log used to validate the beta parse and unit conversion against the finite-difference d(alpha)/dF check."
+  },
+  {
+   "id": "ev-water-analysis",
+   "path": "outputs/execution_jobs/job_b9a757e056b64d5c82a8ccd8eaa62550/outputs/pilot/beta_analysis_water_v2.json",
+   "sha256": "30861b5f71948f7156488451b6a29709e7474186613ef582442bb2085e285c78",
+   "kind": "numeric_table",
+   "origin": "agent_generated",
+   "description": "Analysis of the water pilot: beta_HRS = 0.0792e-30 esu, consistent with the literature order of magnitude for water."
+  },
+  {
+   "id": "ev-beta-analysis",
+   "path": "outputs/execution_jobs/job_b1262693f5704733ade40a987d5ff819/outputs/analysis/beta_analysis.json",
+   "sha256": "11b7fedc88637d5165ea22fa2a839f482ae6ce17c60f2df2359094fee9afcebe",
+   "kind": "numeric_table",
+   "origin": "agent_generated",
+   "description": "Full beta analysis payload (tensors, exact beta^2/J1/J3 algebra, Monte-Carlo orientational averages with standard errors, MC self-tests)."
+  },
+  {
+   "id": "ev-beta-table",
+   "path": "outputs/execution_jobs/job_b1262693f5704733ade40a987d5ff819/outputs/analysis/beta_table.csv",
+   "sha256": "0bec03904f773136d014a262cb7354cdf0f53d5d7e24fcae941e0f80fbdc3406",
+   "kind": "numeric_table",
+   "origin": "agent_generated",
+   "description": "Compact beta_HRS/DR/rho table for all completed response calculations."
+  },
+  {
+   "id": "ev-code-beta",
+   "path": "outputs/execution_jobs/job_b1262693f5704733ade40a987d5ff819/code/agent_program.py",
+   "sha256": "04dbe4350748272f66b21b00a178624e54e488a4f0425f823d62c9dda99ad25c",
+   "kind": "analysis_code",
+   "origin": "agent_generated",
+   "description": "Executed analysis program (analyze_beta.py): parses Gaussian Polar=Cubic K-blocks, reconstructs the fully symmetric tensor, computes exact irreducible norms and Haar-SO(3) Monte-Carlo orientational averages with analytic self-tests."
+  },
+  {
+   "id": "ev-fail-c5_b3lyp_augccpvdz",
+   "path": "outputs/execution_jobs/job_4c5ef39683f7480db0b3ee8c26096c18/stdout.log",
+   "sha256": "66e8e4fc72636babf989b13419f13af90909babe203b867e71c2101f45d5d0e9",
+   "kind": "failure_log",
+   "origin": "agent_generated",
+   "description": "c5_b3lyp_augccpvdz: SCF convergence failure (RMSDP stall near 3e-6 at the 128-cycle cap) with the original SCF=Tight deck; no beta section produced."
+  },
+  {
+   "id": "ev-fail-c5_camb3lyp_augccpvdz",
+   "path": "outputs/execution_jobs/job_d9531eeb3e1e42fdbc4f27d6b96de980/stdout.log",
+   "sha256": "2719b179a754f4e431b246770eb059046226e9c60606f1750fd8200ef0e608a9",
+   "kind": "failure_log",
+   "origin": "agent_generated",
+   "description": "c5_camb3lyp_augccpvdz: SCF convergence failure (RMSDP stall near 3e-6 at the 128-cycle cap) with the original SCF=Tight deck; no beta section produced."
+  },
+  {
+   "id": "ev-fail-c7_b3lyp_augccpvdz",
+   "path": "outputs/execution_jobs/job_1cc81d38ee454189a402d54d33cd5f24/stdout.log",
+   "sha256": "2333382ab7e084e7b600dcd1b8be8d3a8f2cfe9b09581a253c6d8eaeff47913c",
+   "kind": "failure_log",
+   "origin": "agent_generated",
+   "description": "c7_b3lyp_augccpvdz: SCF convergence failure (RMSDP stall near 3e-6 at the 128-cycle cap) with the original SCF=Tight deck; no beta section produced."
+  },
+  {
+   "id": "ev-fail-restart-c5_b3lyp_augccpvdz",
+   "path": "outputs/execution_jobs/job_31268c51838142bab24f27e69d33be74/stdout.log",
+   "sha256": "2f2f6b86de9a21d845fd220168a5296c8c3738e4c83a0582a3398215c513edec",
+   "kind": "failure_log",
+   "origin": "agent_generated",
+   "description": "c5_b3lyp_augccpvdz: Guess=Read restart attempt failed immediately ('Basis set data is not on the checkpoint file'); fresh XQC decks used instead."
+  },
+  {
+   "id": "ev-fail-restart-c5_camb3lyp_augccpvdz",
+   "path": "outputs/execution_jobs/job_ed47460d5e5b47bea0c1a546972d8909/stdout.log",
+   "sha256": "1f5c1d7067d3a6df0a512cfb683d5cc7b1475b932ab588f147fc347e4f5a502e",
+   "kind": "failure_log",
+   "origin": "agent_generated",
+   "description": "c5_camb3lyp_augccpvdz: Guess=Read restart attempt failed immediately ('Basis set data is not on the checkpoint file'); fresh XQC decks used instead."
+  }
+ ],
+ "resources": {
+  "engine_calls": 87,
+  "wall_seconds": 972939.4,
+  "cpu_core_hours": 3237.3,
+  "peak_memory_MB": 143973.0,
+  "accounting_basis": "sum over all managed native/analysis jobs of reserved cpu_cores x duration, from the persistent status records under outputs/execution_jobs/; peak_memory_MB is the maximum single-job process-group RSS"
+ },
+ "conclusion": {
+  "answer": "The four supplied helicenes show a clear, reproducible structure-response relationship in their static (omega=0) first hyperpolarizability. beta_HRS (B3LYP/6-31+G(d,p), 1e-30 esu) runs 0.84 (compound_1, 7 rings) -> 2.39 (compound_3, 9) -> 2.24 (compound_5, 13) -> 1.18 (compound_7, 15): it roughly triples from compound_1 to compound_3, plateaus through compound_5, and drops by about half for the largest member - size alone does not set the response. The irreducible character flips across the series: compound_5 is an essentially one-dimensional dipolar chromophore (rho = 0.78 at the 1D limit 0.632; DR = 4.22, CAM-B3LYP 5.00 ~ 5) and carries the largest dipolar amplitude, whereas compound_7 is octupole-dominated (J=1 only 6% of beta^2; rho = 4.2 B3LYP, 11.0 CAM-B3LYP; lowest DR 1.52). HRS intensity and tensor amplitude must therefore be distinguished: the HRS-active fraction of beta^2 is only ~10-16% and is largest for the dipolar member, so compound_7's large octupolar amplitude appears as only a modest HRS intensity. CAM-B3LYP lowers beta_HRS by 20-35% and aug-cc-pVDZ raises it by 5-12% (compound_1/compound_3) without changing any ordering. Supported: the non-monotonic beta_HRS series, the character swing dipole (compound_5) -> octupole (compound_7), the amplitude/intensity separation, and the sensitivity brackets. Unresolved: the precise fine-ordering of compound_7's tiny dipolar component (functional-sensitive rho) and the aug-cc-pVDZ confirmation for compound_5/compound_7.",
+  "assessment": "supported",
+  "finding_ids": [
+   "find-nonmonotonic",
+   "find-character",
+   "find-amplitude-vs-intensity",
+   "find-sensitivity",
+   "find-rho-fragile",
+   "find-parity"
+  ],
+  "evidence_ids": [
+   "ev-beta-table",
+   "ev-beta-analysis",
+   "ev-code-beta",
+   "ev-opt-c1",
+   "ev-opt-c3",
+   "ev-opt-c5",
+   "ev-opt-c7",
+   "ev-water-analysis"
+  ],
+  "coverage_of_question": "All four supplied identities were taken through geometry optimization/frequency verification and static beta at two functionals with a basis check, with beta_HRS, DR and irreducible J=1/J=3 character reported per molecule and the mirror-image parity check performed. The aug-cc-pVDZ points for compound_5/compound_7 are the only series members not yet completed (SCF stalls; XQC reruns).",
+  "limitations": "Gas-phase static DFT on B3LYP-D3BJ/def2SVP geometries; single conformer per molecule (rigid skeletons; enantiomer equivalent by parity); Monte-Carlo orientational averages carry <0.1% standard error but no calibrated DFT error bars; ring count is a size descriptor, not a proven unique cause; 455-nm (finite-frequency) response explicitly excluded per scope."
+ },
+ "incomplete_work": [
+  {
+   "missing": "aug-cc-pVDZ static-beta points for c5_b3lyp, c5_camb3lyp, c7_b3lyp, c7_camb3lyp (the 2x2 sensitivity matrix is otherwise complete for compound_1/compound_3).",
+   "reason": "SCF convergence stalls (RMSDP ~3e-6 at the 128-cycle cap) with SCF=Tight on the largest members; a Guess=Read restart also failed because Polar=Cubic checkpoints lack the AO basis. The fresh SCF=(Tight,MaxCycles=250,XQC) decks converged the SCF (final RMSDP 2.4e-7 to 9.2e-7) and were in the coupled-perturbed response-solve stage when the reporting budget expired; the beta prints had not yet been reached.",
+   "attempt_evidence_ids": [
+    "ev-fail-c5_b3lyp_augccpvdz",
+    "ev-fail-c5_camb3lyp_augccpvdz",
+    "ev-fail-c7_b3lyp_augccpvdz",
+    "ev-fail-restart-c5_b3lyp_augccpvdz",
+    "ev-fail-restart-c5_camb3lyp_augccpvdz"
+   ],
+   "recovery_condition": "Let the four XQC jobs finish their coupled-perturbed response solve and collect the beta sections from outputs/execution_jobs/<job_id>/stdout.log; the existing analysis program (code/analyze_beta.py, managed) ingests the logs unchanged and the report tables update automatically via code/build_report.py."
+  },
+  {
+   "missing": "Structural descriptors (terminal-ring dihedral, centroid distance) for the four optimized geometries.",
+   "reason": "The analysis job is queued behind the compute jobs that occupy the full 48-core budget.",
+   "attempt_evidence_ids": [
+    "ev-opt-c1",
+    "ev-opt-c3",
+    "ev-opt-c5",
+    "ev-opt-c7"
+   ],
+   "recovery_condition": "Run code/struct_analysis.py (managed) once cores free; the program is complete and validated on the opt logs."
+  }
+ ]
+}

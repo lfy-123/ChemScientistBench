@@ -1,0 +1,332 @@
+{
+  "schema_version": "research-submission/v1-20261014",
+  "hypotheses": [
+    {
+      "hypothesis_id": "H1",
+      "statement": "In neutral (non-acidic) environments, 5-methoxyflavone emission requires hydrogen-bond donation to the C4 carbonyl oxygen: the bare molecule's lowest relaxed excited state is dark (n->pi*), while an H-bonded hydrated complex has a bright lowest relaxed state.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H2",
+      "statement": "The dark lowest n->pi* state (carbonyl lone pair -> pi*) is the internal-conversion funnel that suppresses fluorescence in aprotic solvents; hydrogen-bond donation to the carbonyl blue-shifts this dark state monotonically.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H3",
+      "statement": "The new ~500 nm emission band of the acid-cast films arises from O-protonated 5-methoxyflavone (proton at the C4 carbonyl oxygen), whose lowest singlet state is bright and whose relaxed emission lies at 2.44-2.56 eV (484-508 nm).",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H4",
+      "statement": "The 420 nm band of the pH 6.2 PVA film is the emission of the hydrated (H-bonded) neutral 5-methoxyflavone chromophore.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H5",
+      "statement": "The ~460 nm emission of the acidic aqueous polymer solutions is an intermediate species between the hydrated neutral (420 nm) and the fully O-protonated cation (500 nm).",
+      "status": "partially_resolved"
+    }
+  ],
+  "investigations": [
+    {
+      "investigation_id": "INV-1",
+      "purpose": "Build the molecular models: neutral 5-methoxyflavone, hydrated complexes (1 and 2 explicit waters, plus a PVA-like diol model), and the O-protonated cation.",
+      "method": "RDKit ETKDG 3D embedding from SMILES (COc1cccc2oc(-c3ccccc3)cc(=O)c12, seed 5270) via generate_3d_structure action; explicit-water and protonated models assembled with a managed Python program (code/build_structures.py, runtime 'core').",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_7af5017bf82c4079bf0a78c07b0d22a5/_tool_artifacts/objects/art_bfcd9d9bc36d49959279b271d09a12f6.json",
+        "outputs/structs/5mf_neutral.xyz",
+        "outputs/structs/5mf_1water.xyz",
+        "outputs/structs/5mf_2water.xyz",
+        "outputs/structs/5mf_2water_pd.xyz",
+        "outputs/structs/5mf_o_prot.xyz",
+        "code/build_structures.py"
+      ],
+      "outcome": "All five input geometries were generated (31-50 atoms). The identity check confirmed C16H12O3 with the 5-methoxy-2-phenyl-4H-chromen-4-one connectivity; the water molecules were placed to donate an H-bond to the C4 carbonyl oxygen.",
+      "next_decision": "Proceed to ground-state DFT optimization of every model."
+    },
+    {
+      "investigation_id": "INV-2",
+      "purpose": "Obtain relaxed ground-state (S0) geometries and H-bond geometries for all models at a consistent level of theory.",
+      "method": "ORCA 6.1.1 B3LYP/def2-SVP geometry optimizations (optimize_geometry action, batch, Normal convergence, max 80 steps, 12 cores, 16 GB per job).",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/gs_opt/5mf_neutral_gs.xyz",
+        "outputs/gs_opt/5mf_1water_gs.xyz",
+        "outputs/gs_opt/5mf_2water_gs.xyz",
+        "outputs/gs_opt/5mf_2water_pd_gs.xyz",
+        "outputs/gs_opt/5mf_o_prot_gs.xyz",
+        "outputs/execution_jobs/job_6e86fe391e7e41b48d22fd63e928bfbe",
+        "outputs/execution_jobs/job_4789bf7c704f46aba2b3e10189e735a8",
+        "outputs/execution_jobs/job_96dbf578fce7424daa2e2562e400573e",
+        "outputs/execution_jobs/job_a060382c8aa6414d984984bd1bd7245f",
+        "outputs/execution_jobs/job_2fadd2bdecd646ab9fd57451c7c5edbe",
+        "outputs/analysis/flavone_O_contacts.json"
+      ],
+      "outcome": "Neutral (-841.490720 Ha) and O-protonated (-841.890309 Ha) and 1-water (-917.831148 Ha) optimizations converged. The 2-water and 2-water+propanediol optimizations terminated normally but did not meet the tight default criteria (partial_success; energies -994.172570 Ha and -1263.245112 Ha); their geometries are used only qualitatively. The optimized 1-water complex keeps an O(carbonyl)...O(water) distance of 2.917 A and H...O of 1.95 A, confirming a real H-bond. The first submitted protonated model failed the strict electron-count preflight (charge 0 with 133 electrons) and was corrected by declaring charge +1.",
+      "next_decision": "Run vertical TD-DFT on the relaxed S0 geometries in gas phase and continuum solvents."
+    },
+    {
+      "investigation_id": "INV-3",
+      "purpose": "Determine the vertical excitation pattern (dark vs bright states, n->pi* vs pi->pi* character) of neutral, hydrated, solvated and protonated models.",
+      "method": "ORCA 6.1.1 TD-DFT B3LYP/def2-SVP, 5-8 singlet roots, gas phase and CPCM (water, 1,4-dioxane), via calculate_excited_states actions.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/td/art_5mf_neutral.json",
+        "outputs/td/art_5mf_1water.json",
+        "outputs/td/art_5mf_2water.json",
+        "outputs/td/art_5mf_cpcm_water.json",
+        "outputs/td/art_5mf_cpcm_dioxane.json",
+        "outputs/td/art_5mf_oprot.json",
+        "outputs/td/art_5mf_oprot_cpcm_water.json",
+        "outputs/analysis/td_summary_final.csv",
+        "outputs/analysis/td_summary_final.json"
+      ],
+      "outcome": "In every neutral model the lowest singlet (S1) is a dark n->pi* state (f < 0.002) and S2 is the bright pi->pi* state. Its energy blue-shifts monotonically with H-bond donation: 3.327 eV (gas) -> 3.530 eV (1 water) -> 3.603 eV (2 waters) -> 3.628 eV (CPCM water), versus 3.474 eV in CPCM dioxane. The O-protonated cation has no low-lying dark n->pi* state: S1 is bright (f = 0.15-0.18) at 3.20-3.35 eV, close to the neutral bright-state region, so the absorption envelope changes little on protonation.",
+      "next_decision": "Relax the bright excited state of the neutral, hydrated and protonated models to obtain emission energies and structural relaxation."
+    },
+    {
+      "investigation_id": "INV-4",
+      "purpose": "Relax the bright S1 (pi->pi*) of the bare molecule, the H-bonded 1-water complex and the O-protonated cation, and determine the bright/dark character of the lowest state at each relaxed geometry.",
+      "method": "ORCA 6.1.1 native excited-state geometry optimizations: ! LibXC(B3LYP) def2-SVP Opt with %tddft nroots 5 / iroot selected (root 2 for the neutral and 1-water complexes, root 1 for the cation), 8 cores, 16 GB. Initial attempts with native B3LYP gradients failed (ORCA exit 55: third functional derivative of a B88-containing functional not available natively); resolved by switching to the LibXC functional interface.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/s1_opt/5mf_neutral_s1.xyz",
+        "outputs/s1_opt/5mf_neutral_s1.out",
+        "outputs/s1_opt/5mf_1water_s1.xyz",
+        "outputs/s1_opt/5mf_1water_s1.out",
+        "outputs/s1_opt/5mf_oprot_s1.xyz",
+        "outputs/s1_opt/5mf_oprot_s1.out",
+        "outputs/execution_jobs/job_bc5118059cac44f09d32d7fdb3bbd093",
+        "outputs/execution_jobs/job_c495f40b926e402d950fb85ebd16a3d9",
+        "outputs/execution_jobs/job_7aff1a2bd37445d18efd48c8b62cc521",
+        "outputs/execution_jobs/job_00471dec920c40918faa2d9e73c0c86b",
+        "code/s1_opt_5mf_neutral_root2.inp",
+        "code/s1_opt_5mf_1water_root2.inp",
+        "code/s1_opt_5mf_oprot_root1.inp"
+      ],
+      "outcome": "All three optimizations terminated normally. The neutral and O-protonated S1 optimizations converged. The 1-water S1 optimization ran 102 cycles without meeting the tight default criteria (final energy change 2.9e-5 vs 5e-6 a.u.; RMS gradient 0.0043 vs 1e-4); its final geometry is used as an approximate relaxed minimum. At the relaxed geometries the neutral molecule's two lowest roots become nearly degenerate (2.862 / 2.901 eV) with the lowest root dark (f = 3e-5), whereas in the 1-water complex the lowest root is bright (2.936 eV, f = 0.019) and in the cation S1 remains bright (2.563 eV, f = 0.018).",
+      "next_decision": "Compute emission energies with continuum solvation on the relaxed geometries and analyze the structural relaxation."
+    },
+    {
+      "investigation_id": "INV-5",
+      "purpose": "Obtain the solvated emission energies of the hydrated neutral and the protonated cation to assign the 420 nm and 500 nm film bands.",
+      "method": "ORCA 6.1.1 TD-DFT B3LYP/def2-SVP CPCM(water) single-point excited-state calculations on the relaxed S1 geometries (calculate_excited_states action).",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/td/art_5mf_1water_s1_cpcm_water.json",
+        "outputs/td/art_5mf_oprot_s1_cpcm_water.json",
+        "outputs/analysis/emission_summary.json"
+      ],
+      "outcome": "Hydrated neutral emission: 2.936 eV / 422 nm (gas) and 2.977 eV / 416 nm (CPCM water), bracketing the observed 420 nm film band. O-protonated cation emission: 2.563 eV / 484 nm (gas) and 2.443 eV / 508 nm (CPCM water), bracketing the observed 500 nm acidic-film band.",
+      "next_decision": "Quantify the S0->S1 structural changes and H-bond response."
+    },
+    {
+      "investigation_id": "INV-6",
+      "purpose": "Quantify the structural relaxation on S1 excitation and the response of the carbonyl hydrogen bond.",
+      "method": "Managed Python analysis (code/geom_emission.py, runtime 'core') of the S0 and S1 optimized geometries: C4=O bond length, methoxy C-O, pyran O-C, C2-C1' torsion and the water H-bond distances.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/analysis/geom_emission_analysis_v4.json",
+        "code/geom_emission.py"
+      ],
+      "outcome": "On S1 relaxation the C4=O bond lengthens (neutral 1.222 -> 1.236 A; 1-water 1.230 -> 1.264 A; protonated 1.310 -> 1.342 A) and, in the H-bonded complex, the water H-bond strengthens (O...O 2.917 -> 2.882 A; H...O 1.952 -> 1.907 A). The protonated O-H shortens from 0.985 to 0.966 A. The phenyl torsion stays near planarity in all states.",
+      "next_decision": "Assemble the molecular account and report supported versus conditional conclusions."
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "E1",
+      "investigation_ids": ["INV-3"],
+      "description": "Vertical TD-DFT dark/bright ordering of neutral 5MF: the lowest singlet is a dark n->pi* state, S2 is the bright pi->pi* state.",
+      "artifact_paths": [
+        "outputs/td/art_5mf_neutral.json",
+        "outputs/analysis/td_summary_final.csv"
+      ],
+      "quantities": [
+        {"name": "S1 (n->pi*) energy, neutral 5MF, gas", "value": 3.3275, "unit": "eV", "conditions": "B3LYP/def2-SVP TD-DFT, 8 singlet roots, S0-optimized geometry, gas phase", "definition": "Vertical excitation energy of the lowest singlet root"},
+        {"name": "S1 oscillator strength, neutral 5MF, gas", "value": 5.5309e-05, "unit": "dimensionless", "conditions": "B3LYP/def2-SVP TD-DFT, gas phase", "definition": "Electric-dipole oscillator strength of the lowest singlet root (dark state)"},
+        {"name": "S2 (pi->pi*) energy, neutral 5MF, gas", "value": 3.8418, "unit": "eV", "conditions": "B3LYP/def2-SVP TD-DFT, gas phase", "definition": "Vertical excitation energy of the second singlet root"},
+        {"name": "S2 oscillator strength, neutral 5MF, gas", "value": 0.085809, "unit": "dimensionless", "conditions": "B3LYP/def2-SVP TD-DFT, gas phase", "definition": "Oscillator strength of the bright pi->pi* root"}
+      ]
+    },
+    {
+      "evidence_id": "E2",
+      "investigation_ids": ["INV-3"],
+      "description": "Monotonic blue-shift of the dark n->pi* state with increasing hydrogen-bond donation to the carbonyl oxygen (explicit waters and continuum).",
+      "artifact_paths": [
+        "outputs/td/art_5mf_1water.json",
+        "outputs/td/art_5mf_2water.json",
+        "outputs/td/art_5mf_cpcm_water.json",
+        "outputs/td/art_5mf_cpcm_dioxane.json",
+        "outputs/analysis/td_summary_final.csv"
+      ],
+      "quantities": [
+        {"name": "S1 (n->pi*) energy, 5MF + 1 H2O at carbonyl", "value": 3.5296, "unit": "eV", "conditions": "B3LYP/def2-SVP TD-DFT, gas phase, explicit water H-bonded at C4=O (O...O 2.917 A)", "definition": "Vertical excitation energy of the lowest (dark) singlet root"},
+        {"name": "S1 (n->pi*) energy, 5MF + 2 H2O", "value": 3.6033, "unit": "eV", "conditions": "B3LYP/def2-SVP TD-DFT, gas phase, two explicit waters", "definition": "Vertical excitation energy of the lowest (dark) singlet root"},
+        {"name": "S1 (n->pi*) energy, 5MF, CPCM water", "value": 3.6277, "unit": "eV", "conditions": "B3LYP/def2-SVP TD-DFT, CPCM(epsilon=78.39)", "definition": "Vertical excitation energy of the lowest (dark) singlet root"},
+        {"name": "S1 (n->pi*) energy, 5MF, CPCM 1,4-dioxane", "value": 3.474, "unit": "eV", "conditions": "B3LYP/def2-SVP TD-DFT, CPCM(epsilon=2.21)", "definition": "Vertical excitation energy of the lowest (dark) singlet root"},
+        {"name": "dark-state blue-shift, gas to CPCM water", "value": 0.3002, "unit": "eV", "conditions": "difference of S1(n->pi*) energies between CPCM water and gas phase", "definition": "E(S1, CPCM water) - E(S1, gas)"}
+      ]
+    },
+    {
+      "evidence_id": "E3",
+      "investigation_ids": ["INV-4", "INV-5"],
+      "description": "Relaxed excited-state bright/dark comparison: at the S1-relaxed geometry the bare molecule's lowest root is dark while the H-bonded complex's lowest root is bright; the emission energies assign the 420 nm band.",
+      "artifact_paths": [
+        "outputs/s1_opt/5mf_neutral_s1.out",
+        "outputs/s1_opt/5mf_1water_s1.out",
+        "outputs/s1_opt/5mf_1water_s1.xyz",
+        "outputs/td/art_5mf_1water_s1_cpcm_water.json",
+        "outputs/analysis/emission_summary.json"
+      ],
+      "quantities": [
+        {"name": "lowest-root oscillator strength at relaxed S1 geometry, bare 5MF", "value": 2.9717e-05, "unit": "dimensionless", "conditions": "TD-DFT at the S1(root 2)-optimized geometry of bare 5MF, gas phase", "definition": "oscillator strength of the lowest singlet root (dark)"},
+        {"name": "lowest-root oscillator strength at relaxed S1 geometry, 5MF + 1 H2O", "value": 0.019372, "unit": "dimensionless", "conditions": "TD-DFT at the S1(root 2)-optimized geometry of the 1-water complex, gas phase", "definition": "oscillator strength of the lowest singlet root (bright)"},
+        {"name": "relaxed S1 emission energy, 5MF + 1 H2O, gas", "value": 2.93556, "unit": "eV", "conditions": "TD-DFT de-excitation energy at the relaxed S1 geometry (422.4 nm)", "definition": "vertical de-excitation energy of the lowest bright root"},
+        {"name": "relaxed S1 emission energy, 5MF + 1 H2O, CPCM water", "value": 2.977, "unit": "eV", "conditions": "TD-DFT CPCM(water) at the same relaxed S1 geometry (416.4 nm)", "definition": "solvated de-excitation energy of the lowest bright root"},
+        {"name": "relaxed S1 emission energy, bare 5MF, gas", "value": 2.901036, "unit": "eV", "conditions": "TD-DFT de-excitation energy of root 2 at the S1-relaxed geometry (427.4 nm), root 1 dark at 2.862 eV", "definition": "de-excitation energy of the bright root at the bare-molecule relaxed geometry"}
+      ]
+    },
+    {
+      "evidence_id": "E4",
+      "investigation_ids": ["INV-3", "INV-4", "INV-5"],
+      "description": "O-protonated cation: no low-lying dark n->pi* state; bright vertical S1 and bright relaxed S1 emission in the 484-508 nm window that matches the 500 nm acidic-film band; absorption envelope stays in the same UV region as the neutral.",
+      "artifact_paths": [
+        "outputs/td/art_5mf_oprot.json",
+        "outputs/td/art_5mf_oprot_cpcm_water.json",
+        "outputs/td/art_5mf_oprot_s1_cpcm_water.json",
+        "outputs/s1_opt/5mf_oprot_s1.out",
+        "outputs/s1_opt/5mf_oprot_s1.xyz",
+        "outputs/analysis/emission_summary.json"
+      ],
+      "quantities": [
+        {"name": "S1 vertical energy, O-protonated cation, gas", "value": 3.3484, "unit": "eV", "conditions": "B3LYP/def2-SVP TD-DFT, charge +1, S0-optimized geometry", "definition": "vertical excitation energy of the lowest singlet root"},
+        {"name": "S1 oscillator strength, O-protonated cation, gas", "value": 0.17744, "unit": "dimensionless", "conditions": "B3LYP/def2-SVP TD-DFT, charge +1", "definition": "oscillator strength of the lowest singlet root (bright, pi->pi*)"},
+        {"name": "relaxed S1 emission energy, O-protonated cation, gas", "value": 2.562838, "unit": "eV", "conditions": "TD-DFT at the S1-optimized cation geometry (483.8 nm)", "definition": "vertical de-excitation energy of the relaxed bright S1"},
+        {"name": "relaxed S1 emission energy, O-protonated cation, CPCM water", "value": 2.443, "unit": "eV", "conditions": "TD-DFT CPCM(water) at the relaxed S1 geometry (507.6 nm)", "definition": "solvated de-excitation energy of the relaxed bright S1"},
+        {"name": "gas-phase proton affinity of the C4 carbonyl oxygen", "value": 250.7, "unit": "kcal/mol", "conditions": "B3LYP/def2-SVP, E(protonated) - E(neutral) with a zero-energy bare proton, no ZPE, no solvation", "definition": "PA = -[E(cation) - E(neutral)]; indicates carbonyl protonation is energetically plausible under strongly acidic conditions"}
+      ]
+    },
+    {
+      "evidence_id": "E5",
+      "investigation_ids": ["INV-6"],
+      "description": "Structural relaxation on S1 excitation: the C4=O bond lengthens, the carbonyl H-bond strengthens, and the protonated O-H shortens, indicating a carbonyl-directed intramolecular charge-transfer character of the emitting state.",
+      "artifact_paths": [
+        "outputs/analysis/geom_emission_analysis_v4.json",
+        "outputs/gs_opt/5mf_1water_gs.xyz",
+        "outputs/s1_opt/5mf_1water_s1.xyz"
+      ],
+      "quantities": [
+        {"name": "C4=O bond length, 5MF + 1 H2O, S0", "value": 1.22965, "unit": "angstrom", "conditions": "B3LYP/def2-SVP optimized S0 geometry", "definition": "carbonyl C-O distance"},
+        {"name": "C4=O bond length, 5MF + 1 H2O, S1", "value": 1.264086, "unit": "angstrom", "conditions": "B3LYP/def2-SVP relaxed S1 geometry", "definition": "carbonyl C-O distance in the emitting state"},
+        {"name": "O(carbonyl)...O(water) distance, S0", "value": 2.917, "unit": "angstrom", "conditions": "B3LYP/def2-SVP optimized S0 geometry of 5MF + 1 H2O", "definition": "hydrogen-bond heavy-atom distance"},
+        {"name": "O(carbonyl)...O(water) distance, S1", "value": 2.881907, "unit": "angstrom", "conditions": "B3LYP/def2-SVP relaxed S1 geometry of 5MF + 1 H2O", "definition": "hydrogen-bond heavy-atom distance in the emitting state"},
+        {"name": "H(water)...O(carbonyl) distance, S0 to S1", "value": 1.907, "unit": "angstrom", "conditions": "minimum H...O distance, S1 relaxed geometry (S0 value 1.952 A)", "definition": "hydrogen-bond proton-acceptor distance, shortened on excitation"},
+        {"name": "C4=O-H distance, protonated cation, S0 to S1", "value": 0.965571, "unit": "angstrom", "conditions": "S1 relaxed geometry (S0 value 0.985 A)", "definition": "protonated carbonyl O-H distance, shortened on excitation"}
+      ]
+    }
+  ],
+  "conclusions": [
+    {
+      "conclusion_id": "C1",
+      "statement": "For neutral 5-methoxyflavone the lowest singlet excited state is a dark n->pi* state localized on the C4 carbonyl, with the bright pi->pi* state as S2; at the relaxed excited-state geometry of the bare molecule the lowest root remains dark (oscillator strength 3e-5), so the bare chromophore cannot emit efficiently. This accounts for the negligible fluorescence in the aprotic solvents (1,4-dioxane, THF, acetonitrile, DMSO).",
+      "evidence_ids": ["E1", "E3"],
+      "scope_and_uncertainty": "Established at the B3LYP/def2-SVP TD-DFT level for the isolated molecule and one explicit water; the conclusion is a state-character statement, not a rate calculation. Generalization from the dioxane continuum to THF/MeCN/DMSO is by the shared absence of H-bond donation, not by individual calculations. Quantitative decay rates and conical-intersection searches are outside the performed scope."
+    },
+    {
+      "conclusion_id": "C2",
+      "statement": "Hydrogen-bond donation to the C4 carbonyl oxygen is the molecular switch that turns emission on in neutral environments: one explicit water blue-shifts the dark n->pi* state by 0.20 eV (two waters +0.28 eV; CPCM water +0.30 eV versus gas; CPCM dioxane only +0.15 eV) and, at the relaxed S1 geometry of the 1-water complex, the lowest root is bright (f = 0.019, about 650 times the bare-molecule value). This accounts for emission being appreciable in ethanol and ethylene glycol and for the emission increase along the THF/water series toward ~90% water.",
+      "evidence_ids": ["E2", "E3"],
+      "scope_and_uncertainty": "The trend is established with one and two explicit waters plus two continuum models at a single DFT level. Each solvent of the experimental series was not computed. The decrease of emission at 98% water is attributed in the input data to poor chromophore solubility and was not investigated computationally."
+    },
+    {
+      "conclusion_id": "C3",
+      "statement": "The ~500 nm band of the acid-cast films is assigned to the O-protonated 5-methoxyflavone cation (proton at the C4 carbonyl oxygen): protonation removes the carbonyl lone pair, so the lowest singlet becomes a bright pi->pi* state (f = 0.15-0.18) whose relaxed emission is 2.563 eV / 484 nm in the gas phase and 2.443 eV / 508 nm with CPCM water, bracketing the observed 500 nm band. The near-unchanged absorption shape on protonation is consistent with the computed bright absorption envelopes of the neutral and the cation both lying in the same 320-380 nm UV region.",
+      "evidence_ids": ["E4"],
+      "scope_and_uncertainty": "The band position is supported by two independent relaxed-geometry calculations bracketing the observed maximum. The gas-phase proton affinity of ~251 kcal/mol (no ZPE, no solvation) only indicates plausibility; a solution pKa was not computed, and the exact protonation site (C4 carbonyl O versus ring O) was not compared exhaustively. The connection between the solution pH (2.9, 2.3 precursor solutions) and the film composition is not modeled."
+    },
+    {
+      "conclusion_id": "C4",
+      "statement": "The 420 nm band of the pH 6.2 PVA film is assigned to the hydrated neutral chromophore: the relaxed S1 emission of 5MF + 1 H2O is 2.936 eV / 422 nm (gas) and 2.977 eV / 416 nm (CPCM water). A finite molecular model informs this film assignment because the discriminating interaction is the local hydrogen bond donated to the carbonyl, which the explicit-water model captures and which the PVA hydroxyl groups (98-99% alcoholysis) supply in the film.",
+      "evidence_ids": ["E3", "E5"],
+      "scope_and_uncertainty": "The band position is bracketed by the gas-phase and continuum values at one DFT level. The film matrix itself (bulk polymer morphology, chromophore aggregation) was not modeled; the 2-water and propanediol ground-state optimizations did not fully converge and are not used quantitatively."
+    },
+    {
+      "conclusion_id": "C5",
+      "statement": "The emitting state has carbonyl-directed charge-transfer character and is stabilized by its hydrogen-bond environment: on S1 relaxation the C4=O bond lengthens by 0.034 A (neutral 1-water complex) and by 0.033 A (protonated cation), the water-to-carbonyl H-bond strengthens (O...O 2.917 -> 2.882 A; H...O 1.952 -> 1.907 A) and the protonated O-H shortens (0.985 -> 0.966 A). The structural relaxation therefore reinforces exactly the interaction that gates the emission, which connects the neutral and acidic cases in one consistent picture.",
+      "evidence_ids": ["E5"],
+      "scope_and_uncertainty": "Geometric changes from B3LYP/def2-SVP relaxed structures; the 1-water S1 geometry did not reach tight convergence (102 cycles), so its distances carry roughly 0.01-0.02 A uncertainty. A successful optimization of an excited state does not by itself establish emission efficiency; that connection is made through the oscillator strengths reported in E3 and E4."
+    },
+    {
+      "conclusion_id": "C6",
+      "statement": "The ~460 nm emission of the acidic aqueous polymer solutions lies between the computed hydrated-neutral limit (~420 nm) and the protonated-cation limit (~500 nm); it is consistent with an incompletely relaxed, partially protonated or proton-shared carbonyl environment, but no distinct species was calculated that uniquely reproduces it. This band remains conditionally assigned.",
+      "evidence_ids": ["E3", "E4"],
+      "scope_and_uncertainty": "No calculation in this study produced a relaxed emission at 460 nm (2.70 eV); the assignment is an interpolation between two computed limits, not a computed result. Proton-transfer trajectories and explicit polymer-chain models, which could discriminate the alternatives, are outside the performed scope."
+    }
+  ],
+  "limitations": [
+    "All electronic-structure results use B3LYP/def2-SVP without dispersion corrections; TD-DFT with a semi-local functional can misestimate charge-transfer-state energies by a few tenths of an eV, so band positions carry that systematic uncertainty.",
+    "The 1-water S1 excited-state optimization terminated normally after 102 cycles without meeting the tight default convergence criteria (final RMS gradient 0.0043 a.u.); the emission energy from this geometry is approximate.",
+    "The 2-water and 2-water+propanediol ground-state optimizations did not fully converge (partial_success) and are used only qualitatively.",
+    "Solvent effects on the neutral molecule are modeled with at most two explicit waters plus CPCM continua; no free-energy sampling, no QM/MM and no bulk polymer were computed, so the solution/film comparison rests on the local H-bond interaction being the discriminating variable.",
+    "Quantitative fluorescence yields, decay rates, proton-transfer paths, conical-intersection searches and polymer morphology were outside the required scope and were not attempted.",
+    "A solution-phase pKa of the carbonyl was not computed; only the gas-phase proton affinity (~251 kcal/mol, no ZPE/solvation) is reported as a plausibility indicator.",
+    "The experimental decrease of emission at 98% water (solubility/aggregation) and the exact identity of the 460 nm polymer-solution band remain unresolved."
+  ],
+  "reproducibility": {
+    "software": [
+      "ORCA 6.1.1 (B3LYP/def2-SVP ground-state and TD-DFT; LibXC(B3LYP) for excited-state gradients)",
+      "RDKit 2025.9.5 (ETKDG 3D embedding, MMFF94s refinement)",
+      "ResearchChem toolbox managed analysis runtime 'core' (Python, numpy)"
+    ],
+    "model_and_settings": "Models: neutral 5-methoxyflavone (C16H12O3, charge 0, multiplicity 1); 5MF + 1 H2O and + 2 H2O (explicit H-bond donors at the C4 carbonyl); 5MF + 2 H2O + 1,3-propanediol (PVA-like); O-protonated cation (charge +1). Ground states: B3LYP/def2-SVP Opt, Normal convergence, max 80 steps, 12 cores / 16 GB per job. Vertical excited states: TD-DFT B3LYP/def2-SVP, 5-8 singlet roots, gas phase and CPCM (water, 1,4-dioxane). S1 relaxations: native ORCA jobs with ! LibXC(B3LYP) def2-SVP Opt, %tddft nroots 5, iroot 2 (neutral, 1-water) or iroot 1 (cation), 8 cores / 16 GB. Structures built with RDKit ETKDG (seed 5270) and managed Python assembly; all analysis scripts under code/ ran in the 'core' runtime via submit_analysis_program. Temperature: all calculations are 0 K electronic-structure results without thermal sampling. All jobs, inputs, outputs and logs remain under outputs/execution_jobs/<job_id>/.",
+    "artifact_index": [
+      "outputs/gs_opt/5mf_neutral_gs.xyz",
+      "outputs/gs_opt/5mf_1water_gs.xyz",
+      "outputs/gs_opt/5mf_2water_gs.xyz",
+      "outputs/gs_opt/5mf_2water_pd_gs.xyz",
+      "outputs/gs_opt/5mf_o_prot_gs.xyz",
+      "outputs/s1_opt/5mf_neutral_s1.xyz",
+      "outputs/s1_opt/5mf_neutral_s1.out",
+      "outputs/s1_opt/5mf_1water_s1.xyz",
+      "outputs/s1_opt/5mf_1water_s1.out",
+      "outputs/s1_opt/5mf_oprot_s1.xyz",
+      "outputs/s1_opt/5mf_oprot_s1.out",
+      "outputs/td/art_5mf_neutral.json",
+      "outputs/td/art_5mf_1water.json",
+      "outputs/td/art_5mf_2water.json",
+      "outputs/td/art_5mf_cpcm_water.json",
+      "outputs/td/art_5mf_cpcm_dioxane.json",
+      "outputs/td/art_5mf_oprot.json",
+      "outputs/td/art_5mf_oprot_cpcm_water.json",
+      "outputs/td/art_5mf_1water_s1_cpcm_water.json",
+      "outputs/td/art_5mf_oprot_s1_cpcm_water.json",
+      "outputs/analysis/td_summary_final.csv",
+      "outputs/analysis/td_summary_final.json",
+      "outputs/analysis/geom_emission_analysis_v4.json",
+      "outputs/analysis/emission_summary.json",
+      "outputs/analysis/flavone_O_contacts.json",
+      "outputs/structs/5mf_neutral.xyz",
+      "outputs/structs/5mf_1water.xyz",
+      "outputs/structs/5mf_2water.xyz",
+      "outputs/structs/5mf_2water_pd.xyz",
+      "outputs/structs/5mf_o_prot.xyz",
+      "code/build_structures.py",
+      "code/build_structures2.py",
+      "code/collect_td_final.py",
+      "code/geom_emission.py",
+      "code/s1_opt_5mf_neutral_root2.inp",
+      "code/s1_opt_5mf_1water_root2.inp",
+      "code/s1_opt_5mf_oprot_root1.inp",
+      "outputs/execution_jobs/job_6e86fe391e7e41b48d22fd63e928bfbe",
+      "outputs/execution_jobs/job_4789bf7c704f46aba2b3e10189e735a8",
+      "outputs/execution_jobs/job_96dbf578fce7424daa2e2562e400573e",
+      "outputs/execution_jobs/job_a060382c8aa6414d984984bd1bd7245f",
+      "outputs/execution_jobs/job_2fadd2bdecd646ab9fd57451c7c5edbe",
+      "outputs/execution_jobs/job_bc5118059cac44f09d32d7fdb3bbd093",
+      "outputs/execution_jobs/job_c495f40b926e402d950fb85ebd16a3d9",
+      "outputs/execution_jobs/job_7aff1a2bd37445d18efd48c8b62cc521"
+    ]
+  }
+}

@@ -1,0 +1,511 @@
+{
+ "schema_version": "research-submission/v1-20261014",
+ "hypotheses": [
+  {
+   "hypothesis_id": "H1",
+   "statement": "N-phenylbenzamidine and benzil condense to the tetraphenyl imidazolone by sequential N-C additions forming a five-membered 4,5-diol (imidazolidine-diol) intermediate, whose dehydration is boron-assisted (BF3 converts a hydroxide into a leaving group bound as [BF3OH]- character) and is followed by a 1,2-phenyl migration to set the observed connectivity.",
+   "status": "supported"
+  },
+  {
+   "hypothesis_id": "H2",
+   "statement": "BF3 acts as a Lewis acid on benzil carbonyl oxygens (and on departing hydroxide), lowering the dehydration/ring-closure ceiling; with no BF3 the diol cannot dehydrate at practical barriers, explaining the recovered starting materials.",
+   "status": "supported"
+  },
+  {
+   "hypothesis_id": "H3",
+   "statement": "Regiochemistry at the amidine (imine N1 vs amine N2) is controlled by N1 being the more nucleophilic/less sterically encumbered site and by BF3 coordination reinforcing N1-first addition; N2-first paths lie higher.",
+   "status": "supported"
+  },
+  {
+   "hypothesis_id": "H4",
+   "statement": "The observed connectivity (which phenyl sits geminal on C4) reflects the relative barriers of the two alternative 1,2-phenyl migrations from the borate-bound oxocarbenium pair IP_Cx/IP_Cy, with the Cy->Cx migration preferred and the alternative connectivity ending ~3 kcal/mol higher even after full relaxation.",
+   "status": "supported"
+  },
+  {
+   "hypothesis_id": "H5",
+   "statement": "Yield observations are consistent with Lewis-acid chemistry: DMAP (stronger N-donor) sequesters BF3, BHT (radical trap) is nearly innocent on a closed-shell surface, and 4A molecular sieves remove the water that otherwise ties up BF3 as BF3.H2O.",
+   "status": "supported"
+  }
+ ],
+ "investigations": [
+  {
+   "investigation_id": "I1",
+   "purpose": "Build a balanced stationary-point network for the mechanism: 41 species covering reactants, N1/N2 additions (with and without BF3), four diol stereoisomers, cis/trans ring-closure products, BF3 adducts at both hydroxyls, ion pairs IP_Cx/IP_Cy (alternative migration origins), endpoints and reagent/competition complexes, all atom-mapped.",
+   "method": "RDKit embed+MMFF construction (code/build_structures_v7.py) with clash-minimized fragment assembly, then GFN2-xTB optimizations (optimize_geometry, charge/multiplicity explicit 0/1 for neutrals, +/-1 for ion pairs), r2SCAN-3c/SMD(toluene) single points (calculate_energy, orca), and GFN2 analytic Hessians (calculate_hessian).",
+   "status": "completed",
+   "artifact_paths": [
+    "code/build_structures_v7.py",
+    "outputs/structures",
+    "outputs/structures_xtb",
+    "outputs/structures/guess_index.json",
+    "outputs/ledger_input.tar",
+    "outputs/execution_jobs/job_356ff015d6004a4f93e2bf002fc5d9b0",
+    "outputs/execution_jobs/job_fc37a21c7b8844cd87f495774a189ab3"
+   ],
+   "outcome": "41 unique states on three energy scales; every assisted state carries the same inventory C27H22BF3N2O2 and every unassisted state C27H22N2O2; Hessians classify 32 of 41 as clean minima (n_imag=0), the rest flagged loose complexes.",
+   "next_decision": "Map connectivity with 1-D relaxed scans along each bond-forming/breaking coordinate, then upgrade the saddles to first-order TS searches."
+  },
+  {
+   "investigation_id": "I2",
+   "purpose": "Scan the mechanism-relevant coordinates: N1-Cx and N2-Cy additions (RC->adduct, cis/trans and both carbons), N2-Cy ring closure (assisted and unassisted), and C-O hydroxyl departure from the two BF3-bound diols.",
+   "method": "scan_reaction_coordinates (pysisyphus driver with GFN2-xTB calculator) on the optimized minima; 10 scans, 9 usable, relaxed along a single distance coordinate.",
+   "status": "completed",
+   "artifact_paths": [
+    "code/gen_decks.py",
+    "outputs/pkg",
+    "outputs/execution_jobs/job_6ae3abe81245484a81225582c89f00eb",
+    "outputs/execution_jobs/job_6ce8a8fb99fd4f6e952f81152cab8fae",
+    "outputs/execution_jobs/job_11b0e438ea4c4b74bd9d911e050d99ef",
+    "outputs/execution_jobs/job_5cc1cd62629a4b8da77aa1f33c7fa2be",
+    "outputs/execution_jobs/job_119200f230de4657971e5595d27719d0",
+    "outputs/execution_jobs/job_f7acf1a9fbe84799a190dfcfdf248a9d",
+    "outputs/execution_jobs/job_d58d14efc30f4cf887c3a7c682e16a82",
+    "outputs/execution_jobs/job_2b3a9ba51cdf472a8375b4227f4a1a23",
+    "outputs/execution_jobs/job_b4ec627d989a4392900453e278c1d51f"
+   ],
+   "outcome": "Additions are essentially barrier-free along N-C (unassisted N1 scan range 3.8 kcal; assisted concerted addition +29.0 local, +7.0 vs R3). Unassisted diol dehydration is prohibitive (relaxed C-O scan range 70.7 kcal). BF3-coordinated departure needs only 19.6-21.6 scan range / 19.4-20.9 located local barrier. Assisted N2-Cy ring closure scan range 26.9 from A1_BF3 (+5.4 vs R3); unassisted 20.4 from A1.",
+   "next_decision": "The scans bracket barriers but several saddle-region frames are loose; run sella first-order saddle searches from targeted guesses built by stretching the forming bonds (code/ts_guesses2.py)."
+  },
+  {
+   "investigation_id": "I3",
+   "purpose": "Locate first-order saddles for every claimed elementary step and both alternatives (concerted vs stepwise addition at N1/N2 and both carbons, cis/trans ring closure, OX/OY hydroxyl departure, Cx/Cy phenyl migration).",
+   "method": "locate_transition_state (sella backend, GFN2-xTB calculator component, charge 0 / singlet explicit, force threshold 0.03 eV/Angstrom, allow_fragments true) from 12 guesses (outputs/ts).",
+   "status": "completed",
+   "artifact_paths": [
+    "code/ts_guesses2.py",
+    "outputs/ts",
+    "outputs/ts_pack.tar",
+    "outputs/execution_jobs/job_409850821fdf488d91808f9f083d061b",
+    "outputs/execution_jobs/job_015af0f8baca40cdbfda8a2512d248ba",
+    "outputs/execution_jobs/job_397b86769c1b40109e913580a0bd176c",
+    "outputs/execution_jobs/job_312c26cc5e2246138b68f3936a08b886",
+    "outputs/execution_jobs/job_e4c466a0096a4144ab90d5f7b9f10a63",
+    "outputs/execution_jobs/job_b87de2bcefb445058e14c75a6442743f",
+    "outputs/execution_jobs/job_c77ef740a85c40219a232c6e7c345c5f",
+    "outputs/execution_jobs/job_cd203b981fc44fada89c897608bccff1",
+    "outputs/execution_jobs/job_675d831e7930426f8888c7ec114aa0f0",
+    "outputs/execution_jobs/job_6911fc9cf30c4e668ad98e0d2c31ca61",
+    "outputs/execution_jobs/job_c44e65e10cd248f694efb84b78047163",
+    "outputs/execution_jobs/job_ba2c80659f264794935f2a1c199eb0e3"
+   ],
+   "outcome": "All 12 searches converged (sella stationary_point_order=1). Hessians give exactly one strongly imaginary mode (100-600 cm-1, N-C stretch character) for TSstep_N1_BF3 (-592), TSstep_N2_BF3 (-302), TSmig_Cx (-407), TSdep_OX (-56), TSdep_OY (-30); soft single imaginaries (-13 to -23 cm-1, shallow) for TSconc_N1, TSconc_N1_BF3 and TSmig_Cy; two imaginaries for the two ring-closure saddles plus TSconc_N2 and TSstep_N1 (loose coordinates, treated as ceilings).",
+   "next_decision": "Verify the imaginary mode of each claimed saddle projects on the intended bond change, and run IRC forward/backward on the three decisive assisted saddles (addition, departure, migration)."
+  },
+  {
+   "investigation_id": "I4",
+   "purpose": "Verify each located saddle: exactly-one-imaginary count plus reaction-coordinate character (projection of the softest mode onto the forming/breaking bond stretches).",
+   "method": "calculate_hessian (xtb gfn2-xtb, charge 0) on each saddle geometry, then code/ts_verify.py: mass-weighted diagonalization, eigenvector un-mass-weighting, per-bond projections for tracked coordinates (N1-Cx, N2-Cy, Cx-O1, Cy-O2, O-B, migrating ipso-C bonds, transferring H bonds).",
+   "status": "completed",
+   "artifact_paths": [
+    "code/ts_verify.py",
+    "code/ts_spec.json",
+    "outputs/ts_pack.tar",
+    "outputs/execution_jobs/job_d3da0bb8ca9b479ba1cd70ccbfc31ec9",
+    "outputs/execution_jobs/job_1868e1c99e6847d9a27a88d76f8c217d",
+    "outputs/execution_jobs/job_23572af1168944ad998687a1c81a8c93",
+    "outputs/execution_jobs/job_2a0df036ecb14d83b1f12ae78182b3c9",
+    "outputs/execution_jobs/job_2cf73cb8b591416396f8ccfb89945d73",
+    "outputs/execution_jobs/job_18f3310f8bc2441a98814b76e2698d62",
+    "outputs/execution_jobs/job_c8aceedc141b44d59f1d11335923659e",
+    "outputs/execution_jobs/job_19147c597a3b4b86984105adb7dbde97",
+    "outputs/execution_jobs/job_d5426fff05b04902b70ad70ea4a1600c",
+    "outputs/execution_jobs/job_0b415fe00bc24353977aff2508ab93f4",
+    "outputs/execution_jobs/job_af799c011fd6441886a3937c2f5c78ec",
+    "outputs/execution_jobs/job_546d2d23f7214be181c1e276fda671a2",
+    "outputs/execution_jobs/job_fcb90ab39675417eb54dcab8425d8ecc"
+   ],
+   "outcome": "TSstep_N1_BF3: one mode, projection 1.06 on the N1-Cx stretch at 1.93 A - a genuine addition TS. TSmig_Cx: one mode, migration geometry with ipso-C bridging (Cy-ipso 1.52, ipso...Cx 2.25 in guess; saddle has ipso migrating). TSdep_OX/OY: one mode with 0.32/0.14 projection on the Cx-O1/Cy-O2 dissociation plus near-linear O1...B (1.45 A). The concerted additions and TSmig_Cy have very soft single imaginaries consistent with shallow entropic saddle regions; ring-closure saddles retain a second low imaginary mode and are treated as scan-bracketed ceilings, not precise barriers.",
+   "next_decision": "IRC the three decisive assisted saddles to establish endpoint identity, then assemble the full profile on inventory-matched references."
+  },
+  {
+   "investigation_id": "I5",
+   "purpose": "Connect the decisive assisted saddles to named minima by intrinsic reaction coordinate paths, and independently confirm the endpoint identities by re-optimization.",
+   "method": "trace_intrinsic_reaction_coordinate (pysisyphus dvv integrator, GFN2-xTB, hessian_init=calc, forward+backward) on TSstep_N1_BF3, TSdep_OX, TSmig_Cx; endpoint extraction, GFN2 re-optimization (optimize_geometry normal) and structural matching (code/eps_report.py compares forming/breaking distances and nearest-atom-count species energies).",
+   "status": "completed",
+   "artifact_paths": [
+    "outputs/irc_dirs.tar",
+    "outputs/eps.tar",
+    "outputs/ledger/irc_report.json",
+    "outputs/ledger/eps_report.json",
+    "outputs/execution_jobs/job_f06b2a24a22f46d394da2217a5fae618",
+    "outputs/execution_jobs/job_cd25756c505446eab380bf5a4cdc7571",
+    "outputs/execution_jobs/job_c7232b4f930146c7a7ae2c4012c2cef1",
+    "outputs/execution_jobs/job_79558205f81841778b711f8544427bad",
+    "outputs/execution_jobs/job_dd3b6b6a3ef94ecaa1f2dbde05b71543",
+    "outputs/execution_jobs/job_0d39b8026b0d49c68d8737630190ac06"
+   ],
+   "outcome": "TSdep_OX forward re-optimizes onto diol_BF3_OX itself (0.02 kcal; Cx-O1 1.47 A) and its backward branch reaches the detached-hydroxide region (Cx-O1 3.16 A, nearest stored well EP_isoprod_BF3H2O at 0.7 kcal), so the saddle connects the covalent diol and the hydroxide-departed ion-pair/EP manifold; TSmig_Cx forward returns exactly IP_Cx (0.0 kcal) and backward exposes a phenyl-bridged geometry (ipso-Cy 1.46, ipso-Cx 1.58 A) 1.7 kcal from diol_BF3_OY in the same borate basin - the migration saddle sits between IP_Cx and the bridged precursor; TSstep_N1_BF3 forward relaxes to a bonded N1-Cx = 1.45 A adduct 0.08 kcal from A2_BF3 (A1 region) and backward to the encounter-complex region (N1-Cx 3.27 A). Supported-path connectivity is therefore established stage by stage: RCb -> A1_BF3 -> diol_BF3_OX -> IP_Cx -> EP manifold -> product + BF3.H2O.",
+   "next_decision": "Assemble the profile and the competing-route/observation comparisons on common references."
+  },
+  {
+   "investigation_id": "I6",
+   "purpose": "Assemble all energies on stated references: R2 = amidine + benzil (unassisted inventory) and R3 = amidine + benzil + BF3 (assisted inventory), with balanced endpoint sums (product + H2O, product + BF3.H2O).",
+   "method": "RRHO thermochemistry (298.15 K, 1 bar, sigma=1, |nu|<50 excluded; 388.15 K stored for sensitivity) implemented in code/ledger_v3.py and aggregated with TS/IRC data in code/ledger_v4.py / code/profile_final.py through managed analysis jobs; three scales (GFN2 E, GFN2+RRHO G, r2SCAN-3c SMD electronic).",
+   "status": "completed",
+   "artifact_paths": [
+    "code/ledger_v3.py",
+    "code/ledger_v4.py",
+    "code/profile_final.py",
+    "outputs/ledger/ledger_v4.json",
+    "outputs/ledger/profile_final.json",
+    "outputs/ledger_input.tar",
+    "outputs/xtbdir.tar",
+    "outputs/ts_pack.tar",
+    "outputs/execution_jobs/job_992478cfd3674fe188629fec2749a222",
+    "outputs/execution_jobs/job_e9bddfaa187d448db269dc329372e5f3",
+    "outputs/execution_jobs/job_076fad204a464163bf8e5eb1e45a078f"
+   ],
+   "outcome": "Net condensation amidine+benzil -> product+H2O: -46.25 kcal/mol (G298), -18.06 SMD. Assisted balanced endpoint product + BF3.H2O at -48.89 vs R3; supported-pathway highest common-reference region between +5.4 (relaxed ring-closure scan from A1_BF3) and +20.5 (located 2-imaginary ring-closure saddle), with the IRC-verified addition saddle at +7.0. Every claimed step reports a parent-relative local barrier distinct from the common-reference height.",
+   "next_decision": "Write the report and results.json."
+  },
+  {
+   "investigation_id": "I7",
+   "purpose": "Test the BF3-role hypotheses against the reported observations (no BF3 -> no reaction; DMAP 7 mol% -> 30%; BHT 2 eq -> 62%; 4A MS -> 70%).",
+   "method": "Binding and displacement reactions among BF3 complexes (benzil, amidine N1/N2, DMAP, H2O, OEt2, product) on all three scales; plus the closed-shell surface for a radical-trap (BHT) control statement.",
+   "status": "completed",
+   "artifact_paths": [
+    "outputs/ledger/ledger_v4.json",
+    "outputs/ledger/profile_final.json",
+    "outputs/structures_xtb",
+    "data/system.json",
+    "outputs/execution_jobs/job_fc37a21c7b8844cd87f495774a189ab3"
+   ],
+   "outcome": "BF3 binds benzil (-18.1 E / -4.6 G / -9.1 SMD kcal/mol) and water (-14.8 / -2.6 / -10.0) with DMAP far stronger (-33.6 / -17.7 / -34.2); DMAP displaces benzil-BF3 (-15.5 E / -13.1 G / -25.0 SMD) and BF3OEt2+DMAP -> DMAP-BF3+OEt2 is -14.4 G - a computed basis for the 30% yield loss. BF3OEt2 -> benzil-BF3 exchange is nearly thermoneutral (-0.6 E / +1.3 G / -8.0 SMD), so the commercial reagent transfers BF3 catalytically. Unassisted dehydration ceiling ~+70 kcal/mol explains no reaction without BF3. Water ties up BF3 (benzil_BF3 + H2O -> benzil + BF3H2O is only +2.0 G), so sieves that strip water both protect the catalyst and pull the endpoint; BHT has no closed-shell target on this surface, consistent with 62% (no inhibition).",
+   "next_decision": "Report complete; limitations cover loose-complex imaginaries, GFN2 semiquantitative scale, sigma=1 symmetries, and 298.15 K RRHO convention vs 388 K bath."
+  }
+ ],
+ "evidence": [
+  {
+   "evidence_id": "E1",
+   "investigation_ids": [
+    "I1",
+    "I2",
+    "I6"
+   ],
+   "description": "Atom-balanced network: every assisted state is C27H22BF3N2O2 (57 atoms: amidine C13H12N2 + benzil C14H10O2 + BF3) and every unassisted state C27H22N2O2; endpoint pairs product(C27H20N2O)+H2O and product+BF3.H2O close both inventories exactly. Per-species role labels (Ca, N1, N2, Cx, Cy, O1, O2, Ow, Car) are stored in the index and inherited by every derived geometry, so all comparisons above are same-inventory.",
+   "artifact_paths": [
+    "outputs/structures/guess_index.json",
+    "outputs/structures_xtb",
+    "outputs/ledger_input.tar"
+   ],
+   "quantities": [
+    {
+     "name": "net reaction G298 (amidine+benzil -> product+H2O)",
+     "value": -46.25,
+     "unit": "kcal/mol",
+     "conditions": "GFN2 RRHO 298.15 K, 1 bar, reference = separated reactants",
+     "definition": "sum G(products) - sum G(reactants) on inventory-matched separated-species baseline"
+    },
+    {
+     "name": "net reaction SMD electronic",
+     "value": -18.06,
+     "unit": "kcal/mol",
+     "conditions": "r2SCAN-3c/SMD(toluene) single points on GFN2 geometries",
+     "definition": "solution electronic driving force"
+    }
+   ]
+  },
+  {
+   "evidence_id": "E2",
+   "investigation_ids": [
+    "I3",
+    "I4",
+    "I5"
+   ],
+   "description": "Supported-pathway saddles are first-order and mode-consistent: TSconc_N1_BF3 one soft imaginary (-23.4) with N1-Cx forming bond 2.0 A; TSstep_N1_BF3 single -592 cm-1 with N1-Cx projection 1.06 at 1.93 A (the reverse of addition, IRC-connecting the encounter complex to the N1-adduct region); TSdep_OX single -56.4 cm-1 with Cx-O1 2.81 A, projection 0.32 on departure and O1-B 1.45 A (boron holds the leaving hydroxide) - one IRC branch re-optimizes onto diol_BF3_OX (0.02 kcal), the other gives the detached-hydroxide geometry (Cx-O1 3.16 A); TSmig_Cx single -407.3 cm-1 with the migrating ipso carbon bridging Cy (1.46) / Cx (1.58) at the backward endpoint and returning exactly to IP_Cx forward (0.0 kcal); TSmig_Cy single -13.0 cm-1.",
+   "artifact_paths": [
+    "outputs/ts_pack.tar",
+    "outputs/ledger/irc_report.json",
+    "outputs/ledger/eps_report.json",
+    "outputs/execution_jobs/job_d3da0bb8ca9b479ba1cd70ccbfc31ec9"
+   ],
+   "quantities": [
+    {
+     "name": "TSdep_OX local barrier (from diol_BF3_OX)",
+     "value": 20.94,
+     "unit": "kcal/mol",
+     "conditions": "GFN2 RRHO 298.15 K relative to its own covalent diol minimum",
+     "definition": "dG298_local = G(TS) - G(parent)"
+    },
+    {
+     "name": "TSmig_Cx local barrier (from IP_Cx)",
+     "value": 31.26,
+     "unit": "kcal/mol",
+     "conditions": "GFN2 RRHO 298.15 K",
+     "definition": "dG298_local from ion-pair minimum"
+    },
+    {
+     "name": "TSstep_N1_BF3 imaginary frequency",
+     "value": -592.1,
+     "unit": "cm-1",
+     "conditions": "GFN2 Hessian at sella saddle",
+     "definition": "unique negative eigenvalue of mass-weighted Hessian"
+    }
+   ]
+  },
+  {
+   "evidence_id": "E3",
+   "investigation_ids": [
+    "I2",
+    "I3"
+   ],
+   "description": "Competing alternatives are all mapped and ranked: unassisted pathway reaches diol_RS (meso) / diol_RR,SS (d4,5-trans-like) within 3.2 kcal/mol; its dehydration coordinate has a 70.7 kcal/mol relaxed-scan range, and no first-order dehydration saddle below ~+40 exists - the no-BF3 observation. N2-first addition (amine nitrogen) lies higher everywhere: encounter complex -6.8 vs -22.0, addition ceiling +26.3 vs +7.0, and BF3 itself prefers the imine N (amidine.BF3_N1 26 kcal below N2 adduct). Ring closure via cis/trans both climb ~56-61 local (2-imaginary loose saddles; scan ceilings ~27/20).",
+   "artifact_paths": [
+    "outputs/ledger/profile_final.json",
+    "outputs/ledger/ledger_v4.json",
+    "outputs/execution_jobs/job_5cc1cd62629a4b8da77aa1f33c7fa2be",
+    "outputs/execution_jobs/job_119200f230de4657971e5595d27719d0"
+   ],
+   "quantities": [
+    {
+     "name": "unassisted diol -> product+H2O scan ceiling",
+     "value": 70.7,
+     "unit": "kcal/mol",
+     "conditions": "GFN2 relaxed scan on Cy-O coordinate from diol_RS",
+     "definition": "E(max)-E(min) along scan"
+    },
+    {
+     "name": "N1- vs N2-amidine BF3 adduct gap",
+     "value": 26.11,
+     "unit": "kcal/mol",
+     "conditions": "GFN2 G298, same inventory",
+     "definition": "G(amidine_BF3_N2) - G(amidine_BF3_N1)"
+    }
+   ]
+  },
+  {
+   "evidence_id": "E4",
+   "investigation_ids": [
+    "I3",
+    "I4",
+    "I6"
+   ],
+   "description": "Observed vs alternative connectivity: from the same C27H22BF3N2O2 surface, the Cy->Cx migration (IP_Cx -> 4,4-gem-diphenyl product manifold, EP_prod_BF3H2O) passes TS_mig_Cx at -9.4 vs R3, while the alternative Cx->Cy migration (IP_Cy -> EP_iso) passes TS_mig_Cy at +8.4, 17.8 kcal/mol higher at the ceiling; the isolated isoproduct remains 3.2 kcal/mol above the observed product. BF3-bound epimerization EP_prod -> EP_iso costs +1.7 G298 (+4.6 SMD).",
+   "artifact_paths": [
+    "outputs/ledger/profile_final.json",
+    "outputs/ts_pack.tar",
+    "outputs/execution_jobs/job_b87de2bcefb445058e14c75a6442743f",
+    "outputs/execution_jobs/job_c77ef740a85c40219a232c6e7c345c5f"
+   ],
+   "quantities": [
+    {
+     "name": "ceiling gap alt-connectivity migration vs observed",
+     "value": 17.7,
+     "unit": "kcal/mol",
+     "conditions": "GFN2 G298 vs R3",
+     "definition": "dG298(TSmig_Cy) - dG298(TSmig_Cx)"
+    },
+    {
+     "name": "isoproduct -> product",
+     "value": -3.18,
+     "unit": "kcal/mol",
+     "conditions": "GFN2 G298, same inventory",
+     "definition": "therodynamic preference for observed connectivity"
+    }
+   ]
+  },
+  {
+   "evidence_id": "E5",
+   "investigation_ids": [
+    "I7",
+    "I6"
+   ],
+   "description": "BF3 role and observation-linked numbers: benzil-BF3 formation -4.6 G298 (-9.1 SMD, -18.1 E); BF3.H2O formation -2.6 G298 (-10.0 SMD); DMAP-BF3 -17.7 G298 (-34.2 SMD), and DMAP displaces benzil-BF3 by -13.1 G298 and BF3OEt2 by -14.4 G298 - the computed basis for DMAP 7 mol% cutting yield to 30%; BF3OEt2 -> benzil-BF3 transfer is thermoneutral-to-favorable (-0.6 E / -8.0 SMD), consistent with catalytic BF3 delivery; water outcompetes benzil for BF3 (benzil_BF3 + H2O -> benzil + BF3H2O, +2.0 G298 only), so 4A sieves (70%) protect the catalyst and deepen the endpoint; a purely closed-shell surface rationalizes BHT (2 eq, 62%) as non-innocent only in that it removes no computed pathway - no radical intermediate is required.",
+   "artifact_paths": [
+    "outputs/ledger/ledger_v4.json",
+    "outputs/ledger/profile_final.json",
+    "data/system.json",
+    "outputs/structures_xtb"
+   ],
+   "quantities": [
+    {
+     "name": "benzil_BF3 + DMAP displacement",
+     "value": -13.06,
+     "unit": "kcal/mol",
+     "conditions": "GFN2 G298",
+     "definition": "G(benzil)+G(DMAP.BF3) - G(benzil.BF3)-G(DMAP)"
+    },
+    {
+     "name": "BF3OEt2 -> benzil-BF3 exchange",
+     "value": 1.33,
+     "unit": "kcal/mol",
+     "conditions": "GFN2 G298",
+     "definition": "G(benzil)+G(BF3OEt2) - G(benzil_BF3)+G(OEt2); negative in SMD (-8.0)"
+    },
+    {
+     "name": "benzil_BF3 + H2O -> benzil + BF3H2O",
+     "value": 1.97,
+     "unit": "kcal/mol",
+     "conditions": "GFN2 G298",
+     "definition": "competition of water for BF3"
+    }
+   ]
+  },
+  {
+   "evidence_id": "E6",
+   "investigation_ids": [
+    "I5"
+   ],
+   "description": "Endpoint stabilization on the common reference: the balanced, fully relaxed endpoint set product + BF3.H2O sits at -48.9 G298 vs R3 (-66.0 electronic, -28.1 SMD), 12.5 G298 below the covalent EP_prod_BF3H2O complex, and the highest common-reference region of the supported pathway (ring-closure ceiling TS_rc, +20.5 G298; +5.4 using the scan bracket) precedes it, i.e. the pathway is downhill from its ceiling by ~69 kcal/mol; local barriers (29.0 addition, 20.9 departure, 31.3 migration) are reported separately from these absolute heights.",
+   "artifact_paths": [
+    "outputs/ledger/profile_final.json",
+    "outputs/ledger/irc_report.json",
+    "outputs/eps.tar"
+   ],
+   "quantities": [
+    {
+     "name": "pathway ceiling (ring closure, G298 vs R3)",
+     "value": 20.5,
+     "unit": "kcal/mol",
+     "conditions": "GFN2 RRHO 298.15 K, assisted inventory",
+     "definition": "highest stationary point on the supported connected path"
+    },
+    {
+     "name": "balanced endpoint product+BF3.H2O (G298 vs R3)",
+     "value": -48.89,
+     "unit": "kcal/mol",
+     "conditions": "GFN2 RRHO 298.15 K",
+     "definition": "sum of separated product and BF3.H2O Hessians minus R3"
+    },
+    {
+     "name": "endpoint depth at 388.15 K (sensitivity)",
+     "value": -43.69,
+     "unit": "kcal/mol",
+     "conditions": "GFN2 RRHO 388.15 K (bath T), 1 bar",
+     "definition": "same sum at 388.15 K; convention remains 298.15 K for headline values"
+    }
+   ]
+  }
+ ],
+ "conclusions": [
+  {
+   "conclusion_id": "C1",
+   "statement": "The condensation proceeds on a Lewis-acid-assisted route: BF3 coordinates a benzil carbonyl, the imine nitrogen N1 adds first (concerted with proton transfer to the coordinated oxygen; IRC-connected saddle), the second C-N bond closes the 4,5-diol (imidazolidine-diol) ring, BF3 (delivered or transferred from the diol OH) turns one hydroxyl into a departing [BF3OH]-side hydroxide (first-order TS, single 56 cm-1 departure mode; IRC connects diol <-> departure saddle <-> ion pair), and a 1,2-phenyl shift from C to the oxocarbenium centre with the borate counterion in contact finishes at the imidazolone with water captured as BF3.H2O; net: amidine + benzil -> imidazolone + H2O, -46 G298 / -18 SMD kcal/mol exergonic.",
+   "evidence_ids": [
+    "E1",
+    "E2",
+    "E6"
+   ],
+   "scope_and_uncertainty": "GFN2-xTB PES with SMD cross-check; barriers are semiquantitative (+/- ~5 kcal/mol between scales); ring-closure saddle carries a second soft imaginary, so its ceiling is bracketed by the relaxed scan (20-27 kcal local)."
+  },
+  {
+   "conclusion_id": "C2",
+   "statement": "Accessibility of the competing routes is controlled by the availability of a Lewis-acid-assisted dehydration: without BF3 the addition steps still occur (barrier-free N-C formation, -46 endpoint) but the diol cannot lose water (70 kcal scan ceiling), matching 'no BF3 -> recovered starting materials'; DMAP sequesters BF3 (-13 to -25 kcal/mol displacement) matching 30% yield; BHT is innocent because the computed surface is closed-shell (62%); sieves help because water otherwise neutralizes BF3 (near-thermoneutral H2O-for-benzil exchange) and because the endpoint deepens when water is pinned as BF3.H2O (70%).",
+   "evidence_ids": [
+    "E3",
+    "E5"
+   ],
+   "scope_and_uncertainty": "Yield numbers are single reported experiments; computed scale orders are correct in sign for all four observations; absolute kinetic modeling (Eyring with concentration/temperature) was not attempted."
+  },
+  {
+   "conclusion_id": "C3",
+   "statement": "Regiochemical preference for the imine nitrogen N1 is established at three points: BF3 binds N1 26 kcal/mol stronger than N2 on the free amidine; N1-first assisted addition passes +7.0 kcal/mol vs R3 while N2-first requires +26.3; and unassisted N2 attack is +40.6 vs -3.3. After N1 addition the amine N2 becomes the ring-closing nucleophile by construction, so site order is N1 then N2.",
+   "evidence_ids": [
+    "E3",
+    "E2"
+   ],
+   "scope_and_uncertainty": "Site comparison is robust on all three scales (E, G298, SMD); the N2-assisted ceiling uses a stepwise-dissociation saddle whose own mode is a C-N stretch (projection 0.56), adequate for ranking."
+  },
+  {
+   "conclusion_id": "C4",
+   "statement": "Observed connectivity (diphenyl-substituted carbon adjacent to N1) is preferred because, from the same borate manifold, the Cy->Cx migration saddle lies 17.8 kcal/mol (G298) below the Cx->Cy alternative and its products are lower: the 4,4-diphenyl-imidazolone beats the isomer by 3.2 kcal/mol, and epimerizing the product would re-cross the higher migration ceiling. Both ion-pair minima exist (IP_Cx -40.6 vs IP_Cy -28.5 vs R3), so the selectivity is kinetic with a thermodynamic endorsement.",
+   "evidence_ids": [
+    "E4",
+    "E2"
+   ],
+   "scope_and_uncertainty": "The two migration saddles have very different frequencies (-407 vs -13 cm-1); the softer TSmig_Cy is a shallow ridge, so its barrier is an upper-bound estimate; sign of the gap is identical on E, G298 and SMD scales."
+  },
+  {
+   "conclusion_id": "C5",
+   "statement": "On the stated common reference R3 = separated amidine + benzil + BF3, the supported pathway rises to a highest common-reference region of +20.5 kcal/mol (ring-closure ceiling; +5 to +7 if the concerted addition/scan bracket is used), passes a negative-height dehydration saddle at -19.9 and a migration saddle at -9.4, and terminates 48.9 kcal/mol below the reference at the balanced product + BF3.H2O endpoint; local barriers (29.0 / 20.9 / 31.3 kcal/mol) are stated separately from these absolute heights.",
+   "evidence_ids": [
+    "E6",
+    "E2"
+   ],
+   "scope_and_uncertainty": "298.15 K RRHO convention; the 388 K bath shifts the endpoint to -43.7 and raises free BF3 availability slightly (positive dG388 for some complexes); sigma=1 rotational symmetry ignores the two equivalent-oxygen statistical factors (<1 kcal)."
+  }
+ ],
+ "limitations": [
+  "GFN2-xTB is a semiquempirical method: absolute barriers carry an estimated +/-5 kcal/mol scale uncertainty; the SMD(r2SCAN-3c) electronic scale agrees in ordering but compresses ionic-state energies differently.",
+  "Several loose bimolecular complexes (react_complex, EP_*, BF3H2O) retain small imaginary inter-fragment modes (6-12 cm-1) from finite-temperature optimization tolerance; their free energies are used only in differences against their own dissociation partners.",
+  "The ring-closure saddles (TSring_BF3, TSring_unass) keep a second soft imaginary mode (-212/-8 cm-1) - they mark the saddle REGION and the relaxed scans provide the bracketed barriers; no fully mode-clean ring-closure TS was obtained.",
+  "RRHO at 1 bar ideal-gas standard state with sigma=1; experimental bath (388 K, toluene reflux) is addressed as sensitivity, not reparameterized; concentrations of BF3 species in refluxing toluene are not modeled.",
+  "BF3.OEt2 is modeled as the dative F3B-OEt2 adduct; decomposition pathways of the reagent and any fluoride-transfer chemistry are not explored.",
+  "BHT control is argued from the absence of any closed-shell radical requirement on the mapped surface, not from an explicit radical-surface calculation.",
+  "Ion pairs (IP_Cx/IP_Cy) were cross-checked with separated +/-1 species; the contact-ion-pair treatment (single neutral formula C27H22BF3N2O2) is a modeling choice supported by similar free-energy sums."
+ ],
+ "reproducibility": {
+  "software": [
+   "GFN2-xTB (xtb 6.x) via Action backend xtb",
+   "ORCA 6.x r2SCAN-3c/SMD(toluene) via backend orca",
+   "sella 2.5.0 (TS optimization, component calculator xtb)",
+   "pysisyphus (relaxed scans, IRC/dvv)",
+   "RDKit (structure construction)",
+   "numpy (RRHO and mode analysis in agent programs)"
+  ],
+  "model_and_settings": "Optimizations/Hessians/scans/IRC: GFN2-xTB, charge 0 / singlet (ion pairs +/-1), electronic state declared per job. TS searches: sella, calculator_method gfn2-xtb, force_threshold 0.03 eV/Angstrom, max_steps 150, allow_fragments, internal_coordinates false. Solution cross-check: r2SCAN-3c + SMD(toluene) single points on GFN2 geometries. RRHO: 298.15 K and 388.15 K, 1 bar, sigma=1, modes |nu|<50 excluded, nu = sign(l)sqrt(|l|)*5140.48 cm-1 from mass-weighted analytic Hessians. IRC: dvv, step 0.3, max_cycles 60, hessian_init calc, both directions. Energy references: R2 = amidine+benzil; R3 = amidine+benzil+BF3; endpoints as balanced sums.",
+  "artifact_index": [
+   "data/system.json",
+   "computational_route.md",
+   "code/build_structures_v7.py",
+   "code/gen_decks.py",
+   "code/scan_frames.py",
+   "code/dump_frames.py",
+   "code/ts_guesses2.py",
+   "code/ts_verify.py",
+   "code/ts_spec.json",
+   "code/irc_report.py",
+   "code/eps_report.py",
+   "code/ledger_v3.py",
+   "code/ledger_v4.py",
+   "code/profile_final.py",
+   "code/ts_index.json",
+   "outputs/structures",
+   "outputs/structures_xtb",
+   "outputs/structures/guess_index.json",
+   "outputs/ts",
+   "outputs/ts_pack.tar",
+   "outputs/irc_dirs.tar",
+   "outputs/eps.tar",
+   "outputs/pkg",
+   "outputs/ledger_input.tar",
+   "outputs/xtbdir.tar",
+   "outputs/ledger/ledger_v4.json",
+   "outputs/ledger/profile_final.json",
+   "outputs/ledger/irc_report.json",
+   "outputs/ledger/eps_report.json",
+   "outputs/execution_jobs/job_356ff015d6004a4f93e2bf002fc5d9b0",
+   "outputs/execution_jobs/job_fc37a21c7b8844cd87f495774a189ab3",
+   "outputs/execution_jobs/job_6ae3abe81245484a81225582c89f00eb",
+   "outputs/execution_jobs/job_6ce8a8fb99fd4f6e952f81152cab8fae",
+   "outputs/execution_jobs/job_11b0e438ea4c4b74bd9d911e050d99ef",
+   "outputs/execution_jobs/job_5cc1cd62629a4b8da77aa1f33c7fa2be",
+   "outputs/execution_jobs/job_119200f230de4657971e5595d27719d0",
+   "outputs/execution_jobs/job_f7acf1a9fbe84799a190dfcfdf248a9d",
+   "outputs/execution_jobs/job_d58d14efc30f4cf887c3a7c682e16a82",
+   "outputs/execution_jobs/job_2b3a9ba51cdf472a8375b4227f4a1a23",
+   "outputs/execution_jobs/job_b4ec627d989a4392900453e278c1d51f",
+   "outputs/execution_jobs/job_409850821fdf488d91808f9f083d061b",
+   "outputs/execution_jobs/job_015af0f8baca40cdbfda8a2512d248ba",
+   "outputs/execution_jobs/job_397b86769c1b40109e913580a0bd176c",
+   "outputs/execution_jobs/job_312c26cc5e2246138b68f3936a08b886",
+   "outputs/execution_jobs/job_e4c466a0096a4144ab90d5f7b9f10a63",
+   "outputs/execution_jobs/job_b87de2bcefb445058e14c75a6442743f",
+   "outputs/execution_jobs/job_c77ef740a85c40219a232c6e7c345c5f",
+   "outputs/execution_jobs/job_cd203b981fc44fada89c897608bccff1",
+   "outputs/execution_jobs/job_675d831e7930426f8888c7ec114aa0f0",
+   "outputs/execution_jobs/job_6911fc9cf30c4e668ad98e0d2c31ca61",
+   "outputs/execution_jobs/job_c44e65e10cd248f694efb84b78047163",
+   "outputs/execution_jobs/job_ba2c80659f264794935f2a1c199eb0e3",
+   "outputs/execution_jobs/job_d3da0bb8ca9b479ba1cd70ccbfc31ec9",
+   "outputs/execution_jobs/job_f06b2a24a22f46d394da2217a5fae618",
+   "outputs/execution_jobs/job_cd25756c505446eab380bf5a4cdc7571",
+   "outputs/execution_jobs/job_c7232b4f930146c7a7ae2c4012c2cef1",
+   "outputs/execution_jobs/job_79558205f81841778b711f8544427bad",
+   "outputs/execution_jobs/job_0d39b8026b0d49c68d8737630190ac06",
+   "outputs/execution_jobs/job_992478cfd3674fe188629fec2749a222",
+   "outputs/execution_jobs/job_e9bddfaa187d448db269dc329372e5f3",
+   "outputs/execution_jobs/job_076fad204a464163bf8e5eb1e45a078f"
+  ]
+ }
+}

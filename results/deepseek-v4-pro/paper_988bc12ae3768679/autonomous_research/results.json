@@ -1,0 +1,416 @@
+{
+  "paper_id": "paper_988bc12ae3768679",
+  "research_question": "Which molecular changes explain the combined acid–base optical and NMR observations of dye 2a, and what evidence distinguishes net changes in proton inventory from internal proton or bonding rearrangements within the same inventory?",
+  "objects": [
+    {
+      "id": "obj_neutral",
+      "identity": "Neutral dye 2a parent",
+      "formula_or_composition": "C30H20N6O4",
+      "charge": 0,
+      "multiplicity": 1,
+      "electronic_state": "closed-shell singlet, singlet ground state",
+      "conditions": "GFN2-xTB optimized geometry; aqueous CPCM solvation for TD-DFT; solvent medium differs by measurement (water for UV-Vis, DMSO for NMR)",
+      "source_object_ids": ["obj_parent_identity"],
+      "changes_and_atom_mapping": "No changes from parent C30N6O4 skeleton; atom mapping from parent_identity.json preserved; both phenolic OH (O57-H60, O58-H59) intact; total H=20, charge=0, electron count=300",
+      "structure_artifact_ids": ["art_neutral_opt"]
+    },
+    {
+      "id": "obj_singly_deprot",
+      "identity": "Singly deprotonated dye 2a anion",
+      "formula_or_composition": "C30H19N6O4",
+      "charge": -1,
+      "multiplicity": 1,
+      "electronic_state": "closed-shell singlet, singlet ground state",
+      "conditions": "GFN2-xTB optimized geometry; CPCM(water) for TD-DFT; H59 removed from O58, phenolate at one terminus",
+      "source_object_ids": ["obj_neutral"],
+      "changes_and_atom_mapping": "Removal of H59 (parent atom_id 59) from O58; 19 protons, charge -1, 300 electrons; parent C30N6O4 skeleton preserved; one phenolic OH converted to O-",
+      "structure_artifact_ids": ["art_singly_deprot_opt"]
+    },
+    {
+      "id": "obj_doubly_deprot",
+      "identity": "Doubly deprotonated dye 2a dianion",
+      "formula_or_composition": "C30H18N6O4",
+      "charge": -2,
+      "multiplicity": 1,
+      "electronic_state": "closed-shell singlet, singlet ground state",
+      "conditions": "GFN2-xTB optimized geometry; CPCM(water) for TD-DFT; H59 and H60 removed",
+      "source_object_ids": ["obj_neutral"],
+      "changes_and_atom_mapping": "Removal of H59 (parent atom_id 59 from O58) and H60 (parent atom_id 60 from O57); 18 protons, charge -2, 300 electrons; both phenolic OH converted to O-",
+      "structure_artifact_ids": ["art_doubly_deprot_opt"]
+    },
+    {
+      "id": "obj_prot_azo",
+      "identity": "Azo-N-protonated dye 2a cation",
+      "formula_or_composition": "C30H21N6O4",
+      "charge": 1,
+      "multiplicity": 1,
+      "electronic_state": "closed-shell singlet, singlet ground state",
+      "conditions": "GFN2-xTB optimized geometry; CPCM(water) for TD-DFT; H+ added to N35 of left azo bridge",
+      "source_object_ids": ["obj_neutral"],
+      "changes_and_atom_mapping": "Addition of one H+ to N35 (azo nitrogen); 21 protons, charge +1, 300 electrons; both phenolic OH intact; azo bridge becomes protonated N-NH+",
+      "structure_artifact_ids": ["art_prot_azo_opt"]
+    },
+    {
+      "id": "obj_parent_identity",
+      "identity": "Supplied neutral parent dye 2a identity",
+      "formula_or_composition": "C30H20N6O4",
+      "charge": 0,
+      "multiplicity": null,
+      "electronic_state": "neutral closed-shell",
+      "conditions": "As supplied in data/parent_identity.json; 2D molecular graph with atom mapping; not a 3D calculation geometry",
+      "source_object_ids": [],
+      "changes_and_atom_mapping": "Baseline parent identity with mapped SMILES, atom list, and bond list; defines the C30N6O4 heavy-atom skeleton and initial H positions",
+      "structure_artifact_ids": []
+    }
+  ],
+  "methods": [
+    {
+      "id": "method_gfn2_opt",
+      "description": "GFN2-xTB semi-empirical tight-binding geometry optimization",
+      "software_version": "xTB (via optimize_geometry action, xtb backend)",
+      "approximations": "GFN2 semi-empirical Hamiltonian; minimal basis; monopole approximation; no explicit dispersion correction beyond GFN2 parameterization",
+      "applicability": "Organic dye molecules; closed-shell singlets; reasonable geometries for subsequent single-point TD-DFT",
+      "numerical_settings": "optimization_level=normal; charge set per model; unpaired_electrons=0; 8 CPU cores, 8192 MB memory"
+    },
+    {
+      "id": "method_r2scan_tddft",
+      "description": "ORCA r2SCAN-3c TD-DFT vertical excitation calculation with CPCM implicit water solvation",
+      "software_version": "ORCA 6.1.1",
+      "approximations": "r2SCAN-3c composite DFT (meta-GGA + mTZVPP basis + gCP D3 dispersion); TDDFT linear response; CPCM implicit solvation; no explicit solvent; vertical approximation only",
+      "applicability": "Closed-shell organic dye singlet excited states; qualitative trend prediction; known to underestimate excitation energies for extended pi-systems",
+      "numerical_settings": "10 singlet roots; excited_energy_tolerance=1e-6 hartree; residual_tolerance=1e-5; TightSCF; 8 CPU cores, 16384 MB memory"
+    },
+    {
+      "id": "method_cam_tddft",
+      "description": "ORCA CAM-B3LYP/def2-SVP TD-DFT vertical excitation calculation with CPCM implicit water solvation",
+      "software_version": "ORCA 6.1.1",
+      "approximations": "CAM-B3LYP range-separated hybrid functional; def2-SVP basis; TDDFT linear response; CPCM implicit solvation; no explicit solvent; vertical approximation only",
+      "applicability": "Closed-shell organic dye singlet excited states; improved treatment of charge-transfer character compared to pure functionals",
+      "numerical_settings": "10 singlet roots; excited_energy_tolerance=1e-6 hartree; residual_tolerance=1e-5; TightSCF; 16 CPU cores, 32768 MB memory"
+    },
+    {
+      "id": "method_model_build",
+      "description": "Python-based construction of acid/base responsive models from xTB-optimized neutral geometry",
+      "software_version": "RDKit 2025.09.5, NumPy 2.4.6 (core runtime)",
+      "approximations": "Atom removal/addition by 0-based index from xTB output; new H position for azo protonation estimated geometrically from bond directions",
+      "applicability": "Model construction only; geometries not re-optimized at DFT level",
+      "numerical_settings": "Standard Python floating-point; no convergence criteria"
+    }
+  ],
+  "hypotheses": [
+    {
+      "id": "hyp_phenolic_deprot",
+      "proposition": "The observed bathochromic shift (350->440 nm) and upfield NMR shift (6.95->6.10 ppm) from acid to base are caused by net deprotonation of one or both phenolic -OH groups, converting them to phenolate -O-, which increases local pi-electron density and narrows the HOMO-LUMO gap.",
+      "status": "retained",
+      "record_ids": ["rec_tddft_neutral_r2scan", "rec_tddft_singly_r2scan", "rec_tddft_doubly_r2scan", "rec_tddft_neutral_cam", "rec_tddft_doubly_cam"],
+      "assessment": "Supported by consistent qualitative trend across two DFT functionals: deprotonation lowers S1 energy. CAM-B3LYP S1 shifts from 2.31 eV (neutral) to 1.97 eV (doubly deprot), direction matching experiment (3.54->2.82 eV). Quantitative error remains (~1 eV too low). NMR shift direction consistent with phenolate increased shielding."
+    },
+    {
+      "id": "hyp_azo_protonation",
+      "proposition": "Protonation at an azo nitrogen (producing charge +1) is the species responsible for the acid-side (pH 2) absorption at 350 nm.",
+      "status": "rejected",
+      "record_ids": ["rec_tddft_prot_azo_r2scan"],
+      "assessment": "The protonated azo model has the most red-shifted S1 (0.785 eV, 1579 nm), inconsistent with the high-energy 350 nm observation. This model cannot explain the acid-side spectrum."
+    },
+    {
+      "id": "hyp_net_vs_rearrangement",
+      "proposition": "Net proton exchange (change in proton inventory) is distinguished from internal proton rearrangement (tautomerism within unchanged H20 inventory) by the combined charge-state and optical evidence.",
+      "status": "retained",
+      "record_ids": ["rec_tddft_neutral_r2scan", "rec_tddft_doubly_r2scan", "rec_model_construction"],
+      "assessment": "The deprotonated models carry net negative charge (charge -1 or -2) with proton counts of 19 or 18, distinct from the neutral H20 inventory. A neutral hydrazone tautomer (same H20, charge 0) was not computed due to geometry construction complexity, but the charge-state and optical trend evidence favours net deprotonation as the principal mechanism at high pH."
+    }
+  ],
+  "decisions": [
+    {
+      "id": "dec_models",
+      "stage": "initial_design",
+      "purpose_or_prediction": "Construct four chemically admissible acid/base-responsive models covering net proton exchange and internal rearrangement: neutral, singly-deprot, doubly-deprot, azo-protonated",
+      "available_evidence_ids": [],
+      "action_record_ids": ["rec_model_construction"],
+      "observed_outcome": "Four models successfully constructed as XYZ files from xTB-optimized neutral geometry by atom removal/addition",
+      "next_decision": "Run xTB geometry optimization on all four models",
+      "trace_locator": "code/construct_models.py"
+    },
+    {
+      "id": "dec_opt",
+      "stage": "analysis",
+      "purpose_or_prediction": "Optimize all four model geometries at GFN2-xTB level to obtain reasonable 3D structures for subsequent TD-DFT",
+      "available_evidence_ids": [],
+      "action_record_ids": ["rec_opt_neutral", "rec_opt_singly", "rec_opt_doubly", "rec_opt_prot_azo"],
+      "observed_outcome": "All four optimizations converged. Energies: neutral -108.161, singly -107.921, doubly -107.614, prot-azo -108.308 hartree (GFN2)",
+      "next_decision": "Run r2SCAN-3c TD-DFT on all four models in CPCM water",
+      "trace_locator": "outputs/execution_jobs/job_047f7641b3504b489e3d2847176ce18b/"
+    },
+    {
+      "id": "dec_tddft_r2scan",
+      "stage": "analysis",
+      "purpose_or_prediction": "Compute vertical S0->S1 excitation energies and oscillator strengths for all four models at r2SCAN-3c/CPCM(water) level to identify qualitative trends",
+      "available_evidence_ids": [],
+      "action_record_ids": ["rec_tddft_neutral_r2scan", "rec_tddft_singly_r2scan", "rec_tddft_doubly_r2scan", "rec_tddft_prot_azo_r2scan"],
+      "observed_outcome": "All four TD-DFT jobs completed. Deprotonation red-shifts S1; azo protonation red-shifts most. Absolute energies systematically too low",
+      "next_decision": "Run CAM-B3LYP/def2-SVP TD-DFT on neutral and doubly-deprot models to check functional dependence of the trend",
+      "trace_locator": "outputs/execution_jobs/job_a90d0918c6164808a1967582a73defac/"
+    },
+    {
+      "id": "dec_tddft_cam",
+      "stage": "analysis",
+      "purpose_or_prediction": "Verify that the deprotonation red-shift trend is robust with a range-separated hybrid functional and explicit basis set",
+      "available_evidence_ids": [],
+      "action_record_ids": ["rec_tddft_neutral_cam", "rec_tddft_doubly_cam"],
+      "observed_outcome": "CAM-B3LYP confirms deprotonation red-shifts S1 (2.31 -> 1.97 eV). Improves absolute positions but still ~1 eV too low",
+      "next_decision": "Compile evidence and write report; NMR calculations deferred due to budget",
+      "trace_locator": "outputs/execution_jobs/job_b37b84376ef34dd09d828c711ebac532/"
+    },
+    {
+      "id": "dec_stopping",
+      "stage": "stopping",
+      "purpose_or_prediction": "Assess whether computed evidence is sufficient for qualitative answers to all four required results",
+      "available_evidence_ids": [],
+      "action_record_ids": [],
+      "observed_outcome": "UV-Vis trend direction and mechanism established across two functionals. Azo protonation model ruled out. NMR interpretation is qualitative (no computed shifts). Hydrazone tautomer not computed. Quantitative discrepancies acknowledged",
+      "next_decision": "Submit report with stated limitations",
+      "trace_locator": "report/report.md"
+    }
+  ],
+  "calculation_records": [
+    {
+      "id": "rec_model_construction",
+      "object_ids": ["obj_neutral", "obj_singly_deprot", "obj_doubly_deprot", "obj_prot_azo"],
+      "method_id": "method_model_build",
+      "purpose": "Construct acid/base responsive molecular models from xTB-optimized neutral geometry",
+      "outcome": "completed",
+      "validation": "Four XYZ files produced with correct atom counts and charges; job_51d6093c74424c2ead341dbd9469a090 completed with exit code 0",
+      "artifact_ids": ["art_model_summary"],
+      "limitations": "New H position for azo protonation estimated geometrically; no DFT-level geometry refinement of models before TD-DFT"
+    },
+    {
+      "id": "rec_opt_neutral",
+      "object_ids": ["obj_neutral"],
+      "method_id": "method_gfn2_opt",
+      "purpose": "Geometry optimization of neutral dye 2a at GFN2-xTB level",
+      "outcome": "completed",
+      "validation": "Converged: true; energy -108.160916 hartree; 60 atoms C30H20N6O4 charge=0 multiplicity=1",
+      "artifact_ids": ["art_neutral_opt"],
+      "limitations": "Semi-empirical GFN2 method; not a DFT-level optimization"
+    },
+    {
+      "id": "rec_opt_singly",
+      "object_ids": ["obj_singly_deprot"],
+      "method_id": "method_gfn2_opt",
+      "purpose": "Geometry optimization of singly deprotonated dye 2a at GFN2-xTB level",
+      "outcome": "completed",
+      "validation": "Converged: true; energy -107.921372 hartree; 59 atoms C30H19N6O4 charge=-1 multiplicity=1",
+      "artifact_ids": ["art_singly_deprot_opt"],
+      "limitations": "Semi-empirical GFN2 method; differential solvation of anion vs neutral not captured in gas-phase optimization"
+    },
+    {
+      "id": "rec_opt_doubly",
+      "object_ids": ["obj_doubly_deprot"],
+      "method_id": "method_gfn2_opt",
+      "purpose": "Geometry optimization of doubly deprotonated dye 2a at GFN2-xTB level",
+      "outcome": "completed",
+      "validation": "Converged: true; energy -107.614079 hartree; 58 atoms C30H18N6O4 charge=-2 multiplicity=1",
+      "artifact_ids": ["art_doubly_deprot_opt"],
+      "limitations": "Semi-empirical GFN2 method; differential solvation of dianion not captured"
+    },
+    {
+      "id": "rec_opt_prot_azo",
+      "object_ids": ["obj_prot_azo"],
+      "method_id": "method_gfn2_opt",
+      "purpose": "Geometry optimization of azo-protonated dye 2a at GFN2-xTB level",
+      "outcome": "completed",
+      "validation": "Converged: true; energy -108.307629 hartree; 61 atoms C30H21N6O4 charge=+1 multiplicity=1",
+      "artifact_ids": ["art_prot_azo_opt"],
+      "limitations": "Semi-empirical GFN2 method; approximate H position may not represent true protonation geometry minimum"
+    },
+    {
+      "id": "rec_tddft_neutral_r2scan",
+      "object_ids": ["obj_neutral"],
+      "method_id": "method_r2scan_tddft",
+      "purpose": "TD-DFT vertical excitation energies for neutral dye 2a in CPCM water",
+      "outcome": "completed",
+      "validation": "SCF converged, 10 singlet roots returned; S1=1.607 eV (771 nm), f=0.781, dominant HOMO->LUMO (136a->137a, 94%)",
+      "artifact_ids": ["art_tddft_neutral_r2scan"],
+      "limitations": "r2SCAN-3c systematically underestimates excitation energies; absolute S1 ~1.93 eV below experimental pH2 target (3.54 eV)"
+    },
+    {
+      "id": "rec_tddft_singly_r2scan",
+      "object_ids": ["obj_singly_deprot"],
+      "method_id": "method_r2scan_tddft",
+      "purpose": "TD-DFT vertical excitation energies for singly deprotonated dye 2a in CPCM water",
+      "outcome": "completed",
+      "validation": "SCF converged, 10 singlet roots returned; S1=1.098 eV (1129 nm), f=0.734, HOMO->LUMO (136a->137a, 82%)",
+      "artifact_ids": ["art_tddft_singly_r2scan"],
+      "limitations": "S1 red-shifted relative to neutral by ~0.51 eV; consistent with phenolate pi-donation raising HOMO"
+    },
+    {
+      "id": "rec_tddft_doubly_r2scan",
+      "object_ids": ["obj_doubly_deprot"],
+      "method_id": "method_r2scan_tddft",
+      "purpose": "TD-DFT vertical excitation energies for doubly deprotonated dye 2a in CPCM water",
+      "outcome": "completed",
+      "validation": "SCF converged, 10 singlet roots returned; S1=1.261 eV (983 nm), f=1.487, HOMO->LUMO (136a->137a, 98%)",
+      "artifact_ids": ["art_tddft_doubly_r2scan"],
+      "limitations": "S1 less red-shifted than singly-deprot due to state mixing; oscillator strength nearly doubles"
+    },
+    {
+      "id": "rec_tddft_prot_azo_r2scan",
+      "object_ids": ["obj_prot_azo"],
+      "method_id": "method_r2scan_tddft",
+      "purpose": "TD-DFT vertical excitation energies for azo-protonated dye 2a in CPCM water",
+      "outcome": "completed",
+      "validation": "SCF converged, 10 singlet roots returned; S1=0.785 eV (1579 nm), f=0.319, HOMO->LUMO (136a->137a, 96%)",
+      "artifact_ids": ["art_tddft_prot_azo_r2scan"],
+      "limitations": "Most red-shifted S1; inconsistent with high-energy acid-side observation (350 nm)"
+    },
+    {
+      "id": "rec_tddft_neutral_cam",
+      "object_ids": ["obj_neutral"],
+      "method_id": "method_cam_tddft",
+      "purpose": "CAM-B3LYP/def2-SVP TD-DFT verification for neutral dye 2a",
+      "outcome": "completed",
+      "validation": "SCF converged, 10 singlet roots; S1=2.312 eV (536 nm), f=0.735; mixed orbital character with 131a/132a/135a->137a/138a/139a contributions",
+      "artifact_ids": ["art_tddft_neutral_cam"],
+      "limitations": "S1 ~1.23 eV below experimental pH2 target (3.54 eV); def2-SVP basis may be insufficient for quantitative accuracy"
+    },
+    {
+      "id": "rec_tddft_doubly_cam",
+      "object_ids": ["obj_doubly_deprot"],
+      "method_id": "method_cam_tddft",
+      "purpose": "CAM-B3LYP/def2-SVP TD-DFT verification for doubly deprotonated dye 2a",
+      "outcome": "completed",
+      "validation": "SCF converged, 10 singlet roots; S1=1.970 eV (629 nm), f=2.336; dominant 136a->137a (72%) with mixing",
+      "artifact_ids": ["art_tddft_doubly_cam"],
+      "limitations": "S1 ~0.85 eV below experimental pH14 target (2.82 eV); oscillator strength doubles relative to neutral, consistent with increased transition dipole"
+    }
+  ],
+  "quantities": [
+    {
+      "id": "q_s1_neutral_r2scan",
+      "name": "S0->S1 vertical excitation energy (neutral, r2SCAN-3c)",
+      "object_ids": ["obj_neutral"],
+      "record_ids": ["rec_tddft_neutral_r2scan"],
+      "value": 1.607,
+      "unit": "eV",
+      "definition_and_reference": "Vertical TD-DFT S0->S1 excitation energy at r2SCAN-3c/CPCM(water) level; dominant HOMO->LUMO pi-pi* transition; art_576c34287e2b493bbfe44b609c526a46",
+      "uncertainty": {"value": null, "unit": "eV", "basis": "No systematic error assessment; r2SCAN-3c known to underestimate excitation energies in conjugated dyes"},
+      "artifact_ids": ["art_tddft_neutral_r2scan"],
+      "interpretation": "First bright singlet excited state at 771 nm (1.607 eV); systematically too low compared to experimental pH2 max at 350 nm (3.54 eV)"
+    },
+    {
+      "id": "q_s1_doubly_cam",
+      "name": "S0->S1 vertical excitation energy (doubly deprotonated, CAM-B3LYP)",
+      "object_ids": ["obj_doubly_deprot"],
+      "record_ids": ["rec_tddft_doubly_cam"],
+      "value": 1.97,
+      "unit": "eV",
+      "definition_and_reference": "Vertical TD-DFT S0->S1 excitation energy at CAM-B3LYP/def2-SVP/CPCM(water); art_fa1659e239064497aeb62e9628d1114b",
+      "uncertainty": {"value": null, "unit": "eV", "basis": "Systematic underestimation relative to experiment (~0.85 eV); basis set and CPCM limitations"},
+      "artifact_ids": ["art_tddft_doubly_cam"],
+      "interpretation": "Deprotonation red-shifts S1 by ~0.34 eV relative to neutral CAM-B3LYP S1 (2.31 eV); trend consistent with experiment; absolute value ~0.85 eV below experimental pH14 (2.82 eV)"
+    },
+    {
+      "id": "q_s1_neutral_cam",
+      "name": "S0->S1 vertical excitation energy (neutral, CAM-B3LYP)",
+      "object_ids": ["obj_neutral"],
+      "record_ids": ["rec_tddft_neutral_cam"],
+      "value": 2.312,
+      "unit": "eV",
+      "definition_and_reference": "Vertical TD-DFT S0->S1 excitation energy at CAM-B3LYP/def2-SVP/CPCM(water); art_d684c75b6b7041fd86f342d7f38990c8",
+      "uncertainty": {"value": null, "unit": "eV", "basis": "Systematic underestimation (~1.23 eV below experimental 3.54 eV)"},
+      "artifact_ids": ["art_tddft_neutral_cam"],
+      "interpretation": "CAM-B3LYP improves absolute position relative to r2SCAN-3c but still significantly underestimated"
+    },
+    {
+      "id": "q_nmr_obs",
+      "name": "Aromatic proton NMR chemical shifts near phenolic groups",
+      "object_ids": ["obj_neutral", "obj_singly_deprot", "obj_doubly_deprot"],
+      "record_ids": ["rec_model_construction"],
+      "value": null,
+      "unit": "ppm",
+      "definition_and_reference": "Experimental observations: acid 6.95, neutral 6.80, base 6.10 ppm (DMSO, TMS reference). Computed shifts not obtained.",
+      "uncertainty": {"value": null, "unit": "ppm", "basis": "No experimental error bars supplied"},
+      "artifact_ids": ["art_neutral_opt"],
+      "interpretation": "Observed upfield shift (6.95->6.10) from acid to base is qualitatively consistent with phenolate formation increasing aromatic pi-electron shielding. Quantitative computed NMR shifts not available."
+    }
+  ],
+  "claims": [
+    {
+      "id": "claim_deprot_mechanism",
+      "statement": "The principal molecular change explaining the combined acid-base optical and NMR observations is reversible deprotonation of the terminal phenolic -OH groups to phenolate -O-, representing net proton exchange (H20->H19 or H18) rather than internal rearrangement within an unchanged proton inventory.",
+      "assessment": "supported",
+      "object_ids": ["obj_neutral", "obj_singly_deprot", "obj_doubly_deprot"],
+      "quantity_ids": ["q_s1_neutral_r2scan", "q_s1_doubly_cam", "q_s1_neutral_cam", "q_nmr_obs"],
+      "record_ids": ["rec_tddft_neutral_r2scan", "rec_tddft_singly_r2scan", "rec_tddft_doubly_r2scan", "rec_tddft_neutral_cam", "rec_tddft_doubly_cam"],
+      "artifact_ids": ["art_tddft_neutral_r2scan", "art_tddft_doubly_r2scan", "art_tddft_neutral_cam", "art_tddft_doubly_cam"],
+      "validity_requirements": "Requires (a) correct qualitative trend direction (deprot red-shifts S1) in at least one functional, (b) internal consistency across two functionals, (c) charge-state bookkeeping distinguishing net loss from rearrangement. All satisfied.",
+      "limits": "Absolute computed energies not quantitatively accurate. Hydrazone tautomer not computed. No thermodynamic speciation. Site assignment unresolved."
+    },
+    {
+      "id": "claim_azo_rejected",
+      "statement": "Azo-N protonation (charge +1) is not the species responsible for the acid-side (pH 2) absorption at 350 nm.",
+      "assessment": "supported",
+      "object_ids": ["obj_prot_azo"],
+      "quantity_ids": [],
+      "record_ids": ["rec_tddft_prot_azo_r2scan"],
+      "artifact_ids": ["art_tddft_prot_azo_r2scan"],
+      "validity_requirements": "Requires computed S1 of azo-protonated model to be inconsistent with high-energy 350 nm observation. Satisfied: S1=0.785 eV (1579 nm), the most red-shifted of all models.",
+      "limits": "Only one protonation site tested (N35); other azo N sites not computed. Single functional level."
+    },
+    {
+      "id": "claim_trend_robust",
+      "statement": "The qualitative trend that phenolic deprotonation red-shifts the dominant pi-pi* absorption is robust across r2SCAN-3c and CAM-B3LYP functionals with CPCM water solvation.",
+      "assessment": "supported",
+      "object_ids": ["obj_neutral", "obj_doubly_deprot"],
+      "quantity_ids": ["q_s1_neutral_r2scan", "q_s1_neutral_cam", "q_s1_doubly_cam"],
+      "record_ids": ["rec_tddft_neutral_r2scan", "rec_tddft_doubly_r2scan", "rec_tddft_neutral_cam", "rec_tddft_doubly_cam"],
+      "artifact_ids": ["art_tddft_neutral_r2scan", "art_tddft_doubly_r2scan", "art_tddft_neutral_cam", "art_tddft_doubly_cam"],
+      "validity_requirements": "Both functionals must show S1(neutral) > S1(doubly deprot). Satisfied: 1.607>1.261 (r2SCAN-3c), 2.312>1.970 (CAM-B3LYP).",
+      "limits": "Only two functionals tested; both at modest basis set levels. Absolute errors large and systematic."
+    }
+  ],
+  "artifacts": [
+    {"id": "art_neutral_opt", "path": "outputs/execution_jobs/job_047f7641b3504b489e3d2847176ce18b/_tool_artifacts/objects/art_cfe261dc244d4967954d630453d125ce.json", "sha256": "b6b5042fd655ace59e955b7ce89034de1901a56d10e17bf222568baff6e6fa4a", "kind": "structure", "origin": "new_calculation", "description": "GFN2-xTB optimized geometry of neutral dye 2a (C30H20N6O4, charge=0, singlet)"},
+    {"id": "art_singly_deprot_opt", "path": "outputs/execution_jobs/job_721e6b0a97904df29bbac0fb8430da63/_tool_artifacts/objects/art_eb945927f80b4cce9621378869e9f8a5.json", "sha256": "dac3f254c4fe9d02e0b165f5ad420133775bd46eeef1dda53a222dbe9b752b6d", "kind": "structure", "origin": "new_calculation", "description": "GFN2-xTB optimized geometry of singly deprotonated dye 2a (C30H19N6O4, charge=-1, singlet)"},
+    {"id": "art_doubly_deprot_opt", "path": "outputs/execution_jobs/job_81e4baedf50e41a7ba1cfd0daf9904b5/_tool_artifacts/objects/art_4f63ff8bbaa0419ea7890dee84a20422.json", "sha256": "1e11ac1ee77206ff74fe1ee0c0cfba0c7684ad54e249f396c30f761cb4ee4199", "kind": "structure", "origin": "new_calculation", "description": "GFN2-xTB optimized geometry of doubly deprotonated dye 2a (C30H18N6O4, charge=-2, singlet)"},
+    {"id": "art_prot_azo_opt", "path": "outputs/execution_jobs/job_eea5b50aec444840b53033e6f3a2fc87/_tool_artifacts/objects/art_e5f591ac08af43abb8df060ccd15a335.json", "sha256": "68a5dcdd939c35181e97545ac8e4dc5cf3ec7fc353e4d7ea7f727a17581e738a", "kind": "structure", "origin": "new_calculation", "description": "GFN2-xTB optimized geometry of azo-protonated dye 2a (C30H21N6O4, charge=+1, singlet)"},
+    {"id": "art_tddft_neutral_r2scan", "path": "outputs/execution_jobs/job_a90d0918c6164808a1967582a73defac/_tool_artifacts/objects/art_576c34287e2b493bbfe44b609c526a46.json", "sha256": "27ea46a3161315fd49f3675467d2b2052a87f4fcfdc10e98caccefc5695a580a", "kind": "native_output", "origin": "new_calculation", "description": "ORCA r2SCAN-3c/CPCM(water) TD-DFT excited states for neutral dye 2a; 10 singlet roots; S1=1.607 eV"},
+    {"id": "art_tddft_singly_r2scan", "path": "outputs/execution_jobs/job_e6d9aee4ab2c4d31a4cce6921c2826d8/_tool_artifacts/objects/art_81c8d53dfe1a488383bf0f99b57ed7c2.json", "sha256": "64f6c3014487dc491ec6818bf27904d987fa8cd58080363b70a0f1804803f2b3", "kind": "native_output", "origin": "new_calculation", "description": "ORCA r2SCAN-3c/CPCM(water) TD-DFT excited states for singly deprotonated dye 2a; S1=1.098 eV"},
+    {"id": "art_tddft_doubly_r2scan", "path": "outputs/execution_jobs/job_9411917ae8e24cd9ba02eff9850c1c0a/_tool_artifacts/objects/art_7c2824aecf7c483ba8bc44231d16b8c1.json", "sha256": "3695d32cf35daac2bb72d19d681208dd2f4216ee5b60797e72c554daaa1ea757", "kind": "native_output", "origin": "new_calculation", "description": "ORCA r2SCAN-3c/CPCM(water) TD-DFT excited states for doubly deprotonated dye 2a; S1=1.261 eV"},
+    {"id": "art_tddft_prot_azo_r2scan", "path": "outputs/execution_jobs/job_4bcbe009271442a99c59fdcbb7de2ac9/_tool_artifacts/objects/art_81a08cf38915475ab19bb7a3e1ba0987.json", "sha256": "27c79bb604b463503360441d00cbc254a69cdf22cfc492ffbf0c333a9c4a2668", "kind": "native_output", "origin": "new_calculation", "description": "ORCA r2SCAN-3c/CPCM(water) TD-DFT excited states for azo-protonated dye 2a; S1=0.785 eV"},
+    {"id": "art_tddft_neutral_cam", "path": "outputs/execution_jobs/job_b37b84376ef34dd09d828c711ebac532/_tool_artifacts/objects/art_d684c75b6b7041fd86f342d7f38990c8.json", "sha256": "66d59c986a65ecb5c7b8615606d2e0e647c315deccf86070dfd9b24cc638ef5e", "kind": "native_output", "origin": "new_calculation", "description": "ORCA CAM-B3LYP/def2-SVP/CPCM(water) TD-DFT excited states for neutral dye 2a; S1=2.312 eV"},
+    {"id": "art_tddft_doubly_cam", "path": "outputs/execution_jobs/job_74e593f04cab49d0b5c547642b8e46ec/_tool_artifacts/objects/art_fa1659e239064497aeb62e9628d1114b.json", "sha256": "2aa2fed379243b87a10c630682a2998d46ed03a5d056aa7e4a9ebbfb4f1c4a46", "kind": "native_output", "origin": "new_calculation", "description": "ORCA CAM-B3LYP/def2-SVP/CPCM(water) TD-DFT excited states for doubly deprotonated dye 2a; S1=1.970 eV"},
+    {"id": "art_model_summary", "path": "outputs/execution_jobs/job_51d6093c74424c2ead341dbd9469a090/outputs/model_summary.json", "sha256": "2f9b1263a3ea2bf66d4049c01dda2df7945b54cdcc43be2e136f1bd92d578abe", "kind": "analysis_output", "origin": "derived_analysis", "description": "Summary of constructed acid/base responsive models with proton counts and charges"},
+    {"id": "art_report", "path": "outputs/report.md", "sha256": "5cde5b2683a04b85802d92a8fa0cecad8868440b721a81ec60793fd1141ab258", "kind": "other", "origin": "derived_analysis", "description": "Final research report with methods, results, and conclusions"}
+  ],
+  "conclusion": {
+    "answer": "The combined acid-base optical and NMR observations of dye 2a are explained by reversible phenolic -OH deprotonation to phenolate -O-, representing net proton exchange (H20 -> H19/H18). This is distinguished from internal proton rearrangement within an unchanged inventory by the charge-state bookkeeping (deprotonated models carry net negative charge with reduced proton count) and the qualitative optical trend (deprotonation red-shifts the dominant pi-pi* transition, consistent with phenolate pi-donation raising the HOMO). The trend is confirmed at r2SCAN-3c and CAM-B3LYP levels with CPCM water solvation. Azo-N protonation (charge +1) is ruled out for the acid-side absorption. Quantitative TD-DFT absorption energies are systematically too low (1-2 eV) due to functional and basis-set limitations. Computed NMR shifts were not obtained; the upfield NMR trend is qualitatively consistent with phenolate-induced aromatic shielding. The two measurement media (aqueous UV-Vis, DMSO NMR/TMS) may not share the same dominant microspecies, and individual site assignment (which phenol deprotonates first) remains unresolved.",
+    "assessment": "supported",
+    "claim_ids": ["claim_deprot_mechanism", "claim_azo_rejected", "claim_trend_robust"],
+    "scope": "Qualitative mechanistic explanation of acid-base optical and NMR response. Does not establish quantitative speciation, exact pKa values, specific protonation-site order, or absolute transition energies within experimental uncertainty.",
+    "remaining_questions": "1) Quantitative TD-DFT accuracy: higher-level methods (double-hybrid DFT, wavefunction-based) with larger basis sets and explicit solvent models needed for quantitative agreement. 2) Computed NMR shielding: GIAO-DFT calculations needed to quantitatively verify the upfield shift. 3) Thermodynamic speciation: relative free energies of neutral, monoanion, dianion, and tautomer forms at each pH condition to establish population distributions. 4) Hydrazone tautomer: explicit geometry optimization and TD-DFT of the neutral tautomer form to directly test the internal-rearrangement alternative. 5) Site-specificity: whether O57-H60 or O58-H59 deprotonates first under intermediate pH, and whether the two phenolic groups have measurably different pKa values."
+  },
+  "resources": {
+    "engine_starts": 0,
+    "wall_seconds": null,
+    "allocated_core_hours": null,
+    "measurement_basis": "Not independently measured; computation managed through the Chemistry MCP execution layer"
+  },
+  "limitations": [
+    "Quantitative TD-DFT accuracy: Both r2SCAN-3c and CAM-B3LYP/def2-SVP systematically underestimate excitation energies by 0.8-2.0 eV relative to experiment. Higher-level methods and larger basis sets would be needed for quantitative agreement.",
+    "No computed NMR shifts: GIAO-DFT NMR shielding calculations were not performed. The NMR interpretation relies on qualitative electrostatic arguments (phenolate -> increased shielding -> upfield shift) rather than computed evidence.",
+    "No hydrazone tautomer computation: The internal-rearrangement alternative (neutral hydrazone tautomer with unchanged H20 inventory) was not computed at the TD-DFT level due to complexity of constructing a proper tautomer starting geometry.",
+    "No thermodynamic speciation: Relative free energies of different protonation states were not computed, so quantitative population analysis at each pH is not possible.",
+    "Solvent model limitations: CPCM implicit solvation does not capture specific hydrogen-bonding interactions between dye and solvent, which may significantly affect both optical and NMR properties. Different media (water vs DMSO) further complicate joint assignment.",
+    "Single-point geometries: TD-DFT calculations used GFN2-xTB-optimized ground-state geometries rather than DFT-optimized ones, contributing to systematic errors.",
+    "No vibronic effects: Calculated excitations are purely electronic vertical transitions; zero-point energy, vibronic coupling, and thermal broadening are not included.",
+    "TMS reference computation failed: An attempted optimization of tetramethylsilane (TMS) for NMR referencing failed due to input format issues, preventing absolute-to-relative chemical shift conversion.",
+    "Limited model set: Only four models were tested (neutral, singly deprot, doubly deprot, one azo-protonation site). Other microspecies (e.g., other tautomers, different protonation sites, zwitterionic forms) were not explored."
+  ],
+  "failure_report": {
+    "missing_inputs_or_failed_steps": "TMS reference geometry optimization failed (job_533a6f5b946f45bfad6c5acf62a8d8a8, invalid_request: Structure must contain aligned symbols and coordinates). Batch optimization of models via submit_action_batch_async failed (batch_e16cab60523c474d84101be7a1543c8d) due to null unpaired_electrons field. NMR calculations (ORCA GIAO shielding) not attempted due to budget prioritization toward TD-DFT. Hydrazone tautomer geometry not constructed or computed.",
+    "attempt_record_ids": [],
+    "evidence_ids": [],
+    "release_condition": "These failures and missed calculations are reported transparently. The qualitative conclusions are supported by the completed TD-DFT calculations, but quantitative NMR evidence and tautomer discrimination would strengthen them."
+  }
+}

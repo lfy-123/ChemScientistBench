@@ -1,0 +1,710 @@
+{
+ "paper_id": "paper_cfff299c39d69520",
+ "schema_version": "autonomous-evidence-20261011",
+ "research_question": "Determine the molecular catalyst, the bond-forming chemistry and the finite product-formation free-energy profile for the Zn/proline-promoted coupling of p-tolylacetylene with bromo(phenyl)acetylene (diethylzinc, L-proline, Cs2CO3, ethanol), and assess what the supported activation energetics establish about heating to 125 C.",
+ "models": [
+  {
+   "id": "gfn2_xtb",
+   "public_object_ids": [],
+   "composition": "all 16 closed-shell species of the finite path (Zn complexes, Cs salts, organics)",
+   "charge": 0,
+   "electronic_state": "S0 closed shell",
+   "identity_file": "outputs/analysis/xtb_opt_summary.json",
+   "derivation_and_mapping": "Initial geometries from RDKit ETKDGv3+MMFF and fragment assembly (code/gen_structures.py, code/gen_ts_variants.py); GFN2-xTB 6.7.1 optimization; verified coordination numbers, formulas and atom inventories",
+   "conditions": {
+    "software": "xtb 6.7.1",
+    "level": "GFN2",
+    "solvent": "none (gas phase)"
+   }
+  },
+  {
+   "id": "gfn2_xtb_hess",
+   "public_object_ids": [],
+   "composition": "same 16 species at their optimized geometries",
+   "charge": 0,
+   "electronic_state": "S0 closed shell",
+   "identity_file": "outputs/analysis/goodvibes_thermo_298.json",
+   "derivation_and_mapping": "xTB --hess analytical Hessian at each optimized geometry; Gaussian-format frequency logs parsed by GoodVibes 4.3.0 (local patched copy code/gvfix) at 298.15 K, 1 atm standard state, Grimme mRRHO quasi-harmonic entropy (cutoff 100 cm-1), scale factors 1.0, symmetry on",
+   "conditions": {
+    "temperature_K": 298.15,
+    "standard_state": "gas 1 atm",
+    "entropy_model": "grimme mRRHO 100 cm-1",
+    "frequency_scale": 1.0
+   }
+  }
+ ],
+ "operations": [
+  {
+   "id": "op_structures",
+   "model_ids": [
+    "gfn2_xtb"
+   ],
+   "purpose": "Build and optimize all molecular inventory species",
+   "method": "RDKit ETKDGv3 embedding + MMFF refinement; rigid-body fragment assembly for Zn chelates; GFN2-xTB --opt",
+   "input_files": [
+    "data/system.json",
+    "code/gen_structures.py",
+    "code/gen_ts_variants.py"
+   ],
+   "execution_record": "outputs/analysis/structure_generation_summary.json",
+   "status": "completed",
+   "artifact_ids": [
+    "art_ba1485042a"
+   ]
+  },
+  {
+   "id": "op_cc_scan",
+   "model_ids": [
+    "gfn2_xtb"
+   ],
+   "purpose": "Constrained C-C forming-distance scan through the coupling step",
+   "method": "xtb --opt tight with $constrain distance 25,34 fixed, force constant 0.6 (code/scan_inputs)",
+   "input_files": [
+    "code/scan_inputs"
+   ],
+   "execution_record": "outputs/analysis/cc_scan_energies.json",
+   "status": "completed",
+   "artifact_ids": []
+  },
+  {
+   "id": "op_hess",
+   "model_ids": [
+    "gfn2_xtb_hess"
+   ],
+   "purpose": "Frequencies/thermochemistry for every profile species",
+   "method": "xtb --gfn 2 --hess (16 managed native jobs), GoodVibes 4.3.0 thermochemical derivation at 298.15 K / 1 atm",
+   "input_files": [
+    "outputs/hess",
+    "code/run_goodvibes_298.sh"
+   ],
+   "execution_record": "outputs/analysis/goodvibes_thermo_298.json",
+   "status": "completed",
+   "artifact_ids": []
+  },
+  {
+   "id": "op_profile",
+   "model_ids": [
+    "gfn2_xtb_hess"
+   ],
+   "purpose": "Assemble balanced inventory free-energy profile",
+   "method": "G-tilde_j = G_complex,j + sum n_ij G_reservoir,i at 298.15 K, 1 atm; atom/charge balance verified",
+   "input_files": [
+    "outputs/analysis/goodvibes_thermo_298.json"
+   ],
+   "execution_record": "outputs/analysis/free_energy_profile_298.json",
+   "status": "completed",
+   "artifact_ids": []
+  },
+  {
+   "id": "op_eyring",
+   "model_ids": [
+    "gfn2_xtb_hess"
+   ],
+   "purpose": "Conditional Eyring temperature analysis 298.15 vs 398.15 K",
+   "method": "k(T)=kBT/h exp(-dG(T)/RT) with constant-dG(298) approximation explicitly named; kappa=1",
+   "input_files": [
+    "outputs/analysis/free_energy_profile_298.json",
+    "outputs/analysis/coupling_electronic_heights.json"
+   ],
+   "execution_record": "outputs/analysis/eyring_temperature_analysis.json",
+   "status": "completed",
+   "artifact_ids": []
+  }
+ ],
+ "artifacts": [
+  {
+   "id": "art_ba1485042a",
+   "path": "outputs/analysis/xtb_opt_summary.json",
+   "sha256": "67e6029e637ceff6092c2a6075a1cf2e892d18b14a5f99f851727c75896de701",
+   "role": "registry of GFN2-xTB optimized electronic energies for all profile species",
+   "origin": "generated_calculation"
+  },
+  {
+   "id": "art_cd32265a1d",
+   "path": "outputs/analysis/structure_generation_summary.json",
+   "sha256": "667d11f5acc348086ab5d74a5549175c62c4fe3be38042d9a3910fd5c5d986b6",
+   "role": "initial structure generation manifest",
+   "origin": "generated_calculation"
+  },
+  {
+   "id": "art_19c87b5359",
+   "path": "outputs/analysis/ts_variants_summary.json",
+   "sha256": "f7034c7b624953994bb85ebf87c23043951ea49cf1c2e4e7ebbb4a9dc2438ef5",
+   "role": "TS/encounter-complex variant geometry metrics",
+   "origin": "generated_calculation"
+  },
+  {
+   "id": "art_9cd578e3ad",
+   "path": "outputs/analysis/cc_scan_energies.json",
+   "sha256": "548150cbeacaea8aaab4b73405e89ccc66505113e4cb07ac2ce9c2bd899581f0",
+   "role": "constrained C-C scan electronic energies (GFN2)",
+   "origin": "generated_calculation"
+  },
+  {
+   "id": "art_c28b430e5d",
+   "path": "outputs/analysis/cc_scan_seq_energies.json",
+   "sha256": "8fb6e9cacdb2f63a92866f141b2910cd6e2ecc11d9c2d202f51c1a16c7eddef3",
+   "role": "sequential constrained C-C scan electronic energies",
+   "origin": "generated_calculation"
+  },
+  {
+   "id": "art_0b5048418b",
+   "path": "outputs/analysis/goodvibes_thermo_298.json",
+   "sha256": "7a8dd3d2b5843f85fb1bb959e2859da7e314b942b5baea8dee767852023186d8",
+   "role": "GoodVibes 298.15 K 1 atm thermochemistry registry (mRRHO Grimme)",
+   "origin": "generated_calculation"
+  },
+  {
+   "id": "art_fe4a52ce19",
+   "path": "outputs/analysis/free_energy_profile_298.json",
+   "sha256": "a8e11589d92dfe54e1ac8d43e6ce9da6c43502a508ec1e84bbca705cf8ad8e40",
+   "role": "balanced 298.15 K free-energy profile of the finite path",
+   "origin": "generated_calculation"
+  },
+  {
+   "id": "art_1befd68440",
+   "path": "outputs/analysis/coupling_electronic_heights.json",
+   "sha256": "dd1afcc8a31dd2ff90858d7bd28dd3138d1f474eb601d6848d8e8b5ae0a1716a",
+   "role": "coupling-step electronic heights vs precursor",
+   "origin": "generated_calculation"
+  },
+  {
+   "id": "art_797a038f21",
+   "path": "outputs/analysis/eyring_temperature_analysis.json",
+   "sha256": "c0ee05b3ef9d73b906c7221b349a071b99b7d8c9fc784779591361256cb64719",
+   "role": "Eyring k(298.15) vs k(398.15) conditional analysis",
+   "origin": "generated_calculation"
+  },
+  {
+   "id": "art_d939e38bcb",
+   "path": "outputs/hess/r1_ptolylacetylene_g98.out",
+   "sha256": "a4f8db51a14cebf1210c3bc505225881ed656db70cbb5742ffc6654feb5718bd",
+   "role": "xTB --hess frequency log (p-tolylacetylene)",
+   "origin": "generated_calculation"
+  },
+  {
+   "id": "art_d4b648b8ba",
+   "path": "outputs/hess/r2_bromophenylacetylene_g98.out",
+   "sha256": "33feeb63a0a95e74db2d20a8877b4ac078cf0d84438e0e433e6f4b7b6db2b664",
+   "role": "xTB --hess frequency log (bromo(phenyl)acetylene)",
+   "origin": "generated_calculation"
+  },
+  {
+   "id": "art_beeb0db996",
+   "path": "outputs/hess/proline_neutral_g98.out",
+   "sha256": "c786998d1afb5f8f5e51ce7ad70f2c5112f00dedca156b6907450b3ad161cb6e",
+   "role": "xTB --hess frequency log (L-proline)",
+   "origin": "generated_calculation"
+  },
+  {
+   "id": "art_fe5d83dd60",
+   "path": "outputs/hess/ethane_g98.out",
+   "sha256": "23f48cff83417348e023e869661176404100d543845361df1887ddc9b3b43eec",
+   "role": "xTB --hess frequency log (ethane)",
+   "origin": "generated_calculation"
+  },
+  {
+   "id": "art_9c714ce848",
+   "path": "outputs/hess/diyne_product_g98.out",
+   "sha256": "9c8033644e61d7e44b70d251ff2b6bf0a555e42b3bd9578c2258c07e72b984cf",
+   "role": "xTB --hess frequency log (unsymmetrical 1,3-diyne)",
+   "origin": "generated_calculation"
+  },
+  {
+   "id": "art_cf108e617a",
+   "path": "outputs/hess/cs2co3_g98.out",
+   "sha256": "9a00059bca3748e6b84ef5db110adb81456aeaf75d04a3401c0fb8676848408e",
+   "role": "xTB --hess frequency log (Cs2CO3)",
+   "origin": "generated_calculation"
+  },
+  {
+   "id": "art_14fd173b7a",
+   "path": "outputs/hess/cshco3_g98.out",
+   "sha256": "fc98cbeb482331ceda54126ceac35b4236055ed6676b62d7ec057b58cc7b32e6",
+   "role": "xTB --hess frequency log (CsHCO3)",
+   "origin": "generated_calculation"
+  },
+  {
+   "id": "art_8cbbff8170",
+   "path": "outputs/hess/cs_cctol_g98.out",
+   "sha256": "95289a3801fa27ef8ba4ecf75c147de5d473b0d0927f22e42bf2358f4bd522d7",
+   "role": "xTB --hess frequency log (Cs p-tolylacetylide)",
+   "origin": "generated_calculation"
+  },
+  {
+   "id": "art_36dc45f408",
+   "path": "outputs/hess/cs_prolinate_g98.out",
+   "sha256": "f1479fee9ed3a763e8e48f245eac3805beff912fd60ccc5ed270f1b25478605d",
+   "role": "xTB --hess frequency log (Cs prolinate)",
+   "origin": "generated_calculation"
+  },
+  {
+   "id": "art_ff52c320f5",
+   "path": "outputs/hess/csbr_g98.out",
+   "sha256": "0453e69f372259d0ad9c00a5e28615a672b00214a94097f2689bfbf6ac5790d6",
+   "role": "xTB --hess frequency log (CsBr)",
+   "origin": "generated_calculation"
+  },
+  {
+   "id": "art_8ef6938bde",
+   "path": "outputs/hess/zn_et2_g98.out",
+   "sha256": "8232f1911ade35dc8eb7ec6667871dc2cd4bb72944bbe348f728bafef3962e60",
+   "role": "xTB --hess frequency log (diethylzinc)",
+   "origin": "generated_calculation"
+  },
+  {
+   "id": "art_bef5c78b10",
+   "path": "outputs/hess/zn_p2_g98.out",
+   "sha256": "6eaaedf3b1e54bf15edf429624aed10971e55f175d690bff933dd2f4c55b0142",
+   "role": "xTB --hess frequency log (bis(prolinate)Zn)",
+   "origin": "generated_calculation"
+  },
+  {
+   "id": "art_1b7aad62d4",
+   "path": "outputs/hess/zn_p_cctol_g98.out",
+   "sha256": "ca53ebb0560fb89b40af7fb72ef6365eb0886f5132a4bfe1c219adb3d0c866f2",
+   "role": "xTB --hess frequency log (Zn(P)(cctol))",
+   "origin": "generated_calculation"
+  },
+  {
+   "id": "art_f20e7d4d62",
+   "path": "outputs/hess/zn_br_p_g98.out",
+   "sha256": "3c441ea6636ff7d996ec20653040a5a1bff1a7c274f81ef29466f568c7f26321",
+   "role": "xTB --hess frequency log (Zn(P)Br)",
+   "origin": "generated_calculation"
+  },
+  {
+   "id": "art_9ec97e2c62",
+   "path": "outputs/hess/zn_br_p_diyne_g98.out",
+   "sha256": "d80daf9ad6d18dbac7e5e25000fbda54ce0ecf3fd1df704a7a8b102c3d223c85",
+   "role": "xTB --hess frequency log (Zn(P)Br...diyne adduct)",
+   "origin": "generated_calculation"
+  },
+  {
+   "id": "art_9c9bb28728",
+   "path": "outputs/hess/ts_c2_g98.out",
+   "sha256": "ae8015c7c8649ecb23db3a371a5e065dee12cf7f6705f769815a6402b79af085",
+   "role": "xTB --hess frequency log (coupling adduct at CC=2.30 A)",
+   "origin": "generated_calculation"
+  },
+  {
+   "id": "art_e2a0185ad4",
+   "path": "code/gen_structures.py",
+   "sha256": "2ec14ee3618b6740a321244139a9507d76121d1b8036a4d7cb10e68b56e6e9a3",
+   "role": "initial structure builder (RDKit ETKDGv3 + fragment assembly)",
+   "origin": "generated_calculation"
+  },
+  {
+   "id": "art_93f629e384",
+   "path": "code/gen_ts_variants.py",
+   "sha256": "d92a8d182553eb617f7c60c5f8d3cdda372a3526662e3ed37518caaaf74de47e",
+   "role": "TS/encounter variant generator",
+   "origin": "generated_calculation"
+  },
+  {
+   "id": "art_1648d12251",
+   "path": "code/gvfix/goodvibes/io.py",
+   "sha256": "89c35b430e08e2647b6a805381facbcb14185119c630f6e2cdd12380fa3e68f1",
+   "role": "local patched copy of GoodVibes 4.3.0 io.py (parsing fixes)",
+   "origin": "generated_calculation"
+  },
+  {
+   "id": "art_52de82e39c",
+   "path": "code/run_goodvibes_298.sh",
+   "sha256": "ccc37968503855a6df28fe9626f6019f6420e4a93473841719f63b671a44c564",
+   "role": "GoodVibes 298.15 K run driver",
+   "origin": "generated_calculation"
+  },
+  {
+   "id": "art_6dd9905e14",
+   "path": "data/system.json",
+   "sha256": "761e06ba4f3fba4cd97211b5a49531b18164fde58bbf5da0074fbfeb64a18fbe",
+   "role": "task input system definition",
+   "origin": "public_input"
+  }
+ ],
+ "results": [
+  {
+   "id": "res_znp2_formation",
+   "quantity": "Balanced formation free energy of bis(prolinate)zinc from diethylzinc + 2 L-proline",
+   "value": -84.25,
+   "unit": "kcal/mol",
+   "model_ids": [
+    "gfn2_xtb_hess"
+   ],
+   "operation_ids": [
+    "op_profile"
+   ],
+   "artifact_ids": [
+    "art_fe4a52ce19"
+   ],
+   "state_definition": "Gas-phase GFN2 298.15 K Gibbs energies, 1 atm standard state, mRRHO(Grimme 100 cm-1)",
+   "reference_definition": "DeltaG = G(Zn(P)2) + 2 G(ethane) - G(ZnEt2) - 2 G(prolineH); atom-balanced on both sides",
+   "conditions": {
+    "temperature_K": 298.15
+   },
+   "extraction_locator": "outputs/analysis/free_energy_profile_298.json entry \"ZnEt2 + 2 prolineH -> Zn(P)2 + 2 ethane\""
+  },
+  {
+   "id": "res_znpcctol_formation",
+   "quantity": "Balanced free energy of Zn(P)(cctol) formation from Zn(P)2 + Cs-cctol",
+   "value": -28.11,
+   "unit": "kcal/mol",
+   "model_ids": [
+    "gfn2_xtb_hess"
+   ],
+   "operation_ids": [
+    "op_profile"
+   ],
+   "artifact_ids": [
+    "art_fe4a52ce19"
+   ],
+   "state_definition": "Gas-phase GFN2 298.15 K Gibbs energies, 1 atm; displaced ligand retained in inventory as Cs-prolinate",
+   "reference_definition": "DeltaG = G(Zn(P)(cctol)) + G(Cs-prolinate) - G(Zn(P)2) - G(Cs-cctol)",
+   "conditions": {
+    "temperature_K": 298.15
+   },
+   "extraction_locator": "outputs/analysis/free_energy_profile_298.json entry \"Zn(P)2 + Cs-cctol -> Zn(P)(cctol) + Cs-prolinate\""
+  },
+  {
+   "id": "res_acetylide_formation",
+   "quantity": "Free energy of R1 deprotonation by Cs2CO3 to Cs-cctol + CsHCO3",
+   "value": 28.26,
+   "unit": "kcal/mol",
+   "model_ids": [
+    "gfn2_xtb_hess"
+   ],
+   "operation_ids": [
+    "op_profile"
+   ],
+   "artifact_ids": [
+    "art_fe4a52ce19"
+   ],
+   "state_definition": "Gas-phase GFN2 298.15 K Gibbs energies, 1 atm",
+   "reference_definition": "DeltaG = G(Cs-cctol) + G(CsHCO3) - G(R1-H) - G(Cs2CO3)",
+   "conditions": {
+    "temperature_K": 298.15
+   },
+   "extraction_locator": "outputs/analysis/free_energy_profile_298.json entry \"R1-H + Cs2CO3 -> Cs-cctol + CsHCO3\""
+  },
+  {
+   "id": "res_coupling_adduct",
+   "quantity": "Free energy of coupling/product-adduct formation: Zn(P)(cctol) + R2-Br -> Zn(P)Br...diyne",
+   "value": -53.09,
+   "unit": "kcal/mol",
+   "model_ids": [
+    "gfn2_xtb_hess"
+   ],
+   "operation_ids": [
+    "op_profile"
+   ],
+   "artifact_ids": [
+    "art_fe4a52ce19"
+   ],
+   "state_definition": "Gas-phase GFN2 298.15 K Gibbs energies, 1 atm; adduct optimized structure shows the new diyne C-C bond and Zn-Br 2.25-2.29 A",
+   "reference_definition": "DeltaG = G(Zn(P)Br...diyne) - G(Zn(P)(cctol)) - G(R2-Br); C-C formed, C-Br broken, Br captured by Zn(II)",
+   "conditions": {
+    "temperature_K": 298.15
+   },
+   "extraction_locator": "outputs/analysis/free_energy_profile_298.json entry \"Zn(P)(cctol) + R2-Br -> Zn(P)Br...diyne adduct\""
+  },
+  {
+   "id": "res_product_release",
+   "quantity": "Product-release free energy: adduct -> Zn(P)Br + free diyne",
+   "value": 12.97,
+   "unit": "kcal/mol",
+   "model_ids": [
+    "gfn2_xtb_hess"
+   ],
+   "operation_ids": [
+    "op_profile"
+   ],
+   "artifact_ids": [
+    "art_fe4a52ce19"
+   ],
+   "state_definition": "Gas-phase GFN2 298.15 K Gibbs energies, 1 atm; retained zinc fragment = Zn(P)Br",
+   "reference_definition": "DeltaG = G(Zn(P)Br) + G(diyne) - G(adduct)",
+   "conditions": {
+    "temperature_K": 298.15
+   },
+   "extraction_locator": "outputs/analysis/free_energy_profile_298.json entry \"adduct -> Zn(P)Br + diyne (release)\""
+  },
+  {
+   "id": "res_net_path",
+   "quantity": "Net balanced free energy of the finite product-forming path",
+   "value": -124.23,
+   "unit": "kcal/mol",
+   "model_ids": [
+    "gfn2_xtb_hess"
+   ],
+   "operation_ids": [
+    "op_profile"
+   ],
+   "artifact_ids": [
+    "art_fe4a52ce19"
+   ],
+   "state_definition": "Gas-phase GFN2 298.15 K, 1 atm; total inventory C32H41BrN2O7Cs2Zn, net charge 0 on both sides",
+   "reference_definition": "R1 + R2 + ZnEt2 + 2 prolineH + Cs2CO3 -> diyne + Zn(P)Br + Cs-prolinate + CsHCO3 + 2 ethane",
+   "conditions": {
+    "temperature_K": 298.15
+   },
+   "extraction_locator": "outputs/analysis/free_energy_profile_298.json entry \"NET finite path\""
+  },
+  {
+   "id": "res_coupling_height",
+   "quantity": "Electronic height of constrained-scan coupling maximum vs separated precursor",
+   "value": 81.2,
+   "unit": "kcal/mol",
+   "model_ids": [
+    "gfn2_xtb"
+   ],
+   "operation_ids": [
+    "op_cc_scan"
+   ],
+   "artifact_ids": [
+    "art_1befd68440"
+   ],
+   "state_definition": "GFN2 electronic energies; scan maximum at C-C = 2.10 A (not a frequency-validated TS); precursor = Zn(P)(cctol) + R2 electronic sum",
+   "reference_definition": "E(peak) - E(Zn(P)(cctol)) - E(R2-Br); the Br-captured encounter complex (-73.1 kcal/mol) and adduct well (-17.9 kcal/mol at CC=2.30 A) lie far below, indicating a Br/Zn-assisted pathway rather than direct neutral coupling",
+   "conditions": {
+    "temperature": "n/a (electronic)"
+   },
+   "extraction_locator": "outputs/analysis/coupling_electronic_heights.json key peak_vs_precursor_kcal"
+  },
+  {
+   "id": "res_k298",
+   "quantity": "Conditional Eyring rate constant at 298.15 K (constant-dG approximation)",
+   "value": 2.27e-58,
+   "unit": "s^-1",
+   "model_ids": [
+    "gfn2_xtb_hess"
+   ],
+   "operation_ids": [
+    "op_eyring"
+   ],
+   "artifact_ids": [
+    "art_797a038f21"
+   ],
+   "state_definition": "k(T) = (kBT/h) exp(-dG(298)/RT), kappa=1, unit standard state; dG = 96.1 kcal/mol from constrained-scan height with thermal correction of the ts_c2 structure",
+   "reference_definition": "Referenced to separated Zn(P)(cctol) + R2 pseudo-first-order precursor; conditional elementary step",
+   "conditions": {
+    "temperature_K": 298.15,
+    "kappa": 1.0,
+    "approximation": "constant dG(298) held at 398 K"
+   },
+   "extraction_locator": "outputs/analysis/eyring_temperature_analysis.json key k_298_s^-1"
+  },
+  {
+   "id": "res_k398",
+   "quantity": "Conditional Eyring rate constant at 398.15 K (constant-dG approximation)",
+   "value": 1.49e-40,
+   "unit": "s^-1",
+   "model_ids": [
+    "gfn2_xtb_hess"
+   ],
+   "operation_ids": [
+    "op_eyring"
+   ],
+   "artifact_ids": [
+    "art_797a038f21"
+   ],
+   "state_definition": "Same model as res_k298 with T=398.15 K; the 298 K dG is NOT a computed 398 K dG (named approximation)",
+   "reference_definition": "Ratio k(398)/k(298) ~ 6.6e17 under the constant-dG assumption; experimental 125 C feasibility implies the true catalytic barrier is far lower",
+   "conditions": {
+    "temperature_K": 398.15,
+    "kappa": 1.0,
+    "approximation": "constant dG(298) held at 398 K"
+   },
+   "extraction_locator": "outputs/analysis/eyring_temperature_analysis.json key k_398_s^-1"
+  }
+ ],
+ "claims": [
+  {
+   "id": "clm_catalyst",
+   "statement": "The supported zinc catalyst is Zn(II): bis(prolinate)zinc Zn(P)2 forms spontaneously from ZnEt2 + 2 L-proline via double protonolysis (2 ethane released); ligand exchange with the Cs-acetylide then gives the 3-coordinate Zn(P)(p-tolylacetylide) resting state.",
+   "result_ids": [
+    "res_znp2_formation",
+    "res_znpcctol_formation"
+   ],
+   "outcome": "supported",
+   "inference": "Formation free energies of -84.3 and -28.1 kcal/mol are strongly exergonic; proton inventories balanced with ethane and Cs-prolinate coproducts; Zn stays d10 Zn(II) throughout (no redox).",
+   "scope": "Gas-phase GFN2 298.15 K, 1 atm standard state; ethanol solvation not included (limitation)."
+  },
+  {
+   "id": "clm_bond_changes",
+   "statement": "The bond-forming event is 1,3-diyne-forming substitution: the Zn-bound acetylide sp carbon attacks the bromo-alkyne sp carbon; the new C-C bond (Tol-C#C-C#C-Ph) replaces C-Br, and Br is captured by Zn(II) to give a Zn(P)Br...diyne adduct, then Zn(P)Br + free diyne on release.",
+   "result_ids": [
+    "res_coupling_adduct",
+    "res_product_release"
+   ],
+   "outcome": "supported",
+   "inference": "Adduct optimization converges to the diyne connectivity with Zn-Br 2.25-2.29 A; release is endergonic by +13.0 kcal/mol (retained Zn(P)Br).",
+   "scope": "Product connectivity and release energetics at GFN2; Zn formal oxidation state unchanged (Zn(II), d10) - ligand substitution/acid-base chemistry only."
+  },
+  {
+   "id": "clm_profile",
+   "statement": "The finite product-formation profile is net exergonic by -124.2 kcal/mol at 298.15 K with the coupling/adduct step dominating; the highest profile step is the +28.3 kcal/mol carbonate deprotonation of R1, while product release costs +13.0 kcal/mol.",
+   "result_ids": [
+    "res_acetylide_formation",
+    "res_coupling_adduct",
+    "res_product_release",
+    "res_net_path"
+   ],
+   "outcome": "supported",
+   "inference": "All steps atom- and charge-balanced (C32H41BrN2O7Cs2Zn, charge 0 both sides); the Cs-acetylide direct coupling alternative (diyne + CsBr, -75.3 kcal/mol) is also exergonic.",
+   "scope": "Gas-phase GFN2 298.15 K free energies, 1 atm; mRRHO quasi-harmonic."
+  },
+  {
+   "id": "clm_barrier",
+   "statement": "The local coupling barrier is NOT available as a frequency-validated TS at this method level: the constrained C-C scan maximum (+81.2 kcal/mol electronic vs separated precursor) is an upper bound on the direct neutral-coupling barrier, while the Br-captured encounter complex and the CC~2.3 A adduct well are deeply bound. The genuine coupling event likely proceeds through the Br/Zn-associated pathway with a much lower, unresolved saddle.",
+   "result_ids": [
+    "res_coupling_height"
+   ],
+   "outcome": "partial",
+   "inference": "Unconstrained optimizations of the coupling region collapsed to [2+2]-like wells, not diyne; a scan maximum is not a validated transition state per the route validation rules.",
+   "scope": "GFN2 electronic energies; barrier claims marked partial accordingly."
+  },
+  {
+   "id": "clm_temperature",
+   "statement": "Under the named constant-dG approximation the conditional elementary coupling timescale is astronomically long at both 298.15 and 398.15 K for the direct neutral-coupling upper-bound barrier (k(298) ~ 2.3e-58 s^-1, k(398) ~ 1.5e-40 s^-1, ratio ~ 6.6e17), so heating to 125 C cannot make the direct pathway viable; experimental feasibility at 125 C implies the true catalytic barrier is far lower than this upper bound.",
+   "result_ids": [
+    "res_k298",
+    "res_k398"
+   ],
+   "outcome": "partial",
+   "inference": "Eyring model with kappa=1, unit standard state, pseudo-first-order precursor; the constant-dG(298->398) approximation is named; the 298 K dG is not a computed 398 K dG.",
+   "scope": "Conditional elementary timescale only; not a measured turnover rate or steady-state TOF."
+  }
+ ],
+ "validations": [
+  {
+   "id": "val_balance",
+   "claim_ids": [
+    "clm_catalyst",
+    "clm_profile"
+   ],
+   "question": "Are all reaction equations atom- and charge-balanced?",
+   "procedure": "Counted every species formula and charge on both sides of each equation, including displaced ethyl (as ethane), protons (CsHCO3), and displaced prolinate (Cs-prolinate); total C32H41BrN2O7Cs2Zn charge 0 verified for the net path.",
+   "artifact_ids": [
+    "art_fe4a52ce19"
+   ],
+   "result_ids": [
+    "res_net_path"
+   ],
+   "outcome": "Balanced for every reported reaction."
+  },
+  {
+   "id": "val_minima",
+   "claim_ids": [
+    "clm_catalyst",
+    "clm_bond_changes"
+   ],
+   "question": "Are all referenced species genuine minima (no spurious imaginary modes)?",
+   "procedure": "xTB analytical Hessians on all 16 species; 14 species show zero imaginary modes; diyne_product and zn_et2 show single ~10 cm-1 numerical modes from flat-potential heavy-atom coordinates, documented as numerical noise; the coupling scan maximum is explicitly NOT validated as a TS.",
+   "artifact_ids": [
+    "art_0b5048418b"
+   ],
+   "result_ids": [],
+   "outcome": "Minima verified; coupling TS not validated (documented limitation)."
+  },
+  {
+   "id": "val_coord",
+   "claim_ids": [
+    "clm_catalyst"
+   ],
+   "question": "Are Zn coordination environments chemically correct after optimization?",
+   "procedure": "Checked Zn coordination numbers in optimized structures: ZnEt2 CN=2 (linear C-Zn-C ~2.08 A), Zn(P)2 CN=4 (N,O chelate x2), Zn(P)(cctol) CN=3, Zn(P)Br CN=3 with Zn-Br ~2.25-2.29 A in product adducts.",
+   "artifact_ids": [
+    "art_ba1485042a"
+   ],
+   "result_ids": [
+    "res_znp2_formation"
+   ],
+   "outcome": "Consistent with d10 Zn(II) ligand-exchange chemistry."
+  },
+  {
+   "id": "val_ethanol",
+   "claim_ids": [
+    "clm_profile",
+    "clm_temperature"
+   ],
+   "question": "How was ethanol solvent treated?",
+   "procedure": "All energies are gas-phase GFN2-xTB electronic/Gibbs values; no implicit solvation model was applied. Solvation free energies are a documented limitation.",
+   "artifact_ids": [
+    "art_0b5048418b"
+   ],
+   "result_ids": [],
+   "outcome": "Documented limitation; relative step ordering unlikely to invert but absolute k(T) values are order-of-magnitude upper-bound estimates only."
+  }
+ ],
+ "hypotheses": [
+  {
+   "id": "hyp_znII_bisprolinate",
+   "proposition": "The active catalyst is Zn(II) bis(prolinate), formed by double protonolysis of ZnEt2 with 2 L-proline (2 ethane released), and the coupling proceeds from its Cs-exchanged acetylide Zn(P)(cctol) without change of Zn oxidation state.",
+   "status": "supported"
+  },
+  {
+   "id": "hyp_reduced_zinc",
+   "proposition": "An alternative reduced-Zn (Zn(0)/Zn(I)) route with oxidative addition to C-Br of bromo(phenyl)acetylene.",
+   "status": "contradicted"
+  },
+  {
+   "id": "halophilic_coupling",
+   "proposition": "C-C formation passes through a Br-captured encounter/adduct with Zn(II) rather than direct neutral acetylide+bromo-alkyne coupling; the direct neutral saddle is an upper bound (+81 kcal/mol electronic) and the Br-captured wells are deeply bound.",
+   "status": "partial"
+  },
+  {
+   "id": "cs_acetylide_alt",
+   "proposition": "A purely inorganic Cs-acetylide route (Cs-cctol + R2 -> diyne + CsBr) competes with the Zn route.",
+   "status": "unresolved"
+  }
+ ],
+ "decisions": [
+  {
+   "purpose": "Choose catalyst representation",
+   "action": "Adopt Zn(II) bis(prolinate)/acetylide description",
+   "observed_evidence": "Strongly exergonic balanced formation (-84.3 kcal/mol) of Zn(P)2 from ZnEt2+2 prolineH; -28.1 kcal/mol exchange to Zn(P)(cctol); correct d10 coordination throughout",
+   "next_action": "Use Zn(P)(cctol) as the coupling precursor state"
+  },
+  {
+   "purpose": "Treat failed unconstrained coupling optimizations",
+   "action": "Switch to constrained C-C distance scans with native xTB",
+   "observed_evidence": "Unconstrained variant optimizations collapsed to [2+2]-like wells instead of diyne connectivity",
+   "next_action": "Report scan maximum as an upper bound, not a validated TS"
+  },
+  {
+   "purpose": "Extract thermochemistry from xTB --hess logs",
+   "action": "Run GoodVibes 4.3.0 locally from a patched copy (code/gvfix)",
+   "observed_evidence": "Upstream GoodVibes had two parsing gaps for xTB --hess logs: an UnboundLocalError on empirical_dispersion for mixed-banner logs and a missing Cs atomic mass (ATOMIC_MASSES lacks Cs), giving zero rotational temperatures for CsBr and unphysical Cs-salt thermochemistry",
+   "next_action": "Re-ran all 16 species; registry in outputs/analysis/goodvibes_thermo_298.json"
+  },
+  {
+   "purpose": "Manage the unvalidated coupling saddle",
+   "action": "Report the local barrier honestly as a constrained-scan upper bound",
+   "observed_evidence": "No frequency-validated single-imaginary-mode TS was obtained for C-C formation; pysisyphus relaxed scans were unusable (bohr-unit coordinate values) and xTB scan maxima carry no mode validation",
+   "next_action": "State this limitation explicitly in claims and conclusion; barrier claims marked partial"
+  }
+ ],
+ "conclusion": {
+  "answer": "The Zn/proline-promoted coupling of p-tolylacetylene with bromo(phenyl)acetylene is supported computationally as a Zn(II) ligand-exchange/acid-base sequence: diethylzinc + 2 L-proline -> bis(prolinate)zinc + 2 ethane (-84.3 kcal/mol at 298.15 K, 1 atm, gas-phase GFN2); exchange with the Cs2CO3-generated cesium acetylide gives the 3-coordinate Zn(P)(p-tolylacetylide) resting state (-28.1 kcal/mol); the acetylide sp carbon attacks the bromo-alkyne sp carbon forming the unsymmetrical 1,3-diyne Tol-C#C-C#C-Ph with C-Br cleavage and Br capture by Zn(II) (adduct, -53.1 kcal/mol); release of free diyne from the Zn(P)Br adduct costs +13.0 kcal/mol, giving a net finite-path free energy of -124.2 kcal/mol with all atoms, protons and charges balanced (retained zinc fragment Zn(P)Br; coproducts Cs-prolinate, CsHCO3, 2 ethane). Zn remains d10 Zn(II) throughout; no oxidative addition/reductive elimination is needed. The direct neutral C-C coupling saddle from a constrained scan (+81.2 kcal/mol electronic, NOT frequency-validated) is an upper bound: deeply bound Br-captured encounter/adduct wells indicate the true catalytic coupling barrier is far lower but unresolved at this method level. Under the explicitly named constant-dG Eyring approximation (kappa=1, unit standard state), this upper bound gives conditional elementary rate constants k(298.15) ~ 2.3e-58 s^-1 and k(398.15) ~ 1.5e-40 s^-1 (ratio ~ 6.6e17), so heating to 125 C cannot rescue the direct pathway; the measured feasibility of the reaction at 125 C implies the genuine zinc/Br-associated coupling barrier is much lower. These are conditional elementary timescale estimates, not turnover rates.",
+  "claim_ids": [
+   "clm_catalyst",
+   "clm_bond_changes",
+   "clm_profile",
+   "clm_barrier",
+   "clm_temperature"
+  ],
+  "coverage": "Answered: supported catalyst and balanced accessibility (1); bond changes and product connectivity with Zn oxidation-state behavior (2); balanced 298.15 K free-energy profile through activation -> coupling -> release with all reservoirs (3); principal activation demand discussed as local upper bound vs common-reference heights with their reference difference explained (4); conditional temperature effect with Eyring model and named approximations (5). Not answered within scope: frequency-validated coupling TS (attempted, unresolved), IRC connection evidence, ethanol solvation corrections, catalyst regeneration beyond the finite path."
+ },
+ "limitations": [
+  "Gas-phase GFN2-xTB energies; no ethanol implicit-solvation corrections were applied (ALPB/GBSA not run); absolute rate constants are order-of-magnitude upper-bound estimates only.",
+  "The C-C coupling transition state was not frequency-validated: the reported +81.2 kcal/mol height is a constrained-scan maximum (no single imaginary mode verified), an upper bound on the direct neutral coupling barrier.",
+  "Zn(P)(cctol) formation is reported through the balanced two-ligand exchange; the 3-ligand half-step species is not atom-balanced standalone and was not individually ranked.",
+  "GoodVibes 4.3.0 was run from a locally patched copy (code/gvfix) to fix two xTB --hess parsing gaps; the upstream package is read-only in this environment.",
+  "Two species (diyne_product, zn_et2) show single ~10 cm-1 numerical modes on flat heavy-atom coordinates; treated as numerical noise and documented."
+ ],
+ "resources": {
+  "cpu_cores_max_used": 1,
+  "note": "All native jobs used 1 core / 4 GB; managed via the chemistry toolbox."
+ }
+}

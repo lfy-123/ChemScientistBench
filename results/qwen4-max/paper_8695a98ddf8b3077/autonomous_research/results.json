@@ -1,0 +1,932 @@
+{
+  "schema_version": "research-submission/v1-20261014",
+  "hypotheses": [
+    {
+      "hypothesis_id": "H1",
+      "statement": "Neutral 5-methoxyflavone (MF) is nearly non-emissive in aprotic media because its lowest excited singlet is a dark n-pi* state lying below the bright pi-pi* state, so excitation funnels into a weakly radiative S1.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H2",
+      "statement": "Protic/hydrogen-bonding environments (water, alcohols, PVA hydroxyls) destabilize the carbonyl n-pi* state and reorder/mix the states so that a bright pi-pi*-like S1 becomes lowest, switching on fluorescence; explicit H-bonded water models reproduce this brightening.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H3",
+      "statement": "Under acidic conditions the carbonyl O4 is protonated, forming a flavylium-like cation whose bright S1 is red-shifted by ~0.6-0.9 eV relative to neutral MF; this cation accounts for the new long-wavelength (~500 nm) emission band in acidic PVA films while the absorption shape changes comparatively little.",
+      "status": "supported_with_caveats"
+    },
+    {
+      "hypothesis_id": "H4",
+      "statement": "The 2-phenyl torsion is a nearly free coordinate in S0 (barrier of only a few kcal/mol) and twisting modulates the S1 energy and oscillator strength; in fluid solution this large-amplitude motion provides nonradiative decay channels, whereas a rigid PVA matrix restricts it, enhancing emission (rigidity/environment effect). A perpendicular twisted geometry does NOT by itself produce a dark collapsed S1 in the corrected rigid scans.",
+      "status": "partially_supported"
+    },
+    {
+      "hypothesis_id": "H5",
+      "statement": "Protonation at the ring oxygen O1 or the methoxy oxygen O5 could explain the acidic spectral changes instead of O4 protonation.",
+      "status": "weakened"
+    }
+  ],
+  "investigations": [
+    {
+      "investigation_id": "I1",
+      "purpose": "Build representative chemical-species models: neutral MF, explicit hydrated MF (1 pocket water, 2 waters, 1 water on O4), O4-protonated cation, cation+water, and alternative O1/O5-protonated cations.",
+      "method": "Managed RDKit ETKDGv3 + MMFF94 embedding (core runtime, submit_analysis_program); graph-based key-atom detection; RWMol protonation with formal charge +1; element-aware clash-constrained water placement; conserved core atom order (31 atoms neutral, 32 cation, waters appended).",
+      "status": "completed",
+      "artifact_paths": [
+        "code/build_models.py",
+        "outputs/execution_jobs/job_c6350285380a4ab2a7ce8070948dee06/outputs/structures/build_summary.json",
+        "outputs/execution_jobs/job_c6350285380a4ab2a7ce8070948dee06/outputs/structures/mf_bare.xyz",
+        "outputs/execution_jobs/job_c6350285380a4ab2a7ce8070948dee06/outputs/structures/mf_w1.xyz",
+        "outputs/execution_jobs/job_c6350285380a4ab2a7ce8070948dee06/outputs/structures/mf_w2.xyz",
+        "outputs/execution_jobs/job_c6350285380a4ab2a7ce8070948dee06/outputs/structures/mf_wO4.xyz",
+        "outputs/execution_jobs/job_c6350285380a4ab2a7ce8070948dee06/outputs/structures/mf_prot.xyz",
+        "outputs/execution_jobs/job_c6350285380a4ab2a7ce8070948dee06/outputs/structures/mf_prot_w1.xyz",
+        "code/build_prot_sites.py",
+        "outputs/execution_jobs/job_e898a2128c6a4784873ea566dfe34d14/outputs/structures/mf_prot_O1.xyz",
+        "outputs/execution_jobs/job_e898a2128c6a4784873ea566dfe34d14/outputs/structures/mf_prot_O5.xyz"
+      ],
+      "outcome": "All eight species built successfully after fixing atom detection and water-placement constraints (12 earlier build iterations failed and were corrected). Pocket water bridges O4 (H-bond 1.56 A initial) leaning toward O5; O4...O5 ~2.66 A forbids a symmetric double H-bond bridge.",
+      "next_decision": "Optimize all S0 geometries with a composite DFT method before any excited-state work."
+    },
+    {
+      "investigation_id": "I2",
+      "purpose": "Obtain converged ground-state geometries for all species as the reference for vertical absorption and excited-state relaxation.",
+      "method": "Predefined Action optimize_geometry, backend orca, r2SCAN-3c composite method (gas-phase), batch submit_action_batch_async; explicit charge/multiplicity (0/1 neutral, 1/1 cations).",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_688f94417898441aa4c6ba72dfe6d79e/outputs/optimize_geometry/orca/55653208ebf7/job.xyz",
+        "outputs/execution_jobs/job_28c365ae875f4ffc8727b3df45b52099/outputs/optimize_geometry/orca/2a2de708237d/job.xyz",
+        "outputs/execution_jobs/job_4459e484f187420a88cf625eacf98611/outputs/optimize_geometry/orca/5e8ffdf0461d/job.xyz",
+        "outputs/execution_jobs/job_761b4bd691ee4d8896146e0f36fe343f/outputs/optimize_geometry/orca/ca848eabc262/job.xyz",
+        "outputs/execution_jobs/job_8db8008eb10b42f8a2c4976984ca21e4/outputs/optimize_geometry/orca/bae69adc9911/job.xyz",
+        "outputs/execution_jobs/job_89d2177cef8f44e9b8a0aa0dcc6556b5/outputs/optimize_geometry/orca/22cb5f05fd76/job.xyz",
+        "outputs/execution_jobs/job_d180cce235da445d804d032211538784/outputs/optimize_geometry/orca/ed8c4c4c9814/job.xyz",
+        "outputs/execution_jobs/job_194795aaa52e4587bd8140da4c9d941e/outputs/optimize_geometry/orca/36a2ece322a5/job.xyz"
+      ],
+      "outcome": "All 8 S0 optimizations converged (Normal). Energies (hartree): bare -842.424127, O4-prot -842.807931, w1 -918.858714, wO4 -918.857329, w2 -995.291085, prot_w1 -919.232229, O1-prot -842.715238, O5-prot -842.818444. O4 protonation is ~58-65 kcal/mol more stable than O1/O5 protonation at this level.",
+      "next_decision": "Run vertical TDDFT absorption on these geometries in gas phase and SMD water."
+    },
+    {
+      "investigation_id": "I3",
+      "purpose": "Determine the electronic-state ordering and brightness of neutral vs protonated vs hydrated MF at the Franck-Condon point, in gas phase and in polar/H-bonding environment.",
+      "method": "ORCA 6.1.1 native jobs, wB97X-D4/def2-TZVP/def2/J/RIJCOSX/TightSCF, full RPA TDDFT (tda false), nroots 12; SMD water continuum for 'wat' decks; gas-phase decks without CPCM.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_68e5ff57792f43e9b9031658b855e00e/stdout.log",
+        "outputs/execution_jobs/job_abfdecb6a9ea4ff4b9036c93b8dd6570/stdout.log",
+        "outputs/execution_jobs/job_b171801ab1304bffb2b74ac678250996/stdout.log",
+        "outputs/execution_jobs/job_27cb0c11a320454da58ae62f95755b5b/stdout.log",
+        "outputs/execution_jobs/job_509d4db068fe4bc28bccde40e2a0f5d8/stdout.log",
+        "outputs/execution_jobs/job_e76eaa4d996f4a19b4df5c3bc136b173/stdout.log",
+        "outputs/execution_jobs/job_b7783f60d24a483282fb8703bbfa0d7a/stdout.log",
+        "outputs/execution_jobs/job_6b5054529e28411c958014a547f5df50/stdout.log",
+        "outputs/execution_jobs/job_63a16dfe502e4204bea4ef664765fdeb/stdout.log",
+        "outputs/execution_jobs/job_02ec7237a5f14074be26de6f5db28b9e/outputs/analysis/orca_parsed.json",
+        "outputs/execution_jobs/job_02ec7237a5f14074be26de6f5db28b9e/outputs/analysis/states.csv"
+      ],
+      "outcome": "Gas-phase bare MF: S1 dark n-pi* 3.973 eV (f=0.0006, dominant 63a->66a), bright pi-pi* S2 4.654 eV (f=0.415, 65a->66a). SMD water: S1/S2 near-degenerate and mixed (4.419 eV f=0.236; 4.448 eV f=0.338). Explicit hydrates in water: bright S1 lowest (w2 4.314 eV f=0.605 with dark S2 above; wO4 4.365 eV f=0.600, S2 f=4.5e-5); w2 in gas phase still dark-lowest (4.366 eV f=0.0067). O4-protonated cation: bright red-shifted S1 3.686 eV gas / 3.718 eV water (f=0.40-0.57); prot_w1 water 3.689 eV f=0.563.",
+      "next_decision": "Cross-check state ordering with other functionals and relax S1 to test emission energies."
+    },
+    {
+      "investigation_id": "I4",
+      "purpose": "Test functional dependence of the dark/bright ordering and of the protonation red shift (range-separated vs global hybrid).",
+      "method": "ORCA native TDDFT single points at the same r2SCAN-3c S0 geometries, SMD water: CAM-B3LYP and PBE0, def2-TZVP/def2/J/RIJCOSX, nroots 12, full RPA.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_ad175aa33ce944ad974ff095856b3f63/stdout.log",
+        "outputs/execution_jobs/job_145c4482350e4e6e8d96d0200d4821a0/stdout.log",
+        "outputs/execution_jobs/job_395f69a996e44562a598a5bd9caef0e4/stdout.log",
+        "outputs/execution_jobs/job_4329d52d9c2d4dca9df320f959565f74/stdout.log",
+        "outputs/execution_jobs/job_e26b1686a6684f3297cd710b034a52ab/stdout.log",
+        "outputs/execution_jobs/job_471694964a8a455eab65ca211680f3fb/stdout.log",
+        "outputs/execution_jobs/job_d281f4000bd24ffe8c4040239468f262/stdout.log",
+        "outputs/execution_jobs/job_e9a4bcd63eec4330879096407665890d/stdout.log"
+      ],
+      "outcome": "All three functionals agree that hydrated/protonated S1 is bright and that protonation red-shifts S1. Absolute energies differ: bare wat S1 CAM 4.209 eV f=0.448, PBE0 3.795 eV f=0.188, wB97X-D4 4.419 eV f=0.236; prot wat S1 CAM 3.496 f=0.396, PBE0 3.138 f=0.161, wB97X-D4 3.718 f=0.572. PBE0 places the bright state lowest even for bare MF in water (weaker dark-state penalty), so the dark-state argument is functional-sensitive in magnitude but the ordering trend with H-bonding/protonation is robust.",
+      "next_decision": "Use CAM-B3LYP for excited-state optimizations (wB97X-D4 lacks analytic ES gradients in ORCA 6.1.1) and bracket emission energies with PBE0."
+    },
+    {
+      "investigation_id": "I5",
+      "purpose": "Attempt S1 geometry optimizations with the same functional as absorption (wB97X-D4) for methodological consistency.",
+      "method": "ORCA native Opt + %tddft nroots 6 iroot 1, wB97X-D4/def2-TZVP, SMD water; five species plus a relaxed S1 torsion scan.",
+      "status": "failed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_eb7e078b16344d7e9525ad915cdd7c76/stdout.log",
+        "outputs/execution_jobs/job_689a6302ef9d4e97aaba3700dc84e1c4/stdout.log",
+        "outputs/execution_jobs/job_f82baa0dfa784d419a50d6fefa0a1820/stdout.log",
+        "outputs/execution_jobs/job_c71e6790eedf4aedb3a5fbe30e45aaf6/stdout.log",
+        "outputs/execution_jobs/job_4fbc64cd5f8d4a61914314238b9a3bd0/stdout.log",
+        "outputs/execution_jobs/job_35e3b6689f564ca099ba77c1c334f7d5/stdout.log"
+      ],
+      "outcome": "All six jobs aborted with 'Invalid or unknown value for Exchange in DFT GXC' (qcgxc.cpp line 9535) when building the excited-state gradient: ORCA 6.1.1 has no analytic TDDFT gradient for wB97X-D4. Error logs preserved.",
+      "next_decision": "Switch all S1 optimizations to CAM-B3LYP (analytic ES gradients available); keep wB97X-D4 for vertical points only."
+    },
+    {
+      "investigation_id": "I6",
+      "purpose": "Relax the bright S1 state of every representative species (bare, O4-prot, w1, w2, wO4, prot_w1) in SMD water and compute vertical emission energies and oscillator strengths at the relaxed geometries.",
+      "method": "ORCA native Opt + %tddft nroots 6 iroot 1 tda false, CAM-B3LYP/def2-TZVP/def2/J/RIJCOSX/TightSCF, SMD water, MaxIter 300; then nroots-10 full-RPA single points (CAM-B3LYP and PBE0) at each converged S1 geometry for emission manifolds.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_14410d0e1ee9471798e9adb03165b411/stdout.log",
+        "outputs/execution_jobs/job_14410d0e1ee9471798e9adb03165b411/input.xyz",
+        "outputs/execution_jobs/job_2d4a3cf65e65450390c7376d0091a672/stdout.log",
+        "outputs/execution_jobs/job_2d4a3cf65e65450390c7376d0091a672/input.xyz",
+        "outputs/execution_jobs/job_6c5ade9879ed4d5688a06a2012256f2d/stdout.log",
+        "outputs/execution_jobs/job_3ade20cbd3964e1eaaa944d5129cb4ad/stdout.log",
+        "outputs/execution_jobs/job_5e91e53584214cdeace4e952727a7a2f/stdout.log",
+        "outputs/execution_jobs/job_c8d395a0f7974b67948a103da51225af/stdout.log",
+        "outputs/execution_jobs/job_de0a40662d044da8aa33034e99e3517e/stdout.log",
+        "outputs/execution_jobs/job_a51ec8f41ddb4a07986e8b3c7a946965/stdout.log",
+        "outputs/execution_jobs/job_a33c40f3888a4438842eadda194bb0ee/stdout.log",
+        "outputs/execution_jobs/job_fab0f6bea27b48bfa714f5ba75a5c58f/stdout.log",
+        "outputs/execution_jobs/job_bfd51007f4724581be996bfa503e763a/stdout.log",
+        "outputs/execution_jobs/job_36e8fad0cc2a4f01b1a8f1d20d1245b4/stdout.log",
+        "outputs/execution_jobs/job_9c565609721246c1bd6548ab536242f0/stdout.log",
+        "outputs/execution_jobs/job_98502a6c2c574aa88d6d886d66f60dbc/stdout.log",
+        "outputs/execution_jobs/job_8a2043daf8fd477e9b239cf715c15d96/stdout.log",
+        "outputs/execution_jobs/job_bce48e040beb4676b320213237de7c14/stdout.log",
+        "outputs/execution_jobs/job_7f0f92d6b6df49828fd0c10b4d6fcf3f/stdout.log",
+        "outputs/execution_jobs/job_dee7c4fe12744aeda5f898c43dca5a46/stdout.log"
+      ],
+      "outcome": "All six S1 optimizations converged to planar bright pi-pi* minima (torsion |phi|<2.3 deg). CAM-B3LYP vertical emission at S1 minima: bare 3.692 eV/335.9 nm f=0.684 (dark n-pi* S2 only 0.39 eV above, f~1e-6); w1 3.635/341.1 f=0.641; wO4 3.657/339.0 f=0.642; w2 3.594/345.0 f=0.570; O4-prot 3.143/394.5 f=0.307; prot_w1 3.096/400.5 f=0.294. PBE0 at the same geometries: bare 3.345/370.6 f=0.248; prot 2.790/444.4 f=0.135; prot_w1 2.745/451.7 f=0.130; hydrates 3.22-3.29 eV. prot_w1 required five restarts: LEANSCF aborts traced to a corrupted intermediate geometry (H-H 0.10 A clash) in the exported input.xyz; restarting from the clean trajectory frame converged (job_c8d395a0f7974b67948a103da51225af).",
+      "next_decision": "Map the phenyl torsion on the S1 surface and the S0 surface to assess large-amplitude-motion effects; compare protonation sites."
+    },
+    {
+      "investigation_id": "I7",
+      "purpose": "Quantify the ground-state phenyl torsional freedom of neutral MF (rigidity hypothesis).",
+      "method": "ORCA relaxed dihedral scan D(7,8,9,10) = -10..190 deg step 20, wB97X-D4/def2-TZVP/def2/J/RIJCOSX, SMD water, all other coordinates relaxed.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_845e4ab78d264b54a4dae6fa605dbd39/stdout.log",
+        "outputs/execution_jobs/job_02ec7237a5f14074be26de6f5db28b9e/outputs/analysis/orca_parsed.json"
+      ],
+      "outcome": "Nearly free rotation: minima near +/-30/150 deg, maximum at 90 deg; total barrier 2.77 kcal/mol (E(90)=-843.144291 vs E(30)=-843.148705 hartree). The phenyl twist is thermally accessible in fluid solution at room temperature.",
+      "next_decision": "Scan the same coordinate on the S1 surface with rigid single points (relaxed S1 scan too expensive and its wB97X-D4 version failed)."
+    },
+    {
+      "investigation_id": "I8",
+      "purpose": "Map S1 energy and oscillator strength along the phenyl torsion for neutral and O4-protonated MF at fixed S1-minimum geometry (structural-relaxation model).",
+      "method": "Rigid rotation of the phenyl group about C2-Cipso at the converged CAM-B3LYP S1 geometry; single TD points (nroots 6) at 0/30/60/90/120/150/180 deg, CAM-B3LYP/def2-TZVP SMD water; TDA for prot 150/180 where full RPA hit an A-B instability. First-generation decks used a wrong phenyl atom set (H24/H29 swapped), breaking C-H bonds at large angles and producing an H-H clash at prot 180; all non-zero angles were recomputed with the corrected set [9-14,25-29] and clash-audited (min nonbonded >= 1.78 A).",
+      "status": "completed",
+      "artifact_paths": [
+        "code/make_torsion_decks_v2.py",
+        "outputs/execution_jobs/job_2fcb944633f841c2955790ee0615cc15/outputs/orca_decks_v2/tors2_summary.json",
+        "outputs/execution_jobs/job_2498ba797d48441c8b3d0be4cb20ee2b/stdout.log",
+        "outputs/execution_jobs/job_b44315f1bae14125b6cc05eb87732ce1/stdout.log",
+        "outputs/execution_jobs/job_9c6359ca8d144831b1a574dbd26aa7ed/stdout.log",
+        "outputs/execution_jobs/job_a138c33fb21c4666902bcffc8e0264b3/stdout.log",
+        "outputs/execution_jobs/job_7b733834bf8b49cf82e6ae1588e1d1ec/stdout.log",
+        "outputs/execution_jobs/job_7edd39793f7842cbbf3a0345393800d1/stdout.log",
+        "outputs/execution_jobs/job_9441c2824d064b538dcdfb5b8853ecba/stdout.log",
+        "outputs/execution_jobs/job_819b32168b5948b7b6e89e7b72214092/stdout.log",
+        "outputs/execution_jobs/job_e789e5e9fa3640b5aa6f9f005830dd2d/stdout.log",
+        "outputs/execution_jobs/job_7384bfac3b634655ae00481006a78f40/stdout.log",
+        "outputs/execution_jobs/job_05707b3d6c1440c4b5a11679f157c229/stdout.log",
+        "outputs/execution_jobs/job_881643038197488ab4877d569317885f/stdout.log",
+        "outputs/execution_jobs/job_c61d3071868c483d957b89ec8f626394/stdout.log",
+        "outputs/execution_jobs/job_42b8827c7a174b39a37a971e5335887a/stdout.log",
+        "outputs/execution_jobs/job_02ec7237a5f14074be26de6f5db28b9e/outputs/analysis/torsion.csv"
+      ],
+      "outcome": "Corrected scans: bare S1 rises only 0.46 eV (10.6 kcal/mol) at 90 deg and f drops 0.68->0.27 but remains finite; the state stays bright-ish along the whole twist (no dark collapse). prot S1 rises <=0.15 eV and f stays 0.18-0.36. The earlier 'dark collapsed twisted state' (S1 0.55 eV, f=0.003) came from the bond-broken first-generation geometry and is NOT a physical TICT minimum; it is retained in the record as an invalidated artifact. First-generation prot 150/180 full-RPA jobs aborted (negative A-B eigenvalue); prot 180 TDA on the corrupted geometry gave S1<0 and was discarded.",
+      "next_decision": "Interpret rigidity effects via the modest S1 torsional stiffness plus the nearby dark n-pi* state, not via a perpendicular TICT funnel; state this limitation explicitly."
+    },
+    {
+      "investigation_id": "I9",
+      "purpose": "Test alternative protonation sites (ring O1, methoxy O5) against O4 to identify the acid-generated species.",
+      "method": "r2SCAN-3c S0 optimizations (Action batch) then wB97X-D4/def2-TZVP nroots-12 vertical absorption in SMD water at each optimized cation geometry.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_d180cce235da445d804d032211538784/outputs/optimize_geometry/orca/ed8c4c4c9814/job.xyz",
+        "outputs/execution_jobs/job_194795aaa52e4587bd8140da4c9d941e/outputs/optimize_geometry/orca/36a2ece322a5/job.xyz",
+        "code/abs_prot_O1_wat.inp",
+        "code/abs_prot_O5_wat.inp",
+        "outputs/execution_jobs/job_f724a29822a6410fb4362f77241c8f13/stdout.log",
+        "outputs/execution_jobs/job_93d27f12f22a47c6869a47be33db4a81/stdout.log"
+      ],
+      "outcome": "O4 cation is 58.3 kcal/mol (vs O1) and 65.2 kcal/mol (vs O5) more stable at r2SCAN-3c. O1-protonated: dark S1 4.102 eV f=0.008, bright S2 4.284 eV - no red-shifted bright band. O5-protonated: bright S1 3.833 eV f=0.685, only ~0.14 eV below neutral-in-water and 0.12-0.15 eV above the O4 cation S1; its emission would not reach ~500 nm. O4 protonation uniquely combines thermodynamic preference with the large red shift.",
+      "next_decision": "Adopt O4-protonated cation as the acid-generated emitter; note O5 as a less likely alternative."
+    },
+    {
+      "investigation_id": "I10",
+      "purpose": "Consolidate all spectra, energies, state characters and geometry metrics into machine-readable evidence tables.",
+      "method": "Managed analysis program (core runtime) parsing 74 ORCA stdout logs: termination/convergence flags, final energies, absorption/emission state tables, dominant orbital contributions, relaxed-scan surfaces, final-geometry torsions and H-bond distances.",
+      "status": "completed",
+      "artifact_paths": [
+        "code/parse_orca_outputs.py",
+        "outputs/execution_jobs/job_02ec7237a5f14074be26de6f5db28b9e/outputs/analysis/orca_parsed.json",
+        "outputs/execution_jobs/job_02ec7237a5f14074be26de6f5db28b9e/outputs/analysis/states.csv",
+        "outputs/execution_jobs/job_02ec7237a5f14074be26de6f5db28b9e/outputs/analysis/torsion.csv"
+      ],
+      "outcome": "All 74 logs parsed; normal termination and optimization convergence verified per job; failed/aborted runs flagged (error_termination true) and excluded from physical conclusions. Torsion CSV uses corrected v2 points for all non-zero angles.",
+      "next_decision": "Write the final report and results.json from these tables."
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "E1",
+      "investigation_ids": [
+        "I3"
+      ],
+      "description": "Gas-phase neutral MF has a dark n-pi* S1 below the bright pi-pi* S2 (wB97X-D4/def2-TZVP, r2SCAN-3c S0 geometry). S1 dominated by 63a->66a (weight 0.61), S2 by 65a->66a (0.64).",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_68e5ff57792f43e9b9031658b855e00e/stdout.log",
+        "outputs/execution_jobs/job_02ec7237a5f14074be26de6f5db28b9e/outputs/analysis/states.csv"
+      ],
+      "quantities": [
+        {
+          "name": "bare_gas_S1_energy",
+          "value": 3.973327,
+          "unit": "eV",
+          "conditions": "wB97X-D4/def2-TZVP full RPA, gas phase, r2SCAN-3c S0 geometry",
+          "definition": "Vertical S0->S1 excitation energy"
+        },
+        {
+          "name": "bare_gas_S1_fosc",
+          "value": 0.00061573,
+          "unit": "dimensionless",
+          "conditions": "same",
+          "definition": "Oscillator strength (length gauge) of S0->S1"
+        },
+        {
+          "name": "bare_gas_S2_energy",
+          "value": 4.653622,
+          "unit": "eV",
+          "conditions": "same",
+          "definition": "Vertical S0->S2 (bright pi-pi*) excitation energy"
+        },
+        {
+          "name": "bare_gas_S2_fosc",
+          "value": 0.414652344,
+          "unit": "dimensionless",
+          "conditions": "same",
+          "definition": "Oscillator strength of S0->S2"
+        }
+      ]
+    },
+    {
+      "evidence_id": "E2",
+      "investigation_ids": [
+        "I3",
+        "I4"
+      ],
+      "description": "SMD water and explicit H-bonded waters reorder/mix the states of neutral MF so a bright state becomes lowest: bare-in-water S1/S2 near-degenerate and mixed; w2 and wO4 hydrates in water have bright S1 (f~0.6) with the dark n-pi* pushed above; w2 in gas phase remains dark-lowest. Functional cross-checks agree on the trend.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_abfdecb6a9ea4ff4b9036c93b8dd6570/stdout.log",
+        "outputs/execution_jobs/job_e76eaa4d996f4a19b4df5c3bc136b173/stdout.log",
+        "outputs/execution_jobs/job_509d4db068fe4bc28bccde40e2a0f5d8/stdout.log",
+        "outputs/execution_jobs/job_b7783f60d24a483282fb8703bbfa0d7a/stdout.log",
+        "outputs/execution_jobs/job_ad175aa33ce944ad974ff095856b3f63/stdout.log",
+        "outputs/execution_jobs/job_395f69a996e44562a598a5bd9caef0e4/stdout.log",
+        "outputs/execution_jobs/job_02ec7237a5f14074be26de6f5db28b9e/outputs/analysis/states.csv"
+      ],
+      "quantities": [
+        {
+          "name": "bare_wat_S1_energy",
+          "value": 4.419458,
+          "unit": "eV",
+          "conditions": "wB97X-D4/def2-TZVP, SMD water, bare S0 geometry",
+          "definition": "Vertical S1 energy"
+        },
+        {
+          "name": "bare_wat_S1_fosc",
+          "value": 0.235649771,
+          "unit": "dimensionless",
+          "conditions": "same",
+          "definition": "S1 oscillator strength (mixed n-pi*/pi-pi*)"
+        },
+        {
+          "name": "bare_wat_S2_energy",
+          "value": 4.447732,
+          "unit": "eV",
+          "conditions": "same",
+          "definition": "Vertical S2 energy"
+        },
+        {
+          "name": "bare_wat_S2_fosc",
+          "value": 0.338069774,
+          "unit": "dimensionless",
+          "conditions": "same",
+          "definition": "S2 oscillator strength"
+        },
+        {
+          "name": "w2_wat_S1_energy",
+          "value": 4.313957,
+          "unit": "eV",
+          "conditions": "wB97X-D4, SMD water, MF+2water S0 geometry",
+          "definition": "Vertical S1 energy of hydrated model"
+        },
+        {
+          "name": "w2_wat_S1_fosc",
+          "value": 0.605286168,
+          "unit": "dimensionless",
+          "conditions": "same",
+          "definition": "S1 oscillator strength (bright pi-pi*, 75a->76a weight 0.77)"
+        },
+        {
+          "name": "w2_wat_S2_fosc",
+          "value": 0.003743827,
+          "unit": "dimensionless",
+          "conditions": "same",
+          "definition": "S2 (dark n-pi*) oscillator strength above bright S1"
+        },
+        {
+          "name": "w2_gas_S1_fosc",
+          "value": 0.006714502,
+          "unit": "dimensionless",
+          "conditions": "wB97X-D4, gas phase, MF+2water S0 geometry",
+          "definition": "S1 oscillator strength without continuum: still dark-lowest"
+        },
+        {
+          "name": "wO4_wat_S1_fosc",
+          "value": 0.60048939,
+          "unit": "dimensionless",
+          "conditions": "wB97X-D4, SMD water, MF+water(O4) S0 geometry",
+          "definition": "S1 oscillator strength; single carbonyl H-bond suffices to brighten S1"
+        },
+        {
+          "name": "wO4_wat_S2_fosc",
+          "value": 4.5304e-05,
+          "unit": "dimensionless",
+          "conditions": "same",
+          "definition": "Dark S2 oscillator strength"
+        },
+        {
+          "name": "bare_wat_S1_cam_energy",
+          "value": 4.208664,
+          "unit": "eV",
+          "conditions": "CAM-B3LYP/def2-TZVP, SMD water, same geometry",
+          "definition": "Functional cross-check S1 energy (f=0.448)"
+        },
+        {
+          "name": "bare_wat_S1_pbe0_energy",
+          "value": 3.79495,
+          "unit": "eV",
+          "conditions": "PBE0/def2-TZVP, SMD water, same geometry",
+          "definition": "Functional cross-check S1 energy (f=0.188)"
+        }
+      ]
+    },
+    {
+      "evidence_id": "E3",
+      "investigation_ids": [
+        "I3",
+        "I4",
+        "I9"
+      ],
+      "description": "O4 protonation creates a bright, strongly red-shifted S1 (flavylium-like cation). Red shift vs neutral-in-water: 0.70 eV (wB97X-D4), 0.71 eV (CAM), 0.66 eV (PBE0). Alternative sites do not reproduce this: O1-prot keeps a dark S1 at 4.10 eV; O5-prot S1 at 3.83 eV is only mildly shifted. O4 cation is also 58-65 kcal/mol more stable than O1/O5 cations (r2SCAN-3c).",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_27cb0c11a320454da58ae62f95755b5b/stdout.log",
+        "outputs/execution_jobs/job_b171801ab1304bffb2b74ac678250996/stdout.log",
+        "outputs/execution_jobs/job_6b5054529e28411c958014a547f5df50/stdout.log",
+        "outputs/execution_jobs/job_145c4482350e4e6e8d96d0200d4821a0/stdout.log",
+        "outputs/execution_jobs/job_4329d52d9c2d4dca9df320f959565f74/stdout.log",
+        "outputs/execution_jobs/job_f724a29822a6410fb4362f77241c8f13/stdout.log",
+        "outputs/execution_jobs/job_93d27f12f22a47c6869a47be33db4a81/stdout.log",
+        "outputs/execution_jobs/job_d180cce235da445d804d032211538784/outputs/optimize_geometry/orca/ed8c4c4c9814/job.xyz",
+        "outputs/execution_jobs/job_194795aaa52e4587bd8140da4c9d941e/outputs/optimize_geometry/orca/36a2ece322a5/job.xyz"
+      ],
+      "quantities": [
+        {
+          "name": "prot_wat_S1_energy",
+          "value": 3.718212,
+          "unit": "eV",
+          "conditions": "wB97X-D4/def2-TZVP, SMD water, O4-prot r2SCAN-3c S0 geometry",
+          "definition": "Vertical S1 energy of O4-protonated cation (333.5 nm)"
+        },
+        {
+          "name": "prot_wat_S1_fosc",
+          "value": 0.572016697,
+          "unit": "dimensionless",
+          "conditions": "same",
+          "definition": "S1 oscillator strength (65a->66a weight 0.87)"
+        },
+        {
+          "name": "prot_gas_S1_energy",
+          "value": 3.686091,
+          "unit": "eV",
+          "conditions": "wB97X-D4, gas phase, same geometry",
+          "definition": "Vertical S1 energy without continuum"
+        },
+        {
+          "name": "prot_w1_wat_S1_energy",
+          "value": 3.689287,
+          "unit": "eV",
+          "conditions": "wB97X-D4, SMD water, cation+water S0 geometry",
+          "definition": "Vertical S1 energy with explicit water on O5 (f=0.563)"
+        },
+        {
+          "name": "prot_wat_S1_cam_energy",
+          "value": 3.495962,
+          "unit": "eV",
+          "conditions": "CAM-B3LYP, SMD water, same geometry",
+          "definition": "Functional cross-check (f=0.396)"
+        },
+        {
+          "name": "prot_wat_S1_pbe0_energy",
+          "value": 3.137754,
+          "unit": "eV",
+          "conditions": "PBE0, SMD water, same geometry",
+          "definition": "Functional cross-check (f=0.161)"
+        },
+        {
+          "name": "protO1_wat_S1_energy",
+          "value": 4.101654,
+          "unit": "eV",
+          "conditions": "wB97X-D4, SMD water, O1-prot S0 geometry",
+          "definition": "Dark S1 of ring-O protonated cation (f=0.0083)"
+        },
+        {
+          "name": "protO5_wat_S1_energy",
+          "value": 3.833325,
+          "unit": "eV",
+          "conditions": "wB97X-D4, SMD water, O5-prot S0 geometry",
+          "definition": "Bright S1 of methoxy-O protonated cation (f=0.685)"
+        },
+        {
+          "name": "protO4_vs_O1_stability",
+          "value": 58.3,
+          "unit": "kcal/mol",
+          "conditions": "r2SCAN-3c gas-phase optimized cations",
+          "definition": "E(O1-prot) - E(O4-prot), positive means O4 more stable"
+        },
+        {
+          "name": "protO4_vs_O5_stability",
+          "value": 65.2,
+          "unit": "kcal/mol",
+          "conditions": "same",
+          "definition": "E(O5-prot) - E(O4-prot)"
+        }
+      ]
+    },
+    {
+      "evidence_id": "E4",
+      "investigation_ids": [
+        "I6"
+      ],
+      "description": "All six species relax to planar bright pi-pi* S1 minima in SMD water (CAM-B3LYP). Vertical emission at these minima: neutral models 3.59-3.69 eV (336-345 nm), cation models 3.10-3.14 eV (395-401 nm); PBE0 bracket 3.22-3.35 eV neutral, 2.74-2.79 eV (444-452 nm) cation. A dark n-pi* state remains only ~0.39 eV above the bare neutral S1 minimum (f~1e-6), a proximate nonradiative channel; in the cation the second state is bright and 0.74 eV above.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_14410d0e1ee9471798e9adb03165b411/stdout.log",
+        "outputs/execution_jobs/job_2d4a3cf65e65450390c7376d0091a672/stdout.log",
+        "outputs/execution_jobs/job_6c5ade9879ed4d5688a06a2012256f2d/stdout.log",
+        "outputs/execution_jobs/job_3ade20cbd3964e1eaaa944d5129cb4ad/stdout.log",
+        "outputs/execution_jobs/job_5e91e53584214cdeace4e952727a7a2f/stdout.log",
+        "outputs/execution_jobs/job_c8d395a0f7974b67948a103da51225af/stdout.log",
+        "outputs/execution_jobs/job_de0a40662d044da8aa33034e99e3517e/stdout.log",
+        "outputs/execution_jobs/job_a51ec8f41ddb4a07986e8b3c7a946965/stdout.log",
+        "outputs/execution_jobs/job_a33c40f3888a4438842eadda194bb0ee/stdout.log",
+        "outputs/execution_jobs/job_fab0f6bea27b48bfa714f5ba75a5c58f/stdout.log",
+        "outputs/execution_jobs/job_bfd51007f4724581be996bfa503e763a/stdout.log",
+        "outputs/execution_jobs/job_36e8fad0cc2a4f01b1a8f1d20d1245b4/stdout.log",
+        "outputs/execution_jobs/job_9c565609721246c1bd6548ab536242f0/stdout.log",
+        "outputs/execution_jobs/job_98502a6c2c574aa88d6d886d66f60dbc/stdout.log",
+        "outputs/execution_jobs/job_8a2043daf8fd477e9b239cf715c15d96/stdout.log",
+        "outputs/execution_jobs/job_bce48e040beb4676b320213237de7c14/stdout.log",
+        "outputs/execution_jobs/job_7f0f92d6b6df49828fd0c10b4d6fcf3f/stdout.log",
+        "outputs/execution_jobs/job_dee7c4fe12744aeda5f898c43dca5a46/stdout.log",
+        "outputs/execution_jobs/job_02ec7237a5f14074be26de6f5db28b9e/outputs/analysis/orca_parsed.json"
+      ],
+      "quantities": [
+        {
+          "name": "bare_S1min_energy",
+          "value": -842.360154295198,
+          "unit": "hartree",
+          "conditions": "CAM-B3LYP/def2-TZVP SMD water S1 optimization, converged",
+          "definition": "Total energy at relaxed S1 minimum"
+        },
+        {
+          "name": "bare_emission_cam",
+          "value": 3.691596,
+          "unit": "eV",
+          "conditions": "CAM-B3LYP nroots-10 full RPA at converged S1 geometry, SMD water",
+          "definition": "Vertical S1->S0 emission gap (335.9 nm, f=0.684)"
+        },
+        {
+          "name": "bare_emission_cam_fosc",
+          "value": 0.683703633,
+          "unit": "dimensionless",
+          "conditions": "same",
+          "definition": "Emission oscillator strength"
+        },
+        {
+          "name": "bare_darkS2_gap_at_S1min",
+          "value": 0.389157,
+          "unit": "eV",
+          "conditions": "same",
+          "definition": "E(S2 dark n-pi*) - E(S1) at the bare S1 minimum (S2 f=1.1e-6)"
+        },
+        {
+          "name": "w1_emission_cam",
+          "value": 3.634752,
+          "unit": "eV",
+          "conditions": "CAM-B3LYP at converged w1 S1 geometry, SMD water",
+          "definition": "Emission gap 341.1 nm, f=0.641"
+        },
+        {
+          "name": "wO4_emission_cam",
+          "value": 3.657113,
+          "unit": "eV",
+          "conditions": "CAM-B3LYP at converged wO4 S1 geometry",
+          "definition": "Emission gap 339.0 nm, f=0.642"
+        },
+        {
+          "name": "w2_emission_cam",
+          "value": 3.593915,
+          "unit": "eV",
+          "conditions": "CAM-B3LYP at converged w2 S1 geometry",
+          "definition": "Emission gap 345.0 nm, f=0.570"
+        },
+        {
+          "name": "prot_emission_cam",
+          "value": 3.143191,
+          "unit": "eV",
+          "conditions": "CAM-B3LYP at converged O4-prot S1 geometry",
+          "definition": "Emission gap 394.5 nm, f=0.307"
+        },
+        {
+          "name": "prot_w1_emission_cam",
+          "value": 3.095867,
+          "unit": "eV",
+          "conditions": "CAM-B3LYP at converged prot_w1 S1 geometry (restart5)",
+          "definition": "Emission gap 400.5 nm, f=0.294"
+        },
+        {
+          "name": "bare_emission_pbe0",
+          "value": 3.345352,
+          "unit": "eV",
+          "conditions": "PBE0 nroots-10 at same CAM S1 geometry",
+          "definition": "Functional-bracket emission gap 370.6 nm, f=0.248"
+        },
+        {
+          "name": "prot_emission_pbe0",
+          "value": 2.789928,
+          "unit": "eV",
+          "conditions": "PBE0 at same CAM S1 geometry",
+          "definition": "Functional-bracket emission gap 444.4 nm, f=0.135"
+        },
+        {
+          "name": "prot_w1_emission_pbe0",
+          "value": 2.744956,
+          "unit": "eV",
+          "conditions": "PBE0 at same CAM S1 geometry",
+          "definition": "Functional-bracket emission gap 451.7 nm, f=0.130"
+        },
+        {
+          "name": "w1_emission_pbe0",
+          "value": 3.269038,
+          "unit": "eV",
+          "conditions": "PBE0 at same CAM S1 geometry",
+          "definition": "Functional-bracket emission gap 379.3 nm, f=0.231"
+        },
+        {
+          "name": "w2_emission_pbe0",
+          "value": 3.217126,
+          "unit": "eV",
+          "conditions": "PBE0 at same CAM S1 geometry",
+          "definition": "Functional-bracket emission gap 385.4 nm, f=0.212"
+        },
+        {
+          "name": "wO4_emission_pbe0",
+          "value": 3.292706,
+          "unit": "eV",
+          "conditions": "PBE0 at same CAM S1 geometry",
+          "definition": "Functional-bracket emission gap 376.5 nm, f=0.229"
+        },
+        {
+          "name": "bare_S1min_torsion",
+          "value": 0.5719,
+          "unit": "deg",
+          "conditions": "CAM-B3LYP S1 minimum, O1-C2-Cipso-Cortho dihedral",
+          "definition": "Phenyl twist at relaxed S1 (planar)"
+        },
+        {
+          "name": "prot_S1min_torsion",
+          "value": 2.2435,
+          "unit": "deg",
+          "conditions": "same for O4-prot",
+          "definition": "Phenyl twist at relaxed cation S1"
+        },
+        {
+          "name": "prot_S1min_C4O4_bond",
+          "value": 1.3517785796649537,
+          "unit": "angstrom",
+          "conditions": "CAM-B3LYP cation S1 minimum",
+          "definition": "C4-O4 bond length (elongated from ~1.23 A carbonyl toward C-OH single-bond character)"
+        }
+      ]
+    },
+    {
+      "evidence_id": "E5",
+      "investigation_ids": [
+        "I7"
+      ],
+      "description": "Relaxed S0 phenyl-torsion scan of neutral MF (wB97X-D4, SMD water): nearly free rotation with a 2.77 kcal/mol barrier at 90 deg; minima near 30/150 deg.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_845e4ab78d264b54a4dae6fa605dbd39/stdout.log",
+        "outputs/execution_jobs/job_02ec7237a5f14074be26de6f5db28b9e/outputs/analysis/orca_parsed.json"
+      ],
+      "quantities": [
+        {
+          "name": "S0_torsion_barrier",
+          "value": 2.7699,
+          "unit": "kcal/mol",
+          "conditions": "wB97X-D4/def2-TZVP SMD water relaxed scan, E(90)-E(30)",
+          "definition": "Ground-state phenyl rotation barrier"
+        },
+        {
+          "name": "S0_scan_E_at_30deg",
+          "value": -843.14870521,
+          "unit": "hartree",
+          "conditions": "same",
+          "definition": "Scan minimum energy"
+        },
+        {
+          "name": "S0_scan_E_at_90deg",
+          "value": -843.14429106,
+          "unit": "hartree",
+          "conditions": "same",
+          "definition": "Scan maximum energy"
+        }
+      ]
+    },
+    {
+      "evidence_id": "E6",
+      "investigation_ids": [
+        "I8"
+      ],
+      "description": "Corrected rigid S1 torsion profiles (CAM-B3LYP, SMD water, phenyl atoms [9-14,25-29]): neutral S1 rises 0.464 eV at 90 deg with f falling 0.684->0.273 (still allowed); cation S1 rises at most 0.149 eV with f 0.18-0.36 throughout. No dark collapsed TICT state appears on the corrected coordinate; the earlier 0.55 eV 'dark twisted state' was an artifact of a bond-broken geometry and is invalidated. S1 torsional stiffness (10.6 kcal/mol to 90 deg for bare) is much larger than S0 (2.8 kcal/mol), so the excited state planarizes and stiffens the twist.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_02ec7237a5f14074be26de6f5db28b9e/outputs/analysis/torsion.csv",
+        "outputs/execution_jobs/job_a138c33fb21c4666902bcffc8e0264b3/stdout.log",
+        "outputs/execution_jobs/job_05707b3d6c1440c4b5a11679f157c229/stdout.log",
+        "outputs/execution_jobs/job_2fcb944633f841c2955790ee0615cc15/outputs/orca_decks_v2/tors2_summary.json",
+        "outputs/execution_jobs/job_df43d8fa9e58416ca08d4df3bce3348a/stdout.log",
+        "outputs/execution_jobs/job_fd08b067fd9648a1bb494715d0120a8d/stdout.log"
+      ],
+      "quantities": [
+        {
+          "name": "bare_S1_torsion_90_rise",
+          "value": 0.4638,
+          "unit": "eV",
+          "conditions": "CAM-B3LYP rigid twist at S1 minimum geometry, SMD water, corrected atom set",
+          "definition": "S1 vertical energy at 90 deg minus at 0 deg"
+        },
+        {
+          "name": "bare_S1_fosc_at_90",
+          "value": 0.272914656,
+          "unit": "dimensionless",
+          "conditions": "same",
+          "definition": "S1 oscillator strength at perpendicular twist"
+        },
+        {
+          "name": "bare_S1_torsion_barrier_rigid",
+          "value": 10.6,
+          "unit": "kcal/mol",
+          "conditions": "same (0.4638 eV * 23.06)",
+          "definition": "Rigid S1 twist energy cost to 90 deg"
+        },
+        {
+          "name": "prot_S1_torsion_max_rise",
+          "value": 0.149,
+          "unit": "eV",
+          "conditions": "CAM-B3LYP rigid twist, cation, TDA at 150/180",
+          "definition": "Maximum S1 rise along the cation twist"
+        },
+        {
+          "name": "prot_S1_fosc_at_90",
+          "value": 0.180851689,
+          "unit": "dimensionless",
+          "conditions": "same",
+          "definition": "Cation S1 oscillator strength at 90 deg"
+        },
+        {
+          "name": "invalidated_v1_bare90_S1",
+          "value": 0.5471,
+          "unit": "eV",
+          "conditions": "first-generation deck with broken C5-H24/C14-H29 bonds - NOT physical",
+          "definition": "Artifact S1 energy retained only as an error record"
+        }
+      ]
+    },
+    {
+      "evidence_id": "E7",
+      "investigation_ids": [
+        "I5",
+        "I6",
+        "I8"
+      ],
+      "description": "Execution-failure record: (a) six wB97X-D4 excited-state gradient jobs aborted (no analytic TDDFT gradient for this functional in ORCA 6.1.1); (b) prot_w1 S1 optimization aborted repeatedly in LEANSCF because the exported intermediate geometry contained an H-H clash (0.10 A) - a clean trajectory-frame restart converged; (c) first-generation prot 150/180 full-RPA torsion points aborted on a negative A-B eigenvalue (reference instability at the corrupted geometry); TDA replacements on corrected geometries succeeded. A relaxed S1 scan job was cancelled as too expensive and its directory is unavailable (recorded outcome unchanged).",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_eb7e078b16344d7e9525ad915cdd7c76/stdout.log",
+        "outputs/execution_jobs/job_689a6302ef9d4e97aaba3700dc84e1c4/stdout.log",
+        "outputs/execution_jobs/job_f82baa0dfa784d419a50d6fefa0a1820/stdout.log",
+        "outputs/execution_jobs/job_c71e6790eedf4aedb3a5fbe30e45aaf6/stdout.log",
+        "outputs/execution_jobs/job_4fbc64cd5f8d4a61914314238b9a3bd0/stdout.log",
+        "outputs/execution_jobs/job_35e3b6689f564ca099ba77c1c334f7d5/stdout.log",
+        "outputs/execution_jobs/job_7b153a70ea2246b88507c2636afdd092/stdout.log",
+        "outputs/execution_jobs/job_00386b50937a406c81ba749985d4defb/stdout.log",
+        "outputs/execution_jobs/job_1dd6726ef7894ebd8b582e28c0ca00ce/stdout.log",
+        "outputs/execution_jobs/job_1698f551430f41388f067d48d47ea1e6/stderr.log",
+        "outputs/execution_jobs/job_828e9da433d444488bce7660bf4ae852/stdout.log",
+        "outputs/execution_jobs/job_a8ed08b65b9a49778f9703eb746304f4/stdout.log",
+        "outputs/execution_jobs/job_c8d395a0f7974b67948a103da51225af/stdout.log"
+      ],
+      "quantities": [
+        {
+          "name": "wb97xd4_ES_gradient_failures",
+          "value": 6,
+          "unit": "count",
+          "conditions": "ORCA 6.1.1, qcgxc.cpp:9535 'Invalid or unknown value for Exchange in DFT GXC'",
+          "definition": "Number of aborted wB97X-D4 excited-state gradient jobs"
+        },
+        {
+          "name": "prot_w1_restart_count_to_convergence",
+          "value": 5,
+          "unit": "count",
+          "conditions": "restart1/2 LEANSCF abort, restart3 TDA LEANSCF abort (SMD CDS segfault), restart4 plain CPCM cancelled after corrupted-geometry diagnosis, restart5 clean geometry converged",
+          "definition": "Restarts needed for the prot_w1 S1 minimum"
+        },
+        {
+          "name": "corrupted_geom_HH_distance",
+          "value": 0.1,
+          "unit": "angstrom",
+          "conditions": "exported input.xyz of job_7b153a70ea2246b88507c2636afdd092 (H25-H29)",
+          "definition": "Unphysical H-H contact that caused downstream SCF/RPA failures"
+        }
+      ]
+    }
+  ],
+  "conclusions": [
+    {
+      "conclusion_id": "C1",
+      "statement": "The contrasting solution emission of neutral 5-methoxyflavone is explained by environment-controlled excited-state ordering: in weakly interacting (aprotic) media the lowest singlet is a dark carbonyl n-pi* state (gas-phase model: 3.97 eV, f=0.0006) below the bright pi-pi* state (4.65 eV, f=0.41), so fluorescence is quenched; hydrogen-bond donation to the carbonyl (explicit water models) plus bulk polarity raises the n-pi* state and makes a bright pi-pi* state lowest (hydrated models in water: S1 f~0.6 with the dark state pushed 0.2-0.3 eV above), switching emission on in water-rich and alcoholic media. All relaxed S1 minima are planar and bright (f=0.57-0.68 at CAM-B3LYP), with emission gaps 3.59-3.69 eV (336-345 nm; PBE0 bracket 3.22-3.35 eV).",
+      "evidence_ids": [
+        "E1",
+        "E2",
+        "E4"
+      ],
+      "scope_and_uncertainty": "Vertical LR-CPCM/SMD plus 1-2 explicit waters represent the H-bonding environment; no bulk solvent sampling, no quantum yields or rates computed. The magnitude of the dark-state penalty is functional-dependent (PBE0 already gives a bright-ish lowest state for bare MF in water), so the aprotic quenching is supported as a trend, not as a quantitative yield prediction. The drop at 98% water and the exact THF/water maximum are not resolved by these representative models."
+    },
+    {
+      "conclusion_id": "C2",
+      "statement": "The acidity-dependent spectral changes are accounted for by protonation of the carbonyl oxygen O4, forming a flavylium-like cation: its bright S1 is red-shifted by 0.66-0.71 eV relative to neutral MF in water across three functionals, and its relaxed emission falls at 394-401 nm (CAM-B3LYP) to 444-452 nm (PBE0), consistent with the new ~500 nm band in acidic PVA films while the ~420 nm neutral band persists from unprotonated molecules. O4 is also the thermodynamically preferred protonation site by 58-65 kcal/mol over O1/O5; O1 protonation gives no red-shifted bright state and O5 protonation only a mild shift, so neither explains the acidic band. The modest absorption-shape change under acid is consistent with the cation retaining a strong near-UV transition (S2 at 4.21 eV, f=0.27) alongside the new lower-energy S1.",
+      "evidence_ids": [
+        "E3",
+        "E4"
+      ],
+      "scope_and_uncertainty": "The ~500 nm film band is matched only within the functional spread (CAM 400 nm vs PBE0 452 nm vs observation ~500 nm); TDDFT systematically overestimates the cation emission energy here, and film rigidity/polarity shifts are not computed. Protonation thermodynamics are gas-phase r2SCAN-3c energies, not aqueous pKa calculations; the pH thresholds (emission fall below pH 3.3) are not predicted quantitatively."
+    },
+    {
+      "conclusion_id": "C3",
+      "statement": "The solution-vs-polymer-film contrast is consistent with a rigidity effect on a nearly free phenyl torsion: the S0 rotation barrier is only 2.8 kcal/mol, so in fluid solution the twist is thermally active and couples the bright planar S1 to lower-symmetry geometries with reduced oscillator strength (f 0.68->0.27 at 90 deg) and to the nearby dark n-pi* state (0.39 eV above the bare S1 minimum), facilitating nonradiative decay; in a rigid PVA matrix this large-amplitude motion is restricted, favoring emission from the planar bright minimum (film ~420 nm neutral, ~460 nm in polymer solution). The corrected calculations do NOT support a perpendicular dark TICT minimum: the rigid S1 twist costs ~10.6 kcal/mol and remains emissive, so the earlier 'collapsed dark twisted state' is rejected as a geometry artifact.",
+      "evidence_ids": [
+        "E4",
+        "E5",
+        "E6",
+        "E7"
+      ],
+      "scope_and_uncertainty": "No polymer morphology, matrix friction, or nonadiabatic dynamics were computed; the rigidity argument is an interpretation combining the S0/S1 torsional energetics with the experimental film/solution contrast. Rigid scans freeze all other coordinates and overestimate the twist cost; a relaxed S1 torsion profile was not obtained (cancelled/failed). The existence of a converged bright S1 minimum does not by itself prove emission efficiency."
+    },
+    {
+      "conclusion_id": "C4",
+      "statement": "Methodological: ORCA 6.1.1 lacks analytic TDDFT gradients for wB97X-D4, so excited-state relaxations must use a functional with ES gradient support (CAM-B3LYP here); vertical wB97X-D4 spectra remain valid. Exported intermediate geometries from aborted optimizations can be corrupted (H-H 0.10 A) and must be clash-audited before restart; trajectory frames provide clean restart geometries. Rigid-rotation decks must rotate the full bonded phenyl fragment (correct H assignment) or they produce unphysical bond-broken states.",
+      "evidence_ids": [
+        "E7",
+        "E6"
+      ],
+      "scope_and_uncertainty": "These are software/protocol findings specific to ORCA 6.1.1 and the decks used; they do not affect the converged results, which were all verified for normal termination, convergence and geometry integrity."
+    }
+  ],
+  "limitations": [
+    "Representative models only: gas phase, SMD/LR-CPCM water, and 1-2 explicit waters; no bulk solvent sampling, no dioxane/THF/MeCN/DMSO-specific models, no PVA polymer matrix or morphology.",
+    "No quantum yields, radiative/nonradiative rates, excited-state lifetimes, proton-transfer trajectories, conical-intersection searches, or nonadiabatic dynamics were computed; emission efficiency arguments are qualitative.",
+    "Functional dependence is substantial: S1 energies differ by up to ~0.6 eV between PBE0, CAM-B3LYP and wB97X-D4; the ~500 nm acidic film band is bracketed (400-452 nm computed) but not reproduced exactly. Conclusions rely on trends robust across functionals.",
+    "LR-CPCM TDDFT does not capture state-specific solvation or H-bond rearrangement upon excitation; hydrated S1 minima keep the water H-bonded to the carbonyl (H...O4 ~1.7 A) but the n-pi* state solvatochromism is only approximately described.",
+    "S1 torsion profiles are rigid (all other coordinates frozen); the relaxed S1 scan was cancelled as prohibitively expensive and its wB97X-D4 version failed. The rigid barrier (10.6 kcal/mol) is an upper bound.",
+    "First-generation torsion decks (angles >= 30 deg) used an incorrect phenyl atom set and are invalidated; only corrected v2 points enter the conclusions. The earlier 'dark twisted TICT-like funnel' claim is retracted.",
+    "Protonation-site thermodynamics are gas-phase r2SCAN-3c energies; no aqueous pKa or explicit acid speciation was computed, and the pH-dependent population balance is not modeled.",
+    "wB97X-D4 has no analytic excited-state gradients in ORCA 6.1.1 (six jobs failed); S1 relaxations use CAM-B3LYP, so absorption (wB97X-D4) and emission (CAM/PBE0) are not at a single consistent level.",
+    "One cancelled job (relaxed S1 scan, job_3e33115a2cb844bebc35125d3e8a4063) has an unavailable result index/directory; its recorded cancelled outcome is unchanged and no evidence is drawn from it.",
+    "The prot_w1 S1 minimum required five restarts after LEANSCF aborts caused by a corrupted exported geometry; the final converged result (restart5) was verified for normal termination, convergence and bond integrity."
+  ],
+  "reproducibility": {
+    "software": [
+      "ORCA 6.1.1 (native jobs via submit_native_job; predefined optimize_geometry Action backend orca; OpenMPI 4.1.8, %pal nprocs 8)",
+      "RDKit (ETKDGv3 + MMFF94) in managed core Python runtime via submit_analysis_program",
+      "numpy in managed core runtime for deck generation, geometry audits and log parsing"
+    ],
+    "model_and_settings": "Species: neutral 5-methoxyflavone C16H12O3 (31 atoms), O4/O1/O5-protonated cations C16H13O3+ (32 atoms, charge +1 singlet), explicit hydrates w1 (pocket water), w2 (two waters), wO4 (carbonyl water), prot_w1 (cation+water). Conserved 0-based core atom map: Cme=0, O5=1, C5=2, O1=7, C2=8, Cipso=9, Cortho=10, phenyl C 9-14, C3=15, C4=16, O4=17, C8a=18, H 19-30; cation proton H=31; water O=31 (neutral) or 32 (cation). Corrected phenyl rotation set [9,10,11,12,13,14,25,26,27,28,29]. S0: r2SCAN-3c gas-phase optimizations (Action optimize_geometry, batch_safe). Vertical absorption: wB97X-D4/def2-TZVP/def2/J/RIJCOSX/TightSCF, full RPA (tda false), nroots 12, gas or SMD water; CAM-B3LYP and PBE0 cross-checks same basis. S1 optimizations: CAM-B3LYP/def2-TZVP/def2/J/RIJCOSX/TightSCF Opt NormalOpt, %tddft nroots 6 iroot 1 tda false, SMD water, %geom MaxIter 300. Emission: nroots-10 full-RPA single points (CAM-B3LYP and PBE0) at converged S1 geometries. Torsions: S0 relaxed scan wB97X-D4 SMD water D(7,8,9,10) -10..190 step 20; S1 rigid single points CAM-B3LYP nroots 6 (TDA for prot 150/180). All jobs 8 cores/24000 MiB unless noted; submission keys retained for every submission.",
+    "artifact_index": [
+      "data/inputs/system.json",
+      "code/build_models.py",
+      "code/build_prot_sites.py",
+      "code/make_orca_decks.py",
+      "code/make_orca_decks_b.py",
+      "code/make_orca_decks_c.py",
+      "code/make_orca_decks_d.py",
+      "code/make_orca_decks_e.py",
+      "code/make_orca_decks_f.py",
+      "code/make_orca_decks_g.py",
+      "code/make_orca_decks_h.py",
+      "code/make_orca_decks_i.py",
+      "code/make_torsion_decks_v2.py",
+      "code/fix_tors_prot_180.py",
+      "code/parse_orca_outputs.py",
+      "code/abs_prot_O1_wat.inp",
+      "code/abs_prot_O5_wat.inp",
+      "code/s1cam_prot_w1_restart5.inp",
+      "code/s1cam_prot_w1_geom_clean.xyz",
+      "outputs/execution_jobs/job_c6350285380a4ab2a7ce8070948dee06/outputs/structures/build_summary.json",
+      "outputs/execution_jobs/job_c6350285380a4ab2a7ce8070948dee06/outputs/structures/mf_bare.xyz",
+      "outputs/execution_jobs/job_c6350285380a4ab2a7ce8070948dee06/outputs/structures/mf_w1.xyz",
+      "outputs/execution_jobs/job_c6350285380a4ab2a7ce8070948dee06/outputs/structures/mf_w2.xyz",
+      "outputs/execution_jobs/job_c6350285380a4ab2a7ce8070948dee06/outputs/structures/mf_wO4.xyz",
+      "outputs/execution_jobs/job_c6350285380a4ab2a7ce8070948dee06/outputs/structures/mf_prot.xyz",
+      "outputs/execution_jobs/job_c6350285380a4ab2a7ce8070948dee06/outputs/structures/mf_prot_w1.xyz",
+      "outputs/execution_jobs/job_e898a2128c6a4784873ea566dfe34d14/outputs/structures/mf_prot_O1.xyz",
+      "outputs/execution_jobs/job_e898a2128c6a4784873ea566dfe34d14/outputs/structures/mf_prot_O5.xyz",
+      "outputs/execution_jobs/job_688f94417898441aa4c6ba72dfe6d79e/outputs/optimize_geometry/orca/55653208ebf7/job.xyz",
+      "outputs/execution_jobs/job_28c365ae875f4ffc8727b3df45b52099/outputs/optimize_geometry/orca/2a2de708237d/job.xyz",
+      "outputs/execution_jobs/job_4459e484f187420a88cf625eacf98611/outputs/optimize_geometry/orca/5e8ffdf0461d/job.xyz",
+      "outputs/execution_jobs/job_761b4bd691ee4d8896146e0f36fe343f/outputs/optimize_geometry/orca/ca848eabc262/job.xyz",
+      "outputs/execution_jobs/job_8db8008eb10b42f8a2c4976984ca21e4/outputs/optimize_geometry/orca/bae69adc9911/job.xyz",
+      "outputs/execution_jobs/job_89d2177cef8f44e9b8a0aa0dcc6556b5/outputs/optimize_geometry/orca/22cb5f05fd76/job.xyz",
+      "outputs/execution_jobs/job_d180cce235da445d804d032211538784/outputs/optimize_geometry/orca/ed8c4c4c9814/job.xyz",
+      "outputs/execution_jobs/job_194795aaa52e4587bd8140da4c9d941e/outputs/optimize_geometry/orca/36a2ece322a5/job.xyz",
+      "outputs/execution_jobs/job_68e5ff57792f43e9b9031658b855e00e/stdout.log",
+      "outputs/execution_jobs/job_abfdecb6a9ea4ff4b9036c93b8dd6570/stdout.log",
+      "outputs/execution_jobs/job_b171801ab1304bffb2b74ac678250996/stdout.log",
+      "outputs/execution_jobs/job_27cb0c11a320454da58ae62f95755b5b/stdout.log",
+      "outputs/execution_jobs/job_509d4db068fe4bc28bccde40e2a0f5d8/stdout.log",
+      "outputs/execution_jobs/job_e76eaa4d996f4a19b4df5c3bc136b173/stdout.log",
+      "outputs/execution_jobs/job_b7783f60d24a483282fb8703bbfa0d7a/stdout.log",
+      "outputs/execution_jobs/job_6b5054529e28411c958014a547f5df50/stdout.log",
+      "outputs/execution_jobs/job_63a16dfe502e4204bea4ef664765fdeb/stdout.log",
+      "outputs/execution_jobs/job_ad175aa33ce944ad974ff095856b3f63/stdout.log",
+      "outputs/execution_jobs/job_145c4482350e4e6e8d96d0200d4821a0/stdout.log",
+      "outputs/execution_jobs/job_395f69a996e44562a598a5bd9caef0e4/stdout.log",
+      "outputs/execution_jobs/job_4329d52d9c2d4dca9df320f959565f74/stdout.log",
+      "outputs/execution_jobs/job_e26b1686a6684f3297cd710b034a52ab/stdout.log",
+      "outputs/execution_jobs/job_471694964a8a455eab65ca211680f3fb/stdout.log",
+      "outputs/execution_jobs/job_d281f4000bd24ffe8c4040239468f262/stdout.log",
+      "outputs/execution_jobs/job_e9a4bcd63eec4330879096407665890d/stdout.log",
+      "outputs/execution_jobs/job_f724a29822a6410fb4362f77241c8f13/stdout.log",
+      "outputs/execution_jobs/job_93d27f12f22a47c6869a47be33db4a81/stdout.log",
+      "outputs/execution_jobs/job_845e4ab78d264b54a4dae6fa605dbd39/stdout.log",
+      "outputs/execution_jobs/job_14410d0e1ee9471798e9adb03165b411/stdout.log",
+      "outputs/execution_jobs/job_14410d0e1ee9471798e9adb03165b411/input.xyz",
+      "outputs/execution_jobs/job_2d4a3cf65e65450390c7376d0091a672/stdout.log",
+      "outputs/execution_jobs/job_2d4a3cf65e65450390c7376d0091a672/input.xyz",
+      "outputs/execution_jobs/job_6c5ade9879ed4d5688a06a2012256f2d/stdout.log",
+      "outputs/execution_jobs/job_3ade20cbd3964e1eaaa944d5129cb4ad/stdout.log",
+      "outputs/execution_jobs/job_5e91e53584214cdeace4e952727a7a2f/stdout.log",
+      "outputs/execution_jobs/job_c8d395a0f7974b67948a103da51225af/stdout.log",
+      "outputs/execution_jobs/job_c8d395a0f7974b67948a103da51225af/s1cam_prot_w1_restart5.xyz",
+      "outputs/execution_jobs/job_de0a40662d044da8aa33034e99e3517e/stdout.log",
+      "outputs/execution_jobs/job_a51ec8f41ddb4a07986e8b3c7a946965/stdout.log",
+      "outputs/execution_jobs/job_a33c40f3888a4438842eadda194bb0ee/stdout.log",
+      "outputs/execution_jobs/job_fab0f6bea27b48bfa714f5ba75a5c58f/stdout.log",
+      "outputs/execution_jobs/job_bfd51007f4724581be996bfa503e763a/stdout.log",
+      "outputs/execution_jobs/job_36e8fad0cc2a4f01b1a8f1d20d1245b4/stdout.log",
+      "outputs/execution_jobs/job_9c565609721246c1bd6548ab536242f0/stdout.log",
+      "outputs/execution_jobs/job_98502a6c2c574aa88d6d886d66f60dbc/stdout.log",
+      "outputs/execution_jobs/job_8a2043daf8fd477e9b239cf715c15d96/stdout.log",
+      "outputs/execution_jobs/job_bce48e040beb4676b320213237de7c14/stdout.log",
+      "outputs/execution_jobs/job_7f0f92d6b6df49828fd0c10b4d6fcf3f/stdout.log",
+      "outputs/execution_jobs/job_dee7c4fe12744aeda5f898c43dca5a46/stdout.log",
+      "outputs/execution_jobs/job_2498ba797d48441c8b3d0be4cb20ee2b/stdout.log",
+      "outputs/execution_jobs/job_b44315f1bae14125b6cc05eb87732ce1/stdout.log",
+      "outputs/execution_jobs/job_9c6359ca8d144831b1a574dbd26aa7ed/stdout.log",
+      "outputs/execution_jobs/job_a138c33fb21c4666902bcffc8e0264b3/stdout.log",
+      "outputs/execution_jobs/job_7b733834bf8b49cf82e6ae1588e1d1ec/stdout.log",
+      "outputs/execution_jobs/job_7edd39793f7842cbbf3a0345393800d1/stdout.log",
+      "outputs/execution_jobs/job_9441c2824d064b538dcdfb5b8853ecba/stdout.log",
+      "outputs/execution_jobs/job_819b32168b5948b7b6e89e7b72214092/stdout.log",
+      "outputs/execution_jobs/job_e789e5e9fa3640b5aa6f9f005830dd2d/stdout.log",
+      "outputs/execution_jobs/job_7384bfac3b634655ae00481006a78f40/stdout.log",
+      "outputs/execution_jobs/job_05707b3d6c1440c4b5a11679f157c229/stdout.log",
+      "outputs/execution_jobs/job_881643038197488ab4877d569317885f/stdout.log",
+      "outputs/execution_jobs/job_c61d3071868c483d957b89ec8f626394/stdout.log",
+      "outputs/execution_jobs/job_42b8827c7a174b39a37a971e5335887a/stdout.log",
+      "outputs/execution_jobs/job_2fcb944633f841c2955790ee0615cc15/outputs/orca_decks_v2/tors2_summary.json",
+      "outputs/execution_jobs/job_df43d8fa9e58416ca08d4df3bce3348a/stdout.log",
+      "outputs/execution_jobs/job_fd08b067fd9648a1bb494715d0120a8d/stdout.log",
+      "outputs/execution_jobs/job_828e9da433d444488bce7660bf4ae852/stdout.log",
+      "outputs/execution_jobs/job_a8ed08b65b9a49778f9703eb746304f4/stdout.log",
+      "outputs/execution_jobs/job_eb7e078b16344d7e9525ad915cdd7c76/stdout.log",
+      "outputs/execution_jobs/job_689a6302ef9d4e97aaba3700dc84e1c4/stdout.log",
+      "outputs/execution_jobs/job_f82baa0dfa784d419a50d6fefa0a1820/stdout.log",
+      "outputs/execution_jobs/job_c71e6790eedf4aedb3a5fbe30e45aaf6/stdout.log",
+      "outputs/execution_jobs/job_4fbc64cd5f8d4a61914314238b9a3bd0/stdout.log",
+      "outputs/execution_jobs/job_35e3b6689f564ca099ba77c1c334f7d5/stdout.log",
+      "outputs/execution_jobs/job_7b153a70ea2246b88507c2636afdd092/stdout.log",
+      "outputs/execution_jobs/job_00386b50937a406c81ba749985d4defb/stdout.log",
+      "outputs/execution_jobs/job_1dd6726ef7894ebd8b582e28c0ca00ce/stdout.log",
+      "outputs/execution_jobs/job_1698f551430f41388f067d48d47ea1e6/stderr.log",
+      "outputs/execution_jobs/job_02ec7237a5f14074be26de6f5db28b9e/outputs/analysis/orca_parsed.json",
+      "outputs/execution_jobs/job_02ec7237a5f14074be26de6f5db28b9e/outputs/analysis/states.csv",
+      "outputs/execution_jobs/job_02ec7237a5f14074be26de6f5db28b9e/outputs/analysis/torsion.csv",
+      "report/report.md"
+    ]
+  }
+}

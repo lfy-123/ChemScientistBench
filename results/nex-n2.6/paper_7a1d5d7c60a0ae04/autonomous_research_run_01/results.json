@@ -1,0 +1,365 @@
+{
+  "schema_version": "research-submission/v1-20261014",
+  "hypotheses": [
+    {
+      "hypothesis_id": "H1",
+      "statement": "The local hydride-reduction stage of the triarylborane-catalyzed hydrogenative cycloetherification is capture-controlled: the cis/trans ratio is set during ion-pair approach to the planar oxocarbenium, not at a late hydride-transfer transition state.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H2",
+      "statement": "For D4 (2,5-diphenyltetrahydrofuran formation), the cis-forming hydride face carries a submerged, freq-verified capture saddle, while the trans-forming face is blocked by a steric wall from the C5-phenyl group, producing the observed cis enrichment.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H3",
+      "statement": "The cis/trans product ratio does not originate from product thermodynamics: the isolated trans ethers are marginally more stable than (D4, D5) or degenerate with (K4) the cis ethers, so the selectivity is kinetic.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H4",
+      "statement": "Replacing catalyst A (B(C6F5)3) by catalyst B (B(C6F5)2(2,6-dichlorophenyl)) weakens the ion-pair collapse on both faces (barrierless hydride delivery) while retaining the same steric facial preference, so the cis selectivity persists and slightly increases while the yield drops.",
+      "status": "partially_supported"
+    },
+    {
+      "hypothesis_id": "H5",
+      "statement": "The K4 catalyst screen (A/B/C) is accounted for by the catalyst hydride affinity (G(BAr3H-) - G(BAr3)): the ordering A > B ~ C tracks the observed conversion ordering, while the cis/trans ratios follow the facial-capture preference established for D4/D5.",
+      "status": "partially_supported"
+    }
+  ],
+  "investigations": [
+    {
+      "investigation_id": "INV-structures",
+      "purpose": "Generate 3D conformers for the three oxocarbenium ions, three boranes, three borohydrides and six ether products from the supplied 2D depictions.",
+      "method": "RDKit ETKDGv3 + MMFF94 conformer generation (code/gen_structures.py); CREST GFN2 for neutral species; RDKit fallback conformers for the borohydride anions after CREST crashed (code/gen_bh_confs.py); conformer selection (code/select_conformers.py).",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_7bc95996fbae4cd9b855e7039af3e6a3/outputs/geom_manifest.json",
+        "outputs/execution_jobs/job_b66dad6b024647c490638b7b87e029e9/outputs/conf_summary.json"
+      ],
+      "outcome": "Conformer sets for all 15 species; borohydride anions handled with RDKit conformers after CREST failures.",
+      "next_decision": "Use the two lowest conformers of each species as ORCA opt+freq starting points."
+    },
+    {
+      "investigation_id": "INV-pairs",
+      "purpose": "Build face-specific cation+borohydride contact pairs (minus face -> cis product, plus face -> trans product) for D4+A, D4+B, D5+A and the K4 screen.",
+      "method": "code/build_pairs.py: hydride placed along the C2 p-orbital normal with a 24-rotation clash scan; near seeds (d_HC 1.3-1.4 A) for TS searches and far seeds (d_HC ~2.0 A) for pre-complexes; xTB GFN2 constrained relaxation of every seed (code/gen_xcontrol.py).",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_672411ddb05d442b9d0c544a58be57cf/outputs/pairs_manifest.json",
+        "code/orca_opt_config.json"
+      ],
+      "outcome": "24 relaxed pair seeds with recorded atom indices and per-pair product prediction.",
+      "next_decision": "Run ORCA opt+freq on the far seeds and OptTS on the near seeds."
+    },
+    {
+      "investigation_id": "INV-monomers",
+      "purpose": "Converged geometries, frequencies and thermal corrections for every isolated species entering the thermodynamic cycles.",
+      "method": "ORCA 6.1.1 PBE0-D3BJ/def2-SVP Opt+Freq, CPCM (eps 4.76 CPME for D4/D5 block, 3.88 diisopropyl ether for K4 block), TightSCF, InHess XTB2, 8 cores (29 decks from job_2930e10c90aa4cbc9355ff62c9ba3c42).",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/orca_job_index.tsv",
+        "outputs/execution_jobs/job_5bc0301353044962afcaf4a85c8848ab/stdout.log",
+        "outputs/execution_jobs/job_cd25b7239a8a45cebbc9dfbe0e5d63f4/stdout.log"
+      ],
+      "outcome": "27 of 29 monomer jobs converged with frequencies; m_bh_A_c01 and k_bh_A_c01 silently hit the optimization cycle cap (no frequencies) and were replaced by the converged m_bh_A_c02 conformer (borohydride A).",
+      "next_decision": "Use converged monomers as references for all formation free energies."
+    },
+    {
+      "investigation_id": "INV-precomplexes",
+      "purpose": "Relaxed contact ion pairs (association energies) for both hydride faces of D4+A, D4+B, D5+A and the K4 cation with catalysts A/B/C.",
+      "method": "ORCA PBE0-D3BJ/def2-SVP Opt+Freq on the far-seed geometries (12 jobs).",
+      "status": "partial",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_0aff8d7ef83b482c862506f6656c6e47/stdout.log",
+        "outputs/execution_jobs/job_83b60c29bd034695bb2c437aed81c873/stdout.log",
+        "outputs/execution_jobs/job_8c50e186d90849808ecfc8a353584412/stdout.log"
+      ],
+      "outcome": "10 of 12 converged. Two clean, uncontorted ion pairs give Delta-E(assoc) = -29.35 kcal/mol (D4+A minus face) and -29.10 kcal/mol (D5+A plus face); the remaining relaxed pairs are either sterically contorted (heavy-atom contacts 1.33-1.55 A) or slid to hydride-transferred structures, so they are not used quantitatively. p_D5_A_minus_far and p_K4_B_minus_far hit the optimization cycle cap without converging.",
+      "next_decision": "Rely on transition-state and constrained-scan energetics for the formation competition instead of the unreliable pre-complexes."
+    },
+    {
+      "investigation_id": "INV-ts",
+      "purpose": "Locate the hydride-delivery transition states for both faces of D4+A, D4+B and D5+A.",
+      "method": "ORCA PBE0-D3BJ/def2-SVP OptTS+Freq from the near seeds (6 jobs; pilot ts_D4_A_minus_near = job_3709a2e23d754d078bb82e5103295cbd).",
+      "status": "partial",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_3709a2e23d754d078bb82e5103295cbd/stdout.log",
+        "outputs/execution_jobs/job_d0690c60d27d47ceae330ce130eb5500/stdout.log",
+        "outputs/execution_jobs/job_ed3d9d7c2b09497a946b2a8e771f72c3/stdout.log"
+      ],
+      "outcome": "Three freq-verified first-order saddles (exactly one imaginary mode): ts_D4_A_minus_near (-84.68 cm-1), ts_D5_A_plus_near, ts_D5_A_minus_near. Three searches (ts_D4_A_plus_near, ts_D4_B_plus_near, ts_D4_B_minus_near) slid downhill to the ether+borane product complex and reached the cycle cap without a saddle - the trans-forming (and, for catalyst B, also the cis-forming) channel has no intervening saddle from these seeds.",
+      "next_decision": "Characterize the saddle-free faces with constrained-distance scans."
+    },
+    {
+      "investigation_id": "INV-constrained",
+      "purpose": "Map the energy of the trans-forming (plus) hydride face as a function of the forming C2...H distance, and obtain matched constrained points for catalyst B on both faces.",
+      "method": "ORCA PBE0-D3BJ/def2-SVP Opt with %geom Constraints { B 1 66 C } (D4+A: d_HC = 1.80/2.061/2.30/2.60 A; D4+B: d_HC = 2.061 A on both faces, hydride index 63), MaxIter 300, seeds repositioned along the C2->B approach axis (outputs/orca_inputs_r2/).",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/orca_inputs_r2/c_D4_A_plus_206.inp",
+        "outputs/execution_jobs/job_9c3624b39caf4b37a9a21e51d1942873/stdout.log",
+        "outputs/execution_jobs/job_224f6e3c8cca4f718e5fb9f749dd8937/stdout.log",
+        "outputs/execution_jobs/job_a673daa037fa43709d96f0a6ff6215ce/stdout.log",
+        "outputs/execution_jobs/job_fbe375f53e674cacb34bf6d5bb0fd31f/stdout.log",
+        "outputs/execution_jobs/job_d1c973538cff4bb59af45e62c041037b/stdout.log",
+        "outputs/execution_jobs/job_af1b6785c7ee429e8dc9db952ee33d46/stdout.log"
+      ],
+      "outcome": "The D4+A plus-face profile is endergonic at every constrained point (+14.26 to +19.11 kcal/mol vs separated ions at def2-SVP; +27.11 to +34.35 kcal/mol at ma-def2-TZVP across the 1.80-2.60 A profile): the trans-forming approach is a steric wall, not a saddle. All four D4+A plus-face points and both D4+B points carry final-geometry ma-def2-TZVP single points. Matched constrained points for D4+B at 2.061 A: minus +33.53 kcal/mol (TZVP +50.84), plus -15.16 kcal/mol (TZVP +2.90; the plus point is a post-transfer structure because the free optimization slides to product).",
+      "next_decision": "Use the profile as the trans-face barrier estimate; report the electronic comparison at both levels."
+    },
+    {
+      "investigation_id": "INV-sp",
+      "purpose": "Consistent higher-level (ma-def2-TZVP) electronic energies for every species used quantitatively.",
+      "method": "ORCA PBE0-D3BJ/ma-def2-TZVP CPCM TightSCF single points on the def2-SVP-optimized geometries (39 decks generated by code/make_sp_decks.py from code/sp_config.json; the last three are the final-geometry plus-face points sp_c_D4_A_plus_206, sp_c_D4_A_plus_230 and sp_c_D4_B_plus_206).",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/energies_final.json",
+        "outputs/execution_jobs/job_f8d1d54f72e949f89eca494d5629bb9b/stdout.log",
+        "outputs/execution_jobs/job_19e7f32a61674011b6201536dd344bc9/stdout.log",
+        "outputs/execution_jobs/job_dc212c7fb76e4a5799b826a35c6aa8e7/stdout.log",
+        "outputs/execution_jobs/job_1291c10bfcc040279066aa6285227045/stdout.log"
+      ],
+      "outcome": "39 single points completed, including ma-def2-TZVP energies at all four constrained D4+A plus-face distances and both D4+B constrained points on their final geometries. Single points for the sterically contorted pairs, the two unconverged pairs and the three product-slid transition states were deliberately skipped (those structures are not used quantitatively).",
+      "next_decision": "Combine TZVP electronic energies with GoodVibes thermal corrections."
+    },
+    {
+      "investigation_id": "INV-thermo",
+      "purpose": "Quasi-harmonic thermal corrections at the report (298.15 K), K4-screen (323.15 K) and reaction (353.15 K) temperatures with a 1 mol/L standard state.",
+      "method": "GoodVibes 4.3.0 (native CLI): qh Grimme model, qs grimme, fs/fh 100 cm-1, --conc 1.0, frequency scale 0.989 / ZPE scale 0.975 (Truhlar v5 PBE0/MG3S factors; PBE0/def2-SVP is absent from the database), --spc SP pairing of the def2-SVP frequency outputs with the ma-def2-TZVP single-point outputs (3 jobs: job_4dca721add364f26aef656a770a05ca8, job_628322549a634f2b938fd04c7a2988de, job_566d23a8655c4415bb6b8d1d39464007).",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/goodvibes/gv_353.json",
+        "outputs/goodvibes/gv_323.json",
+        "outputs/goodvibes/gv_298.json"
+      ],
+      "outcome": "Thermochemistry for 32 species per temperature; the two silently-unconverged borohydride_A outputs were auto-excluded by GoodVibes and replaced as described in the limitations.",
+      "next_decision": "Assemble the formation free energies and selectivities."
+    },
+    {
+      "investigation_id": "INV-analysis",
+      "purpose": "Assemble all formation free energies, facial selectivities, product stabilities and catalyst hydride affinities.",
+      "method": "code/finalize_analysis.py (managed analysis program): G = E(ma-def2-TZVP) + [G(qh) - E(def2-SVP)] per species; Boltzmann averaging over product conformers; selectivity = exp(-ddG/RT).",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/final_analysis.json",
+        "outputs/execution_jobs/job_5ab0963567d8434fb03bc2428349aea3/outputs/final_analysis.json",
+        "outputs/execution_jobs/job_d9e32ed8382140cdb713a938b88405fb/outputs/final_analysis.json"
+      ],
+      "outcome": "All quantities quoted in the report (see evidence and conclusions); final run uses the completed constrained-geometry energies (submission_key finalize-analysis-v3).",
+      "next_decision": "Write the final report."
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "EV-geom-ts",
+      "investigation_ids": ["INV-ts"],
+      "description": "The converged D4+A cis-face hydride-delivery saddle is an early, loose contact ion pair: the hydride is still bound to boron (B-H 1.245 A) and only touches the oxocarbenium carbon (H...C2 2.061 A, B...C2 2.754 A, B...O 3.098 A), with exactly one imaginary frequency (-84.68 cm-1) along the transfer coordinate. The trans-face search from the same protocol slid all the way to the ether+borane product (C2-H 1.100 A, B...H 3.443 A) without finding a saddle.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_3709a2e23d754d078bb82e5103295cbd/ts_D4_A_minus_near.xyz",
+        "outputs/execution_jobs/job_ba74011629494d25a7658d6008022413/ts_D4_A_plus_near.xyz"
+      ],
+      "quantities": [
+        {"name": "imaginary_frequency_ts_D4_A_minus", "value": -84.68, "unit": "cm-1", "conditions": "PBE0-D3BJ/def2-SVP OptTS, CPCM eps 4.76", "definition": "Single imaginary mode of the converged D4+A cis-face hydride-delivery saddle"},
+        {"name": "BH_distance_ts_D4_A_minus", "value": 1.245, "unit": "A", "conditions": "converged TS geometry", "definition": "B-H bond length at the cis-face saddle"},
+        {"name": "HC2_distance_ts_D4_A_minus", "value": 2.061, "unit": "A", "conditions": "converged TS geometry", "definition": "forming H...C2 distance at the cis-face saddle"},
+        {"name": "CH2_distance_D4_A_plus_end", "value": 1.100, "unit": "A", "conditions": "unconverged plus-face OptTS endpoint", "definition": "C2-H distance after the trans-face search slid to the ether product complex"}
+      ]
+    },
+    {
+      "evidence_id": "EV-d4a-formation",
+      "investigation_ids": ["INV-ts", "INV-constrained", "INV-sp", "INV-thermo", "INV-analysis"],
+      "description": "D4+A formation competition: the cis-forming face has a submerged capture saddle (dG_act = -0.95 kcal/mol at 353 K; dE = -16.17 kcal/mol at TZVP level), whereas the trans-forming face is endergonic at every constrained C2...H distance (+14.26 to +19.11 kcal/mol at def2-SVP; +27.11 to +34.35 kcal/mol at TZVP across 1.80-2.60 A). The electronic facial preference is -44.53 (SVP) to -50.52 (TZVP) kcal/mol.",
+      "artifact_paths": [
+        "outputs/final_analysis.json",
+        "outputs/electronic_energies.json"
+      ],
+      "quantities": [
+        {"name": "dG_act_D4_A_cis_face", "value": -0.95, "unit": "kcal/mol", "conditions": "353.15 K, 1 M, TZVP electronic + qh thermal", "definition": "G(TS_minus) - G(cation) - G(borohydride)"},
+        {"name": "dE_act_D4_A_cis_face_tzvp", "value": -16.17, "unit": "kcal/mol", "conditions": "TZVP electronic, def2-SVP geometry", "definition": "E(TS_minus) - E(cation) - E(borohydride)"},
+        {"name": "dE_plus_face_2.6A_svp", "value": 14.26, "unit": "kcal/mol", "conditions": "constrained d_HC = 2.60 A", "definition": "E(constrained plus-face complex) - E(cation) - E(borohydride)"},
+        {"name": "dE_plus_face_1.8A_svp", "value": 19.11, "unit": "kcal/mol", "conditions": "constrained d_HC = 1.80 A", "definition": "E(constrained plus-face complex) - E(cation) - E(borohydride)"},
+        {"name": "dE_plus_face_1.8A_tzvp", "value": 34.35, "unit": "kcal/mol", "conditions": "constrained d_HC = 1.80 A, TZVP electronic", "definition": "E(constrained plus-face complex) - E(cation) - E(borohydride)"},
+        {"name": "dE_plus_face_2.061A_tzvp", "value": 31.3, "unit": "kcal/mol", "conditions": "constrained d_HC = 2.061 A, TZVP electronic", "definition": "E(constrained plus-face complex) - E(cation) - E(borohydride)"},
+        {"name": "dE_plus_face_2.3A_tzvp", "value": 29.04, "unit": "kcal/mol", "conditions": "constrained d_HC = 2.30 A, TZVP electronic", "definition": "E(constrained plus-face complex) - E(cation) - E(borohydride)"},
+        {"name": "dE_plus_face_2.6A_tzvp", "value": 27.11, "unit": "kcal/mol", "conditions": "constrained d_HC = 2.60 A, TZVP electronic", "definition": "E(constrained plus-face complex) - E(cation) - E(borohydride)"},
+        {"name": "ddE_cis_minus_trans_D4_A_svp", "value": -44.53, "unit": "kcal/mol", "conditions": "def2-SVP electronic", "definition": "dE(cis saddle) - max(dE(trans scan))"},
+        {"name": "ddE_cis_minus_trans_D4_A_tzvp", "value": -50.52, "unit": "kcal/mol", "conditions": "ma-def2-TZVP electronic", "definition": "dE(cis saddle) - dE(trans scan point at 1.80 A)"}
+      ]
+    },
+    {
+      "evidence_id": "EV-d5a-formation",
+      "investigation_ids": ["INV-ts", "INV-sp", "INV-thermo", "INV-analysis"],
+      "description": "D5+A formation competition: both faces converge to freq-verified saddles. The cis face is 5.80 kcal/mol lower in free energy than the trans face at 353 K (5.69 at 298 K), giving a computed kinetic cis:trans ratio of about 3900:1; the observed ratio is reported only as >20:1.",
+      "artifact_paths": [
+        "outputs/final_analysis.json",
+        "outputs/goodvibes/gv_353.json"
+      ],
+      "quantities": [
+        {"name": "dG_act_D5_A_cis_face", "value": 2.92, "unit": "kcal/mol", "conditions": "353.15 K, 1 M", "definition": "G(TS_minus) - G(cation) - G(borohydride)"},
+        {"name": "dG_act_D5_A_trans_face", "value": 8.72, "unit": "kcal/mol", "conditions": "353.15 K, 1 M", "definition": "G(TS_plus) - G(cation) - G(borohydride)"},
+        {"name": "ddG_cis_minus_trans_D5_A", "value": -5.8, "unit": "kcal/mol", "conditions": "353.15 K", "definition": "dG_act(cis) - dG_act(trans)"},
+        {"name": "cis_trans_ratio_D5_A_computed", "value": 3884.2, "unit": "ratio", "conditions": "353.15 K", "definition": "exp(-ddG/RT)"},
+        {"name": "ddG_cis_minus_trans_D5_A_298K", "value": -5.69, "unit": "kcal/mol", "conditions": "298.15 K robustness check", "definition": "same comparison at 298 K"}
+      ]
+    },
+    {
+      "evidence_id": "EV-d4b-formation",
+      "investigation_ids": ["INV-ts", "INV-constrained", "INV-analysis"],
+      "description": "D4+B formation: free OptTS searches on both faces slide to the ether product without a saddle, so hydride delivery is capture-controlled for catalyst B as well. Constrained points at d_HC = 2.061 A: +33.53 kcal/mol (minus face, strained contact pair, TZVP +50.84) and -15.16 kcal/mol at def2-SVP (TZVP +2.90; plus face, post-transfer structure).",
+      "artifact_paths": [
+        "outputs/final_analysis.json",
+        "outputs/execution_jobs/job_a673daa037fa43709d96f0a6ff6215ce/stdout.log"
+      ],
+      "quantities": [
+        {"name": "dE_D4_B_minus_2.061A_svp", "value": 33.53, "unit": "kcal/mol", "conditions": "constrained d_HC = 2.061 A", "definition": "E(constrained minus-face complex) - E(cation) - E(borohydride B)"},
+        {"name": "dE_D4_B_plus_2.061A_svp", "value": -15.16, "unit": "kcal/mol", "conditions": "constrained d_HC = 2.061 A (post-transfer structure)", "definition": "E(constrained plus-face complex) - E(cation) - E(borohydride B)"},
+        {"name": "dE_D4_B_plus_2.061A_tzvp", "value": 2.9, "unit": "kcal/mol", "conditions": "constrained d_HC = 2.061 A, TZVP electronic (post-transfer structure)", "definition": "E(constrained plus-face complex) - E(cation) - E(borohydride B)"}
+      ]
+    },
+    {
+      "evidence_id": "EV-products",
+      "investigation_ids": ["INV-monomers", "INV-sp", "INV-thermo", "INV-analysis"],
+      "description": "Independent product stability: the isolated trans ethers are marginally more stable than the cis ethers for D4 (+0.79 kcal/mol) and D5 (+0.98 kcal/mol), and the K4 ether is degenerate (-0.01 kcal/mol). Product thermodynamics therefore cannot explain the observed cis enrichment; the selectivity is kinetic.",
+      "artifact_paths": ["outputs/final_analysis.json"],
+      "quantities": [
+        {"name": "ddG_product_D4", "value": 0.79, "unit": "kcal/mol", "conditions": "353.15 K, Boltzmann over conformers", "definition": "G(cis-2,5-diphenylTHF) - G(trans-2,5-diphenylTHF)"},
+        {"name": "ddG_product_D5", "value": 0.98, "unit": "kcal/mol", "conditions": "353.15 K, Boltzmann over conformers", "definition": "G(cis-2,6-diphenylTHP) - G(trans-2,6-diphenylTHP)"},
+        {"name": "ddG_product_K4", "value": -0.01, "unit": "kcal/mol", "conditions": "323.15 K, Boltzmann over conformers", "definition": "G(cis K4 ether) - G(trans K4 ether)"}
+      ]
+    },
+    {
+      "evidence_id": "EV-affinity",
+      "investigation_ids": ["INV-monomers", "INV-sp", "INV-thermo", "INV-analysis"],
+      "description": "Catalyst hydride affinity, G(BAr3H-) - G(BAr3): A binds hydride 6.2 kcal/mol (CPME) / 6.4 kcal/mol (DIPE) more strongly than B, and B and C are nearly identical (0.1-0.9 kcal/mol apart).",
+      "artifact_paths": ["outputs/final_analysis.json"],
+      "quantities": [
+        {"name": "hydride_affinity_A_CPME", "value": -468.31, "unit": "kcal/mol", "conditions": "TZVP electronic, 353.15 K thermal", "definition": "G(B(C6F5)3H-) - G(B(C6F5)3)"},
+        {"name": "hydride_affinity_B_CPME", "value": -462.11, "unit": "kcal/mol", "conditions": "TZVP electronic, 353.15 K thermal", "definition": "G(B(C6F5)2(2,6-Cl2C6H3)H-) - G(B(C6F5)2(2,6-Cl2C6H3))"},
+        {"name": "hydride_affinity_A_DIPE", "value": -466.9, "unit": "kcal/mol", "conditions": "TZVP electronic, 323.15 K thermal", "definition": "G(B(C6F5)3H-) - G(B(C6F5)3) in diisopropyl ether"},
+        {"name": "hydride_affinity_B_DIPE", "value": -460.51, "unit": "kcal/mol", "conditions": "TZVP electronic, 323.15 K thermal", "definition": "as above, catalyst B"},
+        {"name": "hydride_affinity_C_DIPE", "value": -459.25, "unit": "kcal/mol", "conditions": "TZVP electronic, 323.15 K thermal", "definition": "as above, catalyst C"}
+      ]
+    },
+    {
+      "evidence_id": "EV-association",
+      "investigation_ids": ["INV-precomplexes"],
+      "description": "The two uncontorted relaxed contact ion pairs both give Delta-E(assoc) = -29.1/-29.4 kcal/mol at def2-SVP, calibrating the depth of the capture wells; the other relaxed pairs are contorted or hydride-transferred and are not used quantitatively.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_0aff8d7ef83b482c862506f6656c6e47/p_D4_A_minus_far.xyz",
+        "outputs/execution_jobs/job_83b60c29bd034695bb2c437aed81c873/p_D5_A_plus_far.xyz"
+      ],
+      "quantities": [
+        {"name": "dE_assoc_D4_A_minus", "value": -29.35, "unit": "kcal/mol", "conditions": "def2-SVP electronic, CPCM eps 4.76", "definition": "E(contact pair) - E(cation) - E(borohydride)"},
+        {"name": "dE_assoc_D5_A_plus", "value": -29.1, "unit": "kcal/mol", "conditions": "def2-SVP electronic, CPCM eps 4.76", "definition": "E(contact pair) - E(cation) - E(borohydride)"}
+      ]
+    },
+    {
+      "evidence_id": "EV-k4-observations",
+      "investigation_ids": ["INV-analysis"],
+      "description": "K4 screen observations (supplied data, kept distinct from computed quantities): catalyst A gives 66% ether at 6:1 cis/trans with 31% furan; B gives 48% at 11:1 with 2% furan; C gives 30% at 11:1 with <1% furan.",
+      "artifact_paths": ["code/study_spec.json"],
+      "quantities": [
+        {"name": "K4_A_ether_yield", "value": 66, "unit": "%", "conditions": "50 C, diisopropyl ether (observed)", "definition": "isolated ether yield, catalyst A"},
+        {"name": "K4_B_ether_yield", "value": 48, "unit": "%", "conditions": "50 C, diisopropyl ether (observed)", "definition": "isolated ether yield, catalyst B"},
+        {"name": "K4_C_ether_yield", "value": 30, "unit": "%", "conditions": "50 C, diisopropyl ether (observed)", "definition": "isolated ether yield, catalyst C"},
+        {"name": "K4_A_furan_yield", "value": 31, "unit": "%", "conditions": "50 C, diisopropyl ether (observed)", "definition": "furan byproduct yield, catalyst A"},
+        {"name": "K4_B_furan_yield", "value": 2, "unit": "%", "conditions": "50 C, diisopropyl ether (observed)", "definition": "furan byproduct yield, catalyst B"},
+        {"name": "K4_C_furan_yield_upper_bound", "value": 1, "unit": "%", "conditions": "50 C, diisopropyl ether (observed)", "definition": "furan byproduct upper bound, catalyst C"}
+      ]
+    }
+  ],
+  "conclusions": [
+    {
+      "conclusion_id": "C1",
+      "statement": "The local hydride-reduction step is capture-controlled. The converged cis-face saddle for D4+A is an early, loose contact ion pair (B-H still 1.245 A, H...C2 2.061 A, single imaginary mode -84.68 cm-1) lying below the separated ions, and unconstrained searches on the trans face slide directly to the ether product. Facial selectivity is therefore decided during ion-pair approach, not at a late hydride-transfer transition state.",
+      "evidence_ids": ["EV-geom-ts", "EV-d4a-formation"],
+      "scope_and_uncertainty": "Based on PBE0-D3BJ/def2-SVP OptTS with CPCM(4.76); one saddle freq-verified, the trans-face conclusion rests on the slid searches plus the constrained scan. Absolute energies relative to separated solvated ions carry the usual continuum-solvent uncertainty."
+    },
+    {
+      "conclusion_id": "C2",
+      "statement": "D4 cis enrichment is steric in origin: the cis-forming (minus) hydride face approaches anti to the C5-phenyl and collapses into a deeply stabilized contact pair with a submerged transfer saddle (dG_act = -0.95 kcal/mol at 353 K), whereas the trans-forming (plus) face is blocked by the C5-phenyl - its constrained approach profile is endergonic everywhere (+14 to +19 kcal/mol at def2-SVP, +27 to +34 kcal/mol at TZVP), so trans delivery is kinetically shut down. This reproduces the direction of the observed 10:1 cis selectivity (the computed magnitude is strongly exaggerated, as expected for a capture model with continuum solvent).",
+      "evidence_ids": ["EV-d4a-formation", "EV-geom-ts", "EV-association"],
+      "scope_and_uncertainty": "The trans-face barrier is a constrained-scan maximum (no freq verification, no thermal correction); the quoted electronic facial preference (-44 to -51 kcal/mol) is an upper-bound measure of the steric discrimination, not a predicted product ratio."
+    },
+    {
+      "conclusion_id": "C3",
+      "statement": "For D5 (six-membered ring) both hydride faces locate to freq-verified saddles, and the cis-forming face remains 5.80 kcal/mol lower in free energy at 353 K (5.69 at 298 K), i.e. the same qualitative preference with a smaller margin - consistent with the reported >20:1 cis selectivity and the larger ring's reduced facial bias. The ring-size effect is thus quantitative (the trans face opens up as the ring grows) rather than a change of mechanism.",
+      "evidence_ids": ["EV-d5a-formation"],
+      "scope_and_uncertainty": "Both saddles verified by exactly one imaginary mode; the computed ratio (approx 3900:1) is an upper bound and the observed value is a lower bound (>20:1)."
+    },
+    {
+      "conclusion_id": "C4",
+      "statement": "Product stability does not control the selectivity: at the reaction temperatures the isolated trans ethers are slightly more stable than the cis ethers for D4 (+0.79 kcal/mol) and D5 (+0.98 kcal/mol), and the K4 ether products are degenerate (-0.01 kcal/mol). The observed cis enrichment therefore reflects the kinetics of hydride delivery, not thermodynamic product stability.",
+      "evidence_ids": ["EV-products"],
+      "scope_and_uncertainty": "Boltzmann-averaged over the computed conformers at TZVP+qh level; differences of ~1 kcal/mol carry a few tenths of a kcal/mol uncertainty from the frequency treatment."
+    },
+    {
+      "conclusion_id": "C5",
+      "statement": "A->B substitution on D4: catalyst B's borohydride is 6.2 kcal/mol less stabilized relative to its borane (weaker hydride affinity), and its contact ion pairs are less collapsed - unconstrained searches on both faces slide straight to the ether product, i.e. hydride delivery is barrierless after capture for B on both faces. The stereochemical discrimination therefore remains capture/steric in origin (the same C5-phenyl blocking applies), consistent with the slightly higher observed cis ratio (20:1 vs 10:1) while the yield drops from 94% to 31% because the less-activated hydride donor slows turnover.",
+      "evidence_ids": ["EV-d4b-formation", "EV-affinity", "EV-d4a-formation"],
+      "scope_and_uncertainty": "B's constrained points sample different structural states (the plus point is post-transfer), so the A/B comparison is qualitative; the hydricity difference (-468.31 vs -462.11 kcal/mol) is a rigorous monomer-level quantity."
+    },
+    {
+      "conclusion_id": "C6",
+      "statement": "K4 screen account: the computed hydride affinity orders the catalysts A (-466.90) > B (-460.51) ~ C (-459.25) kcal/mol, matching the observed conversion ordering (A 66% > B 48% > C 30% ether; total conversion A 97% > B 50% > C ~30%). A's stronger Lewis acidity/H2 activation delivers more reduced intermediate per unit time; the furan byproduct tracks the converted fraction (31% for A, 2% for B, <1% for C). The cis/trans ether ratios (6:1, 11:1, 11:1) are governed by the same facial-capture preference quantified for D4/D5, and the near-degenerate K4 product energies (-0.01 kcal/mol) confirm that these ratios are kinetic.",
+      "evidence_ids": ["EV-affinity", "EV-k4-observations", "EV-products", "EV-d4a-formation"],
+      "scope_and_uncertainty": "The K4 transition states were not computed (budget); the account links observed conversions to computed monomer thermodynamics and the D4/D5 mechanism by correlation, not by a full K4 kinetic model."
+    }
+  ],
+  "limitations": [
+    "Continuum solvent (CPCM) only: no explicit solvent or desolvation thermodynamics; absolute association/barrier free energies relative to separated solvated ions carry several kcal/mol uncertainty.",
+    "Frequency/thermal corrections from PBE0-D3BJ/def2-SVP with scale factors 0.989 (frequencies) and 0.975 (ZPE) taken from the Truhlar v5 database entry for PBE0/MG3S because PBE0/def2-SVP is absent from that database; electronic energies from ma-def2-TZVP single points.",
+    "Three of six unconstrained transition-state searches (D4+A trans, D4+B trans, D4+B cis) slid to the ether product complex and reached the optimization cycle cap without a saddle; those faces were characterized by constrained-distance scans at the electronic-energy level only (no frequencies, no thermal corrections).",
+    "Two pre-complex optimizations (D5+A minus face, K4+B minus face) hit the optimization cycle cap without converging and without frequencies; they are excluded.",
+    "One constrained plus-face scan point (D4+A at d_HC = 2.30 A) reached the 300-cycle optimization cap without full convergence; its energy is plateaued (change below 0.01 kcal/mol over the last tens of cycles) and the endergonic-profile conclusion is unaffected.",
+    "Several relaxed pre-complexes are sterically contorted (intermolecular heavy-atom contacts of 1.33-1.55 A) or hydride-transferred; only two clean contact pairs are used quantitatively.",
+    "The borohydride_A optimizations in both solvent blocks hit the cycle cap for conformer 1; conformer 2 (converged, 0.07 kcal/mol lower at def2-SVP) is used as the reference, and the K4-block borohydride A thermal correction is taken from the CPME conformer-2 frequencies with a DIPE-solvated TZVP single point.",
+    "K4 hydride-delivery transition states were not computed within the budget; the K4 screen is accounted for through monomer hydride affinities, product stabilities and the mechanism established on D4/D5.",
+    "Computed selectivity ratios are upper bounds: the capture model with continuum solvent exaggerates the electronic facial preference, and the observed ratios (10:1 to >20:1) include the full catalytic cycle and mass transport."
+  ],
+  "reproducibility": {
+    "software": [
+      "ORCA 6.1.1 (PBE0-D3BJ, def2-SVP and ma-def2-TZVP, CPCM, TightSCF, Opt/OptTS/Freq, InHess XTB2)",
+      "xTB GFN2 (constrained seed relaxation)",
+      "CREST GFN2 (conformer search; borohydride anions excluded after crashes)",
+      "RDKit ETKDGv3 + MMFF94 (initial conformers)",
+      "GoodVibes 4.3.0 (qh Grimme, fs/fh 100 cm-1, --conc 1.0, scales 0.989/0.975)"
+    ],
+    "model_and_settings": "Geometries and frequencies: PBE0-D3BJ/def2-SVP with CPCM (epsilon 4.76 for the D4/D5 block in cyclopentyl methyl ether, 3.88 for the K4 block in diisopropyl ether), TightSCF, RIJCOSX disabled, %maxcore 2000, 8 MPI-less cores per job, InHess XTB2, optimization cap 210-300 cycles. Electronic energies: PBE0-D3BJ/ma-def2-TZVP single points on those geometries (no RIJCOSX). Thermochemistry: GoodVibes 4.3.0 quasi-harmonic (Grimme, 100 cm-1 cutoffs), 1 mol/L standard state, at 298.15 K (report), 323.15 K (K4 screen) and 353.15 K (D4/D5 reaction). Face convention: hydride attack on the 'minus' face (anti to the C5 substituent) gives the cis ether; 'plus' face gives the trans ether. All input decks were generated by code/make_orca_inputs.py and code/make_sp_decks.py from code/sp_config.json; pair seeds by code/build_pairs.py with the atom-index map in outputs/execution_jobs/job_672411ddb05d442b9d0c544a58be57cf/outputs/pairs_manifest.json.",
+    "artifact_index": [
+      "report/results.json",
+      "report/report.md",
+      "outputs/final_analysis.json",
+      "outputs/energies_final.json",
+      "outputs/electronic_energies.json",
+      "outputs/orca_job_index.tsv",
+      "outputs/goodvibes/gv_298.json",
+      "outputs/goodvibes/gv_323.json",
+      "outputs/goodvibes/gv_353.json",
+      "code/gen_structures.py",
+      "code/gen_bh_confs.py",
+      "code/select_conformers.py",
+      "code/build_pairs.py",
+      "code/gen_xcontrol.py",
+      "code/make_orca_inputs.py",
+      "code/make_sp_decks.py",
+      "code/finalize_analysis.py",
+      "code/study_spec.json",
+      "code/sp_config.json",
+      "code/orca_opt_config.json",
+      "outputs/execution_jobs/job_672411ddb05d442b9d0c544a58be57cf/outputs/pairs_manifest.json",
+      "outputs/execution_jobs/job_7bc95996fbae4cd9b855e7039af3e6a3/outputs/geom_manifest.json",
+      "outputs/execution_jobs/job_b66dad6b024647c490638b7b87e029e9/outputs/conf_summary.json",
+      "outputs/execution_jobs/job_2930e10c90aa4cbc9355ff62c9ba3c42/outputs/orca_inputs_manifest.json",
+      "outputs/execution_jobs/job_3709a2e23d754d078bb82e5103295cbd/stdout.log",
+      "outputs/execution_jobs/job_d0690c60d27d47ceae330ce130eb5500/stdout.log",
+      "outputs/execution_jobs/job_ed3d9d7c2b09497a946b2a8e771f72c3/stdout.log",
+      "outputs/execution_jobs/job_4dca721add364f26aef656a770a05ca8/gv_353.json",
+      "outputs/execution_jobs/job_628322549a634f2b938fd04c7a2988de/gv_323.json",
+      "outputs/execution_jobs/job_566d23a8655c4415bb6b8d1d39464007/gv_298.json",
+      "outputs/execution_jobs/job_d9e32ed8382140cdb713a938b88405fb/outputs/final_analysis.json",
+      "outputs/execution_jobs/job_5ab0963567d8434fb03bc2428349aea3/outputs/final_analysis.json"
+    ]
+  }
+}

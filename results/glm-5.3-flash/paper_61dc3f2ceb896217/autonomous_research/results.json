@@ -1,0 +1,451 @@
+{
+  "schema_version": "research-submission/v1-20261014",
+  "hypotheses": [
+    {
+      "hypothesis_id": "H1_separated_bands_twist_relaxation",
+      "statement": "WG-1's separated absorption and emission bands arise because the bright absorption excitation populates a charge-transfer-dominated S1 that relaxes by twisting the styryl bridge toward a near-perpendicular geometry, which lowers the S1 energy and yields a much lower-energy emission transition from the relaxed state.",
+      "status": "supported by calculations"
+    },
+    {
+      "hypothesis_id": "H2_absorption_from_homa_lumo1_homo",
+      "statement": "The main absorption response in the 1,2-ethanediol solution model is carried by the S1 vertical excitation (HOMO-1->LUMO dominant, on the benzoindolium acceptor side of a donor-acceptor chromophore), with a second bright band from higher donor-centered excitations.",
+      "status": "supported by calculations"
+    },
+    {
+      "hypothesis_id": "H3_root_identity_not_universal",
+      "statement": "Root numbering differs between model environments: in vacuum the bright low-energy excitation is root S2 (near-degenerate with S1), whereas in the solution model it is root S1; states must be compared by physical character and strength, not root index.",
+      "status": "supported by calculations"
+    },
+    {
+      "hypothesis_id": "H4_environment_response_limits",
+      "statement": "The experimental enhancement of emission in viscous/poor-solvent media (glycerol vs PBS; ethanol/petroleum ether vs ethanol) is consistent with restriction of the large-amplitude styryl twisting and solvent-polarity-dependent stabilization of the charge-transfer S1, but the present calculations quantify only the isolated-molecule and continuum-solvent limits, not the viscosity-dependent dynamics.",
+      "status": "partially supported; dynamics not computed"
+    }
+  ],
+  "investigations": [
+    {
+      "investigation_id": "INV1_structure_build",
+      "purpose": "Build the WG-1 monocation 3D structure from the supplied isomeric SMILES, retaining charge +1 and E styryl configuration.",
+      "method": "RDKit 2025.09.5 ETKDGv3 embedding (seed 20261201) with MMFF94 pre-relaxation, executed as a managed analysis job in the core runtime.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/wg1_build_summary.json",
+        "outputs/structures/wg1_ff3d.mol",
+        "outputs/execution_jobs/job_2222ec631ec141f89d05943a436f022a/outputs/wg1_build_summary.json"
+      ],
+      "outcome": "C56H50N3+ monocation, 59 heavy atoms, formal charge +1; E double bond retained (dihedral -179.9 deg across the E-CH=CH linkage).",
+      "next_decision": "Proceed to semi-empirical refinement (xTB GFN2) as the starting geometry for DFT."
+    },
+    {
+      "investigation_id": "INV2_xtb_prefinement",
+      "purpose": "Refine the molecular mechanics structure to a physically reasonable starting geometry.",
+      "method": "optimize_geometry Action, xTB backend, GFN2-xTB, tight optimization level, charge +1 (job batch_b16a5a39170d4e98a4257c23da209d59).",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/structures/wg1_xtb_gfn2_vac.xyz",
+        "outputs/structures/wg1_xtb_charges.txt",
+        "outputs/execution_jobs/job_9063e4f282724c2ba4c012bc46e8b3f3/outputs/optimize_geometry/xtb/5c9cbccc830e/xtbopt.xyz"
+      ],
+      "outcome": "Converged GFN2 minimum, energy -126.237312 Eh (gnorm 2.6e-4).",
+      "next_decision": "Use this geometry for the B3LYP/CPCM solution S0 optimization."
+    },
+    {
+      "investigation_id": "INV3_s0_solution_geometry",
+      "purpose": "Obtain the ground-state geometry of the chromophore in the 1,2-ethanediol solution model.",
+      "method": "optimize_geometry Action, ORCA 6.1.1 backend, B3LYP/def2-SVP with CPCM(1,2-ethanediol) (epsilon 41.13, refrac 1.4471), NormalOpt, max 200 steps, 16 cores (job_4bb6b78c604849fe8788522833004e35).",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/structures/wg1_b3lyp_edol.xyz",
+        "outputs/execution_jobs/job_4bb6b78c604849fe8788522833004e35/outputs/optimize_geometry/orca/c835596a4e8e/job.xyz"
+      ],
+      "outcome": "Converged (HURRAY, NormalOpt) at E = -2292.900290 Eh; planar near-conjugated S0 geometry (styryl torsion -10.6 deg).",
+      "next_decision": "Vertical excited states at this geometry define the solution-model absorption."
+    },
+    {
+      "investigation_id": "INV4_absorption_solution",
+      "purpose": "Identify which physical excitations carry the absorption response in the solution model.",
+      "method": "calculate_excited_states Action, ORCA backend, CAM-B3LYP/def2-SVP TDDFT (full RPA), CPCM(1,2-ethanediol), 10 singlet states, strict charge +1/multiplicity 1 (job_b4d14bf26f524649b7b645828b9a7d6e, reproduced independently in job_a80dd6ab449f4be4b37b1bba8b850407).",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_a80dd6ab449f4be4b37b1bba8b850407/_tool_artifacts/objects/art_e45be2ccd77446ec8176d0f723250e27.json",
+        "outputs/states_edol.json",
+        "outputs/wg1_state_comparison.json"
+      ],
+      "outcome": "Brightest low-energy state: S1, 1.370 eV (904.8 nm), f = 0.1434, dominated by 177a->178a (0.911). Second bright state: S9, 2.544 eV (487.4 nm), f = 0.1461 (176a->178a 0.580 + 171a->178a 0.243). Davidson converged to residual norm 8.1e-7.",
+      "next_decision": "Relax S1 in the same solution model to obtain the emission state."
+    },
+    {
+      "investigation_id": "INV5_emission_state_solution",
+      "purpose": "Establish emission from an appropriately relaxed excited state in the solution model.",
+      "method": "Native ORCA 6.1.1 job: CAM-B3LYP/def2-SVP Opt CPCM(1,2-ethanediol) with %tddft IRoot 1 (full TDDFT, nroots 5), NormalOpt, 16 cores; first attempt (job_8e21be353e2f449f8d9a42e6289a1be6) failed with RPA non-convergence; second attempt as single point with relaxed Davidson tolerances (job_fc782f4254254bc787c4750a67687f93) succeeded but did not optimize (Opt keyword missing); third attempt (job_602bcddf49254de8af5547a299c90248) with 'Opt' keyword converged.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/structures/wg1_s1_edol_opt.xyz",
+        "outputs/execution_jobs/job_602bcddf49254de8af5547a299c90248/wg1_emission_edol_v3.xyz",
+        "outputs/execution_jobs/job_8e21be353e2f449f8d9a42e6289a1be6/stdout.log"
+      ],
+      "outcome": "S1 minimum converged in 13 cycles (all geometry criteria YES; E(SCF) = -2292.871904 Eh). Vertical emission (0-1A -> 1-1A) at the relaxed geometry: 0.8595 eV = 1442.5 nm, f = 0.1298, S1 remains 177a->178a (0.941). The styryl torsion twists from -10.6 deg (S0) to -117.7 deg (S1).",
+      "next_decision": "Compute the isolated-molecule comparison states."
+    },
+    {
+      "investigation_id": "INV6_s0_vacuum_geometry",
+      "purpose": "Obtain the ground-state geometry of the isolated molecule.",
+      "method": "optimize_geometry Action, ORCA backend, CAM-B3LYP/def2-SVP gas phase, NormalOpt, max 150 steps, 16 cores (job_7c94322ebfa44798a05b9f1881f769be).",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/structures/wg1_camb3lyp_vac.xyz",
+        "outputs/execution_jobs/job_7c94322ebfa44798a05b9f1881f769be/outputs/optimize_geometry/orca/7dd390cc4cbb/job.xyz"
+      ],
+      "outcome": "Converged at E = -2292.780347 Eh.",
+      "next_decision": "Vertical excited states at this geometry define the isolated-molecule absorption."
+    },
+    {
+      "investigation_id": "INV7_absorption_vacuum",
+      "purpose": "Compare the optical states of the isolated molecule with the solution model.",
+      "method": "calculate_excited_states Action, ORCA backend, CAM-B3LYP/def2-SVP TDDFT, gas phase, 10 singlet states (job_efc64686ab5b4239a2d18f1db2774641).",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_efc64686ab5b4239a2d18f1db2774641/_tool_artifacts/objects/art_3a37df1331b4492cabe48cab07a6b3ee.json",
+        "outputs/states_vac.json",
+        "outputs/wg1_state_comparison.json"
+      ],
+      "outcome": "Two near-degenerate low states S1 (1.376 eV, f = 0.0016) and S2 (1.377 eV, f = 0.1365); the bright absorption-carrying state is S2, dominated by 175a->178a (0.905). Higher dark state S6 (1.722 eV) is HOMO->LUMO (177a->178a 0.982).",
+      "next_decision": "Characterize frontier orbitals and quantify structural relaxation."
+    },
+    {
+      "investigation_id": "INV8_frontier_orbitals",
+      "purpose": "Establish the electronic character of the orbitals that build the optical states.",
+      "method": "calculate_orbitals Action (B3LYP/def2-SVP CPCM(1,2-ethanediol)) plus a native ORCA single point with MO printing (job_02a7c0f5a2de46a1a1e9b59643ca6cf8); managed analysis program parsed per-atom MO contributions and aggregated them into structural regions (job_48ab8c528d7e4571ac6d0ddc57f5616d, job_55451ce6cff841bbbdfaed60aa911fae).",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/wg1_frontier_orbital_character.json",
+        "outputs/wg1_orbital_region_summary.json"
+      ],
+      "outcome": "HOMO (177a, -6.97 eV): donor-side region (N-ethyl/C2/styryl/diphenylamino). LUMO (178a, -5.63 eV): benzoindolium acceptor (gem-dimethyl bridge, indolium N+). HOMO-1 (176a): bis(p-tolyl)amino rings. Kohn-Sham gap 1.34 eV (context only, not an optical transition).",
+      "next_decision": "Quantify S0->S1 structural changes."
+    },
+    {
+      "investigation_id": "INV9_geometry_diagnostics",
+      "purpose": "Quantify the structural change that supports the absorption-emission separation.",
+      "method": "Managed analysis program (RDKit graph indices) computed the styryl C2=Calpha-Cbeta-Cipso torsion and conjugation-path bond lengths for the S0 and relaxed S1 solution geometries (job_dee1427f42054f0ab8c528b3a4c7fa6b).",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/wg1_geometry_diagnostics.json"
+      ],
+      "outcome": "Styryl torsion: -10.6 deg (S0) -> -117.7 deg (S1). Bond changes are small (C2=Calpha 1.389->1.367 A, Calpha=Cbeta 1.224->1.227 A, Cbeta-Cipso 1.413->1.397 A), showing the relaxation is a torsional reorganization rather than bond-order inversion.",
+      "next_decision": "Compile the photophysical summary and write the report."
+    },
+    {
+      "investigation_id": "INV10_photophysics_compilation",
+      "purpose": "Consolidate all state, relaxation, and comparison numbers with units and conditions.",
+      "method": "Managed analysis program compiling the evidence from INV3-INV9 into one JSON summary (job_96bea1853ebb4b1da958fb012be78db0).",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/wg1_photophysics_summary.json"
+      ],
+      "outcome": "Absorption S1 1.370 eV vs emission 0.860 eV in the solution model: relaxation gap 0.510 eV; vacuum bright state is root S2 at 1.377 eV.",
+      "next_decision": "Write report/results.json and report/report.md."
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "E1_solution_absorption_states",
+      "investigation_ids": [
+        "INV4_absorption_solution"
+      ],
+      "description": "CAM-B3LYP/def2-SVP TDDFT (RPA) vertical singlet states at the B3LYP/CPCM(1,2-ethanediol) S0 geometry, 10 roots, Davidson residual < 1e-6; reproduced twice with identical energies.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_a80dd6ab449f4be4b37b1bba8b850407/_tool_artifacts/objects/art_e45be2ccd77446ec8176d0f723250e27.json",
+        "outputs/states_edol.json"
+      ],
+      "quantities": [
+        {
+          "name": "S1_excitation_energy",
+          "value": 1.37,
+          "unit": "eV",
+          "conditions": "CAM-B3LYP/def2-SVP TDDFT, CPCM(1,2-ethanediol), S0 geometry, 298 K implicit",
+          "definition": "Vertical S0->S1 excitation energy; wavelength 904.8 nm; oscillator strength 0.1434"
+        },
+        {
+          "name": "S1_oscillator_strength",
+          "value": 0.1434,
+          "unit": "dimensionless",
+          "conditions": "same as S1_excitation_energy",
+          "definition": "Electric-dipole oscillator strength of the S1 vertical transition (length gauge)"
+        },
+        {
+          "name": "S9_excitation_energy",
+          "value": 2.544,
+          "unit": "eV",
+          "conditions": "same calculation",
+          "definition": "Vertical S0->S9 excitation energy; wavelength 487.4 nm; oscillator strength 0.1461"
+        },
+        {
+          "name": "S1_dominant_amplitude_weight",
+          "value": 0.911289,
+          "unit": "dimensionless",
+          "conditions": "same calculation",
+          "definition": "Squared CI coefficient of the 177a->178a (HOMO-1->LUMO) amplitude in S1"
+        }
+      ]
+    },
+    {
+      "evidence_id": "E2_solution_emission_state",
+      "investigation_ids": [
+        "INV5_emission_state_solution"
+      ],
+      "description": "S1 relaxed minimum in the solution model from a native ORCA excited-state optimization; all geometry convergence criteria satisfied.",
+      "artifact_paths": [
+        "outputs/structures/wg1_s1_edol_opt.xyz",
+        "outputs/execution_jobs/job_602bcddf49254de8af5547a299c90248/stdout.log"
+      ],
+      "quantities": [
+        {
+          "name": "S1_vertical_emission_energy",
+          "value": 0.8595,
+          "unit": "eV",
+          "conditions": "CAM-B3LYP/def2-SVP TDDFT, CPCM(1,2-ethanediol), at relaxed S1 minimum",
+          "definition": "Vertical S1->S0 emission energy from the final optimization cycle TD block; wavelength 1442.5 nm; f = 0.1298"
+        },
+        {
+          "name": "S1_relaxation_gap",
+          "value": 0.51,
+          "unit": "eV",
+          "conditions": "difference of the two TD vertical energies in the same solution model",
+          "definition": "S1 vertical absorption energy (1.370 eV) minus relaxed-state vertical emission energy (0.8595 eV)"
+        },
+        {
+          "name": "S1_composition_at_minimum_177a_178a",
+          "value": 0.941497,
+          "unit": "dimensionless",
+          "conditions": "at relaxed S1 minimum",
+          "definition": "Squared CI coefficient of 177a->178a in the relaxed S1 state"
+        }
+      ]
+    },
+    {
+      "evidence_id": "E3_styryl_torsion_change",
+      "investigation_ids": [
+        "INV9_geometry_diagnostics"
+      ],
+      "description": "Styryl-bridge torsion and conjugation-path bond lengths at S0 vs relaxed S1 geometries in the solution model.",
+      "artifact_paths": [
+        "outputs/wg1_geometry_diagnostics.json"
+      ],
+      "quantities": [
+        {
+          "name": "styryl_torsion_S0",
+          "value": -10.6,
+          "unit": "degrees",
+          "conditions": "B3LYP/def2-SVP CPCM(1,2-ethanediol) S0 minimum",
+          "definition": "Dihedral C2(iminium)-Calpha-Cbeta-Cipso across the styryl bridge"
+        },
+        {
+          "name": "styryl_torsion_S1_relaxed",
+          "value": -117.7,
+          "unit": "degrees",
+          "conditions": "CAM-B3LYP/def2-SVP CPCM(1,2-ethanediol) S1 minimum",
+          "definition": "Same dihedral at the relaxed S1 geometry"
+        }
+      ]
+    },
+    {
+      "evidence_id": "E4_vacuum_absorption_states",
+      "investigation_ids": [
+        "INV7_absorption_vacuum"
+      ],
+      "description": "CAM-B3LYP/def2-SVP TDDFT vertical singlet states at the CAM-B3LYP gas-phase S0 geometry (isolated molecule).",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_efc64686ab5b4239a2d18f1db2774641/_tool_artifacts/objects/art_3a37df1331b4492cabe48cab07a6b3ee.json",
+        "outputs/states_vac.json"
+      ],
+      "quantities": [
+        {
+          "name": "S2_excitation_energy_vacuum",
+          "value": 1.377,
+          "unit": "eV",
+          "conditions": "CAM-B3LYP/def2-SVP TDDFT, gas phase, vacuum S0 geometry",
+          "definition": "Vertical S0->S2 excitation energy; wavelength 900.3 nm; oscillator strength 0.1365; bright root in the isolated molecule"
+        },
+        {
+          "name": "S1_excitation_energy_vacuum",
+          "value": 1.376,
+          "unit": "eV",
+          "conditions": "same calculation",
+          "definition": "Vertical S0->S1 excitation energy; nearly degenerate dark partner of S2, f = 0.0016"
+        },
+        {
+          "name": "S2_dominant_amplitude_weight_vacuum",
+          "value": 0.905213,
+          "unit": "dimensionless",
+          "conditions": "same calculation",
+          "definition": "Squared CI coefficient of 175a->178a in the vacuum bright state"
+        }
+      ]
+    },
+    {
+      "evidence_id": "E5_frontier_orbital_character",
+      "investigation_ids": [
+        "INV8_frontier_orbitals"
+      ],
+      "description": "Frontier orbital energies and structural-region character from B3LYP/def2-SVP CPCM(1,2-ethanediol) MO analysis.",
+      "artifact_paths": [
+        "outputs/wg1_frontier_orbital_character.json",
+        "outputs/wg1_orbital_region_summary.json"
+      ],
+      "quantities": [
+        {
+          "name": "HOMO_energy",
+          "value": -6.9673,
+          "unit": "eV",
+          "conditions": "B3LYP/def2-SVP CPCM(1,2-ethanediol)",
+          "definition": "Orbital energy of 177a (HOMO)"
+        },
+        {
+          "name": "LUMO_energy",
+          "value": -5.6296,
+          "unit": "eV",
+          "conditions": "same calculation",
+          "definition": "Orbital energy of 178a (LUMO)"
+        },
+        {
+          "name": "Kohn_Sham_gap",
+          "value": 1.3377,
+          "unit": "eV",
+          "conditions": "same calculation",
+          "definition": "LUMO-HOMO orbital-energy difference; context only, not an optical transition energy"
+        }
+      ]
+    },
+    {
+      "evidence_id": "E6_ground_state_energies",
+      "investigation_ids": [
+        "INV3_s0_solution_geometry",
+        "INV6_s0_vacuum_geometry"
+      ],
+      "description": "Converged S0 reference energies for both models.",
+      "artifact_paths": [
+        "outputs/structures/wg1_b3lyp_edol.xyz",
+        "outputs/structures/wg1_camb3lyp_vac.xyz"
+      ],
+      "quantities": [
+        {
+          "name": "S0_energy_solution_model",
+          "value": -2292.90029,
+          "unit": "hartree",
+          "conditions": "B3LYP/def2-SVP CPCM(1,2-ethanediol) NormalOpt, converged",
+          "definition": "Total electronic energy at the solution-model S0 minimum"
+        },
+        {
+          "name": "S0_energy_vacuum_model",
+          "value": -2292.780347,
+          "unit": "hartree",
+          "conditions": "CAM-B3LYP/def2-SVP gas-phase NormalOpt, converged",
+          "definition": "Total electronic energy at the isolated-molecule S0 minimum"
+        }
+      ]
+    }
+  ],
+  "conclusions": [
+    {
+      "conclusion_id": "C1_absorption_carriers",
+      "statement": "In the 1,2-ethanediol solution model the absorption response at the red edge is carried by the vertical S1 excitation at 1.370 eV (904.8 nm, f = 0.143), an intramolecular charge-transfer-dominated transition from a donor-side occupied orbital manifold (HOMO-1 177a, with HOMO and diphenylamino character) into the benzoindolium-acceptor LUMO 178a; a second bright band at 2.544 eV (487.4 nm, f = 0.146) carries the blue-side response from higher donor-centered occupied orbitals. The 177a->178a amplitude dominates S1 with weight 0.911.",
+      "evidence_ids": [
+        "E1_solution_absorption_states",
+        "E5_frontier_orbital_character"
+      ],
+      "scope_and_uncertainty": "Vertical TD-DFT at a fixed S0 geometry with an implicit continuum solvent; CAM-B3LYP/def2-SVP systematically shifts absolute energies (observed 904.8 nm vs experimental 582 nm absorption in glycerol); relative state ordering and character are the robust quantities. The experimental band maximum reflects vibronic/ensemble effects not modeled here."
+    },
+    {
+      "conclusion_id": "C2_emission_from_relaxed_state",
+      "statement": "Fluorescence corresponds to emission from the relaxed S1 minimum, not from the vertical absorption state or the ground-state orbital gap. In the solution model the S1-optimized geometry (converged, 13 cycles) emits at a vertical S1->S0 energy of 0.8595 eV (1442.5 nm, f = 0.130) with essentially unchanged orbital character (177a->178a weight 0.941), demonstrating that the emitting state is the same charge-transfer excitation after structural relaxation.",
+      "evidence_ids": [
+        "E2_solution_emission_state",
+        "E1_solution_absorption_states"
+      ],
+      "scope_and_uncertainty": "The relaxed-state geometry is a true S1 minimum by gradient criteria, but no S1 Hessian was computed (not required by scope); the vertical emission energy at the S1 minimum approximates the 0-0-separated fluorescence band within the vertical approximation and neglects vibronic structure and nonradiative competition."
+    },
+    {
+      "conclusion_id": "C3_absorption_emission_separation",
+      "statement": "The absorption-emission separation is explained by a 0.510 eV S1 relaxation gap between the vertical absorption energy (1.370 eV) and the relaxed-state emission energy (0.860 eV). The dominant structural coordinate is the styryl-bridge torsion, which twists from -10.6 deg at S0 to -117.7 deg (near-perpendicular) at the S1 minimum, while the conjugation-path bond lengths change by only 0.02-0.03 A. This torsional reorganization decouples the donor and acceptor halves, lowering the S1 surface and the emission energy, without requiring a distinct twisted state of different orbital character.",
+      "evidence_ids": [
+        "E2_solution_emission_state",
+        "E3_styryl_torsion_change",
+        "E1_solution_absorption_states"
+      ],
+      "scope_and_uncertainty": "Single-minimum picture from one relaxed S1 optimization started at the S0 geometry; no reaction-path or conical-intersection search was performed (out of scope). The torsional assignment is supported by the state composition remaining 177a->178a throughout relaxation."
+    },
+    {
+      "conclusion_id": "C4_environment_state_comparison",
+      "statement": "Across the two model environments the optical states must be matched by physical character, not root number: in the solution model the bright low-energy transition is root S1 (1.370 eV, f = 0.143, 177a->178a), whereas in the isolated molecule the bright transition is root S2 (1.377 eV, f = 0.137, 175a->178a) with a nearly degenerate dark S1 (1.376 eV, f = 0.0016). Solvation and the slightly different S0 methods (B3LYP vs CAM-B3LYP ground-state geometries) reorder the two near-degenerate donor-acceptor configurations, but the excitation type (donor-side occupied -> benzoindolium LUMO) and its strength (f about 0.13-0.14) are conserved.",
+      "evidence_ids": [
+        "E1_solution_absorption_states",
+        "E4_vacuum_absorption_states"
+      ],
+      "scope_and_uncertainty": "Comparison mixes B3LYP and CAM-B3LYP S0 reference geometries (documented in the artifact paths); the near-degeneracy of S1/S2 in vacuum (about 1 meV) is below the reliable resolution of TD-DFT, so the exact ordering in vacuum is uncertain while the existence of a bright and a dark near-degenerate pair is robust."
+    },
+    {
+      "conclusion_id": "C5_environment_response_interpretation_limits",
+      "statement": "The experimental observations (stronger fluorescence in glycerol than PBS, increasing intensity with glycerol fraction, and enhanced emission at 650/710 nm in ethanol/petroleum ether) are qualitatively consistent with the computed mechanism: any environment that restrains the large-amplitude styryl twist (higher viscosity, poorer solvation, aggregation) removes a nonradiative relaxation coordinate and should raise the fluorescence quantum yield, while the calculated near-infrared emission of the fully relaxed solution model (1442 nm) sets the unconstrained lower limit. These computations quantify only the continuum-solvent and isolated-molecule limits; the viscosity dependence, aggregate dynamics, and biological performance were not modeled.",
+      "evidence_ids": [
+        "E3_styryl_torsion_change",
+        "E2_solution_emission_state"
+      ],
+      "scope_and_uncertainty": "No explicit glycerol/PBS/ethanol-petroleum-ether solvent molecules, no viscosity-dependent rate calculation, and no aggregate simulation were performed (out of scope); assigning the experimental 710 nm band to a specific conformer or aggregate state is not supported by the present calculations and remains an open question."
+    }
+  ],
+  "limitations": [
+    "Absolute excitation energies from CAM-B3LYP/def2-SVP are approximate; the computed absorption maximum (904.8 nm in solution model) differs strongly from the experimental 582 nm band in glycerol, so conclusions rely on state character and relative quantities, not absolute wavelength agreement.",
+    "The continuum CPCM model cannot represent glycerol's high viscosity, specific hydrogen bonding, PBS ionic strength, or ethanol/petroleum-ether microheterogeneity; the experimental environmental response is only interpreted, not predicted.",
+    "The S1 relaxed minimum was verified by gradient criteria only; no S1 vibrational analysis was performed.",
+    "Only one relaxed S1 pathway (from the S0 geometry) was computed; conical intersections, alternative conformers, and the emission doublet (650/710 nm in mixed solvent) were not explored.",
+    "No explicit-solvent, aggregate, or dynamics calculations were performed; quantitative viscosity-dependent rates are out of scope and were not computed.",
+    "The vacuum S1/S2 near-degeneracy (about 1 meV splitting) is within the numerical uncertainty of TD-DFT; root ordering in the isolated molecule is indicative only.",
+    "Solution-model S0 geometry used B3LYP while the vacuum model used CAM-B3LYP (documented in each artifact); a fully uniform method was not affordable within the run and introduces a small method inconsistency into the cross-model comparison.",
+    "The first emission-optimization attempt failed with TD-DFT RPA non-convergence; the converged result required relaxed Davidson tolerances (etol 1e-5, rtol 1e-4) and an explicit Opt keyword, all documented in the preserved logs."
+  ],
+  "reproducibility": {
+    "software": [
+      "ORCA 6.1.1 (native managed jobs and typed Actions; OpenMPI 4.1.8 runtime)",
+      "xTB 6.7.1 via optimize_geometry Action (GFN2-xTB)",
+      "RDKit 2025.09.5 (core analysis runtime; ETKDGv3 embedding, geometry diagnostics)",
+      "Python 3 core runtime with researchchem_job JobContext (managed analysis programs)"
+    ],
+    "model_and_settings": "WG-1 monocation (C56H50N3+, charge +1, singlet, E styryl) from the supplied isomeric SMILES. Solution model: B3LYP/def2-SVP CPCM(1,2-ethanediol) S0 optimization (NormalOpt), then CAM-B3LYP/def2-SVP TDDFT (full RPA, 10 singlet roots) for absorption and an excited-state optimization (CAM-B3LYP/def2-SVP Opt CPCM, %tddft IRoot 1, nroots 5, etol 1e-5, rtol 1e-4) for emission. Isolated-molecule model: CAM-B3LYP/def2-SVP gas-phase S0 optimization and TDDFT (10 roots). xTB GFN2 pre-refinement (tight). CPCM solvent parameters: epsilon 41.13, refrac 1.4471 (1,2-ethanediol). Typical job resources: 16 CPU cores, 16-24 GB memory. All calculations declare charge 1 / multiplicity 1 in strict mode.",
+    "artifact_index": [
+      "outputs/wg1_build_summary.json",
+      "outputs/structures/wg1_ff3d.mol",
+      "outputs/structures/wg1_xtb_gfn2_vac.xyz",
+      "outputs/structures/wg1_b3lyp_edol.xyz",
+      "outputs/structures/wg1_s1_edol_opt.xyz",
+      "outputs/structures/wg1_camb3lyp_vac.xyz",
+      "outputs/execution_jobs/job_2222ec631ec141f89d05943a436f022a/outputs/wg1_build_summary.json",
+      "outputs/execution_jobs/job_9063e4f282724c2ba4c012bc46e8b3f3/outputs/optimize_geometry/xtb/5c9cbccc830e/xtbopt.xyz",
+      "outputs/execution_jobs/job_4bb6b78c604849fe8788522833004e35/outputs/optimize_geometry/orca/c835596a4e8e/job.out",
+      "outputs/execution_jobs/job_a80dd6ab449f4be4b37b1bba8b850407/_tool_artifacts/objects/art_e45be2ccd77446ec8176d0f723250e27.json",
+      "outputs/execution_jobs/job_8e21be353e2f449f8d9a42e6289a1be6/stdout.log",
+      "outputs/execution_jobs/job_fc782f4254254bc787c4750a67687f93/stdout.log",
+      "outputs/execution_jobs/job_602bcddf49254de8af5547a299c90248/stdout.log",
+      "outputs/execution_jobs/job_602bcddf49254de8af5547a299c90248/wg1_emission_edol_v3.xyz",
+      "outputs/execution_jobs/job_7c94322ebfa44798a05b9f1881f769be/outputs/optimize_geometry/orca/7dd390cc4cbb/job.xyz",
+      "outputs/execution_jobs/job_efc64686ab5b4239a2d18f1db2774641/_tool_artifacts/objects/art_3a37df1331b4492cabe48cab07a6b3ee.json",
+      "outputs/execution_jobs/job_f80ce54e96024a14bf31cc4fa4fdc0cb/_tool_artifacts/objects/art_01f62e750fde433db6f04af498959def.json",
+      "outputs/execution_jobs/job_02a7c0f5a2de46a1a1e9b59643ca6cf8/stdout.log",
+      "outputs/states_edol.json",
+      "outputs/states_vac.json",
+      "outputs/wg1_state_comparison.json",
+      "outputs/wg1_frontier_orbital_character.json",
+      "outputs/wg1_orbital_region_summary.json",
+      "outputs/wg1_geometry_diagnostics.json",
+      "outputs/wg1_photophysics_summary.json",
+      "code/build_wg1.py",
+      "code/analyze_geometry.py",
+      "code/orbital_character.py",
+      "code/orbital_region_summary.py",
+      "code/state_comparison.py",
+      "code/photophysics_summary.py",
+      "code/wg1_emission_edol_v3.inp",
+      "code/wg1_orbchar.inp"
+    ]
+  }
+}

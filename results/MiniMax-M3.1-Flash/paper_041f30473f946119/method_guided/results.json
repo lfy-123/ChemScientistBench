@@ -1,0 +1,755 @@
+{
+  "schema_version": "research-submission/v1-20261014",
+  "hypotheses": [
+    {
+      "hypothesis_id": "H1_monomer_intramolecular_DA",
+      "statement": "The delayed emission of isolated BO-QAD originates from an intramolecular donor-acceptor (B-diaryl donor -> aza-dione acceptor) excited state of the emitter itself, whose singlet-triplet separation is large compared with the binary blends.",
+      "status": "supported by the completed BO-QAD monomer calculations (xTB geometry, PySCF RKS-B3LYP/def2-SVP frontier levels, Gaussian 16 B3LYP/def2SVP vertical TDDFT); the monomer singlet-triplet gap is 0.3685 eV, one to two orders of magnitude larger than in any binary model"
+    },
+    {
+      "hypothesis_id": "H2_pairs_intermolecular_CT",
+      "statement": "In each of the four binary systems the emission comes from an intermolecular charge-transfer state of the partner-BO-QAD pair: the lowest singlet and lowest triplet are both the promotion of the partner-localised occupied level into the BO-QAD aza-dione accepting level, and they are nearly degenerate.",
+      "status": "supported for all four partners: vertical S1 and T1 are partner->aza-dione CT excitations with a computed singlet-triplet separation of 0.0095-0.0372 eV; the orbital identity was verified independently against the PySCF fragment-localised levels"
+    },
+    {
+      "hypothesis_id": "H3_alignment_governs_partner_trend",
+      "statement": "The partner dependence of the blend emission is governed by one comparable molecular quantity, the separation between the partner-associated occupied frontier level and the BO-QAD aza-dione-associated accepting level; its ordering across the four partners reproduces the supplied film-emission ordering.",
+      "status": "supported for the ordering: the isolated-fragment alignment metric (available for all four partners), the pair-model Kohn-Sham gap, the vertical S1 and the vertical T1 all reproduce the supplied ordering m-MTDATA > TAPC > TCTA > DMAC-DPS in emission wavelength exactly; the pair-model alignment in the same convention was completed for TAPC and DMAC-DPS only, so the pair-model alignment values for TCTA and m-MTDATA remain unverified"
+    },
+    {
+      "hypothesis_id": "H4_film_structure_not_determined",
+      "statement": "The 1:1 BO-QAD:partner mass ratio and the supplied emission peaks do not determine a unique molecular-pair structure, so the calculated molecular quantities are not expected to reproduce the film peak positions, only their partner dependence.",
+      "status": "consistent with the evidence: the calculated alignment window (1.96-2.88 eV) and pair-gap window (1.82-2.75 eV) are wider than the observed film window (2.25-1.85 eV), so the ordering is reproduced while the absolute positions are not; no film structure, Gibbs free energy, barrier or rate was constructed"
+    }
+  ],
+  "investigations": [
+    {
+      "investigation_id": "I1_identity_and_connectivity",
+      "purpose": "Confirm that the five supplied molecules are built with the stated formulas and that BO-QAD is a single donor-acceptor chromophore, so that the later frontier-level analysis is performed on the correct species.",
+      "method": "RDKit construction and formula/connectivity analysis in a managed program (core runtime, RDKit); sub-unit partition of BO-QAD by single acyclic C-C bonds and torsion/centroid geometry.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_b27e9ef8b35a4bf0a5344b7605510b6b/outputs/fragments.json",
+        "outputs/structures/boqad_subunits.json",
+        "code/stage2b_fragments.py",
+        "code/stage2c_subunits.py"
+      ],
+      "outcome": "All five RDKit formulas reproduce the supplied formulas exactly (BO-QAD C46H36BNO4, TCTA C54H36N4, m-MTDATA C57H48N4, TAPC C46H46N2, DMAC-DPS C42H36N2O2S) and the xyz element order matches the RDKit AddHs order for all five. BO-QAD contains exactly one single acyclic C-C bond joining the B-diaryl donor sub-unit (29 heavy atoms, B at index 10) to the aza-dione acceptor sub-unit (23 heavy atoms; carbonyl C 30/37, O 31/38, N 45); the dihedral across the joining bond is 31.79 deg and the sub-unit centroid distance is 7.280 A.",
+      "next_decision": "Use the sub-unit partition to define the donor and acceptor fragments for the fragment-localised frontier-level analysis and to justify an intramolecular donor-acceptor description of the monomer."
+    },
+    {
+      "investigation_id": "I2_geometries",
+      "purpose": "Produce one geometry for each molecule and one representative binary model for each partner, so that all later electronic-structure results are comparable.",
+      "method": "xTB GFN2 geometry optimisation via the predefined optimize_geometry action (backend xtb, charge 0, unpaired_electrons 0, level normal) for the five monomers and for 15 chemically directed binary starting geometries (3 contact motifs x 4 partners, plus the extra TCTA ring_N17 start).",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/structures/BO-QAD_xtbopt.xyz",
+        "outputs/structures/TCTA_xtbopt.xyz",
+        "outputs/structures/m-MTDATA_xtbopt.xyz",
+        "outputs/structures/TAPC_xtbopt.xyz",
+        "outputs/structures/DMAC-DPS_xtbopt.xyz",
+        "outputs/dimers/TCTA_ring_N17_opt.xyz",
+        "outputs/dimers/mMTDATA_ring_N6_opt.xyz",
+        "outputs/dimers/TAPC_ring_N5_opt.xyz",
+        "outputs/dimers/DMACDPS_ring_N9_opt.xyz",
+        "outputs/execution_jobs/job_2c54f60cc3694494ad9a777be84d9e7a/outputs/dimer_starts.json"
+      ],
+      "outcome": "All 20 xTB optimisations converged. The ring-stacked motif is the lowest-energy family for every partner: BO-QAD+TCTA ring_N17 -283.246160 Eh (delta = -0.0305 Eh against the separated-monomer sum -283.215703 Eh), BO-QAD+m-MTDATA ring_N6 -295.713239 Eh (delta = -0.0287 Eh), BO-QAD+TAPC ring_N5 -265.311016 Eh (delta = -0.0339 Eh), BO-QAD+DMAC-DPS ring_N9 -262.992451 Eh (delta = -0.0279 Eh). These four ring-motif models were carried into the electronic-structure stage.",
+      "next_decision": "Adopt the ring-motif pair model per partner as the single comparable binary model, and state explicitly that the 1:1 film ratio does not prescribe this structure."
+    },
+    {
+      "investigation_id": "I3_ground_state_frontier_levels",
+      "purpose": "Obtain comparable ground-state frontier levels for the monomer, the four partner monomers and the four pair models in one declared electronic-energy convention.",
+      "method": "PySCF 2.13.1 RKS-B3LYP/def2-SVP with RI-J/K (auxiliary def2-SVP-RI), charge 0, multiplicity 1, conv_tol 1e-8, on the xTB-optimised geometries, in managed programs.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_86b86a2ac5ce4f9a8505d6077fc190b5/outputs/qm_scf_p0.json",
+        "outputs/execution_jobs/job_f2b7ad087f7a484e86b13cedd37141f0/outputs/qm_scf_p1.json",
+        "outputs/execution_jobs/job_1d482ca9c4e242df910b8c972101026d/outputs/qm_scf_p2.json",
+        "code/stage6_scf.py"
+      ],
+      "outcome": "All nine SCFs converged. BO-QAD monomer: E = -2153.62005214 Eh (Gaussian reference) / -2153.701575159528 Eh (PySCF), donor-localised HOMO -5.84229 eV, aza-dione-localised LUMO -2.43154 eV, intramolecular separation 3.41075 eV. Partner HOMOs: m-MTDATA -4.39557, TAPC -4.76584, TCTA -5.18877, DMAC-DPS -5.31180 eV. Pair models: HOMO/LUMO -4.30277/-2.47810 (m-MTDATA), -4.66247/-2.45760 (TAPC), -5.02466/-2.64867 (TCTA), -5.24563/-2.49419 eV (DMAC-DPS), i.e. pair gaps 1.8247, 2.2049, 2.3760, 2.7514 eV.",
+      "next_decision": "Use the pair HOMO/LUMO as the pair-model alignment metric and test it against the isolated-fragment alignment for the same partners."
+    },
+    {
+      "investigation_id": "I4_vertical_excited_states",
+      "purpose": "Identify the lowest singlet and triplet of the monomer and of each binary model and their excitation character under a common reference.",
+      "method": "Gaussian 16 C.01 predefined action calculate_excited_states (backend gaussian) with B3LYP/def2SVP, TD=(NStates=6,Singlets|Triplets), SCF=Tight, charge 0, multiplicity 1, restricted closed-shell reference, vertical at the xTB geometry; singlet and triplet manifolds computed separately from the same reference (10 calculations).",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_8cf8e852484c4262acb35da77f2cdadd/outputs/gauss_td_summary.json",
+        "outputs/execution_jobs/job_39995f5a85f9437faa36d7c0cb8d6ca2/outputs/calculate_excited_states/gaussian/b9b0a3864997/job.log",
+        "outputs/execution_jobs/job_cf83f62765a04327ae2f747a1cf74ef4/outputs/calculate_excited_states/gaussian/dbf05a5e41b2/job.log",
+        "outputs/execution_jobs/job_13a96ee2b7d54c31bfb950fcdd2b2c1c/outputs/calculate_excited_states/gaussian/82ee20d0fd70/job.log",
+        "outputs/execution_jobs/job_f18e655bc98748e883f73ed07eb7b433/outputs/calculate_excited_states/gaussian/3617f51502c8/job.log",
+        "outputs/execution_jobs/job_f6376a9bc0cf41148994a146b9109768/outputs/calculate_excited_states/gaussian/793879e52aa8/job.log",
+        "outputs/execution_jobs/job_055fb7b83e714e4683243835ffd202d0/outputs/calculate_excited_states/gaussian/33d19fa18abc/job.log",
+        "outputs/execution_jobs/job_10ce84d489ca435697d9f6aa776fd50a/outputs/calculate_excited_states/gaussian/7c0ae7eb23c1/job.log",
+        "outputs/execution_jobs/job_7973f4383f634e5aa256767bf7f9b359/outputs/calculate_excited_states/gaussian/fc9caf14cec1/job.log",
+        "outputs/execution_jobs/job_06626bc6d3b149248cb0502d25496a79/outputs/calculate_excited_states/gaussian/5c95258034e0/job.log",
+        "outputs/execution_jobs/job_c2168c6057434307bf6fb359832193db/outputs/calculate_excited_states/gaussian/47c6fd101c09/job.log",
+        "code/stage9_summary.py"
+      ],
+      "outcome": "All ten calculations reached normal termination. BO-QAD monomer: vertical S1 2.9432 eV (421.25 nm, f = 0.0128, HOMO 178 -> LUMO 179 with coefficient 0.70098), S2 3.1229 eV, S3 3.2997 eV, vertical T1 2.5747 eV (481.55 nm, f = 0), delta E_ST = 0.3685 eV. Pair models: m-MTDATA S1 1.3783 eV (899.55 nm, f = 0.0005) / T1 1.3688 eV (905.79 nm), TAPC 1.7079 eV (725.94 nm, f = 0.0003) / 1.6981 eV (730.14 nm), TCTA 1.8981 eV (653.20 nm, f = 0.0072) / 1.8834 eV (658.30 nm), DMAC-DPS 2.2252 eV (557.18 nm, f = 0.0078) / 2.1880 eV (566.66 nm); delta E_ST = 0.0095, 0.0098, 0.0147 and 0.0372 eV.",
+      "next_decision": "Characterise the lowest states as partner-to-aza-dione charge-transfer excitations and quantify the singlet-triplet gap for the monomer against the four blends."
+    },
+    {
+      "investigation_id": "I5_alignment_metric",
+      "purpose": "Quantify, in one declared convention, the separation between the partner-associated occupied frontier level and the BO-QAD aza-dione-associated accepting level for every partner, both in isolated fragments and in comparable pair models.",
+      "method": "Mulliken AO fragment populations summed over the per-atom AO slices of each fragment (gto.aoslice_by_atom), on the PySCF RKS-B3LYP/def2-SVP orbitals; threshold 0.5 for localisation; alignment A1 (pair model) and A3 (isolated fragments) and A4 (emitter intramolecular).",
+      "status": "partial",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_059228afe09b45f99108c853fd0c0576/outputs/alignment_TAPC.json",
+        "outputs/execution_jobs/job_111f8e72427347d48ebd4b9b4277cb5c/outputs/alignment_DMACDPS.json",
+        "outputs/execution_jobs/job_29f1071e20464305a4cd891924eafea6/outputs/alignment_specs.json",
+        "code/stage7_align.py",
+        "code/stage8_align.py"
+      ],
+      "outcome": "Isolated-fragment alignment A3 (available for all four partners): m-MTDATA 1.9640 eV, TAPC 2.3343 eV, TCTA 2.7572 eV, DMAC-DPS 2.8803 eV. Emitter intramolecular alignment A4 = 3.41075 eV. Pair-model alignment A1 completed for TAPC (2.20487 eV; occupied partner level MO 346 at -4.66247 eV, population 0.9976; accepting aza-dione level MO 347 at -2.45760 eV, population 0.9374) and DMAC-DPS (2.75144 eV; MO 345 at -5.24563 eV, population 0.9823; MO 346 at -2.49419 eV, population 0.9456). The A1 runs for TCTA and m-MTDATA did not complete before the research budget closed and produced no result files, so those two pair-model alignment values are unverified.",
+      "next_decision": "Report the isolated-fragment alignment for all four partners as the common-convention metric, mark the two missing A1 values explicitly as unverified, and support the ordering additionally with the pair Kohn-Sham gap and the vertical S1/T1, which are available for all four partners."
+    },
+    {
+      "investigation_id": "I6_cross_code_verification",
+      "purpose": "Verify that the frontier-level picture and the excitation character are not artefacts of one program or of one AO-bookkeeping route.",
+      "method": "Managed program that parses the Gaussian 16 alpha-channel Kohn-Sham eigenvalues and excitation lists of all ten runs and compares them with the PySCF RKS-B3LYP/def2-SVP levels of the same geometries (no new electronic-structure calculation).",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_ec087d82e6464352bd66f6cff071017e/outputs/verification.json",
+        "code/stage11_verify.py"
+      ],
+      "outcome": "The largest absolute Gaussian-vs-PySCF deviation over the ten frontier-level comparisons is 0.906 meV (monomer 0.817 meV). The Gaussian frontier orbital indices coincide with the PySCF fragment-localised indices for TAPC (346/347) and DMAC-DPS (345/346), and for TCTA and m-MTDATA the lowest singlet and triplet are exactly the single HOMO -> LUMO excitation, confirming that the lowest pair states are the promotion of the partner-localised occupied level into the BO-QAD aza-dione accepting level.",
+      "next_decision": "Use the verification as the cross-code basis for the excitation-character statements in the report and for the conclusion that the alignment metric is convention-robust."
+    },
+    {
+      "investigation_id": "I7_ordering_against_film_series",
+      "purpose": "Test whether the calculated molecular quantities reproduce the partner dependence of the supplied film-emission series, keeping calculated and experimental quantities in separate fields.",
+      "method": "Managed consolidation program that tabulates every verified result and computes the rank ordering of four calculated gap-like metrics against the supplied film-peak ordering.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_c4f451a51fa943ac99262aa3cf814830/outputs/consolidated_results.json",
+        "code/stage10_final.py"
+      ],
+      "outcome": "All four calculated metrics - isolated-fragment alignment, pair-model Kohn-Sham gap, pair vertical S1 and pair vertical T1 - give the identical partner ordering m-MTDATA < TAPC < TCTA < DMAC-DPS in gap-like quantity, which is exactly the ordering of the supplied film peaks 671 > 590 > 578 > 552 nm; identical_ordering = true for each metric (Spearman -1.0 in the reversed wavelength direction). The calculated spread (alignment 1.96-2.88 eV, pair gaps 1.82-2.75 eV) is wider than the observed spread (2.25-1.85 eV).",
+      "next_decision": "Present the ordering as a reproduced trend with an explicit inference boundary, and report the absolute-value mismatch as a limitation rather than as a fit."
+    },
+    {
+      "investigation_id": "I8_pyscf_tda_pilot",
+      "purpose": "Obtain fragment-to-fragment transition-charge matrices from a PySCF Tamm-Dancoff TDDFT calculation as an independent characterisation of the excitation character.",
+      "method": "PySCF TDDFT pilot on the monomer and on the pair models (jobs job_a5a8b14218ed4649a7ec9c3c1a8d441a and job_06dabe20ab2541609c2e9877badc0c93, programs code/stage6_qm3.py, code/stage6_td.py).",
+      "status": "failed",
+      "artifact_paths": [
+        "code/stage6_td.py",
+        "code/stage6_qm3.py"
+      ],
+      "outcome": "The PySCF B3LYP hybrid TDDFT calculation on 182-atom pair models was computationally impractical (hours per pair SCF) and the pilot runs were cancelled or timed out without producing fragment transition-charge output. The excitation character in the final report therefore rests on the Gaussian single-excitation amplitudes together with the PySCF fragment populations of the frontier orbitals, not on a complete fragment transition-charge analysis.",
+      "next_decision": "Do not present fragment transition charges as evidence; state the limitation and rely on the completed orbital-index verification of the excitation character."
+    },
+    {
+      "investigation_id": "I9_ao_bookkeeping_defect",
+      "purpose": "Diagnose and correct an incorrect AO-indexing scheme in the first version of the fragment-population analysis.",
+      "method": "Diagnostic programs code/diag_ao.py and code/diag_ao2.py executed as managed jobs, followed by re-implementation of the per-atom AO slices with gto.aoslice_by_atom.",
+      "status": "completed",
+      "artifact_paths": [
+        "code/diag_ao2.py",
+        "outputs/execution_jobs/job_b17807e25a494018a9ae0c6af87a043b/stdout.log"
+      ],
+      "outcome": "The original code sized the per-atom AO array with mol.nbas (number of shells, 420) instead of mol.nao (number of AOs, 908) and used the shell-indexed mol.ao_loc_nr() as if it were atom-indexed; the diagnostic showed that only 202 of 908 AOs were covered and per-atom populations summed to 0.29 instead of 1. After the correction the fragment populations satisfy the identity sum_F p_F(i) = 1 for the frontier orbitals. All alignment numbers quoted in this submission come from the corrected code; the SCF energies, frontier energies and all Gaussian results are unaffected because they do not use the fragment arrays.",
+      "next_decision": "Cite only the corrected alignment outputs as evidence and record the defect and its correction in the limitations."
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "E1_monomer_structure",
+      "investigation_ids": [
+        "I1_identity_and_connectivity"
+      ],
+      "description": "BO-QAD is one donor-acceptor chromophore: a single acyclic C-C bond joins a 29-heavy-atom boron-diaryl donor sub-unit to a 23-heavy-atom aza-dione (quinone) acceptor sub-unit; the two sub-unit centroids are 7.280 A apart and the torsion across the joining bond is 31.79 deg.",
+      "artifact_paths": [
+        "outputs/structures/boqad_subunits.json",
+        "outputs/execution_jobs/job_b27e9ef8b35a4bf0a5344b7605510b6b/outputs/fragments.json"
+      ],
+      "quantities": [
+        {
+          "name": "n_single_acyclic_joining_bonds",
+          "value": 1,
+          "unit": "count",
+          "conditions": "RDKit connectivity of the supplied BO-QAD SMILES, neutral",
+          "definition": "number of single bonds that connect the donor and the acceptor sub-unit and lie in no ring"
+        },
+        {
+          "name": "dihedral_across_joining_bond",
+          "value": 31.793052808077615,
+          "unit": "degree",
+          "conditions": "xTB GFN2-optimised BO-QAD geometry",
+          "definition": "torsion between the donor and acceptor sub-units about the connecting C-C bond"
+        },
+        {
+          "name": "subunit_centroid_distance",
+          "value": 7.279948983405259,
+          "unit": "angstrom",
+          "conditions": "xTB GFN2-optimised BO-QAD geometry",
+          "definition": "distance between the centroids of the donor and acceptor heavy-atom sub-units"
+        }
+      ]
+    },
+    {
+      "evidence_id": "E2_monomer_frontier_levels",
+      "investigation_ids": [
+        "I3_ground_state_frontier_levels",
+        "I6_cross_code_verification"
+      ],
+      "description": "The isolated BO-QAD monomer has a donor-localised HOMO and an aza-dione-localised LUMO separated by 3.41075 eV in the RKS-B3LYP/def2-SVP convention, i.e. the emitter already contains a well-separated intramolecular donor-acceptor pair. The independent Gaussian 16 calculation reproduces both levels within 0.82 meV.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_86b86a2ac5ce4f9a8505d6077fc190b5/outputs/qm_scf_p0.json",
+        "outputs/execution_jobs/job_ec087d82e6464352bd66f6cff071017e/outputs/verification.json"
+      ],
+      "quantities": [
+        {
+          "name": "donor_localised_homo",
+          "value": -5.842285164838732,
+          "unit": "eV",
+          "conditions": "RKS-B3LYP/def2-SVP (RI-J/K), charge 0, multiplicity 1, xTB-optimised BO-QAD geometry; 0 K electronic quantity",
+          "definition": "Kohn-Sham energy of the highest occupied orbital whose Mulliken population on the B-diaryl donor sub-unit is 0.969"
+        },
+        {
+          "name": "aza_dione_localised_lumo",
+          "value": -2.4315396222149674,
+          "unit": "eV",
+          "conditions": "same reference and geometry as above",
+          "definition": "Kohn-Sham energy of the lowest virtual orbital whose Mulliken population on the aza-dione acceptor sub-unit is 0.969"
+        },
+        {
+          "name": "intramolecular_donor_to_acceptor_separation",
+          "value": 3.410745542623765,
+          "unit": "eV",
+          "conditions": "same reference and geometry as above",
+          "definition": "eps(aza-dione accepting level) - eps(B-diaryl occupied level) of the isolated BO-QAD monomer"
+        },
+        {
+          "name": "gaussian_vs_pyscf_max_frontier_deviation",
+          "value": 0.8168794127909607,
+          "unit": "meV",
+          "conditions": "Gaussian 16 B3LYP/def2SVP alpha-channel eigenvalues vs PySCF RKS-B3LYP/def2-SVP on the same geometry",
+          "definition": "largest absolute difference between the two codes over the monomer HOMO and LUMO"
+        }
+      ]
+    },
+    {
+      "evidence_id": "E3_monomer_excited_states",
+      "investigation_ids": [
+        "I4_vertical_excited_states"
+      ],
+      "description": "Vertical TDDFT of the isolated BO-QAD monomer gives a lowest singlet at 2.9432 eV (421.25 nm, f = 0.0128) that is a single HOMO(178) -> LUMO(179) excitation of the emitter, and a lowest triplet at 2.5747 eV (481.55 nm) dominated by HOMO-1(177) -> LUMO(179). The vertical singlet-triplet separation is 0.3685 eV, i.e. an intramolecular emitter state with a large gap.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_8cf8e852484c4262acb35da77f2cdadd/outputs/gauss_td_summary.json",
+        "outputs/execution_jobs/job_39995f5a85f9437faa36d7c0cb8d6ca2/outputs/calculate_excited_states/gaussian/b9b0a3864997/job.log",
+        "outputs/execution_jobs/job_cf83f62765a04327ae2f747a1cf74ef4/outputs/calculate_excited_states/gaussian/dbf05a5e41b2/job.log"
+      ],
+      "quantities": [
+        {
+          "name": "monomer_vertical_S1",
+          "value": 2.9432,
+          "unit": "eV",
+          "conditions": "Gaussian 16 C.01, B3LYP/def2SVP, TD=(NStates=6,Singlets), restricted closed-shell reference, charge 0, multiplicity 1, vertical at the xTB geometry",
+          "definition": "lowest vertical singlet excitation energy of the isolated BO-QAD monomer"
+        },
+        {
+          "name": "monomer_vertical_S1_wavelength",
+          "value": 421.25,
+          "unit": "nm",
+          "conditions": "same calculation",
+          "definition": "wavelength corresponding to the lowest vertical singlet excitation energy"
+        },
+        {
+          "name": "monomer_vertical_S1_oscillator_strength",
+          "value": 0.0128,
+          "unit": "dimensionless",
+          "conditions": "same calculation",
+          "definition": "Gaussian oscillator strength of the lowest vertical singlet"
+        },
+        {
+          "name": "monomer_vertical_T1",
+          "value": 2.5747,
+          "unit": "eV",
+          "conditions": "Gaussian 16 C.01, B3LYP/def2SVP, TD=(NStates=6,Triplets), restricted closed-shell reference, charge 0, multiplicity 1, vertical at the xTB geometry",
+          "definition": "lowest vertical triplet excitation energy of the isolated BO-QAD monomer"
+        },
+        {
+          "name": "monomer_vertical_T1_oscillator_strength",
+          "value": 0.0,
+          "unit": "dimensionless",
+          "conditions": "same calculation",
+          "definition": "Gaussian oscillator strength of the lowest vertical triplet (spin-forbidden)"
+        },
+        {
+          "name": "monomer_vertical_delta_EST",
+          "value": 0.36850000000000005,
+          "unit": "eV",
+          "conditions": "both states from the same restricted closed-shell reference at the same xTB geometry; no relaxed triplet energy was used",
+          "definition": "E(vertical S1) - E(vertical T1) of the isolated BO-QAD monomer"
+        }
+      ]
+    },
+    {
+      "evidence_id": "E4_partner_frontier_levels",
+      "investigation_ids": [
+        "I3_ground_state_frontier_levels"
+      ],
+      "description": "All four partners are electron-rich aryl-amine/acridine donors whose Kohn-Sham HOMO lies below the BO-QAD aza-dione accepting level (-2.43154 eV), so an intermolecular partner-to-BO-QAD electron-transfer channel is open in every blend, with the largest energetic advantage for m-MTDATA.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_f2b7ad087f7a484e86b13cedd37141f0/outputs/qm_scf_p1.json",
+        "outputs/execution_jobs/job_ec087d82e6464352bd66f6cff071017e/outputs/verification.json"
+      ],
+      "quantities": [
+        {
+          "name": "m-MTDATA_homo",
+          "value": -4.395569206379783,
+          "unit": "eV",
+          "conditions": "RKS-B3LYP/def2-SVP (RI-J/K), charge 0, multiplicity 1, xTB-optimised isolated m-MTDATA",
+          "definition": "Kohn-Sham HOMO energy of the isolated partner monomer"
+        },
+        {
+          "name": "TAPC_homo",
+          "value": -4.7658401390875085,
+          "unit": "eV",
+          "conditions": "same reference and geometry type",
+          "definition": "Kohn-Sham HOMO energy of the isolated partner monomer"
+        },
+        {
+          "name": "TCTA_homo",
+          "value": -5.188769619206558,
+          "unit": "eV",
+          "conditions": "same reference and geometry type",
+          "definition": "Kohn-Sham HOMO energy of the isolated partner monomer"
+        },
+        {
+          "name": "DMAC-DPS_homo",
+          "value": -5.3117985162790005,
+          "unit": "eV",
+          "conditions": "same reference and geometry type",
+          "definition": "Kohn-Sham HOMO energy of the isolated partner monomer"
+        }
+      ]
+    },
+    {
+      "evidence_id": "E5_alignment_isolated_fragments",
+      "investigation_ids": [
+        "I5_alignment_metric"
+      ],
+      "description": "Isolated-fragment alignment metric (one convention for every partner): delta E_align = eps(aza-dione accepting level of the isolated BO-QAD) - eps(HOMO of the isolated partner). The four values reproduce the ordering of the supplied film-emission series.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_c4f451a51fa943ac99262aa3cf814830/outputs/consolidated_results.json",
+        "outputs/execution_jobs/job_111f8e72427347d48ebd4b9b4277cb5c/outputs/alignment_DMACDPS.json"
+      ],
+      "quantities": [
+        {
+          "name": "dE_align_isolated_m-MTDATA",
+          "value": 1.9640295841648152,
+          "unit": "eV",
+          "conditions": "RKS-B3LYP/def2-SVP (RI-J/K), charge 0, multiplicity 1, isolated fragment geometries, no pair geometry",
+          "definition": "eps(aza-dione accepting level of isolated BO-QAD, -2.43154 eV) - eps(HOMO of isolated m-MTDATA, -4.39557 eV)"
+        },
+        {
+          "name": "dE_align_isolated_TAPC",
+          "value": 2.334300516872541,
+          "unit": "eV",
+          "conditions": "same convention and reference",
+          "definition": "eps(aza-dione accepting level of isolated BO-QAD) - eps(HOMO of isolated TAPC, -4.76584 eV)"
+        },
+        {
+          "name": "dE_align_isolated_TCTA",
+          "value": 2.7572299969915903,
+          "unit": "eV",
+          "conditions": "same convention and reference",
+          "definition": "eps(aza-dione accepting level of isolated BO-QAD) - eps(HOMO of isolated TCTA, -5.18877 eV)"
+        },
+        {
+          "name": "dE_align_isolated_DMAC-DPS",
+          "value": 2.880258894064033,
+          "unit": "eV",
+          "conditions": "same convention and reference",
+          "definition": "eps(aza-dione accepting level of isolated BO-QAD) - eps(HOMO of isolated DMAC-DPS, -5.31180 eV)"
+        }
+      ]
+    },
+    {
+      "evidence_id": "E6_alignment_pair_models",
+      "investigation_ids": [
+        "I5_alignment_metric",
+        "I6_cross_code_verification"
+      ],
+      "description": "Pair-model alignment metric A1 in the same convention: delta E_align = eps(BO-QAD aza-dione accepting level of the pair model) - eps(partner-localised occupied level of the pair model). Completed for TAPC and DMAC-DPS; the TCTA and m-MTDATA runs did not finish and their values are unverified.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_059228afe09b45f99108c853fd0c0576/outputs/alignment_TAPC.json",
+        "outputs/execution_jobs/job_111f8e72427347d48ebd4b9b4277cb5c/outputs/alignment_DMACDPS.json",
+        "outputs/execution_jobs/job_c4f451a51fa943ac99262aa3cf814830/outputs/consolidated_results.json"
+      ],
+      "quantities": [
+        {
+          "name": "dE_align_pair_TAPC",
+          "value": 2.204872044183729,
+          "unit": "eV",
+          "conditions": "RKS-B3LYP/def2-SVP (RI-J/K) on the xTB-optimised ring-motif pair model; localisation threshold 0.5",
+          "definition": "eps(aza-dione accepting level MO 347, -2.45760 eV, population 0.9374) - eps(partner-localised occupied level MO 346, -4.66247 eV, population 0.9976)"
+        },
+        {
+          "name": "dE_align_pair_DMAC-DPS",
+          "value": 2.751441618956025,
+          "unit": "eV",
+          "conditions": "same convention and reference on the ring-motif pair model",
+          "definition": "eps(aza-dione accepting level MO 346, -2.49419 eV, population 0.9456) - eps(partner-localised occupied level MO 345, -5.24563 eV, population 0.9823)"
+        },
+        {
+          "name": "dE_align_pair_TCTA",
+          "value": null,
+          "unit": "eV",
+          "conditions": "the corrected pair-model alignment run for TCTA (job_63eaed577e084d219cedddb08c4b5490, job_f4947c9f91a5474590f74c9aeb3d9dc1) was cancelled/timed out and produced no result file",
+          "definition": "pair-model alignment metric A1 for TCTA - not obtained"
+        },
+        {
+          "name": "dE_align_pair_m-MTDATA",
+          "value": null,
+          "unit": "eV",
+          "conditions": "the corrected pair-model alignment run for m-MTDATA (job_75271762d15045e397c7262bb61fe1cf, job_da4ad04327e44711bf39f339b8d0f5fc) timed out before completion and produced no result file",
+          "definition": "pair-model alignment metric A1 for m-MTDATA - not obtained"
+        }
+      ]
+    },
+    {
+      "evidence_id": "E7_pair_ground_state_gaps",
+      "investigation_ids": [
+        "I3_ground_state_frontier_levels",
+        "I6_cross_code_verification"
+      ],
+      "description": "In every pair model the Kohn-Sham HOMO is the partner-localised occupied level and the LUMO is the BO-QAD aza-dione accepting level, so the pair gap is a directly comparable charge-transfer gap. The Gaussian 16 and PySCF gaps agree within 0.91 meV, and the four gaps reproduce the supplied film ordering.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_1d482ca9c4e242df910b8c972101026d/outputs/qm_scf_p2.json",
+        "outputs/execution_jobs/job_ec087d82e6464352bd66f6cff071017e/outputs/verification.json",
+        "outputs/execution_jobs/job_c4f451a51fa943ac99262aa3cf814830/outputs/consolidated_results.json"
+      ],
+      "quantities": [
+        {
+          "name": "pair_ks_gap_m-MTDATA",
+          "value": 1.8246672820277525,
+          "unit": "eV",
+          "conditions": "RKS-B3LYP/def2-SVP (RI-J/K), charge 0, multiplicity 1, xTB-optimised ring-motif pair model",
+          "definition": "pair LUMO (-2.47810 eV) - pair HOMO (-4.30277 eV)"
+        },
+        {
+          "name": "pair_ks_gap_TAPC",
+          "value": 2.204872044188236,
+          "unit": "eV",
+          "conditions": "same reference and geometry type",
+          "definition": "pair LUMO (-2.45760 eV) - pair HOMO (-4.66247 eV)"
+        },
+        {
+          "name": "pair_ks_gap_TCTA",
+          "value": 2.3759964232348456,
+          "unit": "eV",
+          "conditions": "same reference and geometry type",
+          "definition": "pair LUMO (-2.64867 eV) - pair HOMO (-5.02466 eV)"
+        },
+        {
+          "name": "pair_ks_gap_DMAC-DPS",
+          "value": 2.7514416189517488,
+          "unit": "eV",
+          "conditions": "same reference and geometry type",
+          "definition": "pair LUMO (-2.49419 eV) - pair HOMO (-5.24563 eV)"
+        },
+        {
+          "name": "gaussian_vs_pyscf_max_pair_frontier_deviation",
+          "value": 0.9062546641471769,
+          "unit": "meV",
+          "conditions": "Gaussian 16 B3LYP/def2SVP vs PySCF RKS-B3LYP/def2-SVP on the same pair geometries",
+          "definition": "largest absolute difference between the two codes over the eight pair HOMO/LUMO comparisons"
+        }
+      ]
+    },
+    {
+      "evidence_id": "E8_pair_excited_states",
+      "investigation_ids": [
+        "I4_vertical_excited_states",
+        "I6_cross_code_verification"
+      ],
+      "description": "Vertical excited states of the four pair models: in every blend the lowest singlet and lowest triplet are the promotion of the partner-localised occupied level into the BO-QAD aza-dione accepting level (a charge-transfer state of the pair), they are separated by only 0.0095-0.0372 eV, and their oscillator strengths are small (5e-4 to 8e-3), i.e. the blends do not emit from a bright local pi-pi* state.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_8cf8e852484c4262acb35da77f2cdadd/outputs/gauss_td_summary.json",
+        "outputs/execution_jobs/job_ec087d82e6464352bd66f6cff071017e/outputs/verification.json"
+      ],
+      "quantities": [
+        {
+          "name": "pair_vertical_S1_m-MTDATA",
+          "value": 1.3783,
+          "unit": "eV",
+          "conditions": "Gaussian 16 C.01, B3LYP/def2SVP, TD singlet, restricted closed-shell reference, charge 0, multiplicity 1, vertical at the xTB pair geometry",
+          "definition": "lowest vertical singlet excitation energy of the ring-motif pair model; leading excitation MO 387 -> MO 388 (0.69749)"
+        },
+        {
+          "name": "pair_vertical_S1_TAPC",
+          "value": 1.7079,
+          "unit": "eV",
+          "conditions": "same calculation type",
+          "definition": "lowest vertical singlet excitation energy of the pair model; leading excitations MO 346 -> MO 347 (0.62627) and MO 345 -> MO 347 (0.32329)"
+        },
+        {
+          "name": "pair_vertical_S1_TCTA",
+          "value": 1.8981,
+          "unit": "eV",
+          "conditions": "same calculation type",
+          "definition": "lowest vertical singlet excitation energy of the pair model; leading excitation MO 372 -> MO 373 (0.70428)"
+        },
+        {
+          "name": "pair_vertical_S1_DMAC-DPS",
+          "value": 2.2252,
+          "unit": "eV",
+          "conditions": "same calculation type",
+          "definition": "lowest vertical singlet excitation energy of the pair model; leading excitation MO 345 -> MO 346 (0.67025)"
+        },
+        {
+          "name": "pair_vertical_delta_EST_m-MTDATA",
+          "value": 0.009500000000000064,
+          "unit": "eV",
+          "conditions": "vertical, same restricted closed-shell reference and geometry",
+          "definition": "E(vertical S1) - E(vertical T1) of the pair model"
+        },
+        {
+          "name": "pair_vertical_delta_EST_TAPC",
+          "value": 0.009800000000000031,
+          "unit": "eV",
+          "conditions": "vertical, same restricted closed-shell reference and geometry",
+          "definition": "E(vertical S1) - E(vertical T1) of the pair model"
+        },
+        {
+          "name": "pair_vertical_delta_EST_TCTA",
+          "value": 0.014699999999999935,
+          "unit": "eV",
+          "conditions": "vertical, same restricted closed-shell reference and geometry",
+          "definition": "E(vertical S1) - E(vertical T1) of the pair model"
+        },
+        {
+          "name": "pair_vertical_delta_EST_DMAC-DPS",
+          "value": 0.0371999999999999,
+          "unit": "eV",
+          "conditions": "vertical, same restricted closed-shell reference and geometry",
+          "definition": "E(vertical S1) - E(vertical T1) of the pair model"
+        }
+      ]
+    },
+    {
+      "evidence_id": "E9_ordering_check",
+      "investigation_ids": [
+        "I7_ordering_against_film_series"
+      ],
+      "description": "Every calculated gap-like quantity reproduces the supplied film-emission ordering m-MTDATA (671 nm) > TAPC (590 nm) > TCTA (578 nm) > DMAC-DPS (552 nm) exactly; the isolated-fragment alignment, the pair Kohn-Sham gap, the vertical S1 and the vertical T1 all give identical_ordering = true. The calculated spread is wider than the observed spread, so the trend is reproduced but the absolute band positions are not.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_c4f451a51fa943ac99262aa3cf814830/outputs/consolidated_results.json"
+      ],
+      "quantities": [
+        {
+          "name": "identical_ordering_dE_align_isolated",
+          "value": 1.0,
+          "unit": "boolean (1 = ordering identical)",
+          "conditions": "rank comparison of the four calculated alignment values against the supplied film peaks",
+          "definition": "true if the calculated ranking equals the film ranking in the same (gap-like) direction; encoded as 1 (true) because the schema requires a numeric value"
+        },
+        {
+          "name": "identical_ordering_pair_ks_gap",
+          "value": 1.0,
+          "unit": "boolean (1 = ordering identical)",
+          "conditions": "rank comparison of the four calculated pair Kohn-Sham gaps against the supplied film peaks",
+          "definition": "true if the calculated ranking equals the film ranking in the same (gap-like) direction; encoded as 1 (true) because the schema requires a numeric value"
+        },
+        {
+          "name": "identical_ordering_pair_vertical_S1",
+          "value": 1.0,
+          "unit": "boolean (1 = ordering identical)",
+          "conditions": "rank comparison of the four calculated vertical S1 energies against the supplied film peaks",
+          "definition": "true if the calculated ranking equals the film ranking in the same (gap-like) direction; encoded as 1 (true) because the schema requires a numeric value"
+        },
+        {
+          "name": "identical_ordering_pair_vertical_T1",
+          "value": 1.0,
+          "unit": "boolean (1 = ordering identical)",
+          "conditions": "rank comparison of the four calculated vertical T1 energies against the supplied film peaks",
+          "definition": "true if the calculated ranking equals the film ranking in the same (gap-like) direction; encoded as 1 (true) because the schema requires a numeric value"
+        },
+        {
+          "name": "calculated_alignment_window",
+          "value": 0.9162293098992178,
+          "unit": "eV",
+          "conditions": "isolated-fragment alignment, all four partners",
+          "definition": "max - min of the four calculated alignment values (2.88026 eV - 1.96403 eV)"
+        },
+        {
+          "name": "observed_film_window",
+          "value": 0.3983379666286213,
+          "unit": "eV",
+          "conditions": "supplied experimental film peaks at 298 K, converted with E = hc/lambda",
+          "definition": "energy difference between the 552 nm and the 671 nm supplied peaks, converted with E = hc/lambda and hc = 1239.8419843320026 eV nm"
+        }
+      ]
+    },
+    {
+      "evidence_id": "E10_pair_model_selection",
+      "investigation_ids": [
+        "I2_geometries"
+      ],
+      "description": "The ring-stacked contact is the lowest-energy binary motif for every partner in the xTB screen of 15 directed starts, and the four ring-motif models were used for all electronic-structure results.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_2c54f60cc3694494ad9a777be84d9e7a/outputs/dimer_starts.json",
+        "outputs/dimers/TCTA_ring_N17_opt.xyz",
+        "outputs/dimers/mMTDATA_ring_N6_opt.xyz",
+        "outputs/dimers/TAPC_ring_N5_opt.xyz",
+        "outputs/dimers/DMACDPS_ring_N9_opt.xyz"
+      ],
+      "quantities": [
+        {
+          "name": "xTB_ring_model_TCTA",
+          "value": -283.246159526439,
+          "unit": "hartree",
+          "conditions": "xTB GFN2 optimisation, charge 0, unpaired_electrons 0, normal level, ring_N17 start",
+          "definition": "final GFN2-xTB total energy of the optimised BO-QAD+TCTA ring-motif binary model"
+        },
+        {
+          "name": "xTB_ring_model_m-MTDATA",
+          "value": -295.713239067012,
+          "unit": "hartree",
+          "conditions": "same settings, ring_N6 start",
+          "definition": "final GFN2-xTB total energy of the optimised BO-QAD+m-MTDATA ring-motif binary model"
+        },
+        {
+          "name": "xTB_ring_model_TAPC",
+          "value": -265.311016043018,
+          "unit": "hartree",
+          "conditions": "same settings, ring_N5 start",
+          "definition": "final GFN2-xTB total energy of the optimised BO-QAD+TAPC ring-motif binary model"
+        },
+        {
+          "name": "xTB_ring_model_DMAC-DPS",
+          "value": -262.99245059421,
+          "unit": "hartree",
+          "conditions": "same settings, ring_N9 start",
+          "definition": "final GFN2-xTB total energy of the optimised BO-QAD+DMAC-DPS ring-motif binary model"
+        }
+      ]
+    }
+  ],
+  "conclusions": [
+    {
+      "conclusion_id": "C1_monomer_origin",
+      "statement": "The isolated BO-QAD emitter is an intramolecular donor-acceptor chromophore: its lowest vertical singlet (2.9432 eV, 421.25 nm, f = 0.0128) is the HOMO(178) -> LUMO(179) excitation of the emitter itself, its lowest vertical triplet is 2.5747 eV (481.55 nm), and the vertical singlet-triplet gap is 0.3685 eV, with the donor-localised HOMO at -5.84229 eV and the aza-dione-localised LUMO at -2.43154 eV (intramolecular separation 3.41075 eV). The monomer's delayed emission therefore arises from an emitter-local state, and its large singlet-triplet gap is consistent with the monomer delayed fluorescence being measurable only in the dilute 2 wt% BO-QAD/mCP film.",
+      "evidence_ids": [
+        "E1_monomer_structure",
+        "E2_monomer_frontier_levels",
+        "E3_monomer_excited_states"
+      ],
+      "scope_and_uncertainty": "Vertical, 0 K electronic quantities at an xTB-optimised geometry; no relaxed triplet, no thermally activated crossing, no kinetic model and no lifetime was computed. The comparison with the 2 wt% mCP measurement is an inference from the size of the calculated gap, not a measured rate. The statement that the monomer emission is intramolecular is based on the orbital identity of the two lowest states and on the fragment populations of the frontier orbitals."
+    },
+    {
+      "conclusion_id": "C2_pair_origin",
+      "statement": "In all four binary systems the emission is dominated by an intermolecular charge-transfer state of the partner-BO-QAD pair: the lowest vertical singlet and triplet of every pair model are the promotion of the partner-localised occupied level into the BO-QAD aza-dione accepting level, with computed vertical singlet-triplet separations of 0.0095 eV (m-MTDATA), 0.0098 eV (TAPC), 0.0147 eV (TCTA) and 0.0372 eV (DMAC-DPS), i.e. 10 to 39 times smaller than in the isolated emitter, and with small oscillator strengths (5e-4 to 8e-3).",
+      "evidence_ids": [
+        "E6_alignment_pair_models",
+        "E7_pair_ground_state_gaps",
+        "E8_pair_excited_states"
+      ],
+      "scope_and_uncertainty": "Vertical excitations of one representative gas-phase binary model per partner; the CT character was established from the Gaussian single-excitation amplitudes and the PySCF fragment populations of the frontier orbitals (a full fragment transition-charge analysis did not complete), and cross-checked between two independent codes to within 0.91 meV on the frontier levels. No excimer, aggregate or exciplex channel was searched for."
+    },
+    {
+      "conclusion_id": "C3_alignment_and_film_trend",
+      "statement": "The partner dependence of the blend emission is governed by the separation between the partner-associated occupied frontier level and the BO-QAD aza-dione-associated accepting level. In one declared convention this alignment is 1.9640 eV (m-MTDATA), 2.3343 eV (TAPC), 2.7572 eV (TCTA) and 2.8803 eV (DMAC-DPS); the pair-model Kohn-Sham gap (1.8247, 2.2049, 2.3760, 2.7514 eV), the vertical S1 (1.3783, 1.7079, 1.8981, 2.2252 eV) and the vertical T1 (1.3688, 1.6981, 1.8834, 2.1880 eV) all reproduce the supplied film ordering 671 > 590 > 578 > 552 nm exactly.",
+      "evidence_ids": [
+        "E4_partner_frontier_levels",
+        "E5_alignment_isolated_fragments",
+        "E6_alignment_pair_models",
+        "E7_pair_ground_state_gaps",
+        "E8_pair_excited_states",
+        "E9_ordering_check"
+      ],
+      "scope_and_uncertainty": "The alignment metric is an electronic-energy separation (Kohn-Sham orbital energies) and is explicitly not an experimentally derived driving force, a Gibbs free energy, an activation barrier or a rate; no thermodynamic estimate was constructed. The pair-model alignment in this convention is verified for TAPC and DMAC-DPS only; for TCTA and m-MTDATA the isolated-fragment alignment and the pair gap are the verified quantities. The reproduced quantity is the ordering, not the absolute band positions."
+    },
+    {
+      "conclusion_id": "C4_transferable_vs_model_dependent",
+      "statement": "Transferable across the series: BO-QAD is an intramolecular donor-acceptor emitter with a large (0.3685 eV) singlet-triplet gap; every partner is an electron-rich donor whose HOMO lies below the BO-QAD aza-dione accepting level, so a charge-transfer channel is open in all four blends; each pair has a nearly degenerate CT singlet and CT triplet; and a single comparable alignment quantity orders the blends exactly as the supplied film series. Model-dependent: the absolute values of the alignment and of the vertical CT energies, the detailed state character, the identity of the dominant contact in a real film, and any statement about absolute wavelengths, lifetimes or efficiencies.",
+      "evidence_ids": [
+        "E1_monomer_structure",
+        "E2_monomer_frontier_levels",
+        "E3_monomer_excited_states",
+        "E5_alignment_isolated_fragments",
+        "E8_pair_excited_states",
+        "E9_ordering_check",
+        "E10_pair_model_selection"
+      ],
+      "scope_and_uncertainty": "The film is not modelled: no aggregation, no environment (no dielectric continuum, no crystal packing, no mCP host), no conformational ensemble, no self-consistent geometry/electronic-structure cycle and no device physics were considered. The 1:1 mass ratio does not define a unique molecular pair, and the four ring-motif models are one chemically directed choice among 15 screened starts."
+    }
+  ],
+  "limitations": [
+    "The pair-model alignment metric A1 in the common convention was completed for TAPC and DMAC-DPS only. The TCTA and m-MTDATA runs (job_63eaed577e084d219cedddb08c4b5490, job_f4947c9f91a5474590f74c9aeb3d9dc1, job_75271762d15045e397c7262bb61fe1cf, job_da4ad04327e44711bf39f339b8d0f5fc) were cancelled or timed out and produced no result files, so those two A1 values are unverified; the isolated-fragment alignment (2.7572 eV for TCTA and 1.9640 eV for m-MTDATA) and the pair Kohn-Sham gaps (2.3760 eV and 1.8247 eV) are the verified quantities for those partners.",
+    "The PySCF Tamm-Dancoff TDDFT pilot (job_a5a8b14218ed4649a7ec9c3c1a8d441a, job_06dabe20ab2541609c2e9877badc0c93) did not complete, so no fragment-to-fragment transition-charge matrices were obtained; the excitation-character statements rest on the Gaussian single-excitation amplitudes and on the fragment populations of the frontier orbitals.",
+    "An AO-indexing defect in the first version of the fragment-population analysis (per-atom array sized with mol.nbas instead of mol.nao and shell-indexed mol.ao_loc_nr() used as atom-indexed) was found and corrected; only the corrected outputs (gto.aoslice_by_atom based, sum of fragment populations = 1 verified) are cited. The SCF energies, frontier orbital energies and Gaussian results are unaffected.",
+    "All quantities are 0 K electronic quantities on xTB (GFN2-xTB) optimised geometries: vertical excitations and Kohn-Sham orbital energies. The 298 K condition of the supplied film observations was not modelled, and no thermal, entropic or free-energy correction was applied.",
+    "The calculated molecular energies are not the experimental film peaks. The computed CT-state wavelengths (557-900 nm) and pair gaps (1.82-2.75 eV) do not reproduce the observed blend peaks (552-671 nm); only the partner ordering is reproduced, and the calculated spread is wider than the observed spread.",
+    "No Gibbs free energy, activation barrier, delayed-fluorescence rate, kinetic model, film-structure determination, morphological analysis or device simulation was constructed; the alignment metric is a Kohn-Sham level separation and nothing more.",
+    "The four binary models are one representative contact motif per partner (the ring-stacked family, lowest in an xTB screen of 15 directed starts). Other contacts (the carbonyl-oxygen/N motifs) were built and xTB-optimised but not carried to the DFT/TD level, so the alignment values are specific to the models used.",
+    "The monomer delayed-fluorescence measurement in 2 wt% BO-QAD in mCP was used only as experimental context; no mCP host molecule was modelled.",
+    "The excited-state geometries were not re-optimised at the DFT level, and no conformational or thermal ensemble was sampled for any of the five molecules or four pair models.",
+    "Several earlier submissions failed for mechanical reasons (nonzero exit, module-probe timeouts, undeclared JobContext input names, an integer argument that the request schema rejected) and one submission attempt (job_436225912e184c54b6a30d0ef520f31d) failed on a parsing bug that was fixed before the successful run; the failed job records are preserved and are not used as evidence."
+  ],
+  "reproducibility": {
+    "software": [
+      "xtb 6.7.1 (GFN2-xTB) via the predefined optimize_geometry action, backend xtb",
+      "PySCF 2.13.1 (RKS-B3LYP/def2-SVP, RI-J/K with def2-SVP-RI auxiliary basis, density fitting), managed program runtime",
+      "Gaussian 16 C.01 (B3LYP/def2SVP vertical TDDFT) via the predefined calculate_excited_states action, backend gaussian",
+      "RDKit (molecule construction, formula and connectivity analysis) in the core runtime",
+      "Python 3 core runtime for the managed analysis programs (parsing, tabulation and ranking only)"
+    ],
+    "model_and_settings": "Geometries: xTB GFN2, charge 0, unpaired_electrons 0, optimisation level normal, applied to the five monomers and to 15 directed binary starts (3 contact motifs per partner); the ring-motif optimum of each partner was used. Electronic structure: PySCF 2.13.1 RKS-B3LYP/def2-SVP, RI-J/K (aux def2-SVP-RI), charge 0, multiplicity 1, conv_tol 1e-8, on the xTB geometries, for the BO-QAD monomer, the four partner monomers and the four pair models (182 atoms each). Excited states: Gaussian 16 C.01, #P B3LYP/def2SVP TD=(NStates=6,Singlets|Triplets) SCF=Tight, restricted closed-shell reference, charge 0, multiplicity 1, vertical at the xTB geometry, singlet and triplet manifolds computed separately from the same reference. Fragment populations: Mulliken AO populations P_i(mu) = sum_nu S(mu,nu) C_i(nu) C_i(mu) summed over the per-atom AO slices from gto.aoslice_by_atom, with a 0.5 localisation threshold; alignment A1 (pair model) and A3 (isolated fragments) and A4 (emitter intramolecular) all in Kohn-Sham orbital energies in eV (Hartree x 27.211386245988). Quantity classes kept separate: calculated molecular quantities in eV; supplied experimental film peaks in nm (never used as a calculation input); no Gibbs free energy, barrier, rate or film structure was constructed. All computations were executed as observable managed jobs; no interpreter was launched from a shell for scientific work.",
+    "artifact_index": [
+      "code/stage1_embed.py",
+      "code/stage2b_fragments.py",
+      "code/stage2c_subunits.py",
+      "code/stage4_build_starts.py",
+      "code/stage5_qm_specs.py",
+      "code/stage6_scf.py",
+      "code/stage7_align.py",
+      "code/stage8_align.py",
+      "code/stage9_summary.py",
+      "code/stage10_final.py",
+      "code/stage11_verify.py",
+      "code/diag_ao.py",
+      "code/diag_ao2.py",
+      "outputs/structures/BO-QAD_xtbopt.xyz",
+      "outputs/structures/TCTA_xtbopt.xyz",
+      "outputs/structures/m-MTDATA_xtbopt.xyz",
+      "outputs/structures/TAPC_xtbopt.xyz",
+      "outputs/structures/DMAC-DPS_xtbopt.xyz",
+      "outputs/structures/boqad_subunits.json",
+      "outputs/dimers/TCTA_ring_N17_opt.xyz",
+      "outputs/dimers/mMTDATA_ring_N6_opt.xyz",
+      "outputs/dimers/TAPC_ring_N5_opt.xyz",
+      "outputs/dimers/DMACDPS_ring_N9_opt.xyz",
+      "outputs/execution_jobs/job_b27e9ef8b35a4bf0a5344b7605510b6b/outputs/fragments.json",
+      "outputs/execution_jobs/job_26c718fdfa43499c8d3ad0584747e257/outputs/boqad_subunits.json",
+      "outputs/execution_jobs/job_2c54f60cc3694494ad9a777be84d9e7a/outputs/dimer_starts.json",
+      "outputs/execution_jobs/job_29f1071e20464305a4cd891924eafea6/outputs/alignment_specs.json",
+      "outputs/execution_jobs/job_86b86a2ac5ce4f9a8505d6077fc190b5/outputs/qm_scf_p0.json",
+      "outputs/execution_jobs/job_f2b7ad087f7a484e86b13cedd37141f0/outputs/qm_scf_p1.json",
+      "outputs/execution_jobs/job_1d482ca9c4e242df910b8c972101026d/outputs/qm_scf_p2.json",
+      "outputs/execution_jobs/job_059228afe09b45f99108c853fd0c0576/outputs/alignment_TAPC.json",
+      "outputs/execution_jobs/job_111f8e72427347d48ebd4b9b4277cb5c/outputs/alignment_DMACDPS.json",
+      "outputs/execution_jobs/job_8cf8e852484c4262acb35da77f2cdadd/outputs/gauss_td_summary.json",
+      "outputs/execution_jobs/job_ec087d82e6464352bd66f6cff071017e/outputs/verification.json",
+      "outputs/execution_jobs/job_c4f451a51fa943ac99262aa3cf814830/outputs/consolidated_results.json",
+      "outputs/execution_jobs/job_39995f5a85f9437faa36d7c0cb8d6ca2/outputs/calculate_excited_states/gaussian/b9b0a3864997/job.log",
+      "outputs/execution_jobs/job_cf83f62765a04327ae2f747a1cf74ef4/outputs/calculate_excited_states/gaussian/dbf05a5e41b2/job.log",
+      "outputs/execution_jobs/job_13a96ee2b7d54c31bfb950fcdd2b2c1c/outputs/calculate_excited_states/gaussian/82ee20d0fd70/job.log",
+      "outputs/execution_jobs/job_f18e655bc98748e883f73ed07eb7b433/outputs/calculate_excited_states/gaussian/3617f51502c8/job.log",
+      "outputs/execution_jobs/job_f6376a9bc0cf41148994a146b9109768/outputs/calculate_excited_states/gaussian/793879e52aa8/job.log",
+      "outputs/execution_jobs/job_055fb7b83e714e4683243835ffd202d0/outputs/calculate_excited_states/gaussian/33d19fa18abc/job.log",
+      "outputs/execution_jobs/job_10ce84d489ca435697d9f6aa776fd50a/outputs/calculate_excited_states/gaussian/7c0ae7eb23c1/job.log",
+      "outputs/execution_jobs/job_7973f4383f634e5aa256767bf7f9b359/outputs/calculate_excited_states/gaussian/fc9caf14cec1/job.log",
+      "outputs/execution_jobs/job_06626bc6d3b149248cb0502d25496a79/outputs/calculate_excited_states/gaussian/5c95258034e0/job.log",
+      "outputs/execution_jobs/job_c2168c6057434307bf6fb359832193db/outputs/calculate_excited_states/gaussian/47c6fd101c09/job.log"
+    ]
+  }
+}

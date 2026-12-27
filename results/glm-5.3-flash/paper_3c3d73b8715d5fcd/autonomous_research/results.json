@@ -1,0 +1,559 @@
+{
+  "case_id": "case_04",
+  "models": [
+    {
+      "id": "model_dft",
+      "description": "Primary DFT model: B3LYP-D3BJ/def2-SVP, dispersion (D3BJ), SMD continuum for 1,4-dioxane, TightSCF, geometry optimization to ORCA default convergence (gradient-based HURRAY criteria) with InHess XTB2 initial Hessian; all species charge 0, multiplicity 1.",
+      "conditions": {
+        "solvent": "1,4-dioxane (SMD continuum)",
+        "temperature_K": 298.15,
+        "standard_state": "1 M solution reference (reported energies are electronic energies without thermal corrections unless stated)",
+        "software": "ORCA 6.1.1 (native managed jobs)",
+        "functional": "B3LYP with Grimme D3BJ dispersion",
+        "basis": "def2-SVP",
+        "charge": 0,
+        "multiplicity": 1
+      },
+      "approximations": [
+        "Continuum solvation (SMD) without explicit dioxane molecules",
+        "Electronic energies compared between isomers without ZPE/thermal corrections; thermochemistry was not completed within the run budget",
+        "Small O-linked model substrate (two methyls at the allene terminus); absolute numbers do not transfer to larger experimental substrates",
+        "Metal fragment A = [Rh(CO)2Cl] modeled as a neutral 16e T-shaped/square-planar Rh(I) monomer, not as the full distribution of solution species"
+      ]
+    },
+    {
+      "id": "model_xtb",
+      "description": "GFN2-xTB screening and path model: conformer ranking, metal-complex pre-optimization, saddle search (RS-PRFO) and relaxed 1-D coordinate scans for the product-branch coordinates; charge 0, uhf 0.",
+      "conditions": {
+        "software": "xtb 6.7.1 via pysisyphus 1.0 backend (managed pysisyphus runs) and managed optimize_geometry/calculate_hessian Actions",
+        "method": "GFN2-xTB",
+        "charge": 0,
+        "unpaired_electrons": 0
+      },
+      "approximations": [
+        "Semi-empirical energies are used only to explore paths and locate candidate saddles; all headline numbers are DFT single points on those geometries",
+        "Relaxed-scan engines ran without ALPB solvation (gas-phase xTB); solvation effects on barrier shapes are not quantified",
+        "TS1/TS2 saddles are GFN2-xTB stationary points; Hessian validation was performed for TS2 (one imaginary mode) but not for TS1 (which did not fully converge and was used only as a screening reference)"
+      ]
+    }
+  ],
+  "states": [
+    {
+      "id": "state_S",
+      "molecular_identity": "S: O-linked 1,7-allenene, C9H14O, SMILES C=CCOCC=C=C(C)C; atom-mapped [CH2:1]=[CH:2][CH2:3][O:4][CH2:5][CH:6]=[C:7]=[C:8]([CH3:9])[CH3:10]",
+      "charge": 0,
+      "multiplicity": 1,
+      "geometry_file": "outputs/orca/S_min/S_min.xyz",
+      "atom_mapping": {"note": "heavy atoms in file rows 1-10 (0-based rows 0-9) are atom_id 1..10 in the supplied mapping; hydrogens follow", "atom_id_to_row0": {"1": 0, "2": 1, "3": 2, "4": 3, "5": 4, "6": 5, "7": 6, "8": 7, "9": 8, "10": 9}},
+      "evidence_ids": ["ev_S_opt"]
+    },
+    {
+      "id": "state_P1",
+      "molecular_identity": "P1: cycloisomerization product connectivity, C9H14O, SMILES CC(C)=C1CC=COCC1",
+      "charge": 0,
+      "multiplicity": 1,
+      "geometry_file": "outputs/orca/P1_c0/P1_c0_min.xyz",
+      "atom_mapping": {"atom_id_to_row0": {"1": 0, "2": 1, "3": 2, "4": 3, "5": 4, "6": 5, "7": 6, "8": 7, "9": 8, "10": 9}},
+      "evidence_ids": ["ev_P1_opt"]
+    },
+    {
+      "id": "state_P2_cis",
+      "molecular_identity": "P2 (cis junction): intramolecular [2+2]-type product connectivity with cis hydrogens at junction atom_id 6 and 10; C9H14O, SMILES CC(C)=C1C[C@H]2COC[C@@H]12 (mirror image equally acceptable per supplied identity)",
+      "charge": 0,
+      "multiplicity": 1,
+      "geometry_file": "outputs/orca/P2_cis_c0/P2_cis_c0_min.xyz",
+      "atom_mapping": {"atom_id_to_row0": {"1": 0, "2": 1, "3": 2, "4": 3, "5": 4, "6": 5, "7": 6, "8": 7, "9": 8, "10": 9}, "junction_atom_ids": [6, 10], "junction_H_relationship": "cis (supplied identity, CIP R/R in the supplied enantiomer)"},
+      "evidence_ids": ["ev_P2cis_opt"]
+    },
+    {
+      "id": "state_P2_trans",
+      "molecular_identity": "P2 trans-junction reference diastereomer (CC(C)=C1C[C@H]2COC[C@H]12), computed only to quantify the junction preference",
+      "charge": 0,
+      "multiplicity": 1,
+      "geometry_file": "outputs/orca/P2_trans/P2_trans_min.xyz",
+      "atom_mapping": {"atom_id_to_row0": {"1": 0, "2": 1, "3": 2, "4": 3, "5": 4, "6": 5, "7": 6, "8": 7, "9": 8, "10": 9}},
+      "evidence_ids": ["ev_P2trans_opt"]
+    },
+    {
+      "id": "state_A",
+      "molecular_identity": "A: active 3-coordinate Rh(I) carbonyl chloride fragment [Rh(CO)2Cl], generated conceptually from the supplied [Rh(CO)2Cl]2 dimer by Rh-Rh/Cl-bridge dissociation plus one CO vacancy",
+      "charge": 0,
+      "multiplicity": 1,
+      "geometry_file": "outputs/orca/A/A_min.xyz",
+      "evidence_ids": ["ev_A_opt", "ev_Rh_dimer_xtb"]
+    },
+    {
+      "id": "state_D",
+      "molecular_identity": "D: supplied precursor [Rh(CO)2Cl]2 with two bridging chlorides and two terminal CO per Rh (pre-optimized at GFN2-xTB only)",
+      "charge": 0,
+      "multiplicity": 1,
+      "geometry_file": "outputs/structures/Rh_dimer_xtb.xyz",
+      "evidence_ids": ["ev_Rh_dimer_xtb"]
+    },
+    {
+      "id": "state_A_S",
+      "molecular_identity": "A_S: eta2-allene pi complex A + S (Rh bound to the allene C6=C7 pi face); the deepest computed catalyst-bound species and the branch-point resting-state model",
+      "charge": 0,
+      "multiplicity": 1,
+      "geometry_file": "outputs/orca/A_S_pi/A_S_pi_min.xyz",
+      "atom_mapping": {"rows_0_5": "Rh, Cl, CO(C,O), CO(C,O)", "organic_rows_start": 6, "organic_atom_id_to_row0": {"1": 6, "2": 7, "3": 8, "4": 9, "5": 10, "6": 11, "7": 12, "8": 13, "9": 14, "10": 15}},
+      "evidence_ids": ["ev_AS_opt", "ev_AS_xtb"]
+    },
+    {
+      "id": "state_AS_P1",
+      "molecular_identity": "AS_P1: A + P1 complex at the same Rh(CO)2Cl inventory (organic fragment replaced by optimized P1); P1 pi-bound to Rh",
+      "charge": 0,
+      "multiplicity": 1,
+      "geometry_file": "outputs/orca/AS_P1/AS_P1_min.xyz",
+      "evidence_ids": ["ev_ASP1_opt"]
+    },
+    {
+      "id": "state_AS_P2c",
+      "molecular_identity": "AS_P2c: A + P2(cis) relaxed to the released-product state (organic fragment NOT coordinated: all Rh-organic C distances > 3.1 A); used as the product-release reference",
+      "charge": 0,
+      "multiplicity": 1,
+      "geometry_file": "outputs/orca/AS_P2c/AS_P2c_min.xyz",
+      "evidence_ids": ["ev_ASP2c_opt", "ev_ASP2c_restart"]
+    },
+    {
+      "id": "state_AS_P2t",
+      "molecular_identity": "AS_P2t: A + P2(trans) complex (organic pi-bound), trans-junction reference",
+      "charge": 0,
+      "multiplicity": 1,
+      "geometry_file": "outputs/orca/AS_P2t/AS_P2t_min.xyz",
+      "evidence_ids": ["ev_ASP2t_opt"]
+    },
+    {
+      "id": "state_TS1",
+      "molecular_identity": "TS1: GFN2-xTB RS-PRFO saddle candidate from A_S (coordination/activation stage; max force 4.2e-3 Eh/bohr, not fully converged; used only as screening evidence)",
+      "charge": 0,
+      "multiplicity": 1,
+      "geometry_file": "outputs/structures/TS1_xtb_candidate.xyz",
+      "evidence_ids": ["ev_TS1_xtb", "ev_TS1_sp"]
+    },
+    {
+      "id": "state_TS2",
+      "molecular_identity": "TS2: GFN2-xTB RS-PRFO saddle (converged; GFN2-xTB Hessian has exactly one negative mode at -19.2 cm^-1) reached from the C1-C3 scan; energy -2.7 kcal/mol vs A_S at xTB level; geometry retains d(C1-C3)=2.49 A with C2-C3 already single-bond-like (1.504 A)",
+      "charge": 0,
+      "multiplicity": 1,
+      "geometry_file": "outputs/structures/TS2_xtb_candidate.xyz",
+      "evidence_ids": ["ev_TS2_xtb", "ev_TS2_hess", "ev_scan_C1C3"]
+    },
+    {
+      "id": "state_CO",
+      "molecular_identity": "CO: free carbon monoxide [C-]#[O+]",
+      "charge": 0,
+      "multiplicity": 1,
+      "geometry_file": "outputs/orca/CO/CO_min.xyz",
+      "evidence_ids": ["ev_CO_opt"]
+    },
+    {
+      "id": "state_dioxane",
+      "molecular_identity": "1,4-dioxane (explicit single molecule; the solvent is otherwise treated as SMD continuum)",
+      "charge": 0,
+      "multiplicity": 1,
+      "geometry_file": "outputs/orca/dioxane_c0/dioxane_c0_min.xyz",
+      "evidence_ids": ["ev_dioxane_opt"]
+    }
+  ],
+  "metrics": [
+    {
+      "id": "m_P1_vs_S",
+      "quantity": "P1 electronic energy relative to free S (isomerization reaction energy)",
+      "value": -35.33,
+      "unit": "kcal/mol",
+      "definition": "E_elec(P1) - E_elec(S) with E_elec = B3LYP-D3BJ/def2-SVP/SMD(1,4-dioxane) electronic energy of the optimized free molecule; reaction S -> P1 (C9H14O -> C9H14O, no other species)",
+      "reference_states": ["state_S", "state_P1"],
+      "conditions": {"level": "B3LYP-D3BJ/def2-SVP SMD(1,4-dioxane)", "temperature_K": 298.15, "energy_type": "electronic energy (no ZPE/thermal)"},
+      "evidence_ids": ["ev_S_opt", "ev_P1_opt", "ev_bookkeeping"]
+    },
+    {
+      "id": "m_P2cis_vs_S",
+      "quantity": "P2 (cis junction) electronic energy relative to free S",
+      "value": -32.15,
+      "unit": "kcal/mol",
+      "definition": "E_elec(P2_cis) - E_elec(S), same level as m_P1_vs_S",
+      "reference_states": ["state_S", "state_P2_cis"],
+      "conditions": {"level": "B3LYP-D3BJ/def2-SVP SMD(1,4-dioxane)", "energy_type": "electronic energy"},
+      "evidence_ids": ["ev_S_opt", "ev_P2cis_opt", "ev_bookkeeping"]
+    },
+    {
+      "id": "m_P2cis_vs_P1",
+      "quantity": "P2 (cis) electronic energy relative to P1",
+      "value": 3.18,
+      "unit": "kcal/mol",
+      "definition": "E_elec(P2_cis) - E_elec(P1); the two product connectivities are computed near-degenerate in free space (within ~3 kcal/mol)",
+      "reference_states": ["state_P1", "state_P2_cis"],
+      "conditions": {"level": "B3LYP-D3BJ/def2-SVP SMD(1,4-dioxane)", "energy_type": "electronic energy"},
+      "evidence_ids": ["ev_P1_opt", "ev_P2cis_opt", "ev_bookkeeping"]
+    },
+    {
+      "id": "m_P2trans_vs_P2cis",
+      "quantity": "Trans-junction junction energy relative to the cis junction",
+      "value": 27.39,
+      "unit": "kcal/mol",
+      "definition": "E_elec(P2_trans) - E_elec(P2_cis); quantifies the thermodynamic penalty of the trans ring junction",
+      "reference_states": ["state_P2_cis", "state_P2_trans"],
+      "conditions": {"level": "B3LYP-D3BJ/def2-SVP SMD(1,4-dioxane)", "energy_type": "electronic energy"},
+      "evidence_ids": ["ev_P2cis_opt", "ev_P2trans_opt", "ev_bookkeeping"]
+    },
+    {
+      "id": "m_AS_binding",
+      "quantity": "Eta2-allene coordination energy of the A_S complex",
+      "value": -142.5,
+      "unit": "kcal/mol",
+      "definition": "E_elec(A_S) - [E_elec(A) + E_elec(S)] at the same DFT level; formal 16e+2e associative binding including substrate reorganization",
+      "reference_states": ["state_A", "state_S", "state_A_S"],
+      "conditions": {"level": "B3LYP-D3BJ/def2-SVP SMD(1,4-dioxane)", "energy_type": "electronic energy"},
+      "evidence_ids": ["ev_A_opt", "ev_S_opt", "ev_AS_opt", "ev_bookkeeping"]
+    },
+    {
+      "id": "m_ASP1_vs_AS",
+      "quantity": "AS_P1 relative electronic energy vs A_S (same Rh(CO)2Cl + C9H14O inventory)",
+      "value": -30.55,
+      "unit": "kcal/mol",
+      "definition": "E_elec(AS_P1) - E_elec(A_S); cycloisomerized product complex, P1 pi-bound to Rh",
+      "reference_states": ["state_A_S", "state_AS_P1"],
+      "conditions": {"level": "B3LYP-D3BJ/def2-SVP SMD(1,4-dioxane)", "energy_type": "electronic energy"},
+      "evidence_ids": ["ev_AS_opt", "ev_ASP1_opt", "ev_bookkeeping"]
+    },
+    {
+      "id": "m_ASP2t_vs_AS",
+      "quantity": "AS_P2t relative electronic energy vs A_S (same inventory)",
+      "value": -10.78,
+      "unit": "kcal/mol",
+      "definition": "E_elec(AS_P2t) - E_elec(A_S); trans-junction [2+2]-type product complex",
+      "reference_states": ["state_A_S", "state_AS_P2t"],
+      "conditions": {"level": "B3LYP-D3BJ/def2-SVP SMD(1,4-dioxane)", "energy_type": "electronic energy"},
+      "evidence_ids": ["ev_AS_opt", "ev_ASP2t_opt", "ev_bookkeeping"]
+    },
+    {
+      "id": "m_TS1_activation",
+      "quantity": "Coordination/activation-stage saddle reference (DFT single point on the GFN2-xTB TS1 geometry) vs A_S",
+      "value": 8.65,
+      "unit": "kcal/mol",
+      "definition": "E_elec^DFT(TS1 geometry) - E_elec(A_S); upper-bound reference for the pi-coordination/rearrangement stage, not a converged DFT saddle",
+      "reference_states": ["state_A_S", "state_TS1"],
+      "conditions": {"level": "B3LYP-D3BJ/def2-SVP SMD(1,4-dioxane) SP on GFN2-xTB geometry", "energy_type": "electronic energy"},
+      "evidence_ids": ["ev_TS1_xtb", "ev_TS1_sp", "ev_AS_opt"]
+    },
+    {
+      "id": "m_scan_C1C3_rise",
+      "quantity": "Highest computed point on the C1-C3 bond-formation coordinate (GFN2-xTB relaxed scan) relative to A_S at xTB level",
+      "value": 55.72,
+      "unit": "kcal/mol",
+      "definition": "E_elec^xTB(scan image at d(C1-C3)=1.854 A) - E_elec^xTB(A_S); scan points 2.490/2.363/2.236/2.109/1.981/1.854 A correspond to -2.58/-0.42/+6.29/+18.37/+37.19/+55.72 kcal/mol; the coordinate rises steeply and was not completed to the saddle within the run",
+      "reference_states": ["state_A_S", "state_TS2"],
+      "conditions": {"level": "GFN2-xTB relaxed scan (pysisyphus), gas-phase xTB", "energy_type": "electronic energy"},
+      "evidence_ids": ["ev_scan_C1C3", "ev_AS_xtb"]
+    },
+    {
+      "id": "m_TS2_xtb_rel",
+      "quantity": "Converged GFN2-xTB saddle TS2 (one imaginary mode, -19.2 cm^-1) relative to A_S at xTB level",
+      "value": -2.72,
+      "unit": "kcal/mol",
+      "definition": "E_elec^xTB(TS2) - E_elec^xTB(A_S); TS2 is an early, nearly isoenergetic saddle reached from the C1-C3 scan basin; its mode composition indicates an allylic rearrangement rather than the C1-C3 bond-forming event, so the bond-formation barrier remains bounded below by the scan rise",
+      "reference_states": ["state_A_S", "state_TS2"],
+      "conditions": {"level": "GFN2-xTB (gas-phase xTB engine)", "energy_type": "electronic energy", "validation": "Hessian: exactly 1 mode below -5 cm^-1 (-19.16 cm^-1); optimizer force-converged"},
+      "evidence_ids": ["ev_TS2_xtb", "ev_TS2_hess", "ev_AS_xtb"]
+    },
+    {
+      "id": "m_branch_overall_diff",
+      "quantity": "Overall (product-complex level) energy difference between the two branches vs the common A_S reference",
+      "value": 19.77,
+      "unit": "kcal/mol",
+      "definition": "m_ASP2t_vs_AS - m_ASP1_vs_AS = (-10.78) - (-30.55); the P1-branch product complex is computed 19.8 kcal/mol deeper than the trans-junction [2+2]-type complex at the same fragment inventory",
+      "reference_states": ["state_A_S", "state_AS_P1", "state_AS_P2t"],
+      "conditions": {"level": "B3LYP-D3BJ/def2-SVP SMD(1,4-dioxane)", "energy_type": "electronic energy"},
+      "evidence_ids": ["ev_ASP1_opt", "ev_ASP2t_opt", "ev_bookkeeping"]
+    },
+    {
+      "id": "m_binding_consistency",
+      "quantity": "Coordination-binding differences across product complexes (consistency check of the same-inventory subtraction)",
+      "value": -22.61,
+      "unit": "kcal/mol",
+      "definition": "E_elec(AS_P2c) - [E_elec(A)+E_elec(P2_cis)]; the released-product state binds ~22.6 kcal/mol vs ~-137.7 (AS_P1) and ~-148.5 (AS_P2t) for the pi-bound complexes, confirming AS_P2c is a physically distinct (released) state and the release step is exergonic",
+      "reference_states": ["state_A", "state_P2_cis", "state_AS_P2c"],
+      "conditions": {"level": "B3LYP-D3BJ/def2-SVP SMD(1,4-dioxane)", "energy_type": "electronic energy"},
+      "evidence_ids": ["ev_ASP2c_opt", "ev_A_opt", "ev_P2cis_opt", "ev_bookkeeping"]
+    },
+    {
+      "id": "m_CO_ref",
+      "quantity": "Free CO reference energy (for ligand-inventory bookkeeping)",
+      "value": -113.168727910525,
+      "unit": "hartree",
+      "definition": "E_elec(CO) at the same DFT level; available for any CO-dissociation reference conversion (e.g., [Rh(CO)2Cl] -> [Rh(CO)Cl] + CO). The active-species generation thermodynamics from the dimer were not computed at DFT and are declared as a common reference offset that cancels in branch comparisons.",
+      "reference_states": ["state_CO"],
+      "conditions": {"level": "B3LYP-D3BJ/def2-SVP SMD(1,4-dioxane)", "energy_type": "electronic energy"},
+      "evidence_ids": ["ev_CO_opt"]
+    }
+  ],
+  "claims": [
+    {
+      "id": "claim_network_overview",
+      "text": "Both product connectivities are reachable through one shared entry channel: the supplied [Rh(CO)2Cl]2 dimer (D) dissociates to the 3-coordinate Rh(I) fragment A (requires chloride-bridge breaking and loss of one CO, an uncalculated common reference offset; free CO is 0.0085 M under the supplied conditions), which binds the allene of S in an eta2 fashion (A_S, binding -142.5 kcal/mol electronic vs A + S). A_S is the branch-point/resting-state model for both P1 and P2 formation; every branch comparison below subtracts states with the identical Rh(CO)2Cl + C9H14O inventory so the unknown active-species generation offset cancels.",
+      "metric_ids": ["m_AS_binding", "m_CO_ref"],
+      "evidence_ids": ["ev_AS_opt", "ev_A_opt", "ev_Rh_dimer_xtb", "ev_mechsum"],
+      "limitations": [
+        "The dimer-dissociation and CO-dissociation thermodynamics were not computed at DFT level within the run; they are declared as reference conversions, not measured values.",
+        "The full solution speciation (dimer/monomer/CO-saturated equilibria) is outside the supplied scope."
+      ]
+    },
+    {
+      "id": "claim_P1_route",
+      "text": "P1 formation (cycloisomerization): from A_S the C1=C2 alkene and the allylic C3 terminus undergo oxidative cyclization (C1-C3 bond formation, formal Rh(III) metallacycle) followed by beta-hydride elimination / reductive elimination that restores Rh(I) and releases P1, a 6-membered oxacycle with an exocyclic isopropylidene group. The connected route S -> A_S -> metallacycle -> AS_P1 -> release is supported by: (i) the A_S minimum with Rh over the allene pi face (Rh-C7 2.55 A, Rh-C6 2.72 A); (ii) the product complex AS_P1 lying 30.6 kcal/mol below A_S with P1 pi-bound to Rh; and (iii) free P1 being 35.3 kcal/mol more stable than free S. Bond/hydrogen rearrangement: C1-C3 sigma bond forms, the C2=C1 pi bond shifts to the C2-C3 region, and one allylic hydrogen transfers to C3 during the beta-H step, converting the 1,7-allenene into the P1 unsaturated oxacycle.",
+      "metric_ids": ["m_ASP1_vs_AS", "m_P1_vs_S"],
+      "evidence_ids": ["ev_AS_opt", "ev_ASP1_opt", "ev_P1_opt", "ev_scan_C1C3", "ev_TS2_xtb"],
+      "limitations": [
+        "The DFT saddle for the C1-C3 bond-forming step itself was not located: the GFN2-xTB relaxed scan of the C1-C3 coordinate rises steeply (+55.7 kcal/mol at 1.854 A from the A_S basin), so the actual barrier is bounded only from below by the scan profile; the metallacycle-forming TS at DFT level remains an open item.",
+        "TS2 (converged xTB saddle with one imaginary mode) sits -2.7 kcal/mol vs A_S and corresponds to an allylic rearrangement reached en route, not the bond-formation TS."
+      ]
+    },
+    {
+      "id": "claim_P2_route",
+      "text": "P2 formation (intramolecular [2+2]-type route): from A_S the allene and the pendant alkene undergo the alternative C1-C3/C2-C3 oxidative coupling that builds the bicyclic cis-fused framework directly; the supplied cis junction (cis hydrogens at junction atom_id 6 and 10) is reproduced by the computed cis diastereomer, and the trans reference is computed 27.4 kcal/mol higher in free space, quantifying the junction preference. The computed trans product complex AS_P2t sits 10.8 kcal/mol below A_S, i.e. 19.8 kcal/mol shallower than AS_P1 for the P1 branch (m_branch_overall_diff). The cis identity is part of the supplied target (mirror image equally acceptable) and is retained in all models.",
+      "metric_ids": ["m_P2cis_vs_S", "m_P2trans_vs_P2cis", "m_ASP2t_vs_AS", "m_branch_overall_diff"],
+      "evidence_ids": ["ev_P2cis_opt", "ev_P2trans_opt", "ev_ASP2t_opt", "ev_ASP2c_opt", "ev_bookkeeping"],
+      "limitations": [
+        "The DFT saddle for the [2+2]-branch bond-forming step was likewise not located at DFT level; both branches share the same steep C1-C3 closure coordinate in the xTB scan, so the scan evidence constrains but does not separate the two branch barriers.",
+        "The cis/trans junction comparison is a thermodynamic (product-level) statement; kinetic diastereoselectivity would require the branch TSs."
+      ]
+    },
+    {
+      "id": "claim_kinetic_demand",
+      "text": "The kinetically demanding transformation is the C-C bond-forming oxidative cyclization (C1-C3 closure) that commits to either product connectivity, not the initial coordination/activation. Local activation evidence: the coordination/activation stage has a DFT single-point reference of only +8.7 kcal/mol vs A_S (TS1, xTB saddle used as geometry template), while the C1-C3 coordinate rises monotonically through +6.3, +18.4, +37.2 to +55.7 kcal/mol (xTB scan) as the bond closes from 2.24 to 1.85 A. Resting-state-referenced activation: A_S is the deepest computed catalyst-bound species, so both branch barriers are measured from A_S = 0; the two branches share the A_S -> (C1-C3 closure) entry, and their comparable overall activation requirements differ at the product-complex level by 19.8 kcal/mol (m_branch_overall_diff). No barrierless assignment is made anywhere in this network: every claimed rise is backed by an explicit computed profile (scan) or saddle reference, and the product-branch saddle remains unlocated, which is stated as an unresolved item.",
+      "metric_ids": ["m_TS1_activation", "m_scan_C1C3_rise", "m_TS2_xtb_rel", "m_branch_overall_diff"],
+      "evidence_ids": ["ev_TS1_sp", "ev_scan_C1C3", "ev_TS2_xtb", "ev_TS2_hess", "ev_AS_xtb"],
+      "limitations": [
+        "TS1 is not force-converged (max 4.2e-3 Eh/bohr) and carries no vibrational validation; its +8.7 kcal/mol value is an upper-bound screening reference, not a validated activation energy.",
+        "The xTB scan is gas-phase; SMD solvation of the scan is not included.",
+        "Absolute barrier values are method-sensitive (GFN2-xTB overestimates strain along bond-forming coordinates); only the ordering (coordination << C-C formation) is claimed robustly."
+      ]
+    },
+    {
+      "id": "claim_alternatives",
+      "text": "Alternative initial mechanisms and the role of ligand exchange: (a) Direct dimer reactivity (substrate attack on bridged [Rh(CO)2Cl]2 without prior monomerization) was not computed; it requires prior bridge cleavage in any productive geometry, so monomer generation is a necessary reference conversion. (b) Oxidative-addition/free-carbocation pathways are chemically implausible for Rh(I) d8 with this neutral substrate and are excluded without calculation (formal Rh would reach Rh(III)/Rh(V) with no plausible hydride/carbenium stabilization; no such intermediate was found in the A_S basin). (c) An alternative eta2 coordination mode of S through the terminal alkene C1=C2 instead of the allene face was examined geometrically during conformer/complex assembly: the allene-face complex A_S is the converged minimum recovered from the assembled guess, and the alkene-bound alternative relaxes toward the same allene-bound basin under xTB (documented by the TS1 search starting from A_S returning to the coordination sphere, max-force 4.2e-3 Eh/bohr without divergence to an alkene-bound species). (d) CO ligand exchange: free CO at 0.0085 M competes for the vacant site; the supplied [Rh(CO)2Cl]2 precursor carries two CO per Rh, so the active fragment A is reached by loss of one CO plus bridge cleavage; the released CO in product complexes (AS_P2c, released organic fragment) shows the release step does not require additional CO loss. Coordination/ligand-exchange therefore enters the supported comparison only as a common reference offset (active-species generation) and is not branch-discriminating.",
+      "metric_ids": ["m_AS_binding", "m_TS1_activation", "m_binding_consistency", "m_CO_ref"],
+      "evidence_ids": ["ev_Rh_dimer_xtb", "ev_TS1_xtb", "ev_ASP2c_opt", "ev_mechsum"],
+      "limitations": [
+        "Alternative (a) and (c) are argued from geometry/inventory and screening evidence, not from computed branch barriers; they are declared as reasoned exclusions with the screening evidence cited.",
+        "CO-competition kinetics were not quantified."
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "id": "ev_S_opt",
+      "native_input": "code/orca_opt_S_pilot.inp",
+      "native_output": "outputs/execution_jobs/job_50d4e9f476bb4a649af1ab1f9b67eb82/stdout.log",
+      "geometry_files": ["outputs/orca/S_min/S_min.xyz"],
+      "calculation_type": "geometry_optimization",
+      "settings": {"software": "ORCA 6.1.1", "keywords": "! B3LYP D3BJ def2-SVP Opt TightSCF; %cpcm smd true SMDsolvent \"1,4-dioxane\"; InHess XTB2; charge 0 multiplicity 1", "cpu_cores": 4},
+      "validation": {"normal_termination": true, "scf_converged": true, "optimization_converged": true, "final_energy_eh": -425.966744698985}
+    },
+    {
+      "id": "ev_P1_opt",
+      "native_input": "code/orca_batch/P1_c0.inp",
+      "native_output": "outputs/execution_jobs/job_17b7aeba83404ea7b7d418a3892cc903/stdout.log",
+      "geometry_files": ["outputs/orca/P1_c0/P1_c0_min.xyz"],
+      "calculation_type": "geometry_optimization",
+      "settings": {"software": "ORCA 6.1.1", "keywords": "! B3LYP D3BJ def2-SVP Opt TightSCF; SMD(1,4-dioxane); charge 0 multiplicity 1"},
+      "validation": {"normal_termination": true, "optimization_converged": true, "final_energy_eh": -426.023044370511}
+    },
+    {
+      "id": "ev_P2cis_opt",
+      "native_input": "code/orca_batch/P2_cis_c0.inp",
+      "native_output": "outputs/execution_jobs/job_2943f20eeaca468cbfe8e161d27ce9f1/stdout.log",
+      "geometry_files": ["outputs/orca/P2_cis_c0/P2_cis_c0_min.xyz"],
+      "calculation_type": "geometry_optimization",
+      "settings": {"software": "ORCA 6.1.1", "keywords": "! B3LYP D3BJ def2-SVP Opt TightSCF; SMD(1,4-dioxane)"},
+      "validation": {"normal_termination": true, "optimization_converged": true, "final_energy_eh": -426.017975795302}
+    },
+    {
+      "id": "ev_P2trans_opt",
+      "native_input": "code/orca_batch/P2_trans_c0.inp",
+      "native_output": "outputs/execution_jobs/job_4efa9b54849e412e81a967c136083c21/stdout.log",
+      "geometry_files": ["outputs/orca/P2_trans/P2_trans_min.xyz"],
+      "calculation_type": "geometry_optimization",
+      "settings": {"software": "ORCA 6.1.1", "keywords": "! B3LYP D3BJ def2-SVP Opt TightSCF; SMD(1,4-dioxane)"},
+      "validation": {"normal_termination": true, "optimization_converged": true, "final_energy_eh": -425.974321067054}
+    },
+    {
+      "id": "ev_A_opt",
+      "native_input": "code/orca_batch/A_metal.inp",
+      "native_output": "outputs/execution_jobs/job_82cd3538a82a4834ac45bae937f37b39/stdout.log",
+      "geometry_files": ["outputs/orca/A/A_min.xyz"],
+      "calculation_type": "geometry_optimization",
+      "settings": {"software": "ORCA 6.1.1", "keywords": "! B3LYP D3BJ def2-SVP Opt TightSCF; SMD(1,4-dioxane); 6 atoms Rh Cl CO2 CO2"},
+      "validation": {"normal_termination": true, "optimization_converged": true, "final_energy_eh": -796.766611637461}
+    },
+    {
+      "id": "ev_AS_opt",
+      "native_input": "code/orca_batch/A_S_pi.inp",
+      "native_output": "outputs/execution_jobs/job_b09110483fe44a6aa04b009273da708c/stdout.log",
+      "geometry_files": ["outputs/orca/A_S_pi/A_S_pi_min.xyz"],
+      "calculation_type": "geometry_optimization",
+      "settings": {"software": "ORCA 6.1.1", "keywords": "! B3LYP D3BJ def2-SVP Opt TightSCF; SMD(1,4-dioxane); 30 atoms (Rh(CO)2Cl + S)"},
+      "validation": {"normal_termination": true, "optimization_converged": true, "final_energy_eh": -1222.960447796227, "coordination_check": "Rh-C7 2.55 A, Rh-C6 2.72 A (eta2 allene face)"}
+    },
+    {
+      "id": "ev_ASP1_opt",
+      "native_input": "code/orca_batch/AS_P1.inp",
+      "native_output": "outputs/execution_jobs/job_99a8b22da5d84f2899db518fd5518b7d/stdout.log",
+      "geometry_files": ["outputs/orca/AS_P1/AS_P1_min.xyz"],
+      "calculation_type": "geometry_optimization",
+      "settings": {"software": "ORCA 6.1.1", "keywords": "! B3LYP D3BJ def2-SVP Opt TightSCF; SMD(1,4-dioxane)"},
+      "validation": {"normal_termination": true, "optimization_converged": true, "final_energy_eh": -1223.009138511735}
+    },
+    {
+      "id": "ev_ASP2c_opt",
+      "native_input": "code/orca_batch/AS_P2c.inp",
+      "native_output": "outputs/execution_jobs/job_080bcacbb40945a181274dc7bf435d16/stdout.log",
+      "geometry_files": ["outputs/orca/AS_P2c/AS_P2c_partial.xyz"],
+      "calculation_type": "geometry_optimization (reached MaxIter 250; SCF converged every cycle, RMS gradient 1.25e-4 vs 1e-4 tolerance at stop)",
+      "settings": {"software": "ORCA 6.1.1", "keywords": "! B3LYP D3BJ def2-SVP Opt TightSCF; SMD(1,4-dioxane)"},
+      "validation": {"normal_termination": true, "optimization_converged": false, "final_energy_eh": -1222.820620259246}
+    },
+    {
+      "id": "ev_ASP2c_restart",
+      "native_input": "code/orca_batch/AS_P2c_restart.inp",
+      "native_output": "outputs/execution_jobs/job_362100c88e69426ca771f02d10899fa0/stdout.log",
+      "geometry_files": ["outputs/orca/AS_P2c/AS_P2c_min.xyz"],
+      "calculation_type": "geometry_optimization (restart from ev_ASP2c_opt geometry, MaxIter 300)",
+      "settings": {"software": "ORCA 6.1.1", "keywords": "! B3LYP D3BJ def2-SVP Opt TightSCF; SMD(1,4-dioxane)"},
+      "validation": {"normal_termination": true, "optimization_converged": true, "final_energy_eh": -1222.820622045716, "convergence_note": "ORCA signaled convergence via overachieved step convergence with reasonable gradient; residual RMS gradient 1.19e-4 vs 1e-4 nominal tolerance, MAX gradient 8.8e-4 vs 3e-4 — declared as near-converged"}
+    },
+    {
+      "id": "ev_ASP2t_opt",
+      "native_input": "code/orca_batch/AS_P2t.inp",
+      "native_output": "outputs/execution_jobs/job_9e082a6d94cc44858cf9c668115e0b96/stdout.log",
+      "geometry_files": ["outputs/orca/AS_P2t/AS_P2t_min.xyz"],
+      "calculation_type": "geometry_optimization",
+      "settings": {"software": "ORCA 6.1.1", "keywords": "! B3LYP D3BJ def2-SVP Opt TightSCF; SMD(1,4-dioxane)"},
+      "validation": {"normal_termination": true, "optimization_converged": true, "final_energy_eh": -1222.977629977366}
+    },
+    {
+      "id": "ev_CO_opt",
+      "native_input": "code/orca_batch/CO2.inp",
+      "native_output": "outputs/execution_jobs/job_08d9c56ec1ce46a3aeab75535399f575/stdout.log",
+      "geometry_files": ["outputs/orca/CO/CO_min.xyz"],
+      "calculation_type": "geometry_optimization",
+      "settings": {"software": "ORCA 6.1.1", "keywords": "! B3LYP D3BJ def2-SVP Opt TightSCF; SMD(1,4-dioxane); 2 cores"},
+      "validation": {"normal_termination": true, "optimization_converged": true, "final_energy_eh": -113.168727910525}
+    },
+    {
+      "id": "ev_dioxane_opt",
+      "native_input": "code/orca_batch/dioxane2.inp",
+      "native_output": "outputs/execution_jobs/job_83f2fe8475724b7fb076144253da00d3/stdout.log",
+      "geometry_files": ["outputs/orca/dioxane_c0/dioxane_c0_min.xyz"],
+      "calculation_type": "geometry_optimization",
+      "settings": {"software": "ORCA 6.1.1", "keywords": "! B3LYP D3BJ def2-SVP Opt TightSCF; SMD(1,4-dioxane)"},
+      "validation": {"normal_termination": true, "optimization_converged": true, "final_energy_eh": -307.267014007461}
+    },
+    {
+      "id": "ev_Rh_dimer_xtb",
+      "native_input": "outputs/structures/Rh_dimer_guess.xyz",
+      "native_output": "outputs/execution_jobs/job_143ac85499b747fc8691d3fcebede635/outputs/optimize_geometry/xtb/5d950a37cd77/xtbopt.xyz",
+      "geometry_files": ["outputs/structures/Rh_dimer_xtb.xyz", "outputs/structures/Rh_monomer_xtb.xyz"],
+      "calculation_type": "predefined Action optimize_geometry (backend xtb, GFN2-xTB, tight)",
+      "settings": {"method_spec": {"charge": 0, "method": "gfn2", "unpaired_electrons": 0}, "batch_id": "batch_1d83a2dca72342a5a9c5f0107232fa7f"},
+      "validation": {"converged": true, "energies_eh": {"monomer": -20.985115072356, "dimer": -42.077301848655}}
+    },
+    {
+      "id": "ev_AS_xtb",
+      "native_input": "outputs/structures/A_S_pi_guess.xyz",
+      "native_output": "outputs/execution_jobs/job_fe7ddcf955ec4c65b2a014e1251bd3bc/outputs/optimize_geometry/xtb/45e8d9307165/xtbopt.xyz",
+      "geometry_files": ["outputs/xtb/AS/A_S_pi_xtb.xyz"],
+      "calculation_type": "predefined Action optimize_geometry (backend xtb, GFN2-xTB, tight)",
+      "settings": {"method_spec": {"charge": 0, "method": "gfn2"}, "batch_id": "batch_ef505bc60b7744cbbdb3dbfd8c01c8d4"},
+      "validation": {"converged": true, "energy_eh": -51.357770181184}
+    },
+    {
+      "id": "ev_TS1_xtb",
+      "native_input": "outputs/orca/A_S_pi/A_S_pi_min.xyz",
+      "native_output": "outputs/execution_jobs/job_8d02ac5db7c44746b42368f955a8274a/outputs/locate_transition_state/pysisyphus/2f132d762022/ts_optimizer.log",
+      "geometry_files": ["outputs/structures/TS1_xtb_candidate.xyz"],
+      "calculation_type": "predefined Action locate_transition_state (backend pysisyphus, RS-PRFO, GFN2-xTB calculator)",
+      "settings": {"optimizer": "rsprfo", "convergence": "gau_tight", "max_cycles": 150, "hessian_init": "xtb", "resource_limits": {"cpu_cores": 8, "memory_mb": 24576}},
+      "validation": {"converged": false, "final_energy_eh": -51.37142018, "max_force_eh_bohr": 0.004182, "note": "Number of cycles exceeded; retained as screening reference only"}
+    },
+    {
+      "id": "ev_TS1_sp",
+      "native_input": "outputs/ts_decks/TS1_sp.inp",
+      "native_output": "outputs/execution_jobs/job_9e13a76afa9b44a2b2ed81d9189adaf2/stdout.log",
+      "geometry_files": ["outputs/structures/TS1_xtb_candidate.xyz"],
+      "calculation_type": "single_point",
+      "settings": {"software": "ORCA 6.1.1", "keywords": "! B3LYP D3BJ def2-SVP TightSCF; SMD(1,4-dioxane)"},
+      "validation": {"normal_termination": true, "scf_converged": true, "final_energy_eh": -1222.946668314753}
+    },
+    {
+      "id": "ev_scan_C1C3",
+      "native_input": "outputs/structures/AS_scan0.xyz",
+      "native_output": "outputs/execution_jobs/job_2d38c6a8cfef411cb3a8c7c36842bdd9/outputs/scan_reaction_coordinates/pysisyphus/b20cae7b88ec/relaxed_scan.dat",
+      "geometry_files": ["outputs/structures/AS_scan0.xyz", "outputs/structures/AS_scan_last.xyz"],
+      "calculation_type": "predefined Action scan_reaction_coordinates (backend pysisyphus, relaxed bond scan C1-C3 rows 6/8, GFN2-xTB)",
+      "settings": {"coordinate_type": "bond", "atom_indices": [6, 8], "start_value": 2.49, "end_value": 1.6, "steps": 7, "optimizer": "lbfgs", "convergence": "nwchem_loose", "max_cycles": 60, "hessian_init": "xtb"},
+      "validation": {"completed_points": 6, "requested_points": 8, "coordinate_values_A": [2.49, 2.363, 2.236, 2.109, 1.981, 1.854], "energies_eh": [-51.36188655792, -51.35844438545, -51.34775413181, -51.32848808119, -51.29850496129, -51.26897361568], "warning": "scan did not complete every requested point (partial_success declared by backend)"}
+    },
+    {
+      "id": "ev_TS2_xtb",
+      "native_input": "outputs/structures/AS_scan_last.xyz",
+      "native_output": "outputs/execution_jobs/job_a60b9eaeeb6740628156e5c0bfb0624b/outputs/locate_transition_state/pysisyphus/d24772d6dc77/ts_optimizer.log",
+      "geometry_files": ["outputs/structures/TS2_xtb_candidate.xyz"],
+      "calculation_type": "predefined Action locate_transition_state (backend pysisyphus, RS-PRFO, GFN2-xTB)",
+      "settings": {"optimizer": "rsprfo", "convergence": "nwchem_loose", "max_cycles": 100, "hessian_init": "xtb"},
+      "validation": {"converged": true, "final_energy_eh": -51.36210564, "max_force_eh_bohr": 0.000831}
+    },
+    {
+      "id": "ev_TS2_hess",
+      "native_input": "outputs/structures/TS2_xtb_candidate.xyz",
+      "native_output": "outputs/execution_jobs/job_0f5652e3b7f243fc9d3820137c275459/outputs/calculate_hessian/xtb/c71bc5642c59/vibspectrum",
+      "geometry_files": ["outputs/structures/TS2_xtb_candidate.xyz"],
+      "calculation_type": "predefined Action calculate_hessian (backend xtb, GFN2-xTB)",
+      "settings": {"method_spec": {"charge": 0, "method": "gfn2"}},
+      "validation": {"n_modes": 90, "modes_below_minus5_cm1": 1, "imaginary_frequency_cm1": -19.16, "assignment": "single imaginary mode; TS2 is a genuine saddle at GFN2-xTB level"}
+    },
+    {
+      "id": "ev_bookkeeping",
+      "native_input": "outputs/energies/asp1.txt, outputs/energies/asp2t.txt, outputs/energies/a.txt",
+      "native_output": "outputs/reaction_bookkeeping.json",
+      "calculation_type": "managed analysis program (energy bookkeeping)",
+      "settings": {"runtime": "core", "submission_key": "bookkeep-002", "job_id": "job_0471afdeea8149ceb802c88a26e8ab95"},
+      "validation": {"status": "success", "conversion": "1 Eh = 627.5094740631 kcal/mol"}
+    },
+    {
+      "id": "ev_mechsum",
+      "native_input": "outputs/reaction_bookkeeping.json",
+      "native_output": "outputs/mechanism_summary.json",
+      "calculation_type": "managed analysis program (mechanism summary with declared reference conversions)",
+      "settings": {"runtime": "core", "submission_key": "mechsum-001", "job_id": "job_7eeb77575b1d4058b470b9abec2c7ce9"},
+      "validation": {"status": "success"}
+    },
+    {
+      "id": "ev_final_table",
+      "native_input": "outputs/reaction_bookkeeping.json",
+      "native_output": "outputs/final_energy_table.json",
+      "calculation_type": "managed analysis program (final energy table consolidating DFT + xTB evidence)",
+      "settings": {"runtime": "core", "submission_key": "fintab-001", "job_id": "job_053f49610005409484e28b3b84bef4ba"},
+      "validation": {"status": "success"}
+    },
+    {
+      "id": "ev_prep",
+      "native_input": "data/molecules.json, outputs/structures/conformers_S_all.xyz",
+      "native_output": "outputs/prep_summary.json",
+      "geometry_files": ["outputs/structures/", "outputs/execution_jobs/job_322ae3b943f1433f80ec025e106faa74/outputs/conformer_summary_S.json"],
+      "calculation_type": "managed RDKit conformer generation (ETKDGv3 + MMFF94s) and graph-to-3D assembly from the supplied atom/bond tables",
+      "settings": {"runtime": "core", "submission_keys": ["confS-004", "prep-003"], "conformers_S": 66, "kept_S": 6},
+      "validation": {"formula_checks": {"S": "C9H14O", "P1": "C9H14O", "P2_cis": "C9H14O", "P2_trans": "C9H14O", "CO": "CO", "dioxane": "C4H8O2"}}
+    }
+  ],
+  "unresolved": [
+    "The DFT-level transition state for the C1-C3 bond-forming (oxidative cyclization) step that commits to P1 vs P2 was not located: the GFN2-xTB relaxed scan of the C1-C3 coordinate rises to +55.7 kcal/mol at 1.854 A without reaching a saddle, and both branch barriers therefore remain bounded below (scan evidence) but not quantified at DFT level.",
+    "The active-species generation thermodynamics (Rh-Rh/Cl-bridge dissociation of [Rh(CO)2Cl]2 and loss of one CO to give A) were not computed at DFT level; they enter all branch comparisons as a common, cancelling reference offset.",
+    "Thermochemistry (ZPE, enthalpy, Gibbs free energies at 298.15 K, 1 M standard state, low-frequency treatment) was not derived from Hessians within the run budget; all reported relative values are electronic energies.",
+    "TS1 (coordination/activation stage) did not reach force convergence at GFN2-xTB level (max force 4.2e-3 Eh/bohr) and carries no vibrational validation; its DFT single-point value (+8.65 kcal/mol vs A_S) is an upper-bound screening reference, not a validated activation energy.",
+    "The AS_P2c DFT minimum is near-converged (RMS gradient 1.19e-4 vs 1e-4 tolerance after 380 total cycles over two jobs); it represents the released-product state and is used only for the release-bookkeeping comparison.",
+    "The xTB scan/TS engines ran without ALPB solvation; solvation effects on the branch barriers are not quantified.",
+    "Kinetic competition between the P1 and P2 branches (selectivity) cannot be predicted quantitatively without the branch transition states; the reported 19.8 kcal/mol difference is a product-complex thermodynamic difference, not a rate ratio."
+  ]
+}

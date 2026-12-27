@@ -1,0 +1,317 @@
+{
+  "schema_version": "research-submission/v1-20261014",
+  "hypotheses": [
+    {
+      "hypothesis_id": "H1",
+      "statement": "The green-channel response of probe P to bisulfite arises from nucleophilic addition of HSO3- across the C34=C35 linker, which breaks donor-to-acceptor conjugation, bleaches the bright visible ICT absorption, and leaves a weak, blue-shifted charge-transfer state of the saturated adduct as the lowest excited state.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H2",
+      "statement": "The orange-channel response to hydrogen peroxide arises from oxidation of the aryl-B(pin) group to a phenol (species OX), which preserves the bright donor-to-quinolinium ICT state (similar band position and oscillator strength to P) while modestly modulating its energy.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H3",
+      "statement": "The red-channel viscosity response arises from conformational gating of the same ICT state: torsional relaxation toward a twisted configuration opens a dark (TICT-like) nonradiative decay channel in fluid media, which is suppressed at high viscosity.",
+      "status": "partially supported"
+    },
+    {
+      "hypothesis_id": "H4",
+      "statement": "The bisulfite adduct is formed as a single regioisomer; the thermodynamically preferred connectivity places the sulfonate on the acceptor-side carbon C35 (BSA_B).",
+      "status": "supported"
+    }
+  ],
+  "investigations": [
+    {
+      "investigation_id": "inv-structures",
+      "purpose": "Build 3D structures of the intact probe P (cation), the two bisulfite-adduct regioisomers BSA_A (SO3- at C34, donor side) and BSA_B (SO3- at C35, acceptor side), and the H2O2 oxidation product OX (aryl-B(pin) replaced by OH), all derived from the supplied mapped SMILES without changing the stereochemistry of the scaffold.",
+      "method": "RDKit RWMol graph editing on the mapped SMILES (sulfonate addition saturating C34=C35; B(pin) deletion to OH), ETKDG embedding, MMFF94 minimization, 150-conformer ensembles pruned at 0.5 A RMSD, then GFN2-xTB (tblite/ASE) single-point ranking and constrained-free LBFGS refinement of the best conformers (gas phase).",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_805b34df3c214921b69d753430e1fc49/outputs/structures/metadata.json",
+        "outputs/execution_jobs/job_913322179bf0470cb66338a5cb1931f1/outputs/conformers/BSA_B_gfn2_best.xyz"
+      ],
+      "outcome": "Four relaxed structures obtained (P: C55H50BN2O3+, 111 atoms, charge +1; BSA_A/BSA_B: C55H51BN2O6S, 116 atoms, charge 0; OX: C49H39N2O2+, 92 atoms, charge +1) with atom-map-to-index metadata and fragment definitions used by all later analyses.",
+      "next_decision": "Proceed to DFT optimization of each species at r2SCAN-3c/C-PCM(water)."
+    },
+    {
+      "investigation_id": "inv-dft-opt",
+      "purpose": "Obtain reliable relaxed geometries and electronic energies of P, OX, BSA_A and BSA_B in water for the regioisomer comparison and as starting points for excited-state calculations.",
+      "method": "ORCA 6.1.1, r2SCAN-3c with C-PCM(water), tight SCF, optimization convergence Normal (max 200 steps); charge and multiplicity declared per species (cations +1, adducts 0; all singlets).",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_70267a8b60b74be8b4902aae6648fa10/outputs/optimize_geometry/orca/fb09c1ad54a0/job.xyz",
+        "outputs/execution_jobs/job_0c0f3ef1c413449597294cbc3fd1df92/outputs/optimize_geometry/orca/706ddc1c5960/job.xyz",
+        "outputs/execution_jobs/job_032f4857324c44b491d405d6c1b21706",
+        "outputs/execution_jobs/job_b469d35961ee4ca5906d18d66003d7cf"
+      ],
+      "outcome": "All four optimizations converged. Electronic energies: P -2485.464184808609 Ha; OX -2150.081063255275 Ha; BSA_A -3110.033766578538 Ha; BSA_B -3110.041467543448 Ha.",
+      "next_decision": "Use optimized geometries for TDA-TDDFT and the relaxed-energy regioisomer comparison."
+    },
+    {
+      "investigation_id": "inv-regioisomer",
+      "purpose": "Decide which bisulfite-adduct connectivity (SO3- at C34 vs C35) is the relevant species for the green-channel response.",
+      "method": "Comparison of fully relaxed r2SCAN-3c/C-PCM(water) energies of the two isoelectronic adducts (identical formula C55H51BN2O6S, both neutral singlets), supplemented by earlier GFN2-xTB gas-phase screening and single-point checks. Arithmetic: E(BSA_B) - E(BSA_A) = -3110.041467543448 - (-3110.033766578538) = -0.007700964910 Ha x 627.509474 kcal/mol/Ha = -4.833 kcal/mol.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_0c0f3ef1c413449597294cbc3fd1df92/outputs/optimize_geometry/orca/706ddc1c5960/job.xyz",
+        "outputs/execution_jobs/job_032f4857324c44b491d405d6c1b21706"
+      ],
+      "outcome": "BSA_B (sulfonate at C35, acceptor side) is 4.83 kcal/mol lower than BSA_A at the relaxed r2SCAN-3c level, corresponding to an equilibrium ratio of about 3.5e3:1 at 298 K. Earlier single-point comparisons on non-relaxed geometries (GFN2 favoring A by 12.9 kcal/mol; r2SCAN-3c on GFN2 geometries favoring B by 7.9 kcal/mol) were discarded as unreliable because neither geometry was optimized at the level of the energy evaluation.",
+      "next_decision": "Carry both regioisomers through the excited-state analysis; treat BSA_B as the thermodynamic adduct."
+    },
+    {
+      "investigation_id": "inv-tda-photophysics",
+      "purpose": "Compare the principal absorption bands (400-750 nm window) and the spatial character of the lowest/visible excited states of P, OX, BSA_A and BSA_B.",
+      "method": "ORCA 6.1.1 TDA-TDDFT, CAM-B3LYP/def2-SVP, C-PCM(water), 30 singlet states, on the r2SCAN-3c optimized geometries; wavefunctions exported with orca_2json; fragment-resolved hole/particle analysis (diagonal MO populations) and Gaussian-broadened absorption envelopes (FWHM 0.30 eV); main band defined as the envelope maximum within 400-750 nm.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_d3ec8ee8019f4c7591203072274595d2/outputs/analysis/P_photophysics.json",
+        "outputs/execution_jobs/job_2ddc5e1d93fb4489810ca50ed14da8fd/outputs/analysis/OX_photophysics.json",
+        "outputs/execution_jobs/job_19af259afd124dec95f5b41332bc939b/outputs/analysis/BSA_A_photophysics.json",
+        "outputs/execution_jobs/job_a0bde2bdda5c49a983c3df11757fdc4f/outputs/analysis/BSA_B_photophysics.json"
+      ],
+      "outcome": "P and OX have nearly identical bright ICT first states (537.8 nm, f=1.71 vs 535.8 nm, f=1.67). Both bisulfite adducts have a strongly bleached visible band: the lowest state is a weak donor-to-acceptor CT state (BSA_A 417.2 nm f=0.053; BSA_B 480.8 nm f=0.024) and the principal absorption moves to the UV (BSA_A 352.2 nm f=0.997; BSA_B 354.7 nm f=0.890, donor-localized).",
+      "next_decision": "Use the adduct photophysics for the green-channel account and the P/OX comparison for the orange-channel account."
+    },
+    {
+      "investigation_id": "inv-torsion-D1",
+      "purpose": "Test whether donor-side torsion (xanthene-C17-C18-N19-C20 dihedral, maps 17-18-19-20) can account for the viscosity response by modulating the brightness of the ICT state.",
+      "method": "GFN2-xTB (tblite/ASE) relaxed torsional scan of D1 in the intact cation P (15-degree chain with exact rigid pre-rotation, FixInternals dihedral constraints, LBFGS fmax=0.03 eV/A), followed by TDA-TDDFT (CAM-B3LYP/def2-SVP, C-PCM water, 30 states) at the planar (0 degree) and perpendicular (90 degree) scan geometries with the same photophysical analysis.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_c54b819ede1c4639a3f51b5cdd8b4e40/outputs/torsion/P_D1_scan.json",
+        "outputs/execution_jobs/job_e1ff9715783d40a79143a58d72615653/outputs/analysis/P_D1planar_photophysics.json",
+        "outputs/execution_jobs/job_97e13f2e818645f0958f353b8c8277fe/outputs/analysis/P_D1perp_photophysics.json"
+      ],
+      "outcome": "The D1 ground-state profile is shallow: starting from the DFT geometry (33.80 degrees), relative energies are 0 deg -3.75, 15 deg -5.08, 30 deg -5.52 (minimum), 45 deg -4.99, 60 deg -3.51, 75 deg -1.39, 90 deg +0.86 kcal/mol. TDA-TDDFT gives a bright ICT S1 at BOTH planar (2.258 eV / 549.0 nm, f=1.733) and perpendicular (2.359 eV / 525.6 nm, f=1.798) geometries. Donor twist therefore modulates the band position (526-549 nm) but does not create a dark state.",
+      "next_decision": "Test the alternative TICT coordinate: torsion about the linker C34=C35 double bond (D3)."
+    },
+    {
+      "investigation_id": "inv-torsion-D3",
+      "purpose": "Test the classic hemicyanine TICT coordinate - torsion about the ethene linker C34=C35 - as the dark-state coordinate relevant to viscosity gating.",
+      "method": "Exact rigid rotation of the acceptor-side group (atom maps 35-61) about the C34=C35 axis of the r2SCAN-3c optimized P geometry, taking the C11-C34-C35-C36 dihedral from 179.5 to 90.0 degrees (geometry construction only, no optimization), then the same TDA-TDDFT + photophysical analysis pipeline.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_3f713a6e78a243c4a3550b3a5b2c7d3c/outputs/torsion/P_D3_record.json",
+        "outputs/execution_jobs/job_3f713a6e78a243c4a3550b3a5b2c7d3c/outputs/torsion/P_D3_twist90.xyz",
+        "outputs/execution_jobs/job_15ce1feb4c894c5e89440a37183fa35f/outputs/analysis/P_D3twist_photophysics.json"
+      ],
+      "outcome": "At the 90-degree linker-twisted geometry the bright visible band collapses: no state in the 400-750 nm window carries appreciable oscillator strength (all f <= 0.04; the envelope maximum falls at the window edge, 749.6 nm, with strongest_state_in_window = null), and the lowest TDA states become near-dark low-energy charge-separated states (S1 at 0.25 eV, f=0.0008; diradicaloid, TDA-qualitative only). Linker torsion, unlike donor torsion, switches the visible ICT transition off.",
+      "next_decision": "Assemble the three-response molecular account and write the report."
+    },
+    {
+      "investigation_id": "inv-d2-scan",
+      "purpose": "Original plan: relaxed scan of the core/linker torsion C8-C11-C34-C35 (D2) as an additional conformational coordinate.",
+      "method": "GFN2-xTB (tblite/ASE) relaxed torsional scan with exact rigid pre-rotation and FixInternals constraints, as for D1.",
+      "status": "failed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_8b10913f9be94fc68ef3d2c1041ad96a"
+      ],
+      "outcome": "The scan produced geometrically intact structures (bond lengths verified normal by inspection of the XYZ frames) but unphysical GFN2 energies (+185 to +333 kcal/mol), diagnosed as semiempirical SCF-solution instability at twisted geometries. The scan was dropped and not repeated at DFT level; the D1 scan and the D3 single-point twist cover the conformational question.",
+      "next_decision": "No further action; documented as a limitation."
+    },
+    {
+      "investigation_id": "inv-figures",
+      "purpose": "Produce figures summarizing the broadened spectra and the donor-torsion profile for the report.",
+      "method": "Python/numpy program generating SVG figures from the photophysics and torsion-scan JSON artifacts (Gaussian broadening FWHM 0.30 eV, 300-750 nm grid, shaded 400-750 nm comparison window).",
+      "status": "completed",
+      "artifact_paths": [
+        "report/images/spectra.svg",
+        "report/images/torsion_D1.svg"
+      ],
+      "outcome": "report/images/spectra.svg (broadened envelopes of P, OX, BSA_A, BSA_B) and report/images/torsion_D1.svg (D1 relaxed-scan profile) generated.",
+      "next_decision": "Referenced from report/report.md."
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "ev-p-spectrum",
+      "investigation_ids": ["inv-tda-photophysics"],
+      "description": "Intact probe P (cation, water): bright low-energy ICT band in the visible; principal band of the whole spectrum is S1.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_d3ec8ee8019f4c7591203072274595d2/outputs/analysis/P_photophysics.json",
+        "outputs/execution_jobs/job_d3ec8ee8019f4c7591203072274595d2/outputs/analysis/P_states.csv"
+      ],
+      "quantities": [
+        {"name": "S1 energy", "value": 2.3054, "unit": "eV", "conditions": "TDA-TDDFT CAM-B3LYP/def2-SVP, C-PCM water, r2SCAN-3c geometry, vertical", "definition": "first singlet excitation energy"},
+        {"name": "S1 wavelength", "value": 537.8, "unit": "nm", "conditions": "as above", "definition": "wavelength of S1"},
+        {"name": "S1 oscillator strength", "value": 1.7065, "unit": "dimensionless", "conditions": "as above", "definition": "oscillator strength of S1"},
+        {"name": "main band (400-750 nm)", "value": 537.9, "unit": "nm", "conditions": "Gaussian broadening FWHM 0.30 eV", "definition": "maximum of the broadened envelope within 400-750 nm"},
+        {"name": "S1 hole on donor side", "value": 0.7947, "unit": "fraction", "conditions": "fragment analysis, diagonal populations", "definition": "hole weight on donor-side fragments (xanthene + NPh2)"},
+        {"name": "S1 particle on acceptor side", "value": 0.4484, "unit": "fraction", "conditions": "fragment analysis, diagonal populations", "definition": "particle weight on acceptor-side fragments (quinolinium + benzyl)"}
+      ]
+    },
+    {
+      "evidence_id": "ev-ox-spectrum",
+      "investigation_ids": ["inv-tda-photophysics"],
+      "description": "H2O2 oxidation product OX (phenol instead of B(pin), cation, water): bright ICT band essentially unchanged relative to P.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_2ddc5e1d93fb4489810ca50ed14da8fd/outputs/analysis/OX_photophysics.json",
+        "outputs/execution_jobs/job_2ddc5e1d93fb4489810ca50ed14da8fd/outputs/analysis/OX_states.csv"
+      ],
+      "quantities": [
+        {"name": "S1 energy", "value": 2.314, "unit": "eV", "conditions": "TDA-TDDFT CAM-B3LYP/def2-SVP, C-PCM water, r2SCAN-3c geometry, vertical", "definition": "first singlet excitation energy"},
+        {"name": "S1 wavelength", "value": 535.8, "unit": "nm", "conditions": "as above", "definition": "wavelength of S1"},
+        {"name": "S1 oscillator strength", "value": 1.6726, "unit": "dimensionless", "conditions": "as above", "definition": "oscillator strength of S1"},
+        {"name": "main band (400-750 nm)", "value": 535.8, "unit": "nm", "conditions": "Gaussian broadening FWHM 0.30 eV", "definition": "maximum of the broadened envelope within 400-750 nm"},
+        {"name": "S2 wavelength", "value": 372.7, "unit": "nm", "conditions": "as above", "definition": "second singlet excitation (f=0.476)"}
+      ]
+    },
+    {
+      "evidence_id": "ev-bsa-a-spectrum",
+      "investigation_ids": ["inv-tda-photophysics", "inv-regioisomer"],
+      "description": "Bisulfite adduct BSA_A (SO3- at C34, neutral, water): visible ICT band bleached; principal band moves to the UV.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_19af259afd124dec95f5b41332bc939b/outputs/analysis/BSA_A_photophysics.json",
+        "outputs/execution_jobs/job_19af259afd124dec95f5b41332bc939b/outputs/analysis/BSA_A_states.csv"
+      ],
+      "quantities": [
+        {"name": "S1 energy", "value": 2.972, "unit": "eV", "conditions": "TDA-TDDFT CAM-B3LYP/def2-SVP, C-PCM water, r2SCAN-3c geometry, vertical", "definition": "first singlet excitation energy"},
+        {"name": "S1 wavelength", "value": 417.2, "unit": "nm", "conditions": "as above", "definition": "wavelength of S1"},
+        {"name": "S1 oscillator strength", "value": 0.0529, "unit": "dimensionless", "conditions": "as above", "definition": "oscillator strength of S1 (31x weaker than P)"},
+        {"name": "principal band (whole spectrum)", "value": 352.2, "unit": "nm", "conditions": "as above", "definition": "strongest state overall: S2, f=0.997, donor-localized"},
+        {"name": "S1 hole on donor side", "value": 0.9356, "unit": "fraction", "conditions": "fragment analysis", "definition": "hole weight on donor-side fragments"},
+        {"name": "S1 particle on acceptor side", "value": 0.8845, "unit": "fraction", "conditions": "fragment analysis", "definition": "particle weight on acceptor-side fragments"}
+      ]
+    },
+    {
+      "evidence_id": "ev-bsa-b-spectrum",
+      "investigation_ids": ["inv-tda-photophysics", "inv-regioisomer"],
+      "description": "Bisulfite adduct BSA_B (SO3- at C35, neutral, water; thermodynamic adduct): same qualitative photophysics as BSA_A - bleached visible band, UV principal band, weak blue-shifted CT S1.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_a0bde2bdda5c49a983c3df11757fdc4f/outputs/analysis/BSA_B_photophysics.json",
+        "outputs/execution_jobs/job_a0bde2bdda5c49a983c3df11757fdc4f/outputs/analysis/BSA_B_states.csv"
+      ],
+      "quantities": [
+        {"name": "S1 energy", "value": 2.5787, "unit": "eV", "conditions": "TDA-TDDFT CAM-B3LYP/def2-SVP, C-PCM water, r2SCAN-3c geometry, vertical", "definition": "first singlet excitation energy"},
+        {"name": "S1 wavelength", "value": 480.8, "unit": "nm", "conditions": "as above", "definition": "wavelength of S1"},
+        {"name": "S1 oscillator strength", "value": 0.0238, "unit": "dimensionless", "conditions": "as above", "definition": "oscillator strength of S1 (72x weaker than P)"},
+        {"name": "principal band (whole spectrum)", "value": 354.7, "unit": "nm", "conditions": "as above", "definition": "strongest state overall: S3, f=0.890, donor-localized"},
+        {"name": "S1 hole on donor side", "value": 0.9428, "unit": "fraction", "conditions": "fragment analysis", "definition": "hole weight on donor-side fragments"},
+        {"name": "S1 particle on acceptor side", "value": 0.8851, "unit": "fraction", "conditions": "fragment analysis", "definition": "particle weight on acceptor-side fragments"}
+      ]
+    },
+    {
+      "evidence_id": "ev-regioisomer-energetics",
+      "investigation_ids": ["inv-regioisomer", "inv-dft-opt"],
+      "description": "Relaxed r2SCAN-3c/C-PCM(water) energy comparison of the two bisulfite-adduct regioisomers (identical formula and charge).",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_0c0f3ef1c413449597294cbc3fd1df92/outputs/optimize_geometry/orca/706ddc1c5960/job.xyz",
+        "outputs/execution_jobs/job_032f4857324c44b491d405d6c1b21706"
+      ],
+      "quantities": [
+        {"name": "E(BSA_A)", "value": -3110.033766578538, "unit": "hartree", "conditions": "r2SCAN-3c, C-PCM water, relaxed minimum, charge 0, singlet", "definition": "electronic energy of the C34-sulfonate adduct"},
+        {"name": "E(BSA_B)", "value": -3110.041467543448, "unit": "hartree", "conditions": "r2SCAN-3c, C-PCM water, relaxed minimum, charge 0, singlet", "definition": "electronic energy of the C35-sulfonate adduct"},
+        {"name": "E(BSA_B) - E(BSA_A)", "value": -4.833, "unit": "kcal/mol", "conditions": "difference of the two relaxed energies; -0.007700964910 Ha x 627.509474 kcal/mol/Ha", "definition": "relative stability; negative means BSA_B lower; corresponds to ~3.5e3:1 at 298 K"}
+      ]
+    },
+    {
+      "evidence_id": "ev-d1-torsion",
+      "investigation_ids": ["inv-torsion-D1"],
+      "description": "Donor-twist coordinate (D1) in intact P: shallow ground-state profile and bright S1 at both planar and perpendicular geometries.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_c54b819ede1c4639a3f51b5cdd8b4e40/outputs/torsion/P_D1_scan.json",
+        "outputs/execution_jobs/job_e1ff9715783d40a79143a58d72615653/outputs/analysis/P_D1planar_photophysics.json",
+        "outputs/execution_jobs/job_97e13f2e818645f0958f353b8c8277fe/outputs/analysis/P_D1perp_photophysics.json"
+      ],
+      "quantities": [
+        {"name": "DFT-geometry D1 dihedral", "value": 33.8, "unit": "degrees", "conditions": "r2SCAN-3c optimized P", "definition": "C17-C18-N19-C20 dihedral of the optimized structure"},
+        {"name": "scan minimum", "value": -5.52, "unit": "kcal/mol", "conditions": "GFN2-xTB gas phase, relative to the DFT-geometry point", "definition": "energy at 30 degrees (scan minimum)"},
+        {"name": "planar point", "value": -3.75, "unit": "kcal/mol", "conditions": "GFN2-xTB gas phase, relative to the DFT-geometry point", "definition": "energy at 0 degrees"},
+        {"name": "perpendicular point", "value": 0.86, "unit": "kcal/mol", "conditions": "GFN2-xTB gas phase, relative to the DFT-geometry point", "definition": "energy at 90 degrees; barrier ~6.4 kcal/mol above the 30-degree minimum"},
+        {"name": "S1 at planar geometry", "value": 549.0, "unit": "nm", "conditions": "TDA-TDDFT CAM-B3LYP/def2-SVP C-PCM water, vertical", "definition": "S1 wavelength (2.258 eV, f=1.733) at D1=0 degrees"},
+        {"name": "S1 at perpendicular geometry", "value": 525.6, "unit": "nm", "conditions": "TDA-TDDFT CAM-B3LYP/def2-SVP C-PCM water, vertical", "definition": "S1 wavelength (2.359 eV, f=1.798) at D1=90 degrees"}
+      ]
+    },
+    {
+      "evidence_id": "ev-d3-linker-twist",
+      "investigation_ids": ["inv-torsion-D3"],
+      "description": "Linker (ethene) twist coordinate (D3) in intact P: at 90 degrees about C34=C35 the visible band collapses - the TICT-like dark configuration.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_3f713a6e78a243c4a3550b3a5b2c7d3c/outputs/torsion/P_D3_record.json",
+        "outputs/execution_jobs/job_15ce1feb4c894c5e89440a37183fa35f/outputs/analysis/P_D3twist_photophysics.json"
+      ],
+      "quantities": [
+        {"name": "ethene dihedral twisted to", "value": 90.0, "unit": "degrees", "conditions": "rigid rotation of maps 35-61 about C34=C35 from the r2SCAN-3c optimized P (start 179.5 degrees)", "definition": "C11-C34-C35-C36 dihedral after rotation"},
+        {"name": "states in 400-750 nm window with appreciable f", "value": null, "unit": "count", "conditions": "TDA-TDDFT CAM-B3LYP/def2-SVP C-PCM water at the twisted geometry", "definition": "no state in the window has f above 0.04; strongest_state_in_window = null"},
+        {"name": "main band (400-750 nm)", "value": 749.6, "unit": "nm", "conditions": "Gaussian broadening FWHM 0.30 eV", "definition": "envelope maximum sits at the window edge (flagged at_window_edge), i.e. the visible absorption is extinguished"}
+      ]
+    }
+  ],
+  "conclusions": [
+    {
+      "conclusion_id": "C1",
+      "statement": "Bisulfite response (green channel): HSO3- addition across the linker C34=C35 breaks the donor-pi-acceptor conjugation. In both regioisomers the bright visible ICT transition of P (537.8 nm, f=1.71) collapses to a weak donor-to-acceptor charge-transfer state (BSA_A 417.2 nm f=0.053; BSA_B 480.8 nm f=0.024) and the principal absorption moves to the UV (352-355 nm, donor-localized). The green emission therefore comes from the surviving weak/blue-shifted CT state of the saturated adduct, not from the intact dye's red ICT state.",
+      "evidence_ids": ["ev-p-spectrum", "ev-bsa-a-spectrum", "ev-bsa-b-spectrum", "ev-regioisomer-energetics"],
+      "scope_and_uncertainty": "Computed for isolated adducts (no explicit K+/Br- or H-bond network) at the vertical TDA-TDDFT level; the exact emission wavelength is not computed. The thermodynamic adduct is BSA_B (4.83 kcal/mol below BSA_A), but both regioisomers give the same photophysical account, so the green-channel conclusion does not depend on the regioselectivity question."
+    },
+    {
+      "conclusion_id": "C2",
+      "statement": "H2O2 response (orange channel): oxidation of aryl-B(pin) to phenol (OX) does not interrupt the chromophore. The lowest state of OX remains the bright donor-to-quinolinium ICT state at 535.8 nm (f=1.67), essentially identical to P (537.8 nm, f=1.71); the S2/S3 UV bands are also nearly unchanged (372.7/333.7 nm vs 374.6/333.2 nm). The orange-channel response is thus a modulation of the SAME ICT state that gives P its red color - a slightly blue-shifted, slightly weaker transition after donor modification - rather than creation of a new emissive species.",
+      "evidence_ids": ["ev-p-spectrum", "ev-ox-spectrum"],
+      "scope_and_uncertainty": "Based on vertical absorption at one DFT geometry per species; emission (Stokes-shifted) energies were not computed, so the fine orange-vs-red emission-color discrimination relative to the viscosity channel is inferred from the absorption shift and oscillator-strength change, not directly simulated (see limitations)."
+    },
+    {
+      "conclusion_id": "C3",
+      "statement": "Viscosity response (red channel): the red emission derives from the planar bright ICT state of P. Static evidence identifies WHICH torsions matter: donor-side twisting (D1) is shallow on the ground state (minimum at ~30 degrees, perpendicular only +6.4 kcal/mol above the minimum) and keeps S1 bright at all angles (f=1.73-1.80, 526-549 nm) - it gates the color, not the brightness. Linker twisting about C34=C35 (D3, 90 degrees) extinguishes the visible band entirely (no bright state in 400-750 nm) - the classic dark TICT configuration. Viscosity-dependent red enhancement is therefore consistent with suppression of linker torsion (a kinetic/dynamic effect on nonradiative decay), while a static donor-twist dark-state account is excluded by the computed surfaces.",
+      "evidence_ids": ["ev-d1-torsion", "ev-d3-linker-twist", "ev-p-spectrum"],
+      "scope_and_uncertainty": "The D3 twisted geometry is diradicaloid and TDA-TDDFT is only qualitatively reliable there; however, the collapse of pi-overlap at a 90-degree twisted double bond is robust. The viscosity dependence itself (rates versus viscosity) is beyond static electronic-structure scope; TS searches, frequency calculations and trajectories were not performed (not required by the task)."
+    },
+    {
+      "conclusion_id": "C4",
+      "statement": "How far does a common molecular explanation apply? A single framework explains all three channels: one donor(xanthene-NPh2)-pi-acceptor(quinolinium) ICT state whose integrity sets the red/orange emission. The three stimuli act on different parts of that framework: bisulfite covalently interrupts the pi-linker (green, bleached, blue-shifted CT state), H2O2 electronically modulates the donor without breaking conjugation (orange, nearly unchanged bright ICT), and viscosity dynamically gates the linker torsion that leads to a dark TICT state (red enhancement). The common explanation thus holds at the level of the shared ICT state, but the distinct colors arise from three genuinely different molecular mechanisms - covalent interruption, donor substitution, and conformational dynamics - not from one molecular change.",
+      "evidence_ids": ["ev-p-spectrum", "ev-ox-spectrum", "ev-bsa-a-spectrum", "ev-bsa-b-spectrum", "ev-d1-torsion", "ev-d3-linker-twist"],
+      "scope_and_uncertainty": "All conclusions are grounded in gas-phase/solvent-equilibrated static calculations on isolated molecules; no excited-state dynamics, no explicit ions, no emission simulation. The shared-ICT framework is strongly supported; the per-channel mechanisms are supported to different degrees (bisulfite: strong; H2O2: strong for band identity, inferential for emission color; viscosity: coordinate identified, kinetics untested)."
+    }
+  ],
+  "limitations": [
+    "All excited-state results are vertical TDA-TDDFT excitations at ground-state geometries; no excited-state optimizations, emission energies, Stokes shifts or nonadiabatic couplings were computed, so emission colors are inferred from absorption trends.",
+    "TDA (not full TDDFT) with CAM-B3LYP/def2-SVP and C-PCM(water) implicit solvation; basis-set and functional dependence of the absolute wavelengths (~10-30 nm) is not quantified.",
+    "Hole/particle fragment weights use a diagonal MO-population approximation (no overlap matrix), so cross-fragment Mulliken terms are neglected; weights are semi-quantitative.",
+    "The 90-degree linker-twisted (D3) geometry is diradicaloid; TDA-TDDFT there is qualitatively indicative only (spurious low-lying states), although the conclusion (visible band collapse) is robust.",
+    "The D2 (core-linker) relaxed scan failed at the GFN2 level (SCF-solution instability giving unphysical energies despite intact geometries) and was not repeated at DFT level.",
+    "Regioisomer preference is a thermodynamic result only; kinetic regioselectivity of bisulfite addition (transition states) was not computed, consistent with the task scope.",
+    "No explicit counterion (Br-), no K+ or bisulfite ion-pair/H-bond network, and no concentration or pH speciation (HSO3- vs SO3^2-) effects are modeled.",
+    "GFN2-xTB screening and the D1 scan were gas-phase; solvation was included only at the DFT/TDDFT stages."
+  ],
+  "reproducibility": {
+    "software": [
+      "RDKit (ETKDG conformer generation, MMFF94, mapped-SMILES editing)",
+      "ASE + tblite, GFN2-xTB (conformer refinement, torsional scans)",
+      "ORCA 6.1.1 (r2SCAN-3c optimizations; CAM-B3LYP/def2-SVP TDA-TDDFT; C-PCM water; orca_2json export)",
+      "Python 3 / numpy (photophysical analysis, hole/particle fragment weights, Gaussian envelopes, SVG figures)"
+    ],
+    "model_and_settings": "Structures built from the supplied mapped SMILES (atom maps 1-62; linker C34=C35). Conformers: ETKDG, MMFF94, 0.5 A RMSD prune, GFN2-xTB gas-phase ranking/refinement. Geometry optimizations: ORCA r2SCAN-3c, C-PCM(water), Normal convergence, max 200 steps; charges +1 (P, OX) or 0 (BSA_A, BSA_B), singlets (strict electronic-state declaration). Excited states: TDA-TDDFT, CAM-B3LYP/def2-SVP, C-PCM(water), 30 singlet roots, tolerances 1e-6. Main band definition: maximum of a Gaussian-broadened absorption envelope (FWHM = 0.30 eV) within the 400-750 nm window. Hole/particle character: per-MO diagonal atom populations mapped onto predefined fragments (donor xanthene+NPh2, linker ethene, acceptor quinolinium+benzyl) weighted by printed transition amplitudes. Torsion scans: GFN2-xTB/tblite gas phase, LBFGS fmax=0.03 eV/A with ASE FixInternals dihedral constraints and exact rigid pre-rotation onto each 15-degree target.",
+    "artifact_index": [
+      "outputs/execution_jobs/job_805b34df3c214921b69d753430e1fc49/outputs/structures/metadata.json",
+      "outputs/execution_jobs/job_70267a8b60b74be8b4902aae6648fa10/outputs/optimize_geometry/orca/fb09c1ad54a0/job.xyz",
+      "outputs/execution_jobs/job_0c0f3ef1c413449597294cbc3fd1df92/outputs/optimize_geometry/orca/706ddc1c5960/job.xyz",
+      "outputs/execution_jobs/job_d3ec8ee8019f4c7591203072274595d2/outputs/analysis/P_photophysics.json",
+      "outputs/execution_jobs/job_d3ec8ee8019f4c7591203072274595d2/outputs/analysis/P_states.csv",
+      "outputs/execution_jobs/job_2ddc5e1d93fb4489810ca50ed14da8fd/outputs/analysis/OX_photophysics.json",
+      "outputs/execution_jobs/job_2ddc5e1d93fb4489810ca50ed14da8fd/outputs/analysis/OX_states.csv",
+      "outputs/execution_jobs/job_19af259afd124dec95f5b41332bc939b/outputs/analysis/BSA_A_photophysics.json",
+      "outputs/execution_jobs/job_19af259afd124dec95f5b41332bc939b/outputs/analysis/BSA_A_states.csv",
+      "outputs/execution_jobs/job_a0bde2bdda5c49a983c3df11757fdc4f/outputs/analysis/BSA_B_photophysics.json",
+      "outputs/execution_jobs/job_a0bde2bdda5c49a983c3df11757fdc4f/outputs/analysis/BSA_B_states.csv",
+      "outputs/execution_jobs/job_c54b819ede1c4639a3f51b5cdd8b4e40/outputs/torsion/P_D1_scan.json",
+      "outputs/execution_jobs/job_e1ff9715783d40a79143a58d72615653/outputs/analysis/P_D1planar_photophysics.json",
+      "outputs/execution_jobs/job_97e13f2e818645f0958f353b8c8277fe/outputs/analysis/P_D1perp_photophysics.json",
+      "outputs/execution_jobs/job_3f713a6e78a243c4a3550b3a5b2c7d3c/outputs/torsion/P_D3_record.json",
+      "outputs/execution_jobs/job_3f713a6e78a243c4a3550b3a5b2c7d3c/outputs/torsion/P_D3_twist90.xyz",
+      "outputs/execution_jobs/job_15ce1feb4c894c5e89440a37183fa35f/outputs/analysis/P_D3twist_photophysics.json",
+      "report/images/spectra.svg",
+      "report/images/torsion_D1.svg",
+      "code/build_structures.py",
+      "code/gen_conformers.py",
+      "code/xtb_refine.py",
+      "code/analyze_photophysics.py",
+      "code/torsion_scan.py",
+      "code/make_twisted.py",
+      "code/make_figure.py",
+      "research/notes.md"
+    ]
+  }
+}

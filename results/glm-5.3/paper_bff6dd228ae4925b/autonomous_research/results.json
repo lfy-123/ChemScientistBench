@@ -1,0 +1,245 @@
+{
+  "schema_version": "research-submission/v1-20261014",
+  "hypotheses": [
+    {
+      "hypothesis_id": "H1",
+      "statement": "Both intact cages C_P and C_T can accommodate the declared cis-[Pd2L2F2]4+ topology with square-planar PdN4 nodes and ligand-bridging pyridyl donors without catastrophic steric conflict, with the Pd...Pd separation set mainly by the donor-ligand N...N span.",
+      "status": "supported-with-qualification"
+    },
+    {
+      "hypothesis_id": "H2",
+      "statement": "Replacing the phenothiazine donor P by the triarylamine donor T makes the intact cage a stronger ground-state electron donor (lower oxidation potential) and a comparably stronger acceptor-side base, because the TPA nitrogen is a stronger pi-donor than the phenothiazine sulfur-nitrogen framework.",
+      "status": "supported-by-experimental-inputs-and-orbital-evidence"
+    },
+    {
+      "hypothesis_id": "H3",
+      "statement": "All four internal photoinduced charge-separation channels (P*->F and P*->Pd in C_P; T*->F and T*->Pd in C_T) are thermodynamically plausible (DeltaG_PET < 0) under the declared shared reference model with E_C = 0.04 eV.",
+      "status": "supported-within-declared-model"
+    },
+    {
+      "hypothesis_id": "H4",
+      "statement": "The T-based cage C_T has more exergonic (more strongly driven) PET channels than the P-based cage C_P for both ligand and metal acceptors, and this ordering is robust to the supplied E_00 digitization envelopes.",
+      "status": "supported-nominally-but-fragile-under-cross-model-uncertainty"
+    },
+    {
+      "hypothesis_id": "H5",
+      "statement": "The Pd-associated metal-accepting state is a competitive or slightly preferred destination relative to the fluorenone F ligand acceptor, because its computed effective reduction reference is slightly more positive than the F-associated experimental reduction potential.",
+      "status": "supported-within-computed-model-with-large-uncertainty"
+    }
+  ],
+  "investigations": [
+    {
+      "investigation_id": "INV1",
+      "purpose": "Build validated 3D structures of ligands P, T, F from their data/system.json identities and measure the pyridyl N...N span each ligand imposes on the cage.",
+      "method": "RDKit ETKDG embedding with MMFF94s refinement; formula validation against expected stoichiometries (C27H17N3S, C47H39N3O, C23H14N2O); conformer-ensemble N...N span statistics; clash screening with covalent-radius criteria.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/ligand_structures.json",
+        "outputs/ligand_P.xyz",
+        "outputs/ligand_T.xyz",
+        "outputs/ligand_F.xyz",
+        "code/build_ligands.py"
+      ],
+      "outcome": "All three ligand structures validated to correct formulas with no severe steric overlaps (P retains two 1.20 A fused-ring C-C distances, within 5% of a normal aromatic bond). N...N spans: P 18.44 A (rigid, ethynyl-extended), T 17.83 A median (flexible, 12.8-19.9 A over 53 clash-free conformers), F 14.62 A (rigid).",
+      "next_decision": "Use the representative conformers as rigid bodies for cage assembly."
+    },
+    {
+      "investigation_id": "INV2",
+      "purpose": "Assemble the intact cages C_P = cis-[Pd2(P)2(F)2]4+ and C_T = cis-[Pd2(T)2(F)2]4+ with the declared topology (two Pd(II) nodes, four bridging neutral ligands, cis ligand arrangement, square-planar PdN4) and characterize the resulting geometry.",
+      "method": "Rigid-body cage assembly from the validated ligand geometries: coordinate-descent minimization of Pd-N target distances (2.03 A), N-Pd-N square-planarity, pyridyl lone-pair orientation toward the nodes, and inter-ligand clash penalties; 8 random restarts per cage.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/cage_geometries.json",
+        "outputs/cage_C_P.xyz",
+        "outputs/cage_C_T.xyz",
+        "code/build_cages.py"
+      ],
+      "outcome": "Closed cages with the correct connectivity were obtained for both systems. C_P: Pd...Pd 17.41 A, mean Pd-N 2.62 A; C_T: Pd...Pd 15.11 A, mean Pd-N 2.66 A. C_T is clash-free; C_P retains only the two intrinsic 1.20 A fused-ring distances of each P copy. The Pd-N distances exceed the 2.03 A target by 0.4-0.7 A, indicating the rigid free-ligand conformers strain the closed topology (the real cage relaxes ligand torsions, especially of flexible T).",
+      "next_decision": "Use these geometries for separation estimates only; the topological conclusion (closure without steric catastrophe) is robust, absolute distances are approximate."
+    },
+    {
+      "investigation_id": "INV3",
+      "purpose": "Build a [Pd(py)4]2+ square-planar node model representing the PdN4 accepting state of the cages and compute its one-electron reduction energetics.",
+      "method": "RDKit pyridine embedding with geometric placement of four pyridines at 90 deg around Pd (Pd-N 2.03 A, lone pairs pointing at Pd); ORCA 6.1.1 B3LYP/def2-SVP/CPCM(acetonitrile) delta-SCF: charge +2 singlet (reference), charge +1 doublet (one-electron reduced).",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/pd_model.xyz",
+        "outputs/pd_model_info.json",
+        "outputs/execution_results/91c7864cbbd6ff4ffd8100cea00d4ee446306f84624b5ca9b6fb28531fa98cc7.json",
+        "outputs/execution_results/183147403feb06fc3e6955f428cc40bfdba94ff8ad4f82c1b780e75b8a756bfc.json",
+        "code/build_pd_model.py"
+      ],
+      "outcome": "Node model built with all Pd-N at exactly 2.03 A. Computed vertical EA of [Pd(py)4]2+ = 2.616 eV (CPCM MeCN, B3LYP/def2-SVP delta-SCF); orbital analysis shows a low-lying LUMO at -2.02 eV consistent with a low-lying metal/ligand-field-accepting state.",
+      "next_decision": "Anchor the Pd reduction reference to the experimental F reduction potential of each cage through the computed EA difference."
+    },
+    {
+      "investigation_id": "INV4",
+      "purpose": "Compute the delta-SCF vertical electron affinities of the free F ligand and the PdN4 node model in the same acetonitrile continuum, for constructing the Pd-channel reduction reference.",
+      "method": "ORCA 6.1.1 B3LYP/def2-SVP/CPCM(acetonitrile) single points on identical geometries: neutral singlet and one-electron-reduced doublet for F; charge +2 singlet and charge +1 doublet for the Pd model; EA = E(N) - E(N+1).",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_results/55993b4cebfcf960510903820987d1153d228e36328ed30fa15ae53833abb024.json",
+        "outputs/execution_results/c33e27952f4c8a2850da4201f364d58e4fb4f0d72fe2ae9a8bc383bd53f48ce3.json",
+        "outputs/execution_results/397c47ceb4ef9b32c12cd9b3dd636ecbedc20ece0ec902f61964c2b902187bdd.json",
+        "outputs/execution_results/87a67b17131a7b2c2b844f57e1e2604b49443ee1a743d9255cf1a8744c72c4f3.json",
+        "outputs/execution_results/200755a98afef0a50ecdad60b9afacb7d2cd684b246f346763e0ed413e57f40d.json"
+      ],
+      "outcome": "EA(F free ligand) = 2.750 eV; EA([Pd(py)4]2+ node) = 2.616 eV; EA(F) - EA(Pd) = +0.134 eV. The F ligand is a marginally better isolated electron acceptor than the PdN4 node in the same continuum, so the Pd reduction reference is slightly more negative than the F reference when anchored on the same experimental scale.",
+      "next_decision": "Construct E_red(Pd, cage) = E_red(F, cage, exp) + (EA_F - EA_Pd) and evaluate all four PET channels."
+    },
+    {
+      "investigation_id": "INV5",
+      "purpose": "Evaluate all four charge-separation channels (P*->F, P*->Pd in C_P; T*->F, T*->Pd in C_T) with the shared Rehm-Weller-type energy balance, retaining separate donor excitation energies and the declared sign convention, and analyze the supplied input-sensitivity envelopes.",
+      "method": "Managed analysis program: DeltaG_PET = E_ox(D) - E_red(A) - E_00(D) - E_C with E_C = 0.04 eV; experimental cage oxidation potentials and F-associated reduction potentials from data/system.json; computed Pd reference from INV4; E_00 scanned over the supplied digitization envelopes (P: 2.681-2.855 eV; T: 2.869-2.890 eV).",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/pet_channel_results.json",
+        "outputs/pet_channel_table.csv",
+        "code/pet_channels.py"
+      ],
+      "outcome": "All four channels are exergonic. C_P: P*->F = -0.71 eV (range -0.83 to -0.65), P*->Pd = -0.84 eV (range -0.96 to -0.79). C_T: T*->F = -1.09 eV (range -1.10 to -1.08), T*->Pd = -1.22 eV (range -1.23 to -1.21). The T cage is more exergonic by 0.38 eV for both acceptor types under the nominal model; the Pd channel is uniformly more exergonic than the F channel by 0.13 eV in both cages (the computed EA difference).",
+      "next_decision": "Write the final report separating structural accommodation, conditional thermodynamic feasibility, robustness analysis, and the explicit statement that no kinetic conclusions follow."
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "EV1",
+      "investigation_ids": ["INV1"],
+      "description": "Validated ligand structures and pyridyl N...N spans from the conformer ensembles.",
+      "artifact_paths": ["outputs/ligand_structures.json"],
+      "quantities": [
+        {"name": "N...N span of ligand P", "value": 18.44, "unit": "angstrom", "conditions": "RDKit ETKDG + MMFF94s representative conformer, gas-phase geometry, free ligand", "definition": "distance between the two terminal pyridyl donor nitrogens of 3,7-bis[(pyridin-3-yl)ethynyl]-10-methyl-10H-phenothiazine"},
+        {"name": "N...N span of ligand T (median)", "value": 17.83, "unit": "angstrom", "conditions": "53 clash-free conformers, range 12.78-19.9", "definition": "distance between the two terminal pyridyl donor nitrogens of the triarylamine-bridged T ligand"},
+        {"name": "N...N span of ligand F", "value": 14.62, "unit": "angstrom", "conditions": "rigid fluorenone core", "definition": "distance between the two terminal pyridyl donor nitrogens of 2,7-bis(pyridin-3-yl)-9H-fluoren-9-one"}
+      ]
+    },
+    {
+      "evidence_id": "EV2",
+      "investigation_ids": ["INV2"],
+      "description": "Cage closure metrics for the two intact 4+ cations under the declared topology.",
+      "artifact_paths": ["outputs/cage_geometries.json", "outputs/cage_C_P.xyz", "outputs/cage_C_T.xyz"],
+      "quantities": [
+        {"name": "Pd...Pd separation in C_P", "value": 17.41, "unit": "angstrom", "conditions": "rigid-body assembly, target Pd-N 2.03 A, clash-penalized", "definition": "metal-metal distance of the assembled cis-[Pd2(P)2(F)2]4+ cage"},
+        {"name": "Pd...Pd separation in C_T", "value": 15.11, "unit": "angstrom", "conditions": "rigid-body assembly, target Pd-N 2.03 A, clash-penalized", "definition": "metal-metal distance of the assembled cis-[Pd2(T)2(F)2]4+ cage"},
+        {"name": "mean Pd-N distance in C_P", "value": 2.618, "unit": "angstrom", "conditions": "rigid-body assembly", "definition": "average of the 8 pyridyl-N to Pd-node distances"},
+        {"name": "mean Pd-N distance in C_T", "value": 2.662, "unit": "angstrom", "conditions": "rigid-body assembly", "definition": "average of the 8 pyridyl-N to Pd-node distances"}
+      ]
+    },
+    {
+      "evidence_id": "EV3",
+      "investigation_ids": ["INV3", "INV4"],
+      "description": "Computed vertical electron affinities (delta-SCF, ORCA 6.1.1 B3LYP/def2-SVP/CPCM acetonitrile).",
+      "artifact_paths": ["outputs/execution_results/91c7864cbbd6ff4ffd8100cea00d4ee446306f84624b5ca9b6fb28531fa98cc7.json", "outputs/execution_results/183147403feb06fc3e6955f428cc40bfdba94ff8ad4f82c1b780e75b8a756bfc.json", "outputs/execution_results/c33e27952f4c8a2850da4201f364d58e4fb4f0d72fe2ae9a8bc383bd53f48ce3.json", "outputs/execution_results/87a67b17131a7b2c2b844f57e1e2604b49443ee1a743d9255cf1a8744c72c4f3.json"],
+      "quantities": [
+        {"name": "EA of free ligand F", "value": 2.75, "unit": "eV", "conditions": "vertical, neutral singlet geometry, CPCM acetonitrile, B3LYP/def2-SVP", "definition": "E(F neutral) - E(F anion) at the neutral geometry"},
+        {"name": "EA of [Pd(py)4]2+ node model", "value": 2.616, "unit": "eV", "conditions": "vertical, dication singlet geometry, CPCM acetonitrile, B3LYP/def2-SVP", "definition": "E([Pd(py)4]2+) - E([Pd(py)4]+) at the 2+ geometry"},
+        {"name": "EA(F) - EA(Pd node)", "value": 0.134, "unit": "eV", "conditions": "same level of theory and continuum", "definition": "computed acceptor-strength difference between the fluorenone ligand and the PdN4 node, used to anchor the Pd reduction reference on the experimental F scale"}
+      ]
+    },
+    {
+      "evidence_id": "EV4",
+      "investigation_ids": ["INV5"],
+      "description": "PET channel free energies for the four declared charge-separation destinations.",
+      "artifact_paths": ["outputs/pet_channel_results.json", "outputs/pet_channel_table.csv"],
+      "quantities": [
+        {"name": "DeltaG_PET(P* -> F) in C_P", "value": -0.707, "unit": "eV", "conditions": "E_ox=+0.47 V (MeCN), E_red=-1.60 V (MeCN, F-associated), E_00=2.737 eV, E_C=0.04 eV", "definition": "E_ox - E_red - E_00 - E_C per electron-transfer event; range over the supplied E_00 envelope: -0.825 to -0.651 eV"},
+        {"name": "DeltaG_PET(P* -> Pd) in C_P", "value": -0.841, "unit": "eV", "conditions": "E_ox=+0.47 V, E_red(Pd, computed)=-1.466 V, E_00=2.737 eV, E_C=0.04 eV", "definition": "E_ox - E_red - E_00 - E_C; range over the E_00 envelope: -0.959 to -0.785 eV"},
+        {"name": "DeltaG_PET(T* -> F) in C_T", "value": -1.09, "unit": "eV", "conditions": "E_ox=+0.34 V (DMSO), E_red=-1.49 V (DMSO, F-associated), E_00=2.880 eV, E_C=0.04 eV", "definition": "E_ox - E_red - E_00 - E_C; range over the E_00 envelope: -1.10 to -1.079 eV"},
+        {"name": "DeltaG_PET(T* -> Pd) in C_T", "value": -1.224, "unit": "eV", "conditions": "E_ox=+0.34 V, E_red(Pd, computed)=-1.356 V, E_00=2.880 eV, E_C=0.04 eV", "definition": "E_ox - E_red - E_00 - E_C; range over the E_00 envelope: -1.234 to -1.213 eV"},
+        {"name": "Delta DeltaG (C_T minus C_P), F channel", "value": -0.383, "unit": "eV", "conditions": "nominal mixed-data model, each cage in its own solvent and reference data", "definition": "difference of the two F-channel PET free energies"},
+        {"name": "Delta DeltaG (C_T minus C_P), Pd channel", "value": -0.383, "unit": "eV", "conditions": "nominal mixed-data model", "definition": "difference of the two Pd-channel PET free energies"}
+      ]
+    },
+    {
+      "evidence_id": "EV5",
+      "investigation_ids": ["INV1", "INV3"],
+      "description": "Frontier-orbital evidence for the ground-state donation/acceptance comparison (older-geometry orbital runs kept as supporting evidence; the delta-SCF energetics in EV3 use the final validated geometries).",
+      "artifact_paths": ["outputs/execution_results/556e92e950b7b7beb5c06919cd3a79b85b12b62c11cc858b55b63ac412322a02.json", "outputs/execution_results/167515ff6c722a5beeaaa58e5a30d761ac5b35edc66c2eb2cfeee4c708c58c5a.json", "outputs/execution_results/6931f302b5bff807a19013a0c23604d597555019e39add60e7a21e3b6a1b58fc.json"],
+      "quantities": [
+        {"name": "HOMO-LUMO gap of donor-ligand P", "value": 3.333, "unit": "eV", "conditions": "B3LYP/def2-SVP/CPCM(MeCN), preliminary geometry (superseded for energetics by delta-SCF)", "definition": "Kohn-Sham HOMO(-5.022)-LUMO(-1.689) gap of the phenothiazine donor"},
+        {"name": "HOMO-LUMO gap of donor-ligand T", "value": 3.581, "unit": "eV", "conditions": "B3LYP/def2-SVP/CPCM(MeCN), preliminary geometry", "definition": "Kohn-Sham HOMO(-4.895)-LUMO(-1.315) gap of the triarylamine donor; the higher HOMO of T is the orbital signature of stronger ground-state donation"},
+        {"name": "HOMO-LUMO gap of acceptor ligand F", "value": 4.271, "unit": "eV", "conditions": "B3LYP/def2-SVP/CPCM(MeCN), preliminary geometry", "definition": "Kohn-Sham HOMO(-6.415)-LUMO(-2.145) gap of fluorenone; deep HOMO confirms F is a weak donor, and the relatively low LUMO makes it the ligand acceptor"}
+      ]
+    }
+  ],
+  "conclusions": [
+    {
+      "conclusion_id": "C1",
+      "statement": "Structural accommodation: both intact cages C_P and C_T can be assembled with the declared cis-[Pd2L2F2]4+ topology - two square-planar Pd(II) PdN4 nodes, four neutral ditopic ligands each bridging both nodes through terminal pyridyl nitrogens, and the two identical ligands occupying adjacent coordination sites at each node - without steric catastrophe. The Pd...Pd separations follow the donor-ligand N...N spans (C_P 17.41 A from the rigid 18.4 A ethynyl-extended P; C_T 15.11 A from the more compact, torsionally flexible T). The rigid-body Pd-N distances of 2.6-2.7 A exceed the 2.03 A target, showing that the real cages must relax ligand torsions (especially of T) on metallation; the topological conclusion is robust but the absolute cage dimensions are approximate.",
+      "evidence_ids": ["EV1", "EV2"],
+      "scope_and_uncertainty": "Rigid free-ligand conformers, ETKDG/MMFF geometries, geometric Pd-N target of 2.03 A; no counterions or explicit solvent; the F ligand is common to both cages so the C_P/C_T dimensional contrast reflects the donor-ligand difference."
+    },
+    {
+      "conclusion_id": "C2",
+      "statement": "Ground-state donation/acceptance: the experimental inputs show the T-based cage is the stronger electron donor (E_ox = +0.34 V vs +0.47 V vs Fc/Fc+) and carries the more positive F-associated reduction potential (-1.49 V vs -1.60 V), i.e. the easier-to-reduce acceptor side. The chemical origin is the triarylamine nitrogen being a stronger pi-electron donor into the ligand framework than the phenothiazine S/N framework, raising the donor HOMO (computed HOMO: T -4.90 eV vs P -5.02 eV) and destabilizing both oxidation and reduction. Because both the donor oxidation and the acceptor reduction shift in the same direction on ligand replacement, the net PET driving force changes by much less than the individual potentials.",
+      "evidence_ids": ["EV5"],
+      "scope_and_uncertainty": "Electrochemistry for C_P in acetonitrile and C_T in DMSO against Fc/Fc+; the HOMO ordering is from B3LYP/def2-SVP Kohn-Sham levels of the free ligands and is used qualitatively only; cage-vs-free-ligand and N-hexyl/N-methyl substituent differences are not resolved."
+    },
+    {
+      "conclusion_id": "C3",
+      "statement": "Conditional thermodynamic feasibility: within the declared shared reference model, all four internal charge-separation channels are exergonic, i.e. thermodynamically plausible. C_P: P*->F = -0.71 eV (envelope -0.83 to -0.65 eV) and P*->Pd = -0.84 eV (envelope -0.96 to -0.79 eV). C_T: T*->F = -1.09 eV (envelope -1.10 to -1.08 eV) and T*->Pd = -1.22 eV (envelope -1.23 to -1.21 eV). The Pd metal destination is slightly more exergonic than the fluorenone ligand destination in both cages (by the computed 0.13 eV EA difference), so the metal-accepting state is a competitive destination, but the 0.13 eV margin is small compared with the model uncertainty.",
+      "evidence_ids": ["EV3", "EV4"],
+      "scope_and_uncertainty": "All values are conditional on the declared physical definitions: E_C = 0.04 eV at an assumed 10 A separation in acetonitrile (supplied model input), the Fc/Fc+ common electrode reference, free-ligand optical E_00 applied to intact cages, and (for the Pd channel) a computed [Pd(py)4]2+ node-model EA anchored by difference to the experimental F reduction of the same cage. This is not a statement about absolute solution free energies."
+    },
+    {
+      "conclusion_id": "C4",
+      "statement": "Comparative driving tendencies and robustness: under the nominal mixed-data model C_T is more exergonic than C_P by 0.38 eV for both acceptor channels. This nominal ordering survives the supplied E_00 digitization envelopes (which barely move the T channels and shift the P channels by at most 0.17 eV). It does NOT survive the unresolved cross-model approximations: the two cages' inputs come from different solvents (MeCN vs DMSO), the optical data are free-ligand values (the P optical sample is even the N-hexyl analogue while the computed cage uses N-methyl), the cage oxidation/reduction potentials are intact-cage quantities while the EAs are free-ligand/node-model quantities, and the Pd reference is a pyridine-only node model rather than the real mixed P/F donor set. A solvent shift of order 0.1-0.2 V or a free-ligand-to-cage shift of the same order would be enough to erase the 0.13 eV F-vs-Pd margin, and a larger transfer error could challenge the 0.38 eV cage-vs-cage margin. The robust conclusions are: (i) all four channels are exergonic with margins (0.6-1.2 eV) far larger than any single listed approximation, and (ii) both the ligand (F) and metal (Pd) destinations are energetically accessible; the ordering between F and Pd destinations and the exact C_T-vs-C_P margin are model-sensitive.",
+      "evidence_ids": ["EV4"],
+      "scope_and_uncertainty": "Explicit non-invented sensitivity analysis: only the supplied E_00 envelopes were propagated numerically. The solvent, free-ligand/cage, substituent (N-hexyl vs N-methyl), and node-model approximations are discussed qualitatively because no data to quantify them were supplied; they are the dominant remaining uncertainty."
+    },
+    {
+      "conclusion_id": "C5",
+      "statement": "What these results do not establish: no transfer rates, branching fractions, recombination lifetimes, reorganization energies, electronic couplings, or assembly kinetics were computed or are implied. Negative DeltaG_PET values establish only that the charge-separated states lie below the excited donor states in the declared energy balance; they say nothing about whether charge separation is fast, selective, or long-lived. Conversely, the positive exergonicity margins (>= 0.65 eV even at the most conservative envelope edge) are large enough that plausible shifts in the unresolved approximations would not make any channel endergonic, so the thermodynamic-plausibility conclusion itself is comparatively robust.",
+      "evidence_ids": ["EV4"],
+      "scope_and_uncertainty": "Kinetic quantities are explicitly outside the question scope; no Marcus parameters were evaluated."
+    }
+  ],
+  "limitations": [
+    "The two cages' electrochemical inputs come from different solvents (C_P in acetonitrile, C_T in DMSO); combining them on a common Fc/Fc+ scale neglects solvent-transfer potentials, which are unresolved with the supplied data.",
+    "The optical E_00 values are free-donor absorption/emission crossings applied to intact cages; the P optical sample is the N-hexyl analogue while the defined computational P carries N-methyl, an unresolved substituent approximation.",
+    "The Pd-channel reduction reference is computed for a [Pd(py)4]2+ model with four pyridines, not the real mixed P(or T)/F pyridyl donor set of the cage nodes; only the EA difference (0.134 eV) is anchored on experimental data, so the F-vs-Pd channel ordering carries the full uncertainty of that difference.",
+    "The delta-SCF vertical electron affinities use B3LYP/def2-SVP with CPCM(acetonitrile) and rigid free-ligand/node geometries; a geometry change on reduction, a larger basis, or a different functional would shift the EA values, and the free-ligand F EA is used as the acceptor-side anchor although the cage reduction is an intact-cage quantity.",
+    "E_C = 0.04 eV is a supplied convention for an estimated 10 A donor-acceptor separation in acetonitrile; the assembled cages show donor-core-to-acceptor distances ranging from about 3 to 13 A depending on the ligand pair considered, so the true Coulomb term varies by tenths of an eV across individual donor-acceptor pairs and is not resolved here.",
+    "Cage geometries come from rigid-body assembly of ETKDG/MMFF free-ligand conformers; Pd-N distances of 2.6-2.7 A instead of the 2.03 A target show that real cages relax ligand torsions, so absolute cage dimensions and donor-acceptor separations are approximate, and no conformational sampling of the intact cages was performed.",
+    "No solvent correction, new spectra, electronic couplings, or kinetic quantities were computed, per the task boundary."
+  ],
+  "reproducibility": {
+    "software": [
+      "RDKit 2025.9.5 (core runtime) - ligand embedding, MMFF94s refinement, formula validation",
+      "ORCA 6.1.1 (quantum backend, calculate_energy / calculate_orbitals Actions) - B3LYP/def2-SVP/CPCM(acetonitrile) single points and orbital analyses",
+      "Python analysis runtime 'core' (numpy 2.4.6) - cage assembly and PET channel energetics"
+    ],
+    "model_and_settings": "Ligands: RDKit ETKDGv3 (seed 20261204, useRandomCoords, pruneRmsThresh 0.3, 60 conformers) with MMFF94s minimization (maxIts 500) and clash screening (0.85x covalent-radius criterion). Cages: rigid-body coordinate descent (8 restarts, 2000 iterations, adaptive step 0.2 -> 1e-4) minimizing Pd-N = 2.03 A targets, N-Pd-N square-planarity, lone-pair alignment, and 2.8 A inter-ligand heavy-atom clash penalties. Electronic structure: ORCA B3LYP/def2-SVP, CPCM(acetonitrile), strict charge/multiplicity declaration; vertical EA = E(N) - E(N+1) at the neutral/2+ geometry. PET balance: DeltaG = E_ox - E_red - E_00 - E_C with E_C = 0.04 eV; experimental potentials and E_00 (with envelopes) exactly as supplied in data/system.json; Pd reference anchored by computed EA difference to the experimental F reduction of each cage. Temperature: not applicable (vertical/ground-state energetics; no thermochemical ensemble). Resource use: single-node CPU only, up to 8 cores per quantum job within the 48-core/200 GB budget; total wall time about 7 hours across all jobs.",
+    "artifact_index": [
+      "data/system.json",
+      "outputs/ligand_structures.json",
+      "outputs/ligand_P.xyz",
+      "outputs/ligand_T.xyz",
+      "outputs/ligand_F.xyz",
+      "outputs/cage_geometries.json",
+      "outputs/cage_C_P.xyz",
+      "outputs/cage_C_T.xyz",
+      "outputs/pd_model.xyz",
+      "outputs/pd_model_info.json",
+      "outputs/pet_channel_results.json",
+      "outputs/pet_channel_table.csv",
+      "outputs/execution_results/556e92e950b7b7beb5c06919cd3a79b85b12b62c11cc858b55b63ac412322a02.json",
+      "outputs/execution_results/167515ff6c722a5beeaaa58e5a30d761ac5b35edc66c2eb2cfeee4c708c58c5a.json",
+      "outputs/execution_results/6931f302b5bff807a19013a0c23604d597555019e39add60e7a21e3b6a1b58fc.json",
+      "outputs/execution_results/91c7864cbbd6ff4ffd8100cea00d4ee446306f84624b5ca9b6fb28531fa98cc7.json",
+      "outputs/execution_results/55993b4cebfcf960510903820987d1153d228e36328ed30fa15ae53833abb024.json",
+      "outputs/execution_results/c33e27952f4c8a2850da4201f364d58e4fb4f0d72fe2ae9a8bc383bd53f48ce3.json",
+      "outputs/execution_results/397c47ceb4ef9b32c12cd9b3dd636ecbedc20ece0ec902f61964c2b902187bdd.json",
+      "outputs/execution_results/96bba7958233fb4596548f759dfe5227fabd36a3719db5fab36c87ac94398f46.json",
+      "outputs/execution_results/1fbc959d2eed592fa806e28547a74895a9335a55da94f55f9fc7ada7ae114947.json",
+      "outputs/execution_results/87a67b17131a7b2c2b844f57e1e2604b49443ee1a743d9255cf1a8744c72c4f3.json",
+      "outputs/execution_results/3b5007910c929dad86d8251402c436427f5b3bde66e919a23f597a5880c50d6f.json",
+      "outputs/execution_results/183147403feb06fc3e6955f428cc40bfdba94ff8ad4f82c1b780e75b8a756bfc.json",
+      "outputs/execution_results/200755a98afef0a50ecdad60b9afacb7d2cd684b246f346763e0ed413e57f40d.json",
+      "code/build_ligands.py",
+      "code/build_cages.py",
+      "code/build_pd_model.py",
+      "code/pet_channels.py"
+    ]
+  }
+}

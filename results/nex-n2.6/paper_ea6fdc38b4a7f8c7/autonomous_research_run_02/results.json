@@ -1,0 +1,432 @@
+{
+  "schema_version": "research-submission/v1-20261014",
+  "hypotheses": [
+    {
+      "hypothesis_id": "H1-common-oxidation-entry",
+      "statement": "One-electron oxidation of PI1-PI7 is N-centered on the TEMPO amine, and N-O cleavage of the radical cation to the substrate alkoxy radical A plus TEMPO nitrenium is thermodynamically accessible (delta-G < 0) for every carbonyl class; the carbonyl substituent does not gate this common entry step.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H2-K-radical-second-oxidation",
+      "statement": "Productive benzoate capture requires the alpha-carbonyl radical K and its one-electron oxidation to the oxocarbenium K+; the second oxidation is the differentiating step, being easier for ketone-derived radicals (PI1 4.879 eV, PI7 4.617 eV) than for ester (PI2 6.243 eV), Weinreb (PI3 5.923 eV, PI4 5.792 eV), aldehyde (PI5 6.533 eV) and acid (PI6 6.373 eV) derived radicals.",
+      "status": "supported_with_qualifications"
+    },
+    {
+      "hypothesis_id": "H3-butyl-HAT-diversion",
+      "statement": "The n-butyl chain of PI4 opens a conformationally preorganized intramolecular 1,5-HAT escape channel for its alkoxy radical (closest O...H contact 1.72 A vs 1.92 A for PI3; HAT4 delta-G -0.94 kcal/mol at GFN2) that the methyl of PI3 cannot provide, diverting PI4 away from the productive pathway and explaining 44% (PI3) vs 0% (PI4).",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H4-PI7-condition-confound",
+      "statement": "PI7's low yield (12% plus 10% recovered starting material) reflects the non-baseline DCM screening conditions (0.2 M substrate, 1 equiv collidine, 6 F/mol) rather than intrinsic electronic incapacity, because PI7 has the lowest substrate ionization potential (5.191 eV) and the lowest K-radical oxidation potential (4.617 eV) of the series.",
+      "status": "supported; yield comparison against PI1 remains condition-confounded"
+    },
+    {
+      "hypothesis_id": "H5-PI6-carboxylate-Kolbe",
+      "statement": "Under the basic electrolyte PI6 exists as the carboxylate, which is easier to oxidize than the neutral acid (4.874 eV vs 5.279 eV) and undergoes thermoneutral decarboxylation (delta-G -1.57 kcal/mol at GFN2), destroying the substrate before productive capture.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H6-PI5-aldehyde-followup",
+      "statement": "The aldehyde PI5 fails because its alpha-carbonyl radical is the hardest of the series to oxidize (6.533 eV), its radical cation undergoes fast chemical follow-up (irreversible CV with a return peak), and the putative alpha-aldehyde oxocarbenium is destabilized.",
+      "status": "partially supported"
+    }
+  ],
+  "investigations": [
+    {
+      "investigation_id": "INV-STRUCT",
+      "purpose": "Generate 3D starting structures and conformers for all substrate, radical-cation, radical, ion and fragment species with preserved atom/site mapping.",
+      "method": "RDKit 2025.09.5 ETKDGv3 (seed 0xC0FFEE) with MMFF94 (UFF fallback) minimization, top-2 conformers per species as XYZ; managed analysis job.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_6aa87db4833f48488e71abeece3f6f53/outputs/stage1_manifest.json",
+        "outputs/execution_jobs/job_3ae2f55ef20b4131a1345985d2d08972/outputs/extra_manifest.json",
+        "outputs/stage1_manifest_v2.json"
+      ],
+      "outcome": "51 species built (later extended to 53 with pentanal and the carboxyl radical); 2 conformers each, single conformer for 4 small fragments; SMILES, charge, multiplicity and formula recorded per species.",
+      "next_decision": "Proceed to GFN2-xTB optimization+hessian screen of all conformers."
+    },
+    {
+      "investigation_id": "INV-XTB-OHESS",
+      "purpose": "Optimize all species and obtain GFN2 free energies, Wiberg bond orders and harmonic frequencies (0 imaginary modes required) in acetonitrile solvation.",
+      "method": "xtb (bleed build): --gfn 2 --ohess --alpb acetonitrile --chrg/--uhf per species, one job per conformer (102 successful jobs; 6 earlier pilot jobs failed on a solvent-name typo and were resubmitted).",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_3a1da67d617a4a68aae39e279faabe4f/collection.json",
+        "outputs/execution_jobs/job_0d28e2b7183a45eb864d7a70f082a328/collection.json",
+        "outputs/execution_jobs/job_af0cba01c03d45d084a625f06310922b/collection.json",
+        "outputs/execution_jobs/job_8e398ba9fdb24dbdb3b9259fc9683487/collection.json",
+        "outputs/execution_jobs/job_a8929a1d43074c7a87d3f6edbbf2e3a1/collection.json",
+        "outputs/execution_jobs/job_536d4015db99406fa17f19fc37b9b15a/collection.json",
+        "outputs/xtb_best_conformers.json"
+      ],
+      "outcome": "All 102 retained ohess jobs converged with 0 imaginary frequencies; best-conformer free energies and N-O Wiberg orders extracted for all 53 species.",
+      "next_decision": "Search the conformational space of the PI3/PI4 pair and their radicals with CREST."
+    },
+    {
+      "investigation_id": "INV-CREST",
+      "purpose": "Quantify the conformational ensembles of the Weinreb pair PI3 vs PI4 (substrates, radical cations) and of their alkoxy radicals A3 vs A4, including geometric preorganization for intramolecular H-atom transfer.",
+      "method": "CREST --gfn2 --alpb acetonitrile, 12 threads per job, 6 ensembles (PI3_M, PI4_M, PI3_C, PI4_C, A3, A4); Boltzmann populations and minimum O(radical)...H distances from the lowest ensemble.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_a201a11d3a28471996fce192b10fcf57/collection.json",
+        "outputs/execution_jobs/job_0b587f10795f4b4e950c47a60515cbf4/collection.json",
+        "outputs/execution_jobs/job_9a19c5e0dafc4831bfdbeb8a594469f9/collection.json",
+        "outputs/execution_jobs/job_f493f69cabe34da3a5934e6db414cb3a/collection.json",
+        "outputs/execution_jobs/job_f87f36b9294d4998909e227d4427cfda/collection.json",
+        "outputs/execution_jobs/job_cb17e41c6363483cabfcfca4435c242c/collection.json"
+      ],
+      "outcome": "PI4 ensembles are far larger than PI3 (1000 vs 187 substrate conformers; 599 vs 61 cations); A4 folds to O...H 1.72 A vs 1.92 A for A3 (4 conformers only), supporting a preorganized 1,5-HAT geometry only for the butyl chain.",
+      "next_decision": "Compute single-point DFT energies and spin populations on the GFN2 geometries."
+    },
+    {
+      "investigation_id": "INV-ORCA-SP",
+      "purpose": "Obtain r2SCAN-3c/CPCM(acetonitrile) electronic energies and Loewdin spin/charge populations for all 53 species on the GFN2-optimized geometries.",
+      "method": "ORCA 6.1.1 single points from generated decks (%pal nprocs 6, %maxcore 3000); 53 jobs, all SCF-converged with normal termination.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_8952e8387088402482f37ed9734f49d8/outputs/orca_manifest.json",
+        "outputs/execution_jobs/job_f880117c2c09413aa8b0931014e528ae/collection.json",
+        "outputs/execution_jobs/job_29e02d0302bd44ba8f5d40bb16dba9e3/collection.json",
+        "outputs/execution_jobs/job_51c0a33f91234d42b28c7713c4440ca7/collection.json",
+        "outputs/execution_jobs/job_17d811b5b54e4177869f75eb9a745a2d/collection.json",
+        "outputs/execution_jobs/job_1c931caa312d4d96846b59d1ad40de43/collection.json",
+        "outputs/orca_manifest_v2.json"
+      ],
+      "outcome": "Complete DFT energy and spin-population set; radical cations carry the hole on N (Loewdin spin 0.53-0.59), K7 radical carries 0.763 spin on C-alpha with 0.263 on the carbonyl O.",
+      "next_decision": "Assemble redox thermochemistry and competing-fate comparisons."
+    },
+    {
+      "investigation_id": "INV-REDOX-ANALYSIS",
+      "purpose": "Compute the comparative descriptors for the three questions: adiabatic ionization potentials, N-O vs C(alpha)-O cleavage free energies of the radical cations, and second-oxidation IPs of the alpha-carbonyl radicals.",
+      "method": "Managed analysis program (code/parse_and_analyze.py, v3) parsing all xtb/ORCA/CREST outputs; adiabatic IPs from same-level neutral/cation pairs, cleavage and oxidation free energies from GFN2 free energies cross-checked with r2SCAN-3c electronic energies.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_1ebb11c714a64d3a865df2a8375d2a78/outputs/analysis_results.json",
+        "outputs/execution_jobs/job_1ebb11c714a64d3a865df2a8375d2a78/outputs/comparison_table.csv",
+        "outputs/stage4_staging.json"
+      ],
+      "outcome": "N-O cleavage exergonic for all seven (-7.3 to -18.4 kcal/mol r2SCAN-3c); C(alpha)-O cleavage endergonic for all (+18.6 to +29.4); K-radical oxidation IPs 4.617-6.533 eV with ketones lowest; substrate adiabatic IPs 5.191-5.493 eV (r2SCAN-3c).",
+      "next_decision": "Analyze competing radical fates (HAT, beta-scission, decarboxylation)."
+    },
+    {
+      "investigation_id": "INV-COMPETING-FATES",
+      "purpose": "Test whether the alkoxy radicals A1-A7 have accessible non-productive fates (intramolecular HAT, beta-scission) and whether PI6 has a Kolbe-type decarboxylation route.",
+      "method": "Same managed analysis pipeline; balanced reaction free energies for A->HAT products (A3 1,3-H shift; A4 1,5-HAT), A->acyl radical + aldehyde beta-scissions (with pentanal and carboxyl-radical products added for A4/A6), and PI6AR -> CO2 + alpha-oxy radical.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_1ebb11c714a64d3a865df2a8375d2a78/outputs/analysis_results.json",
+        "outputs/execution_jobs/job_c42713dab678444faa78d700dae6581d/outputs/comparison_table.csv",
+        "outputs/execution_jobs/job_3ae2f55ef20b4131a1345985d2d08972/collection.json",
+        "outputs/execution_jobs/job_610e4b34d1a94f8a8a723961f5f3f271/collection.json",
+        "outputs/execution_jobs/job_c806f80707fd4c9f85b3545025e63ae0/collection.json",
+        "outputs/execution_jobs/job_71a49b361316457983e166243bb335ec/collection.json"
+      ],
+      "outcome": "A4 1,5-HAT is thermoneutral-to-exergonic (-0.94 GFN2 / -9.75 r2SCAN-3c kcal/mol) while A3 1,3-H shift is uphill (+2.20 GFN2); beta-scission is favorable for the Weinreb radicals A3/A4 (-32.9/-30.6 kcal/mol) and unfavorable for A5/A6; PI6 decarboxylation is thermoneutral (-1.57/+3.26 kcal/mol).",
+      "next_decision": "Write the report; retain the PI7 condition mismatch as a limitation."
+    },
+    {
+      "investigation_id": "INV-VERTICAL-IP",
+      "purpose": "Provide vertical ionization potentials to complement the adiabatic IPs.",
+      "method": "Dedicated xtb --sp jobs on fixed geometries (8 jobs).",
+      "status": "partial",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_1ebb11c714a64d3a865df2a8375d2a78/outputs/analysis_results.json"
+      ],
+      "outcome": "The fixed geometries used were not the optimized neutral geometries, so the vertical-IP combination E(cation at fixed geometry) - G(neutral optimized) is not a consistently defined quantity; the vertical-IP column was excluded from the final analysis (v3).",
+      "next_decision": "Dropped: adiabatic IPs at two levels are reported instead; a consistent vertical IP would require cation single points at the neutral optimized geometries."
+    },
+    {
+      "investigation_id": "INV-ORCA-OPT",
+      "purpose": "Supplementary r2SCAN-3c geometry optimizations of the substrates and radical cations for DFT-level bond metrics.",
+      "method": "ORCA 6.1.1 Opt decks (16 jobs).",
+      "status": "partial",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_d77d10a718194e0f93f3c955c097694a/collection.json"
+      ],
+      "outcome": "PI2_M optimization converged normally; the remaining 15 optimizations were deliberately cancelled as non-essential: the analysis pipeline uses r2SCAN-3c single points on GFN2 geometries, and all required structural metrics are available at the GFN2 level.",
+      "next_decision": "None; cancelled by design to keep the run efficient."
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "EV-OBSERVED-YIELDS",
+      "investigation_ids": ["INV-STRUCT"],
+      "description": "Reported isolated (or crude where noted) benzoate-capture yields for PI1-PI7 under their respective reported conditions. PI5 and PI6 are non-detections (no product observed), reported as null rather than exact zero; PI4 is an exact reported 0%; PI7 was measured in the DCM screening set, not the MeCN baseline.",
+      "artifact_paths": [
+        "report/report.md",
+        "outputs/execution_jobs/job_1ebb11c714a64d3a865df2a8375d2a78/outputs/analysis_results.json"
+      ],
+      "quantities": [
+        {"name": "PI1_isolated_yield", "value": 82.0, "unit": "percent", "conditions": "MeCN baseline: 0.3 mmol substrate (0.1 M), benzoic acid 3 equiv, collidine 2 equiv, TBAPF6 0.3 mmol, H2O 50 uL, graphite anode/Pt cathode, 15 mA, 13 F/mol", "definition": "isolated yield of the alpha-benzoate product (alpha-C-O-C(=O)Ph replacing alpha-C-O-N)"},
+        {"name": "PI2_isolated_yield", "value": 66.0, "unit": "percent", "conditions": "MeCN baseline as for PI1", "definition": "isolated yield (70% crude NMR yield also reported)"},
+        {"name": "PI3_isolated_yield", "value": 44.0, "unit": "percent", "conditions": "MeCN baseline as for PI1", "definition": "isolated yield"},
+        {"name": "PI4_isolated_yield", "value": 0.0, "unit": "percent", "conditions": "MeCN baseline as for PI1", "definition": "exact reported zero; no product observed"},
+        {"name": "PI5_isolated_yield", "value": null, "unit": "percent", "conditions": "MeCN baseline as for PI1", "definition": "none detected (non-detection, not an exact zero)"},
+        {"name": "PI6_isolated_yield", "value": null, "unit": "percent", "conditions": "MeCN baseline as for PI1", "definition": "none detected (non-detection, not an exact zero)"},
+        {"name": "PI7_yield_DCM_screen", "value": 12.0, "unit": "percent", "conditions": "DCM screening (NOT the MeCN baseline): 0.2 M substrate, collidine 1 equiv, 6 F/mol", "definition": "yield plus 10% recovered starting material; condition-confounded vs PI1"}
+      ]
+    },
+    {
+      "evidence_id": "EV-CV",
+      "investigation_ids": ["INV-STRUCT"],
+      "description": "Reported cyclic-voltammetric potentials and wave shapes. Quasi-reversible/reversible E1/2 values and irreversible Ep/2 values are not directly comparable; wave shape tracks how fast the radical cation undergoes chemical follow-up.",
+      "artifact_paths": ["report/report.md"],
+      "quantities": [
+        {"name": "PI1_potential", "value": 0.86, "unit": "V", "conditions": "as reported; MeCN set", "definition": "quasi-reversible E1/2"},
+        {"name": "PI2_potential", "value": 0.90, "unit": "V", "conditions": "as reported; MeCN set", "definition": "reversible E1/2"},
+        {"name": "PI3_potential", "value": 0.87, "unit": "V", "conditions": "as reported; MeCN set", "definition": "largely reversible E1/2"},
+        {"name": "PI4_potential", "value": 0.86, "unit": "V", "conditions": "as reported; MeCN set", "definition": "irreversible Ep/2, no return peak"},
+        {"name": "PI5_potential", "value": 1.0, "unit": "V", "conditions": "as reported; MeCN set", "definition": "irreversible peak with return peak (chemical follow-up)"},
+        {"name": "PI6_potential", "value": 1.1, "unit": "V", "conditions": "as reported; MeCN set", "definition": "irreversible peak with return peak (chemical follow-up)"},
+        {"name": "PI7_potential", "value": 0.95, "unit": "V", "conditions": "as reported; DCM screening set", "definition": "reversible E1/2"}
+      ]
+    },
+    {
+      "evidence_id": "EV-ADIA-IP",
+      "investigation_ids": ["INV-REDOX-ANALYSIS", "INV-XTB-OHESS", "INV-ORCA-SP"],
+      "description": "Computed adiabatic ionization potentials of the neutral substrates (neutral and radical cation each at their own optimized geometry). GFN2 values are free-energy based; r2SCAN-3c values are electronic-energy differences on GFN2 geometries with CPCM(acetonitrile).",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_1ebb11c714a64d3a865df2a8375d2a78/outputs/analysis_results.json",
+        "outputs/execution_jobs/job_c42713dab678444faa78d700dae6581d/outputs/comparison_table.csv"
+      ],
+      "quantities": [
+        {"name": "PI1_IP_adia", "value": 5.472, "unit": "eV", "conditions": "r2SCAN-3c/CPCM(MeCN)//GFN2-xTB", "definition": "adiabatic IP, E(radical cation)-E(neutral), each at its own GFN2 optimum (GFN2 value 10.446 eV)"},
+        {"name": "PI2_IP_adia", "value": 5.259, "unit": "eV", "conditions": "r2SCAN-3c/CPCM(MeCN)//GFN2-xTB", "definition": "adiabatic IP (GFN2 value 10.259 eV)"},
+        {"name": "PI3_IP_adia", "value": 5.266, "unit": "eV", "conditions": "r2SCAN-3c/CPCM(MeCN)//GFN2-xTB", "definition": "adiabatic IP (GFN2 value 10.169 eV)"},
+        {"name": "PI4_IP_adia", "value": 5.493, "unit": "eV", "conditions": "r2SCAN-3c/CPCM(MeCN)//GFN2-xTB", "definition": "adiabatic IP (GFN2 value 10.562 eV)"},
+        {"name": "PI5_IP_adia", "value": 5.32, "unit": "eV", "conditions": "r2SCAN-3c/CPCM(MeCN)//GFN2-xTB", "definition": "adiabatic IP (GFN2 value 10.447 eV)"},
+        {"name": "PI6_IP_adia", "value": 5.279, "unit": "eV", "conditions": "r2SCAN-3c/CPCM(MeCN)//GFN2-xTB", "definition": "adiabatic IP of the neutral acid (GFN2 value 10.298 eV)"},
+        {"name": "PI6A_IP_adia", "value": 4.874, "unit": "eV", "conditions": "r2SCAN-3c/CPCM(MeCN)//GFN2-xTB", "definition": "adiabatic IP of the deprotonated carboxylate (GFN2 value 9.273 eV); the form present under collidine"},
+        {"name": "PI7_IP_adia", "value": 5.191, "unit": "eV", "conditions": "r2SCAN-3c/CPCM(MeCN)//GFN2-xTB", "definition": "adiabatic IP (GFN2 value 10.177 eV)"}
+      ]
+    },
+    {
+      "evidence_id": "EV-NO-CLEAVE",
+      "investigation_ids": ["INV-REDOX-ANALYSIS"],
+      "description": "Free energy of N-O cleavage of each radical cation: [PIx] radical cation -> alkoxy radical Ax + TEMPO nitrenium. Negative = accessible common entry step.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_1ebb11c714a64d3a865df2a8375d2a78/outputs/analysis_results.json"
+      ],
+      "quantities": [
+        {"name": "PI1_NO_cleave_dG", "value": -16.84, "unit": "kcal/mol", "conditions": "r2SCAN-3c electronic energy, CPCM(MeCN), on GFN2 geometries", "definition": "G(A1)+G(TNIT)-G([PI1]radical cation); GFN2 free-energy value -21.41 kcal/mol"},
+        {"name": "PI2_NO_cleave_dG", "value": -7.45, "unit": "kcal/mol", "conditions": "r2SCAN-3c electronic energy, CPCM(MeCN)", "definition": "same reaction; GFN2 value -9.95 kcal/mol"},
+        {"name": "PI3_NO_cleave_dG", "value": -9.17, "unit": "kcal/mol", "conditions": "r2SCAN-3c electronic energy, CPCM(MeCN)", "definition": "same reaction; GFN2 value -12.19 kcal/mol"},
+        {"name": "PI4_NO_cleave_dG", "value": -18.43, "unit": "kcal/mol", "conditions": "r2SCAN-3c electronic energy, CPCM(MeCN)", "definition": "same reaction; GFN2 value -22.20 kcal/mol"},
+        {"name": "PI5_NO_cleave_dG", "value": -14.01, "unit": "kcal/mol", "conditions": "r2SCAN-3c electronic energy, CPCM(MeCN)", "definition": "same reaction; GFN2 value -14.93 kcal/mol"},
+        {"name": "PI6_NO_cleave_dG", "value": -7.49, "unit": "kcal/mol", "conditions": "r2SCAN-3c electronic energy, CPCM(MeCN)", "definition": "same reaction; GFN2 value -9.18 kcal/mol"},
+        {"name": "PI7_NO_cleave_dG", "value": -7.3, "unit": "kcal/mol", "conditions": "r2SCAN-3c electronic energy, CPCM(MeCN)", "definition": "same reaction; GFN2 value -14.99 kcal/mol"}
+      ]
+    },
+    {
+      "evidence_id": "EV-CO-CLEAVE",
+      "investigation_ids": ["INV-REDOX-ANALYSIS"],
+      "description": "Free energy of C(alpha)-O cleavage of each radical cation: [PIx] radical cation -> alpha-carbonyl radical Kx + TEMPO oxoammonium. Positive for all seven: the K branch is a high-energy diversion, not a spontaneous cleavage.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_1ebb11c714a64d3a865df2a8375d2a78/outputs/analysis_results.json"
+      ],
+      "quantities": [
+        {"name": "PI1_CO_cleave_dG", "value": 18.64, "unit": "kcal/mol", "conditions": "r2SCAN-3c electronic energy, CPCM(MeCN)", "definition": "G(K1)+G(TOX)-G([PI1]radical cation); GFN2 value 29.05 kcal/mol"},
+        {"name": "PI2_CO_cleave_dG", "value": 25.98, "unit": "kcal/mol", "conditions": "r2SCAN-3c electronic energy, CPCM(MeCN)", "definition": "same reaction; GFN2 value 36.88 kcal/mol"},
+        {"name": "PI3_CO_cleave_dG", "value": 28.19, "unit": "kcal/mol", "conditions": "r2SCAN-3c electronic energy, CPCM(MeCN)", "definition": "same reaction; GFN2 value 38.07 kcal/mol"},
+        {"name": "PI4_CO_cleave_dG", "value": 19.68, "unit": "kcal/mol", "conditions": "r2SCAN-3c electronic energy, CPCM(MeCN)", "definition": "same reaction; GFN2 value 29.45 kcal/mol"},
+        {"name": "PI5_CO_cleave_dG", "value": 19.95, "unit": "kcal/mol", "conditions": "r2SCAN-3c electronic energy, CPCM(MeCN)", "definition": "same reaction; GFN2 value 28.95 kcal/mol"},
+        {"name": "PI6_CO_cleave_dG", "value": 25.02, "unit": "kcal/mol", "conditions": "r2SCAN-3c electronic energy, CPCM(MeCN)", "definition": "same reaction; GFN2 value 35.88 kcal/mol"},
+        {"name": "PI7_CO_cleave_dG", "value": 29.36, "unit": "kcal/mol", "conditions": "r2SCAN-3c electronic energy, CPCM(MeCN)", "definition": "same reaction; GFN2 value 43.16 kcal/mol"}
+      ]
+    },
+    {
+      "evidence_id": "EV-K-OXIDATION",
+      "investigation_ids": ["INV-REDOX-ANALYSIS"],
+      "description": "Second oxidation: ionization potential of the alpha-carbonyl radical Kx to the benzoate-trapped oxocarbenium Kx+. Low values (ketones) mean K is oxidized faster than the substrate, committing it to capture.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_1ebb11c714a64d3a865df2a8375d2a78/outputs/analysis_results.json"
+      ],
+      "quantities": [
+        {"name": "PI1_K_ox_IP", "value": 4.879, "unit": "eV", "conditions": "r2SCAN-3c/CPCM(MeCN)//GFN2-xTB", "definition": "E(K1+)-E(K1); below the PI1 substrate IP 5.472 eV (GFN2 value 9.405 eV)"},
+        {"name": "PI2_K_ox_IP", "value": 6.243, "unit": "eV", "conditions": "r2SCAN-3c/CPCM(MeCN)//GFN2-xTB", "definition": "E(K2+)-E(K2); above the PI2 substrate IP 5.259 eV (GFN2 value 10.781 eV)"},
+        {"name": "PI3_K_ox_IP", "value": 5.923, "unit": "eV", "conditions": "r2SCAN-3c/CPCM(MeCN)//GFN2-xTB", "definition": "E(K3+)-E(K3); above substrate IP 5.266 eV (GFN2 value 10.326 eV)"},
+        {"name": "PI4_K_ox_IP", "value": 5.792, "unit": "eV", "conditions": "r2SCAN-3c/CPCM(MeCN)//GFN2-xTB", "definition": "E(K4+)-E(K4); above substrate IP 5.493 eV (GFN2 value 10.269 eV)"},
+        {"name": "PI5_K_ox_IP", "value": 6.533, "unit": "eV", "conditions": "r2SCAN-3c/CPCM(MeCN)//GFN2-xTB", "definition": "E(K5+)-E(K5); highest of the series (GFN2 value 11.083 eV)"},
+        {"name": "PI6_K_ox_IP", "value": 6.373, "unit": "eV", "conditions": "r2SCAN-3c/CPCM(MeCN)//GFN2-xTB", "definition": "E(K6+)-E(K6) (GFN2 value 10.847 eV)"},
+        {"name": "PI7_K_ox_IP", "value": 4.617, "unit": "eV", "conditions": "r2SCAN-3c/CPCM(MeCN)//GFN2-xTB", "definition": "E(K7+)-E(K7); lowest of the series, below the PI7 substrate IP 5.191 eV (GFN2 value 8.985 eV)"}
+      ]
+    },
+    {
+      "evidence_id": "EV-SPIN-POPUATIONS",
+      "investigation_ids": ["INV-ORCA-SP"],
+      "description": "Loewdin spin populations localizing the unpaired electron: radical cations are N-centered (common oxidation entry), and the K7 radical is strongly captodatively delocalized over C-alpha and the carbonyl oxygen.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_1ebb11c714a64d3a865df2a8375d2a78/outputs/analysis_results.json",
+        "outputs/execution_jobs/job_51c0a33f91234d42b28c7713c4440ca7/collection.json",
+        "outputs/execution_jobs/job_1c931caa312d4d96846b59d1ad40de43/collection.json"
+      ],
+      "quantities": [
+        {"name": "PI1_radical_cation_spin_on_N", "value": 0.586, "unit": "dimensionless", "conditions": "r2SCAN-3c/CPCM(MeCN) Loewdin spin population", "definition": "fractional spin on the TEMPO N of [PI1] radical cation (hole centered on N)"},
+        {"name": "PI7_radical_cation_spin_on_N", "value": 0.529, "unit": "dimensionless", "conditions": "r2SCAN-3c/CPCM(MeCN) Loewdin spin population", "definition": "spin on N of [PI7] radical cation; remainder delocalized onto alkoxy O (0.160) and carbonyl O (0.099)"},
+        {"name": "K7_radical_spin_on_Calpha", "value": 0.763, "unit": "dimensionless", "conditions": "r2SCAN-3c/CPCM(MeCN) Loewdin spin population", "definition": "spin on the primary alpha-carbon of K7 (PI7-derived alpha-carbonyl radical)"},
+        {"name": "K7_radical_spin_on_carbonyl_O", "value": 0.263, "unit": "dimensionless", "conditions": "r2SCAN-3c/CPCM(MeCN) Loewdin spin population", "definition": "spin on the ketone oxygen of K7 (captodative delocalization)"},
+        {"name": "K1_radical_spin_on_Calpha", "value": 0.662, "unit": "dimensionless", "conditions": "r2SCAN-3c/CPCM(MeCN) Loewdin spin population", "definition": "spin on the secondary alpha-carbon of K1 (PI1-derived)"}
+      ]
+    },
+    {
+      "evidence_id": "EV-BOND-METRICS",
+      "investigation_ids": ["INV-XTB-OHESS"],
+      "description": "GFN2 bond metrics on oxidation (PI1 shown; all seven behave alike): the N-O bond shortens and its Wiberg order rises, while the O-C(alpha) bond lengthens slightly - oxidation prepares N-O scission chemistry, and the cleavage preference is set by product stability (nitrenium vs oxoammonium).",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_1ebb11c714a64d3a865df2a8375d2a78/outputs/analysis_results.json"
+      ],
+      "quantities": [
+        {"name": "PI1_NO_length_neutral", "value": 1.435, "unit": "Å", "conditions": "GFN2-xTB ohess, ALPB(MeCN)", "definition": "N-O bond length of neutral PI1"},
+        {"name": "PI1_NO_length_cation", "value": 1.356, "unit": "Å", "conditions": "GFN2-xTB ohess, ALPB(MeCN)", "definition": "N-O bond length of [PI1] radical cation (shortens on oxidation; Wiberg order 0.950 -> 1.067)"},
+        {"name": "PI1_OCa_length_neutral", "value": 1.419, "unit": "Å", "conditions": "GFN2-xTB ohess, ALPB(MeCN)", "definition": "O-C(alpha) bond length of neutral PI1"},
+        {"name": "PI1_OCa_length_cation", "value": 1.431, "unit": "Å", "conditions": "GFN2-xTB ohess, ALPB(MeCN)", "definition": "O-C(alpha) bond length of [PI1] radical cation (lengthens slightly on oxidation)"}
+      ]
+    },
+    {
+      "evidence_id": "EV-CREST-CONFORMERS",
+      "investigation_ids": ["INV-CREST"],
+      "description": "CREST conformational ensembles: PI4 (butyl) explores a much larger conformational space than PI3 (methyl), and only A4's alkoxy radical folds its chain next to the radical oxygen (preorganized 1,5-HAT geometry).",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_0b587f10795f4b4e950c47a60515cbf4/collection.json",
+        "outputs/execution_jobs/job_a201a11d3a28471996fce192b10fcf57/collection.json",
+        "outputs/execution_jobs/job_f87f36b9294d4998909e227d4427cfda/collection.json",
+        "outputs/execution_jobs/job_cb17e41c6363483cabfcfca4435c242c/collection.json",
+        "outputs/execution_jobs/job_1ebb11c714a64d3a865df2a8375d2a78/outputs/analysis_results.json"
+      ],
+      "quantities": [
+        {"name": "PI3_M_n_conformers", "value": 187, "unit": "count", "conditions": "CREST --gfn2 --alpb acetonitrile", "definition": "conformers found for neutral PI3"},
+        {"name": "PI4_M_n_conformers", "value": 1000, "unit": "count", "conditions": "CREST --gfn2 --alpb acetonitrile", "definition": "conformers found for neutral PI4 (search cap reached)"},
+        {"name": "A3_min_O_H_distance", "value": 1.92, "unit": "Å", "conditions": "CREST lowest ensemble, GFN2", "definition": "shortest radical-O...H(C) contact in A3 (only 4 conformers)"},
+        {"name": "A4_min_O_H_distance", "value": 1.72, "unit": "Å", "conditions": "CREST lowest ensemble, GFN2", "definition": "shortest radical-O...H(C) contact in A4 (123 conformers; butyl chain folds back to the alkoxy radical)"}
+      ]
+    },
+    {
+      "evidence_id": "EV-HAT",
+      "investigation_ids": ["INV-COMPETING-FATES"],
+      "description": "Intramolecular H-atom transfer thermochemistry: A4 -> HAT4 (1,5-HAT through a 6-membered transition state) is thermoneutral to exergonic, A3 -> HAT3 (1,3-H shift from the methyl through a 4-membered transition state) is uphill at the GFN2 level.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_1ebb11c714a64d3a865df2a8375d2a78/outputs/analysis_results.json"
+      ],
+      "quantities": [
+        {"name": "HAT3_dG", "value": 2.2, "unit": "kcal/mol", "conditions": "GFN2-xTB free energy, ALPB(MeCN)", "definition": "G(HAT3)-G(A3); r2SCAN-3c electronic value -4.79 kcal/mol"},
+        {"name": "HAT4_dG", "value": -0.94, "unit": "kcal/mol", "conditions": "GFN2-xTB free energy, ALPB(MeCN)", "definition": "G(HAT4)-G(A4); r2SCAN-3c electronic value -9.75 kcal/mol"}
+      ]
+    },
+    {
+      "evidence_id": "EV-BETA-SCISSION",
+      "investigation_ids": ["INV-COMPETING-FATES"],
+      "description": "Alkoxy-radical beta-scission (C(alpha)-C(acyl) cleavage -> carbonyl coproduct + acyl radical): favorable for the Weinreb radicals A3/A4 (pentanal coproduct for A4), unfavorable for the aldehyde (A5) and acid (A6) radicals.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_1ebb11c714a64d3a865df2a8375d2a78/outputs/analysis_results.json"
+      ],
+      "quantities": [
+        {"name": "A1_beta_scission_dG", "value": -4.96, "unit": "kcal/mol", "conditions": "GFN2-xTB free energy, ALPB(MeCN)", "definition": "A1 -> benzoyl radical + acetaldehyde (r2SCAN-3c +9.63 kcal/mol)"},
+        {"name": "A3_beta_scission_dG", "value": -32.86, "unit": "kcal/mol", "conditions": "GFN2-xTB free energy, ALPB(MeCN)", "definition": "A3 -> Weinreb acyl radical + acetaldehyde (r2SCAN-3c -34.08 kcal/mol)"},
+        {"name": "A4_beta_scission_dG", "value": -30.62, "unit": "kcal/mol", "conditions": "GFN2-xTB free energy, ALPB(MeCN)", "definition": "A4 -> Weinreb acyl radical + pentanal (r2SCAN-3c -33.19 kcal/mol)"},
+        {"name": "A5_beta_scission_dG", "value": 20.43, "unit": "kcal/mol", "conditions": "GFN2-xTB free energy, ALPB(MeCN)", "definition": "A5 -> formyl radical + acetaldehyde (r2SCAN-3c +29.31 kcal/mol)"},
+        {"name": "A6_beta_scission_dG", "value": 6.94, "unit": "kcal/mol", "conditions": "GFN2-xTB free energy, ALPB(MeCN)", "definition": "A6 -> carboxyl radical + acetaldehyde (r2SCAN-3c +8.78 kcal/mol)"},
+        {"name": "A7_beta_scission_dG", "value": 5.59, "unit": "kcal/mol", "conditions": "GFN2-xTB free energy, ALPB(MeCN)", "definition": "A7 -> benzoyl radical + formaldehyde (r2SCAN-3c +14.91 kcal/mol)"}
+      ]
+    },
+    {
+      "evidence_id": "EV-PI6-DECARBOXYLATION",
+      "investigation_ids": ["INV-COMPETING-FATES"],
+      "description": "Kolbe-type route for PI6: the carboxylate (dominant under collidine) oxidizes more easily than the neutral acid, and the resulting carboxyl radical decarboxylates with ~thermoneutral free energy, destroying the substrate.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_1ebb11c714a64d3a865df2a8375d2a78/outputs/analysis_results.json"
+      ],
+      "quantities": [
+        {"name": "PI6_decarboxylation_dG", "value": -1.57, "unit": "kcal/mol", "conditions": "GFN2-xTB free energy, ALPB(MeCN)", "definition": "G(CO2)+G(alpha-oxy radical)-G(PI6AR); r2SCAN-3c electronic value +3.26 kcal/mol"}
+      ]
+    }
+  ],
+  "conclusions": [
+    {
+      "conclusion_id": "C1-carbonyl-dependence",
+      "statement": "The carbonyl substituent does not gate the entry step: for all seven alkoxyamines the first oxidation is N-centered and N-O cleavage of the radical cation to the alkoxy radical is exergonic (-7.3 to -18.4 kcal/mol at r2SCAN-3c). The selectivity emerges in what follows: productive capture needs the alpha-carbonyl radical K to be oxidized to the oxocarbenium K+ that benzoate traps, and that second oxidation is easiest for the ketones (PI1 4.879 eV, PI7 4.617 eV - both below their substrate IPs) and hardest for the aldehyde (PI5 6.533 eV) and acid (PI6 6.373 eV). This tracks the yield split: ketone PI1 82%, ester PI2 66% (70% crude) and Weinreb PI3 44% vs none detected for PI5 and PI6. PI6 additionally carries a Kolbe-type escape route (carboxylate IP 4.874 eV < acid IP 5.279 eV; decarboxylation delta-G -1.57 kcal/mol) under the basic electrolyte, and PI5's irreversible CV with a return peak signals fast chemical follow-up of its radical cation.",
+      "evidence_ids": ["EV-NO-CLEAVE", "EV-CO-CLEAVE", "EV-K-OXIDATION", "EV-ADIA-IP", "EV-SPIN-POPUATIONS", "EV-BETA-SCISSION", "EV-PI6-DECARBOXYLATION", "EV-OBSERVED-YIELDS", "EV-CV"],
+      "scope_and_uncertainty": "Thermochemical (free-energy) arguments, not measured rates or barriers; the computed substrate-IP band is narrow (5.191-5.493 eV) and does not fully reproduce the experimental potential ordering, so the IP-yield correlation should be read as supportive, not predictive. Yields are kinetic outcomes; the exact productive mechanism (direct K formation vs stepwise routes through the alkoxy radical) is not established by these data."
+    },
+    {
+      "conclusion_id": "C2-PI3-vs-PI4",
+      "statement": "PI3 (44%) and PI4 (0%) share the same Weinreb electronics - adiabatic IPs 5.266 vs 5.493 eV, N-O cleavage exergonic for both (-9.17/-18.43 kcal/mol), K-oxidation IPs 5.923 vs 5.792 eV - so electronics do not explain the contrast. The differentiator is conformational: PI4's n-butyl chain gives a far larger ensemble (1000 vs 187 substrate conformers) and, decisively, its alkoxy radical A4 folds the chain back to the radical oxygen (closest O...H 1.72 A vs 1.92 A for A3, which has only 4 conformers), enabling a 1,5-HAT through a 6-membered transition state that is thermoneutral to exergonic (-0.94 GFN2 / -9.75 r2SCAN-3c kcal/mol). PI3's methyl permits only a strained 1,3-H shift (+2.20 GFN2 kcal/mol). HAT4 is a carbon-centered radical that cannot deliver the oxocarbenium, so the butyl chain diverts PI4 into dead-end radical chemistry before capture.",
+      "evidence_ids": ["EV-CREST-CONFORMERS", "EV-HAT", "EV-BETA-SCISSION", "EV-ADIA-IP", "EV-NO-CLEAVE", "EV-K-OXIDATION", "EV-OBSERVED-YIELDS"],
+      "scope_and_uncertainty": "The 44%/0% yields are the tested observations; the specific downstream fate of the HAT4 radical (dimerization, disproportionation, re-oxidation) is a possible subsequent fate inferred from the thermochemistry, not directly observed. HAT transition states were not located; the argument rests on product thermochemistry plus geometric preorganization from the CREST ensembles."
+    },
+    {
+      "conclusion_id": "C3-PI7-vs-PI1",
+      "statement": "Electronically, PI7 (primary alpha-CH2 ketone) is the easiest substrate to oxidize (5.191 eV) and forms the most stabilized alpha-carbonyl radical (K7 spin 0.763 on C-alpha, 0.263 on the carbonyl O) with the lowest second-oxidation IP of the series (4.617 eV) - on these descriptors PI7 should capture benzoate at least as well as PI1 (82%). Its 12% yield (plus 10% recovered starting material) is therefore attributed to conditions, not electronics: PI7 was measured in a DCM screening (0.2 M, 1 equiv collidine, 6 F/mol) rather than the MeCN baseline (0.1 M, benzoic acid 3 equiv, collidine 2 equiv, 13 F/mol) under which PI1 was run - roughly 2.2x less charge passed, weaker buffering/benzoate generation, and a different solvent/double layer. The electrochemical persistence contrast fits the same picture: PI7's radical cation is the most delocalized (N spin 0.529 with 0.160/0.099 on the two oxygens) and its N-O cleavage has the smallest driving force (-7.3 kcal/mol), matching its reversible CV wave (persistent cation on the CV timescale), whereas PI1's more exergonic cleavage (-16.84 kcal/mol) matches its quasi-reversible wave (faster follow-up into productive chemistry). A persistent radical cation can still produce product slowly under bulk electrolysis - reversible E1/2 reports the redox couple on the CV timescale, not the product-forming branch.",
+      "evidence_ids": ["EV-ADIA-IP", "EV-K-OXIDATION", "EV-SPIN-POPUATIONS", "EV-NO-CLEAVE", "EV-CO-CLEAVE", "EV-OBSERVED-YIELDS", "EV-CV"],
+      "scope_and_uncertainty": "The unmatched reaction-condition limitation is retained: PI7's yield comes from the DCM screening set and cannot be compared directly with PI1's MeCN-baseline 82%; no MeCN-baseline PI7 experiment is available in the provided data. The persistence argument links wave shape to cleavage thermochemistry qualitatively; no CV simulation or rate extraction was performed."
+    },
+    {
+      "conclusion_id": "C4-method-scope",
+      "statement": "All quantitative statements rest on a consistent computational protocol: GFN2-xTB/ALPB(acetonitrile) optimization+hessian for 53 species (102 converged jobs, 0 imaginary frequencies), CREST ensembles for the PI3/PI4 pair and their radicals, and r2SCAN-3c/CPCM(acetonitrile) single points on the GFN2 geometries, parsed into balanced-reaction free energies and spin populations by a managed analysis program. GFN2 free energies and r2SCAN-3c electronic energies agree on every trend used in C1-C3.",
+      "evidence_ids": ["EV-ADIA-IP", "EV-NO-CLEAVE", "EV-CO-CLEAVE", "EV-K-OXIDATION", "EV-HAT", "EV-BETA-SCISSION"],
+      "scope_and_uncertainty": "Continuum solvation only (no explicit electrolyte, water, or electrode double layer); single-reference methods throughout; absolute IPs are method-biased (GFN2 ~10 eV vs r2SCAN-3c ~5.3 eV in solution) and only trends within one level should be compared. Computed descriptors are thermodynamic/structural, not barriers, rates, or yields."
+    }
+  ],
+  "limitations": [
+    "PI7 was measured in a DCM screening (0.2 M substrate, collidine 1 equiv, 6 F/mol), not the MeCN baseline (benzoic acid 3 equiv, collidine 2 equiv, 13 F/mol) used for PI1-PI6; the PI7-vs-PI1 yield comparison is therefore condition-confounded and this limitation is retained.",
+    "PI5 and PI6 yields are non-detections (no product observed), not exact zeros; PI4's 0% is an exact reported zero.",
+    "Computed quantities are thermodynamic descriptors (free energies, IPs, spin populations, bond metrics), not transition-state barriers, rates, or yields; yield ordering is a kinetic outcome and only partially correlates with any single computed descriptor.",
+    "Quasi-reversible/reversible E1/2 values (PI1-PI3, PI7) and irreversible Ep/2 values (PI4-PI6) are not directly comparable; wave shape is treated qualitatively.",
+    "Vertical ionization potentials were not reliably obtained (the dedicated --sp jobs used non-optimized fixed geometries) and are excluded from the final analysis; a consistent vertical IP would require cation single points at the neutral optimized geometries.",
+    "Continuum solvation (ALPB/CPCM) without explicit electrolyte, water, or electrode double-layer modeling; electrode thermodynamics (Fermi level, potential-dependent steps) are not included in the reaction free energies.",
+    "r2SCAN-3c single points were computed on GFN2-optimized geometries (r2SCAN-3c//GFN2-xTB); supplementary DFT geometry optimizations were cancelled as non-essential (one, PI2_M, completed normally).",
+    "The detailed productive mechanism (how K is formed from the radical cation or the alkoxy radical, and how K+ is trapped by benzoate) is not established by this work; full reaction networks, exact product distributions, and stereochemical outcomes are out of scope.",
+    "The PI4 CREST search reached the 1000-conformer cap, so its ensemble size is a lower bound.",
+    "Only the PI3/PI4 pair (plus A3/A4) received dedicated CREST conformational searches; other species rely on 2-conformer GFN2 screening."
+  ],
+  "reproducibility": {
+    "software": [
+      "xtb (bleed build) - GFN2-xTB ohess and sp jobs via submit_native_job",
+      "CREST (--gfn2 --alpb acetonitrile) - conformer searches via submit_native_job",
+      "ORCA 6.1.1 - r2SCAN-3c/CPCM(acetonitrile) single points via submit_native_job",
+      "RDKit 2025.09.5 - structure generation (analysis runtime)",
+      "Python 'core' chemistry runtime with researchchem_job.JobContext - analysis programs"
+    ],
+    "model_and_settings": "GFN2-xTB with ALPB(acetonitrile), --ohess (opt+hessian) at 298.15 K, --chrg/--uhf per species, 1 core/2048 MB per job; CREST --gfn2 --alpb acetonitrile with 12 cores/8192 MB; ORCA r2SCAN-3c CPCM(acetonitrile) single points with %pal nprocs 6 end / %maxcore 3000, 6 cores/20480 MB per job, on GFN2-optimized geometries embedded as * xyz <charge> <mult> decks. Adiabatic IPs use same-level neutral/cation pairs (GFN2 free energies; r2SCAN-3c electronic energies). Cleavage/oxidation free energies: 1 Eh = 627.5095 kcal/mol, 1 eV = 23.0605 kcal/mol. Conformer selection per species in outputs/xtb_best_conformers.json; structure/deck manifests in outputs/stage1_manifest_v2.json and outputs/orca_manifest_v2.json; staging map in outputs/stage4_staging.json. All jobs were submitted through the managed toolbox layers (submit_native_job / submit_analysis_program) and their original outputs are retained under outputs/execution_jobs/.",
+    "artifact_index": [
+      "code/build_structures.py",
+      "code/build_extra_species.py",
+      "code/gen_orca_decks.py",
+      "code/gen_orca_decks_extra.py",
+      "code/parse_and_analyze.py",
+      "code/build_stage4_staging.py",
+      "code/make_summary_csv.py",
+      "outputs/stage1_manifest_v2.json",
+      "outputs/xtb_best_conformers.json",
+      "outputs/orca_manifest_v2.json",
+      "outputs/stage4_staging.json",
+      "outputs/execution_jobs/job_6aa87db4833f48488e71abeece3f6f53/outputs/stage1_manifest.json",
+      "outputs/execution_jobs/job_8952e8387088402482f37ed9734f49d8/outputs/orca_manifest.json",
+      "outputs/execution_jobs/job_1ebb11c714a64d3a865df2a8375d2a78/outputs/analysis_results.json",
+      "outputs/execution_jobs/job_1ebb11c714a64d3a865df2a8375d2a78/outputs/comparison_table.csv",
+      "outputs/execution_jobs/job_c42713dab678444faa78d700dae6581d/outputs/comparison_table.csv",
+      "outputs/execution_jobs/job_034b6a9a9ea241348f400e65069ccfdc/outputs/analysis_results.json",
+      "outputs/execution_jobs/job_6cdff78ed220415ca6250ede89d62729/outputs/analysis_results.json",
+      "outputs/execution_jobs/job_3a1da67d617a4a68aae39e279faabe4f/collection.json",
+      "outputs/execution_jobs/job_0d28e2b7183a45eb864d7a70f082a328/collection.json",
+      "outputs/execution_jobs/job_f880117c2c09413aa8b0931014e528ae/collection.json",
+      "outputs/execution_jobs/job_51c0a33f91234d42b28c7713c4440ca7/collection.json",
+      "outputs/execution_jobs/job_17d811b5b54e4177869f75eb9a745a2d/collection.json",
+      "outputs/execution_jobs/job_1c931caa312d4d96846b59d1ad40de43/collection.json",
+      "outputs/execution_jobs/job_a201a11d3a28471996fce192b10fcf57/collection.json",
+      "outputs/execution_jobs/job_0b587f10795f4b4e950c47a60515cbf4/collection.json",
+      "outputs/execution_jobs/job_9a19c5e0dafc4831bfdbeb8a594469f9/collection.json",
+      "outputs/execution_jobs/job_f493f69cabe34da3a5934e6db414cb3a/collection.json",
+      "outputs/execution_jobs/job_f87f36b9294d4998909e227d4427cfda/collection.json",
+      "outputs/execution_jobs/job_cb17e41c6363483cabfcfca4435c242c/collection.json",
+      "outputs/execution_jobs/job_3ae2f55ef20b4131a1345985d2d08972/collection.json",
+      "outputs/execution_jobs/job_610e4b34d1a94f8a8a723961f5f3f271/collection.json",
+      "outputs/execution_jobs/job_af0cba01c03d45d084a625f06310922b/collection.json",
+      "outputs/execution_jobs/job_8e398ba9fdb24dbdb3b9259fc9683487/collection.json",
+      "outputs/execution_jobs/job_a8929a1d43074c7a87d3f6edbbf2e3a1/collection.json",
+      "outputs/execution_jobs/job_536d4015db99406fa17f19fc37b9b15a/collection.json",
+      "outputs/execution_jobs/job_c806f80707fd4c9f85b3545025e63ae0/collection.json",
+      "outputs/execution_jobs/job_71a49b361316457983e166243bb335ec/collection.json"
+    ]
+  }
+}

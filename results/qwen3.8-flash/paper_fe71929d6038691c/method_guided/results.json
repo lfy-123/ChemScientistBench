@@ -1,0 +1,404 @@
+{
+  "schema_version": "research-submission/v1-20261014",
+  "hypotheses": [
+    {
+      "hypothesis_id": "H1",
+      "statement": "For the intact anion [{RuCl(BIPHEP)}2(mu-Cl)3]- (C72H56Cl5P4Ru2, charge -1, singlet), the same-handed (homochiral, both BIPHEP axial elements of like handedness) and opposite-handed (heterochiral/meso) relative configurations are thermodynamically equivalent at 298.15 K (|Delta_G| within ~RT).",
+      "status": "rejected"
+    },
+    {
+      "hypothesis_id": "H2",
+      "statement": "The same-handed arrangement is preferentially populated: Delta_G = G(opposite) - G(same) > 0 with a Boltzmann ratio clearly favoring the same-handed form at 298.15 K.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H3",
+      "statement": "The preference arises because the opposite-handed arrangement relieves inter-ligand phenyl-phenyl crowding less well, i.e. through-space ligand-ligand steric repulsion is the dominant destabilization of the heterochiral form.",
+      "status": "partially_supported_rejected_as_sole_driver"
+    },
+    {
+      "hypothesis_id": "H4",
+      "statement": "Favourable aryl C-H...Cl contacts to the terminal and bridging chlorides contribute to stabilizing the same-handed arrangement.",
+      "status": "supported_modest"
+    },
+    {
+      "hypothesis_id": "H5",
+      "statement": "Diethylammonium...chloride salt contacts in the crystal are required to select the observed (same-handed) arrangement; the preference is environment-imposed rather than intrinsic to the anion.",
+      "status": "not_supported_as_necessary_condition"
+    }
+  ],
+  "investigations": [
+    {
+      "investigation_id": "I0",
+      "purpose": "Rebuild the intact [{RuCl(BIPHEP)}2(mu-Cl)3]- anion from the experimental CIF asymmetric unit (structure_03.cif, C 2/c) by applying the space-group operations and bonding the correct lattice images.",
+      "method": "Managed analysis jobs (runtime workflows) parsing the CIF text directly; BFS over +/-1 lattice images of the op0/op1 unique images starting from Ru1; formula/connectivity/mu-Cl validation; signed ipso(P)-Cj-Cj-ipso(P) torsion and parity pseudoscalar det[u,v,w] per BIPHEP ligand. Early versions (cif_stage1_v2.py, stage1 v1/v6/v7/v8) contained a fractional-deduplication bug and an erroneous wrapping of fractional images into [0,1), producing geometrically broken 139-atom assemblies (Ru...Ru 16.8 A, detached C/H atoms); all results derived from them were discarded and preserved as failed attempts.",
+      "status": "completed",
+      "artifact_paths": [
+        "code/assemble_v9.py",
+        "code/cif_stage1_v2.py",
+        "outputs/execution_jobs/job_ba222ae489044303893c7aa57f10378a/outputs/assembly_v9_report.json",
+        "outputs/stereo/homo_v9.xyz",
+        "outputs/stereo/homo_v9_mirror.xyz",
+        "data/inputs/crystal_structures/structure_03.cif"
+      ],
+      "outcome": "The final v9 assembly is the correct C72H56Cl5P4Ru2 anion (139 atoms, one connected component, 3 mu-Cl + 2 terminal Cl, Ru-P 2.27-2.28 A, Ru...Ru 3.32 A). The operation (-x, y, -z+1/2) maps Ru1->Ru2 and the asymmetric-unit ligand onto a second ligand of the SAME axial handedness: both signed torsions +72.78 deg, both pseudoscalar signs +1 (a C2-symmetric homochiral assembly). The inversion-related alternative is the homochiral opposite-absolute-sign enantiomer (built as homo_v9_mirror); point-inversion through the Ru centre (het_inv) gave unphysical clashes (min inter-ligand 0.39 A) and was discarded; the true opposite-handed candidate was built by reflecting only the Ru2 ligand through its (Ru,P,P) plane (het_refl_v9).",
+      "next_decision": "Relax homo, homo_mirror and het_refl at GFN2-xTB, then r2SCAN-3c; judge Delta_G against RT."
+    },
+    {
+      "investigation_id": "I1",
+      "purpose": "Geometry relaxation and local-minimum verification of the same-handed (homo, and its mirror homo_mirror) and opposite-handed (het_refl) candidate anions at a dispersion-inclusive semiempirical level.",
+      "method": "Action xtb.optimize_geometry + xtb.calculate_hessian, backend xtb (GFN2-xTB), method_spec charge=-1, multiplicity=1 (unpaired_electrons=0); submitted as async batches with recorded submission keys. Convergence checked via gnorm and frequency (imaginary-mode) analysis.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/stereo/x9_homo_opt.xyz",
+        "outputs/stereo/x9_homomirror_opt.xyz",
+        "outputs/stereo/x9_hetero_opt.xyz",
+        "code/build_het2.py",
+        "outputs/execution_jobs/job_7cbb65cd41634e998b3a4522fdc4d5ae/outputs/het_build_report.json"
+      ],
+      "outcome": "All three v9 candidates relaxed to genuine GFN2-xTB minima (0 imaginary modes). homo vs homo_mirror electronic energies agree to 0.0096 kcal/mol (enantiomer consistency of the protocol). The relaxed hetero structure is a true opposite-handed minimum: handedness signs (+1,-1), torsions +75.43/-72.03 deg, one component, 3 mu-Cl, Ru...Ru 3.312 A, min inter-ligand C/H...C/H contact 2.383 A (vs 2.79 A for homo). Alternative strained hetero starts (het2/het2b, built by plane-inverting a ligand of the relaxed homo geometry) had 414 inter-ligand contacts below 2.0 A and were discarded.",
+      "next_decision": "Compute RRHO thermochemistry at 298.15 K from the xTB Hessians; proceed to DFT for the two hetero diastereomers and the mirror control."
+    },
+    {
+      "investigation_id": "I2",
+      "purpose": "xTB-level free-energy difference and equilibrium constant between the relative configurations, plus decomposition into electronic/ZPE/thermal/entropic terms.",
+      "method": "Managed analysis job computing RRHO thermochemistry (298.15 K, 1 atm; translation + rigid-rotor + harmonic modes f>1 cm-1 from the derived GFN2 normal modes) from recorded Action result envelopes; K = exp(-Delta_G/RT), RT = 0.5922 kcal/mol. Definition: Delta_G = G(opposite-handed) - G(same-handed).",
+      "status": "completed",
+      "artifact_paths": [
+        "code/thermo_xtb.py",
+        "outputs/execution_jobs/job_eda33977651f4052be8943a5658f4ae2/outputs/thermo_xtb_report.json"
+      ],
+      "outcome": "Delta_G(298.15 K) = +1.526 kcal/mol (+6.38 kJ/mol) with components Delta_E_elec +0.90, Delta_ZPE -0.352, Delta_U_vib_therm +0.088, -T Delta_S -0.89 kcal/mol. K = [opposite]/[same] = 0.0761 (one-state basis), ~26:1 toward the same-handed family including the (R,R)+(S,S) twofold degeneracy. Both structures have 411 real modes, 0 imaginary.",
+      "next_decision": "Confirm the sign and refine magnitude with a dispersion-inclusive Kohn-Sham DFT composite (r2SCAN-3c Opt+Freq)."
+    },
+    {
+      "investigation_id": "I3",
+      "purpose": "Test the inter-ligand crowding hypothesis quantitatively with a frozen-geometry through-space ligand-ligand interaction energy and ligand deformation energies.",
+      "method": "Managed analysis job splitting each relaxed anion into its two neutral C36H28P2 BIPHEP fragments (P->Ru walk; 66 atoms each); GFN2-xTB single points on L1, L2 and L1+L2 at complex geometry, and free-ligand relaxations; DeltaE_int = E(L1L2) - E(L1) - E(L2) frozen-fragment definition.",
+      "status": "completed",
+      "artifact_paths": [
+        "code/make_frags.py",
+        "outputs/frags/homo_L1.xyz",
+        "outputs/frags/homo_L2.xyz",
+        "outputs/frags/homo_LL.xyz",
+        "outputs/frags/hetero_L1.xyz",
+        "outputs/frags/hetero_L2.xyz",
+        "outputs/frags/hetero_LL.xyz",
+        "outputs/execution_jobs/job_7467f0b2b94b4d7ba551d25d567d453a/outputs/frag_report.json"
+      ],
+      "outcome": "Through-space inter-ligand interaction is more attractive for the OPPOSITE-handed arrangement (-10.96 kcal/mol) than for the same-handed one (-9.16 kcal/mol); ligand deformation penalties are also similar (-13.21 vs -14.37 kcal/mol relative scale). Hence pure inter-ligand attraction/repulsion does not explain the preference; the heterochiral form pays its penalty elsewhere (core/electronic term and geometric overlap).",
+      "next_decision": "Keep H3 rejected as the sole driver; examine contacts and core distortion in the DFT-relaxed structures."
+    },
+    {
+      "investigation_id": "I4",
+      "purpose": "Dispersion-inclusive Kohn-Sham DFT relaxation and harmonic frequency analysis of both diastereomers (and the mirror control) at the composite r2SCAN-3c level.",
+      "method": "submit_native_job with software orca (ORCA 6.1.1), deck '! r2SCAN-3c Opt Freq TightOpt', charge -1 singlet (%coords from the xTB-relaxed xyz), %pal nprocs 14, %maxcore 3500, one job per structure, submission keys preserved. Walltimes 51098 / 32973 / 43451 s; all three terminated normally (ORCA TERMINATED NORMALLY, THE OPTIMIZATION HAS CONVERGED).",
+      "status": "completed",
+      "artifact_paths": [
+        "code/orca_homo_v9.inp",
+        "code/orca_homomirror_v9.inp",
+        "code/orca_hetero_v9.inp",
+        "outputs/orca/orca_homo.out",
+        "outputs/orca/orca_homomirror.out",
+        "outputs/orca/orca_hetero.out",
+        "outputs/execution_jobs/job_b749b30222b2456db1b9bf934fc9f076/stdout.log",
+        "outputs/execution_jobs/job_f345f9cfb97e4d8ba59db163712de980/stdout.log",
+        "outputs/execution_jobs/job_6ebc5b3d55384b00aa979449552bb392/stdout.log"
+      ],
+      "outcome": "r2SCAN-3c final minima: homo E_el = -6633.4594184 Eh, G(298.15 K) = -6632.49193407 Eh, 0 imaginary modes; hetero E_el = -6633.45401293 Eh, G = -6632.48637143 Eh, 0 imaginary modes; mirror-control run E_el = -6633.45494489 Eh (2.81 kcal ABOVE homo) with 2 near-zero imaginary modes (-11.12, -7.33 cm-1), i.e. it relaxed to a shallow first-order saddle on the homochiral surface and the homo run holds the true minimum. Delta_G(het - homo) = +3.491 kcal/mol (+14.60 kJ/mol) = Delta_E 3.392 + Delta_ZPE 0.004 - T Delta_S 0.131 kcal/mol.",
+      "next_decision": "Final analysis job to verify DFT identities/configurations/contacts, run the corrected proper-rotation meso test, and assemble equilibrium constants."
+    },
+    {
+      "investigation_id": "I5",
+      "purpose": "Verify on the DFT-relaxed geometries: formula/connectivity/core integrity, relative handedness, inter-ligand crowding and CH...Cl contact inventories; proper-rotation-only mirror (meso) self-test; corrected enantiomer checks; final Delta_G and K assembly; salt-contact context.",
+      "method": "Managed analysis job (runtime workflows, numpy+scipy) parsing the three ORCA outputs with ORCA-6.1 patterns (Electronic energy / Zero point energy / Total Enthalpy / Total entropy correction / Final Gibbs free energy; '***imaginary mode***' counts in the last VIBRATIONAL FREQUENCIES block; last CARTESIAN COORDINATES (ANGSTROEM) block), then cutoff-graph connectivity analysis, signed torsion + pseudoscalar handedness, element-preserving assignment + PROPER Kabsch RMSD for the mirror-superposability test, and periodic-min-image-free cation H...Cl geometry screen on the CIF-derived salt pair.",
+      "status": "completed",
+      "artifact_paths": [
+        "code/final_analysis_v2.py",
+        "outputs/final_analysis_v2.json",
+        "code/final_analysis.py",
+        "code/chirality_test.py",
+        "outputs/execution_jobs/job_b31c0ec7a0b64129837fbf877f314256/outputs/chirality_report.json"
+      ],
+      "outcome": "All three DFT geometries are intact anions: formula_ok, one component, 3 mu-Cl + 2 terminal Cl. Handedness: homo (+1,+1) torsions +62.81/+62.81; mirror (-1,-1) -71.75/-71.77 (same-handed, opposite absolute sign); hetero (+1,-1) +69.88/-66.69. Crowding: vdW overlap depth between the two ligands 0.05 A (homo) vs 0.76 A (hetero); min inter-ligand 2.374 vs 2.266 A; C-H...Cl contacts below 2.8 A: 8 (homo, incl. 2x2.44 A to terminal Cl, 2x2.47 A to mu-Cl) vs 6 (hetero). The corrected PROPER-only mirror test gives self-mirror RMSD 2.33-2.53 A for all three structures (baseline self-overlay 0.000), confirming the relaxed molecules are chiral/meso-distinct, not superimposable on their mirror images; the earlier chirality_test.py result (achiral_like=true) was an artifact of allowing improper rotations and is superseded. Equilibrium: K(opposite/same, one-state) = 0.00275 at DFT, 0.0761 at xTB; with the homochiral enantiomer-pair degeneracy, same-handed family weight 730:1 (DFT) or 26:1 (xTB).",
+      "next_decision": "Write final submission; no further computation required (route forbids exhaustive conformer search)."
+    },
+    {
+      "investigation_id": "I6",
+      "purpose": "Characterize the counterion environment (diethylammonium...chloride contacts) in the crystal to distinguish intramolecular relative handedness from the salt-contact environment, without running counterion quantum calculations.",
+      "method": "Managed analysis jobs: build the anion plus its nearest symmetry-image cations (salt_pair_v9.xyz, 157 atoms), min-image N-H...Cl geometric screen (H...Cl < 3.4 A, N-H...Cl angle > ~123 deg), repeated on the same file in the final analysis.",
+      "status": "completed",
+      "artifact_paths": [
+        "code/assemble_v9.py",
+        "outputs/stereo/salt_pair_v9.xyz",
+        "outputs/execution_jobs/job_ba222ae489044303893c7aa57f10378a/outputs/assembly_v9_report.json",
+        "outputs/final_analysis_v2.json"
+      ],
+      "outcome": "Each diethylammonium N-H donates to a terminal chloride of the anion at H...Cl = 2.42 A (two symmetry-equivalent cations); weaker N-H...Cl(mu) contacts at 2.80-2.84 A. These are crystal-environment contacts; the same-handed preference is reproduced for the isolated anion at two independent levels, so salt contacts are contextual, not the selecting cause.",
+      "next_decision": "Report the salt contacts as an environmental observation with the enantiomeric-composition caveat."
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "EV-assembly",
+      "investigation_ids": ["I0"],
+      "description": "The experimental asymmetric unit assembles via C 2/c operation (-x,y,-z+1/2) into a single intact anion whose two BIPHEP ligands have identical signed axial torsions and identical handedness signs (C2-symmetric homochiral). Formula and Ru2(mu-Cl)3Cl2 core verified.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_ba222ae489044303893c7aa57f10378a/outputs/assembly_v9_report.json",
+        "outputs/stereo/homo_v9.xyz"
+      ],
+      "quantities": [
+        {"name": "n_atoms", "value": 139, "unit": "count", "conditions": "CIF C 2/c, Z=4, op images", "definition": "atoms in assembled anion (C72H56Cl5P4Ru2)"},
+        {"name": "biphenyl_torsion_L1", "value": 72.78, "unit": "deg", "conditions": "assembled from CIF at 298 K crystal geometry", "definition": "signed ipso(P)-Cj-Cj-ipso(P) torsion of Ru1 ligand"},
+        {"name": "biphenyl_torsion_L2", "value": 72.78, "unit": "deg", "conditions": "same", "definition": "same torsion for the (-x,y,-z+1/2) image ligand on Ru2"},
+        {"name": "handedness_signs", "value": 1, "unit": "dimensionless (+1/-1)", "conditions": "same", "definition": "parity pseudoscalar det[u,v,w] sign, identical (+1,+1) for both ligands -> same-handed arrangement"},
+        {"name": "Ru_Ru_distance", "value": 3.32, "unit": "Angstrom", "conditions": "same", "definition": "bioctahedral Ru...Ru separation"},
+        {"name": "n_muCl", "value": 3, "unit": "count", "conditions": "same", "definition": "chlorides bonded to both Ru (Cl1, Cl4, Cl4 image)"},
+        {"name": "closest_interligand_H_H", "value": 2.79, "unit": "Angstrom", "conditions": "same", "definition": "closest H...H between the two BIPHEP ligands (H21...H32 image)"}
+      ]
+    },
+    {
+      "evidence_id": "EV-xtb-configurations",
+      "investigation_ids": ["I1"],
+      "description": "GFN2-xTB relaxation preserves both relative configurations: the same-handed candidate keeps (+1,+1) signs and its mirror keeps (-1,-1) with energies equal within 0.0096 kcal/mol; the reflected-ligand candidate relaxes to a genuine opposite-handed minimum (+1,-1) with 0 imaginary modes.",
+      "artifact_paths": [
+        "outputs/stereo/x9_homo_opt.xyz",
+        "outputs/stereo/x9_homomirror_opt.xyz",
+        "outputs/stereo/x9_hetero_opt.xyz",
+        "outputs/execution_jobs/job_7cbb65cd41634e998b3a4522fdc4d5ae/outputs/het_build_report.json"
+      ],
+      "quantities": [
+        {"name": "hetero_torsion_L1", "value": 75.43, "unit": "deg", "conditions": "GFN2-xTB, 298.15 K thermo window, charge -1 singlet", "definition": "signed axial torsion, relaxed opposite-handed minimum"},
+        {"name": "hetero_torsion_L2", "value": -72.03, "unit": "deg", "conditions": "same", "definition": "second ligand, opposite sign"},
+        {"name": "hetero_n_imaginary", "value": 0, "unit": "count", "conditions": "same", "definition": "imaginary GFN2-xTB frequencies of relaxed hetero structure"},
+        {"name": "homo_mirror_energy_gap", "value": 0.0096, "unit": "kcal/mol", "conditions": "same", "definition": "|E(homo) - E(mirror)| at GFN2-xTB, protocol enantiomer consistency"},
+        {"name": "hetero_min_interligand_xtb", "value": 2.383, "unit": "Angstrom", "conditions": "same", "definition": "closest C/H...C/H between ligands, relaxed hetero (homo: 2.79)"}
+      ]
+    },
+    {
+      "evidence_id": "EV-xtb-thermo",
+      "investigation_ids": ["I2"],
+      "description": "RRHO free energy at 298.15 K from GFN2-xTB Hessians: Delta_G = G(opposite) - G(same) = +1.526 kcal/mol (2.6 RT), K = 0.0761 on a one-state basis; same-handed family favoured ~26:1 including (R,R)+(S,S) degeneracy.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_eda33977651f4052be8943a5658f4ae2/outputs/thermo_xtb_report.json",
+        "code/thermo_xtb.py"
+      ],
+      "quantities": [
+        {"name": "Delta_G_298", "value": 1.526, "unit": "kcal/mol", "conditions": "GFN2-xTB RRHO, 298.15 K, 1 atm", "definition": "G(opposite-handed) - G(same-handed)"},
+        {"name": "Delta_G_298_kJ", "value": 6.38, "unit": "kJ/mol", "conditions": "same", "definition": "same quantity in kJ/mol"},
+        {"name": "K_opposite_over_same", "value": 0.0761, "unit": "dimensionless", "conditions": "same", "definition": "exp(-Delta_G/RT), RT = 0.5922 kcal/mol, one-state ratio"},
+        {"name": "Delta_E_elec", "value": 0.9, "unit": "kcal/mol", "conditions": "same", "definition": "electronic energy difference het - homo"},
+        {"name": "Delta_ZPE", "value": -0.352, "unit": "kcal/mol", "conditions": "same", "definition": "zero-point energy difference het - homo"},
+        {"name": "minus_T_Delta_S", "value": 0.89, "unit": "kcal/mol", "conditions": "same", "definition": "-T*(S_het - S_homo) = -TdS_kcal(-0.89); the hetero form has lower entropy, so this term adds to the same-handed preference"},
+        {"name": "n_real_modes", "value": 411, "unit": "count", "conditions": "same", "definition": "real vibrational modes per structure (3N-6, N=139)"}
+      ]
+    },
+    {
+      "evidence_id": "EV-frag-interaction",
+      "investigation_ids": ["I3"],
+      "description": "Frozen-geometry through-space ligand-ligand interaction energies (neutral C36H28P2 fragments, GFN2-xTB single points) are MORE attractive in the opposite-handed arrangement, and deformation penalties are comparable: ligand-ligand sterics alone cannot produce the preference.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_7467f0b2b94b4d7ba551d25d567d453a/outputs/frag_report.json",
+        "outputs/execution_jobs/job_eda33977651f4052be8943a5658f4ae2/outputs/thermo_xtb_report.json",
+        "outputs/frags/homo_LL.xyz",
+        "outputs/frags/hetero_LL.xyz"
+      ],
+      "quantities": [
+        {"name": "frag_interaction_same", "value": -9.16, "unit": "kcal/mol", "conditions": "GFN2-xTB SP, frozen complex geometry, neutral fragments", "definition": "E(L1L2) - E(L1) - E(L2), same-handed"},
+        {"name": "frag_interaction_opposite", "value": -10.96, "unit": "kcal/mol", "conditions": "same", "definition": "same definition, opposite-handed"},
+        {"name": "ligand_deformation_same", "value": -13.21, "unit": "kcal/mol", "conditions": "same", "definition": "sum over ligands of E(frozen in complex) - E(free relaxed), same-handed (relative measure)"},
+        {"name": "ligand_deformation_opposite", "value": -14.37, "unit": "kcal/mol", "conditions": "same", "definition": "same definition, opposite-handed"}
+      ]
+    },
+    {
+      "evidence_id": "EV-dft-thermo",
+      "investigation_ids": ["I4", "I5"],
+      "description": "r2SCAN-3c Opt+Freq (TightOpt) final thermochemistry: both diastereomers are true minima (0 imaginary, 417 modes incl. translations/rotations as printed); Delta_G(298.15 K) = +3.491 kcal/mol (5.9 RT) dominated by the electronic term (+3.392), K = 0.00275 one-state (~730:1 same-handed family weight including enantiomer degeneracy).",
+      "artifact_paths": [
+        "outputs/orca/orca_homo.out",
+        "outputs/orca/orca_hetero.out",
+        "outputs/final_analysis_v2.json"
+      ],
+      "quantities": [
+        {"name": "Delta_G_298", "value": 3.491, "unit": "kcal/mol", "conditions": "ORCA 6.1.1 r2SCAN-3c QRRHO, 298.15 K, 1 atm, charge -1 singlet", "definition": "G(opposite-handed) - G(same-handed)"},
+        {"name": "Delta_G_298_kJ", "value": 14.6, "unit": "kJ/mol", "conditions": "same", "definition": "same quantity in kJ/mol"},
+        {"name": "K_opposite_over_same", "value": 0.00275, "unit": "dimensionless", "conditions": "same", "definition": "exp(-Delta_G/RT), RT = 0.5922 kcal/mol"},
+        {"name": "Delta_E_elec", "value": 3.392, "unit": "kcal/mol", "conditions": "same", "definition": "E_el(het) - E_el(homo) = (-6633.45401293) - (-6633.4594184) Eh"},
+        {"name": "Delta_ZPE", "value": 0.004, "unit": "kcal/mol", "conditions": "same", "definition": "ZPE difference het - homo"},
+        {"name": "minus_T_Delta_S", "value": 0.131, "unit": "kcal/mol", "conditions": "same", "definition": "-T*(S_het - S_homo) from QRRHO"},
+        {"name": "G_same_handed", "value": -6632.49193407, "unit": "Eh", "conditions": "same", "definition": "Final Gibbs free energy, homo"},
+        {"name": "G_opposite_handed", "value": -6632.48637143, "unit": "Eh", "conditions": "same", "definition": "Final Gibbs free energy, hetero"},
+        {"name": "n_imag_homo", "value": 0, "unit": "count", "conditions": "same", "definition": "imaginary frequencies, DFT homo minimum"},
+        {"name": "n_imag_hetero", "value": 0, "unit": "count", "conditions": "same", "definition": "imaginary frequencies, DFT hetero minimum"}
+      ]
+    },
+    {
+      "evidence_id": "EV-dft-configuration",
+      "investigation_ids": ["I5"],
+      "description": "DFT-relaxed geometries keep identity and configured handedness; crowding and CH...Cl inventories differ modestly: hetero shows 15x larger ligand-ligand vdW overlap depth and fewer short aryl C-H...Cl contacts; Ru...Ru stretches from 3.349 (same) to 3.392 A (opposite).",
+      "artifact_paths": [
+        "outputs/final_analysis_v2.json",
+        "outputs/orca/orca_homo.out",
+        "outputs/orca/orca_hetero.out"
+      ],
+      "quantities": [
+        {"name": "homo_torsion_pair_DFT", "value": 62.81, "unit": "deg", "conditions": "r2SCAN-3c Opt, 298.15 K freq", "definition": "both signed axial torsions equal (+62.81, +62.81), relative config 'same'"},
+        {"name": "hetero_torsion_pair_DFT_pos", "value": 69.88, "unit": "deg", "conditions": "same", "definition": "ligand 1 signed torsion"},
+        {"name": "hetero_torsion_pair_DFT_neg", "value": -66.69, "unit": "deg", "conditions": "same", "definition": "ligand 2 signed torsion (opposite-handed)"},
+        {"name": "vdW_overlap_depth_same", "value": 0.05, "unit": "Angstrom summed", "conditions": "same", "definition": "sum over inter-ligand C/H pairs of max(0, r_vdW - d), homo"},
+        {"name": "vdW_overlap_depth_opposite", "value": 0.76, "unit": "Angstrom summed", "conditions": "same", "definition": "same definition, hetero"},
+        {"name": "CHCl_lt28_same", "value": 8, "unit": "count", "conditions": "same", "definition": "aromatic C-H...Cl contacts with H...Cl < 2.8 A and N-H...Cl-type angle criterion, homo (closest 2.44 A terminal, 2.47 A mu)"},
+        {"name": "CHCl_lt28_opposite", "value": 6, "unit": "count", "conditions": "same", "definition": "same definition, hetero (closest 2.43 A terminal)"},
+        {"name": "Ru_Ru_same_DFT", "value": 3.349, "unit": "Angstrom", "conditions": "same", "definition": "Ru...Ru in relaxed homo"},
+        {"name": "Ru_Ru_opposite_DFT", "value": 3.392, "unit": "Angstrom", "conditions": "same", "definition": "Ru...Ru in relaxed hetero"}
+      ]
+    },
+    {
+      "evidence_id": "EV-protocol-controls",
+      "investigation_ids": ["I4", "I5"],
+      "description": "Protocol controls: (a) xTB mirror run reproduced its enantiomer to 0.006 A geometry RMSD and 0.0096 kcal; (b) the DFT mirror control ended on a shallow saddle +2.81 kcal above homo with 2 near-zero imaginary modes (-11.12, -7.33 cm-1), identifying the homo run as the true minimum of the same-handed surface and bounding the conformer/rotamer uncertainty of the single-structure comparison; (c) corrected PROPER-only mirror self-test: all three structures are non-superimposable on their own mirror image (RMSD 2.33-2.53 A vs 0.000 self-baseline).",
+      "artifact_paths": [
+        "outputs/orca/orca_homomirror.out",
+        "outputs/final_analysis_v2.json",
+        "outputs/stereo/x9_homomirror_opt.xyz"
+      ],
+      "quantities": [
+        {"name": "mirror_minus_homo_E", "value": 2.807, "unit": "kcal/mol", "conditions": "r2SCAN-3c, mirror control started from exact mirror of xTB homo minimum", "definition": "E_el(mirror run) - E_el(homo)"},
+        {"name": "mirror_imaginary_freq_1", "value": -11.12, "unit": "cm-1", "conditions": "same", "definition": "first of two imaginary modes of the mirror-control saddle"},
+        {"name": "mirror_imaginary_freq_2", "value": -7.33, "unit": "cm-1", "conditions": "same", "definition": "second imaginary mode"},
+        {"name": "meso_proper_mirror_rmsd_same_handed", "value": 2.365, "unit": "Angstrom", "conditions": "DFT homo geometry", "definition": "best PROPER-rotation assignment RMSD between molecule and its inversion (large = chiral, not meso-like)"},
+        {"name": "meso_proper_mirror_rmsd_opposite_handed", "value": 2.533, "unit": "Angstrom", "conditions": "DFT hetero geometry", "definition": "same definition"},
+        {"name": "xtb_mirror_geometry_rmsd", "value": 0.006, "unit": "Angstrom", "conditions": "GFN2-xTB", "definition": "PROPER RMSD of relaxed mirror vs inverted relaxed homo"}
+      ]
+    },
+    {
+      "evidence_id": "EV-salt-contacts",
+      "investigation_ids": ["I6"],
+      "description": "In the crystal, symmetry-image diethylammonium cations donate N-H...Cl hydrogen bonds to the anion: a strong contact to a terminal chloride (2.42 A) and weaker contacts to bridging chlorides (2.80-2.84 A). These are environmental contacts; no counterion quantum calculation was performed (route permits the isolated-anion treatment).",
+      "artifact_paths": [
+        "outputs/stereo/salt_pair_v9.xyz",
+        "outputs/final_analysis_v2.json",
+        "data/inputs/crystal_structures/structure_03.cif"
+      ],
+      "quantities": [
+        {"name": "NHCl_terminal", "value": 2.42, "unit": "Angstrom", "conditions": "CIF symmetry images, 298 K crystal", "definition": "H...Cl distance, cation N-H to terminal chloride"},
+        {"name": "NHCl_bridging", "value": 2.8, "unit": "Angstrom", "conditions": "same", "definition": "H...Cl distance, cation N-H to mu-Cl (2.80-2.84)"},
+        {"name": "cations_in_model", "value": 2, "unit": "count", "conditions": "salt_pair_v9.xyz, 157 atoms", "definition": "nearest symmetry-image diethylammonium cations included for contact screening"}
+      ]
+    },
+    {
+      "evidence_id": "EV-failed-attempts",
+      "investigation_ids": ["I0", "I1"],
+      "description": "Preserved failed intermediate states: (a) stage-1 parser versions v1/v2/v6/v7/v8 produced 139-atom assemblies with a detached C/H inventory and Ru...Ru ~16.8 A (fractional wrapping bug); all energies/descriptors derived from them are invalid artifacts; (b) four xTB SCF-failure jobs on such distorted geometries ('scf: Self consistent charge iterator did not converge'); (c) strained alternative hetero starts het2/het2b with 414 sub-2.0 A inter-ligand contacts, discarded before optimization; (d) the original chirality_test.py allowed improper rotations in the mirror-overlap step (trivial 0.0 RMSD) and its 'achiral_like' conclusion was superseded by the proper-only re-test.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_b31c0ec7a0b64129837fbf877f314256/outputs/chirality_report.json",
+        "outputs/stereo/anion_observed.xyz",
+        "outputs/stereo/het2_start.xyz",
+        "outputs/stereo/het2b_start.xyz",
+        "outputs/stereo/het_inv_v9.xyz"
+      ],
+      "quantities": [
+        {"name": "broken_assembly_Ru_Ru", "value": 16.8, "unit": "Angstrom", "conditions": "obsolete stage-1 v1/v2 assemblies", "definition": "Ru...Ru distance in the wrapping-bug product, proving it was not the bioctahedral dimer"},
+        {"name": "het2_bad_contacts", "value": 414, "unit": "count", "conditions": "discarded hetero starts", "definition": "inter-ligand C/H...C/H pairs below 2.0 A before relaxation"}
+      ]
+    }
+  ],
+  "conclusions": [
+    {
+      "conclusion_id": "C1",
+      "statement": "The same-handed and opposite-handed BIPHEP axial-h configurations of [{RuCl(BIPHEP)}2(mu-Cl)3]- are NOT thermodynamically equivalent at 298.15 K. The same-handed (C2, homochiral) arrangement is preferentially populated: Delta_G = G(opposite) - G(same) = +1.53 kcal/mol (GFN2-xTB RRHO) and +3.49 kcal/mol (r2SCAN-3c QRRHO), i.e. 2.6-5.9 RT; K = [opposite]/[same] = 0.076 (xTB) to 0.0028 (DFT), or approximately 26:1 to 730:1 toward the same-handed family once the (R,R)+(S,S) enantiomer-pair degeneracy is counted.",
+      "evidence_ids": ["EV-xtb-thermo", "EV-dft-thermo", "EV-protocol-controls"],
+      "scope_and_uncertainty": "Gas-phase isolated anion, single representative conformer per relative configuration; no exhaustive conformer search (per authorized route). The DFT mirror control (a homochiral run ending +2.81 kcal higher on a shallow saddle) bounds the rotamer-sampling uncertainty of the single-structure comparison to of order 1-3 kcal/mol, so the magnitude is best stated as Delta_G ~ 1.5-3.5 kcal/mol while the sign (same-handed favoured) is consistent at both levels and against the C2-symmetric crystal structure. Low-frequency RRHO entropy differs between levels (xTB -T dS = +0.89 vs DFT +0.131) but does not change the sign."
+    },
+    {
+      "conclusion_id": "C2",
+      "statement": "The experimental salt crystal (structure_03.cif, C 2/c, diethylammonium, 4 EtOH of solvation excluded) contains the SAME-HANDED relative configuration: the C2-screw operation (-x,y,-z+1/2) maps Ru1->Ru2 and generates the second ligand with identical axial handedness (both torsions +72.78 deg). The calculated preference for the same-handed form therefore reproduces, and explains, the observed relative configuration of the intact anion.",
+      "evidence_ids": ["EV-assembly", "EV-dft-thermo"],
+      "scope_and_uncertainty": "This concerns the INTRAMOLECULAR relative configuration (same vs opposite handedness within one anion). The sample's enantiomeric composition is a separate question: C 2/c is centrosymmetric, so the crystal is racemic, each anion occurring with its (S,S)/(R,R) mirror; the calculations likewise treat the achiral-energy pair (mirror agreement 0.0096 kcal at xTB). No chiral-space-group or enantiopurity inference is made."
+    },
+    {
+      "conclusion_id": "C3",
+      "statement": "Molecular origin: the preference is NOT explained by relief of inter-ligand phenyl crowding through space - the frozen-fragment ligand-ligand interaction is actually more attractive in the opposite-handed form (-10.96 vs -9.16 kcal/mol). The destabilization of the heterochiral form instead comes from the diastereotopic, mismatched face of the Ru2(mu-Cl)3 core: greater ligand-ligand van der Waals interpenetration (overlap depth 0.76 vs 0.05 A), a longer/more distorted Ru-Ru core (3.392 vs 3.349 A), fewer short aryl C-H...Cl bridges (6 vs 8 contacts < 2.8 A), and a +3.4 kcal/mol electronic-energy penalty at r2SCAN-3c. Matched axial handedness lets both chelate bites follow the C2-symmetric chloride faces without core asymmetry.",
+      "evidence_ids": ["EV-frag-interaction", "EV-dft-configuration", "EV-dft-thermo"],
+      "scope_and_uncertainty": "Contact counts/overlap depths are geometric proxies, not computed interaction pair energies; the CH...Cl term is a favorable-contact inventory (no separate energetic attribution was computed). Fragment analysis is at GFN2-xTB; decomposition magnitudes are semiempirical. Conclusion is about the isolated anion; the C-H...Cl and salt contacts are reported at equilibrium crystal geometry."
+    },
+    {
+      "conclusion_id": "C4",
+      "statement": "Counterion contacts are contextual, not causal: in the lattice, diethylammonium N-H...Cl hydrogen bonds (2.42 A to a terminal Cl; 2.80-2.84 A to bridging Cls) surround the anion, but the same-handed preference is computed for the isolated anion at two independent dispersion-inclusive levels, so the arrangement does not require the salt environment to be selected.",
+      "evidence_ids": ["EV-salt-contacts", "EV-xtb-thermo", "EV-dft-thermo"],
+      "scope_and_uncertainty": "No periodic or explicit-cation quantum calculation was performed (permitted by the route); ethanol solvation (4 molecules in the CIF) was declared out of scope and excluded. The statement therefore concerns the anion's intrinsic bias, not the lattice energy."
+    },
+    {
+      "conclusion_id": "C5",
+      "statement": "Electronic-state and identity integrity: all calculations used charge -1, singlet (unpaired_electrons 0) for the closed-shell Ru(II)2 d6-d6 anion; every relaxed structure retained the intact C72H56Cl5P4Ru2 formula, single connectivity component, 3 bridging + 2 terminal chlorides and Ru-P chelation, both before and after relaxation at each level; the corrected proper-rotation mirror test confirms none of the three relaxed structures is a meso/achiral geometry.",
+      "evidence_ids": ["EV-assembly", "EV-xtb-configurations", "EV-dft-configuration", "EV-protocol-controls", "EV-failed-attempts"],
+      "scope_and_uncertainty": "Verification is geometric/topological (cutoff graphs, torsion pseudoscalars, formula match); no broken-symmetry or multireference treatment was needed for the assigned singlet state."
+    }
+  ],
+  "limitations": [
+    "Single representative conformer per relative configuration (route forbids exhaustive conformer search); the DFT mirror-control saddle (+2.81 kcal, 2 near-zero imaginary modes) shows phenyl-rotamer sampling uncertainty of order 1-3 kcal/mol, so the reported Delta_G magnitude carries roughly that uncertainty although its sign is consistent across GFN2-xTB and r2SCAN-3c and with the crystal structure.",
+    "RRHO thermochemistry with very low-frequency modes (11-17 cm-1) is sensitive to the treatment of hindered rotations; xTB used plain RRHO from Hessian modes above 1 cm-1, DFT used ORCA QRRHO (Grimme) with 100 cm-1 reference.",
+    "GFN2-xTB and r2SCAN-3c differ ~2.3-fold in Delta_G (1.53 vs 3.49 kcal/mol); no higher-level (hybrid-DFT/COSY-like or DLPNO) correction or solvation model was computed; the anion is treated gas-phase although the experiment is a salt crystal.",
+    "Counterions and 4 ethanol solvates from the CIF were not treated quantum-mechanically (permitted by the route); salt-contact analysis is geometric screening on symmetry images, and EtOH was excluded.",
+    "CH...Cl and N-H...Cl findings are geometric contact inventories (distance + angle criteria), not separately computed interaction energies.",
+    "Earlier stage-1 parsing attempts produced broken assemblies; the associated xTB 'converged' energies, crosscheck descriptors and 137-atom artifacts from them are invalid and preserved only as failed attempts.",
+    "The original chirality test allowed improper rotations and was superseded by the proper-only re-test in final_analysis_v2.",
+    "Execution completion of the three long ORCA jobs (51098/32973/43451 s) was verified from logs; one wait response was lost mid-run and recovered via get_execution_job rather than by resubmission."
+  ],
+  "reproducibility": {
+    "software": [
+      "ORCA 6.1.1 (submit_native_job: r2SCAN-3c Opt Freq TightOpt, %pal nprocs 14, %maxcore 3500; charge -1 singlet)",
+      "xtb GFN2-xTB via Action backend 'xtb' (optimize_geometry, calculate_hessian, calculate_energy; batched via submit_action_batch_async)",
+      "Python managed analysis jobs (runtime 'workflows', numpy + scipy) through the programmable layer (submit_analysis_program / JobContext)"
+    ],
+    "model_and_settings": "System: intact anion [{RuCl(BIPHEP)}2(mu-Cl)3]-, C72H56Cl5P4Ru2, 139 atoms, charge -1, singlet. Candidates assembled from structure_03.cif (C 2/c; a=20.0511 b=18.2582 c=21.2160 A, beta=103.976 deg, Z=4) without fractional wrapping: same-handed (CIF op (-x,y,-z+1/2) image), its inversion (mirror), and opposite-handed (single ligand reflected through (Ru,P,P) plane). Relaxation and Hessians at GFN2-xTB; final relaxation + QRRHO thermochemistry at r2SCAN-3c, 298.15 K, 1 atm. Definitions: Delta_G = G(opposite-handed) - G(same-handed); K = exp(-Delta_G/RT), RT = 0.5922 kcal/mol. Handedness: signed ipso(P)-Cj-Cj-ipso(P) torsion + parity pseudoscalar det[u,v,w]. Fragment interaction: E(L1L2)-E(L1)-E(L2) on frozen neutral C36H28P2 ligands at GFN2-xTB SP level. Key submission keys: stage1-assemble-v9, final-analysis-v2, orca-homo-v9, orca-homomirror-v9, orca-hetero-v9.",
+    "artifact_index": [
+      "data/inputs/system.json",
+      "data/inputs/crystal_structures/structure_03.cif",
+      "computational_route.md",
+      "code/assemble_v9.py",
+      "code/cif_stage1_v2.py",
+      "code/build_het2.py",
+      "code/make_frags.py",
+      "code/thermo_xtb.py",
+      "code/chirality_test.py",
+      "code/final_analysis.py",
+      "code/final_analysis_v2.py",
+      "code/orca_homo_v9.inp",
+      "code/orca_homomirror_v9.inp",
+      "code/orca_hetero_v9.inp",
+      "outputs/execution_jobs/job_ba222ae489044303893c7aa57f10378a/outputs/assembly_v9_report.json",
+      "outputs/execution_jobs/job_7cbb65cd41634e998b3a4522fdc4d5ae/outputs/het_build_report.json",
+      "outputs/execution_jobs/job_7467f0b2b94b4d7ba551d25d567d453a/outputs/frag_report.json",
+      "outputs/execution_jobs/job_eda33977651f4052be8943a5658f4ae2/outputs/thermo_xtb_report.json",
+      "outputs/execution_jobs/job_b31c0ec7a0b64129837fbf877f314256/outputs/chirality_report.json",
+      "outputs/execution_jobs/job_908be5dc92e9445f967947cdf582ae9c/outputs/final_analysis_v2.json",
+      "outputs/final_analysis_v2.json",
+      "outputs/stereo/homo_v9.xyz",
+      "outputs/stereo/homo_v9_mirror.xyz",
+      "outputs/stereo/het_refl_v9.xyz",
+      "outputs/stereo/het_inv_v9.xyz",
+      "outputs/stereo/salt_pair_v9.xyz",
+      "outputs/stereo/x9_homo_opt.xyz",
+      "outputs/stereo/x9_homomirror_opt.xyz",
+      "outputs/stereo/x9_hetero_opt.xyz",
+      "outputs/stereo/het2_start.xyz",
+      "outputs/stereo/het2b_start.xyz",
+      "outputs/stereo/anion_observed.xyz",
+      "outputs/frags/homo_L1.xyz",
+      "outputs/frags/homo_L2.xyz",
+      "outputs/frags/homo_LL.xyz",
+      "outputs/frags/hetero_L1.xyz",
+      "outputs/frags/hetero_L2.xyz",
+      "outputs/frags/hetero_LL.xyz",
+      "outputs/orca/orca_homo.out",
+      "outputs/orca/orca_homomirror.out",
+      "outputs/orca/orca_hetero.out",
+      "outputs/execution_jobs/job_b749b30222b2456db1b9bf934fc9f076/stdout.log",
+      "outputs/execution_jobs/job_f345f9cfb97e4d8ba59db163712de980/stdout.log",
+      "outputs/execution_jobs/job_6ebc5b3d55384b00aa979449552bb392/stdout.log",
+      "report/results.json",
+      "report/report.md"
+    ]
+  }
+}

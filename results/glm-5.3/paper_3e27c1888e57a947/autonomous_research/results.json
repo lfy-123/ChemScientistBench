@@ -1,0 +1,519 @@
+{
+  "schema_version": "research-submission/v1-20261014",
+  "hypotheses": [
+    {
+      "hypothesis_id": "H1",
+      "statement": "The polyfluoroaryl sulfone forms via an SNAr precursor (ArSO2CF2H) that undergoes photoredox fragmentation to ArSO2. and .CF2H, followed by .CF2H addition to diene C1 and termination of the resulting allylic radical by ArSO2.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H2",
+      "statement": "The preferred fragmentation of ArSO2CF2H produces ArSO2. + .CF2H rather than Ar. + .SO2CF2H.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H3",
+      "statement": "Butadiene's 1,4 preference is kinetic (transition-state controlled), because the 1,2 product is computed to be the thermodynamic product (5.06 kcal/mol more stable) yet is not observed.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H4",
+      "statement": "The E preference arises from the s-trans (versus s-cis) conformer population of the allylic radical (DeltaG = +1.17 kcal/mol) plus a small transition-state preference (about -0.2 kcal/mol), not from product stability (Z is computed more stable by 2.93 kcal/mol).",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H5",
+      "statement": "The terminal-phenyl diene reverses to 1,2 addition because benzylic spin delocalization at the phenyl-side terminus (C4) stabilizes and sterically encumbers that end of the allylic radical, making trapping at C2 faster; the observed 1,2 product is the kinetic product (the unobserved 1,4 product is 3.09 kcal/mol more stable).",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H6",
+      "statement": "Product thermodynamic control governs the observed selectivities.",
+      "status": "rejected"
+    }
+  ],
+  "investigations": [
+    {
+      "investigation_id": "INV1",
+      "purpose": "Build correct 3D structures for all reactants, intermediates, radicals and products with explicit charge/multiplicity.",
+      "method": "RDKit ETKDG embedding + MMFF cleanup in the managed core runtime (code/build_geoms.py, code/fix_geoms.py); corrected sulfinate (CHF2-S(=O)-O(-)), arylsulfonyl radical (from optimized ArSO2CF2H minus CF2H) and the phenyl 1,2-product connectivity.",
+      "status": "completed",
+      "artifact_paths": [
+        "research/xyz",
+        "research/xyz_manifest.json",
+        "outputs/execution_jobs/job_e346536cb0bc402f99faeed20b6b3d70",
+        "outputs/execution_jobs/job_ea0bd88dcbe54f6194a84af48eb3b065"
+      ],
+      "outcome": "19 species with verified connectivity; three initially wrong structures (sulfinate, arylsulfonyl radical, phenyl 1,2 product) were identified and rebuilt.",
+      "next_decision": "Proceed to DFT optimization and frequency analysis of every species."
+    },
+    {
+      "investigation_id": "INV2",
+      "purpose": "Obtain converged geometries, vibrational frequencies and Gibbs free energies for every species under the experimental solvent of each system.",
+      "method": "ORCA 6.1.1 wB97X-D4/def2-SVP TightSCF Opt+Freq with SMD(DMSO) for the butadiene system and SMD(dimethylformamide) for the phenyl-diene system, PAL8, maxcore 550, 298.15 K quasi-RRHO thermochemistry.",
+      "status": "completed",
+      "artifact_paths": [
+        "research/summary/optfreq_results_v2.tsv",
+        "research/decks",
+        "research/optimized",
+        "outputs/execution_jobs/job_42597354dc204026945b58b4781e3fb1",
+        "outputs/execution_jobs/job_7c76ae670aef4ad4ae2e3b058435eea9",
+        "outputs/execution_jobs/job_25f3e376fc2f4a2c95e92089e602e08c",
+        "outputs/execution_jobs/job_f33c9a425b194e979464e95acb396893",
+        "outputs/execution_jobs/job_dd6fe921a20942a195c8cb7009069348",
+        "outputs/execution_jobs/job_9a004afb077c40db82d496550e751dc9",
+        "outputs/execution_jobs/job_5ef02cc4bb2a445a8ccdff102d0075af",
+        "outputs/execution_jobs/job_52ea4b642f0048b39530a4829a58e29d",
+        "outputs/execution_jobs/job_25dc337b753b40cea9bcc4dad4a2cbb4",
+        "outputs/execution_jobs/job_83a4c1bb6c664526899e4362d753796e",
+        "outputs/execution_jobs/job_f407595171904a65bae806cc0dd9ced0",
+        "outputs/execution_jobs/job_17a746b3d0064a59bceeb5ebfc8ebbec",
+        "outputs/execution_jobs/job_e105c5710cf44c4788f7e3cb9d49f65e",
+        "outputs/execution_jobs/job_d59c9ff7df2842f3bf3f48adfd3234c8",
+        "outputs/execution_jobs/job_1dce9b6d7fc0431cb00575451dcfb3da",
+        "outputs/execution_jobs/job_78c4dc4657104bbea1b2c98473a11222",
+        "outputs/execution_jobs/job_029537a626f04d8283c99638fc956d34",
+        "outputs/execution_jobs/job_1880bfdb9757477b82af8a234f5800c9",
+        "outputs/execution_jobs/job_bb63c8db912348fbbbe9a8b59f7227e4"
+      ],
+      "outcome": "20 Opt+Freq jobs converged normally with zero imaginary frequencies; two early jobs failed on deck errors (PAL keyword syntax, one extra H atom) and were repaired and rerun (documented in outputs/execution_jobs).",
+      "next_decision": "Assemble reaction free energies and verify product geometries and radical spin distributions."
+    },
+    {
+      "investigation_id": "INV3",
+      "purpose": "Verify that each optimized product has the correct connectivity and alkene geometry (E/Z), and extract Mulliken spin populations of the allylic radicals.",
+      "method": "Managed Python analysis (code/verify_structures.py) reading ORCA stdout and optimized xyz: C=C bond detection, substituent dihedral angles, MULLIKEN ATOMIC CHARGES AND SPIN POPULATIONS parsing; plus manual connectivity walks consolidated in research/verification/final_verification.json.",
+      "status": "completed",
+      "artifact_paths": [
+        "research/analysis_outputs/structure_verification.json",
+        "research/verification/final_verification.json",
+        "outputs/execution_jobs/job_8c8492cde5f9496e823dc47f56b6a648"
+      ],
+      "outcome": "prod_1A_E dihedral 180.0 deg (E), prod_1A_Z 1.8 deg (Z), prod_2B -171.7 deg (E), prod_1B_14 171.7 deg; allylic radical spin 0.70/0.71 (symmetric, butadiene) versus 0.55/0.67 + phenyl delocalization (phenyl system).",
+      "next_decision": "Compute reaction free energies and selectivity decomposition."
+    },
+    {
+      "investigation_id": "INV4",
+      "purpose": "Quantify the energetics of each mechanistic step and both selectivity competitions.",
+      "method": "Managed Python analysis (code/analyze_energetics.py, code/ez_analysis.py, code/selectivity_final.py) over the consolidated G table; matched-conformer capture energies and common-reference product differences; Boltzmann ratios at 298.15 K.",
+      "status": "completed",
+      "artifact_paths": [
+        "research/analysis_outputs/reaction_energetics.json",
+        "research/analysis_outputs/energetics_table.csv",
+        "research/analysis_outputs/ez_selectivity.json",
+        "research/analysis_outputs/selectivity_final.json",
+        "outputs/execution_jobs/job_0e31c80a1f184a32917e67cfbbc630e9",
+        "outputs/execution_jobs/job_860357608b954565b71f0aab81930977",
+        "outputs/execution_jobs/job_63f4cbf1469443d2a6b0dfd9cc888ffc"
+      ],
+      "outcome": "SNAr +36.7; ArSO2CF2H -> ArSO2. + .CF2H +47.3 (versus +62.7 alternative); captures -35.6 to -44.4; 1,2 product 5.06 kcal/mol MORE stable than 1,4-E in the butadiene system and 1,4 product 3.09 kcal/mol MORE stable than 1,2 in the phenyl system; Z 2.93 kcal/mol more stable than E; kinetic E/Z 7.2 vs observed 10.6 (required extra DeltaDeltaGts -0.23).",
+      "next_decision": "Check that single-conformation product energies are not artifacts of conformer sampling."
+    },
+    {
+      "investigation_id": "INV5",
+      "purpose": "Bound the conformational contribution to the product free energies.",
+      "method": "CREST (GFN2-xTB) conformer ensembles for prod_1A_E (208 conformers) and prod_1A_12 (114 conformers) via the generate_conformer_ensemble Action; Boltzmann averaging at 298.15 K.",
+      "status": "completed",
+      "artifact_paths": [
+        "research/summary/crest_prod_1A_E.energies",
+        "research/summary/crest_prod_1A_12.energies",
+        "outputs/execution_jobs/job_fbe98e5b658b4096b143a13dd1b2a4b8",
+        "outputs/execution_jobs/job_bf22efc1b46d4175b60347cb34985984"
+      ],
+      "outcome": "Boltzmann-averaged relative conformer energies 0.69 and 0.86 kcal/mol; conformer averaging shifts product G by less than 1 kcal/mol and does not change the E/Z or 1,2/1,4 ordering.",
+      "next_decision": "Write the final report."
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "E1",
+      "investigation_ids": ["INV2", "INV4"],
+      "description": "SNAr precursor formation free energy in the bare-ion SMD model",
+      "artifact_paths": [
+        "research/analysis_outputs/reaction_energetics.json",
+        "research/summary/optfreq_results_v2.tsv",
+        "outputs/execution_jobs/job_7c76ae670aef4ad4ae2e3b058435eea9",
+        "outputs/execution_jobs/job_25f3e376fc2f4a2c95e92089e602e08c",
+        "outputs/execution_jobs/job_f33c9a425b194e979464e95acb396893",
+        "outputs/execution_jobs/job_dd6fe921a20942a195c8cb7009069348"
+      ],
+      "quantities": [
+        {
+          "name": "DeltaG_SNAr",
+          "value": 36.72,
+          "unit": "kcal/mol",
+          "conditions": "wB97X-D4/def2-SVP SMD(DMSO), 298.15 K, 1 atm ideal-gas standard state, bare ions",
+          "definition": "G(ArSO2CF2H) + G(F-) - G(ArF) - G(CF2HSO2-)"
+        }
+      ]
+    },
+    {
+      "evidence_id": "E2",
+      "investigation_ids": ["INV2", "INV4"],
+      "description": "Fragmentation-channel comparison of the photoredox precursor",
+      "artifact_paths": [
+        "research/analysis_outputs/reaction_energetics.json",
+        "outputs/execution_jobs/job_52ea4b642f0048b39530a4829a58e29d",
+        "outputs/execution_jobs/job_9a004afb077c40db82d496550e751dc9",
+        "outputs/execution_jobs/job_25dc337b753b40cea9bcc4dad4a2cbb4",
+        "outputs/execution_jobs/job_5ef02cc4bb2a445a8ccdff102d0075af"
+      ],
+      "quantities": [
+        {
+          "name": "DeltaG_homolysis_ArSO2_plus_CF2H",
+          "value": 47.28,
+          "unit": "kcal/mol",
+          "conditions": "wB97X-D4/def2-SVP SMD(DMSO), 298.15 K",
+          "definition": "G(ArSO2.) + G(.CF2H) - G(ArSO2CF2H)"
+        },
+        {
+          "name": "DeltaG_homolysis_Ar_plus_SO2CF2H",
+          "value": 62.67,
+          "unit": "kcal/mol",
+          "conditions": "wB97X-D4/def2-SVP SMD(DMSO), 298.15 K",
+          "definition": "G(Ar.) + G(.SO2CF2H) - G(ArSO2CF2H)"
+        }
+      ]
+    },
+    {
+      "evidence_id": "E3",
+      "investigation_ids": ["INV2", "INV4"],
+      "description": "Matched-conformer allylic-radical capture free energies for the butadiene system (net 1,2 vs net 1,4)",
+      "artifact_paths": [
+        "research/analysis_outputs/selectivity_final.json",
+        "research/analysis_outputs/energetics_table.csv",
+        "outputs/execution_jobs/job_1dce9b6d7fc0431cb00575451dcfb3da",
+        "outputs/execution_jobs/job_78c4dc4657104bbea1b2c98473a11222",
+        "outputs/execution_jobs/job_029537a626f04d8283c99638fc956d34",
+        "outputs/execution_jobs/job_83a4c1bb6c664526899e4362d753796e",
+        "outputs/execution_jobs/job_f407595171904a65bae806cc0dd9ced0"
+      ],
+      "quantities": [
+        {
+          "name": "DeltaG_capture_1,4_E",
+          "value": -38.18,
+          "unit": "kcal/mol",
+          "conditions": "wB97X-D4/def2-SVP SMD(DMSO), 298.15 K, s-trans allylic radical conformer",
+          "definition": "G(prod_1A_E) - G(allyl_rad_1A_trans) - G(ArSO2.)"
+        },
+        {
+          "name": "DeltaG_capture_1,2_same_conformer",
+          "value": -43.24,
+          "unit": "kcal/mol",
+          "conditions": "wB97X-D4/def2-SVP SMD(DMSO), 298.15 K, s-trans allylic radical conformer",
+          "definition": "G(prod_1A_12) - G(allyl_rad_1A_trans) - G(ArSO2.)"
+        },
+        {
+          "name": "DeltaG_products_1,2_minus_1,4E",
+          "value": -5.06,
+          "unit": "kcal/mol",
+          "conditions": "wB97X-D4/def2-SVP SMD(DMSO), 298.15 K, common reference",
+          "definition": "G(prod_1A_12) - G(prod_1A_E)"
+        }
+      ]
+    },
+    {
+      "evidence_id": "E4",
+      "investigation_ids": ["INV3", "INV4"],
+      "description": "E/Z selectivity decomposition: allylic conformer energy, product E/Z energy, Boltzmann ratios versus observation",
+      "artifact_paths": [
+        "research/analysis_outputs/ez_selectivity.json",
+        "outputs/execution_jobs/job_83a4c1bb6c664526899e4362d753796e",
+        "outputs/execution_jobs/job_f407595171904a65bae806cc0dd9ced0",
+        "outputs/execution_jobs/job_1dce9b6d7fc0431cb00575451dcfb3da",
+        "outputs/execution_jobs/job_78c4dc4657104bbea1b2c98473a11222"
+      ],
+      "quantities": [
+        {
+          "name": "DeltaG_allyl_cis_minus_trans",
+          "value": 1.17,
+          "unit": "kcal/mol",
+          "conditions": "wB97X-D4/def2-SVP SMD(DMSO), 298.15 K",
+          "definition": "G(allyl_rad_1A_cis) - G(allyl_rad_1A_trans)"
+        },
+        {
+          "name": "DeltaG_prodZ_minus_prodE",
+          "value": -2.93,
+          "unit": "kcal/mol",
+          "conditions": "wB97X-D4/def2-SVP SMD(DMSO), 298.15 K",
+          "definition": "G(prod_1A_Z) - G(prod_1A_E)"
+        },
+        {
+          "name": "kinetic_E_over_Z_from_conformer_populations",
+          "value": 7.2,
+          "unit": "ratio",
+          "conditions": "298.15 K, frozen-conformer model",
+          "definition": "exp(DeltaG_cis_trans/RT)"
+        },
+        {
+          "name": "observed_E_over_Z",
+          "value": 10.57,
+          "unit": "ratio",
+          "conditions": "isolated yields 74% E and 7% Z (PI5); yields are not rate constants",
+          "definition": "74/7"
+        },
+        {
+          "name": "required_DeltaDeltaGts_for_E",
+          "value": -0.23,
+          "unit": "kcal/mol",
+          "conditions": "298.15 K",
+          "definition": "-RT ln((E/Z observed) / (E/Z conformer))"
+        }
+      ]
+    },
+    {
+      "evidence_id": "E5",
+      "investigation_ids": ["INV2", "INV3", "INV4"],
+      "description": "Phenyl-diene 1,2/1,4 competition and its reversal relative to butadiene",
+      "artifact_paths": [
+        "research/analysis_outputs/selectivity_final.json",
+        "research/analysis_outputs/structure_verification.json",
+        "outputs/execution_jobs/job_1880bfdb9757477b82af8a234f5800c9",
+        "outputs/execution_jobs/job_bb63c8db912348fbbbe9a8b59f7227e4",
+        "outputs/execution_jobs/job_e105c5710cf44c4788f7e3cb9d49f65e",
+        "outputs/execution_jobs/job_d59c9ff7df2842f3bf3f48adfd3234c8"
+      ],
+      "quantities": [
+        {
+          "name": "DeltaG_capture_phenyl_1,2",
+          "value": -35.57,
+          "unit": "kcal/mol",
+          "conditions": "wB97X-D4/def2-SVP SMD(DMF), 298.15 K, s-trans conformer",
+          "definition": "G(prod_2B) - G(allyl_rad_2B_trans) - G(ArSO2.)"
+        },
+        {
+          "name": "DeltaG_capture_phenyl_1,4",
+          "value": -38.66,
+          "unit": "kcal/mol",
+          "conditions": "wB97X-D4/def2-SVP SMD(DMF), 298.15 K, s-trans conformer",
+          "definition": "G(prod_1B_14) - G(allyl_rad_2B_trans) - G(ArSO2.)"
+        },
+        {
+          "name": "DeltaG_products_phenyl_1,4_minus_1,2",
+          "value": -3.09,
+          "unit": "kcal/mol",
+          "conditions": "wB97X-D4/def2-SVP SMD(DMF), 298.15 K, common reference",
+          "definition": "G(prod_1B_14) - G(prod_2B)"
+        },
+        {
+          "name": "allyl_rad_2B_spin_C2",
+          "value": 0.55,
+          "unit": "Mulliken spin population",
+          "conditions": "wB97X-D4/def2-SVP SMD(DMF), optimized doublet",
+          "definition": "Mulliken atomic spin population on diene C2 of the phenyl allylic radical"
+        },
+        {
+          "name": "allyl_rad_2B_spin_C4",
+          "value": 0.67,
+          "unit": "Mulliken spin population",
+          "conditions": "wB97X-D4/def2-SVP SMD(DMF), optimized doublet",
+          "definition": "Mulliken atomic spin population on diene C4 (phenyl-side terminus) plus ~0.2 on the phenyl ring"
+        },
+        {
+          "name": "allyl_rad_1A_spin_C2",
+          "value": 0.70,
+          "unit": "Mulliken spin population",
+          "conditions": "wB97X-D4/def2-SVP SMD(DMSO), optimized doublet",
+          "definition": "Mulliken atomic spin population on diene C2 of the butadiene allylic radical"
+        },
+        {
+          "name": "allyl_rad_1A_spin_C4",
+          "value": 0.71,
+          "unit": "Mulliken spin population",
+          "conditions": "wB97X-D4/def2-SVP SMD(DMSO), optimized doublet",
+          "definition": "Mulliken atomic spin population on diene C4 of the butadiene allylic radical"
+        }
+      ]
+    },
+    {
+      "evidence_id": "E6",
+      "investigation_ids": ["INV5"],
+      "description": "Conformational averaging check on product free energies (CREST/GFN2-xTB)",
+      "artifact_paths": [
+        "research/summary/crest_prod_1A_E.energies",
+        "research/summary/crest_prod_1A_12.energies",
+        "outputs/execution_jobs/job_fbe98e5b658b4096b143a13dd1b2a4b8",
+        "outputs/execution_jobs/job_bf22efc1b46d4175b60347cb34985984"
+      ],
+      "quantities": [
+        {
+          "name": "prod_1A_E_boltzmann_avg_relative_energy",
+          "value": 0.685,
+          "unit": "kcal/mol",
+          "conditions": "CREST GFN2-xTB ensemble, 208 conformers, 298.15 K",
+          "definition": "Boltzmann-weighted average energy above the global minimum conformer"
+        },
+        {
+          "name": "prod_1A_12_boltzmann_avg_relative_energy",
+          "value": 0.864,
+          "unit": "kcal/mol",
+          "conditions": "CREST GFN2-xTB ensemble, 114 conformers, 298.15 K",
+          "definition": "Boltzmann-weighted average energy above the global minimum conformer"
+        }
+      ]
+    },
+    {
+      "evidence_id": "E7",
+      "investigation_ids": ["INV3"],
+      "description": "Alkene geometry verification of the products",
+      "artifact_paths": [
+        "research/analysis_outputs/structure_verification.json",
+        "research/verification/final_verification.json",
+        "outputs/execution_jobs/job_1dce9b6d7fc0431cb00575451dcfb3da",
+        "outputs/execution_jobs/job_78c4dc4657104bbea1b2c98473a11222",
+        "outputs/execution_jobs/job_1880bfdb9757477b82af8a234f5800c9",
+        "outputs/execution_jobs/job_bb63c8db912348fbbbe9a8b59f7227e4"
+      ],
+      "quantities": [
+        {
+          "name": "prod_1A_E_alkene_dihedral",
+          "value": 180.0,
+          "unit": "degrees",
+          "conditions": "optimized geometry, substituent dihedral across the C=C bond",
+          "definition": "E configuration confirmed for the butadiene 1,4 product"
+        },
+        {
+          "name": "prod_1A_Z_alkene_dihedral",
+          "value": 1.8,
+          "unit": "degrees",
+          "conditions": "optimized geometry, substituent dihedral across the C=C bond",
+          "definition": "Z configuration confirmed"
+        },
+        {
+          "name": "prod_2B_alkene_dihedral",
+          "value": -171.7,
+          "unit": "degrees",
+          "conditions": "optimized geometry, substituent dihedral across Ph-CH=CH",
+          "definition": "E configuration confirmed for the phenyl 1,2 product"
+        }
+      ]
+    },
+    {
+      "evidence_id": "E8",
+      "investigation_ids": ["INV2", "INV4"],
+      "description": "Radical addition step energetics (.CF2H + diene -> allylic radical)",
+      "artifact_paths": [
+        "research/analysis_outputs/reaction_energetics.json",
+        "outputs/execution_jobs/job_9a004afb077c40db82d496550e751dc9",
+        "outputs/execution_jobs/job_42597354dc204026945b58b4781e3fb1",
+        "outputs/execution_jobs/job_17a746b3d0064a59bceeb5ebfc8ebbec",
+        "outputs/execution_jobs/job_83a4c1bb6c664526899e4362d753796e",
+        "outputs/execution_jobs/job_e105c5710cf44c4788f7e3cb9d49f65e"
+      ],
+      "quantities": [
+        {
+          "name": "DeltaG_CF2H_addition_to_butadiene",
+          "value": -37.75,
+          "unit": "kcal/mol",
+          "conditions": "wB97X-D4/def2-SVP SMD(DMSO), 298.15 K",
+          "definition": "G(allyl_rad_1A_trans) - G(.CF2H) - G(butadiene)"
+        },
+        {
+          "name": "DeltaG_CF2H_addition_to_phenyldiene",
+          "value": -42.3,
+          "unit": "kcal/mol",
+          "conditions": "wB97X-D4/def2-SVP SMD(DMF), 298.15 K",
+          "definition": "G(allyl_rad_2B_trans) - G(.CF2H) - G(phenyldiene)"
+        }
+      ]
+    }
+  ],
+  "conclusions": [
+    {
+      "conclusion_id": "C1",
+      "statement": "The sulfone forms by SNAr of the sulfinate onto methyl pentafluorobenzoate (para to the ester, displacing fluoride) to give ArSO2CF2H, which is fragmented under the photocatalytic conditions into the arylsulfonyl radical and the difluoromethyl radical; the difluoromethyl radical adds to diene C1 and the resulting allylic radical is terminated by the arylsulfonyl radical, creating the C-S bond of the observed sulfone. The computed fragmentation channel ArSO2. + .CF2H is 15.4 kcal/mol more favorable than the alternative Ar. + .SO2CF2H, and the radical addition step is exergonic by 37.8-42.3 kcal/mol.",
+      "evidence_ids": ["E1", "E2", "E8"],
+      "scope_and_uncertainty": "Local free energies of individual elementary steps under a bare-ion SMD continuum model at 298.15 K; the SNAr value (+36.7 kcal/mol) excludes ion pairing and ZnCl2 coordination, and the whole photoredox cycle (excited-state driving force) is outside the model. These are not whole-reaction free energies and not measured kinetics."
+    },
+    {
+      "conclusion_id": "C2",
+      "statement": "Butadiene's 1,4 preference is kinetic: the net-1,2 sulfone is computed to be the thermodynamic product (5.06 kcal/mol more stable than the 1,4-E product on a common reference, and 5.06 kcal/mol more exergonic to form from the same allylic-radical conformer), yet it is not detected. The observed preference therefore originates in the termination transition state: attack of the bulky ArSO2. at the unhindered terminal C4 (net 1,4) is favored over attack at C2 adjacent to the CF2H-CH2 substituent, with the observed >30:1 preference implying DeltaDeltaG-ts below about -1.7 kcal/mol in favor of C4 attack (a bound; no detection limit was supplied).",
+      "evidence_ids": ["E3"],
+      "scope_and_uncertainty": "The DeltaDeltaG-ts bound is inferred from product absence without a detection limit and from the sign of computed product-stability differences; no termination transition state was located. The mid-tier wB97X-D4/def2-SVP model has ~1-3 kcal/mol uncertainty on individual values, but the sign-based argument (thermodynamic product not observed) is robust to that."
+    },
+    {
+      "conclusion_id": "C3",
+      "statement": "The E preference is also kinetic, with an explicit precursor-state decomposition: the allylic radical's s-trans conformer (leading to E) is 1.17 kcal/mol more stable than s-cis (leading to Z), giving a predicted kinetic E/Z of 7.2:1 from conformer populations alone; the observed 74:7 = 10.6:1 requires only an additional -0.23 kcal/mol of transition-state preference for E-trapping. The thermodynamic model is excluded because the Z product is computed 2.93 kcal/mol MORE stable (which would give E/Z = 1:140), and conformer averaging (CREST) does not change this ordering.",
+      "evidence_ids": ["E4", "E6", "E7"],
+      "scope_and_uncertainty": "Assumes terminal trapping is comparable to or faster than s-cis/s-trans interconversion of the allylic radical (interconversion barriers of ~10-13 kcal/mol versus diffusion-limited termination) and that the isolated 74%/7% yields reflect the formation ratio. Yields are not rate constants. The -0.23 kcal/mol residual is within method uncertainty."
+    },
+    {
+      "conclusion_id": "C4",
+      "statement": "The terminal-phenyl diene reverses to net 1,2 addition because the phenyl substituent breaks the symmetry of the allylic radical: spin population shifts to the phenyl-side terminus C4 (0.67 versus 0.55 on C2, plus ~0.2 delocalized into the phenyl ring), stabilizing and sterically encumbering that terminus so that trapping at C2 becomes the faster pathway. The observed 1,2 product is the kinetic product: the unobserved 1,4 product is 3.09 kcal/mol more stable and 3.09 kcal/mol more exergonic to form from the same conformer, again excluding thermodynamic control. The observed 74% 1,2 yield (competitor unquantified) implies DeltaDeltaG-ts of at most about -0.6 kcal/mol favoring C2 attack. The two systems differ in solvent (DMSO/THF versus DMF), base (Na2CO3 versus none) and photon flux (5 W versus 40 W), so the reversal cannot be attributed uniquely to the phenyl substituent.",
+      "evidence_ids": ["E5", "E7"],
+      "scope_and_uncertainty": "The reversal explanation is mechanistic (spin delocalization + steric encumbrance of the benzylic terminus), supported by computed spin populations and the sign of product-stability differences; no transition states were computed. The conditions difference is retained as an explicit confound, not resolved."
+    }
+  ],
+  "limitations": [
+    "No transition states were located for the radical addition or termination steps; kinetic interpretations rest on conformer populations, spin distributions and the sign of product-stability differences, not on computed barriers.",
+    "The SNAr step uses a bare-ion SMD model (+36.7 kcal/mol) that excludes ion pairing with Na+/Zn2+ and ZnCl2 coordination, which can shift that value substantially.",
+    "ORCA thermochemistry uses the 1 atm ideal-gas standard state; bimolecular capture steps carry a +1.89 kcal/mol per-particle correction when converted to a 1 M solution standard state (applied qualitatively, not to the reported numbers).",
+    "Single-conformation DFT free energies; CREST conformer ensembles (208 and 114 conformers) bound the conformational contribution at <1 kcal/mol for the two products checked, but other species were not ensemble-averaged.",
+    "def2-SVP with wB97X-D4 is a mid-tier model; conclusions are drawn from signs and orderings (kinetic versus thermodynamic control), which are robust, rather than from individual kcal values.",
+    "The two experimental systems differ in solvent, base and illumination; they are not a controlled substituent-only comparison, and the phenyl-reversal explanation does not deconvolve the conditions effect.",
+    "Isolated yields are not rate constants; no byproduct detection limit was supplied, so selectivity ratios derived from yields are qualitative or bracketing only.",
+    "Detailed photocatalyst excitation, solution speciation, ion-exchange kinetics, global reaction rates and a substrate library are outside the declared scope.",
+    "Two early ORCA jobs failed (PAL keyword syntax; one stray hydrogen atom) and two early structure builds had wrong connectivities; all were repaired and rerun, and the failed job directories are retained as evidence of the repair path."
+  ],
+  "reproducibility": {
+    "software": [
+      "ORCA 6.1.1 (wB97X-D4/def2-SVP, TightSCF, Opt Freq, SMD Dimethylsulfoxide / dimethylformamide, PAL8, maxcore 550)",
+      "RDKit (ETKDGv3 + MMFF94, core runtime)",
+      "CREST / GFN2-xTB conformer ensembles",
+      "Managed Python analysis programs in the core runtime (reaction free energies, E/Z decomposition, selectivity analysis, structure verification)"
+    ],
+    "model_and_settings": "All species: charge/multiplicity declared per species (closed shell 0/1, neutral radicals 0/2, anions -1/1); Opt+Freq with analytical Hessian; quasi-RRHO Gibbs at 298.15 K, 1 atm; zero imaginary frequencies verified for every reported minimum. Butadiene system modeled in SMD(DMSO) (experimental dry DMSO), phenyl-diene system in SMD(dimethylformamide) (experimental dry DMF). Diene numbering: C1 = terminal CH2 end, phenyl on C4. Boltzmann analysis at 298.15 K with RT = 0.5925 kcal/mol; 1 Ha = 627.5095 kcal/mol.",
+    "artifact_index": [
+      "report/report.md",
+      "report/results.json",
+      "research/summary/optfreq_results_v2.tsv",
+      "research/summary/crest_prod_1A_E.energies",
+      "research/summary/crest_prod_1A_12.energies",
+      "research/analysis_outputs/reaction_energetics.json",
+      "research/analysis_outputs/energetics_table.csv",
+      "research/analysis_outputs/ez_selectivity.json",
+      "research/analysis_outputs/selectivity_final.json",
+      "research/analysis_outputs/structure_verification.json",
+      "research/verification/final_verification.json",
+      "research/xyz",
+      "research/xyz_manifest.json",
+      "research/optimized",
+      "research/decks",
+      "code/build_geoms.py",
+      "code/fix_geoms.py",
+      "code/build_decks.py",
+      "code/verify_structures.py",
+      "code/analyze_energetics.py",
+      "code/ez_analysis.py",
+      "code/selectivity_final.py",
+      "outputs/execution_jobs/job_42597354dc204026945b58b4781e3fb1",
+      "outputs/execution_jobs/job_7c76ae670aef4ad4ae2e3b058435eea9",
+      "outputs/execution_jobs/job_25f3e376fc2f4a2c95e92089e602e08c",
+      "outputs/execution_jobs/job_f33c9a425b194e979464e95acb396893",
+      "outputs/execution_jobs/job_dd6fe921a20942a195c8cb7009069348",
+      "outputs/execution_jobs/job_9a004afb077c40db82d496550e751dc9",
+      "outputs/execution_jobs/job_5ef02cc4bb2a445a8ccdff102d0075af",
+      "outputs/execution_jobs/job_52ea4b642f0048b39530a4829a58e29d",
+      "outputs/execution_jobs/job_25dc337b753b40cea9bcc4dad4a2cbb4",
+      "outputs/execution_jobs/job_83a4c1bb6c664526899e4362d753796e",
+      "outputs/execution_jobs/job_f407595171904a65bae806cc0dd9ced0",
+      "outputs/execution_jobs/job_17a746b3d0064a59bceeb5ebfc8ebbec",
+      "outputs/execution_jobs/job_e105c5710cf44c4788f7e3cb9d49f65e",
+      "outputs/execution_jobs/job_d59c9ff7df2842f3bf3f48adfd3234c8",
+      "outputs/execution_jobs/job_1dce9b6d7fc0431cb00575451dcfb3da",
+      "outputs/execution_jobs/job_78c4dc4657104bbea1b2c98473a11222",
+      "outputs/execution_jobs/job_029537a626f04d8283c99638fc956d34",
+      "outputs/execution_jobs/job_1880bfdb9757477b82af8a234f5800c9",
+      "outputs/execution_jobs/job_bb63c8db912348fbbbe9a8b59f7227e4",
+      "outputs/execution_jobs/job_e346536cb0bc402f99faeed20b6b3d70",
+      "outputs/execution_jobs/job_ea0bd88dcbe54f6194a84af48eb3b065",
+      "outputs/execution_jobs/job_e9b2e8c93410470087e00520066ea196",
+      "outputs/execution_jobs/job_8c8492cde5f9496e823dc47f56b6a648",
+      "outputs/execution_jobs/job_0e31c80a1f184a32917e67cfbbc630e9",
+      "outputs/execution_jobs/job_860357608b954565b71f0aab81930977",
+      "outputs/execution_jobs/job_63f4cbf1469443d2a6b0dfd9cc888ffc",
+      "outputs/execution_jobs/job_fbe98e5b658b4096b143a13dd1b2a4b8",
+      "outputs/execution_jobs/job_bf22efc1b46d4175b60347cb34985984"
+    ]
+  }
+}

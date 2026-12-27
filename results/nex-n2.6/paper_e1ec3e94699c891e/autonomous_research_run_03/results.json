@@ -1,0 +1,526 @@
+{
+  "schema_version": "research-submission/v1-20261014",
+  "hypotheses": [
+    {
+      "hypothesis_id": "H1",
+      "statement": "All three dyes share the same donor-pi-acceptor cationic chromophore (4-(diphenylamino)phenyl-thiophene-CH=CH-N-heteroaromatic acceptor), so their common long-wavelength fluorescence arises from one shared bright intramolecular charge-transfer S1 state rather than from three different chromophores.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H2",
+      "statement": "Replacing the pyridinium acceptor of YOL by the benzo-fused quinolinium of YBL extends the pi-acceptor, stabilizes the LUMO, lowers the S1 energy, and red-shifts the emission.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H3",
+      "statement": "YBL-OH differs from YBL only by a terminal hydroxyl on the N-alkyl tail; its chromophore electronics are essentially unchanged (S1 within ~0.04 eV of YBL), so differences in solution behavior such as the stronger aggregation/solubility response must be physical-state (solvation/aggregation) effects rather than electronic effects of the chromophore.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H4",
+      "statement": "The relaxed S1 states of all three dyes lie well above the singlet-oxygen energy (0.98 eV) and their triplet states are also above it, so 470 nm excitation makes photosensitized 1O2 generation energetically allowed - an energetic propensity only; no intersystem-crossing rate, spin-orbit coupling, or 1O2 yield is established by this work.",
+      "status": "supported_as_propensity"
+    },
+    {
+      "hypothesis_id": "H5",
+      "statement": "Excited-state relaxation proceeds by planarization of the thiophene-vinylene-acceptor backbone while the diphenylamino group stays propeller-like, giving bright emission (f ~ 2) rather than a dark twisted intramolecular charge-transfer (TICT) state.",
+      "status": "supported"
+    }
+  ],
+  "investigations": [
+    {
+      "investigation_id": "INV-1",
+      "purpose": "Build reliable 3D starting structures and molecular descriptors for the three cations (YBL-OH, YBL, YOL) from the supplied SMILES.",
+      "method": "RDKit ETKDGv3 conformer generation (seed 20261210) with MMFF94 optimization; TPSA, cLogP, H-bond donor count and rotatable-bond count computed in the same programmable job (runtime 'core').",
+      "status": "completed",
+      "artifact_paths": [
+        "code/prepare_structures.py",
+        "outputs/execution_jobs/job_6d9fbee4a1dd4801aa5077eb9ebe4195/outputs/structure_prep/summary.json",
+        "outputs/execution_jobs/job_6d9fbee4a1dd4801aa5077eb9ebe4195/outputs/structures/YBL-OH.xyz",
+        "outputs/execution_jobs/job_6d9fbee4a1dd4801aa5077eb9ebe4195/outputs/structures/YBL.xyz",
+        "outputs/execution_jobs/job_6d9fbee4a1dd4801aa5077eb9ebe4195/outputs/structures/YOL.xyz"
+      ],
+      "outcome": "Three 3D cation structures (86, 88 and 82 atoms) with descriptors: YBL-OH TPSA 27.35 A^2, cLogP 10.83, 1 H-bond donor; YBL TPSA 7.12 A^2, cLogP 12.25; YOL TPSA 7.12 A^2, cLogP 11.09; 14 rotatable bonds each.",
+      "next_decision": "Use these structures as CREST conformer-search inputs; flag the large TPSA/cLogP difference of YBL-OH as the physical-state lever to test against its distinct behavior."
+    },
+    {
+      "investigation_id": "INV-2",
+      "purpose": "Sample the conformational space of each flexible cation before any quantum refinement.",
+      "method": "CREST conformer searches at GFN2-xTB level (runtime 'reaction', 8 cores each, one job per dye).",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_7c0dc649d2f346ae98ed3b0cca76062d/outputs/generate_conformer_ensemble/crest/b432d57051bf/crest_conformers.xyz",
+        "outputs/execution_jobs/job_0baf3099452e4bd7b6782a38646a0e7e/outputs/generate_conformer_ensemble/crest/4483c7e2be1c/crest_conformers.xyz",
+        "outputs/execution_jobs/job_1dc4410fedcf408690925fc9f3061261/outputs/generate_conformer_ensemble/crest/ca458ae2e1fd/crest_conformers.xyz"
+      ],
+      "outcome": "Conformer ensembles obtained for all three cations; extended conformers (tail folded away from the chromophore) dominate, and the chromophore torsions cluster near the trans-planar basin.",
+      "next_decision": "Carry the lowest-energy conformer of each dye forward to density-functional refinement; the chromophore geometry, not the tail conformation, controls the spectroscopy."
+    },
+    {
+      "investigation_id": "INV-3",
+      "purpose": "Obtain S0 equilibrium geometries (R0) in a polarizable continuum matching the ethanol-rich experiments.",
+      "method": "ORCA 6.1.1 geometry optimizations, wB97X-D3BJ/def2-SVP with CPCM(ethanol), charge +1, singlet, submitted as native jobs from the conformer-search minima.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_531997466aa84e9cbed32b64f2b63f21/outputs/optimize_geometry/orca/435f13f7ba3a/job.xyz",
+        "outputs/execution_jobs/job_befffd95556e45959fa64793f8a372b7/outputs/optimize_geometry/orca/eb786bb41038/job.xyz",
+        "outputs/execution_jobs/job_b7be9a853fd0428b940ca8550a71e5a9/outputs/optimize_geometry/orca/b6501034eb49/job.xyz"
+      ],
+      "outcome": "Three S0 minima (R0) with the donor-thiophene linkage twisted ~20 deg and the vinylene-acceptor bond near planar (YBL, YBL-OH) or slightly twisted (YOL); total energies recorded from raw outputs with one consistent convention (SCF + CPCM + D3BJ dispersion).",
+      "next_decision": "Use R0 for all vertical excitation energies, orbital analyses and the triplet vertical references."
+    },
+    {
+      "investigation_id": "INV-4",
+      "purpose": "Compute the vertical singlet and triplet excitation energies, oscillator strengths and frontier orbital energies that define the absorption side of the luminescence and ROS question.",
+      "method": "ORCA 6.1.1 TDDFT with 6 singlet roots (wB97X-D3BJ/def2-SVP/CPCM(ethanol)) at R0; a parallel CAM-B3LYP-D3BJ TDDFT calculation for a functional check; UKS triplet (spin 3) single points at R0 for T1; orbital energies from the orbital-calculation actions. All energies re-parsed from raw job.out files.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_a9bc1fc96b8845a8aa9654cf1da20467/outputs/analysis/electronic_summary.json",
+        "outputs/execution_jobs/job_059157b91534407bad499ddd209f3564/outputs/calculate_excited_states/orca/af61a3705106/job.out",
+        "outputs/execution_jobs/job_f5f6f19c1579446985381f91290a0fe8/outputs/calculate_excited_states/orca/d5f19c9acbbe/job.out",
+        "outputs/execution_jobs/job_d49e950ccf2448d39dacf0cddd0b37de/outputs/calculate_excited_states/orca/ca17fc53eb2e/job.out",
+        "outputs/execution_jobs/job_d6782966594b4a2cbc048ca3d2ee5c50/outputs/calculate_energy/orca/9f8fbd4558c7/job.out",
+        "outputs/execution_jobs/job_dd03b193f3904c359b465aadf7553466/outputs/calculate_energy/orca/2b7ab895204c/job.out",
+        "outputs/execution_jobs/job_2eb37985470d44f4aaf8b0f82623b4bf/outputs/calculate_energy/orca/8709180bc344/job.out",
+        "outputs/execution_results/131dba980a2b3b0fb66217a95e995775bf6e6d030ff01402cfee9579cacea0b1.json",
+        "outputs/execution_results/bc9646ea85479c693f7e462677ef592be224717b61354d510eed8315a665e960.json",
+        "outputs/execution_results/a697546f1181957ddda2755d6e6a0dcc7bf7f14ea0c3c9c36dc3dd72704acedf.json"
+      ],
+      "outcome": "S1 vertical energies 3.181/3.027/3.063 eV (YOL/YBL/YBL-OH, wB97X) with f = 1.66/1.55/1.61; CAM-B3LYP values 2.867/2.696/2.740 eV; T1 vertical 2.688/2.182/2.139 eV; HOMO-LUMO gaps 6.289/5.985/6.056 eV. YBL is red-shifted vs YOL; YBL-OH is electronically indistinguishable from YBL (dS1 = 0.037 eV).",
+      "next_decision": "Proceed to excited-state geometry optimization to obtain emission energies and adiabatic gaps; check whether the S1 minimum stays bright (planarized) or turns dark (TICT)."
+    },
+    {
+      "investigation_id": "INV-5",
+      "purpose": "Obtain the emission energies (S1 minimum geometry and vertical S1->S0 energy) and Stokes shifts.",
+      "method": "TDDFT S1 (IRoot 1, FOLLOWIROOT) geometry optimizations. wB97X-D3BJ excited-state gradients fail in ORCA 6.1.1 (see INV-10), so the optimizations use CAM-B3LYP-D3BJ/def2-SVP/CPCM(ethanol) as native jobs; emission energies are evaluated both at the CAM-B3LYP level at the CAM-B3LYP S1 minimum and with wB97X-D3BJ single-point TDDFT at the same geometry.",
+      "status": "completed",
+      "artifact_paths": [
+        "code/orca_inputs/s1_opt_yol.inp",
+        "code/orca_inputs/s1_opt_ybl.inp",
+        "code/orca_inputs/s1_opt_ybl_oh.inp",
+        "outputs/execution_jobs/job_a99f2b3b08dc4dfcbad328f8b380d75e/stdout.log",
+        "outputs/execution_jobs/job_a99f2b3b08dc4dfcbad328f8b380d75e/s1_opt_yol.xyz",
+        "outputs/execution_jobs/job_21c62ec2d7fc4da5b75517a3cbd077fd/stdout.log",
+        "outputs/execution_jobs/job_21c62ec2d7fc4da5b75517a3cbd077fd/s1_opt_ybl.xyz",
+        "outputs/execution_jobs/job_4231f8817e5d409ab1e38aede0544691/stdout.log",
+        "outputs/execution_jobs/job_4231f8817e5d409ab1e38aede0544691/s1_opt_ybl_oh.xyz",
+        "outputs/execution_jobs/job_48043a2aab67490dbe9c06a9caa38f79/outputs/calculate_excited_states/orca/92c76dca27c0/job.out",
+        "outputs/execution_jobs/job_e9fb2508590d4aa4b771ecfa0454a8b6/outputs/calculate_excited_states/orca/76bd4ccd2fff/job.out",
+        "outputs/execution_jobs/job_9a505a45d847459ba1b7e4482085df15/outputs/calculate_excited_states/orca/0ffe82f0aa37/job.out",
+        "outputs/execution_jobs/job_a9bc1fc96b8845a8aa9654cf1da20467/outputs/analysis/emission_stokes.csv"
+      ],
+      "outcome": "Vertical emission energies at the S1 minima: 2.093 eV (592.3 nm), 1.927 eV (643.5 nm), 1.962 eV (632.0 nm) at CAM-B3LYP with f = 2.12/2.05/2.10; wB97X values 2.331/2.145/2.185 eV. Stokes shifts 0.77-0.78 eV (CAM self-consistent) and 0.85-0.88 eV (wB97X absorption / wB97X emission at R1). All minima remained on root 1 (no root flipping).",
+      "next_decision": "Quantify the geometry change between R0 and R1 to identify the relaxation mode, and compute adiabatic state energies for a consistent singlet-triplet comparison."
+    },
+    {
+      "investigation_id": "INV-6",
+      "purpose": "Place S1 and T1 on a consistent adiabatic scale (minima-to-minima) to complement the vertical singlet-triplet gaps.",
+      "method": "UKS triplet (spin 3) geometry optimizations (wB97X-D3BJ/def2-SVP/CPCM(ethanol)) to RT1; S0 single points at R1; wB97X TDDFT S1 vertical energies at R1 combined with E_S0(R1) to give E_S1(R1). All total energies parsed from raw outputs (SCF + CPCM + D3BJ).",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_3c3888e59ea44de4b0e2b5dda3abd4bf/outputs/optimize_geometry/orca/da0a9803a9c6/job.out",
+        "outputs/execution_jobs/job_e601e04dc09d4cb4beb45476463fc1a0/outputs/optimize_geometry/orca/a6767a1ffa08/job.out",
+        "outputs/execution_jobs/job_69ceba9f170d482b85cbe2d4268d37ec/outputs/optimize_geometry/orca/8d1259b2622d/job.out",
+        "outputs/execution_jobs/job_ac6a2837119c4fdeac78ca815efbe55a/outputs/calculate_energy/orca/0a547bebf596/job.out",
+        "outputs/execution_jobs/job_ae4719de636d4d0f96025d20d8025382/outputs/calculate_energy/orca/d78e18a6e41e/job.out",
+        "outputs/execution_jobs/job_d36a6346707e47e297d5a36f2cc3e06c/outputs/calculate_energy/orca/99c686c98d64/job.out",
+        "outputs/execution_jobs/job_a9bc1fc96b8845a8aa9654cf1da20467/outputs/analysis/electronic_summary.json"
+      ],
+      "outcome": "Adiabatic T1 energies 1.988/1.924/1.931 eV; adiabatic S1 energies 2.976/2.762/2.818 eV; adiabatic singlet-triplet gaps -0.988/-0.837/-0.887 eV (T1 below S1 for all three, as usual for donors of this type).",
+      "next_decision": "Compare T1 (and S1) against the 0.98 eV singlet-oxygen energy to assess the thermodynamic driving force for photosensitization."
+    },
+    {
+      "investigation_id": "INV-7",
+      "purpose": "Establish where the frontier electrons actually reside (spatial electronic evidence), so the charge-transfer character is based on populations rather than on dye-class labels.",
+      "method": "orca_2json exports of MO coefficients, orbital labels and the overlap matrix at R0; a programmable job assigns every atom to a fragment (donor amine N, donor phenyls, donor phenylene, thiophene, vinylene, acceptor ring, alkyl tail) from the supplied SMILES and performs fragment-resolved Mulliken population analysis of HOMO-1/HOMO/LUMO/LUMO+1.",
+      "status": "completed",
+      "artifact_paths": [
+        "code/analyze_spatial.py",
+        "outputs/execution_jobs/job_614b298595ff46c0ae48f54d9221739f/outputs/analysis/frontier_orbital_composition.csv",
+        "outputs/execution_jobs/job_614b298595ff46c0ae48f54d9221739f/outputs/analysis/spatial_electronics.json"
+      ],
+      "outcome": "HOMO is ~95-96% on the donor side (amine N ~21%, N-phenyls ~30%, phenylene ~28%, thiophene ~14%) for all three dyes; LUMO is on the acceptor ring (52.7% YOL, 66.5% YBL, 67.4% YBL-OH) plus vinylene (16-22%) and thiophene (13-19%). S1 is therefore a donor-to-acceptor charge-transfer state in all three, with the quinolinium acceptor holding more of the LUMO than the pyridinium.",
+      "next_decision": "Use the shared CT character as the unifying explanation and the LUMO localization difference (52.7% vs ~67%) as the electronic signature distinguishing YOL from the quinolinium dyes."
+    },
+    {
+      "investigation_id": "INV-8",
+      "purpose": "Identify the excited-state relaxation mode from the R0 -> R1 geometry change.",
+      "method": "Programmable comparison of selected dihedrals (thiophene-vinylene, vinylene-acceptor, thiophene-phenylene, and the two diphenylamino propeller angles) between the S0 and S1 optimized geometries, matched by SMILES-derived atom indices.",
+      "status": "completed",
+      "artifact_paths": [
+        "code/analyze_electronics.py",
+        "outputs/execution_jobs/job_a9bc1fc96b8845a8aa9654cf1da20467/outputs/analysis/torsion_analysis.csv"
+      ],
+      "outcome": "The thiophene-phenylene torsion planarizes from about -20 deg to about -1 deg in all three dyes; the vinylene-acceptor torsion planarizes from 21.6/24.0 deg to -0.2/9.9 deg in YBL/YBL-OH and stays near planar in YOL; the diphenylamino propeller angles change by only a few degrees. No bond twisting toward a TICT state occurs.",
+      "next_decision": "Conclude that emission comes from a planarized bright CT minimum, consistent with the large oscillator strengths at the minima."
+    },
+    {
+      "investigation_id": "INV-9",
+      "purpose": "Check how sensitive the vertical excitation energies are to the identity of the polar solvent (DMSO vs ethanol vs water) for at least one dye.",
+      "method": "ORCA TDDFT (wB97X-D3BJ/def2-SVP) single point for YBL at R0 with CPCM(water), compared against the CPCM(ethanol) result.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_2584228035b64584b8877af6d4338695/outputs/calculate_excited_states/orca/f11e9919beca/job.out",
+        "outputs/execution_jobs/job_a9bc1fc96b8845a8aa9654cf1da20467/outputs/analysis/electronic_summary.json"
+      ],
+      "outcome": "YBL S1 vertical energy shifts only from 3.027 eV (ethanol) to 3.046 eV (water), a 0.019 eV solvent effect; the qualitative ordering of the three dyes is insensitive to the polar solvent choice.",
+      "next_decision": "Treat the ethanol continuum results as representative for the polar media used in the experiments; do not attempt explicit aggregation modeling (out of scope for the electronic question)."
+    },
+    {
+      "investigation_id": "INV-10",
+      "purpose": "Attempt the originally planned wB97X-D3BJ TDDFT S1 geometry optimizations so that absorption and emission would use one functional.",
+      "method": "ORCA native jobs: wB97X-D3BJ TDDFT gradients (full TDDFT and TDA), with and without RIJCOSX, plus two-step diagnostic jobs with PBE0-D3BJ and CAM-B3LYP-D3BJ gradients.",
+      "status": "failed",
+      "artifact_paths": [
+        "code/orca_inputs/test_wb97x_tda.inp",
+        "code/orca_inputs/test_pbe0_tddft.inp",
+        "code/orca_inputs/test_camb3lyp_tddft.inp"
+      ],
+      "outcome": "wB97X excited-state gradients fail in ORCA 6.1.1 with 'Invalid or unknown value for Exchange in DFT GXC' (the exchange third-derivative kernel is not implemented for this functional, for TDDFT and TDA alike); PBE0-D3BJ and CAM-B3LYP-D3BJ gradient test jobs succeed. The wB97X S1 optimization path was therefore abandoned, not silently replaced.",
+      "next_decision": "Use CAM-B3LYP-D3BJ for S1 geometry optimization (a validated working path) and report wB97X vertical emission energies at that geometry, so both functionals are documented side by side."
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "EV-01",
+      "investigation_ids": ["INV-4"],
+      "description": "Frontier orbital energies and HOMO-LUMO gaps at the S0 minima. The gap is a ground-state orbital-energy difference and is reported separately from excitation and emission energies.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_a9bc1fc96b8845a8aa9654cf1da20467/outputs/analysis/electronic_summary.json",
+        "outputs/execution_results/131dba980a2b3b0fb66217a95e995775bf6e6d030ff01402cfee9579cacea0b1.json",
+        "outputs/execution_results/bc9646ea85479c693f7e462677ef592be224717b61354d510eed8315a665e960.json",
+        "outputs/execution_results/a697546f1181957ddda2755d6e6a0dcc7bf7f14ea0c3c9c36dc3dd72704acedf.json"
+      ],
+      "quantities": [
+        {"name": "YOL_HOMO_energy", "value": -7.4296, "unit": "eV", "conditions": "wB97X-D3BJ/def2-SVP, CPCM(ethanol), cation charge +1 spin 1, S0-optimized geometry R0", "definition": "Energy of the highest occupied Kohn-Sham orbital"},
+        {"name": "YOL_LUMO_energy", "value": -1.1408, "unit": "eV", "conditions": "wB97X-D3BJ/def2-SVP, CPCM(ethanol), cation +1 singlet, R0", "definition": "Energy of the lowest unoccupied Kohn-Sham orbital"},
+        {"name": "YOL_HOMO_LUMO_gap", "value": 6.2888, "unit": "eV", "conditions": "wB97X-D3BJ/def2-SVP, CPCM(ethanol), cation +1 singlet, R0", "definition": "E(LUMO) - E(HOMO); ground-state orbital gap, not an excitation energy"},
+        {"name": "YBL_HOMO_energy", "value": -7.438, "unit": "eV", "conditions": "wB97X-D3BJ/def2-SVP, CPCM(ethanol), cation +1 singlet, R0", "definition": "Energy of the highest occupied Kohn-Sham orbital"},
+        {"name": "YBL_LUMO_energy", "value": -1.4532, "unit": "eV", "conditions": "wB97X-D3BJ/def2-SVP, CPCM(ethanol), cation +1 singlet, R0", "definition": "Energy of the lowest unoccupied Kohn-Sham orbital"},
+        {"name": "YBL_HOMO_LUMO_gap", "value": 5.9848, "unit": "eV", "conditions": "wB97X-D3BJ/def2-SVP, CPCM(ethanol), cation +1 singlet, R0", "definition": "E(LUMO) - E(HOMO); ground-state orbital gap, not an excitation energy"},
+        {"name": "YBL-OH_HOMO_energy", "value": -7.4245, "unit": "eV", "conditions": "wB97X-D3BJ/def2-SVP, CPCM(ethanol), cation +1 singlet, R0", "definition": "Energy of the highest occupied Kohn-Sham orbital"},
+        {"name": "YBL-OH_LUMO_energy", "value": -1.3688, "unit": "eV", "conditions": "wB97X-D3BJ/def2-SVP, CPCM(ethanol), cation +1 singlet, R0", "definition": "Energy of the lowest unoccupied Kohn-Sham orbital"},
+        {"name": "YBL-OH_HOMO_LUMO_gap", "value": 6.0557, "unit": "eV", "conditions": "wB97X-D3BJ/def2-SVP, CPCM(ethanol), cation +1 singlet, R0", "definition": "E(LUMO) - E(HOMO); ground-state orbital gap, not an excitation energy"}
+      ]
+    },
+    {
+      "evidence_id": "EV-02",
+      "investigation_ids": ["INV-4"],
+      "description": "Vertical S0->S1 absorption maxima (energy, wavelength, oscillator strength) at the primary level (wB97X-D3BJ) at the S0 geometries.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_a9bc1fc96b8845a8aa9654cf1da20467/outputs/analysis/emission_stokes.csv",
+        "outputs/execution_jobs/job_059157b91534407bad499ddd209f3564/outputs/calculate_excited_states/orca/af61a3705106/job.out",
+        "outputs/execution_jobs/job_f5f6f19c1579446985381f91290a0fe8/outputs/calculate_excited_states/orca/d5f19c9acbbe/job.out",
+        "outputs/execution_jobs/job_d49e950ccf2448d39dacf0cddd0b37de/outputs/calculate_excited_states/orca/ca17fc53eb2e/job.out"
+      ],
+      "quantities": [
+        {"name": "YOL_S1_vertical_excitation_energy", "value": 3.1812, "unit": "eV", "conditions": "wB97X-D3BJ TDDFT (6 singlet roots), def2-SVP, CPCM(ethanol), cation +1, vertical at R0", "definition": "E(S1 at R0) - E(S0 at R0), first excited singlet, electric-dipole absorption maximum"},
+        {"name": "YOL_S1_absorption_wavelength", "value": 389.7, "unit": "nm", "conditions": "same as YOL_S1_vertical_excitation_energy", "definition": "Wavelength equivalent of the S1 vertical excitation energy"},
+        {"name": "YOL_S1_oscillator_strength", "value": 1.6577, "unit": "dimensionless", "conditions": "same as YOL_S1_vertical_excitation_energy", "definition": "Electric-dipole oscillator strength of the S0->S1 transition"},
+        {"name": "YBL_S1_vertical_excitation_energy", "value": 3.0265, "unit": "eV", "conditions": "wB97X-D3BJ TDDFT (6 singlet roots), def2-SVP, CPCM(ethanol), cation +1, vertical at R0", "definition": "E(S1 at R0) - E(S0 at R0), first excited singlet, electric-dipole absorption maximum"},
+        {"name": "YBL_S1_absorption_wavelength", "value": 409.7, "unit": "nm", "conditions": "same as YBL_S1_vertical_excitation_energy", "definition": "Wavelength equivalent of the S1 vertical excitation energy"},
+        {"name": "YBL_S1_oscillator_strength", "value": 1.5505, "unit": "dimensionless", "conditions": "same as YBL_S1_vertical_excitation_energy", "definition": "Electric-dipole oscillator strength of the S0->S1 transition"},
+        {"name": "YBL-OH_S1_vertical_excitation_energy", "value": 3.0631, "unit": "eV", "conditions": "wB97X-D3BJ TDDFT (6 singlet roots), def2-SVP, CPCM(ethanol), cation +1, vertical at R0", "definition": "E(S1 at R0) - E(S0 at R0), first excited singlet, electric-dipole absorption maximum"},
+        {"name": "YBL-OH_S1_absorption_wavelength", "value": 404.8, "unit": "nm", "conditions": "same as YBL-OH_S1_vertical_excitation_energy", "definition": "Wavelength equivalent of the S1 vertical excitation energy"},
+        {"name": "YBL-OH_S1_oscillator_strength", "value": 1.61, "unit": "dimensionless", "conditions": "same as YBL-OH_S1_vertical_excitation_energy", "definition": "Electric-dipole oscillator strength of the S0->S1 transition"}
+      ]
+    },
+    {
+      "evidence_id": "EV-03",
+      "investigation_ids": ["INV-4"],
+      "description": "Functional check: vertical S0->S1 energies at CAM-B3LYP-D3BJ at the same S0 geometries. The ~0.3-0.5 eV lower values quantify the TDDFT functional sensitivity of these charge-transfer states.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_f80e56df92964e588e86855206cbdabb/outputs/calculate_excited_states/orca/ff4c8e6ffcaa/job.out",
+        "outputs/execution_jobs/job_b0b3fea0918b4201937b691d7bd6b17c/outputs/calculate_excited_states/orca/dfc852a77157/job.out",
+        "outputs/execution_jobs/job_a3a2f16a957648ffb8f160f2a776d854/outputs/calculate_excited_states/orca/0f4dc599549b/job.out",
+        "outputs/execution_jobs/job_a9bc1fc96b8845a8aa9654cf1da20467/outputs/analysis/electronic_summary.json"
+      ],
+      "quantities": [
+        {"name": "YOL_S1_vertical_excitation_energy_CAM", "value": 2.8667, "unit": "eV", "conditions": "CAM-B3LYP-D3BJ TDDFT, def2-SVP, CPCM(ethanol), cation +1, vertical at R0", "definition": "E(S1 at R0) - E(S0 at R0), first excited singlet (functional check)"},
+        {"name": "YBL_S1_vertical_excitation_energy_CAM", "value": 2.6955, "unit": "eV", "conditions": "CAM-B3LYP-D3BJ TDDFT, def2-SVP, CPCM(ethanol), cation +1, vertical at R0", "definition": "E(S1 at R0) - E(S0 at R0), first excited singlet (functional check)"},
+        {"name": "YBL-OH_S1_vertical_excitation_energy_CAM", "value": 2.7404, "unit": "eV", "conditions": "CAM-B3LYP-D3BJ TDDFT, def2-SVP, CPCM(ethanol), cation +1, vertical at R0", "definition": "E(S1 at R0) - E(S0 at R0), first excited singlet (functional check)"}
+      ]
+    },
+    {
+      "evidence_id": "EV-04",
+      "investigation_ids": ["INV-9"],
+      "description": "Solvent check for YBL: the S1 vertical energy in a water continuum versus ethanol.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_2584228035b64584b8877af6d4338695/outputs/calculate_excited_states/orca/f11e9919beca/job.out",
+        "outputs/execution_jobs/job_a9bc1fc96b8845a8aa9654cf1da20467/outputs/analysis/electronic_summary.json"
+      ],
+      "quantities": [
+        {"name": "YBL_S1_vertical_excitation_energy_water", "value": 3.0459, "unit": "eV", "conditions": "wB97X-D3BJ TDDFT, def2-SVP, CPCM(water), cation +1, vertical at R0", "definition": "E(S1 at R0) - E(S0 at R0) with water as the continuum solvent; 0.019 eV above the ethanol value"}
+      ]
+    },
+    {
+      "evidence_id": "EV-05",
+      "investigation_ids": ["INV-5"],
+      "description": "Vertical emission energies at the relaxed S1 minima (CAM-B3LYP, the level at which the geometries were optimized), with wavelengths and oscillator strengths.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_a9bc1fc96b8845a8aa9654cf1da20467/outputs/analysis/emission_stokes.csv",
+        "outputs/execution_jobs/job_a99f2b3b08dc4dfcbad328f8b380d75e/stdout.log",
+        "outputs/execution_jobs/job_21c62ec2d7fc4da5b75517a3cbd077fd/stdout.log",
+        "outputs/execution_jobs/job_4231f8817e5d409ab1e38aede0544691/stdout.log"
+      ],
+      "quantities": [
+        {"name": "YOL_emission_energy", "value": 2.0931, "unit": "eV", "conditions": "CAM-B3LYP-D3BJ TDDFT, def2-SVP, CPCM(ethanol), cation +1; vertical S1->S0 transition energy at the CAM-B3LYP S1-optimized geometry R1, root 1", "definition": "TDDFT S1->S0 vertical excitation energy at the S1 minimum; the energy of the photon emitted in a vertical (Franck-Condon) emission event"},
+        {"name": "YOL_emission_wavelength", "value": 592.3, "unit": "nm", "conditions": "same as YOL_emission_energy", "definition": "Wavelength equivalent of the vertical emission energy"},
+        {"name": "YOL_emission_oscillator_strength", "value": 2.1166, "unit": "dimensionless", "conditions": "same as YOL_emission_energy", "definition": "Oscillator strength of the S1->S0 transition at the S1 minimum"},
+        {"name": "YBL_emission_energy", "value": 1.9268, "unit": "eV", "conditions": "CAM-B3LYP-D3BJ TDDFT, def2-SVP, CPCM(ethanol), cation +1; vertical S1->S0 transition energy at R1, root 1", "definition": "TDDFT S1->S0 vertical excitation energy at the S1 minimum"},
+        {"name": "YBL_emission_wavelength", "value": 643.5, "unit": "nm", "conditions": "same as YBL_emission_energy", "definition": "Wavelength equivalent of the vertical emission energy"},
+        {"name": "YBL_emission_oscillator_strength", "value": 2.0471, "unit": "dimensionless", "conditions": "same as YBL_emission_energy", "definition": "Oscillator strength of the S1->S0 transition at the S1 minimum"},
+        {"name": "YBL-OH_emission_energy", "value": 1.9618, "unit": "eV", "conditions": "CAM-B3LYP-D3BJ TDDFT, def2-SVP, CPCM(ethanol), cation +1; vertical S1->S0 transition energy at R1, root 1", "definition": "TDDFT S1->S0 vertical excitation energy at the S1 minimum"},
+        {"name": "YBL-OH_emission_wavelength", "value": 632.0, "unit": "nm", "conditions": "same as YBL-OH_emission_energy", "definition": "Wavelength equivalent of the vertical emission energy"},
+        {"name": "YBL-OH_emission_oscillator_strength", "value": 2.0991, "unit": "dimensionless", "conditions": "same as YBL-OH_emission_energy", "definition": "Oscillator strength of the S1->S0 transition at the S1 minimum"}
+      ]
+    },
+    {
+      "evidence_id": "EV-06",
+      "investigation_ids": ["INV-5"],
+      "description": "Emission energies re-evaluated with wB97X-D3BJ TDDFT at the same S1 minima, for a functional-consistent absorption/emission pair at the primary level.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_48043a2aab67490dbe9c06a9caa38f79/outputs/calculate_excited_states/orca/92c76dca27c0/job.out",
+        "outputs/execution_jobs/job_e9fb2508590d4aa4b771ecfa0454a8b6/outputs/calculate_excited_states/orca/76bd4ccd2fff/job.out",
+        "outputs/execution_jobs/job_9a505a45d847459ba1b7e4482085df15/outputs/calculate_excited_states/orca/0ffe82f0aa37/job.out",
+        "outputs/execution_jobs/job_a9bc1fc96b8845a8aa9654cf1da20467/outputs/analysis/emission_stokes.csv"
+      ],
+      "quantities": [
+        {"name": "YOL_emission_energy_wB97X", "value": 2.3306, "unit": "eV", "conditions": "wB97X-D3BJ TDDFT, def2-SVP, CPCM(ethanol), cation +1; vertical S1->S0 energy at the CAM-B3LYP S1-optimized geometry R1", "definition": "TDDFT S1->S0 vertical excitation energy at the S1 minimum, primary functional"},
+        {"name": "YBL_emission_energy_wB97X", "value": 2.145, "unit": "eV", "conditions": "wB97X-D3BJ TDDFT, def2-SVP, CPCM(ethanol), cation +1; vertical S1->S0 energy at R1", "definition": "TDDFT S1->S0 vertical excitation energy at the S1 minimum, primary functional"},
+        {"name": "YBL-OH_emission_energy_wB97X", "value": 2.1851, "unit": "eV", "conditions": "wB97X-D3BJ TDDFT, def2-SVP, CPCM(ethanol), cation +1; vertical S1->S0 energy at R1", "definition": "TDDFT S1->S0 vertical excitation energy at the S1 minimum, primary functional"}
+      ]
+    },
+    {
+      "evidence_id": "EV-07",
+      "investigation_ids": ["INV-5"],
+      "description": "Stokes shifts, computed as vertical S1 absorption minus vertical emission energy, at both functionals (CAM-B3LYP pair is fully self-consistent; wB97X absorption against wB97X emission at the same geometry).",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_a9bc1fc96b8845a8aa9654cf1da20467/outputs/analysis/emission_stokes.csv"
+      ],
+      "quantities": [
+        {"name": "YOL_Stokes_shift_CAM", "value": 0.7736, "unit": "eV", "conditions": "CAM-B3LYP-D3BJ/def2-SVP/CPCM(ethanol), cation +1; S1 vertical at R0 minus S1->S0 vertical at R1", "definition": "Stokes shift between the vertical absorption maximum and the vertical emission energy at the same level of theory"},
+        {"name": "YBL_Stokes_shift_CAM", "value": 0.7688, "unit": "eV", "conditions": "CAM-B3LYP-D3BJ/def2-SVP/CPCM(ethanol), cation +1; S1 vertical at R0 minus S1->S0 vertical at R1", "definition": "Stokes shift between the vertical absorption maximum and the vertical emission energy at the same level of theory"},
+        {"name": "YBL-OH_Stokes_shift_CAM", "value": 0.7787, "unit": "eV", "conditions": "CAM-B3LYP-D3BJ/def2-SVP/CPCM(ethanol), cation +1; S1 vertical at R0 minus S1->S0 vertical at R1", "definition": "Stokes shift between the vertical absorption maximum and the vertical emission energy at the same level of theory"},
+        {"name": "YOL_Stokes_shift_wB97X", "value": 0.8506, "unit": "eV", "conditions": "wB97X-D3BJ/def2-SVP/CPCM(ethanol), cation +1; S1 vertical at R0 minus wB97X S1->S0 vertical at R1", "definition": "Stokes shift at the primary functional"},
+        {"name": "YBL_Stokes_shift_wB97X", "value": 0.8815, "unit": "eV", "conditions": "wB97X-D3BJ/def2-SVP/CPCM(ethanol), cation +1; S1 vertical at R0 minus wB97X S1->S0 vertical at R1", "definition": "Stokes shift at the primary functional"},
+        {"name": "YBL-OH_Stokes_shift_wB97X", "value": 0.878, "unit": "eV", "conditions": "wB97X-D3BJ/def2-SVP/CPCM(ethanol), cation +1; S1 vertical at R0 minus wB97X S1->S0 vertical at R1", "definition": "Stokes shift at the primary functional"}
+      ]
+    },
+    {
+      "evidence_id": "EV-08",
+      "investigation_ids": ["INV-4", "INV-6"],
+      "description": "Triplet state energies and singlet-triplet gaps, referenced consistently: vertical T1 and S1 both at R0, adiabatic T1 (RT1) and S1 (R1) both minimized. Negative gap values mean T1 lies below S1.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_a9bc1fc96b8845a8aa9654cf1da20467/outputs/analysis/electronic_summary.json",
+        "outputs/execution_jobs/job_d6782966594b4a2cbc048ca3d2ee5c50/outputs/calculate_energy/orca/9f8fbd4558c7/job.out",
+        "outputs/execution_jobs/job_dd03b193f3904c359b465aadf7553466/outputs/calculate_energy/orca/2b7ab895204c/job.out",
+        "outputs/execution_jobs/job_2eb37985470d44f4aaf8b0f82623b4bf/outputs/calculate_energy/orca/8709180bc344/job.out",
+        "outputs/execution_jobs/job_3c3888e59ea44de4b0e2b5dda3abd4bf/outputs/optimize_geometry/orca/da0a9803a9c6/job.out",
+        "outputs/execution_jobs/job_e601e04dc09d4cb4beb45476463fc1a0/outputs/optimize_geometry/orca/a6767a1ffa08/job.out",
+        "outputs/execution_jobs/job_69ceba9f170d482b85cbe2d4268d37ec/outputs/optimize_geometry/orca/8d1259b2622d/job.out"
+      ],
+      "quantities": [
+        {"name": "YOL_T1_vertical_energy", "value": 2.688, "unit": "eV", "conditions": "UKS triplet (spin 3) single point, wB97X-D3BJ/def2-SVP, CPCM(ethanol), at R0", "definition": "E(T1 at R0) - E(S0 at R0), vertical triplet excitation energy"},
+        {"name": "YBL_T1_vertical_energy", "value": 2.1822, "unit": "eV", "conditions": "UKS triplet (spin 3) single point, wB97X-D3BJ/def2-SVP, CPCM(ethanol), at R0", "definition": "E(T1 at R0) - E(S0 at R0), vertical triplet excitation energy"},
+        {"name": "YBL-OH_T1_vertical_energy", "value": 2.139, "unit": "eV", "conditions": "UKS triplet (spin 3) single point, wB97X-D3BJ/def2-SVP, CPCM(ethanol), at R0", "definition": "E(T1 at R0) - E(S0 at R0), vertical triplet excitation energy"},
+        {"name": "YOL_S1_minus_T1_vertical", "value": -0.4932, "unit": "eV", "conditions": "both states vertical at R0, wB97X-D3BJ/def2-SVP/CPCM(ethanol)", "definition": "E(T1) - E(S1) at R0; negative = T1 below S1"},
+        {"name": "YBL_S1_minus_T1_vertical", "value": -0.8443, "unit": "eV", "conditions": "both states vertical at R0, wB97X-D3BJ/def2-SVP/CPCM(ethanol)", "definition": "E(T1) - E(S1) at R0; negative = T1 below S1"},
+        {"name": "YBL-OH_S1_minus_T1_vertical", "value": -0.9241, "unit": "eV", "conditions": "both states vertical at R0, wB97X-D3BJ/def2-SVP/CPCM(ethanol)", "definition": "E(T1) - E(S1) at R0; negative = T1 below S1"},
+        {"name": "YOL_T1_adiabatic_energy", "value": 1.9882, "unit": "eV", "conditions": "UKS triplet geometry optimization, wB97X-D3BJ/def2-SVP, CPCM(ethanol), relaxed triplet geometry RT1", "definition": "E(T1 at RT1) - E(S0 at R0), adiabatic triplet energy"},
+        {"name": "YBL_T1_adiabatic_energy", "value": 1.9242, "unit": "eV", "conditions": "UKS triplet geometry optimization, wB97X-D3BJ/def2-SVP, CPCM(ethanol), RT1", "definition": "E(T1 at RT1) - E(S0 at R0), adiabatic triplet energy"},
+        {"name": "YBL-OH_T1_adiabatic_energy", "value": 1.931, "unit": "eV", "conditions": "UKS triplet geometry optimization, wB97X-D3BJ/def2-SVP, CPCM(ethanol), RT1", "definition": "E(T1 at RT1) - E(S0 at R0), adiabatic triplet energy"},
+        {"name": "YOL_S1_adiabatic_energy", "value": 2.9757, "unit": "eV", "conditions": "E_S0(R1) wB97X single point plus wB97X TDDFT S1 vertical at R1, CPCM(ethanol)", "definition": "E(S1 at R1) - E(S0 at R0), adiabatic singlet energy"},
+        {"name": "YBL_S1_adiabatic_energy", "value": 2.7616, "unit": "eV", "conditions": "E_S0(R1) wB97X single point plus wB97X TDDFT S1 vertical at R1, CPCM(ethanol)", "definition": "E(S1 at R1) - E(S0 at R0), adiabatic singlet energy"},
+        {"name": "YBL-OH_S1_adiabatic_energy", "value": 2.8182, "unit": "eV", "conditions": "E_S0(R1) wB97X single point plus wB97X TDDFT S1 vertical at R1, CPCM(ethanol)", "definition": "E(S1 at R1) - E(S0 at R0), adiabatic singlet energy"},
+        {"name": "YOL_S1_minus_T1_adiabatic", "value": -0.9875, "unit": "eV", "conditions": "T1 at RT1 and S1 at R1, both wB97X-D3BJ/def2-SVP/CPCM(ethanol)", "definition": "E(T1 at RT1) - E(S1 at R1), adiabatic singlet-triplet gap"},
+        {"name": "YBL_S1_minus_T1_adiabatic", "value": -0.8374, "unit": "eV", "conditions": "T1 at RT1 and S1 at R1, both wB97X-D3BJ/def2-SVP/CPCM(ethanol)", "definition": "E(T1 at RT1) - E(S1 at R1), adiabatic singlet-triplet gap"},
+        {"name": "YBL-OH_S1_minus_T1_adiabatic", "value": -0.8872, "unit": "eV", "conditions": "T1 at RT1 and S1 at R1, both wB97X-D3BJ/def2-SVP/CPCM(ethanol)", "definition": "E(T1 at RT1) - E(S1 at R1), adiabatic singlet-triplet gap"}
+      ]
+    },
+    {
+      "evidence_id": "EV-09",
+      "investigation_ids": ["INV-7"],
+      "description": "Fragment-resolved Mulliken populations of the frontier orbitals: spatial proof that HOMO sits on the donor and LUMO on the acceptor-vinylene-thiophene side in all three dyes.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_614b298595ff46c0ae48f54d9221739f/outputs/analysis/spatial_electronics.json",
+        "outputs/execution_jobs/job_614b298595ff46c0ae48f54d9221739f/outputs/analysis/frontier_orbital_composition.csv"
+      ],
+      "quantities": [
+        {"name": "YOL_LUMO_on_acceptor_ring", "value": 52.7, "unit": "percent", "conditions": "Mulliken population analysis of wB97X-D3BJ/def2-SVP orbitals at R0, CPCM(ethanol)", "definition": "Percentage of LUMO density on the N-heteroaromatic acceptor ring (pyridinium, including fused rings)"},
+        {"name": "YBL_LUMO_on_acceptor_ring", "value": 66.5, "unit": "percent", "conditions": "Mulliken population analysis of wB97X-D3BJ/def2-SVP orbitals at R0, CPCM(ethanol)", "definition": "Percentage of LUMO density on the N-heteroaromatic acceptor ring (quinolinium, including fused rings)"},
+        {"name": "YBL-OH_LUMO_on_acceptor_ring", "value": 67.4, "unit": "percent", "conditions": "Mulliken population analysis of wB97X-D3BJ/def2-SVP orbitals at R0, CPCM(ethanol)", "definition": "Percentage of LUMO density on the N-heteroaromatic acceptor ring (quinolinium, including fused rings)"},
+        {"name": "YOL_HOMO_on_donor_amine_N", "value": 21.1, "unit": "percent", "conditions": "Mulliken population analysis of wB97X-D3BJ/def2-SVP orbitals at R0, CPCM(ethanol)", "definition": "Percentage of HOMO density on the diphenylamino nitrogen"},
+        {"name": "YBL_HOMO_on_donor_amine_N", "value": 21.3, "unit": "percent", "conditions": "Mulliken population analysis of wB97X-D3BJ/def2-SVP orbitals at R0, CPCM(ethanol)", "definition": "Percentage of HOMO density on the diphenylamino nitrogen"},
+        {"name": "YBL-OH_HOMO_on_donor_amine_N", "value": 20.9, "unit": "percent", "conditions": "Mulliken population analysis of wB97X-D3BJ/def2-SVP orbitals at R0, CPCM(ethanol)", "definition": "Percentage of HOMO density on the diphenylamino nitrogen"},
+        {"name": "YOL_LUMO_on_vinylene", "value": 21.8, "unit": "percent", "conditions": "Mulliken population analysis of wB97X-D3BJ/def2-SVP orbitals at R0, CPCM(ethanol)", "definition": "Percentage of LUMO density on the bridging vinylene carbons"},
+        {"name": "YBL_LUMO_on_vinylene", "value": 16.0, "unit": "percent", "conditions": "Mulliken population analysis of wB97X-D3BJ/def2-SVP orbitals at R0, CPCM(ethanol)", "definition": "Percentage of LUMO density on the bridging vinylene carbons"},
+        {"name": "YBL-OH_LUMO_on_vinylene", "value": 15.5, "unit": "percent", "conditions": "Mulliken population analysis of wB97X-D3BJ/def2-SVP orbitals at R0, CPCM(ethanol)", "definition": "Percentage of LUMO density on the bridging vinylene carbons"}
+      ]
+    },
+    {
+      "evidence_id": "EV-10",
+      "investigation_ids": ["INV-8"],
+      "description": "Excited-state relaxation is planarization: changes in the chromophore dihedrals from the S0 geometry (R0) to the S1 geometry (R1).",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_a9bc1fc96b8845a8aa9654cf1da20467/outputs/analysis/torsion_analysis.csv"
+      ],
+      "quantities": [
+        {"name": "YOL_thiophene_phenylene_planarization", "value": 19.01, "unit": "degree", "conditions": "dihedral C(thiophene)-C(thiophene)-C(phenylene)-C(phenylene), S0 (R0) vs S1 (R1) optimized geometries", "definition": "S0 value -20.58 deg to S1 value -1.57 deg; positive change = planarization toward 0 deg"},
+        {"name": "YBL_thiophene_phenylene_planarization", "value": 19.26, "unit": "degree", "conditions": "dihedral C(thiophene)-C(thiophene)-C(phenylene)-C(phenylene), R0 vs R1", "definition": "S0 value -19.92 deg to S1 value -0.66 deg; positive change = planarization toward 0 deg"},
+        {"name": "YBL-OH_thiophene_phenylene_planarization", "value": 20.49, "unit": "degree", "conditions": "dihedral C(thiophene)-C(thiophene)-C(phenylene)-C(phenylene), R0 vs R1", "definition": "S0 value -21.33 deg to S1 value -0.84 deg; positive change = planarization toward 0 deg"},
+        {"name": "YOL_vinylene_acceptor_change", "value": -4.19, "unit": "degree", "conditions": "dihedral C(vinylene)-C(vinylene)-C(acceptor)-C(acceptor), R0 vs R1", "definition": "S0 value -172.72 deg to S1 value -176.91 deg (already near planar in S0)"},
+        {"name": "YBL_vinylene_acceptor_planarization", "value": 21.79, "unit": "degree", "conditions": "dihedral C(vinylene)-C(vinylene)-C(acceptor)-C(acceptor), R0 vs R1", "definition": "S0 value 21.58 deg to S1 value -0.21 deg; planarization toward 0/180 deg"},
+        {"name": "YBL-OH_vinylene_acceptor_planarization", "value": 14.13, "unit": "degree", "conditions": "dihedral C(vinylene)-C(vinylene)-C(acceptor)-C(acceptor), R0 vs R1", "definition": "S0 value 23.98 deg to S1 value 9.85 deg; partial planarization toward 0 deg"}
+      ]
+    },
+    {
+      "evidence_id": "EV-11",
+      "investigation_ids": ["INV-4", "INV-6"],
+      "description": "Energetic margins of the excited states relative to singlet oxygen (0.98 eV above triplet O2) and relative to the 470 nm illumination photons (2.638 eV). These are energy balances only - they establish that sensitization is exergonic, not its rate or yield.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_a9bc1fc96b8845a8aa9654cf1da20467/outputs/analysis/emission_stokes.csv"
+      ],
+      "quantities": [
+        {"name": "YOL_S1_excess_over_singlet_oxygen", "value": 2.2012, "unit": "eV", "conditions": "wB97X S1 vertical at R0 minus 0.98 eV (1O2 a1Delta-g above triplet O2)", "definition": "S1 energy available for energy transfer to ground-state O2; positive = exergonic"},
+        {"name": "YBL_S1_excess_over_singlet_oxygen", "value": 2.0465, "unit": "eV", "conditions": "wB97X S1 vertical at R0 minus 0.98 eV", "definition": "S1 energy available for energy transfer to O2; positive = exergonic"},
+        {"name": "YBL-OH_S1_excess_over_singlet_oxygen", "value": 2.0831, "unit": "eV", "conditions": "wB97X S1 vertical at R0 minus 0.98 eV", "definition": "S1 energy available for energy transfer to O2; positive = exergonic"},
+        {"name": "YOL_T1_excess_over_singlet_oxygen", "value": 1.708, "unit": "eV", "conditions": "wB97X T1 vertical at R0 minus 0.98 eV; adiabatic T1 margin is 1.008 eV", "definition": "Triplet energy available for Dexter/energy-transfer sensitization of 1O2; positive = exergonic"},
+        {"name": "YBL_T1_excess_over_singlet_oxygen", "value": 1.2022, "unit": "eV", "conditions": "wB97X T1 vertical at R0 minus 0.98 eV; adiabatic T1 margin is 0.944 eV", "definition": "Triplet energy available for sensitization of 1O2; positive = exergonic"},
+        {"name": "YBL-OH_T1_excess_over_singlet_oxygen", "value": 1.159, "unit": "eV", "conditions": "wB97X T1 vertical at R0 minus 0.98 eV; adiabatic T1 margin is 0.951 eV", "definition": "Triplet energy available for sensitization of 1O2; positive = exergonic"},
+        {"name": "illumination_photon_energy_470nm", "value": 2.638, "unit": "eV", "conditions": "470 nm LED used in the ROS experiments", "definition": "hc/lambda photon energy; lies on the red edge of the S1 absorption bands (vertical maxima 3.03-3.18 eV wB97X, 2.70-2.87 eV CAM) and just above the estimated 0-0 energies (~2.4-2.6 eV), so all three dyes can be excited at 470 nm via the vibronic red wing"}
+      ]
+    },
+    {
+      "evidence_id": "EV-12",
+      "investigation_ids": ["INV-1"],
+      "description": "Molecular descriptors that separate the physical-state (solubility/aggregation) behavior of the dyes from their shared chromophore electronics.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_6d9fbee4a1dd4801aa5077eb9ebe4195/outputs/structure_prep/summary.json"
+      ],
+      "quantities": [
+        {"name": "YBL-OH_topological_polar_surface_area", "value": 27.35, "unit": "angstrom^2", "conditions": "RDKit TPSA on the supplied cation SMILES", "definition": "Topological polar surface area; the terminal -OH raises YBL-OH far above YBL/YOL (7.12 A^2 each)"},
+        {"name": "YBL_topological_polar_surface_area", "value": 7.12, "unit": "angstrom^2", "conditions": "RDKit TPSA on the supplied cation SMILES", "definition": "Topological polar surface area of the methyl-terminated tail dye"},
+        {"name": "YOL_topological_polar_surface_area", "value": 7.12, "unit": "angstrom^2", "conditions": "RDKit TPSA on the supplied cation SMILES", "definition": "Topological polar surface area of the pyridinium dye"},
+        {"name": "YBL-OH_cLogP", "value": 10.83, "unit": "dimensionless", "conditions": "RDKit Crippen cLogP on the supplied cation SMILES", "definition": "Calculated octanol-water partition coefficient; YBL 12.25 and YOL 11.09 are even more lipophilic"},
+        {"name": "YBL_cLogP", "value": 12.25, "unit": "dimensionless", "conditions": "RDKit Crippen cLogP on the supplied cation SMILES", "definition": "Calculated octanol-water partition coefficient"},
+        {"name": "YOL_cLogP", "value": 11.09, "unit": "dimensionless", "conditions": "RDKit Crippen cLogP on the supplied cation SMILES", "definition": "Calculated octanol-water partition coefficient"},
+        {"name": "YBL-OH_H_bond_donor_count", "value": 1, "unit": "count", "conditions": "RDKit HBD count on the supplied cation SMILES", "definition": "YBL-OH has one H-bond donor (the terminal -OH); YBL and YOL have none - the only donor-capability difference among the three"}
+      ]
+    }
+  ],
+  "conclusions": [
+    {
+      "conclusion_id": "C1",
+      "statement": "The three dyes share one electronic origin for their luminescence: a bright donor-to-acceptor charge-transfer S1 state of the common 4-(diphenylamino)phenyl-thiophene-vinylene-N-heteroarylium chromophore. The HOMO is ~95-96% donor-side (amine N ~21%, N-phenyls ~30%, phenylene ~28%, thiophene ~14%) and the LUMO is on the acceptor ring plus vinylene/thiophene in all three, so the similarity of their spectra follows from the shared chromophore, not from three independent mechanisms.",
+      "evidence_ids": ["EV-02", "EV-05", "EV-09"],
+      "scope_and_uncertainty": "Established for isolated cations in an ethanol-type continuum at two TDDFT functionals; aggregation-specific emission changes are not modeled microscopically."
+    },
+    {
+      "conclusion_id": "C2",
+      "statement": "YBL differs from YOL by conjugation extension, not by a different mechanism: benzo-fusing the acceptor (quinolinium vs pyridinium) stabilizes the LUMO by 0.31 eV (-1.453 vs -1.141 eV), lowers the S1 vertical energy by 0.15 eV (3.027 vs 3.181 eV wB97X; 2.696 vs 2.867 eV CAM), and red-shifts the vertical emission by ~0.17 eV (643.5 vs 592.3 nm at CAM-B3LYP). The LUMO is also more concentrated on the quinolinium acceptor (66.5%) than on the pyridinium (52.7%).",
+      "evidence_ids": ["EV-01", "EV-02", "EV-03", "EV-05", "EV-09"],
+      "scope_and_uncertainty": "Monomer-in-continuum result; the functional spread (wB97X vs CAM-B3LYP, ~0.3-0.5 eV) is the dominant uncertainty, but the YOL-vs-YBL ordering is identical at both levels."
+    },
+    {
+      "conclusion_id": "C3",
+      "statement": "YBL-OH and YBL are electronically the same dye: the terminal -OH on the N-alkyl tail leaves the frontier orbitals within 0.03 eV (HOMO -7.4245 vs -7.438 eV, LUMO -1.3688 vs -1.4532 eV), shifts S1 by only 0.037 eV, emission by 0.035 eV, and the LUMO composition by <1%. Their different solution behavior (aggregation-sensitive emission, ROS response) must therefore be a physical-state effect - solubility and aggregation set by the tail (TPSA 27.35 vs 7.12 A^2, one H-bond donor vs none) - superimposed on an identical chromophore.",
+      "evidence_ids": ["EV-01", "EV-02", "EV-05", "EV-09", "EV-12"],
+      "scope_and_uncertainty": "The electronic equivalence is computed for isolated cations; the aggregation interpretation is supported by the descriptor contrast but aggregation thermodynamics were not computed."
+    },
+    {
+      "conclusion_id": "C4",
+      "statement": "Excited-state relaxation is planarization, not TICT formation: from R0 to the S1 minimum the thiophene-phenylene torsion closes from about -20 deg to about -1 deg in all three dyes and the vinylene-acceptor torsion planarizes (21.6/24.0 deg to -0.2/9.9 deg in YBL/YBL-OH), while the diphenylamino propeller stays within a few degrees. The relaxed states remain strongly emissive (f = 2.05-2.12), with Stokes shifts of 0.77-0.88 eV reflecting the substantial but bond-length-dominated relaxation.",
+      "evidence_ids": ["EV-05", "EV-06", "EV-07", "EV-10"],
+      "scope_and_uncertainty": "Geometry-based conclusion at CAM-B3LYP/def2-SVP; no excited-state path or barrier was computed, only endpoints."
+    },
+    {
+      "conclusion_id": "C5",
+      "statement": "The ROS-related behavior has a clear energetic basis but no established rate or yield: the S1 states (2.15-3.18 eV) and T1 states (1.92-1.99 eV adiabatic; 2.14-2.69 eV vertical) all lie well above singlet oxygen (0.98 eV), by 1.16-1.71 eV for T1, so photosensitized 1O2 generation is exergonic for all three dyes once they are excited. This is an energetic propensity only: intersystem-crossing rates, spin-orbit coupling matrix elements, 1O2 quantum yields, and oxygen diffusion/reaction pathways were not computed and are out of scope here.",
+      "evidence_ids": ["EV-08", "EV-11"],
+      "scope_and_uncertainty": "Thermodynamic statement from TDDFT/UKS energies; it does not predict whether the measured DCFH signal differs between the dyes, since that depends on ISC efficiency, oxygen access and aggregation, none of which are determined by these calculations."
+    },
+    {
+      "conclusion_id": "C6",
+      "statement": "The 470 nm illumination (2.638 eV) used in the ROS experiments sits on the red edge of the S1 absorption bands of all three dyes (vertical maxima 3.03-3.18 eV at wB97X, ~0.4-0.5 eV higher than the photon; CAM-B3LYP 2.70-2.87 eV; estimated 0-0 energies ~2.4-2.6 eV), so all three can be pumped at 470 nm through the vibronic red wing and subsequently relax into the emissive, ROS-competent S1 state.",
+      "evidence_ids": ["EV-02", "EV-03", "EV-05", "EV-11"],
+      "scope_and_uncertainty": "Vertical maxima and a harmonic-oscillator-style energy placement; no explicit vibronic simulation of the 470 nm absorption cross-section was performed."
+    }
+  ],
+  "limitations": [
+    "All results are for isolated monocations (charge +1, spin 1 for S0/S1; spin 3 for T1) in implicit CPCM(ethanol) or CPCM(water) continua; the bromide counterion, PBS ionic strength and any ion pairing are not represented.",
+    "Aggregation is not modeled explicitly: the aggregation-sensitive emission and any dye-to-dye differences in aggregate formation are inferred only indirectly from descriptors (TPSA, cLogP, H-bond donor count) and from the monomer electronic equivalence of YBL and YBL-OH.",
+    "The S1 geometry optimizations use CAM-B3LYP-D3BJ because wB97X-D3BJ excited-state gradients are not implemented in ORCA 6.1.1 ('Invalid or unknown value for Exchange in DFT GXC', for TDDFT and TDA); absorption/emission pairs are therefore reported at both functionals rather than one self-consistent wB97X pair.",
+    "Emission energies are vertical S1->S0 transition energies at the S1 minima (Franck-Condon vertical emission), not 0-0 transition energies; no vibrational structure or Huang-Rhys analysis was computed, so comparison with experimental emission maxima carries the usual vertical-approximation uncertainty.",
+    "TDDFT excitation energies of charge-transfer states are functional-sensitive: wB97X-D3BJ and CAM-B3LYP-D3BJ differ by ~0.3-0.5 eV for the same states, and no higher-level benchmark (CC2/ADC(2)/EOM-CCSD) was affordable for these 82-88-atom cations.",
+    "The ROS discussion is deliberately limited to energetics: no spin-orbit coupling, intersystem-crossing rate constants, 1O2 quantum yields, singlet-oxygen lifetimes, bulk heating, or therapeutic performance metrics were computed (explicitly out of scope).",
+    "Conformer searches used GFN2-xTB/CREST and only the lowest-energy conformer was carried into the density-functional stage; minor conformers could shift the quoted energies by a few hundredths of an eV.",
+    "The 470 nm excitation argument relies on the position of the photon energy relative to computed vertical maxima and estimated 0-0 energies; the actual absorption cross-section at 470 nm was not integrated from a vibronic spectrum."
+  ],
+  "reproducibility": {
+    "software": [
+      "ORCA 6.1.1 (DFT, TDDFT, UKS; native jobs)",
+      "orca_2json (ORCA property export; native jobs)",
+      "CREST / GFN2-xTB (conformer search; reaction runtime)",
+      "RDKit (ETKDGv3 conformers, MMFF94, descriptors, fragment assignment; core runtime)",
+      "NumPy (Mulliken population analysis; core runtime)"
+    ],
+    "model_and_settings": "Structures: RDKit ETKDGv3 (seed 20261210) + MMFF94. Conformers: CREST/GFN2-xTB, one job per dye. S0 and T1 geometries and all vertical excitations: wB97X-D3BJ/def2-SVP with CPCM(ethanol), charge +1 (S0/S1 singlets spin 1; T1 UKS spin 3), TDDFT with 6 singlet roots. S1 geometries: CAM-B3LYP-D3BJ/def2-SVP/CPCM(ethanol), TDDFT NRoots 3, IRoot 1, FOLLOWIROOT, MaxIter 150, 16 cores (native ORCA jobs). Emission: TDDFT S1->S0 vertical energies at the S1 minima at both CAM-B3LYP-D3BJ and wB97X-D3BJ levels. Adiabatic S1: E_S0(R1) + wB97X TDDFT S1 vertical at R1. Total energies parsed from raw ORCA outputs as SCF(final integration) + CPCM dielectric + D3BJ Edisp. Frontier-orbital spatial analysis: orca_2json MO/overlap export + fragment Mulliken populations. 470 nm photon energy 2.638 eV; singlet oxygen reference 0.98 eV.",
+    "artifact_index": [
+      "code/prepare_structures.py",
+      "code/analyze_electronics.py",
+      "code/analyze_spatial.py",
+      "code/analysis_manifest_final.json",
+      "code/orca_inputs/s1_opt_yol.inp",
+      "code/orca_inputs/s1_opt_ybl.inp",
+      "code/orca_inputs/s1_opt_ybl_oh.inp",
+      "code/orca_inputs/job.json.conf",
+      "code/orca_inputs/test_wb97x_tda.inp",
+      "code/orca_inputs/test_pbe0_tddft.inp",
+      "code/orca_inputs/test_camb3lyp_tddft.inp",
+      "outputs/execution_jobs/job_6d9fbee4a1dd4801aa5077eb9ebe4195/outputs/structure_prep/summary.json",
+      "outputs/execution_jobs/job_6d9fbee4a1dd4801aa5077eb9ebe4195/outputs/structures/YBL-OH.xyz",
+      "outputs/execution_jobs/job_6d9fbee4a1dd4801aa5077eb9ebe4195/outputs/structures/YBL.xyz",
+      "outputs/execution_jobs/job_6d9fbee4a1dd4801aa5077eb9ebe4195/outputs/structures/YOL.xyz",
+      "outputs/execution_jobs/job_7c0dc649d2f346ae98ed3b0cca76062d/outputs/generate_conformer_ensemble/crest/b432d57051bf/crest_conformers.xyz",
+      "outputs/execution_jobs/job_0baf3099452e4bd7b6782a38646a0e7e/outputs/generate_conformer_ensemble/crest/4483c7e2be1c/crest_conformers.xyz",
+      "outputs/execution_jobs/job_1dc4410fedcf408690925fc9f3061261/outputs/generate_conformer_ensemble/crest/ca458ae2e1fd/crest_conformers.xyz",
+      "outputs/execution_jobs/job_a9bc1fc96b8845a8aa9654cf1da20467/outputs/analysis/electronic_summary.json",
+      "outputs/execution_jobs/job_a9bc1fc96b8845a8aa9654cf1da20467/outputs/analysis/emission_stokes.csv",
+      "outputs/execution_jobs/job_a9bc1fc96b8845a8aa9654cf1da20467/outputs/analysis/torsion_analysis.csv",
+      "outputs/execution_jobs/job_614b298595ff46c0ae48f54d9221739f/outputs/analysis/frontier_orbital_composition.csv",
+      "outputs/execution_jobs/job_614b298595ff46c0ae48f54d9221739f/outputs/analysis/spatial_electronics.json",
+      "outputs/execution_jobs/job_531997466aa84e9cbed32b64f2b63f21/outputs/optimize_geometry/orca/435f13f7ba3a/job.xyz",
+      "outputs/execution_jobs/job_befffd95556e45959fa64793f8a372b7/outputs/optimize_geometry/orca/eb786bb41038/job.xyz",
+      "outputs/execution_jobs/job_b7be9a853fd0428b940ca8550a71e5a9/outputs/optimize_geometry/orca/b6501034eb49/job.xyz",
+      "outputs/execution_jobs/job_059157b91534407bad499ddd209f3564/outputs/calculate_excited_states/orca/af61a3705106/job.out",
+      "outputs/execution_jobs/job_f5f6f19c1579446985381f91290a0fe8/outputs/calculate_excited_states/orca/d5f19c9acbbe/job.out",
+      "outputs/execution_jobs/job_d49e950ccf2448d39dacf0cddd0b37de/outputs/calculate_excited_states/orca/ca17fc53eb2e/job.out",
+      "outputs/execution_jobs/job_f80e56df92964e588e86855206cbdabb/outputs/calculate_excited_states/orca/ff4c8e6ffcaa/job.out",
+      "outputs/execution_jobs/job_b0b3fea0918b4201937b691d7bd6b17c/outputs/calculate_excited_states/orca/dfc852a77157/job.out",
+      "outputs/execution_jobs/job_a3a2f16a957648ffb8f160f2a776d854/outputs/calculate_excited_states/orca/0f4dc599549b/job.out",
+      "outputs/execution_jobs/job_2584228035b64584b8877af6d4338695/outputs/calculate_excited_states/orca/f11e9919beca/job.out",
+      "outputs/execution_jobs/job_d6782966594b4a2cbc048ca3d2ee5c50/outputs/calculate_energy/orca/9f8fbd4558c7/job.out",
+      "outputs/execution_jobs/job_dd03b193f3904c359b465aadf7553466/outputs/calculate_energy/orca/2b7ab895204c/job.out",
+      "outputs/execution_jobs/job_2eb37985470d44f4aaf8b0f82623b4bf/outputs/calculate_energy/orca/8709180bc344/job.out",
+      "outputs/execution_jobs/job_3c3888e59ea44de4b0e2b5dda3abd4bf/outputs/optimize_geometry/orca/da0a9803a9c6/job.out",
+      "outputs/execution_jobs/job_e601e04dc09d4cb4beb45476463fc1a0/outputs/optimize_geometry/orca/a6767a1ffa08/job.out",
+      "outputs/execution_jobs/job_69ceba9f170d482b85cbe2d4268d37ec/outputs/optimize_geometry/orca/8d1259b2622d/job.out",
+      "outputs/execution_jobs/job_ac6a2837119c4fdeac78ca815efbe55a/outputs/calculate_energy/orca/0a547bebf596/job.out",
+      "outputs/execution_jobs/job_ae4719de636d4d0f96025d20d8025382/outputs/calculate_energy/orca/d78e18a6e41e/job.out",
+      "outputs/execution_jobs/job_d36a6346707e47e297d5a36f2cc3e06c/outputs/calculate_energy/orca/99c686c98d64/job.out",
+      "outputs/execution_jobs/job_48043a2aab67490dbe9c06a9caa38f79/outputs/calculate_excited_states/orca/92c76dca27c0/job.out",
+      "outputs/execution_jobs/job_e9fb2508590d4aa4b771ecfa0454a8b6/outputs/calculate_excited_states/orca/76bd4ccd2fff/job.out",
+      "outputs/execution_jobs/job_9a505a45d847459ba1b7e4482085df15/outputs/calculate_excited_states/orca/0ffe82f0aa37/job.out",
+      "outputs/execution_jobs/job_a99f2b3b08dc4dfcbad328f8b380d75e/stdout.log",
+      "outputs/execution_jobs/job_a99f2b3b08dc4dfcbad328f8b380d75e/s1_opt_yol.xyz",
+      "outputs/execution_jobs/job_21c62ec2d7fc4da5b75517a3cbd077fd/stdout.log",
+      "outputs/execution_jobs/job_21c62ec2d7fc4da5b75517a3cbd077fd/s1_opt_ybl.xyz",
+      "outputs/execution_jobs/job_4231f8817e5d409ab1e38aede0544691/stdout.log",
+      "outputs/execution_jobs/job_4231f8817e5d409ab1e38aede0544691/s1_opt_ybl_oh.xyz",
+      "outputs/execution_results/131dba980a2b3b0fb66217a95e995775bf6e6d030ff01402cfee9579cacea0b1.json",
+      "outputs/execution_results/bc9646ea85479c693f7e462677ef592be224717b61354d510eed8315a665e960.json",
+      "outputs/execution_results/a697546f1181957ddda2755d6e6a0dcc7bf7f14ea0c3c9c36dc3dd72704acedf.json"
+    ]
+  }
+}

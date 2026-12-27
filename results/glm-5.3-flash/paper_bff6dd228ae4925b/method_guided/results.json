@@ -1,0 +1,337 @@
+{
+  "schema_version": "research-submission/v1-20261014",
+  "hypotheses": [
+    {
+      "hypothesis_id": "hyp_topology",
+      "statement": "Both cis-[Pd2(d)2(F)2]4+ cages geometrically accommodate the cis topology with four-coordinate PdN4 nodes, but the shorter donor span of T (14.18 A) relative to P (17.31 A) makes C_T the more strained assembly; the two ligand classes demand different natural Pd-Pd separations in both cages.",
+      "status": "tested and supported for the assembled structures; relaxation outcome differs (C_P relaxes away from idealized topology in one basin; C_T cannot be relaxed by xTB at all)"
+    },
+    {
+      "hypothesis_id": "hyp_orbital_roles",
+      "statement": "In the intact cages the P/T donor ligands own the occupied frontier orbitals, while accepting levels divide between F-centered pi* orbitals and Pd-hybrid donor-antibonding levels; Pd-centered d-type acceptor orbitals lie far higher, so the Pd node is not the lowest accepting destination in the ground-state orbital picture.",
+      "status": "supported by fragment-resolved C_P analysis; C_T indicative only"
+    },
+    {
+      "hypothesis_id": "hyp_ligand_channel_feasible",
+      "statement": "Ligand-targeted charge separation (P*->F in C_P, T*->F in C_T) is conditionally exergonic under the supplied inputs.",
+      "status": "supported (nominal -0.71 and -1.09 eV; robust in sign across the supplied E_00 envelopes)"
+    },
+    {
+      "hypothesis_id": "hyp_pd_channel_feasible",
+      "statement": "Pd-targeted charge separation (P*->Pd, T*->Pd) is conditionally exergonic under the stage-4 reference-model conversion.",
+      "status": "nominal strongly exergonic (-7.3, -7.6 eV) but with the largest unresolved model uncertainty (reference-model conversion and, for C_T, an unrelaxed geometry); sign is model-robust within the Pd-weight virtual band, magnitude is not a measured quantity"
+    }
+  ],
+  "investigations": [
+    {
+      "investigation_id": "inv_ligand_build",
+      "purpose": "Construct the free ligands P, T, F and the intact cis-[Pd2(d)2(F)2]4+ cage starting geometries with correct connectivity, pyridyl N indices and +4 charge.",
+      "method": "RDKit ETKDGv3 embedding + MMFF94 optimization in the managed core runtime; SMILES identities from data/system.json; pyridyl N detection verified against reported N...N spans.",
+      "status": "completed",
+      "artifact_paths": [
+        "code/build_cages_v2.py",
+        "outputs/execution_jobs/job_37b65ee487df498b85bfb20c6ae3a436/outputs/build_summary.json",
+        "outputs/execution_jobs/job_37b65ee487df498b85bfb20c6ae3a436/outputs/cage_CP_init.xyz",
+        "outputs/execution_jobs/job_37b65ee487df498b85bfb20c6ae3a436/outputs/cage_CT_init.xyz",
+        "outputs/execution_jobs/job_191ed6196fc64ec29ebea0e22d42a9a9/outputs/ligand_report.json"
+      ],
+      "outcome": "C_P init: 174 atoms, donor N...N = 17.308 A; C_T init: 234 atoms, donor N...N = 14.184 A; F N...N = 12.718 A. All binding N indices verified.",
+      "next_decision": "Proceed to GFN2-xTB optimization of both intact +4 cages in ALPB acetonitrile."
+    },
+    {
+      "investigation_id": "inv_cp_optimization",
+      "purpose": "Obtain a relaxed ground-state geometry of the intact C_P cation for electronic-structure analysis.",
+      "method": "GFN2-xTB, charge +4, uhf 0, ALPB acetonitrile, --opt tight, 4 cores (submit_native_job).",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_f4f194c1e860439c89460986df8ffdf1/xtbopt.xyz",
+        "outputs/execution_jobs/job_f4f194c1e860439c89460986df8ffdf1/stdout.log",
+        "outputs/execution_jobs/job_3d98f653a94747bbb614f7669909182b/xtbopt.xyz"
+      ],
+      "outcome": "Converged (gradient norm 9.0e-5 Eh/a). E = -288.4261 Eh, HL gap 0.0149 eV. Post-optimization analysis (job_8c6a5dc9) shows the relaxed geometry retained only two short Pd-N contacts (2.19 A) at one node and Pd-Pd = 12.36 A: the model relaxes away from the idealized cis-[Pd2] topology (ligand dissociation at one node). The earlier converged run (job_3d98f653) preserved 5 contacts 2.05-2.59 A with Pd-Pd = 16.97 A; its geometry is retained as the topology-preserving alternative.",
+      "next_decision": "Use both C_P geometries as bounds for the electronic-structure stage; treat Pd-node levels as model-sensitive."
+    },
+    {
+      "investigation_id": "inv_ct_optimization",
+      "purpose": "Obtain a relaxed ground-state geometry of the intact C_T cation.",
+      "method": "Multiple GFN2/GFN1-xTB optimizations (tight/loose/vtight, acc 0.2-1.0), corrected alpha-solved bridging starts (v5-v12), distance-constrained optimization, and staged restarts; all through submit_native_job.",
+      "status": "failed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_6fc371c5e41b435b94aa789883cf1825/outputs/rebuild_v7_summary.json",
+        "outputs/execution_jobs/job_0f5b23d1c9e64eb881a2ae650a5f8095/stdout.log",
+        "outputs/execution_jobs/job_a6b50846e5c74edc9736a7a1940ea601/xtbopt.log",
+        "outputs/execution_jobs/job_e379788d38b044be814723c16019e7ef/stdout.log",
+        "outputs/execution_jobs/job_f9bcae3a52954cbdb3dfa0df26141d9f/stdout.log",
+        "outputs/execution_jobs/job_dd4b2ebb01ee464a8a5bd7683c8a3ee7/stdout.log",
+        "outputs/execution_jobs/job_25886d5240b94e0e98ae3a6aa300bc98/outputs/diag_CT_v7.json"
+      ],
+      "outcome": "No converged C_T geometry. Diagnosis: with donor N...N = 14.184 A the T ligand forces severe ligand-ligand interpenetration at any common Pd-Pd separation (min heavy-heavy contacts 0.14-0.85 A in all clash-minimized assemblies). Optimization descends (|grad| 506 -> 1.7 Eh/a in 7 cycles) then SCF collapses into a near-zero-gap charge-sloshing state (gap 0.00-0.01 eV) and aborts. GFN1 fails likewise. Constraints on Pd-N and Pd-Pd could not remove the initial 506 Eh/a gradient.",
+      "next_decision": "Run C_T single-point electronic analysis on the best clash-minimized assembled geometry and report the metal-channel result as model-limited (unoptimized geometry)."
+    },
+    {
+      "investigation_id": "inv_fragment_orbitals",
+      "purpose": "Identify occupied donor character and the Pd-associated accepting level by spatial/electronic contribution rather than assuming the LUMO.",
+      "method": "GFN2-xTB single points (charge +4, ALPB acetonitrile) on the optimized C_P geometry; --molden output parsed by a managed analysis program; fragment-resolved squared-coefficient weights over Pd, donor (D1/D2) and acceptor (F1/F2) fragments for frontier orbitals.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_41e40da7382f4aea82f47e54e6e48a9b/molden.input",
+        "code/fragment_orbitals.py",
+        "outputs/execution_jobs/job_1396078453034b5bacdd0eba65bb4bac/outputs/CP_fragment_orbitals.json"
+      ],
+      "outcome": "Donor HOMO pair: MO 267/268 at -10.266/-10.251 eV, ~52% D1 + ~52% D2 (P/T ligand pi). Pd-d occupied block: MO 261-264 (-10.7 to -11.2 eV). LUMO region: MO 269 (-9.79 eV) is donor-antibonding with 33% Pd; MO 272/273 (-8.88 eV) are the F pi* pair; the first strongly Pd-dominant virtual is MO 457 at +9.71 eV. The Pd-associated accepting manifold therefore spans the LUMO region (partially Pd) up to high-lying Pd-centered orbitals; epsilon_Pd is model-dependent within that span.",
+      "next_decision": "Use epsilon_Pd = Pd-weighted lowest virtual (-9.794 eV) as nominal and the Pd-weight >0.1 virtual band (-9.79 to -8.94 eV) as the model band for the Pd channel."
+    },
+    {
+      "investigation_id": "inv_ct_sp",
+      "purpose": "Provide C_T electronic levels for the Pd-channel reference despite the failed optimization.",
+      "method": "GFN2-xTB SP (charge +4, ALPB MeCN) on the clash-minimized assembled C_T geometry (v7 start).",
+      "status": "partial",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_5d5fdcc64c1b49f99e259097fd1d2c6a/stdout.log",
+        "outputs/execution_jobs/job_779047d077d747e1aa0230a0031e1cca/stdout.log"
+      ],
+      "outcome": "SCF converges to a closed-shell state with a 0.007 eV HOMO-LUMO gap and Pd-associated LUMO content (Pd 0.33, epsilon = -9.794 eV), qualitatively identical to C_P. The geometry is unoptimized (large residual gradient), so these levels are indicative only; the huge gradient also means the F ligands and Pd nodes are displaced from any relaxed arrangement.",
+      "next_decision": "Carry epsilon_Pd(C_T) = -9.794 eV with an explicit unoptimized-geometry caveat into the Pd-channel balance."
+    },
+    {
+      "investigation_id": "inv_pet_balances",
+      "purpose": "Evaluate all four PET channels with the shared one-electron balance and propagate the supplied input sensitivities without inventing a total error bar.",
+      "method": "Managed arithmetic program (code/pet_balances.py): DeltaG = E_ox - E_red - E_00 - E_C with E_C = 0.04 eV; ligand channel uses supplied experimental E_red(F); Pd channel uses E_red_eff = -epsilon_Pd - 4.8 (reference-model conversion per computational_route.md stage 4).",
+      "status": "completed",
+      "artifact_paths": [
+        "code/pet_balances.py",
+        "outputs/pet_balances.json"
+      ],
+      "outcome": "Nominal (eV): C_P P*->F = -0.71; C_P P*->Pd = -7.30; C_T T*->F = -1.09; C_T T*->Pd = -7.57. E_00 envelope moves P*->F within [-0.825, -0.651] and T*->F within [-1.100, -1.079]; the epsilon_Pd model band moves the Pd channels within [-6.45, -7.30] (C_P) and [-6.72, -7.57] (C_T).",
+      "next_decision": "Interpret: both ligand channels are exergonic with modest margin; both Pd channels are strongly exergonic under this reference model but carry the largest model uncertainty (reference-model conversion, not a measured potential)."
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "ev_topological_accommodation",
+      "investigation_ids": [
+        "inv_ligand_build",
+        "inv_cp_optimization",
+        "inv_ct_optimization"
+      ],
+      "description": "Topology accommodation: both cages can be assembled geometrically with all eight N-Pd distances at 2.05 A and ligand N...N spans preserved, but the two ligand classes demand different natural Pd-Pd separations (T: 14.18/2 = 7.09 A natural half-separation vs F: 6.36 A; P: 8.65 A vs F: 6.36 A). C_P tolerates the mismatch (optimization succeeds), C_T does not (persistent SCF collapse during relaxation driven by residual ligand-ligand interpenetration, min heavy-heavy 0.14-0.85 A in every clash-minimized start).",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_6fc371c5e41b435b94aa789883cf1825/outputs/rebuild_v7_summary.json",
+        "outputs/execution_jobs/job_25886d5240b94e0e98ae3a6aa300bc98/outputs/diag_CT_v7.json",
+        "outputs/execution_jobs/job_e0aee5cc741a4db1a1997798f5de7bde/outputs/cage_opt_analysis.json",
+        "outputs/execution_jobs/job_8c6a5dc99cbb470b97a61d4aebcb9f1e/outputs/CP_v7_coordination.json"
+      ],
+      "quantities": [
+        {
+          "name": "C_P_optimized_Pd_Pd",
+          "value": 12.363,
+          "unit": "angstrom",
+          "conditions": "GFN2-xTB, charge +4, ALPB acetonitrile, --opt tight, v7 start (job_f4f194c1)",
+          "definition": "distance between the two Pd nodes in the relaxed C_P geometry"
+        },
+        {
+          "name": "C_P_topology_preserving_Pd_Pd",
+          "value": 16.9663,
+          "unit": "angstrom",
+          "conditions": "GFN2-xTB, charge +4, ALPB acetonitrile, --opt tight, v1 start (job_3d98f653)",
+          "definition": "Pd-Pd distance in the alternative converged C_P geometry that preserved 5 Pd-N contacts 2.05-2.59 A"
+        },
+        {
+          "name": "C_T_min_ligand_ligand_contact",
+          "value": 0.145,
+          "unit": "angstrom",
+          "conditions": "assembled (unoptimized) C_T, clash-minimized alpha-solved start a=6.4-7.3 A",
+          "definition": "minimum non-N-heavy to non-N-heavy distance between different ligand copies"
+        },
+        {
+          "name": "C_T_binding_N_Pd_distances",
+          "value": 2.05,
+          "unit": "angstrom",
+          "conditions": "assembled C_T v7 start",
+          "definition": "all eight placed pyridyl-N to assigned-Pd distances"
+        }
+      ]
+    },
+    {
+      "evidence_id": "ev_orbital_characters",
+      "investigation_ids": [
+        "inv_fragment_orbitals",
+        "inv_ct_sp"
+      ],
+      "description": "Ground-state donation/acceptance roles from fragment-resolved frontier orbitals: donor ligands (P or T) own the occupied frontier (HOMO pair ~104% combined donor weight); accepting levels split between donor-antibonding/Pd-hybrid LUMO (33% Pd) and F-centered pi* (-8.88 eV); Pd-centered d-type virtuals exist but the lowest strongly Pd-dominant one is very high (+9.7 eV).",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_1396078453034b5bacdd0eba65bb4bac/outputs/CP_fragment_orbitals.json",
+        "outputs/execution_jobs/job_41e40da7382f4aea82f47e54e6e48a9b/molden.input"
+      ],
+      "quantities": [
+        {
+          "name": "epsilon_HOMO_donor_CP",
+          "value": -10.251,
+          "unit": "eV",
+          "conditions": "GFN2-xTB SP, charge +4, ALPB MeCN, optimized C_P geometry",
+          "definition": "orbital energy of the donor-weighted HOMO (MO 268; D1 0.521 + D2 0.519)"
+        },
+        {
+          "name": "epsilon_Pd_associated_LUMO_CP",
+          "value": -9.794,
+          "unit": "eV",
+          "conditions": "same calculation",
+          "definition": "orbital energy of the lowest virtual with Pd weight > 0.1 (MO 269: Pd 0.33, D 0.98 combined)"
+        },
+        {
+          "name": "epsilon_F_pi_star_CP",
+          "value": -8.877,
+          "unit": "eV",
+          "conditions": "same calculation",
+          "definition": "orbital energy of the F-weighted pi* pair (MO 272/273)"
+        },
+        {
+          "name": "epsilon_Pd_dominant_virtual_CP",
+          "value": 9.707,
+          "unit": "eV",
+          "conditions": "same calculation",
+          "definition": "lowest virtual with Pd weight > 0.5 (MO 457) - high-lying, not the physical acceptor"
+        },
+        {
+          "name": "epsilon_Pd_associated_LUMO_CT",
+          "value": -9.794,
+          "unit": "eV",
+          "conditions": "GFN2-xTB SP on UNOPTIMIZED assembled C_T (job_5d5fdcc6); geometry unrelaxed",
+          "definition": "Pd-associated virtual level in the best available C_T model state"
+        }
+      ]
+    },
+    {
+      "evidence_id": "ev_pet_balances",
+      "investigation_ids": [
+        "inv_pet_balances"
+      ],
+      "description": "Four conditional PET driving forces with the shared balance and the supplied inputs; Pd channel uses the reference-model conversion E_red_eff = -epsilon_Pd - 4.8, which is a model construct, not a measured Pd reduction potential.",
+      "artifact_paths": [
+        "outputs/pet_balances.json",
+        "code/pet_balances.py"
+      ],
+      "quantities": [
+        {
+          "name": "DeltaG_P_star_to_F_CP",
+          "value": -0.707,
+          "unit": "eV",
+          "conditions": "E_ox(P)=+0.47 V, E_red(F)=-1.60 V (MeCN), E_00(P)=2.737 eV, E_C=0.04 eV",
+          "definition": "DeltaG = E_ox - E_red - E_00 - E_C; E_00 envelope 2.681-2.855 eV gives -0.825..-0.651 eV"
+        },
+        {
+          "name": "DeltaG_T_star_to_F_CT",
+          "value": -1.09,
+          "unit": "eV",
+          "conditions": "E_ox(T)=+0.34 V, E_red(F)=-1.49 V (DMSO), E_00(T)=2.880 eV, E_C=0.04 eV",
+          "definition": "same balance; E_00 envelope 2.869-2.890 eV gives -1.100..-1.079 eV; solvent mismatch MeCN/DMSO uncorrected"
+        },
+        {
+          "name": "DeltaG_P_star_to_Pd_CP",
+          "value": -7.301,
+          "unit": "eV",
+          "conditions": "E_red_eff = -epsilon_Pd - 4.8 = +4.994 V vs Fc (epsilon_Pd = -9.794 eV); E_00(P)=2.737 eV",
+          "definition": "reference-model Pd-channel balance; epsilon_Pd band -9.79..-8.94 eV gives -6.448..-7.301 eV; model construct, not a measured potential"
+        },
+        {
+          "name": "DeltaG_T_star_to_Pd_CT",
+          "value": -7.574,
+          "unit": "eV",
+          "conditions": "epsilon_Pd from UNOPTIMIZED C_T SP; E_00(T)=2.880 eV",
+          "definition": "reference-model Pd-channel balance; band gives -6.721..-7.574 eV; geometry unrelaxed, caveat carried"
+        },
+        {
+          "name": "E_red_eff_CP",
+          "value": 4.994,
+          "unit": "V vs Fc/Fc+",
+          "conditions": "from epsilon_Pd = -9.794 eV via stage-4 conversion",
+          "definition": "effective computed Pd reduction reference (reference-model conversion)"
+        }
+      ]
+    }
+  ],
+  "conclusions": [
+    {
+      "conclusion_id": "conc_accommodation",
+      "statement": "Structural accommodation is qualitatively satisfied for both cages at the assembled (bonding-geometry) level - all eight N-Pd distances can be placed at 2.05 A with intact ligand spans - but C_T is the strained case: every clash-minimized assembly retains sub-van-der-Waals ligand-ligand contacts (down to 0.145 A) and its electronic relaxation collapses in the semiempirical model, while C_P relaxes (in one basin) although away from the idealized cis topology (Pd-Pd 12.36 A with only two 2.19 A Pd-N contacts retained; an alternative basin preserves 5 contacts with Pd-Pd 16.97 A).",
+      "evidence_ids": [
+        "ev_topological_accommodation"
+      ],
+      "scope_and_uncertainty": "Semiempirical GFN2-xTB model with ALPB acetonitrile; conclusions are conditional on this model. C_T relaxation failure is a model limitation (SCF near-zero-gap collapse), not proof of chemical instability; no DFT verification was affordable in budget."
+    },
+    {
+      "conclusion_id": "conc_roles",
+      "statement": "Donation/acceptance roles: P and T are the electron donors (their pi-HOMO pair carries the occupied frontier); F provides the lowest ligand-centered pi* accepting pair (-8.88 eV); the Pd nodes hybridize into the LUMO region (33% weight at -9.79 eV) but their strongly Pd-dominant virtuals lie ~20 eV higher. The ground-state ordering therefore does not single out the Pd node as the preferred acceptor; it appears as a co-acceptor through ligand-to-metal hybridization.",
+      "evidence_ids": [
+        "ev_orbital_characters"
+      ],
+      "scope_and_uncertainty": "Derived from the optimized C_P geometry; C_T shares the same qualitative pattern in its unoptimized SP (same epsilon values) but that geometry is unrelaxed. Fragment weights are squared-coefficient (Mulliken-like) partitions without overlap-population correction."
+    },
+    {
+      "conclusion_id": "conc_four_channels",
+      "statement": "Conditional thermodynamic feasibility (nominal, eV): C_P: P*->F -0.71, P*->Pd -7.30; C_T: T*->F -1.09, T*->Pd -7.57. All four channels are exergonic under the stated conventions. The ligand channels are modestly exergonic and sign-robust across the supplied E_00 envelopes (-0.825..-0.651 and -1.100..-1.079). The Pd channels are nominal-strongly exergonic but their magnitudes are governed by the reference-model conversion E_red_eff = -epsilon_Pd - 4.8 and span -6.4..-7.6 eV across the defensible epsilon_Pd band; these are reference-model numbers, not measured potentials, and the C_T value additionally rests on an unrelaxed geometry.",
+      "evidence_ids": [
+        "ev_pet_balances",
+        "ev_orbital_characters"
+      ],
+      "scope_and_uncertainty": "Nominal ordering (both Pd channels more exergonic than the corresponding ligand channels; T*->F more exergonic than P*->F) is conditional on: shared balance with E_C = 0.04 eV; use of free-donor E_00 in intact cages; MeCN/DMSO solvent mismatch for T uncorrected; P optical/echem from the N-hexyl analogue while the computational P is N-methyl; epsilon_Pd definition (Pd-weight threshold). Sensitivities propagated here are only the supplied envelopes plus the epsilon_Pd band; no total error bar is claimed."
+    },
+    {
+      "conclusion_id": "conc_robustness",
+      "statement": "Robustness: the qualitative conclusions that survive all propagated input variations are (1) ligand-channel charge separation is exergonic in both cages with the T*->F channel the more driven of the two ligand channels; (2) the Pd channel is even more exergonic in the stage-4 reference model, with the caveat that this channel's magnitude is dominated by model choice rather than by the supplied inputs; (3) the relative ordering Pd channel > ligand channel in driving force is an artifact of the large conversion offset and should not be read as a physical prediction without an independent Pd reduction reference.",
+      "evidence_ids": [
+        "ev_pet_balances"
+      ],
+      "scope_and_uncertainty": "Kinetics, branching ratios and recombination are out of scope; structural accommodation and ground-state orbital evidence support but do not prove photoinduced behavior."
+    }
+  ],
+  "limitations": [
+    "C_T has no converged optimized geometry: 10+ xTB attempts (GFN2/GFN1, tight/loose/vtight, accuracy 0.2-1.0, distance constraints, staged restarts) all fail with SCF near-zero-gap collapse during relaxation; C_T electronic levels use an unoptimized assembled geometry and are indicative only.",
+    "The optimized C_P geometry relaxes away from the idealized cis-[Pd2] topology (only 2 short Pd-N contacts retained at one node in one basin; 5 contacts in another). Fragment-orbital analysis used the relaxed geometry; node-level epsilon_Pd is therefore basin-dependent.",
+    "The Pd-channel reference conversion E_red_eff = -epsilon_Pd - 4.8 V is a reference-model conversion prescribed by the route; it is not a measured or validated Pd reduction potential, and the resulting DeltaG values (about -6.4 to -7.6 eV) are far outside the experimental electrochemical window.",
+    "E_00 values are digitized from free-donor spectra and applied to intact cages; P optical/echem concern the N-hexyl analogue while the computed P is N-methyl; T electrochemistry is in DMSO while the cage model is acetonitrile; no solvent corrections were applied.",
+    "epsilon_Pd is defined here as the Pd-weighted lowest virtual orbital (Pd weight > 0.1); the first Pd-dominant (>0.5) virtual lies at +9.7 eV, so the epsilon_Pd choice within the Pd-associated manifold shifts the Pd-channel DeltaG by about 0.9 eV across the propagated band.",
+    "No overlap-population (Mulliken) correction was applied to fragment weights; weights are squared MO coefficients mapped by atom.",
+    "Only xTB (GFN2/GFN1) was used for electronic structure; the planned PySCF PBE0/ECP verification stage was not executed because the C_T geometry stage did not converge and the C_P relaxation changed the topology, making a single-wavelength comparison of limited value within the remaining budget."
+  ],
+  "reproducibility": {
+    "software": [
+      "xtb 6.7.1 (xtb-bleed installation, submit_native_job)",
+      "RDKit 2025.09.5 / numpy 2.4.6 (core runtime, submit_analysis_program)"
+    ],
+    "model_and_settings": "Cages assembled from RDKit-embedded ligand conformers with Pd-N = 2.05 A and alpha-solved bridging geometry (code/rebuild_v7.py, rebuild_v12.py); electronic structure: GFN2-xTB, charge +4, uhf 0, ALPB acetonitrile, SP and --opt tight/loose; fragment-resolved frontier-orbital weights from --molden output parsed by code/fragment_orbitals.py; PET balances by code/pet_balances.py with E_C = 0.04 eV and E_red_eff = -epsilon_Pd - 4.8.",
+    "artifact_index": [
+      "code/build_cages_v2.py",
+      "code/inspect_ligands.py",
+      "code/rebuild_v7.py",
+      "code/rebuild_v12.py",
+      "code/rebuild_v5.py",
+      "code/rebuild_v10.py",
+      "code/rebuild_v11.py",
+      "code/diagnose_CT_v7.py",
+      "code/analyze_opt_cages.py",
+      "code/coordination_analysis.py",
+      "code/make_xcontrol.py",
+      "code/extract_best_frame.py",
+      "code/fragment_orbitals.py",
+      "code/pet_balances.py",
+      "outputs/execution_jobs/job_37b65ee487df498b85bfb20c6ae3a436/outputs/build_summary.json",
+      "outputs/execution_jobs/job_191ed6196fc64ec29ebea0e22d42a9a9/outputs/ligand_report.json",
+      "outputs/execution_jobs/job_3d98f653a94747bbb614f7669909182b/xtbopt.xyz",
+      "outputs/execution_jobs/job_f4f194c1e860439c89460986df8ffdf1/xtbopt.xyz",
+      "outputs/execution_jobs/job_f4f194c1e860439c89460986df8ffdf1/stdout.log",
+      "outputs/execution_jobs/job_6fc371c5e41b435b94aa789883cf1825/outputs/rebuild_v7_summary.json",
+      "outputs/execution_jobs/job_0f5b23d1c9e64eb881a2ae650a5f8095/stdout.log",
+      "outputs/execution_jobs/job_a6b50846e5c74edc9736a7a1940ea601/xtbopt.log",
+      "outputs/execution_jobs/job_e379788d38b044be814723c16019e7ef/stdout.log",
+      "outputs/execution_jobs/job_25886d5240b94e0e98ae3a6aa300bc98/outputs/diag_CT_v7.json",
+      "outputs/execution_jobs/job_e0aee5cc741a4db1a1997798f5de7bde/outputs/cage_opt_analysis.json",
+      "outputs/execution_jobs/job_8c6a5dc99cbb470b97a61d4aebcb9f1e/outputs/CP_v7_coordination.json",
+      "outputs/execution_jobs/job_41e40da7382f4aea82f47e54e6e48a9b/molden.input",
+      "outputs/execution_jobs/job_1396078453034b5bacdd0eba65bb4bac/outputs/CP_fragment_orbitals.json",
+      "outputs/execution_jobs/job_5d5fdcc64c1b49f99e259097fd1d2c6a/stdout.log",
+      "outputs/execution_jobs/job_779047d077d747e1aa0230a0031e1cca/stdout.log",
+      "outputs/pet_balances.json"
+    ]
+  }
+}

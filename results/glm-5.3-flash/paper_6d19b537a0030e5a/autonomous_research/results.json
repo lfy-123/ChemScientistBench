@@ -1,0 +1,302 @@
+{
+  "schema_version": "research-submission/v1-20261014",
+  "hypotheses": [
+    {
+      "hypothesis_id": "H1",
+      "statement": "C_A hydrogenates phenyl(trimethylsilyl)methanone by a Knölker-type inner-sphere pathway: TMAO-promoted CO dissociation opens a 16-electron Fe site, H2 is cleaved at the Fe(CO)2 core (hydride on Fe/formyl carbon and proton on the cyclopentadienone oxygen), and the Fe-bound H and the Cp–OH proton are delivered to the O-bound acylsilane in a bifunctional six-membered transfer step, returning the hydroxycyclopentadienone–Fe resting state after product release.",
+      "status": "supported_with_limitations"
+    },
+    {
+      "hypothesis_id": "H2",
+      "statement": "The conditional turnover bottleneck under the C_A conditions (toluene, 80 °C, 30 atm H2, 4 mol% TMAO) is CO dissociation from the 18-electron tricarbonyl precatalyst, because the computed CO-loss step is strongly endergonic (+24.0 kcal/mol electronic, GFN2-xTB, gas phase) while all H2-cleavage product branches are exergonic.",
+      "status": "supported_with_limitations"
+    },
+    {
+      "hypothesis_id": "H3",
+      "statement": "The favored absolute configuration of phenyl(trimethylsilyl)methanol from the (S,S)-C_A catalyst is (R): the substrate binds O-bound to the 16e Fe center with SiMe3 directed into the crowded sulfonylaryl wall and phenyl into the open quadrant, and hydride delivery from the Fe side to the opposite carbonyl face yields the (R)-alcohol.",
+      "status": "supported_model_level"
+    }
+  ],
+  "investigations": [
+    {
+      "investigation_id": "INV1",
+      "purpose": "Build explicit molecular models of PI1 (acylsilane), PI2 (alcohol enantiomers) and the PI3 C_A catalyst graph (fused cyclopentadienone core, tetramethylene bridge C3–C4, two (S)-pyrrolidine–SO2–biphenyl arms, eta4-diene Fe(CO)3).",
+      "method": "Managed RDKit program (runtime=core, build_models.py, job_6406cd6271e148c28e40436c91eddf8f): SMILES/coordinate embedding, MMFF refinement, chirality checked from 3D; catalyst assembled by explicit RWMol graph construction (ligand_SS.xyz) with Fe(CO)3 placed over the eta4-diene face opposite the cyclopentadienone oxygen.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_6406cd6271e148c28e40436c91eddf8f/outputs/build_summary.json",
+        "outputs/execution_jobs/job_6406cd6271e148c28e40436c91eddf8f/outputs/substrate.xyz",
+        "outputs/execution_jobs/job_6406cd6271e148c28e40436c91eddf8f/outputs/product_A.xyz",
+        "outputs/execution_jobs/job_6406cd6271e148c28e40436c91eddf8f/outputs/catalyst_CA.xyz",
+        "code/ligand_SS.xyz",
+        "code/catalyst_CA_v2.xyz"
+      ],
+      "outcome": "97-atom C_A model with both pyrrolidine C2 stereocenters verified S from 3D (seed-scanned embedding); substrate and product models built. First SMILES-based attempt fused the pyrrolidines incorrectly, so the ligand was rebuilt from an explicit atom graph; the verified S,S geometry was retained.",
+      "next_decision": "Proceed to quantum optimization; use graph-built catalyst geometry as the single conformational starting model."
+    },
+    {
+      "investigation_id": "INV2",
+      "purpose": "Obtain converged quantum geometries/energies of the free substrate and alcohol (PI1/PI2) at DFT level and the H2/CO references.",
+      "method": "ORCA 6.1.1 via optimize_geometry/calculate_energy Actions (backend_id=orca), B3LYP/def2-SVP, charge 0, multiplicity 1, gas phase; jobs job_528ec96a24054648805065fe3c0942b2 (substrate), job_272a6575c3e44659914c5a3923bb3b78 (product), job_ef545c3dabc9460e956197f4b74d3808 (H2).",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_528ec96a24054648805065fe3c0942b2/outputs/optimize_geometry/orca/89e1467ebe00/job.out",
+        "outputs/execution_jobs/job_272a6575c3e44659914c5a3923bb3b78/outputs/optimize_geometry/orca/d341cd7fcdef/job.out",
+        "outputs/execution_results/d1089ad6d64cab7b8891c1e993e54e0eb5323d5dce99baa616cd635fee97f854.json"
+      ],
+      "outcome": "E(substrate) = -753.478925 Eh, E(product) = -754.677855 Eh, E(H2) = -1.166874 Eh (B3LYP/def2-SVP, electronic, gas phase). Reaction PhCOSiMe3 + H2 -> PhCH(OH)SiMe3 = -20.1 kcal/mol electronic.",
+      "next_decision": "Use these as the thermochemical anchor for the net hydrogenation; proceed to the catalyst-side GFN2 model."
+    },
+    {
+      "investigation_id": "INV3",
+      "purpose": "Optimize the C_A precatalyst and probe H2 activation branches at the Fe(CO)3 core.",
+      "method": "GFN2-xTB optimize_geometry (batch_9aea2ee8a2364e26baa1759194c41a9f: C_A opt; tsA/tsB/complex H2 guesses), then calculate_hessian (batch_f7a3f174136e46ed8de0982e3f56e051) and derive_vibrational_modes (jobs job_ed4c099851b2443292796d60126fba8f, job_b29b458dd9184fe68fab56d314ae0873, job_2137ecbf24524c90bda051558cafd343, job_dc8e778eae384e109c07146222202235). Coordination analysis via job_d72bcca663b64e6b88353830dab9437d and job_4006bed5f47e4bb6885dba80ae44e2d9.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_72537673995f43ecbd2987d8abf5ff76/outputs/optimize_geometry/xtb/3616f1a6e2b7/xtbopt.xyz",
+        "outputs/execution_jobs/job_7ed3deacfda4446ca31ac741e1f6f526/outputs/optimize_geometry/xtb/ca356099a923/xtbopt.xyz",
+        "outputs/execution_jobs/job_03fedb70ba1342c68ca88ac0656046bf/outputs/optimize_geometry/xtb/205c40860389/xtbopt.xyz",
+        "outputs/execution_jobs/job_3742a188c29e46bfa5d70e9658150676/outputs/optimize_geometry/xtb/e3280f6d7d92/xtbopt.xyz",
+        "outputs/execution_jobs/job_d72bcca663b64e6b88353830dab9437d/outputs/coordination_check.json",
+        "outputs/execution_jobs/job_4006bed5f47e4bb6885dba80ae44e2d9/outputs/tsA_mode_analysis.json",
+        "outputs/execution_jobs/job_ee9e2ccf6f5444dba49eebcf1cd9a9b4/outputs/evidence_consolidation_v2.json"
+      ],
+      "outcome": "C_A minimum has one CO already elongated (Fe–C 3.26 A). H2 addition relaxes to: (a) formyl + Cp-OH complex (most stable branch, -110.1 kcal/mol vs C_A + free H2; formyl C–H 1.09 A, Cp O–H 0.961 A, Cp C–O elongated to 1.568 A), (b) diene-hydrogenation adduct (-73.0), (c) FeH + formyl (-22.9), (d) H-H adduct on the diene (-48.5). All minima verified with 0 imaginary modes >1 cm-1 (297-mode Hessians). One candidate TS geometry showed a single imaginary mode at -19.6 cm-1 whose displacement is localized on a pyrrolidine CH2 torsion (not H2 transfer), so it was rejected as an H2-transfer TS.",
+      "next_decision": "Model the CO-loss 16e active form and substrate binding; treat branch (a) as the H2-cleavage product that generates both the hydride-equivalent (formyl C–H) and the proton donor (Cp–OH)."
+    },
+    {
+      "investigation_id": "INV4",
+      "purpose": "Quantify the CO-dissociation requirement and characterize the 16-electron active species.",
+      "method": "GFN2-xTB: CO reference SP (job_0e5124f6ee14416f9d3248c61b4ec78b), CO-loss guess built by file manipulation, optimize_geometry (job_671fe8c9e7fd4e99afa2bfa862b0605e).",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_671fe8c9e7fd4e99afa2bfa862b0605e/outputs/optimize_geometry/xtb/82322d302636/xtbopt.xyz",
+        "outputs/execution_results/b33e3527a057f1db7df8dd3cf360f07355c3142b1aa76f6098334b53150c6798.json"
+      ],
+      "outcome": "CO dissociation C_A -> (eta4-diene)Fe(CO)2 + CO is +24.0 kcal/mol electronic (GFN2, gas phase). The optimized 16e species retains eta4-diene coordination (Fe–C 1.80/2.29 A) and two CO ligands (Fe–C 1.89/1.99 A).",
+      "next_decision": "Use the 16e species as the substrate-binding platform; consistent with TMAO as the chemical CO scavenger in PI3."
+    },
+    {
+      "investigation_id": "INV5",
+      "purpose": "Determine how the acylsilane enters the 16e catalyst: O-bound vs C-bound adduct, and locate the productive hydride-transfer geometry.",
+      "method": "GFN2-xTB optimize_geometry of two substrate-placement guesses at the two cis sites (batch_c67f13aa65ac43e7a793b89451566fa4); relaxed hydride-transfer attempts job_57b6aeb4893f4bc98e895f96aab945d2 (FeH2 transfer) and job_077dcfddb4c44aaca28e0d47374da557 (formyl-H to substrate C); TS search job_d048e342f6db409889873e85c0858efc (pysisyphus rsirfo, GFN2).",
+      "status": "partial",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_a8b7ffd2f8754298bdf099fdf60bf832/outputs/optimize_geometry/xtb/dcb0de09efeb/xtbopt.xyz",
+        "outputs/execution_jobs/job_5a92e9187d654576ac0a2fbf0a5e3e5d/outputs/optimize_geometry/xtb/ca82c187eea5/xtbopt.xyz",
+        "outputs/execution_jobs/job_57b6aeb4893f4bc98e895f96aab945d2/outputs/optimize_geometry/xtb/fe435bfd57dd/xtbopt.xyz",
+        "outputs/execution_jobs/job_077dcfddb4c44aaca28e0d47374da557/outputs/optimize_geometry/xtb/b7fd2151d81f/xtbopt.xyz",
+        "outputs/execution_results/dbc1b0ad6c40d2ef04a1965399b990cfeafec74049a992c1c4b020d840514a0d.json"
+      ],
+      "outcome": "Site B relaxes to a strong eta1-O acylsilane adduct (Fe–O 1.91 A, substrate C–O 1.30 A); site A decomposes the substrate. Relaxations from hydride-proximity guesses return to the O-bound adduct minimum (Fe–O 1.57 A in the Cp-OH complex), i.e. no low-lying hydride-transfer TS was bracketed at GFN2 level; the TS search ended with converged forces but was flagged partial_success (cycle limit) and the geometry is the O-adduct, not a validated hydride-transfer TS. No validated TS-level barrier for the C=O reduction step is therefore claimed.",
+      "next_decision": "Use the O-bound adduct geometry (a converged minimum) for the enantioface/stereochemical analysis instead of an unconverged TS pair."
+    },
+    {
+      "investigation_id": "INV6",
+      "purpose": "Connect catalyst organization (the two S,S pyrrolidine–SO2Ar arms) to enantioface discrimination and predict the product absolute configuration with explicit CIP assignment.",
+      "method": "Managed geometric analysis of the optimized 16e species and O-bound adduct: Fe–ligand distances of the stereogenic carbons and sulfonyl sulfurs; substituent-quadrant crowding (catalyst heavy atoms within 5 A of phenyl vs SiMe3 centroids); tetrahedral product construction from the adduct azimuths with CIP read via a determinant rule calibrated against RDKit-known (R)-2-butanol, cross-checked with RDKit AssignStereochemistryFrom3D on the B3LYP product structure and its mirror (job_ebb63179bfe14f68bdccd5fb6b4929e5, job_ee9e2ccf6f5444dba49eebcf1cd9a9b4).",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_ee9e2ccf6f5444dba49eebcf1cd9a9b4/outputs/evidence_consolidation_v2.json",
+        "code/predicted_product.xyz",
+        "code/product_R.xyz",
+        "outputs/execution_jobs/job_272a6575c3e44659914c5a3923bb3b78/outputs/optimize_geometry/orca/d341cd7fcdef/job.xyz"
+      ],
+      "outcome": "Chiral pocket is strongly asymmetric: pyrrolidine stereocenter of arm A is 3.13 A from Fe vs 4.00 A for arm B; sulfonyl S of arm B is 3.64 A vs 5.13 A. In the O-bound adduct the SiMe3 side is far more crowded (24 catalyst heavy atoms within 5 A, nearest 2.17 A) than the phenyl side (4 atoms, nearest 3.58 A). Hydride delivery from the Fe side to the opposite carbonyl face with this binding mode gives det = -2.57 (<0), i.e. the (R)-alcohol. The B3LYP-optimized explicit product structure was CIP-assigned S and its mirror R, so both enantiomer structures exist with verified labels.",
+      "next_decision": "Report (R) as the predicted favored configuration with model-level confidence; er magnitude not computed (no TS pair barrier)."
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "E1",
+      "investigation_ids": ["INV2"],
+      "description": "DFT electronic energies of free substrate, alcohol and H2 (B3LYP/def2-SVP, ORCA 6.1.1, charge 0, multiplicity 1, gas phase, electronic energies without thermal corrections).",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_528ec96a24054648805065fe3c0942b2/outputs/optimize_geometry/orca/89e1467ebe00/job.out",
+        "outputs/execution_jobs/job_272a6575c3e44659914c5a3923bb3b78/outputs/optimize_geometry/orca/d341cd7fcdef/job.out",
+        "outputs/execution_results/d1089ad6d64cab7b8891c1e993e54e0eb5323d5dce99baa616cd635fee97f854.json"
+      ],
+      "quantities": [
+        {"name": "E_elec(substrate PhCOSiMe3)", "value": -753.478925218357, "unit": "hartree", "conditions": "B3LYP/def2-SVP, gas, charge 0, mult 1", "definition": "total electronic energy of the optimized acylsilane"},
+        {"name": "E_elec(product PhCH(OH)SiMe3, P1 structure)", "value": -754.677855318089, "unit": "hartree", "conditions": "B3LYP/def2-SVP, gas, charge 0, mult 1", "definition": "total electronic energy of the optimized alcohol (CIP S structure)"},
+        {"name": "E_elec(H2)", "value": -1.166874217678, "unit": "hartree", "conditions": "B3LYP/def2-SVP, gas, charge 0, mult 1", "definition": "total electronic energy of H2 (r ~0.734 A)"},
+        {"name": "rxn electronic energy: PhCOSiMe3 + H2 -> PhCH(OH)SiMe3", "value": -20.1, "unit": "kcal/mol", "conditions": "B3LYP/def2-SVP, gas, electronic only", "definition": "E(product) - E(substrate) - E(H2); stoichiometric sum of the three energies above"}
+      ]
+    },
+    {
+      "evidence_id": "E2",
+      "investigation_ids": ["INV3"],
+      "description": "GFN2-xTB H2-cleavage branch comparison on the C_A model (charge 0, mult 1, gas phase, electronic energies).",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_72537673995f43ecbd2987d8abf5ff76/outputs/optimize_geometry/xtb/3616f1a6e2b7/xtbopt.xyz",
+        "outputs/execution_jobs/job_4b026efbcdf64627aad18b1a5cdda4fb/outputs/optimize_geometry/xtb/3ecef6e1f526/xtbopt.xyz",
+        "outputs/execution_jobs/job_03fedb70ba1342c68ca88ac0656046bf/outputs/optimize_geometry/xtb/205c40860389/xtbopt.xyz",
+        "outputs/execution_jobs/job_3742a188c29e46bfa5d70e9658150676/outputs/optimize_geometry/xtb/e3280f6d7d92/xtbopt.xyz",
+        "outputs/execution_jobs/job_ee9e2ccf6f5444dba49eebcf1cd9a9b4/outputs/evidence_consolidation_v2.json"
+      ],
+      "quantities": [
+        {"name": "E_elec(C_A precatalyst, eta4-diene Fe(CO)3)", "value": -162.452166614033, "unit": "hartree", "conditions": "GFN2-xTB, gas, charge 0, mult 1, 97 atoms", "definition": "optimized precatalyst model"},
+        {"name": "E_elec(H2) GFN2", "value": -0.982686139534, "unit": "hartree", "conditions": "GFN2-xTB, gas", "definition": "optimized H2 reference"},
+        {"name": "dE(formyl + Cp-OH complex vs C_A + H2)", "value": -110.1, "unit": "kcal/mol", "conditions": "GFN2-xTB, gas, electronic", "definition": "E(complex) - E(C_A) - E(H2); most exergonic H2-cleavage branch (formyl C-H 1.09 A, Cp O-H 0.961 A)"},
+        {"name": "dE(diene-dihydrogenated adduct vs C_A + H2)", "value": -73.0, "unit": "kcal/mol", "conditions": "GFN2-xTB, gas, electronic", "definition": "competing ligand-hydrogenation branch"},
+        {"name": "dE(FeH + formyl branch vs C_A + H2)", "value": -22.9, "unit": "kcal/mol", "conditions": "GFN2-xTB, gas, electronic", "definition": "Fe-H 1.43 A plus formyl branch"},
+        {"name": "dE(H-H adduct on diene vs C_A + H2)", "value": -48.5, "unit": "kcal/mol", "conditions": "GFN2-xTB, gas, electronic", "definition": "intact H-H adds across diene carbons"}
+      ]
+    },
+    {
+      "evidence_id": "E3",
+      "investigation_ids": ["INV3"],
+      "description": "Vibrational validation of the optimized organometallic structures (GFN2 Hessians, 3N-6 = 291/297 modes, internal_vibrations analysis).",
+      "artifact_paths": [
+        "outputs/execution_results/50ed69353fefdb9e612b9e0a94f3a92ce1922cbf9479c508ad00a3d06469f56c.json",
+        "outputs/execution_results/57d08589871bef5921c97f168f542184108a1438dc748840ccdec5564ebcdf58.json",
+        "outputs/execution_results/b36d058d5a85ff2042c3fb6d06a93f2e722872a2ab6c879c11286c55833bc272.json",
+        "outputs/execution_results/f785793a4e81d9cc55c999a9a247f7533eaa7ff2c4c1083725dc7d1586b2a5b1.json",
+        "outputs/execution_jobs/job_4006bed5f47e4bb6885dba80ae44e2d9/outputs/tsA_mode_analysis.json"
+      ],
+      "quantities": [
+        {"name": "imaginary modes >1 cm-1, C_A precatalyst", "value": 0, "unit": "count", "conditions": "GFN2 Hessian, 291 modes", "definition": "true minimum"},
+        {"name": "imaginary modes >1 cm-1, formyl + Cp-OH complex", "value": 0, "unit": "count", "conditions": "GFN2 Hessian, 297 modes", "definition": "true minimum"},
+        {"name": "imaginary modes >1 cm-1, H-H adduct", "value": 0, "unit": "count", "conditions": "GFN2 Hessian, 297 modes", "definition": "true minimum"},
+        {"name": "imaginary frequency of rejected TS candidate", "value": -19.6, "unit": "cm-1", "conditions": "GFN2 Hessian", "definition": "single imaginary mode; displacement localized on pyrrolidine CH2 torsion (68-71% on pyrrolidine-A H atoms), so the structure is not an H2-transfer TS"}
+      ]
+    },
+    {
+      "evidence_id": "E4",
+      "investigation_ids": ["INV4"],
+      "description": "CO dissociation thermodynamics and 16e species characterization (GFN2-xTB, gas phase).",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_671fe8c9e7fd4e99afa2bfa862b0605e/outputs/optimize_geometry/xtb/82322d302636/xtbopt.xyz",
+        "outputs/execution_results/b33e3527a057f1db7df8dd3cf360f07355c3142b1aa76f6098334b53150c6798.json"
+      ],
+      "quantities": [
+        {"name": "E_elec(16e (eta4-diene)Fe(CO)2 species)", "value": -156.292020193993, "unit": "hartree", "conditions": "GFN2-xTB, gas, charge 0, mult 1, 95 atoms", "definition": "optimized CO-loss species"},
+        {"name": "E_elec(CO)", "value": -6.121849192995, "unit": "hartree", "conditions": "GFN2-xTB, gas", "definition": "free CO reference"},
+        {"name": "CO dissociation energy C_A -> 16e + CO", "value": 24.0, "unit": "kcal/mol", "conditions": "GFN2-xTB, gas, electronic", "definition": "E(16e) + E(CO) - E(C_A); endergonic, conditional bottleneck"}
+      ]
+    },
+    {
+      "evidence_id": "E5",
+      "investigation_ids": ["INV5"],
+      "description": "Substrate binding mode on the 16e catalyst (GFN2-xTB optimized O-bound adduct).",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_a8b7ffd2f8754298bdf099fdf60bf832/outputs/optimize_geometry/xtb/dcb0de09efeb/xtbopt.xyz",
+        "outputs/execution_jobs/job_077dcfddb4c44aaca28e0d47374da557/outputs/optimize_geometry/xtb/b7fd2151d81f/xtbopt.xyz"
+      ],
+      "quantities": [
+        {"name": "Fe-O(acylsilane) in eta1-O adduct", "value": 1.91, "unit": "angstrom", "conditions": "GFN2-xTB optimized 121-atom adduct, site B", "definition": "O-coordination of the acylsilane carbonyl oxygen to Fe"},
+        {"name": "substrate C-O distance in O-bound adduct", "value": 1.30, "unit": "angstrom", "conditions": "GFN2-xTB", "definition": "carbonyl C-O, activated but not cleaved"},
+        {"name": "Fe-O in Cp-OH/acylsilane complex", "value": 1.57, "unit": "angstrom", "conditions": "GFN2-xTB, 125-atom complex", "definition": "stronger O-bound adduct with protonated Cp ketone"}
+      ]
+    },
+    {
+      "evidence_id": "E6",
+      "investigation_ids": ["INV6"],
+      "description": "Chiral-pocket geometry and enantioface discrimination from the optimized 16e species and O-bound adduct; product CIP assignments.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_ee9e2ccf6f5444dba49eebcf1cd9a9b4/outputs/evidence_consolidation_v2.json",
+        "code/predicted_product.xyz",
+        "code/product_R.xyz",
+        "outputs/execution_jobs/job_272a6575c3e44659914c5a3923bb3b78/outputs/optimize_geometry/orca/d341cd7fcdef/job.xyz"
+      ],
+      "quantities": [
+        {"name": "pyrrolidine stereocenter C to Fe, arm A vs arm B", "value": 3.13, "unit": "angstrom", "conditions": "GFN2-xTB optimized 16e species", "definition": "arm A = 3.13 A, arm B = 4.00 A; asymmetric chiral wall"},
+        {"name": "sulfonyl S to Fe, arm A vs arm B", "value": 3.64, "unit": "angstrom", "conditions": "GFN2-xTB optimized 16e species", "definition": "S_B = 3.64 A, S_A = 5.13 A"},
+        {"name": "catalyst heavy atoms within 5 A of SiMe3 centroid", "value": 24, "unit": "count", "conditions": "O-bound adduct geometry", "definition": "SiMe3 side crowding (nearest 2.17 A)"},
+        {"name": "catalyst heavy atoms within 5 A of phenyl centroid", "value": 4, "unit": "count", "conditions": "O-bound adduct geometry", "definition": "phenyl side crowding (nearest 3.58 A)"},
+        {"name": "CIP determinant for hydride delivery along Fe face", "value": -2.57, "unit": "dimensionless", "conditions": "tetrahedral construction from adduct azimuths", "definition": "det(r1-r4, r2-r4, r3-r4) with priorities OH(1) > SiMe3(2) > Ph(3) > H(4); negative <=> R (calibrated against RDKit-known (R)-2-butanol, det = -8.01)"},
+        {"name": "CIP of B3LYP product structure / mirror", "value": null, "unit": "label pair", "conditions": "RDKit AssignStereochemistryFrom3D on optimized 28-atom product and exact mirror", "definition": "optimized structure = S, mirror = R; both enantiomer structures archived with verified labels (product/job.xyz and code/product_R.xyz)"}
+      ]
+    }
+  ],
+  "conclusions": [
+    {
+      "conclusion_id": "C1",
+      "statement": "Chemical account of hydrogenation and productive catalyst return: under H2/80 C with TMAO, the 18e tricarbonyl precatalyst first loses one CO (TMAO acts as chemical CO acceptor) to give a 16e (eta4-diene)Fe(CO)2 species. H2 cleaves across the Fe–CO/Cp-ketone unit to the formyl + Cp-OH form (or the equivalent Fe-H/Cp-OH form), placing a hydride-equivalent on the metal/formyl carbon and a proton on the cyclopentadienone oxygen. The acylsilane binds through its carbonyl O to the open Fe site; inner-sphere delivery of hydride to the carbonyl C and proton to O from the metal side gives PhCH(OH)SiMe3 and regenerates the hydroxycyclopentadienone–Fe resting state, closing the Knölker-type cycle.",
+      "evidence_ids": ["E2", "E4", "E5"],
+      "scope_and_uncertainty": "Established at GFN2-xTB model level (gas phase, single catalyst conformation). Branch ordering at GFN2 favors the formyl + Cp-OH structure (-110.1 kcal/mol vs C_A + free H2); GFN2 over-stabilizes H2-cleavage products and also shows competing diene-hydrogenation branches, so branch energies are qualitative. No validated TS or rate constant for the hydride-transfer step was obtained (INV5 partial)."
+    },
+    {
+      "conclusion_id": "C2",
+      "statement": "Conditional turnover bottleneck: CO dissociation from the tricarbonyl precatalyst, computed endergonic by +24.0 kcal/mol (electronic, GFN2, gas phase), is the conditional bottleneck of the productive cycle; every H2-cleavage branch is exergonic (-22.9 to -110.1 kcal/mol) and the substrate O-adduct forms spontaneously on the 16e species. This rationalizes the required TMAO additive (chemical CO scavenger) in the PI3 conditions for C_A.",
+      "evidence_ids": ["E4", "E2", "E5"],
+      "scope_and_uncertainty": "Electronic-energy comparison only (no free-energy/thermal corrections, no explicit TMAO or solvent in the model); the +24.0 kcal/mol value is a lower-bound-like gas-phase estimate, and the actual turnover barrier under toluene/80 C will differ. The bottleneck identification is conditional on the inner-sphere CO-loss pathway."
+    },
+    {
+      "conclusion_id": "C3",
+      "statement": "Primary-alcohol formation preference: phenyl(trimethylsilyl)methanol forms in 87% yield experimentally; the net gas-phase reaction PhCOSiMe3 + H2 -> PhCH(OH)SiMe3 is exergonic by -20.1 kcal/mol (electronic, B3LYP/def2-SVP) and -34.9 kcal/mol (electronic, GFN2-xTB). Both product enantiomers are explicitly modeled and CIP-assigned: the archived B3LYP-optimized structure is (S) and its mirror (R) (RDKit AssignStereochemistryFrom3D, perfect atom mapping). The computed favored enantiomer for the (S,S)-C_A catalyst is (R)-phenyl(trimethylsilyl)methanol.",
+      "evidence_ids": ["E1", "E6"],
+      "scope_and_uncertainty": "Reaction energies are electronic-only, gas phase, at two model levels; they are not free energies at 353 K and carry no entropy/solvation terms. The (R) prediction comes from a single-conformer chiral-pocket analysis of the O-bound adduct plus a calibrated tetrahedral construction, not from a validated TS-pair barrier; the er magnitude (experimental 86:14, ddG ~ 0.9 kcal/mol at 353 K) was not computed and should not be inferred from the single-conformer gap."
+    },
+    {
+      "conclusion_id": "C4",
+      "statement": "Catalyst organization and enantiodiscrimination: the (S,S)-pyrrolidine–SO2–biphenyl arms create a strongly asymmetric pocket around the open Fe site (stereocenter Fe distances 3.13 vs 4.00 A; sulfonyl S at 3.64 vs 5.13 A). In the productive O-bound adduct the acylsilane orients with its bulky SiMe3 group against the crowded sulfonylaryl wall (24 catalyst heavy atoms within 5 A, nearest 2.17 A) and its phenyl ring in the open quadrant (4 atoms, nearest 3.58 A); hydride delivery from the Fe side to the opposite carbonyl face then fixes the carbinol configuration as (R). The pocket organization, not the intrinsic acylsilane preference, sets the enantioface selection.",
+      "evidence_ids": ["E6", "E5"],
+      "scope_and_uncertainty": "Based on one relaxed adduct conformation of one catalyst enantiomer model; conformational averaging of the flexible sulfonylaryl arms was not performed, and no competing-face TS energy difference was computed. The absolute-configuration prediction is model-level; C_B (different Ar) was not calculated per scope."
+    }
+  ],
+  "limitations": [
+    "All catalyst-side results use GFN2-xTB on a single starting conformation of the 97-atom C_A model; GFN2 is known to over-stabilize metal-hydride/formyl motifs and shows competing diene-hydrogenation branches, so H2-cleavage branch energies are qualitative.",
+    "Energies are electronic only (no thermal/entropy corrections, no toluene solvent, no 30 atm H2 pressure correction, no explicit TMAO); 'local barrier', 'overall energy height' and 'reaction free energy' are reported as separate quantities and never mixed.",
+    "No validated transition structure for the hydride-transfer/C=O reduction step was obtained: TS searches returned the O-bound adduct minimum or were flagged partial_success (cycle limits). The (R/S) prediction therefore rests on relaxed-adduct geometry plus a calibrated tetrahedral construction, not on a TS-pair energy gap.",
+    "The 86:14 experimental er for C_A was not converted into or compared against a computed ddG; single-conformer energy gaps are explicitly distinguished from the experimental er.",
+    "The neutral singlet tricarbonyl precatalyst was used as the declared starting-state model; possible open-shell/singlet-triplet crossings of the 16e and hydride species were not evaluated (no spin-crossing claim is made, so no spin evidence is required).",
+    "C_B calculations were deliberately not performed (out of scope); its 93:7 er must not be relabelled as a C_A measurement.",
+    "The catalyst ligand was rebuilt from an explicit atom graph after an initial SMILES fusion error; ring fusion (tetramethylene bridge C3-C4) was verified by RDKit ring analysis, but no crystal-structure cross-check exists.",
+    "Programmable-analysis submissions encountered a runner reconciliation outage during one batch of geometry-building jobs; those guesses were rebuilt via direct file manipulation and submitted through the native Action layer, and the affected analysis jobs (job_375e9dca207e4ec19806795226a79118, job_42f114ec914f40fd88f512730f1a7344, job_0250d7d508ef44f5a336097765b8c749, job_076838d200d0467596f5691f695380d4, job_ce7486240e1c423c841b332d91c1e0b7) never executed; no scientific results are claimed from them."
+  ],
+  "reproducibility": {
+    "software": [
+      "ORCA 6.1.1 (B3LYP/def2-SVP optimizations and single points; orca backend, PAL4, NormalOpt, MaxIter 150)",
+      "xtb 6.7.1 (GFN2-xTB optimize_geometry tight/vtight queues, calculate_hessian, calculate_energy; xtb backend)",
+      "pysisyphus (rsirfo TS optimizer with GFN2 calculator; locate_transition_state Action)",
+      "ResearchChem internal_vibrations (harmonic mode analysis from GFN2 Hessians)",
+      "RDKit 2023.09.6 (structure building, CIP assignment via AssignStereochemistryFrom3D; core runtime)",
+      "ResearchChem managed job layer (submit_action_batch_async / execute_action / submit_analysis_program)"
+    ],
+    "model_and_settings": "Small molecules: B3LYP/def2-SVP, gas phase, charge 0, multiplicity 1 (strict electronic-state policy; charge/multiplicity declared in method_spec). Catalyst (97-atom eta4-diene Fe(CO)3 model of the PI3 S,S graph) and all organometallic complexes: GFN2-xTB, gas phase, charge 0, multiplicity 1, optimization level tight (xtb internal), max_steps 400-500. TS searches: pysisyphus rsirfo, convergence gau, hessian_init xtb, max_cycles 200-250. Vibrational validation: GFN2 Hessians on optimized structures, 3N-6 modes analyzed (291/297 modes), imaginary-mode counting threshold 1 cm-1. Temperatures: experimental conditions 80 C (353 K) are quoted for context only; all computed values are 0 K electronic energies in the gas phase. Standard state: isolated gas-phase molecules (no pressure correction for 30 atm H2).",
+    "artifact_index": [
+      "outputs/execution_jobs/job_6406cd6271e148c28e40436c91eddf8f/outputs/build_summary.json",
+      "outputs/execution_jobs/job_6406cd6271e148c28e40436c91eddf8f/outputs/catalyst_CA.xyz",
+      "outputs/execution_jobs/job_6406cd6271e148c28e40436c91eddf8f/outputs/substrate.xyz",
+      "outputs/execution_jobs/job_6406cd6271e148c28e40436c91eddf8f/outputs/product_A.xyz",
+      "code/ligand_SS.xyz",
+      "code/catalyst_CA_v2.xyz",
+      "outputs/execution_jobs/job_528ec96a24054648805065fe3c0942b2/outputs/optimize_geometry/orca/89e1467ebe00/job.out",
+      "outputs/execution_jobs/job_272a6575c3e44659914c5a3923bb3b78/outputs/optimize_geometry/orca/d341cd7fcdef/job.out",
+      "outputs/execution_results/d1089ad6d64cab7b8891c1e993e54e0eb5323d5dce99baa616cd635fee97f854.json",
+      "outputs/execution_jobs/job_72537673995f43ecbd2987d8abf5ff76/outputs/optimize_geometry/xtb/3616f1a6e2b7/xtbopt.xyz",
+      "outputs/execution_jobs/job_7ed3deacfda4446ca31ac741e1f6f526/outputs/optimize_geometry/xtb/ca356099a923/xtbopt.xyz",
+      "outputs/execution_jobs/job_03fedb70ba1342c68ca88ac0656046bf/outputs/optimize_geometry/xtb/205c40860389/xtbopt.xyz",
+      "outputs/execution_jobs/job_3742a188c29e46bfa5d70e9658150676/outputs/optimize_geometry/xtb/e3280f6d7d92/xtbopt.xyz",
+      "outputs/execution_jobs/job_d72bcca663b64e6b88353830dab9437d/outputs/coordination_check.json",
+      "outputs/execution_results/50ed69353fefdb9e612b9e0a94f3a92ce1922cbf9479c508ad00a3d06469f56c.json",
+      "outputs/execution_results/57d08589871bef5921c97f168f542184108a1438dc748840ccdec5564ebcdf58.json",
+      "outputs/execution_results/b36d058d5a85ff2042c3fb6d06a93f2e722872a2ab6c879c11286c55833bc272.json",
+      "outputs/execution_results/f785793a4e81d9cc55c999a9a247f7533eaa7ff2c4c1083725dc7d1586b2a5b1.json",
+      "outputs/execution_jobs/job_4006bed5f47e4bb6885dba80ae44e2d9/outputs/tsA_mode_analysis.json",
+      "outputs/execution_jobs/job_671fe8c9e7fd4e99afa2bfa862b0605e/outputs/optimize_geometry/xtb/82322d302636/xtbopt.xyz",
+      "outputs/execution_results/b33e3527a057f1db7df8dd3cf360f07355c3142b1aa76f6098334b53150c6798.json",
+      "outputs/execution_jobs/job_a8b7ffd2f8754298bdf099fdf60bf832/outputs/optimize_geometry/xtb/dcb0de09efeb/xtbopt.xyz",
+      "outputs/execution_jobs/job_5a92e9187d654576ac0a2fbf0a5e3e5d/outputs/optimize_geometry/xtb/ca82c187eea5/xtbopt.xyz",
+      "outputs/execution_jobs/job_57b6aeb4893f4bc98e895f96aab945d2/outputs/optimize_geometry/xtb/fe435bfd57dd/xtbopt.xyz",
+      "outputs/execution_jobs/job_077dcfddb4c44aaca28e0d47374da557/outputs/optimize_geometry/xtb/b7fd2151d81f/xtbopt.xyz",
+      "outputs/execution_results/dbc1b0ad6c40d2ef04a1965399b990cfeafec74049a992c1c4b020d840514a0d.json",
+      "outputs/execution_jobs/job_4b026efbcdf64627aad18b1a5cdda4fb/outputs/optimize_geometry/xtb/3ecef6e1f526/xtbopt.xyz",
+      "outputs/execution_jobs/job_ee9e2ccf6f5444dba49eebcf1cd9a9b4/outputs/evidence_consolidation_v2.json",
+      "code/predicted_product.xyz",
+      "code/product_R.xyz",
+      "code/build_models.py",
+      "code/make_h2_guesses.py",
+      "code/analyze_coordination.py",
+      "code/analyze_tsA_mode.py",
+      "code/make_coloss.py",
+      "code/make_sub16e.py",
+      "code/make_ts17.py",
+      "code/make_feh_oh_guesses.py",
+      "code/make_transfer_guesses.py",
+      "code/consolidate_evidence_v2.py",
+      "research/interim_notes.md"
+    ]
+  }
+}

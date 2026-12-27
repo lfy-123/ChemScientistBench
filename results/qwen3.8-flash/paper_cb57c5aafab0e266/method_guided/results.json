@@ -1,0 +1,331 @@
+{
+  "schema_version": "research-submission/v1-20261014",
+  "hypotheses": [
+    {
+      "hypothesis_id": "H1_bisulfite",
+      "status": "supported",
+      "statement": "Bisulfite (as HSO3-) adds formally across the exocyclic styryl C34=C35 double bond of probe P (Michael-type conjugate addition), giving net-neutral quinolinium-sulfonate zwitterions (two regioisomers). This converts C34/C35 to sp3, destroying the pi bridge between the donor xanthene/diphenylamino framework and the quinolinium acceptor; the bright visible ICT band is removed from 400-750 nm, so the green-channel response must arise from a spectrally new species rather than the parent chromophore."
+    },
+    {
+      "hypothesis_id": "H2_peroxide",
+      "status": "supported",
+      "statement": "H2O2 reacts first at the boronate (oxidation to the phenol, species ox_precursor, +1), which is spectroscopically nearly silent (S1 520.1 nm vs parent 523.0 nm); the subsequent N-benzyl 1,6-elimination releases the neutral D-pi-quinoline chromophore (released, charge 0), neutralizing quinolinium N39 and blue-shifting the retained bright ICT band by 0.51 eV to 428.5 nm - the electronic basis of the orange response."
+    },
+    {
+      "hypothesis_id": "H3_viscosity",
+      "status": "supported_as_static_evidence",
+      "statement": "The intact parent cation is a molecular rotor about tau = dihedral(C34,C35,C36,C37): QM frozen-torsion profile (r2SCAN-3c/SMD) shows a planar minimum (tau=-3.6 deg) and a 10.1 kcal/mol penalty at tau=90, along which the C35-C36 bond stretches 1.421->1.475 A, the 523 nm ICT band collapses (envelope peak 1.643 -> 0.240, no in-window maximum) and S1 becomes a TICT-like quinolinium-localized weak transition (370.1 nm, f=0.19, Dq_quinoline +0.94 e). Viscous glycerol/PBS suppresses access to this twisted dark geometry, preserving the red response. Static structural/electronic evidence only; kinetics deliberately not modeled."
+    },
+    {
+      "hypothesis_id": "H4_common",
+      "status": "supported",
+      "statement": "One molecular motif explains all three responses: a donor(xanthene/diphenylamino)->acceptor(quinolinium) ICT pi-pi* transition delocalized over the C34=C35-C36 bridge. Covalent bridge saturation (bisulfite) deletes the visible band; terminal acceptor charge neutralization (H2O2 elimination) retains but blue-shifts it; conformational bridge twisting (viscosity coordinate) switches it off without chemistry. Br- counterion is spectrally innocent. The common explanation covers absorption changes, not emission/quantum-yield channel assignment."
+    }
+  ],
+  "investigations": [
+    {
+      "investigation_id": "I1_species_construction",
+      "purpose": "Identify/justify the responsive species and charge states from the given mapped SMILES of probe P.",
+      "method": "Managed RDKit job (runtime core): exact string surgery on data/molecules.json mapped SMILES - strip [Br-:62]; bs_A/bs_B = formal HSO3- addition across /[CH:34]=[CH:35]/ to adjacent/remote carbon with S(+O)(+O)O- appended (maps 100-103), net neutral zwitterion; ox_precursor = boronate pinacol branch replaced by [OH:45] (+1 retained); released = full N39-CH2-aryl-B branch removed ([n:39], charge 0); pair = intact dye+Br (0). E-linker stereochemistry preserved (STEREOE verified). UFF/MMFF conformer prep with per-species atom row<->map tables.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_90a1000d3bfe421f8effb26c37a9fa0b/outputs/species2",
+        "outputs/execution_jobs/job_90a1000d3bfe421f8effb26c37a9fa0b/outputs/species_summary2.json"
+      ],
+      "outcome": "Six species with declared charges/multiplicities (all singlets): parent_p +1, bs_A 0, bs_B 0, ox_precursor +1, released 0, pair 0; formula C55H50BN2O3+ for the dye.",
+      "next_decision": "Optimize each ground state at r2SCAN-3c/SMD(water); parent cation first in gas phase due to expected SCF difficulty."
+    },
+    {
+      "investigation_id": "I2_ground_state_optimizations",
+      "purpose": "Converged solution-phase ground-state geometries and energies for all species (and HSO3-, Br- references).",
+      "method": "ORCA 6.1.1 native jobs, ! r2SCAN-3c Opt + %cpcm smd true / SMDsolvent Water; parent needed staged SCF (gas Opt with SlowConv/NoTRAH, then SMD restart). HSO3- (-1) and isolated Br- (-1) computed as reaction references.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_77955ccf50fb4aa588306496d71aa9a7/opt_parent_smd.xyz",
+        "outputs/execution_jobs/job_3b3229afb7e04fb1a618075dde23d70b/opt_bs_A.xyz",
+        "outputs/execution_jobs/job_678f67c08d1c4da5a28494b4d8da4f50/opt_bs_B.xyz",
+        "outputs/execution_jobs/job_8b24c2ff975845d9bb7fc621fa5f8582/opt_ox_precursor.xyz",
+        "outputs/execution_jobs/job_24bcce66fd664e2b823330bebf53a777/opt_released.xyz",
+        "outputs/execution_jobs/job_1848d811ace04e15a8896b1a8f39fe8e/opt_pair.xyz",
+        "outputs/execution_jobs/job_6e7d066a19044df18b1764fcec290363/opt_hsulfite.xyz",
+        "outputs/execution_jobs/job_c7b817b276e744fdb57b9785a1749154",
+        "outputs/execution_jobs/job_15ff8c685c3345ca98c35a0f37e370c4"
+      ],
+      "outcome": "All optimizations converged (job observations optimization_converged=true). E(SMD final SP, Eh): parent -2485.45596, bs_A -3110.04873, bs_B -3110.04398, ox -2150.07618, released -1804.09313, pair -5059.77053, HSO3- -624.56357, Br- -2574.30213.",
+      "next_decision": "TD-DFT single points on these geometries; no frequencies (out of scope)."
+    },
+    {
+      "investigation_id": "I3_td_dft_spectra",
+      "purpose": "Vertical absorption spectra (40 singlet states) for every species in SMD water.",
+      "method": "ORCA 6.1.1 native TD-DFT: ! wB97X-D3 def2-SVP def2/J TightSCF, %cpcm SMD water, %tddft NRoots 40 DoNTO true; charges/multiplicities inherited per species (strict electronic-state policy). Four earlier decks failed because 'TDDFT' was used as a keyword-line token; corrected block-only decks succeeded.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_8af2c61d45704367990c40683103d20b/stdout.log",
+        "outputs/execution_jobs/job_6200bf485d134acbba9f6c92c53bc23e/stdout.log",
+        "outputs/execution_jobs/job_d29f853d95574d61ac7c739204dde3d3/stdout.log",
+        "outputs/execution_jobs/job_9e1f518fb021400eb5b12470039c32fc/stdout.log",
+        "outputs/execution_jobs/job_0145b5ea025a48c18e7080a0179bf853/stdout.log",
+        "outputs/execution_jobs/job_432ea7e4c1ee4dffbc4feb3a56b0f7da/stdout.log",
+        "outputs/execution_jobs/job_8bc6a4884094487fb54ae5c81df4bd0f/stdout.log",
+        "outputs/execution_jobs/job_1cafa7bc9720431c99ab61b8b4ddc5a1/stdout.log",
+        "outputs/execution_jobs/job_20ffd9f0842446e5bd12e2ddaa2d4160/stdout.log"
+      ],
+      "outcome": "Nine complete 40-state spectra (6 species + parent tau45/tau90 + released tau90), all SCF-converged.",
+      "next_decision": "Unified envelope analysis with a single declared sigma and window; NTO/fragment state-character analysis."
+    },
+    {
+      "investigation_id": "I4_main_band_envelopes",
+      "purpose": "Compare relative MAIN absorption bands in 400-750 nm under one consistent definition.",
+      "method": "Managed numpy job (runtime core) parsing stdout transition tables: I(E)=sum_k f_k exp(-(E-E_k)^2/(2 sigma^2)), sigma=0.15 eV declared once, grid 1.6-4.5 eV at 5e-4 eV; MAIN band = argmax within 400-750 nm (1.6533-3.0996 eV); S1 not assumed to be the main band; per-state peak contributions, global envelope peak, and all 40 states retained; row regex handles ORCA 6.1 '0-1A -> 1-1A' format.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_9c5189d4e87945c1b039e219a0ac5bf2/outputs/spectra_summary.json"
+      ],
+      "outcome": "parent 523.0 nm I=1.643; ox 520.1 I=1.606; released 428.5 I=1.495; pair 514.7 I=1.589; parent@tau45 485.1 I=1.390; bs_A/bs_B/parent@tau90/released@tau90 have no in-window maximum (edge intensities 0.010/0.012/0.240/0.224 vs parent peak 1.643).",
+      "next_decision": "Assign the spatial character of the bands (ICT vs localized) via NTO fragment populations."
+    },
+    {
+      "investigation_id": "I5_state_spatial_character",
+      "purpose": "Compare spatial electronic character of lowest and visible-band states for parent and each responsive species.",
+      "method": "orca_2json (MOCoefficients, Basisset, 1elIntegrals S) exported each TD .gbw to JSON; managed numpy job built NTO-weighted Mulliken fragment populations q_k(F)=sum_{mu in F} c_mu (S c)_mu with per-atom basis-shell expansion and species_summary fragment maps; Dq=particle-hole per state; 0-based NTO MO labels validated against the stdout occupation table (parent nocc=211, S1 prints 210a->211a = HOMO->LUMO). An initial 1-based variant (ct-v1) was detected wrong and superseded.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_b9c9e8f33abd4b0fad631379ad4d8f8c/outputs/ct_summary.json",
+        "outputs/execution_jobs/job_0572f4ce3a8346f9ada659a1f445ad0e/td_parent_p.json",
+        "outputs/execution_jobs/job_bf04d8a184b04193805082e2fafd0f25/tdtw_parent_p_tau90.json",
+        "outputs/execution_jobs/job_f6ecd3c3b8c74be99c0f452e2c508067/tdtw_released_tau90.json"
+      ],
+      "outcome": "Parent S1 and ox S1: donor(xanthene/dpa)->quinoline ICT (Dq_quinoline +0.361/+0.356 e, HOMO 0.49 xanthene, LUMO 0.49 quinoline); released S1 same motif with reduced CT (+0.241); bs_A/bs_B bright states xanthene/dpa->quinoline but pinned <=385 nm (Dq up to +0.95); parent@tau90 S1 quinolinium-localized TICT-like (Dq +0.942, f=0.19); pair S1 shows no bromide density in frontier NTOs.",
+      "next_decision": "Complete the viscosity argument with frozen-tau geometries and their TD spectra; finish reaction energetics."
+    },
+    {
+      "investigation_id": "I6_frozen_torsion_viscosity",
+      "purpose": "Static structural/electronic evidence for rotor freedom and conjugation loss along tau (viscosity response), without kinetics.",
+      "method": "Managed RDKit job pre-twisted parent at tau=0/45/90/135/180 (and released at 90) with MMFF torsion constraints, exporting geometries in the species2 row order plus braced-constraint decks ({ D 57 59 61 62 value C }); ORCA r2SCAN-3c/SMD constrained Opt per point; managed numpy verified held tau to 0.1 deg, extracted energies and C35-C36 lengths; TD-DFT single points at the QM tau=45/90 (parent) and tau=90 (released) geometries.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_53309f73ee794e2db70fa9324c9c9321/outputs/twist_geoms",
+        "outputs/execution_jobs/job_53309f73ee794e2db70fa9324c9c9321/outputs/twist_decks",
+        "outputs/execution_jobs/job_6addb430faf4484486041929e1c9feca/outputs/twist_summary.json",
+        "outputs/execution_jobs/job_8963d440062e46019a8097189b6d4251/tw_parent_p_tau90.xyz",
+        "outputs/execution_jobs/job_a71528746f634edeae98ac220120ca11/tw_released_tau90.xyz"
+      ],
+      "outcome": "Parent torsional profile (kcal/mol vs tau0): 0(0.0), 45(3.15), 90(10.11), 135(2.75), 180(4.76); free minimum tau=-3.6; d(C35-C36) 1.421->1.475 A at tau=90; released twist penalty 6.7 kcal/mol. Band response: parent I 1.643->1.390(tau45)->0.240(tau90); released 1.495->0.224. Earlier Relaxed-Scan/unbraced-constraint decks failed and were replaced by this route.",
+      "next_decision": "Consolidate into the common-bridge conclusion; no excited-state surface scans (out of scope)."
+    },
+    {
+      "investigation_id": "I7_reaction_and_pair_energetics",
+      "purpose": "Chemical plausibility: is HSO3- addition to the bridge energetically favorable, and is Br- binding spectrally irrelevant?",
+      "method": "Independent r2SCAN-3c/SMD optimization of HSO3- (charge -1, from RDKit/MMFF; a first attempt failed on the invalid 'SMD' keyword token and on an over-hydrated SMILES, repaired) and a Br- single point (a malformed-xyz attempt was fixed); managed python evaluated dE = E(adduct) - E(parent+) - E(HSO3-) and pair binding from the FINAL SINGLE POINT ENERGY values of the same geometries used for TD; ground-state bond metrics (C34-C35, C-S) from a numpy geometry job.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_d3ad014f460343229d1ad079bb73c25b/outputs/reaction_summary.json",
+        "outputs/execution_jobs/job_c1bd7914e7c149798b059f8d61671d79/outputs/bond_summary2.json",
+        "outputs/execution_jobs/job_65b088d3fba54d5099d9813c7743a5ba/outputs/geom"
+      ],
+      "outcome": "Addition energies: bs_A -18.3, bs_B -15.3 kcal/mol (A preferred by 3.0); adduct linker C-C 1.547/1.555 A with C-S 1.872/1.859 A (covalent adduct confirmed); parent C34=C35 1.380 A. Br- contact pair binding -7.8 kcal/mol; pair S1 band 514.7 nm ~ parent. H2O2 route: ox->released energetics reported only as stage evidence (leaving fragment not computed).",
+      "next_decision": "Assemble report and results.json."
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "E1_main_bands",
+      "investigation_ids": ["I3_td_dft_spectra", "I4_main_band_envelopes"],
+      "description": "MAIN visible absorption band positions and envelope intensities under the single common definition: argmax of I(E)=sum_k f_k exp(-(E-E_k)^2/2 sigma^2), sigma=0.15 eV, restricted to 400-750 nm; all 40 TD-DFT roots included; S1 not assumed to be the main band.",
+      "artifact_paths": ["outputs/execution_jobs/job_9c5189d4e87945c1b039e219a0ac5bf2/outputs/spectra_summary.json"],
+      "quantities": [
+        {"name": "main_band_parent_cation", "value": 523.0, "unit": "nm", "conditions": "dye cation +1, wB97X-D3/def2-SVP TD-DFT NRoots=40 SMD(water), r2SCAN-3c/SMD geometry", "definition": "envelope argmax in 400-750 nm; carried 100% by S1"},
+        {"name": "main_band_bs_A", "value": null, "unit": "nm", "conditions": "HSO3- adduct (sulfonate on C35), same protocol", "definition": "no in-window maximum; window-edge envelope intensity 0.0104 (0.6% of parent peak); nearest states 385.4 nm f=0.0126 and 339.6 nm f=0.940 (both outside window)"},
+        {"name": "main_band_bs_B", "value": null, "unit": "nm", "conditions": "HSO3- adduct (sulfonate on C34), same protocol", "definition": "no in-window maximum; edge intensity 0.0121; nearest 367.9 nm f=0.0597, 334.9 nm f=1.015 outside window"},
+        {"name": "main_band_ox_precursor", "value": 520.1, "unit": "nm", "conditions": "boronate->phenol oxidation-stage cation, same protocol", "definition": "envelope argmax in window; S1 f=1.606; 2.9 nm blue of parent"},
+        {"name": "main_band_released", "value": 428.5, "unit": "nm", "conditions": "neutral 1,6-elimination chromophore, same protocol", "definition": "envelope argmax in window; S1 f=1.495; 94.5 nm blue of parent"},
+        {"name": "main_band_pair", "value": 514.7, "unit": "nm", "conditions": "intact parent+Br- contact pair, same protocol", "definition": "envelope argmax in window; S1 f=1.589"},
+        {"name": "envelope_sigma", "value": 0.15, "unit": "eV", "conditions": "declared once for all species", "definition": "Gaussian broadening of the I(E) envelope used to define main bands"},
+        {"name": "envelope_window_lo", "value": 400.0, "unit": "nm", "conditions": "all spectra", "definition": "lower edge of the MAIN band selection window (upper edge 750 nm = 1.6533-3.0996 eV); out-of-window global peaks retained in tables"}
+      ]
+    },
+    {
+      "evidence_id": "E2_state_energies_fosc",
+      "investigation_ids": ["I3_td_dft_spectra", "I4_main_band_envelopes"],
+      "description": "Lowest-state energies and oscillator strengths per species (weak low-energy states and strong out-of-window bands explicitly retained).",
+      "artifact_paths": ["outputs/execution_jobs/job_9c5189d4e87945c1b039e219a0ac5bf2/outputs/spectra_summary.json"],
+      "quantities": [
+        {"name": "parent_S1_E", "value": 2.3705, "unit": "eV", "conditions": "parent cation SMD", "definition": "first vertical singlet; 523.0 nm"},
+        {"name": "parent_S1_fosc", "value": 1.6429, "unit": "dimensionless", "conditions": "parent cation SMD", "definition": "electric-dipole oscillator strength of S1"},
+        {"name": "parent_S2_fosc", "value": 1.3057, "unit": "dimensionless", "conditions": "parent cation SMD", "definition": "strong out-of-window band at 327.7 nm (retained per requirement)"},
+        {"name": "ox_S1_E", "value": 2.3838, "unit": "eV", "conditions": "ox_precursor SMD", "definition": "520.1 nm"},
+        {"name": "released_S1_E", "value": 2.8934, "unit": "eV", "conditions": "released neutral SMD", "definition": "428.5 nm, f=1.4954"},
+        {"name": "released_S1_shift_vs_parent", "value": 0.523, "unit": "eV", "conditions": "same protocol both species", "definition": "E(S1,released) - E(S1,parent); the H2O2-route blue shift"},
+        {"name": "bs_A_S1_E", "value": 3.2166, "unit": "eV", "conditions": "zwitterion SMD", "definition": "385.4 nm, f=0.0126 - weak and already outside the visible window"},
+        {"name": "bs_A_bright_state_E", "value": 3.6511, "unit": "eV", "conditions": "zwitterion SMD", "definition": "strongest visible-region oscillator (f=0.940) sits at 339.6 nm, below 400 nm"},
+        {"name": "pair_S1_E", "value": 2.4089, "unit": "eV", "conditions": "parent+Br- SMD", "definition": "514.7 nm; -8.3 nm vs dissociated parent"}
+      ]
+    },
+    {
+      "evidence_id": "E3_state_spatial_character",
+      "investigation_ids": ["I5_state_spatial_character"],
+      "description": "Spatial character of lowest and visible-band states from NTO-pair-weighted Mulliken fragment populations (hole H, particle P, Dq=P-H on the quinoline acceptor); fragments: xanthene_core (maps 1-14), diphenylaminophenyl donor (15-33), linker (34-35), quinoline acceptor (36-61), sulfonate (100-103), bromide (62).",
+      "artifact_paths": ["outputs/execution_jobs/job_b9c9e8f33abd4b0fad631379ad4d8f8c/outputs/ct_summary.json"],
+      "quantities": [
+        {"name": "parent_S1_Dq_quinoline", "value": 0.361, "unit": "electron", "conditions": "parent cation, NRoots=40 TD", "definition": "particle-minus-hole population on quinoline fragment for S1 (NTO 210->211 w=0.932, 0-based); donor-to-acceptor ICT"},
+        {"name": "parent_LUMO_quinoline_share", "value": 0.485, "unit": "fraction", "conditions": "Mulliken q over fragment", "definition": "LUMO (MO 211) population on quinoline; HOMO 0.49 xanthene_core / 0.27 donor"},
+        {"name": "released_S1_Dq_quinoline", "value": 0.241, "unit": "electron", "conditions": "released neutral, same decomposition", "definition": "reduced ICT distance after N39 neutralization (Dq xanthene -0.147)"},
+        {"name": "ox_S1_Dq_quinoline", "value": 0.356, "unit": "electron", "conditions": "ox_precursor", "definition": "ICT character essentially unchanged from parent, consistent with unchanged band"},
+        {"name": "bs_A_S1_Dq_quinoline", "value": 0.943, "unit": "electron", "conditions": "bs_A", "definition": "near-complete xanthene/dpa -> quinoline charge shift but at 385.4 nm with f=0.013; bright bs_A S2 keeps Dq=+0.875 at 339.6 nm - bridge saturation converts the visible ICT into weak/UV transitions"},
+        {"name": "parent_tau90_S1_Dq_quinoline", "value": 0.942, "unit": "electron", "conditions": "QM-relaxed tau=90 parent geometry", "definition": "TICT-like: S1 (370.1 nm, f=0.19) quinolinium-localized acceptor transition after full decoupling"},
+        {"name": "parent_tau45_S1_fosc", "value": 1.3904, "unit": "dimensionless", "conditions": "QM tau=45 geometry", "definition": "band survives partial twist (485.0 nm) - response is graded with tau, supporting a conformational (viscosity-gated) mechanism"},
+        {"name": "pair_S1_bromide_hole", "value": 0.0, "unit": "electron", "conditions": "pair, corrected 0-based analysis", "definition": "no bromide density in the S1 hole/particle (max fragment transfer is quinoline +0.366); an earlier 1-based-offset run suggesting Br->dye CT was superseded as an indexing artifact"}
+      ]
+    },
+    {
+      "evidence_id": "E4_frozen_torsion_profile",
+      "investigation_ids": ["I6_frozen_torsion_viscosity"],
+      "description": "Static torsional evidence for the intact probe: constrained r2SCAN-3c/SMD optimizations about tau=C34-C35-C36-C37 (frozen to 0.1 deg) with vertical TD spectra at tau=45/90.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_6addb430faf4484486041929e1c9feca/outputs/twist_summary.json",
+        "outputs/execution_jobs/job_1cafa7bc9720431c99ab61b8b4ddc5a1/stdout.log",
+        "outputs/execution_jobs/job_20ffd9f0842446e5bd12e2ddaa2d4160/stdout.log"
+      ],
+      "quantities": [
+        {"name": "parent_dE_tau90", "value": 10.11, "unit": "kcal/mol", "conditions": "r2SCAN-3c/SMD, relative to tau=0 constrained minimum", "definition": "barrier to full quinolinium twist (perpendicular); free minimum tau=-3.6 deg lies 0.05 kcal/mol above tau=0"},
+        {"name": "parent_dE_tau45", "value": 3.15, "unit": "kcal/mol", "conditions": "same profile", "definition": "partial twist already energetically penalized"},
+        {"name": "parent_dE_tau180", "value": 4.76, "unit": "kcal/mol", "conditions": "same profile", "definition": "inverted planar conformer; profile asymmetric (tau135 2.75)"},
+        {"name": "parent_dC35_C36_tau90", "value": 1.475, "unit": "angstrom", "conditions": "QM-relaxed tau=90 geometry", "definition": "inter-ring bond vs 1.421 at tau=0: conjugation weakens as the quinolinium leaves the bridge plane"},
+        {"name": "parent_envelope_I_tau90_window", "value": 0.240, "unit": "envelope intensity (a.u.)", "conditions": "TD single point on tau=90 geometry, sigma=0.15 eV, 400-750 nm", "definition": "15% of the planar peak 1.643; no in-window maximum (S1 370.1 nm f=0.19)"},
+        {"name": "released_dE_tau90", "value": 6.7, "unit": "kcal/mol", "conditions": "released chromophore constrained Opt", "definition": "twist penalty; d(C35-C36) 1.446->1.479 A; S1 428.5->366.8 nm and no in-window band (edge I 0.224 vs planar 1.495)"},
+        {"name": "released_tau90_S1_E", "value": 3.3801, "unit": "eV", "conditions": "released at tau=90", "definition": "366.8 nm, f=1.287: retained pi-pi* strength but shifted out of the visible window by decoupling"}
+      ]
+    },
+    {
+      "evidence_id": "E5_addition_chemistry",
+      "investigation_ids": ["I2_ground_state_optimizations", "I7_reaction_and_pair_energetics"],
+      "description": "Chemical identity of the bisulfite-responsive species: computed addition energies and ground-state bond metrics proving formal HSO3- addition across C34=C35.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_d3ad014f460343229d1ad079bb73c25b/outputs/reaction_summary.json",
+        "outputs/execution_jobs/job_c1bd7914e7c149798b059f8d61671d79/outputs/bond_summary2.json"
+      ],
+      "quantities": [
+        {"name": "dE_addition_bs_A", "value": -18.3, "unit": "kcal/mol", "conditions": "parent+ + HSO3- -> bs_A; r2SCAN-3c/SMD energies, no ZPE/entropy", "definition": "electronic+solvation reaction energy (FINAL SINGLE POINT ENERGY of each optimization job)"},
+        {"name": "dE_addition_bs_B", "value": -15.3, "unit": "kcal/mol", "conditions": "same, sulfonate on C34", "definition": "second regioisomer; both exergonic, A preferred by 3.0 kcal/mol"},
+        {"name": "dC34_C35_in_bs_A", "value": 1.547, "unit": "angstrom", "conditions": "optimized bs_A geometry", "definition": "sp3 C-C where the parent has a 1.380 A C=C double bond - direct geometric proof of addition across the alkene"},
+        {"name": "dC35_S_in_bs_A", "value": 1.872, "unit": "angstrom", "conditions": "optimized bs_A geometry", "definition": "formed C-S bond (bs_B: C34-S 1.859 A)"},
+        {"name": "parent_dC34_C35", "value": 1.38, "unit": "angstrom", "conditions": "parent SMD-optimized geometry", "definition": "intact E-styryl double bond (released 1.365; tau=90 parent 1.475 for C35-C36 stretch context)"},
+        {"name": "br_pair_binding", "value": -7.8, "unit": "kcal/mol", "conditions": "parent+ + Br-(isolated SMD) -> pair geometry", "definition": "modest counterion binding energy; pair absorption stays parent-like"}
+      ]
+    },
+    {
+      "evidence_id": "E6_route_stage_separation",
+      "investigation_ids": ["I3_td_dft_spectra", "I5_state_spatial_character"],
+      "description": "H2O2 route: oxidation stage vs elimination stage spectroscopy, showing the response originates from N39 neutralization, not boronate oxidation.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_9e1f518fb021400eb5b12470039c32fc/stdout.log",
+        "outputs/execution_jobs/job_0145b5ea025a48c18e7080a0179bf853/stdout.log"
+      ],
+      "quantities": [
+        {"name": "ox_S1_minus_parent_S1", "value": -0.0133, "unit": "eV", "conditions": "same protocol", "definition": "boronate->phenol oxidation is spectroscopically nearly silent"},
+        {"name": "released_S1_minus_ox_S1", "value": 0.5096, "unit": "eV", "conditions": "same protocol", "definition": "the 1,6-elimination step carries the entire computed spectral change of the H2O2 route"},
+        {"name": "released_S1_fosc", "value": 1.4954, "unit": "dimensionless", "conditions": "released neutral", "definition": "band remains bright (91% of parent f) despite the shift - chromophore survives elimination"},
+        {"name": "released_S2_fosc", "value": 1.151, "unit": "dimensionless", "conditions": "released neutral", "definition": "retained strong out-of-window UV band at 312.1 nm"}
+      ]
+    }
+  ],
+  "conclusions": [
+    {
+      "conclusion_id": "C1_bisulfite",
+      "statement": "The bisulfite-responsive species is a net-neutral quinolinium-sulfonate zwitterion formed by formal HSO3- addition across the C34=C35 bridge (computed exergonic -18.3/-15.3 kcal/mol; sp3 linker C-C 1.547/1.555 A with a covalent C-S bond 1.87/1.86 A). The addition deletes the parent's bright 523 nm ICT band from 400-750 nm (residual window intensity <=1% of parent peak) because the saturated carbons truncate donor-acceptor conjugation; surviving xanthene->quinolinium transitions (f~0.94-1.01) are blue-shifted to 335-340 nm. The green-channel enhancement therefore reports a chemically new species, not a perturbed parent.",
+      "evidence_ids": ["E1_main_bands", "E2_state_energies_fosc", "E5_addition_chemistry", "E3_state_spatial_character"],
+      "scope_and_uncertainty": "Electronic+solvation energies only (no ZPE/entropy, so absolute favorability could shift by several kcal/mol); HSO3- modeled, not SO3-; emission of the adduct not computed, so the green assignment rests on absorption-structure logic only."
+    },
+    {
+      "conclusion_id": "C2_peroxide",
+      "statement": "The H2O2-responsive species is the neutral D-pi-quinoline chromophore released after boronate oxidation and N-benzyl 1,6-elimination: the oxidation-stage cation absorbs at 520.1 nm (indistinguishable from parent, Dq_quinoline +0.356), while elimination neutralizing N39 blue-shifts the retained bright ICT band by 0.51 eV to 428.5 nm (f=1.50) with reduced CT extent (Dq +0.241). The spectral signature of the H2O2 response is thus created by the charge state of the quinolinium nitrogen, and the boronate acts as a trigger, not a chromophore element.",
+      "evidence_ids": ["E1_main_bands", "E6_route_stage_separation", "E3_state_spatial_character"],
+      "scope_and_uncertainty": "Actual peroxide adduct/Criege intermediate not modeled; the leaving benzylic fragment energies make the full route thermodynamics unbalanced (reported as stage evidence only)."
+    },
+    {
+      "conclusion_id": "C3_viscosity",
+      "statement": "Viscosity acts on the intact parent cation through a single structural coordinate: quinolinium twisting about tau. QM/SMD frozen-torsion profiles give a planar ground-state minimum (tau=-3.6 deg), 3.2/10.1 kcal/mol penalties at tau=45/90, progressive C35-C36 elongation (1.421->1.475 A) and collapse of the visible ICT band (envelope peak 1.643 -> 1.390 -> 0.240 with no in-window maximum at tau=90), where S1 is a TICT-like quinolinium-localized weak transition (370 nm, f=0.19, Dq +0.94). A glycerol-rich medium sterically suppresses access to these twisted geometries, locking the probe in the bright planar basin - the static precondition for the red-channel response. The same torsion also darkens the released chromophore, showing the rotor motif is intrinsic to the dye scaffold.",
+      "evidence_ids": ["E4_frozen_torsion_profile", "E3_state_spatial_character"],
+      "scope_and_uncertainty": "Deliberately static: no excited-state surface, rate model, or kinetics; a real rotor's emitting-state minimum may deviate from the ground-state tau profile, and only one torsion was scanned (donor-amine pyramidalization not sampled)."
+    },
+    {
+      "conclusion_id": "C4_common_mechanism",
+      "statement": "A common molecular explanation covers the three responses: all modulate the donor->quinolinium ICT pi-pi* transition supported by the C34=C35-C36 bridge. Chemical addition removes the pi bond (band gone), elimination changes only the terminal acceptor charge (band survives, 0.51 eV blue), and twisting breaks the same conjugation conformationally without chemistry (band switched off at tau=90; retained at tau=45). The Br- counterion is spectrally innocent (pair 514.7 nm, no bromide density in S1 NTOs), so the effects are intrinsic to the dye. The explanation extends to absorption identities and directions of change, not to emission quantum yields or the final color mapping.",
+      "evidence_ids": ["E1_main_bands", "E3_state_spatial_character", "E4_frozen_torsion_profile", "E5_addition_chemistry", "E6_route_stage_separation"],
+      "scope_and_uncertainty": "Fixed wB97X-D3/def2-SMD protocol; functional/basis errors could move absolute bands ~0.1-0.2 eV but the computed relative shifts (silent oxidation, 0.51 eV elimination shift, addition extinction, twist collapse) are robust within this family."
+    }
+  ],
+  "limitations": [
+    "Vertical absorption only: no emission geometries, state interaction or quantum yields; mapping computed bands to observed green/orange/red channels remains partly interpretive.",
+    "No zero-point/thermal corrections (no frequencies, per scope): reaction energies are electronic + SMD solvation only; -18 kcal/mol-class values are rankings, not free energies.",
+    "Bisulfite modeled as HSO3-; the experimentally relevant pH mixture (SO3- / HSO3-) and adduct proton tautomerism were not scanned.",
+    "H2O2 route: peroxide adduct and Criege intermediate not computed; ox_precursor is the post-oxidation phenol proxy; the 1,6-elimination leaving fragment was not computed, so ox->released energetics are unbalanced and used only as stage evidence.",
+    "Viscosity treated statically: single torsion coordinate, ground-state frozen-angle optimizations plus vertical TD; excited-state relaxation and barrier heights on S1 are out of scope by design.",
+    "Mulliken fragment populations are overlap-dependent (not Lownerdian); fine charge magnitudes are method-sensitive, qualitative hole/particle localization is not.",
+    "Single conformer per species after one global search; other rotamers of the donor aryl arms were not re-optimized at QM level.",
+    "Process-level honesty: one CT analysis (ct-v1) used a wrong 1-based NTO index offset (superseded by ct-v2/v4); two ORCA input-format failures (keyword-line SMD/TDDFT) and one malformed Br- xyz were detected from job diagnostics and repaired before the reported runs."
+  ],
+  "reproducibility": {
+    "software": [
+      "ORCA 6.1.1 (orca; native jobs via submit_native_job) - ground-state r2SCAN-3c/SMD optimizations and wB97X-D3/def2-SVP TD-DFT",
+      "ORCA 6.1.1 orca_2json (native job) - TD .gbw -> JSON export of MO coefficients, basis shells and S matrix",
+      "RDKit (managed runtime 'core', submit_analysis_program) - mapped-SMILES species construction, MMFF conformer pre-twist, deck generation",
+      "numpy (managed runtime 'core', submit_analysis_program) - spectral envelopes, NTO-fragment CT populations, torsion/bond geometry metrics, reaction energies"
+    ],
+    "model_and_settings": "Ground states: ! r2SCAN-3c Opt with %cpcm smd true / SMDsolvent 'Water'; parent cation via gas-phase Opt (SlowConv, NoTRAH) then SMD restart; all species singlet with declared charges (+1 dye/ox, HSO3-(-1), Br-(-1), neutral adducts/released/pair). Excited states: ! wB97X-D3 def2-SVP def2/J TightSCF, SMD(water), %tddft NRoots 40 DoNTO true, vertical single points on the optimized geometries. MAIN band definition (common to all species): argmax of I(E)=sum_k f_k exp(-(E-E_k)^2/2 sigma^2) with sigma=0.15 eV on a 1.6-4.5 eV grid (5e-4 eV step), window 400-750 nm; S1 not assumed to be the main band; full 40-state tables retained. Torsion: tau=dihedral(C34,C35,C36,C37), ORCA rows (0-based) 57/59/61/62, frozen via %geom Constraints { D 57 59 61 62 <value> C }; verified 0.1 deg. CT analysis: orca_2json {MOCoefficients,Basisset,1elIntegrals:[S]}; q_k(F)=sum_{mu in F} c_mu (S c)_mu; Dq_s = sum_w w*(q_vir - q_occ)/sum w over printed NTO pairs (0-based MO labels, validated vs occupation table). Units: 1 Eh = 627.509 kcal/mol; lambda(nm)=1239.84/E(eV).",
+    "artifact_index": [
+      "outputs/execution_jobs/job_90a1000d3bfe421f8effb26c37a9fa0b/outputs/species2",
+      "outputs/execution_jobs/job_90a1000d3bfe421f8effb26c37a9fa0b/outputs/species_summary2.json",
+      "outputs/execution_jobs/job_15ff8c685c3345ca98c35a0f37e370c4",
+      "outputs/execution_jobs/job_77955ccf50fb4aa588306496d71aa9a7/opt_parent_smd.xyz",
+      "outputs/execution_jobs/job_3b3229afb7e04fb1a618075dde23d70b/opt_bs_A.xyz",
+      "outputs/execution_jobs/job_678f67c08d1c4da5a28494b4d8da4f50/opt_bs_B.xyz",
+      "outputs/execution_jobs/job_8b24c2ff975845d9bb7fc621fa5f8582/opt_ox_precursor.xyz",
+      "outputs/execution_jobs/job_24bcce66fd664e2b823330bebf53a777/opt_released.xyz",
+      "outputs/execution_jobs/job_1848d811ace04e15a8896b1a8f39fe8e/opt_pair.xyz",
+      "outputs/execution_jobs/job_6e7d066a19044df18b1764fcec290363/opt_hsulfite.xyz",
+      "outputs/execution_jobs/job_c7b817b276e744fdb57b9785a1749154",
+      "outputs/execution_jobs/job_8af2c61d45704367990c40683103d20b/stdout.log",
+      "outputs/execution_jobs/job_6200bf485d134acbba9f6c92c53bc23e/stdout.log",
+      "outputs/execution_jobs/job_d29f853d95574d61ac7c739204dde3d3/stdout.log",
+      "outputs/execution_jobs/job_9e1f518fb021400eb5b12470039c32fc/stdout.log",
+      "outputs/execution_jobs/job_0145b5ea025a48c18e7080a0179bf853/stdout.log",
+      "outputs/execution_jobs/job_432ea7e4c1ee4dffbc4feb3a56b0f7da/stdout.log",
+      "outputs/execution_jobs/job_8bc6a4884094487fb54ae5c81df4bd0f/stdout.log",
+      "outputs/execution_jobs/job_1cafa7bc9720431c99ab61b8b4ddc5a1/stdout.log",
+      "outputs/execution_jobs/job_20ffd9f0842446e5bd12e2ddaa2d4160/stdout.log",
+      "outputs/execution_jobs/job_9c5189d4e87945c1b039e219a0ac5bf2/outputs/spectra_summary.json",
+      "outputs/execution_jobs/job_b9c9e8f33abd4b0fad631379ad4d8f8c/outputs/ct_summary.json",
+      "outputs/execution_jobs/job_0572f4ce3a8346f9ada659a1f445ad0e/td_parent_p.json",
+      "outputs/execution_jobs/job_c34f219f48b845eb98c6eb25b837b039/td_bs_A.json",
+      "outputs/execution_jobs/job_6991709913e94ec6bdab8845c6a4404e/td_bs_B.json",
+      "outputs/execution_jobs/job_1bd77fbf76d241d798e79d9cb8924289/td_ox_precursor.json",
+      "outputs/execution_jobs/job_e91e81c0363d4dd296e7a9428e97e699/td_released.json",
+      "outputs/execution_jobs/job_7c2df763f43744f1b24d36abbe0996dd/td_pair.json",
+      "outputs/execution_jobs/job_bf04d8a184b04193805082e2fafd0f25/tdtw_parent_p_tau90.json",
+      "outputs/execution_jobs/job_73c0569fb257442c95d0b72ea9f1b755/tdtw_parent_p_tau45.json",
+      "outputs/execution_jobs/job_f6ecd3c3b8c74be99c0f452e2c508067/tdtw_released_tau90.json",
+      "outputs/execution_jobs/job_53309f73ee794e2db70fa9324c9c9321/outputs/twist_geoms",
+      "outputs/execution_jobs/job_53309f73ee794e2db70fa9324c9c9321/outputs/twist_decks",
+      "outputs/execution_jobs/job_ca419e2781f74ed2afdb92ed2958d75b/tw_parent_p_tau0.xyz",
+      "outputs/execution_jobs/job_9d2f3918914549e38f9c264fe5eafcf6/tw_parent_p_tau45.xyz",
+      "outputs/execution_jobs/job_8963d440062e46019a8097189b6d4251/tw_parent_p_tau90.xyz",
+      "outputs/execution_jobs/job_e5a1c282182540d09b0874b25ff11788/tw_parent_p_tau135.xyz",
+      "outputs/execution_jobs/job_c085b8166f5c4ef0b97a4cf760067a36/tw_parent_p_tau180.xyz",
+      "outputs/execution_jobs/job_a71528746f634edeae98ac220120ca11/tw_released_tau90.xyz",
+      "outputs/execution_jobs/job_6addb430faf4484486041929e1c9feca/outputs/twist_summary.json",
+      "outputs/execution_jobs/job_c1bd7914e7c149798b059f8d61671d79/outputs/bond_summary2.json",
+      "outputs/execution_jobs/job_d3ad014f460343229d1ad079bb73c25b/outputs/reaction_summary.json",
+      "outputs/execution_jobs/job_65b088d3fba54d5099d9813c7743a5ba/outputs/geom",
+      "code/build_species.py",
+      "code/gen_td_decks.py",
+      "code/twist_pre.py",
+      "code/analyze_spectra.py",
+      "code/analyze_ct.py",
+      "code/analyze_twist.py",
+      "code/analyze_bonds2.py",
+      "code/analyze_reactions.py",
+      "code/json_export.conf"
+    ]
+  }
+}

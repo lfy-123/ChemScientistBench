@@ -1,0 +1,398 @@
+{
+  "schema_version": "research-submission/v1-20261014",
+  "hypotheses": [
+    {
+      "hypothesis_id": "H1",
+      "statement": "The two BIPHEP ligands of the intact [{RuCl(BIPHEP)}2(mu-Cl)3]- anion are thermodynamically equivalent in all ligand-handedness arrangements (no preference between same-handed and opposite-handed relative axial chirality).",
+      "status": "rejected"
+    },
+    {
+      "hypothesis_id": "H2",
+      "statement": "The same-handed arrangement (both BIPHEP backbones of the same axial sense) is preferentially populated at 298 K because it avoids interligand steric congestion inside the face-sharing bioctahedral Ru2(mu-Cl)3 core, whereas the opposite-handed (meso-type) arrangement forces the two ligand envelopes into sub-van-der-Waals contact.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H3",
+      "statement": "The salt crystal's observed molecular configuration is a same-handed anion whose two halves are related by the crystallographic 2-fold axis (a proper rotation preserving axial chirality), while the crystal as a whole is a racemate because C 2/c is centrosymmetric.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H4",
+      "statement": "The diethylammonium counterion and crystal environment determine the intramolecular relative handedness (i.e. the preference is imposed by the salt lattice rather than by the isolated anion).",
+      "status": "rejected"
+    }
+  ],
+  "investigations": [
+    {
+      "investigation_id": "INV1",
+      "purpose": "Recover complete molecular components from the C 2/c asymmetric unit of structure_03.cif and determine which symmetry operation generates the intact dimer anion.",
+      "method": "Authored Python analysis (runtime workflows, job job_f0a1993409dd4d9a8ec1fce2f5a22080): parse the CIF cell/symmetry/atom sites, expand the asymmetric unit over all eight C 2/c operations, group atoms into connected molecules by covalent radii, and identify the dimer anion, the diethylammonium cation and solvent components. Verify the dimer-generating operation by testing candidate inversion centres and the 2-fold axis against the Ru-Ru distance.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_f0a1993409dd4d9a8ec1fce2f5a22080/outputs/handedness_analysis.json",
+        "outputs/execution_jobs/job_f0a1993409dd4d9a8ec1fce2f5a22080/outputs/anion_crystal.xyz",
+        "outputs/execution_jobs/job_f0a1993409dd4d9a8ec1fce2f5a22080/outputs/cation_reassembled.xyz",
+        "outputs/execution_jobs/job_f0a1993409dd4d9a8ec1fce2f5a22080/outputs/anion_cation_contacts.csv"
+      ],
+      "outcome": "The dimer's two Ru atoms are 3.32 A apart and related by the C 2/c 2-fold operation '-x, y, -z+1/2' whose axis passes through the special-position bridging chloride Cl1 (x=1/2, z=1/4); inversion centres instead place the partner Ru 14.3-17.7 A away (a different, enantiomeric dimer). The 2-fold is a PROPER rotation, so the two observed BIPHEP ligands necessarily share the same axial handedness. The cation's N sits on the same 2-fold axis and N-H...Cl contacts are H1...Cl3 2.42 A, H1...Cl4/Cl4' 2.80/2.84 A.",
+      "next_decision": "Because the crystallographic analysis fixes only the observed relative handedness, build both stereochemical candidates as isolated molecular anions and compare their stability computationally."
+    },
+    {
+      "investigation_id": "INV2",
+      "purpose": "Construct the two stereochemical candidates of [{RuCl(BIPHEP)}2(mu-Cl)3]- with identical composition, charge and coordination framework but opposite relative ligand handedness.",
+      "method": "Authored Python analyses (runtimes workflows): (a) job job_2f675fda2ab64fa9a72bb88361a6cd45 rebuilt the observed same-handed anion from the asymmetric-unit half plus its 2-fold image (C72H56Cl5P4Ru2, 139 atoms); (b) job job_3e88c22bff334bcba1e21c85ab27f9fd built the opposite-handed (meso) candidate by mirroring ligand B through the Ru-Ru-Cl1 plane (an improper operation that inverts axial chirality) and rigidly rotating it 30 deg about the Ru-Ru axis to minimise contacts while preserving the Ru-P chelate distances.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_2f675fda2ab64fa9a72bb88361a6cd45/outputs/anion_same.xyz",
+        "outputs/execution_jobs/job_2f675fda2ab64fa9a72bb88361a6cd45/outputs/candidate_build_summary.json",
+        "outputs/execution_jobs/job_3e88c22bff334bcba1e21c85ab27f9fd/outputs/anion_meso_v2.xyz",
+        "outputs/execution_jobs/job_3e88c22bff334bcba1e21c85ab27f9fd/outputs/meso_v2_summary.json"
+      ],
+      "outcome": "The same-handed candidate is clash-free (minimum interligand contact 2.79 A in the crystal geometry). The opposite-handed candidate cannot be built without steric frustration: the rigid mirror construction has 0.60 A contacts; after the best rigid-body rotation about the Ru-Ru axis the minimum interligand contact is still only 1.57 A with P...Cl contacts as short as 2.66 A (vs 3.1-3.4 A in the observed form). Both candidates preserve C72H56Cl5P4Ru2, charge -1, and the Ru2(mu-Cl)3 core.",
+      "next_decision": "Optimize both candidates with xTB to locate their relaxed minima and quantify the energy difference."
+    },
+    {
+      "investigation_id": "INV3",
+      "purpose": "Locate relaxed minima of both candidates and test whether the opposite-handed arrangement is a viable minimum of the intact dimer at GFN2-xTB.",
+      "method": "predefined Action optimize_geometry, backend xtb, method gfn2-xtb, charge -1, 0 unpaired electrons, optimization level normal (batch batch_95ccc95ef7534a20b9ae473cc2312ee7 for the same-handed form and the rigid meso candidate; batch batch_8fab3d771a35448a88f3c76880ad15e2 for the rotated meso candidate), 16 CPU cores each.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_931455e0450c4ac1833a330b8e767938/outputs/optimize_geometry/xtb/d5fada28097e/xtbopt.xyz",
+        "outputs/execution_jobs/job_931455e0450c4ac1833a330b8e767938/outputs/optimize_geometry/xtb/d5fada28097e/stdout.log",
+        "outputs/execution_jobs/job_637f815a9a824d3490ff51dada7e59d5/outputs/optimize_geometry/xtb/386d4df1141f/stdout.log",
+        "outputs/execution_jobs/job_145e2e8334a04c5ca54dd9c6c2a93d47/outputs/optimize_geometry/xtb/7c99c08ccde5/stdout.log",
+        "outputs/execution_jobs/job_145e2e8334a04c5ca54dd9c6c2a93d47/outputs/optimize_geometry/xtb/7c99c08ccde5/xtbopt.xyz"
+      ],
+      "outcome": "GFN2-xTB optimization of the same-handed anion converged in 105 iterations to an intact, clash-free dimer (Ru-Ru 3.28 A, Ru-P 2.29-2.30 A, minimum interligand contact 2.63 A; E = -221.768641 Eh). The rigid mirror meso candidate failed (SCF non-convergence from 0.43 A C-C overlaps). The rotated meso candidate optimized to a DISSOCIATED structure (Ru-Ru 6.9 A, Ru2-P 6.1/9.0 A), i.e. at GFN2-xTB no intact opposite-handed minimum exists: releasing the frustrated contacts breaks the core apart rather than forming a meso dimer.",
+      "next_decision": "Test the meso form with a harder-repulsion Hamiltonian (GFN1-xTB) and, separately, under explicit coordination constraints, to decide whether a metastable intact meso minimum can be characterised at all."
+    },
+    {
+      "investigation_id": "INV4",
+      "purpose": "Test whether the intact opposite-handed dimer is a minimum when the coordination framework is enforced, and obtain a comparable constrained energy for the same-handed form.",
+      "method": "Native xtb jobs (software xtb, GFN2-xTB, charge -1, uhf 0, --opt normal --input xcontrol with $constrain distance restraints on Ru-P, Ru-Cl and Ru-Ru at their initial values): meso job job_99bc485f6b3349b0b89460474ba227be, same-handed control job job_32ae5bf8881d4bc4b4de3fcc8795d5f1, 16 cores each.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_99bc485f6b3349b0b89460474ba227be/stdout.log",
+        "outputs/execution_jobs/job_99bc485f6b3349b0b89460474ba227be/xtbopt.xyz",
+        "outputs/execution_jobs/job_32ae5bf8881d4bc4b4de3fcc8795d5f1/stdout.log",
+        "outputs/execution_jobs/job_32ae5bf8881d4bc4b4de3fcc8795d5f1/xtbopt.xyz",
+        "code/meso_opt/xcontrol",
+        "code/same_opt/xcontrol"
+      ],
+      "outcome": "With the coordination distances restrained, the meso candidate retains the Ru2(mu-Cl)3 core and both Ru-P chelates (Ru-P 2.29/2.30 A) but the two ligands are driven into 1.52 A C...C contact - covalent-range overlap that GFN2-xTB's soft repulsion does not properly penalise, so its constrained energy (-221.843061 Eh) is not physically meaningful. This confirms severe steric frustration but does not by itself give a valid energy ranking; GFN1-xTB was used for the quantitative comparison instead.",
+      "next_decision": "Repeat both optimizations at GFN1-xTB, whose repulsion keeps the meso dimer intact, and add Hessian calculations for 298 K free energies."
+    },
+    {
+      "investigation_id": "INV5",
+      "purpose": "Quantify the relative stability and 298 K equilibrium populations of the two handedness arrangements at GFN1-xTB, including thermostatistical free energies.",
+      "method": "Native xtb jobs (software xtb, GFN1-xTB, charge -1, uhf 0): unconstrained optimizations (job job_e0adaaec185b48ba9ea04e47c7bc7b75 same-handed, job job_327557a3bdc24c3991ddc55c54596655 meso, --opt normal, 16 cores) followed by Hessians and xtb built-in RRHO thermostatistics at 298.15 K (jobs job_b0dd326f03264db7966e45452dd7fb9c and job_eb44d18d2ead493ab922c84bd30c87a0, --hess, 16 cores).",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_e0adaaec185b48ba9ea04e47c7bc7b75/stdout.log",
+        "outputs/execution_jobs/job_e0adaaec185b48ba9ea04e47c7bc7b75/xtbopt.xyz",
+        "outputs/execution_jobs/job_327557a3bdc24c3991ddc55c54596655/stdout.log",
+        "outputs/execution_jobs/job_327557a3bdc24c3991ddc55c54596655/xtbopt.xyz",
+        "outputs/execution_jobs/job_b0dd326f03264db7966e45452dd7fb9c/stdout.log",
+        "outputs/execution_jobs/job_eb44d18d2ead493ab922c84bd30c87a0/stdout.log"
+      ],
+      "outcome": "Both candidates optimize to intact dimers at GFN1-xTB. Signed axial twists: same-handed +69.6/+67.1 deg (same sense); meso +69.3/-67.4 deg (opposite sense) - the intended stereochemical identities are confirmed. E(same) = -220.535822 Eh, E(meso) = -220.533631 Eh, dE = +1.37 kcal/mol; G(298.15 K, RRHO, 1 atm) same = -219.684240 Eh, meso = -219.681213 Eh, dG = +1.90 kcal/mol. Equilibrium populations at 298 K: ~96% same-handed / ~4% opposite-handed (ratio ~25:1).",
+      "next_decision": "Assemble the final stereochemical analysis, relate it to the salt structure, and distinguish intramolecular relative handedness from the sample's enantiomeric composition."
+    },
+    {
+      "investigation_id": "INV6",
+      "purpose": "Summarise the stereochemical identity, energetics, salt-environment contacts and enantiomeric-composition statement in one auditable analysis record.",
+      "method": "Authored Python analysis (runtime workflows, job job_d9d12335957245019d7f920ec108e41e): recompute signed axial twists, coordination metrics and interligand contact statistics from the GFN1-optimized structures, combine with the recorded xTB energies and 298 K free energies, and compute equilibrium populations.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_d9d12335957245019d7f920ec108e41e/outputs/final_stereo_analysis.json"
+      ],
+      "outcome": "Same-handed: minimum interligand contact 2.54 A (no contacts below 2.4 A), Ru-P 2.36-2.37 A, intact face-sharing core. Opposite-handed: minimum interligand contact 1.79 A, Ru-P 2.36-2.38 A. dG(298 K) = +1.90 kcal/mol disfavoring the opposite-handed form; predicted 96:4 population ratio; the preference is intramolecular (steric interdigitation), not counterion-imposed.",
+      "next_decision": "Report the findings with their uncertainties and limitations."
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "EV1",
+      "investigation_ids": ["INV1"],
+      "description": "Crystallographic symmetry analysis of structure_03.cif showing that the intact dimer anion is generated by the proper 2-fold operation '-x, y, -z+1/2' with Ru-Ru = 3.32 A and the central bridging chloride on the axis, so the observed anion is same-handed by symmetry.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_f0a1993409dd4d9a8ec1fce2f5a22080/outputs/handedness_analysis.json"
+      ],
+      "quantities": [
+        {
+          "name": "Ru...Ru distance in the crystallographic dimer",
+          "value": 3.32,
+          "unit": "angstrom",
+          "conditions": "experimental C 2/c structure at 183.1 K, symmetry-expanded coordinates",
+          "definition": "distance between Ru1 and its image under the 2-fold operation '-x, y, -z+1/2'"
+        },
+        {
+          "name": "Ru...Ru distance to the inversion-image dimer",
+          "value": 17.74,
+          "unit": "angstrom",
+          "conditions": "experimental C 2/c structure, inversion centres (0,0,0)/(1/2,1/2,0)",
+          "definition": "distance between Ru1 and its image under inversion, demonstrating that inversion generates a different (enantiomeric) dimer, not the same molecule"
+        }
+      ]
+    },
+    {
+      "evidence_id": "EV2",
+      "investigation_ids": ["INV2"],
+      "description": "Rigid-model construction of the opposite-handed candidate: the best rigid placement of the mirrored ligand still leaves 1.57 A interligand contacts, while the observed same-handed arrangement has 2.79 A minimum interligand contact.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_3e88c22bff334bcba1e21c85ab27f9fd/outputs/meso_v2_summary.json",
+        "outputs/execution_jobs/job_2f675fda2ab64fa9a72bb88361a6cd45/outputs/candidate_build_summary.json"
+      ],
+      "quantities": [
+        {
+          "name": "minimum interligand distance, same-handed rigid model",
+          "value": 2.79,
+          "unit": "angstrom",
+          "conditions": "observed crystal geometry of the intact anion",
+          "definition": "shortest non-bonded distance between atoms of ligand A and ligand B"
+        },
+        {
+          "name": "minimum interligand distance, opposite-handed rigid model",
+          "value": 1.57,
+          "unit": "angstrom",
+          "conditions": "mirrored ligand rotated about the Ru-Ru axis to minimise contacts while preserving Ru-P chelation",
+          "definition": "shortest distance between ligand A atoms and the mirrored ligand B atoms after the best rigid rotation"
+        }
+      ]
+    },
+    {
+      "evidence_id": "EV3",
+      "investigation_ids": ["INV3", "INV4"],
+      "description": "GFN2-xTB optimization outcomes: the same-handed anion converges to an intact clash-free dimer (E = -221.768641 Eh), while the unconstrained opposite-handed candidate dissociates (Ru-Ru 6.9 A) and the coordination-constrained opposite-handed candidate only holds together with 1.52 A C...C interligand contacts.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_931455e0450c4ac1833a330b8e767938/outputs/optimize_geometry/xtb/d5fada28097e/stdout.log",
+        "outputs/execution_jobs/job_145e2e8334a04c5ca54dd9c6c2a93d47/outputs/optimize_geometry/xtb/7c99c08ccde5/stdout.log",
+        "outputs/execution_jobs/job_99bc485f6b3349b0b89460474ba227be/stdout.log"
+      ],
+      "quantities": [
+        {
+          "name": "GFN2-xTB total energy, same-handed optimized anion",
+          "value": -221.768641,
+          "unit": "hartree",
+          "conditions": "GFN2-xTB, charge -1, singlet, ANC optimization converged (105 iterations), isolated anion in vacuo",
+          "definition": "xtb TOTAL ENERGY of the optimized same-handed [{RuCl(BIPHEP)}2(mu-Cl)3]-"
+        },
+        {
+          "name": "Ru-Ru distance after unconstrained GFN2-xTB optimization of the meso candidate",
+          "value": 6.9,
+          "unit": "angstrom",
+          "conditions": "GFN2-xTB, charge -1, singlet, optimization converged (300 iterations)",
+          "definition": "evidence that the opposite-handed arrangement dissociates rather than forming an intact dimer at this level"
+        },
+        {
+          "name": "minimum interligand C...C contact in the coordination-constrained meso minimum",
+          "value": 1.52,
+          "unit": "angstrom",
+          "conditions": "GFN2-xTB with $constrain distance restraints on Ru-P/Ru-Cl/Ru-Ru",
+          "definition": "covalent-range overlap demonstrating steric frustration of the opposite-handed arrangement"
+        }
+      ]
+    },
+    {
+      "evidence_id": "EV4",
+      "investigation_ids": ["INV5"],
+      "description": "GFN1-xTB energetics and 298 K thermostatistics of both candidates, with stereochemical identity verified from the optimized geometries (signed axial twists +69.6/+67.1 same-handed; +69.3/-67.4 opposite-handed).",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_e0adaaec185b48ba9ea04e47c7bc7b75/stdout.log",
+        "outputs/execution_jobs/job_327557a3bdc24c3991ddc55c54596655/stdout.log",
+        "outputs/execution_jobs/job_b0dd326f03264db7966e45452dd7fb9c/stdout.log",
+        "outputs/execution_jobs/job_eb44d18d2ead493ab922c84bd30c87a0/stdout.log"
+      ],
+      "quantities": [
+        {
+          "name": "E(same-handed), GFN1-xTB",
+          "value": -220.535822,
+          "unit": "hartree",
+          "conditions": "GFN1-xTB, charge -1, singlet, converged optimization",
+          "definition": "total electronic energy of the optimized same-handed anion"
+        },
+        {
+          "name": "E(opposite-handed), GFN1-xTB",
+          "value": -220.533631,
+          "unit": "hartree",
+          "conditions": "GFN1-xTB, charge -1, singlet, converged optimization",
+          "definition": "total electronic energy of the optimized opposite-handed anion"
+        },
+        {
+          "name": "delta-E (opposite minus same)",
+          "value": 1.374,
+          "unit": "kcal/mol",
+          "conditions": "GFN1-xTB optimized minima, isolated anion in vacuo",
+          "definition": "E(meso) - E(same) converted with 1 Eh = 627.509474 kcal/mol"
+        },
+        {
+          "name": "G(298.15 K), same-handed",
+          "value": -219.684240,
+          "unit": "hartree",
+          "conditions": "GFN1-xTB RRHO thermostatistics, 1 atm standard state, xtb --hess",
+          "definition": "total free energy including ZPVE and entropic contributions"
+        },
+        {
+          "name": "G(298.15 K), opposite-handed",
+          "value": -219.681213,
+          "unit": "hartree",
+          "conditions": "GFN1-xTB RRHO thermostatistics, 1 atm standard state, xtb --hess",
+          "definition": "total free energy including ZPVE and entropic contributions"
+        },
+        {
+          "name": "delta-G (opposite minus same) at 298 K",
+          "value": 1.9,
+          "unit": "kcal/mol",
+          "conditions": "298.15 K, ideal-gas RRHO, isolated molecular anion without counterion or solvent",
+          "definition": "G(meso) - G(same); positive means the opposite-handed form is disfavored"
+        },
+        {
+          "name": "equilibrium population of the same-handed form at 298 K",
+          "value": 96.1,
+          "unit": "percent",
+          "conditions": "Boltzmann populations from the GFN1-xTB delta-G at 298.15 K",
+          "definition": "p(same) = exp(-dG/RT)/(1+exp(-dG/RT)) with dG = G(meso)-G(same)"
+        }
+      ]
+    },
+    {
+      "evidence_id": "EV5",
+      "investigation_ids": ["INV1"],
+      "description": "Diethylammonium-anion contacts in the salt: the cation N sits on the 2-fold axis and donates N-H...Cl hydrogen bonds to bridging and terminal chlorides symmetrically, so the counterion environment does not distinguish the two ligand handednesses.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_f0a1993409dd4d9a8ec1fce2f5a22080/outputs/anion_cation_contacts.csv",
+        "outputs/execution_jobs/job_f0a1993409dd4d9a8ec1fce2f5a22080/outputs/cation_reassembled.xyz"
+      ],
+      "quantities": [
+        {
+          "name": "H1...Cl3 bridging chloride distance",
+          "value": 2.418,
+          "unit": "angstrom",
+          "conditions": "experimental C 2/c structure at 183.1 K",
+          "definition": "N-H...Cl hydrogen-bond distance from the ammonium H to a bridging chloride"
+        },
+        {
+          "name": "H1...Cl4 terminal chloride distances",
+          "value": 2.797,
+          "unit": "angstrom",
+          "conditions": "experimental C 2/c structure at 183.1 K, symmetric pair (2.797 and 2.839 A)",
+          "definition": "N-H...Cl contacts to the two symmetry-related terminal chlorides"
+        },
+        {
+          "name": "N...Cl3 and N...Cl4 distances",
+          "value": 3.209,
+          "unit": "angstrom",
+          "conditions": "experimental C 2/c structure at 183.1 K, symmetric pairs (both 3.209/3.224 A)",
+          "definition": "heavy-atom N...Cl distances of the ammonium-chloride hydrogen bonds"
+        }
+      ]
+    },
+    {
+      "evidence_id": "EV6",
+      "investigation_ids": ["INV6"],
+      "description": "Consolidated stereochemical and thermodynamic analysis: identity checks, contact statistics, energetics and population ratio for both candidates, plus the racemate statement for the centrosymmetric crystal.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_d9d12335957245019d7f920ec108e41e/outputs/final_stereo_analysis.json"
+      ],
+      "quantities": [
+        {
+          "name": "population ratio p(same)/p(opposite) at 298 K",
+          "value": 24.7,
+          "unit": "dimensionless",
+          "conditions": "GFN1-xTB delta-G of 1.90 kcal/mol at 298.15 K",
+          "definition": "exp(delta-G/RT) with delta-G = G(opposite) - G(same)"
+        },
+        {
+          "name": "minimum interligand distance, optimized same-handed anion",
+          "value": 2.542,
+          "unit": "angstrom",
+          "conditions": "GFN1-xTB optimized geometry",
+          "definition": "shortest interligand non-bonded distance (zero contacts below 2.4 A)"
+        },
+        {
+          "name": "minimum interligand distance, optimized opposite-handed anion",
+          "value": 1.787,
+          "unit": "angstrom",
+          "conditions": "GFN1-xTB optimized geometry",
+          "definition": "shortest interligand distance, showing persistent congestion even at the relaxed meso minimum"
+        }
+      ]
+    }
+  ],
+  "conclusions": [
+    {
+      "conclusion_id": "C1",
+      "statement": "The accessible ligand-handedness arrangements of [{RuCl(BIPHEP)}2(mu-Cl)3]- are NOT thermodynamically equivalent: the same-handed arrangement (both BIPHEP backbones with the same axial sense) is preferentially populated. At GFN1-xTB the opposite-handed (meso-type) arrangement lies 1.37 kcal/mol higher in electronic energy and 1.90 kcal/mol higher in Gibbs free energy at 298.15 K, corresponding to roughly a 96:4 population ratio favoring the same-handed form.",
+      "evidence_ids": ["EV4", "EV6"],
+      "scope_and_uncertainty": "Energies from GFN1-xTB (semiempirical tight-binding) on the isolated molecular anion in vacuo with ideal-gas RRHO thermostatistics at 1 atm; no counterion, crystal field, or explicit solvation. The GFN2-xTB level behaves differently for the congested meso form (it dissociates or collapses into unphysical contacts), so the quantitative gap carries method uncertainty of at least a few kcal/mol; the direction of the preference (same-handed favored) is, however, consistent across all evidence: rigid-model contacts, GFN2-xTB behavior and GFN1-xTB energies."
+    },
+    {
+      "conclusion_id": "C2",
+      "statement": "The molecular-level origin of the preference is steric interdigitation: within the face-sharing bioctahedral Ru2(mu-Cl)3 core, the two BIPHEP ligands sit on a common, crowded axis. When their biphenyl backbones twist in the same sense, the ligand envelopes interleave cleanly (minimum interligand contact 2.5-2.8 A); when they twist in opposite senses, the phenyl groups are driven into sub-van-der-Waals contact (1.5-1.8 A in relaxed or rigid models), and releasing the congestion at GFN2-xTB breaks the Ru2 core apart rather than accommodating the meso form. The preference is therefore intramolecular and inherent to the coordination framework, not imposed by the counterion.",
+      "evidence_ids": ["EV2", "EV3", "EV6"],
+      "scope_and_uncertainty": "The contact analysis is geometric (structure-based) evidence; the dissociation behaviour is level-dependent (GFN2 vs GFN1). No decomposition of the energy difference into separated steric/electronic terms was performed; the attribution to steric congestion rests on the contact distances and the correlation between congestion and instability across all models tested."
+    },
+    {
+      "conclusion_id": "C3",
+      "statement": "The observed salt structure is consistent with the computed preference: the intact dimer anion in structure_03.cif is generated by the C 2/c 2-fold operation '-x, y, -z+1/2', a proper rotation that preserves axial chirality, so each crystallographic anion carries two BIPHEP ligands of the SAME axial handedness - exactly the arrangement computed to be stable. The diethylammonium cation sits on the same 2-fold axis and forms symmetric N-H...Cl contacts (H...Cl 2.42-2.84 A) to the anion's bridging and terminal chlorides without distinguishing the handednesses, so the salt environment accommodates but does not create the intramolecular preference.",
+      "evidence_ids": ["EV1", "EV5"],
+      "scope_and_uncertainty": "The crystal structure is an experimental observation at 183.1 K, not a computed thermodynamic ranking; it fixes the relative handedness of the observed anion but says nothing about populations. The cation-contact analysis is geometric; no counterion interaction energy was computed (explicitly out of scope), so 'accommodates but does not create' is a structural argument, not a quantified interaction-energy result."
+    },
+    {
+      "conclusion_id": "C4",
+      "statement": "The intramolecular relative handedness and the sample's enantiomeric composition are distinct properties: each anion is internally homochiral (both ligands of one axial sense, a chiral molecule), but because C 2/c is centrosymmetric, the crystal contains the anion and its inversion-related mirror image in equal numbers - a racemic crystal of a chiral anion. The reported ~96:4 intramolecular population ratio therefore does not describe the crystal's enantiomeric composition, which is 1:1 by symmetry.",
+      "evidence_ids": ["EV1", "EV4"],
+      "scope_and_uncertainty": "The racemate statement follows rigorously from the centrosymmetric space group. Absolute solution populations (which could differ in solution or with a chiral counterion) were not computed and are out of scope; the 96:4 ratio refers only to the isolated-anion equilibrium between the two relative-handedness diastereomers."
+    }
+  ],
+  "limitations": [
+    "The quantitative energy gap (1.37 kcal/mol dE, 1.90 kcal/mol dG) comes from GFN1-xTB on the isolated anion; no DFT-level refinement of both minima was run within the budget, so the absolute magnitude of the gap carries method uncertainty of at least a few kcal/mol, although its sign is corroborated by three independent lines of evidence.",
+    "GFN2-xTB and GFN1-xTB disagree qualitatively about the fate of the unconstrained opposite-handed candidate (dissociation vs intact strained minimum). This level-dependence is itself a limitation of semiempirical treatment of the congested meso geometry and is reported as such.",
+    "Thermochemistry uses the xtb built-in rigid-rotor harmonic-oscillator model at 1 atm; both candidates have several low-frequency/softly imaginary modes (same-handed: one -8.3 cm-1 mode; meso: three modes between -13.3 and -5.6 cm-1), so the entropic contributions are approximate and the meso minimum is at best shallow.",
+    "The opposite-handed (meso) candidate is an engineered starting geometry (mirrored ligand rigidly rotated 30 deg about the Ru-Ru axis); no exhaustive conformational search of the meso surface was performed, so a lower-lying meso conformer cannot be strictly excluded.",
+    "No counterion quantum calculation, solvation model, crystal packing energy, interconversion barrier or kinetic data were computed - these are outside the stated scope. The cation analysis is limited to geometric contact distances in the experimental structure.",
+    "The crystallographic H atoms were placed at idealised positions (calc flag) in the CIF; contact distances involving H carry the corresponding uncertainty.",
+    "Two early candidate-construction attempts failed (geometry-based molecule finder produced fragment-merged/atom-deficient outputs; one xTB run aborted on SCF non-convergence from 0.43 A overlaps). These failed jobs are preserved under outputs/execution_jobs/ as required."
+  ],
+  "reproducibility": {
+    "software": [
+      "xtb 6.7.1 (GFN1-xTB and GFN2-xTB; optimization, Hessian, thermostatistics)",
+      "authored Python analyses on the 'workflows' managed runtime (CIF parsing, symmetry expansion, candidate construction, final analysis)"
+    ],
+    "model_and_settings": "All quantum calculations: xtb 6.7.1, molecular charge -1, 0 unpaired electrons (singlet), gas phase, ANC optimizer level 'normal', 16 OMP threads per job. Candidate construction from data/inputs/crystal_structures/structure_03.cif: asymmetric-unit half (Ru1, Cl1, Cl3, Cl4, P1, P2, C1-C36 + 28 aryl H) expanded by the C 2/c 2-fold '-x, y, -z+1/2' (same-handed) or by mirror reflection through the Ru-Ru-Cl1 plane plus 30 deg rigid rotation about the Ru-Ru axis (opposite-handed). Constrained run: $constrain force constant=1.0 with distance restraints on Ru-P, Ru-Cl and Ru-Ru pairs. Thermodynamics: xtb RRHO at 298.15 K, 1 atm standard state. Key jobs: same-handed GFN2 opt job_931455e0450c4ac1833a330b8e767938; meso GFN2 opt job_145e2e8334a04c5ca54dd9c6c2a93d47; constrained meso job_99bc485f6b3349b0b89460474ba227be; constrained same job_32ae5bf8881d4bc4b4de3fcc8795d5f1; GFN1 opts job_e0adaaec185b48ba9ea04e47c7bc7b75 and job_327557a3bdc24c3991ddc55c54596655; GFN1 Hessians job_b0dd326f03264db7966e45452dd7fb9c and job_eb44d18d2ead493ab922c84bd30c87a0; final analysis job_d9d12335957245019d7f920ec108e41e.",
+    "artifact_index": [
+      "outputs/execution_jobs/job_f0a1993409dd4d9a8ec1fce2f5a22080/outputs/handedness_analysis.json",
+      "outputs/execution_jobs/job_f0a1993409dd4d9a8ec1fce2f5a22080/outputs/anion_crystal.xyz",
+      "outputs/execution_jobs/job_f0a1993409dd4d9a8ec1fce2f5a22080/outputs/cation_reassembled.xyz",
+      "outputs/execution_jobs/job_f0a1993409dd4d9a8ec1fce2f5a22080/outputs/anion_cation_contacts.csv",
+      "outputs/execution_jobs/job_2f675fda2ab64fa9a72bb88361a6cd45/outputs/anion_same.xyz",
+      "outputs/execution_jobs/job_2f675fda2ab64fa9a72bb88361a6cd45/outputs/candidate_build_summary.json",
+      "outputs/execution_jobs/job_3e88c22bff334bcba1e21c85ab27f9fd/outputs/anion_meso_v2.xyz",
+      "outputs/execution_jobs/job_3e88c22bff334bcba1e21c85ab27f9fd/outputs/meso_v2_summary.json",
+      "outputs/execution_jobs/job_931455e0450c4ac1833a330b8e767938/outputs/optimize_geometry/xtb/d5fada28097e/xtbopt.xyz",
+      "outputs/execution_jobs/job_931455e0450c4ac1833a330b8e767938/outputs/optimize_geometry/xtb/d5fada28097e/stdout.log",
+      "outputs/execution_jobs/job_637f815a9a824d3490ff51dada7e59d5/outputs/optimize_geometry/xtb/386d4df1141f/stdout.log",
+      "outputs/execution_jobs/job_145e2e8334a04c5ca54dd9c6c2a93d47/outputs/optimize_geometry/xtb/7c99c08ccde5/stdout.log",
+      "outputs/execution_jobs/job_145e2e8334a04c5ca54dd9c6c2a93d47/outputs/optimize_geometry/xtb/7c99c08ccde5/xtbopt.xyz",
+      "outputs/execution_jobs/job_99bc485f6b3349b0b89460474ba227be/stdout.log",
+      "outputs/execution_jobs/job_99bc485f6b3349b0b89460474ba227be/xtbopt.xyz",
+      "outputs/execution_jobs/job_32ae5bf8881d4bc4b4de3fcc8795d5f1/stdout.log",
+      "outputs/execution_jobs/job_32ae5bf8881d4bc4b4de3fcc8795d5f1/xtbopt.xyz",
+      "outputs/execution_jobs/job_e0adaaec185b48ba9ea04e47c7bc7b75/stdout.log",
+      "outputs/execution_jobs/job_e0adaaec185b48ba9ea04e47c7bc7b75/xtbopt.xyz",
+      "outputs/execution_jobs/job_327557a3bdc24c3991ddc55c54596655/stdout.log",
+      "outputs/execution_jobs/job_327557a3bdc24c3991ddc55c54596655/xtbopt.xyz",
+      "outputs/execution_jobs/job_b0dd326f03264db7966e45452dd7fb9c/stdout.log",
+      "outputs/execution_jobs/job_eb44d18d2ead493ab922c84bd30c87a0/stdout.log",
+      "outputs/execution_jobs/job_d9d12335957245019d7f920ec108e41e/outputs/final_stereo_analysis.json",
+      "code/extract_cif_components.py",
+      "code/build_candidates.py",
+      "code/build_meso_v2.py",
+      "code/final_analysis.py",
+      "code/meso_opt/xcontrol",
+      "code/same_opt/xcontrol",
+      "code/meso_opt/meso.xyz",
+      "code/same_opt/same.xyz"
+    ]
+  }
+}

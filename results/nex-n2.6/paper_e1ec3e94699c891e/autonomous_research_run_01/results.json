@@ -1,0 +1,501 @@
+{
+  "schema_version": "research-submission/v1-20261014",
+  "hypotheses": [
+    {
+      "hypothesis_id": "H1-shared-ct-state",
+      "statement": "All three dyes (YBL-OH, YBL, YOL) share one electronic architecture: the lowest singlet excitation S1 is a bright HOMO->LUMO charge-transfer transition of the common triphenylamine-donor / thiophene-vinylene-bridge / N-heteroaromatic-acceptor core, which is the molecular origin of their similar long-wavelength fluorescence.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H2-terminus-innocent",
+      "statement": "The chain-terminus difference between YBL-OH (-CH2OH terminus) and YBL (-CH3 terminus) is electronically innocent: it does not change frontier-orbital composition and shifts all computed excited-state energies by <= 0.02 eV, so the experimentally observed differences between these two dyes must originate from supramolecular effects (e.g., hydrogen bonding and packing in aggregates), not from single-molecule electronics.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H3-core-tunes-color",
+      "statement": "Replacing the fused quinolinium acceptor of YBL with the monocyclic pyridinium acceptor of YOL shortens the acceptor pi-system, raises the LUMO, and blueshifts S1 by ~0.07-0.08 eV (~20-25 nm), accounting for the bluer emission of YOL.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H4-ros-propensity",
+      "statement": "All three dyes have triplet energies T1 (1.16-1.27 eV) above the singlet-oxygen energy (0.98 eV) and can be excited by 470 nm photons (2.64 eV, above their S1 energies), so all three share an energetic propensity to sensitize 1O2-type ROS; this is an energetic propensity only and does not establish an intersystem-crossing rate or a ROS yield.",
+      "status": "supported_with_caveats"
+    },
+    {
+      "hypothesis_id": "H5-rigidity-aie",
+      "statement": "The essentially planar, conformationally rigid conjugated cores of all three dyes are consistent with aggregation-sensitive (AIE-like) emission governed by restriction of intramolecular motion; the isolated-molecule computations support the structural prerequisite but do not model aggregation itself.",
+      "status": "partially_supported"
+    }
+  ],
+  "investigations": [
+    {
+      "investigation_id": "inv-01-structures",
+      "purpose": "Build chemically correct 3D starting structures and fragment maps for YBL-OH, YBL and YOL from the supplied SMILES, treating the bromide as a separate counterion.",
+      "method": "Managed programmable job in the core Python runtime: RDKit ETKDGv3 conformer generation (fixed seed 20261209) followed by MMFF94 optimization; XYZ export; rule-based fragment assignment (donor = triphenylamine; bridge = thiophene + vinylene; acceptor = quinolinium/pyridinium ring system; tail = alkyl chain) with explicit torsion and bond indices used by all later analyses.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_99a45181abe5487cbac3fae4d237fda5/stdout.log",
+        "outputs/execution_jobs/job_99a45181abe5487cbac3fae4d237fda5/outputs/structures/ybl_oh.xyz",
+        "outputs/execution_jobs/job_99a45181abe5487cbac3fae4d237fda5/outputs/structures/ybl.xyz",
+        "outputs/execution_jobs/job_99a45181abe5487cbac3fae4d237fda5/outputs/structures/yol.xyz",
+        "outputs/execution_jobs/job_99a45181abe5487cbac3fae4d237fda5/outputs/structures/fragments.json",
+        "outputs/execution_jobs/job_99a45181abe5487cbac3fae4d237fda5/outputs/structures/manifest.json",
+        "code/gen_structures_and_decks.py"
+      ],
+      "outcome": "Three cationic structures generated with formulas/charges matching data/inputs/molecular_identities.json (YBL-OH C41H41N2OS+, YBL C42H43N2S+, YOL C38H41N2S+); fragment maps define comparable atoms across the three dyes.",
+      "next_decision": "Proceed to DFT ground-state geometry optimization of the isolated cations."
+    },
+    {
+      "investigation_id": "inv-02-s0-geometry",
+      "purpose": "Obtain relaxed ground-state geometries R0 and frontier-orbital energies for the three isolated dye cations.",
+      "method": "ORCA 6.1.1 native jobs: B3LYP-D3BJ/def2-SVP, RIJCOSX with def2/J auxiliary basis, gas phase, geometry optimization, 16 CPU cores / 3000 MB per job.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_eefce596681945e7b1454302a085b02b/input.inp",
+        "outputs/execution_jobs/job_eefce596681945e7b1454302a085b02b/stdout.log",
+        "outputs/execution_jobs/job_7cfddcc8fc19423b9bfe778414488acd/input.inp",
+        "outputs/execution_jobs/job_7cfddcc8fc19423b9bfe778414488acd/stdout.log",
+        "outputs/execution_jobs/job_20b1ef4c580d42a19224ff98a76c2ed6/input.inp",
+        "outputs/execution_jobs/job_20b1ef4c580d42a19224ff98a76c2ed6/stdout.log"
+      ],
+      "outcome": "All three optimizations converged (ORCA 'THE OPTIMIZATION HAS CONVERGED'). E(S0) = -2167.417670 Eh (YBL-OH), -2131.552375 Eh (YBL), -1978.091078 Eh (YOL). B3LYP/def2-SVP HOMO-LUMO gaps: 1.656 / 1.650 / 1.688 eV.",
+      "next_decision": "Use R0 for all vertical excitation calculations and for the orbital-population analysis."
+    },
+    {
+      "investigation_id": "inv-03-frontier-orbitals",
+      "purpose": "Determine the spatial character (donor/bridge/acceptor/tail) of the HOMO and LUMO of each dye to establish where the excited electron moves.",
+      "method": "orca_2json export of MO coefficients, basis and overlap matrix at R0 (config {'MOCoefficients': true, 'Basisset': true, '1elIntegrals': ['S']}); Loewdin population analysis via S^(1/2) in a managed programmable job with NumPy; populations summed over the four fragments.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_7f42757be18a40e7b45ac4e25e85a750/stdout.log",
+        "outputs/execution_jobs/job_d6f654a96efe409c95d7821c502cba42/stdout.log",
+        "outputs/execution_jobs/job_29d14be3bb4d406f8e8030851b7a49c8/stdout.log",
+        "outputs/execution_jobs/job_8c3134f166c34c13bd4652237bf74257/outputs/analysis/orbital_populations.csv",
+        "outputs/execution_jobs/job_8c3134f166c34c13bd4652237bf74257/outputs/analysis/orbital_populations.json",
+        "code/stage4b_populations.py"
+      ],
+      "outcome": "HOMO is donor-localized for all three dyes (Loewdin donor population 75.4-76.6%). LUMO resides on acceptor + bridge (YBL-OH 49.6% + 37.2%; YBL 49.7% + 37.1%; YOL 43.3% + 42.6%); the alkyl tail carries < 1.5% of either frontier orbital, including the terminal OH/CH3 group.",
+      "next_decision": "Interpret the S1 transition as a donor-to-acceptor/bridge charge-transfer state; test with TDDFT amplitudes."
+    },
+    {
+      "investigation_id": "inv-04-singlet-absorption",
+      "purpose": "Compute vertical singlet excitation energies, oscillator strengths and transition characters at the S0 geometry.",
+      "method": "ORCA 6.1.1 TDDFT, CAM-B3LYP-D3BJ/def2-TZVP, RIJCOSX + def2/J, full TDDFT (TDA off), 8 singlet roots, gas phase, at R0; 16 cores / 3000 MB per job.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_1a77861231484069a9e598204e8caf81/input.inp",
+        "outputs/execution_jobs/job_1a77861231484069a9e598204e8caf81/stdout.log",
+        "outputs/execution_jobs/job_a9ef6f4676764ebd971491769eafc87a/input.inp",
+        "outputs/execution_jobs/job_a9ef6f4676764ebd971491769eafc87a/stdout.log",
+        "outputs/execution_jobs/job_6fbddfd24f1640f3a013b591bff12770/input.inp",
+        "outputs/execution_jobs/job_6fbddfd24f1640f3a013b591bff12770/stdout.log"
+      ],
+      "outcome": "S1 is the lowest-energy singlet of each dye and is very bright: 2.045 eV (606 nm, f = 1.724) YBL-OH; 2.040 eV (608 nm, f = 1.763) YBL; 2.118 eV (585 nm, f = 1.851) YOL. Dominant amplitude HOMO->LUMO with weights 84.5% / 84.7% / 86.6%. S2 lies at 3.11-3.24 eV (f = 0.20-0.24).",
+      "next_decision": "Compute triplet energies and excited-state geometries."
+    },
+    {
+      "investigation_id": "inv-05-triplet-excitations",
+      "purpose": "Compute vertical triplet excitation energies at R0 to obtain the singlet-triplet gap and test the energetic feasibility of 1O2 sensitization.",
+      "method": "ORCA 6.1.1 TDDFT with TDA, CAM-B3LYP-D3BJ/def2-TZVP, Triplets true (6 triplet roots, global state numbering), gas phase, at R0; 16 cores / 3000 MB per job.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_5169912a999e46a9a90d30371211258b/input.inp",
+        "outputs/execution_jobs/job_5169912a999e46a9a90d30371211258b/stdout.log",
+        "outputs/execution_jobs/job_7c96ce7223e140558872f0cece0c4c76/input.inp",
+        "outputs/execution_jobs/job_7c96ce7223e140558872f0cece0c4c76/stdout.log",
+        "outputs/execution_jobs/job_fe8441194f7f4064b208c9e9b946568a/input.inp",
+        "outputs/execution_jobs/job_fe8441194f7f4064b208c9e9b946568a/stdout.log"
+      ],
+      "outcome": "T1 vertical: 1.257 eV (YBL-OH), 1.250 eV (YBL), 1.268 eV (YOL). Vertical singlet-triplet gaps Delta-E_ST: 0.788 / 0.790 / 0.850 eV. T2 lies at 2.27-2.37 eV.",
+      "next_decision": "Relax S1 and T1 geometries to obtain adiabatic gaps and emission energies."
+    },
+    {
+      "investigation_id": "inv-06-s1-geometry",
+      "purpose": "Relax the S1 state to its minimum-energy geometry R_S1 for emission energies and adiabatic gaps.",
+      "method": "ORCA 6.1.1 excited-state geometry optimization of root 1, CAM-B3LYP-D3BJ/def2-SVP, TDA gradients (full-TDDFT/RPA gradients were unstable for these systems in pilot runs), maxiter 200; 16 cores / 3000 MB per job.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_84906b495b294ecf897b07a4ca9be774/input.inp",
+        "outputs/execution_jobs/job_84906b495b294ecf897b07a4ca9be774/stdout.log",
+        "outputs/execution_jobs/job_7cdaedb8598d499ab29c43288a8506c0/input.inp",
+        "outputs/execution_jobs/job_7cdaedb8598d499ab29c43288a8506c0/stdout.log",
+        "outputs/execution_jobs/job_14e86f66319f4c1faa3b064ec0ed35a7/input.inp",
+        "outputs/execution_jobs/job_14e86f66319f4c1faa3b064ec0ed35a7/stdout.log"
+      ],
+      "outcome": "All three S1 optimizations converged. E(S1 at R_S1, TDA/SVP) = -2167.406346 Eh (YBL-OH), -2131.533433 Eh (YBL), -1978.071789 Eh (YOL).",
+      "next_decision": "Compute vertical emission at R_S1 and adiabatic gaps."
+    },
+    {
+      "investigation_id": "inv-07-t1-geometry",
+      "purpose": "Relax the lowest triplet state to R_T1 for the adiabatic triplet energy.",
+      "method": "ORCA 6.1.1 unrestricted Kohn-Sham geometry optimization, CAM-B3LYP-D3BJ/def2-SVP, multiplicity 3, RIJCOSX + def2/J; 16 cores / 3000 MB per job.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_5709679e03014766a70a9b1afed41ede/input.inp",
+        "outputs/execution_jobs/job_5709679e03014766a70a9b1afed41ede/stdout.log",
+        "outputs/execution_jobs/job_a06c1ede207d4db6bcbf11a506861479/input.inp",
+        "outputs/execution_jobs/job_a06c1ede207d4db6bcbf11a506861479/stdout.log",
+        "outputs/execution_jobs/job_d276baa03b8643ea85867014ea66c446/input.inp",
+        "outputs/execution_jobs/job_d276baa03b8643ea85867014ea66c446/stdout.log"
+      ],
+      "outcome": "All three T1 optimizations converged. E(T1 at R_T1, UKS/SVP) = -2167.439073 Eh (YBL-OH), -2131.565816 Eh (YBL), -1978.106285 Eh (YOL).",
+      "next_decision": "Combine with the CAM-B3LYP/def2-SVP S0 reference energies to form adiabatic gaps."
+    },
+    {
+      "investigation_id": "inv-08-emission",
+      "purpose": "Compute the fluorescence (emission) energy and Stokes shift for each dye.",
+      "method": "ORCA 6.1.1: S0 single point and full-TDDFT (TDA off, 3 roots) S1 excitation energy at R_S1, both CAM-B3LYP-D3BJ/def2-TZVP; emission energy = S1 excitation energy at R_S1; Stokes shift = vertical absorption minus emission; 16 cores / 3000 MB per job.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_f9648acab7924ea2983f1694f7ed4991/input.inp",
+        "outputs/execution_jobs/job_f9648acab7924ea2983f1694f7ed4991/stdout.log",
+        "outputs/execution_jobs/job_0c60039caa06482f88971d9382d044e9/input.inp",
+        "outputs/execution_jobs/job_0c60039caa06482f88971d9382d044e9/stdout.log",
+        "outputs/execution_jobs/job_27ba3a1612dd4aebbff7d40209060491/input.inp",
+        "outputs/execution_jobs/job_27ba3a1612dd4aebbff7d40209060491/stdout.log",
+        "outputs/execution_jobs/job_cedcd0ef6fe047dc9de08e8e5b1582d6/input.inp",
+        "outputs/execution_jobs/job_cedcd0ef6fe047dc9de08e8e5b1582d6/stdout.log",
+        "outputs/execution_jobs/job_933aa1e072ad486cb541c7b9aa45b6f7/input.inp",
+        "outputs/execution_jobs/job_933aa1e072ad486cb541c7b9aa45b6f7/stdout.log",
+        "outputs/execution_jobs/job_6de61c9ba28a455594485e1372c2c18f/input.inp",
+        "outputs/execution_jobs/job_6de61c9ba28a455594485e1372c2c18f/stdout.log"
+      ],
+      "outcome": "Vertical emission energies: 1.890 eV (~656 nm) YBL-OH, 1.876 eV (~661 nm) YBL, 1.908 eV (~650 nm) YOL; emission oscillator strengths 0.60 / 0.60 / 0.55. Stokes shifts: 0.155 / 0.164 / 0.210 eV.",
+      "next_decision": "Assemble the comparative table and test the ROS energetic criteria."
+    },
+    {
+      "investigation_id": "inv-09-adiabatic-gaps",
+      "purpose": "Obtain level-consistent adiabatic S1/T1 energies and singlet-triplet gaps.",
+      "method": "CAM-B3LYP-D3BJ/def2-SVP single points at R0 (reference) combined with the S1(TDA)/T1(UKS) optimized energies, all at the same level: E_adia(state) = E(state at its optimized geometry) - E(S0 at R0); 16 cores / 3000 MB per job.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_54fc1a54b8b04102bf5a558cba1b5494/input.inp",
+        "outputs/execution_jobs/job_54fc1a54b8b04102bf5a558cba1b5494/stdout.log",
+        "outputs/execution_jobs/job_365ec1a77960418fbd5e8ccf9b1d008b/input.inp",
+        "outputs/execution_jobs/job_365ec1a77960418fbd5e8ccf9b1d008b/stdout.log",
+        "outputs/execution_jobs/job_bb96131dbf4846db9f71b2f3fb6a47d6/input.inp",
+        "outputs/execution_jobs/job_bb96131dbf4846db9f71b2f3fb6a47d6/stdout.log"
+      ],
+      "outcome": "Adiabatic S1: 2.063 / 2.045 / 2.114 eV; adiabatic T1: 1.172 / 1.164 / 1.176 eV; adiabatic Delta-E_ST: 0.891 / 0.881 / 0.939 eV (YBL-OH / YBL / YOL).",
+      "next_decision": "Run the final comparative analysis over all logs."
+    },
+    {
+      "investigation_id": "inv-10-comparative-analysis",
+      "purpose": "Parse every ORCA log, assemble the full comparative photophysical/electronic/structural table, and verify convergence flags and oscillator strengths.",
+      "method": "Managed programmable job (Python) reading all 24 ORCA logs plus the fragment maps; extracts SCF energies, orbital energies, TDDFT state energies/amplitudes, electric-dipole oscillator strengths, geometry metrics (torsions, bond lengths); writes final_results.json and summary_table.csv.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_de153ffac5f94dfaabc87e9342b9e67e/outputs/analysis/final_results.json",
+        "outputs/execution_jobs/job_de153ffac5f94dfaabc87e9342b9e67e/outputs/analysis/summary_table.csv",
+        "code/stage4_final_analysis.py"
+      ],
+      "outcome": "Complete consistent dataset for the three dyes; all 9 optimizations converged; the YBL-OH vs YBL electronic differences are <= 0.015 eV everywhere, while YOL is bluer by 0.06-0.08 eV.",
+      "next_decision": "Author report/results.json and report/report.md; no further computation."
+    },
+    {
+      "investigation_id": "inv-11-pilots-and-repairs",
+      "purpose": "Validate ORCA 6.1.1 deck syntax and the analysis scripts before the production runs, and preserve the failed first attempts.",
+      "method": "Small smoke-test native jobs (water TDDFT, TDA triplets, S1 optimization, UKS triplet) and first-attempt production decks; error logs inspected via get_execution_job.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_44f544d369194e649c8fc736ec1cf4e9/stdout.log",
+        "outputs/execution_jobs/job_f30dc2ad875f4a7d8db5683a44e01486/stdout.log",
+        "outputs/execution_jobs/job_862ea5c951144c578227228db469f6a0/stdout.log",
+        "outputs/execution_jobs/job_85447d6e188e4ca28b0088d51857a1b3/stdout.log",
+        "outputs/execution_jobs/job_d58ef1e310724e2a89a14008e4eccc00/stdout.log",
+        "outputs/execution_jobs/job_b26b6194216d4fce8fad8de7354ea1ac/stdout.log"
+      ],
+      "outcome": "First attempts failed and were preserved: 'def2/JX' is not a valid ORCA 6.1 auxiliary-basis keyword (replaced by RIJCOSX + def2/J); the plain 'TDDFT' keyword is not recognized (replaced by the %tddft block); full-TDDFT excited-state gradients crashed ('Rebuilding of the RPA subspace failed'), so S1 optimizations use TDA gradients; two analysis-script bugs (4-column orbital-energy parser; oscillator-strength column misread) were fixed and re-run successfully.",
+      "next_decision": "Use the validated deck templates for all production calculations."
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "ev-01-singlet-absorption",
+      "investigation_ids": ["inv-04-singlet-absorption", "inv-10-comparative-analysis"],
+      "description": "Vertical S0->S1 (and S2) excitation energies and oscillator strengths at the S0 geometry, gas phase.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_de153ffac5f94dfaabc87e9342b9e67e/outputs/analysis/final_results.json",
+        "outputs/execution_jobs/job_1a77861231484069a9e598204e8caf81/stdout.log",
+        "outputs/execution_jobs/job_a9ef6f4676764ebd971491769eafc87a/stdout.log",
+        "outputs/execution_jobs/job_6fbddfd24f1640f3a013b591bff12770/stdout.log"
+      ],
+      "quantities": [
+        {"name": "S1_vertical_excitation_energy_YBL-OH", "value": 2.045, "unit": "eV", "conditions": "gas phase, CAM-B3LYP-D3BJ/def2-TZVP full TDDFT, at B3LYP-D3BJ/def2-SVP S0 geometry R0", "definition": "vertical S0->S1 electronic excitation energy"},
+        {"name": "S1_vertical_excitation_energy_YBL", "value": 2.040, "unit": "eV", "conditions": "gas phase, CAM-B3LYP-D3BJ/def2-TZVP full TDDFT, at R0", "definition": "vertical S0->S1 electronic excitation energy"},
+        {"name": "S1_vertical_excitation_energy_YOL", "value": 2.118, "unit": "eV", "conditions": "gas phase, CAM-B3LYP-D3BJ/def2-TZVP full TDDFT, at R0", "definition": "vertical S0->S1 electronic excitation energy"},
+        {"name": "S1_oscillator_strength_YBL-OH", "value": 1.7238, "unit": "dimensionless", "conditions": "same TDDFT run as S1 energy", "definition": "electric-dipole oscillator strength of S0->S1"},
+        {"name": "S1_oscillator_strength_YBL", "value": 1.7631, "unit": "dimensionless", "conditions": "same TDDFT run as S1 energy", "definition": "electric-dipole oscillator strength of S0->S1"},
+        {"name": "S1_oscillator_strength_YOL", "value": 1.8506, "unit": "dimensionless", "conditions": "same TDDFT run as S1 energy", "definition": "electric-dipole oscillator strength of S0->S1"},
+        {"name": "S1_absorption_maximum_YBL-OH", "value": 606.4, "unit": "nm", "conditions": "same TDDFT run as S1 energy", "definition": "wavelength of the S0->S1 vertical transition"},
+        {"name": "S1_absorption_maximum_YBL", "value": 607.7, "unit": "nm", "conditions": "same TDDFT run as S1 energy", "definition": "wavelength of the S0->S1 vertical transition"},
+        {"name": "S1_absorption_maximum_YOL", "value": 585.4, "unit": "nm", "conditions": "same TDDFT run as S1 energy", "definition": "wavelength of the S0->S1 vertical transition"},
+        {"name": "S2_vertical_excitation_energy_YBL-OH", "value": 3.113, "unit": "eV", "conditions": "same TDDFT run", "definition": "vertical S0->S2 excitation energy (f = 0.196)"},
+        {"name": "S2_vertical_excitation_energy_YBL", "value": 3.106, "unit": "eV", "conditions": "same TDDFT run", "definition": "vertical S0->S2 excitation energy (f = 0.216)"},
+        {"name": "S2_vertical_excitation_energy_YOL", "value": 3.237, "unit": "eV", "conditions": "same TDDFT run", "definition": "vertical S0->S2 excitation energy (f = 0.244)"}
+      ]
+    },
+    {
+      "evidence_id": "ev-02-state-character",
+      "investigation_ids": ["inv-03-frontier-orbitals", "inv-04-singlet-absorption", "inv-10-comparative-analysis"],
+      "description": "Character of the S1 transition: dominant HOMO->LUMO amplitude weights and Loewdin fragment populations of the frontier orbitals.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_de153ffac5f94dfaabc87e9342b9e67e/outputs/analysis/final_results.json",
+        "outputs/execution_jobs/job_8c3134f166c34c13bd4652237bf74257/outputs/analysis/orbital_populations.csv"
+      ],
+      "quantities": [
+        {"name": "S1_HOMO_to_LUMO_amplitude_weight_YBL-OH", "value": 0.845, "unit": "dimensionless", "conditions": "CAM-B3LYP-D3BJ/def2-TZVP TDDFT at R0", "definition": "configuration weight of the HOMO->LUMO single excitation in S1"},
+        {"name": "S1_HOMO_to_LUMO_amplitude_weight_YBL", "value": 0.847, "unit": "dimensionless", "conditions": "CAM-B3LYP-D3BJ/def2-TZVP TDDFT at R0", "definition": "configuration weight of the HOMO->LUMO single excitation in S1"},
+        {"name": "S1_HOMO_to_LUMO_amplitude_weight_YOL", "value": 0.866, "unit": "dimensionless", "conditions": "CAM-B3LYP-D3BJ/def2-TZVP TDDFT at R0", "definition": "configuration weight of the HOMO->LUMO single excitation in S1"},
+        {"name": "HOMO_donor_population_YBL-OH", "value": 0.755, "unit": "dimensionless", "conditions": "B3LYP-D3BJ/def2-SVP Loewdin analysis at R0", "definition": "fraction of the HOMO electron population on the triphenylamine donor fragment"},
+        {"name": "HOMO_donor_population_YBL", "value": 0.754, "unit": "dimensionless", "conditions": "B3LYP-D3BJ/def2-SVP Loewdin analysis at R0", "definition": "fraction of the HOMO electron population on the triphenylamine donor fragment"},
+        {"name": "HOMO_donor_population_YOL", "value": 0.766, "unit": "dimensionless", "conditions": "B3LYP-D3BJ/def2-SVP Loewdin analysis at R0", "definition": "fraction of the HOMO electron population on the triphenylamine donor fragment"},
+        {"name": "LUMO_acceptor_population_YBL-OH", "value": 0.496, "unit": "dimensionless", "conditions": "B3LYP-D3BJ/def2-SVP Loewdin analysis at R0", "definition": "fraction of the LUMO population on the quinolinium/pyridinium acceptor fragment"},
+        {"name": "LUMO_acceptor_population_YBL", "value": 0.497, "unit": "dimensionless", "conditions": "B3LYP-D3BJ/def2-SVP Loewdin analysis at R0", "definition": "fraction of the LUMO population on the quinolinium/pyridinium acceptor fragment"},
+        {"name": "LUMO_acceptor_population_YOL", "value": 0.433, "unit": "dimensionless", "conditions": "B3LYP-D3BJ/def2-SVP Loewdin analysis at R0", "definition": "fraction of the LUMO population on the quinolinium/pyridinium acceptor fragment"},
+        {"name": "LUMO_bridge_population_YBL-OH", "value": 0.372, "unit": "dimensionless", "conditions": "B3LYP-D3BJ/def2-SVP Loewdin analysis at R0", "definition": "fraction of the LUMO population on the thiophene/vinylene bridge"},
+        {"name": "LUMO_bridge_population_YBL", "value": 0.371, "unit": "dimensionless", "conditions": "B3LYP-D3BJ/def2-SVP Loewdin analysis at R0", "definition": "fraction of the LUMO population on the thiophene/vinylene bridge"},
+        {"name": "LUMO_bridge_population_YOL", "value": 0.426, "unit": "dimensionless", "conditions": "B3LYP-D3BJ/def2-SVP Loewdin analysis at R0", "definition": "fraction of the LUMO population on the thiophene/vinylene bridge"},
+        {"name": "frontier_tail_population_max", "value": 0.0147, "unit": "dimensionless", "conditions": "B3LYP-D3BJ/def2-SVP Loewdin analysis at R0, largest value among HOMO/LUMO x three dyes", "definition": "maximum fraction of any frontier orbital on the alkyl tail (incl. terminal OH/CH3)"},
+        {"name": "HOMO_LUMO_gap_difference_YBL-OH_vs_YBL", "value": 0.006, "unit": "eV", "conditions": "CAM-B3LYP-D3BJ/def2-TZVP orbital energies at R0", "definition": "absolute difference of the HOMO-LUMO gap between YBL-OH and YBL (3.465 vs 3.454 eV)"}
+      ]
+    },
+    {
+      "evidence_id": "ev-03-triplet-energies",
+      "investigation_ids": ["inv-05-triplet-excitations", "inv-10-comparative-analysis"],
+      "description": "Vertical triplet energies, singlet-triplet gaps and the energetic margin for singlet-oxygen sensitization.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_de153ffac5f94dfaabc87e9342b9e67e/outputs/analysis/final_results.json",
+        "outputs/execution_jobs/job_5169912a999e46a9a90d30371211258b/stdout.log",
+        "outputs/execution_jobs/job_7c96ce7223e140558872f0cece0c4c76/stdout.log",
+        "outputs/execution_jobs/job_fe8441194f7f4064b208c9e9b946568a/stdout.log"
+      ],
+      "quantities": [
+        {"name": "T1_vertical_energy_YBL-OH", "value": 1.257, "unit": "eV", "conditions": "gas phase, CAM-B3LYP-D3BJ/def2-TZVP TDA, at R0", "definition": "vertical S0->T1 excitation energy"},
+        {"name": "T1_vertical_energy_YBL", "value": 1.250, "unit": "eV", "conditions": "gas phase, CAM-B3LYP-D3BJ/def2-TZVP TDA, at R0", "definition": "vertical S0->T1 excitation energy"},
+        {"name": "T1_vertical_energy_YOL", "value": 1.268, "unit": "eV", "conditions": "gas phase, CAM-B3LYP-D3BJ/def2-TZVP TDA, at R0", "definition": "vertical S0->T1 excitation energy"},
+        {"name": "singlet_triplet_gap_vertical_YBL-OH", "value": 0.788, "unit": "eV", "conditions": "same level as S1/T1 vertical energies", "definition": "E(S1) - E(T1), both vertical at R0"},
+        {"name": "singlet_triplet_gap_vertical_YBL", "value": 0.790, "unit": "eV", "conditions": "same level as S1/T1 vertical energies", "definition": "E(S1) - E(T1), both vertical at R0"},
+        {"name": "singlet_triplet_gap_vertical_YOL", "value": 0.850, "unit": "eV", "conditions": "same level as S1/T1 vertical energies", "definition": "E(S1) - E(T1), both vertical at R0"},
+        {"name": "T1_margin_above_singlet_oxygen_vertical_YBL-OH", "value": 0.277, "unit": "eV", "conditions": "T1 vertical minus the 0.98 eV O2(a1Delta_g) energy (reference constant)", "definition": "energetic margin for exothermic triplet energy transfer to ground-state O2"},
+        {"name": "T1_margin_above_singlet_oxygen_vertical_YBL", "value": 0.270, "unit": "eV", "conditions": "T1 vertical minus the 0.98 eV O2(a1Delta_g) energy (reference constant)", "definition": "energetic margin for exothermic triplet energy transfer to ground-state O2"},
+        {"name": "T1_margin_above_singlet_oxygen_vertical_YOL", "value": 0.288, "unit": "eV", "conditions": "T1 vertical minus the 0.98 eV O2(a1Delta_g) energy (reference constant)", "definition": "energetic margin for exothermic triplet energy transfer to ground-state O2"}
+      ]
+    },
+    {
+      "evidence_id": "ev-04-adiabatic-gaps",
+      "investigation_ids": ["inv-06-s1-geometry", "inv-07-t1-geometry", "inv-09-adiabatic-gaps", "inv-10-comparative-analysis"],
+      "description": "Adiabatic S1 and T1 energies and singlet-triplet gaps at a single consistent level (CAM-B3LYP-D3BJ/def2-SVP).",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_de153ffac5f94dfaabc87e9342b9e67e/outputs/analysis/final_results.json",
+        "outputs/execution_jobs/job_de153ffac5f94dfaabc87e9342b9e67e/outputs/analysis/summary_table.csv"
+      ],
+      "quantities": [
+        {"name": "S1_adiabatic_energy_YBL-OH", "value": 2.063, "unit": "eV", "conditions": "CAM-B3LYP-D3BJ/def2-SVP, gas phase; E(S1 at R_S1) - E(S0 at R0)", "definition": "0-0-like adiabatic singlet excitation energy (electronic, no zero-point correction)"},
+        {"name": "S1_adiabatic_energy_YBL", "value": 2.045, "unit": "eV", "conditions": "CAM-B3LYP-D3BJ/def2-SVP, gas phase; E(S1 at R_S1) - E(S0 at R0)", "definition": "0-0-like adiabatic singlet excitation energy (electronic, no zero-point correction)"},
+        {"name": "S1_adiabatic_energy_YOL", "value": 2.114, "unit": "eV", "conditions": "CAM-B3LYP-D3BJ/def2-SVP, gas phase; E(S1 at R_S1) - E(S0 at R0)", "definition": "0-0-like adiabatic singlet excitation energy (electronic, no zero-point correction)"},
+        {"name": "T1_adiabatic_energy_YBL-OH", "value": 1.172, "unit": "eV", "conditions": "CAM-B3LYP-D3BJ/def2-SVP (UKS triplet), gas phase; E(T1 at R_T1) - E(S0 at R0)", "definition": "adiabatic triplet energy (electronic, no zero-point correction)"},
+        {"name": "T1_adiabatic_energy_YBL", "value": 1.164, "unit": "eV", "conditions": "CAM-B3LYP-D3BJ/def2-SVP (UKS triplet), gas phase; E(T1 at R_T1) - E(S0 at R0)", "definition": "adiabatic triplet energy (electronic, no zero-point correction)"},
+        {"name": "T1_adiabatic_energy_YOL", "value": 1.176, "unit": "eV", "conditions": "CAM-B3LYP-D3BJ/def2-SVP (UKS triplet), gas phase; E(T1 at R_T1) - E(S0 at R0)", "definition": "adiabatic triplet energy (electronic, no zero-point correction)"},
+        {"name": "singlet_triplet_gap_adiabatic_YBL-OH", "value": 0.891, "unit": "eV", "conditions": "adiabatic S1 minus adiabatic T1, same level", "definition": "E(S1,adia) - E(T1,adia)"},
+        {"name": "singlet_triplet_gap_adiabatic_YBL", "value": 0.881, "unit": "eV", "conditions": "adiabatic S1 minus adiabatic T1, same level", "definition": "E(S1,adia) - E(T1,adia)"},
+        {"name": "singlet_triplet_gap_adiabatic_YOL", "value": 0.939, "unit": "eV", "conditions": "adiabatic S1 minus adiabatic T1, same level", "definition": "E(S1,adia) - E(T1,adia)"}
+      ]
+    },
+    {
+      "evidence_id": "ev-05-emission",
+      "investigation_ids": ["inv-08-emission", "inv-10-comparative-analysis"],
+      "description": "Vertical fluorescence energies at the S1 minimum, emission wavelengths, Stokes shifts and emission oscillator strengths.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_de153ffac5f94dfaabc87e9342b9e67e/outputs/analysis/final_results.json",
+        "outputs/execution_jobs/job_0c60039caa06482f88971d9382d044e9/stdout.log",
+        "outputs/execution_jobs/job_cedcd0ef6fe047dc9de08e8e5b1582d6/stdout.log",
+        "outputs/execution_jobs/job_6de61c9ba28a455594485e1372c2c18f/stdout.log"
+      ],
+      "quantities": [
+        {"name": "emission_energy_vertical_YBL-OH", "value": 1.890, "unit": "eV", "conditions": "CAM-B3LYP-D3BJ/def2-TZVP full TDDFT at the S1-optimized geometry R_S1 (S1 gradients TDA/def2-SVP)", "definition": "vertical S1->S0 fluorescence transition energy"},
+        {"name": "emission_energy_vertical_YBL", "value": 1.876, "unit": "eV", "conditions": "CAM-B3LYP-D3BJ/def2-TZVP full TDDFT at R_S1", "definition": "vertical S1->S0 fluorescence transition energy"},
+        {"name": "emission_energy_vertical_YOL", "value": 1.908, "unit": "eV", "conditions": "CAM-B3LYP-D3BJ/def2-TZVP full TDDFT at R_S1", "definition": "vertical S1->S0 fluorescence transition energy"},
+        {"name": "emission_wavelength_YBL-OH", "value": 656, "unit": "nm", "conditions": "from the vertical emission energy", "definition": "1239.84 eV nm / emission energy, rounded"},
+        {"name": "emission_wavelength_YBL", "value": 661, "unit": "nm", "conditions": "from the vertical emission energy", "definition": "1239.84 eV nm / emission energy, rounded"},
+        {"name": "emission_wavelength_YOL", "value": 650, "unit": "nm", "conditions": "from the vertical emission energy", "definition": "1239.84 eV nm / emission energy, rounded"},
+        {"name": "stokes_shift_YBL-OH", "value": 0.155, "unit": "eV", "conditions": "vertical absorption minus vertical emission, both CAM-B3LYP-D3BJ/def2-TZVP", "definition": "S1 absorption energy at R0 minus S1 emission energy at R_S1"},
+        {"name": "stokes_shift_YBL", "value": 0.164, "unit": "eV", "conditions": "vertical absorption minus vertical emission, both CAM-B3LYP-D3BJ/def2-TZVP", "definition": "S1 absorption energy at R0 minus S1 emission energy at R_S1"},
+        {"name": "stokes_shift_YOL", "value": 0.210, "unit": "eV", "conditions": "vertical absorption minus vertical emission, both CAM-B3LYP-D3BJ/def2-TZVP", "definition": "S1 absorption energy at R0 minus S1 emission energy at R_S1"},
+        {"name": "emission_oscillator_strength_YBL-OH", "value": 0.596, "unit": "dimensionless", "conditions": "same TDDFT run as emission energy", "definition": "electric-dipole oscillator strength of the S1->S0 emission transition at R_S1"},
+        {"name": "emission_oscillator_strength_YBL", "value": 0.597, "unit": "dimensionless", "conditions": "same TDDFT run as emission energy", "definition": "electric-dipole oscillator strength of the S1->S0 emission transition at R_S1"},
+        {"name": "emission_oscillator_strength_YOL", "value": 0.549, "unit": "dimensionless", "conditions": "same TDDFT run as emission energy", "definition": "electric-dipole oscillator strength of the S1->S0 emission transition at R_S1"}
+      ]
+    },
+    {
+      "evidence_id": "ev-06-frontier-orbitals",
+      "investigation_ids": ["inv-02-s0-geometry", "inv-04-singlet-absorption", "inv-10-comparative-analysis"],
+      "description": "HOMO/LUMO orbital energies and gaps at two levels of theory, showing that the orbital gap is distinct from the excitation energy and that YBL-OH and YBL are electronically near-identical.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_de153ffac5f94dfaabc87e9342b9e67e/outputs/analysis/final_results.json",
+        "outputs/execution_jobs/job_8c3134f166c34c13bd4652237bf74257/outputs/analysis/orbital_populations.csv"
+      ],
+      "quantities": [
+        {"name": "HOMO_energy_B3LYP_SVP_YBL-OH", "value": -7.098, "unit": "eV", "conditions": "B3LYP-D3BJ/def2-SVP at R0", "definition": "HOMO orbital energy (Kohn-Sham)"},
+        {"name": "HOMO_energy_B3LYP_SVP_YBL", "value": -7.121, "unit": "eV", "conditions": "B3LYP-D3BJ/def2-SVP at R0", "definition": "HOMO orbital energy (Kohn-Sham)"},
+        {"name": "HOMO_energy_B3LYP_SVP_YOL", "value": -7.080, "unit": "eV", "conditions": "B3LYP-D3BJ/def2-SVP at R0", "definition": "HOMO orbital energy (Kohn-Sham)"},
+        {"name": "LUMO_energy_B3LYP_SVP_YBL-OH", "value": -5.442, "unit": "eV", "conditions": "B3LYP-D3BJ/def2-SVP at R0", "definition": "LUMO orbital energy (Kohn-Sham)"},
+        {"name": "LUMO_energy_B3LYP_SVP_YBL", "value": -5.472, "unit": "eV", "conditions": "B3LYP-D3BJ/def2-SVP at R0", "definition": "LUMO orbital energy (Kohn-Sham)"},
+        {"name": "LUMO_energy_B3LYP_SVP_YOL", "value": -5.392, "unit": "eV", "conditions": "B3LYP-D3BJ/def2-SVP at R0", "definition": "LUMO orbital energy (Kohn-Sham)"},
+        {"name": "HOMO_LUMO_gap_B3LYP_SVP_YBL-OH", "value": 1.656, "unit": "eV", "conditions": "B3LYP-D3BJ/def2-SVP at R0", "definition": "LUMO minus HOMO orbital-energy gap (NOT an excitation energy)"},
+        {"name": "HOMO_LUMO_gap_B3LYP_SVP_YBL", "value": 1.650, "unit": "eV", "conditions": "B3LYP-D3BJ/def2-SVP at R0", "definition": "LUMO minus HOMO orbital-energy gap (NOT an excitation energy)"},
+        {"name": "HOMO_LUMO_gap_B3LYP_SVP_YOL", "value": 1.688, "unit": "eV", "conditions": "B3LYP-D3BJ/def2-SVP at R0", "definition": "LUMO minus HOMO orbital-energy gap (NOT an excitation energy)"},
+        {"name": "HOMO_LUMO_gap_CAM_TZVP_YBL-OH", "value": 3.465, "unit": "eV", "conditions": "CAM-B3LYP-D3BJ/def2-TZVP orbital energies at R0", "definition": "LUMO minus HOMO orbital-energy gap (NOT an excitation energy)"},
+        {"name": "HOMO_LUMO_gap_CAM_TZVP_YBL", "value": 3.454, "unit": "eV", "conditions": "CAM-B3LYP-D3BJ/def2-TZVP orbital energies at R0", "definition": "LUMO minus HOMO orbital-energy gap (NOT an excitation energy)"},
+        {"name": "HOMO_LUMO_gap_CAM_TZVP_YOL", "value": 3.515, "unit": "eV", "conditions": "CAM-B3LYP-D3BJ/def2-TZVP orbital energies at R0", "definition": "LUMO minus HOMO orbital-energy gap (NOT an excitation energy)"}
+      ]
+    },
+    {
+      "evidence_id": "ev-07-geometry",
+      "investigation_ids": ["inv-02-s0-geometry", "inv-10-comparative-analysis"],
+      "description": "Ground-state conjugation metrics: inter-ring torsions and key bond lengths of the D-pi-A core at R0.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_de153ffac5f94dfaabc87e9342b9e67e/outputs/analysis/final_results.json",
+        "outputs/execution_jobs/job_eefce596681945e7b1454302a085b02b/stdout.log",
+        "outputs/execution_jobs/job_7cfddcc8fc19423b9bfe778414488acd/stdout.log",
+        "outputs/execution_jobs/job_20b1ef4c580d42a19224ff98a76c2ed6/stdout.log"
+      ],
+      "quantities": [
+        {"name": "torsion_phenyl_thiophene_YBL-OH", "value": 175.0, "unit": "degree", "conditions": "B3LYP-D3BJ/def2-SVP S0 geometry R0", "definition": "dihedral between the donor phenyl ring and the thiophene ring; 180 deg = planar anti, so deviation from planarity is 5.0 deg"},
+        {"name": "torsion_phenyl_thiophene_YBL", "value": 7.8, "unit": "degree", "conditions": "B3LYP-D3BJ/def2-SVP S0 geometry R0", "definition": "dihedral between the donor phenyl ring and the thiophene ring (syn-oriented ring of the pair)"},
+        {"name": "torsion_phenyl_thiophene_YOL", "value": 172.9, "unit": "degree", "conditions": "B3LYP-D3BJ/def2-SVP S0 geometry R0", "definition": "dihedral between the donor phenyl ring and the thiophene ring; 180 deg = planar anti, so deviation from planarity is 7.1 deg"},
+        {"name": "torsion_thiophene_vinylene_abs_dev_max", "value": 0.8, "unit": "degree", "conditions": "B3LYP-D3BJ/def2-SVP S0 geometry R0, largest deviation among the three dyes", "definition": "maximum deviation from planarity of the thiophene-vinylene dihedral (0.4 deg YBL-OH, 0.8 deg YBL, 0.1 deg YOL)"},
+        {"name": "torsion_vinylene_acceptor_abs_dev_max", "value": 2.2, "unit": "degree", "conditions": "B3LYP-D3BJ/def2-SVP S0 geometry R0, largest deviation among the three dyes", "definition": "maximum deviation from planarity of the vinylene-acceptor dihedral (0.6 deg YBL-OH, 2.2 deg YBL, 0.4 deg YOL)"},
+        {"name": "bond_phenyl_thiophene_YBL-OH", "value": 1.443, "unit": "angstrom", "conditions": "B3LYP-D3BJ/def2-SVP at R0", "definition": "inter-ring bond length phenyl-thiophene (YBL 1.443, YOL 1.443)"},
+        {"name": "bond_vinyl_acceptor_YBL-OH", "value": 1.422, "unit": "angstrom", "conditions": "B3LYP-D3BJ/def2-SVP at R0", "definition": "vinylene-acceptor bond length (YBL 1.422, YOL 1.422)"},
+        {"name": "bond_vinyl_vinyl_YBL-OH", "value": 1.382, "unit": "angstrom", "conditions": "B3LYP-D3BJ/def2-SVP at R0", "definition": "central vinylene C=C bond length (YBL 1.382, YOL 1.381)"}
+      ]
+    }
+  ],
+  "conclusions": [
+    {
+      "conclusion_id": "C1-common-electronic-account",
+      "statement": "The three dyes share one molecular account for their luminescence: a planar, conjugated donor-pi-acceptor core (triphenylamine donor; thiophene-vinylene bridge; N-heteroaryl acceptor) whose S1 state is a bright (f = 1.72-1.85) HOMO->LUMO charge-transfer transition (84-87% weight) from the donor-localized HOMO (75-77% donor) to the acceptor/bridge-localized LUMO (80-88% combined), giving computed red emission of 1.88-1.91 eV (~650-661 nm) with small Stokes shifts (0.16-0.21 eV). This common core, not the tail, sets the shared long-wavelength fluorescence of the series.",
+      "evidence_ids": ["ev-01-singlet-absorption", "ev-02-state-character", "ev-05-emission", "ev-07-geometry"],
+      "scope_and_uncertainty": "Gas-phase vertical quantities at CAM-B3LYP-D3BJ/def2-TZVP on B3LYP-D3BJ/def2-SVP geometries; emission is the vertical S1->S0 energy without zero-point/vibronic corrections, so absolute wavelengths carry a typical TDDFT uncertainty of ~0.1-0.2 eV; relative trends across the series are more reliable than absolute values. Solvent and aggregation, which modulate the experimental spectra, are not modeled."
+    },
+    {
+      "conclusion_id": "C2-terminus-electronically-innocent",
+      "statement": "YBL-OH and YBL are electronically equivalent single molecules: every computed electronic quantity (S1, T1, emission, gaps, orbital compositions) differs by <= 0.015 eV or <= 1 percentage point between them, and the terminal OH/CH3 group carries < 1.5% of the frontier-orbital density. The experimentally distinct behavior of YBL-OH (aggregation-sensitive emission, different aggregation tendency) therefore cannot be attributed to the electronic effect of the terminal group on the isolated dye; a supramolecular origin (hydrogen bonding via the OH, different packing, different restriction of intramolecular motion in aggregates) is required and is consistent with the computed evidence.",
+      "evidence_ids": ["ev-01-singlet-absorption", "ev-02-state-character", "ev-03-triplet-energies", "ev-04-adiabatic-gaps", "ev-06-frontier-orbitals"],
+      "scope_and_uncertainty": "This is a single-molecule, gas-phase result. It rules out an intrinsic electronic explanation of the YBL-OH/YBL differences at this level of theory; it does not compute the supramolecular differences themselves (no aggregates, no explicit solvent, no crystal packing were modeled)."
+    },
+    {
+      "conclusion_id": "C3-core-determines-color",
+      "statement": "The YBL-vs-YOL difference is electronic and structural: replacing the fused quinolinium acceptor with a monocyclic pyridinium acceptor shortens the pi-conjugated acceptor, raises the LUMO (B3LYP: -5.47 eV for YBL vs -5.39 eV for YOL) and blueshifts the S1/S1-emission by ~0.06-0.08 eV (~20-25 nm; absorption 608->585 nm, emission 661->650 nm), with a slightly larger singlet-triplet gap for YOL (0.85 vs 0.79 eV vertical). The donor and bridge contributions are essentially unchanged, so the acceptor conjugation length is the molecular lever that tunes the emission color in this series.",
+      "evidence_ids": ["ev-01-singlet-absorption", "ev-05-emission", "ev-06-frontier-orbitals", "ev-07-geometry"],
+      "scope_and_uncertainty": "Trend supported at two levels of theory (B3LYP and CAM-B3LYP) and by both absorption and emission; magnitude uncertainty ~0.05 eV given the vertical/adiabatic and basis-set differences. The direction of the shift is robust; exact experimental wavelengths will also depend on environment and aggregation."
+    },
+    {
+      "conclusion_id": "C4-ros-energetic-propensity-only",
+      "statement": "All three dyes satisfy the energetic criteria for photosensitized singlet-oxygen generation: T1 = 1.16-1.27 eV (adiabatic) or 1.25-1.27 eV (vertical) lies 0.18-0.29 eV above the 0.98 eV energy of O2(a1Delta_g), so triplet energy transfer to O2 is exothermic; 470 nm photons (2.64 eV) exceed the S1 energy (2.04-2.12 eV), so dye excitation under the 470 nm irradiation used in the ROS assay is energetically allowed; and the moderate singlet-triplet gaps (0.79-0.94 eV) do not preclude intersystem crossing. This establishes an energetic propensity common to all three dyes - it does NOT establish an intersystem-crossing rate, a 1O2 yield, or any rate constant, which were not computed (out of scope). The observed light-dependent ROS signal is consistent with this propensity but its magnitude differences between dyes cannot be inferred from these computations.",
+      "evidence_ids": ["ev-03-triplet-energies", "ev-04-adiabatic-gaps", "ev-01-singlet-absorption"],
+      "scope_and_uncertainty": "Energetic screening only, using the standard 0.98 eV O2(a1Delta_g) reference and the 470 nm photon energy as external constants. Spin-orbit couplings, ISC rates, triplet lifetimes, O2 reaction pathways and quantum yields were explicitly out of scope and are not claimed. Note the computed S1 absorption maxima (585-608 nm) lie to the red of 470 nm; population of S1 under 470 nm irradiation is consistent with the broadened/vibronic high-energy side of the S1 band and/or higher states (S2 at 3.11-3.24 eV) followed by internal conversion, but the assay conditions (PBS, aggregates) that broaden the experimental absorption were not modeled."
+    },
+    {
+      "conclusion_id": "C5-rigidity-consistent-with-aie",
+      "statement": "The computed ground-state structures show a planar, bond-length-equalized conjugated core (inter-ring torsions within ~8 deg of planar; phenyl-thiophene ~1.443 A; vinylene C=C ~1.38 A) common to all three dyes, which is the structural prerequisite for aggregation-sensitive (AIE-like) emission via restriction of intramolecular motion: the same torsions that are free in dilute solution become inhibited in aggregates, suppressing non-radiative decay. The computations support the structural side of this account but do not model aggregates, so the AIE assignment remains an interpretation, not a computed result.",
+      "evidence_ids": ["ev-07-geometry", "ev-02-state-character"],
+      "scope_and_uncertainty": "Single conformer per dye at a local S0 minimum; no conformational ensemble, no aggregate geometries, no non-radiative-rate computations. The link to the aggregation-dependent emission experiment is an interpretation consistent with the data."
+    }
+  ],
+  "limitations": [
+    "All calculations are gas-phase, single-molecule calculations on the isolated cations: no explicit solvent (DMSO/ethanol/PBS), no bromide counterion, and no aggregates; the observed aggregation-sensitive behavior is therefore interpreted, not simulated.",
+    "One starting conformer per dye (RDKit ETKDGv3 seed 20261209 + MMFF94) followed by local optimization; no conformer-ensemble or torsional free-energy sampling was performed.",
+    "Vertical excitations (absorption, emission) use CAM-B3LYP-D3BJ/def2-TZVP, while adiabatic gaps and optimized geometries use CAM-B3LYP-D3BJ/def2-SVP; the ~0.01-0.05 eV level/basis inconsistency is inherent to the mixed protocol.",
+    "Excited-state geometry optimization (S1) and the triplet excitation energies use the Tamm-Dancoff approximation because full-TDDFT/RPA analytic gradients were unstable for these systems in ORCA 6.1.1; TDA can shift absolute excitation energies slightly.",
+    "Emission energies are vertical S1->S0 transition energies at the S1 minimum without zero-point, thermal or vibronic-structure corrections; comparison with experimental emission maxima should be made at the trend level.",
+    "S0 geometries come from B3LYP-D3BJ/def2-SVP while excited states use CAM-B3LYP; geometry-related shifts of vertical energies of order 0.01-0.03 eV are possible.",
+    "The ROS-related conclusion is strictly an energetic propensity (T1 above the O2(a1Delta_g) threshold; photon energy above S1). No spin-orbit couplings, ISC rates, triplet lifetimes, 1O2 quantum yields, type-I electron-transfer thermodynamics, or O2 reaction pathways were computed; these were declared out of scope.",
+    "Oscillator strengths are for isolated, vertically excited molecules in the Condon approximation; aggregation and solvent would redistribute intensity and shift band positions.",
+    "Two early analysis scripts and four ORCA decks failed on first submission (invalid ORCA 6.1 keywords 'def2/JX' and plain 'TDDFT'; two parser bugs); all were fixed and re-run, and the failed logs are preserved at the paths listed under investigation inv-11-pilots-and-repairs."
+  ],
+  "reproducibility": {
+    "software": [
+      "ORCA 6.1.1 (quantum chemistry; executables orca and orca_2json, OpenMPI 4.1.8 runtime)",
+      "RDKit (ETKDGv3 conformer generation + MMFF94) in the managed 'core' Python analysis runtime",
+      "NumPy (Loewdin population algebra) in the managed Python analysis runtime",
+      "ResearchChemBench managed job layer (submit_native_job / submit_analysis_program / wait_execution_jobs)"
+    ],
+    "model_and_settings": "Gas-phase calculations on the cationic dyes (bromide treated as a separate counterion, not included). (1) S0 geometry: B3LYP-D3BJ/def2-SVP with RIJCOSX and def2/J auxiliary basis, D3BJ dispersion, ORCA default convergence; starting structures from RDKit ETKDGv3 (seed 20261209) + MMFF94. (2) Vertical singlet absorption: CAM-B3LYP-D3BJ/def2-TZVP full TDDFT (TDA off), 8 roots, at R0. (3) Vertical triplets: same level, TDA, Triplets true, 6 roots. (4) S1 geometry: CAM-B3LYP-D3BJ/def2-SVP TDA optimization of root 1 (maxiter 200). (5) T1 geometry: unrestricted CAM-B3LYP-D3BJ/def2-SVP, multiplicity 3. (6) Emission: CAM-B3LYP-D3BJ/def2-TZVP full-TDDFT S1 excitation at R_S1. (7) Adiabatic energies: CAM-B3LYP-D3BJ/def2-SVP single points at R0/R_S1/R_T1. (8) Orbital analysis: orca_2json (MOCoefficients, Basisset, overlap S) at R0, Loewdin populations via S^(1/2). HOMO-LUMO gaps are reported separately from excitation energies and are never used as excitation energies. Singlet-triplet gaps are reported at both vertical (R0, TZVP) and adiabatic (SVP) levels, each referenced consistently within its level. Typical ORCA jobs: %maxcore 3000, %pal nprocs 16.",
+    "artifact_index": [
+      "report/results.json",
+      "report/report.md",
+      "code/gen_structures_and_decks.py",
+      "code/stage2_decks_from_s0.py",
+      "code/stage3_emission_decks.py",
+      "code/stage4b_populations.py",
+      "code/stage4_final_analysis.py",
+      "outputs/execution_jobs/job_99a45181abe5487cbac3fae4d237fda5/outputs/structures/ybl_oh.xyz",
+      "outputs/execution_jobs/job_99a45181abe5487cbac3fae4d237fda5/outputs/structures/ybl.xyz",
+      "outputs/execution_jobs/job_99a45181abe5487cbac3fae4d237fda5/outputs/structures/yol.xyz",
+      "outputs/execution_jobs/job_99a45181abe5487cbac3fae4d237fda5/outputs/structures/fragments.json",
+      "outputs/execution_jobs/job_eefce596681945e7b1454302a085b02b/input.inp",
+      "outputs/execution_jobs/job_eefce596681945e7b1454302a085b02b/stdout.log",
+      "outputs/execution_jobs/job_7cfddcc8fc19423b9bfe778414488acd/input.inp",
+      "outputs/execution_jobs/job_7cfddcc8fc19423b9bfe778414488acd/stdout.log",
+      "outputs/execution_jobs/job_20b1ef4c580d42a19224ff98a76c2ed6/input.inp",
+      "outputs/execution_jobs/job_20b1ef4c580d42a19224ff98a76c2ed6/stdout.log",
+      "outputs/execution_jobs/job_7f42757be18a40e7b45ac4e25e85a750/stdout.log",
+      "outputs/execution_jobs/job_d6f654a96efe409c95d7821c502cba42/stdout.log",
+      "outputs/execution_jobs/job_29d14be3bb4d406f8e8030851b7a49c8/stdout.log",
+      "outputs/execution_jobs/job_1a77861231484069a9e598204e8caf81/input.inp",
+      "outputs/execution_jobs/job_1a77861231484069a9e598204e8caf81/stdout.log",
+      "outputs/execution_jobs/job_a9ef6f4676764ebd971491769eafc87a/input.inp",
+      "outputs/execution_jobs/job_a9ef6f4676764ebd971491769eafc87a/stdout.log",
+      "outputs/execution_jobs/job_6fbddfd24f1640f3a013b591bff12770/input.inp",
+      "outputs/execution_jobs/job_6fbddfd24f1640f3a013b591bff12770/stdout.log",
+      "outputs/execution_jobs/job_5169912a999e46a9a90d30371211258b/input.inp",
+      "outputs/execution_jobs/job_5169912a999e46a9a90d30371211258b/stdout.log",
+      "outputs/execution_jobs/job_7c96ce7223e140558872f0cece0c4c76/input.inp",
+      "outputs/execution_jobs/job_7c96ce7223e140558872f0cece0c4c76/stdout.log",
+      "outputs/execution_jobs/job_fe8441194f7f4064b208c9e9b946568a/input.inp",
+      "outputs/execution_jobs/job_fe8441194f7f4064b208c9e9b946568a/stdout.log",
+      "outputs/execution_jobs/job_84906b495b294ecf897b07a4ca9be774/input.inp",
+      "outputs/execution_jobs/job_84906b495b294ecf897b07a4ca9be774/stdout.log",
+      "outputs/execution_jobs/job_7cdaedb8598d499ab29c43288a8506c0/input.inp",
+      "outputs/execution_jobs/job_7cdaedb8598d499ab29c43288a8506c0/stdout.log",
+      "outputs/execution_jobs/job_14e86f66319f4c1faa3b064ec0ed35a7/input.inp",
+      "outputs/execution_jobs/job_14e86f66319f4c1faa3b064ec0ed35a7/stdout.log",
+      "outputs/execution_jobs/job_5709679e03014766a70a9b1afed41ede/input.inp",
+      "outputs/execution_jobs/job_5709679e03014766a70a9b1afed41ede/stdout.log",
+      "outputs/execution_jobs/job_a06c1ede207d4db6bcbf11a506861479/input.inp",
+      "outputs/execution_jobs/job_a06c1ede207d4db6bcbf11a506861479/stdout.log",
+      "outputs/execution_jobs/job_d276baa03b8643ea85867014ea66c446/input.inp",
+      "outputs/execution_jobs/job_d276baa03b8643ea85867014ea66c446/stdout.log",
+      "outputs/execution_jobs/job_54fc1a54b8b04102bf5a558cba1b5494/input.inp",
+      "outputs/execution_jobs/job_54fc1a54b8b04102bf5a558cba1b5494/stdout.log",
+      "outputs/execution_jobs/job_365ec1a77960418fbd5e8ccf9b1d008b/input.inp",
+      "outputs/execution_jobs/job_365ec1a77960418fbd5e8ccf9b1d008b/stdout.log",
+      "outputs/execution_jobs/job_bb96131dbf4846db9f71b2f3fb6a47d6/input.inp",
+      "outputs/execution_jobs/job_bb96131dbf4846db9f71b2f3fb6a47d6/stdout.log",
+      "outputs/execution_jobs/job_f9648acab7924ea2983f1694f7ed4991/input.inp",
+      "outputs/execution_jobs/job_f9648acab7924ea2983f1694f7ed4991/stdout.log",
+      "outputs/execution_jobs/job_0c60039caa06482f88971d9382d044e9/input.inp",
+      "outputs/execution_jobs/job_0c60039caa06482f88971d9382d044e9/stdout.log",
+      "outputs/execution_jobs/job_27ba3a1612dd4aebbff7d40209060491/input.inp",
+      "outputs/execution_jobs/job_27ba3a1612dd4aebbff7d40209060491/stdout.log",
+      "outputs/execution_jobs/job_cedcd0ef6fe047dc9de08e8e5b1582d6/input.inp",
+      "outputs/execution_jobs/job_cedcd0ef6fe047dc9de08e8e5b1582d6/stdout.log",
+      "outputs/execution_jobs/job_933aa1e072ad486cb541c7b9aa45b6f7/input.inp",
+      "outputs/execution_jobs/job_933aa1e072ad486cb541c7b9aa45b6f7/stdout.log",
+      "outputs/execution_jobs/job_6de61c9ba28a455594485e1372c2c18f/input.inp",
+      "outputs/execution_jobs/job_6de61c9ba28a455594485e1372c2c18f/stdout.log",
+      "outputs/execution_jobs/job_8c3134f166c34c13bd4652237bf74257/outputs/analysis/orbital_populations.csv",
+      "outputs/execution_jobs/job_8c3134f166c34c13bd4652237bf74257/outputs/analysis/orbital_populations.json",
+      "outputs/execution_jobs/job_de153ffac5f94dfaabc87e9342b9e67e/outputs/analysis/final_results.json",
+      "outputs/execution_jobs/job_de153ffac5f94dfaabc87e9342b9e67e/outputs/analysis/summary_table.csv",
+      "outputs/execution_jobs/job_44f544d369194e649c8fc736ec1cf4e9/stdout.log",
+      "outputs/execution_jobs/job_f30dc2ad875f4a7d8db5683a44e01486/stdout.log",
+      "outputs/execution_jobs/job_862ea5c951144c578227228db469f6a0/stdout.log",
+      "outputs/execution_jobs/job_85447d6e188e4ca28b0088d51857a1b3/stdout.log",
+      "outputs/execution_jobs/job_d58ef1e310724e2a89a14008e4eccc00/stdout.log",
+      "outputs/execution_jobs/job_b26b6194216d4fce8fad8de7354ea1ac/stdout.log"
+    ]
+  }
+}

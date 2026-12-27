@@ -1,0 +1,280 @@
+{
+  "schema_version": "research-submission/v1-20261014",
+  "hypotheses": [
+    {
+      "hypothesis_id": "H1",
+      "statement": "WG-1's low-energy absorption is dominated by a delocalized donor-styryl-benzoindolium pi-to-pi* excitation with a charge-transfer component, and the same bright state can relax to an emissive geometry without requiring E/Z isomerization.",
+      "status": "supported within the TDA-wB97X-D4/def2-SVP monomer models"
+    },
+    {
+      "hypothesis_id": "H2",
+      "statement": "The absorption-emission separation arises from excited-state bond-order relaxation and ground-state reorganization after emission, together with slow solvent polarization, rather than from a ground-state orbital gap or an unrelated absorption root.",
+      "status": "supported qualitatively and by vertical/adiabatic electronic energy calculations; experimental maxima are not quantitatively reproduced"
+    },
+    {
+      "hypothesis_id": "H3",
+      "statement": "Environment-sensitive fluorescence is consistent with a polar relaxed excited state whose completed relaxation depends on its surroundings.",
+      "status": "partially supported; dielectric sensitivity is calculated, but viscosity, specific solvation, aggregation and nonradiative-rate mechanisms remain unresolved"
+    }
+  ],
+  "investigations": [
+    {
+      "investigation_id": "I1",
+      "purpose": "Retain and verify the supplied WG-1 graph, +1 charge and E configuration and obtain a reproducible starting conformer.",
+      "method": "Managed RDKit 2025.09.5 ETKDGv3 embedding of 12 conformers, MMFF94 screening, then independent tight GFN2-xTB optimization of three low-energy candidates at charge +1 and singlet multiplicity.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_d22f431c896a417bbb4f60c36cf3f91b/outputs/wg1_identity_screening.json",
+        "outputs/execution_results/83f24ff8ed0e5a8be2214a35566fc322f73505ef8c917e789083aa4ffcfac21f.json",
+        "outputs/execution_jobs/job_d22f431c896a417bbb4f60c36cf3f91b/outputs/wg1_starting_structures/wg1_E_mmff_ensemble.sdf"
+      ],
+      "outcome": "The parsed graph is C56H50N3+, 59 heavy atoms, 109 all atoms, +1 charge, 356 electrons, with the styryl bond labelled STEREOE. The lowest of the three GFN2 candidates was selected for DFT refinement; conformer sampling is not exhaustive.",
+      "next_decision": "Refine the same atom-mapped monocation independently in isolated and ethanediol continuum models."
+    },
+    {
+      "investigation_id": "I2",
+      "purpose": "Establish ground-state structures and the physical excitations carrying absorption in the two specified model environments.",
+      "method": "ORCA 6.1.1 wB97X-D4/def2-SVP with def2/J, RIJCOSX and TightSCF S0 optimizations; six-root singlet TDA vertical excitations. Ethanediol CPCM used epsilon 37.7 and refractive index 1.4318, with default non-equilibrium response for absorption.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_306a6ef562e745689470cb2542d1055a/stdout.log",
+        "outputs/execution_jobs/job_b15948e04661400889917d7f316dd573/stdout.log",
+        "outputs/execution_jobs/job_313ce3e8c00747559e034dbfe4360bd0/stdout.log",
+        "outputs/execution_jobs/job_4cbf54a163d14431bee0bc00d1eb48d3/stdout.log"
+      ],
+      "outcome": "Both S0 optimizations converged. The dominant low-energy state is 2.876 eV with f=2.463 isolated and 3.064 eV with f=2.187 in ethanediol. Higher roots are much weaker in the gas and do not replace this dominant bright state in solution.",
+      "next_decision": "Characterize the bright state by NTO and relaxed-density evidence and follow it on the solution excited-state surface."
+    },
+    {
+      "investigation_id": "I3",
+      "purpose": "Identify the excited-state physical character rather than relying on root numbering.",
+      "method": "ORCA NTO generation followed by orca_2json export of coefficients, basis and AO overlap; managed NumPy integration of dominant NTO overlap populations over four graph-defined fragments. Separate ORCA EnGrad/UPOP jobs produced relaxed excited densities and dipoles.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_bbad9e66353f4276b7d4b08b74327ed2/outputs/wg1_nto_character.json",
+        "outputs/execution_jobs/job_309130f3596b4fdab7272ac9e7db3617/stdout.log",
+        "outputs/execution_jobs/job_3334ee1113a640e6b5f5a5b7f698ff56/stdout.log",
+        "outputs/execution_jobs/job_a1d5f87db63e481cb2804f40a0325400/stdout.log"
+      ],
+      "outcome": "Dominant NTO occupations are 0.910 isolated and 0.918 in solution. Both excitations are delocalized across the core, bridge and amino substituents with a charge-transfer component. The S0-geometry excited-minus-ground dipole change is +0.935 D isolated but +9.045 D in ethanediol.",
+      "next_decision": "Use this shared physical character to compare models and to select the bright state for solution emission relaxation."
+    },
+    {
+      "investigation_id": "I4",
+      "purpose": "Establish emission from a relaxed state in the ethanediol model and quantify the absorption-emission relationship and structural relaxation.",
+      "method": "ORCA analytic TDA excited-state geometry optimization of the bright solution state with six roots, IRoot 1, FollowIRoot true and equilibrium LR-CPCM. A separate EnGrad/UPOP single point verified final character. Managed analysis parsed spectra and energies and computed aligned RMSD, bonds and unwrapped torsions.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_1554cef6afbf4ba380d1f2d5fdb0c050/stdout.log",
+        "outputs/execution_jobs/job_1554cef6afbf4ba380d1f2d5fdb0c050/input.xyz",
+        "outputs/execution_jobs/job_a1d5f87db63e481cb2804f40a0325400/stdout.log",
+        "outputs/execution_jobs/job_b735b38987034dc69ce77c90c681091c/outputs/wg1_computational_summary.json"
+      ],
+      "outcome": "The state optimization converged after 14 cycles and retained root 1. Its final vertical S1-to-S0 proxy is 2.333 eV (531.5 nm) with f=2.057. Non-equilibrium absorption minus relaxed emission proxy is 0.731 eV (5900 cm-1). The adiabatic electronic 0-0 proxy is 2.587 eV. Bond-order equalization occurs while the final styryl dihedral remains -175.34 degrees, so E/Z isomerization is not implicated.",
+      "next_decision": "Compare these electronic proxies cautiously with experimental glycerol observations and state model limitations."
+    },
+    {
+      "investigation_id": "I5",
+      "purpose": "Test whether the low bright-state assignment and energy comparison are artifacts of TDA or solvent-response convention.",
+      "method": "ORCA full TDDFT four-root calculation and an equilibrium-CPCM six-root TDA calculation at the same ethanediol S0 geometry and method.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_953f0948511b4765b52bb4aa47da48a8/stdout.log",
+        "outputs/execution_jobs/job_f12cf5ec45124635b322f5b92a66cbcc/stdout.log",
+        "outputs/execution_jobs/job_b735b38987034dc69ce77c90c681091c/outputs/wg1_computational_summary.json"
+      ],
+      "outcome": "Full TDDFT retains the dominant lowest state at 2.955 eV with f=2.067, 0.109 eV below TDA. Equilibrium CPCM gives 2.933 eV, 0.131 eV below non-equilibrium CPCM. Neither check changes the state assignment.",
+      "next_decision": "Retain non-equilibrium vertical absorption and equilibrium relaxed-emission proxies as physically distinct endpoints and report their conventions."
+    },
+    {
+      "investigation_id": "I6",
+      "purpose": "Integrate the calculations with experimental environmental observations without equating different media or inventing viscosity kinetics.",
+      "method": "Managed analysis converted the supplied glycerol maxima to energies and compared them with calculated model quantities; explicit boundaries were recorded for CPCM and absent solvent/ion/dynamics models.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_b735b38987034dc69ce77c90c681091c/outputs/wg1_computational_summary.json",
+        "report/report.md"
+      ],
+      "outcome": "Glycerol 582/710 nm corresponds to 2.130/1.746 eV and a 0.384 eV (3097 cm-1) separation. The relaxed-state picture explains the direction of separation, but absolute positions and enhancement mechanisms are not quantitatively established. Ethanediol calculations are not simulations of glycerol, PBS/glycerol or ethanol/petroleum ether.",
+      "next_decision": "Report supported structural/electronic conclusions and leave quantitative viscosity response, dual-feature assignment, aggregation and nonradiative rates unresolved."
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "E1",
+      "investigation_ids": ["I1"],
+      "description": "Verified supplied molecular graph, formal charge and styryl E configuration before quantum calculations.",
+      "artifact_paths": ["outputs/execution_jobs/job_d22f431c896a417bbb4f60c36cf3f91b/outputs/wg1_identity_screening.json"],
+      "quantities": [
+        {"name": "heavy atom count", "value": 59, "unit": "atoms", "conditions": "supplied isomeric SMILES parsed by RDKit", "definition": "Non-hydrogen atom count of the WG-1 monocation."},
+        {"name": "all atom count", "value": 109, "unit": "atoms", "conditions": "hydrogens added to supplied graph", "definition": "Total atom count used in all quantum calculations."},
+        {"name": "formal charge", "value": 1, "unit": "e", "conditions": "WG-1 chromophore without iodide", "definition": "Sum of formal charges on the supplied graph."}
+      ]
+    },
+    {
+      "evidence_id": "E2",
+      "investigation_ids": ["I2", "I5"],
+      "description": "Dominant physical absorption excitations and their response-convention checks.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_313ce3e8c00747559e034dbfe4360bd0/stdout.log",
+        "outputs/execution_jobs/job_4cbf54a163d14431bee0bc00d1eb48d3/stdout.log",
+        "outputs/execution_jobs/job_953f0948511b4765b52bb4aa47da48a8/stdout.log",
+        "outputs/execution_jobs/job_f12cf5ec45124635b322f5b92a66cbcc/stdout.log"
+      ],
+      "quantities": [
+        {"name": "isolated bright vertical excitation", "value": 2.876028, "unit": "eV", "conditions": "isolated S0 optimum; TDA-wB97X-D4/def2-SVP", "definition": "Lowest singlet vertical transition energy from the electric-dipole absorption table."},
+        {"name": "isolated bright oscillator strength", "value": 2.463048064, "unit": "dimensionless", "conditions": "isolated S0 optimum; TDA length gauge", "definition": "Electric-dipole oscillator strength fosc(D2)."},
+        {"name": "ethanediol bright vertical excitation", "value": 3.064303, "unit": "eV", "conditions": "S0 optimum; non-equilibrium CPCM epsilon 37.7 and nD 1.4318; TDA", "definition": "Lowest singlet vertical absorption energy."},
+        {"name": "ethanediol bright oscillator strength", "value": 2.186753757, "unit": "dimensionless", "conditions": "S0 optimum; non-equilibrium CPCM; TDA length gauge", "definition": "Electric-dipole oscillator strength fosc(D2)."},
+        {"name": "full TDDFT lowest bright excitation", "value": 2.955137, "unit": "eV", "conditions": "same ethanediol S0 geometry; full TDDFT", "definition": "Independent check of the lowest bright absorption state."},
+        {"name": "gas-to-solution bright-state shift", "value": 0.188275, "unit": "eV", "conditions": "independently optimized S0 geometries; non-equilibrium CPCM versus isolated TDA", "definition": "Ethanediol excitation energy minus isolated excitation energy."}
+      ]
+    },
+    {
+      "evidence_id": "E3",
+      "investigation_ids": ["I3"],
+      "description": "NTO and relaxed-density evidence establishes delocalized pi-to-pi* excitations with environment-enhanced but incomplete charge-transfer character.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_bbad9e66353f4276b7d4b08b74327ed2/outputs/wg1_nto_character.json",
+        "outputs/execution_jobs/job_309130f3596b4fdab7272ac9e7db3617/stdout.log",
+        "outputs/execution_jobs/job_3334ee1113a640e6b5f5a5b7f698ff56/stdout.log",
+        "outputs/execution_jobs/job_a1d5f87db63e481cb2804f40a0325400/stdout.log"
+      ],
+      "quantities": [
+        {"name": "dominant NTO occupation isolated", "value": 0.9095758574, "unit": "dimensionless", "conditions": "isolated bright state at S0 optimum", "definition": "Largest natural-transition-orbital particle-hole occupation."},
+        {"name": "dominant NTO occupation ethanediol", "value": 0.9176659459, "unit": "dimensionless", "conditions": "ethanediol bright state at S0 optimum", "definition": "Largest natural-transition-orbital particle-hole occupation."},
+        {"name": "excited-minus-ground dipole magnitude isolated", "value": 0.935027077, "unit": "D", "conditions": "isolated S0 geometry; relaxed excited density", "definition": "Excited-state dipole magnitude 15.423561433 D minus S0 magnitude 14.488534356 D."},
+        {"name": "excited-minus-ground dipole magnitude ethanediol", "value": 9.045258656, "unit": "D", "conditions": "ethanediol S0 geometry; relaxed excited density", "definition": "Excited-state dipole magnitude 23.246450242 D minus S0 magnitude 14.201191586 D."},
+        {"name": "donor-to-core relaxed-density change ethanediol", "value": 0.092756, "unit": "e", "conditions": "S0 geometry; bis(4-methylphenyl)amino fragment", "definition": "Excited-minus-ground summed Mulliken charge on the donor fragment; the extended core change is -0.069666 e."}
+      ]
+    },
+    {
+      "evidence_id": "E4",
+      "investigation_ids": ["I4"],
+      "description": "Converged solution bright-state relaxation gives a lower, still strongly allowed vertical emission proxy.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_1554cef6afbf4ba380d1f2d5fdb0c050/stdout.log",
+        "outputs/execution_jobs/job_a1d5f87db63e481cb2804f40a0325400/stdout.log",
+        "outputs/execution_jobs/job_b735b38987034dc69ce77c90c681091c/outputs/wg1_computational_summary.json"
+      ],
+      "quantities": [
+        {"name": "relaxed vertical emission energy proxy", "value": 2.332836, "unit": "eV", "conditions": "relaxed bright state in equilibrium ethanediol CPCM", "definition": "Lowest S1-S0 vertical energy at the S1-optimized geometry; not a vibronic band maximum."},
+        {"name": "relaxed emission wavelength proxy", "value": 531.5, "unit": "nm", "conditions": "relaxed bright state in equilibrium ethanediol CPCM", "definition": "ORCA wavelength corresponding to the 2.332836 eV vertical energy."},
+        {"name": "relaxed-state transition oscillator strength", "value": 2.057491503, "unit": "dimensionless", "conditions": "S1 optimum; length-gauge electric-dipole table", "definition": "Strength showing that the relaxed state remains dipole allowed."},
+        {"name": "vertical absorption-emission proxy separation", "value": 0.731467, "unit": "eV", "conditions": "non-equilibrium vertical absorption at S0 optimum minus equilibrium relaxed emission proxy", "definition": "3.064303 - 2.332836 eV; 5899.68 cm-1."},
+        {"name": "adiabatic electronic 0-0 proxy", "value": 2.587002507, "unit": "eV", "conditions": "respective S0 and S1 stationary geometries; ethanediol CPCM; no ZPE", "definition": "Electronic total-energy difference in a consistent D4-free convention."},
+        {"name": "S1 electronic relaxation", "value": 0.600013, "unit": "eV", "conditions": "equilibrium-CPCM S0-geometry vertical state to S1 optimum", "definition": "2.932849 - 2.332836 eV."},
+        {"name": "S0 electronic reorganization", "value": 0.254166507, "unit": "eV", "conditions": "S0 energy at S1 geometry minus S0 energy at S0 geometry in ethanediol", "definition": "Ground-state electronic energy increase after vertical emission at the S1 geometry."}
+      ]
+    },
+    {
+      "evidence_id": "E5",
+      "investigation_ids": ["I4"],
+      "description": "Structural relaxation equalizes styryl bond lengths without twisting through a photoisomerization pathway.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_1554cef6afbf4ba380d1f2d5fdb0c050/input.xyz",
+        "outputs/execution_jobs/job_b15948e04661400889917d7f316dd573/input.xyz",
+        "outputs/execution_jobs/job_b735b38987034dc69ce77c90c681091c/outputs/wg1_computational_summary.json"
+      ],
+      "quantities": [
+        {"name": "central styryl bond change on S1 relaxation", "value": 0.053615395, "unit": "angstrom", "conditions": "ethanediol S0 to relaxed S1; atoms C4-C5", "definition": "Bond length changes from 1.360699595 to 1.414314990 angstrom."},
+        {"name": "adjacent indolium-side bond change", "value": -0.042077294, "unit": "angstrom", "conditions": "ethanediol S0 to relaxed S1; atoms C3-C4", "definition": "Bond length changes from 1.433010330 to 1.390933036 angstrom."},
+        {"name": "adjacent phenyl-side bond change", "value": -0.040696170, "unit": "angstrom", "conditions": "ethanediol S0 to relaxed S1; atoms C5-C6", "definition": "Bond length changes from 1.450327648 to 1.409631478 angstrom."},
+        {"name": "final styryl dihedral", "value": -175.341757, "unit": "degree", "conditions": "relaxed S1 ethanediol geometry; C3-C4-C5-C6", "definition": "Signed dihedral, demonstrating retention of an E-like near-planar arrangement."},
+        {"name": "S0-to-S1 heavy atom RMSD", "value": 0.255713703, "unit": "angstrom", "conditions": "Kabsch-aligned ethanediol structures; atom indices 0 through 58", "definition": "Aligned heavy-atom root-mean-square displacement."}
+      ]
+    },
+    {
+      "evidence_id": "E6",
+      "investigation_ids": ["I6"],
+      "description": "Experimental glycerol context is distinct from the calculated ethanediol model and has a smaller observed band separation.",
+      "artifact_paths": ["report/report.md", "outputs/execution_jobs/job_b735b38987034dc69ce77c90c681091c/outputs/wg1_computational_summary.json"],
+      "quantities": [
+        {"name": "experimental glycerol absorption energy", "value": 2.12991063, "unit": "eV", "conditions": "supplied 10 micromolar WG-1 glycerol observation at 582 nm", "definition": "1239.841984/582; experimental context, not a calculated prediction."},
+        {"name": "experimental glycerol fluorescence energy", "value": 1.746256315, "unit": "eV", "conditions": "supplied glycerol observation at 710 nm", "definition": "1239.841984/710; experimental context, not a calculated prediction."},
+        {"name": "experimental glycerol band separation", "value": 0.383654315, "unit": "eV", "conditions": "supplied glycerol 582/710 nm maxima", "definition": "Absorption energy minus fluorescence energy; 3094.4 cm-1 approximately."}
+      ]
+    }
+  ],
+  "conclusions": [
+    {
+      "conclusion_id": "C1",
+      "statement": "The visible absorption response is carried predominantly by a delocalized donor-styryl-benzoindolium pi-to-pi* singlet with a charge-transfer component. The isolated and ethanediol bright states share this physical character; neither a universal root-number identity nor a pure localized charge-transfer label is adequate.",
+      "evidence_ids": ["E2", "E3"],
+      "scope_and_uncertainty": "Established for the selected conformer and wB97X-D4/def2-SVP TDA models, with a full-TDDFT check in solution. Fragment populations are population-analysis dependent."
+    },
+    {
+      "conclusion_id": "C2",
+      "statement": "Fluorescence is assigned to the same bright state after geometry and solvent-polarization relaxation, not to the vertical absorption energy or a ground-state orbital gap. Excited-state bond-order equalization and subsequent ground-state reorganization produce the band separation while the relaxed transition remains strong.",
+      "evidence_ids": ["E4", "E5"],
+      "scope_and_uncertainty": "The relaxed optimization converged and retained the target state, but no excited-state Hessian or vibronic spectrum was computed. Energies are vertical/adiabatic electronic proxies, not experimental maxima."
+    },
+    {
+      "conclusion_id": "C3",
+      "statement": "The emitting-state relaxation preserves an E-like near-planar styryl linkage; no twisted-state or E/Z-photoisomerization mechanism is needed to explain the calculated separation.",
+      "evidence_ids": ["E1", "E5"],
+      "scope_and_uncertainty": "Only the emissive relaxation endpoint was established. Alternative excited-state pathways, intersections and nonradiative funnels were not searched."
+    },
+    {
+      "conclusion_id": "C4",
+      "statement": "Environment sensitivity has a concrete electronic basis: continuum solvation changes bright-state energy, strength and excited-state polarization, and slow versus fast polarization contributes 0.131 eV at fixed S0 geometry. A viscous or poorly relaxing medium can therefore influence completed excited-state relaxation and emission.",
+      "evidence_ids": ["E2", "E3", "E4"],
+      "scope_and_uncertainty": "This is a mechanistically plausible interpretation, not a quantitative viscosity model. The net 0.188 eV gas-to-ethanediol blue shift is specific to these optimized structures and continuum settings and is not a universal solvatochromic rule."
+    },
+    {
+      "conclusion_id": "C5",
+      "statement": "The model explains the direction of separated absorption and emission but does not quantitatively reproduce glycerol maxima or establish the causes of fluorescence enhancement in glycerol/PBS and ethanol/petroleum ether mixtures.",
+      "evidence_ids": ["E4", "E6"],
+      "scope_and_uncertainty": "Experimental glycerol separation is 0.384 eV versus 0.731 eV for the calculated vertical ethanediol proxy. Specific solvation, counterions, conformer ensembles, aggregation, multiple emissive species and nonradiative kinetics remain unresolved; the 650/710 nm mixed-solvent features are not assigned to calculated roots."
+    }
+  ],
+  "limitations": [
+    "The solution model is structureless CPCM with epsilon 37.7 and nD 1.4318; it contains no explicit ethanediol, glycerol, PBS, petroleum ether, iodide, hydrogen-bond dynamics or viscosity coordinate.",
+    "One DFT-refined conformer was used after limited ETKDG/MMFF/GFN2 screening; thermal conformer and vibronic band averaging were not performed.",
+    "No excited-state frequency calculation was completed, so the converged emitting geometry is not Hessian-certified as a minimum.",
+    "No vacuum emission optimization was performed, as permitted by scope; isolated absorption and excited-state character were established instead.",
+    "No zero-point, Franck-Condon, linewidth or empirical shift corrections were applied; calculated vertical and adiabatic energies are not experimental band maxima.",
+    "Quantitative viscosity-dependent rates, fluorescence quantum yields, intersystem crossing, nonradiative funnels, aggregation and biological behavior were not calculated.",
+    "The mechanism of enhanced 650 and 710 nm features in ethanol/petroleum ether remains unresolved and cannot be inferred from the present single-monomer roots.",
+    "Initial ORCA inputs with KeepDens inside the tddft block failed on an unknown keyword and were corrected; early NTO JSON schema assertions also failed before successful analysis. Preserved failures are not used as scientific evidence."
+  ],
+  "reproducibility": {
+    "software": [
+      "ORCA 6.1.1 native quantum calculations and orca_2json",
+      "RDKit 2025.09.5 in the managed core analysis runtime",
+      "xTB GFN2 through the managed optimize_geometry Action",
+      "NumPy 2.4.6 managed geometry, spectrum and NTO analysis"
+    ],
+    "model_and_settings": "WG-1 monocation, charge +1, singlet; exact supplied E graph. Screening: ETKDGv3 seed 20261204, 12 conformers, MMFF94, three tight GFN2 optimizations. Quantum model: wB97X-D4/def2-SVP, def2/J, RIJCOSX, TightSCF. Ethanediol CPCM epsilon=37.7 and refractive index=1.4318. Six singlet TDA roots, ETol=1e-6 hartree and RTol=1e-5; full-TDDFT check. Bright-state optimization used IRoot=1, FollowIRoot=true and equilibrium LR-CPCM; vertical absorption used non-equilibrium LR-CPCM. No explicit simulation temperature or thermal correction. Most native jobs used 24 MPI processes, MaxCore 3000 MB and 80000 MB job memory; no GPU.",
+    "artifact_index": [
+      "code/prepare_wg1.py",
+      "code/analyze_nto_character.py",
+      "code/summarize_wg1.py",
+      "code/wg1_s0_gas_opt.inp",
+      "code/wg1_s0_ethanediol_opt.inp",
+      "code/wg1_abs_gas.inp",
+      "code/wg1_abs_ethanediol.inp",
+      "code/wg1_s1_ethanediol_opt.inp",
+      "outputs/execution_jobs/job_d22f431c896a417bbb4f60c36cf3f91b/outputs/wg1_identity_screening.json",
+      "outputs/execution_results/83f24ff8ed0e5a8be2214a35566fc322f73505ef8c917e789083aa4ffcfac21f.json",
+      "outputs/execution_jobs/job_306a6ef562e745689470cb2542d1055a/stdout.log",
+      "outputs/execution_jobs/job_306a6ef562e745689470cb2542d1055a/input.xyz",
+      "outputs/execution_jobs/job_b15948e04661400889917d7f316dd573/stdout.log",
+      "outputs/execution_jobs/job_b15948e04661400889917d7f316dd573/input.xyz",
+      "outputs/execution_jobs/job_313ce3e8c00747559e034dbfe4360bd0/stdout.log",
+      "outputs/execution_jobs/job_4cbf54a163d14431bee0bc00d1eb48d3/stdout.log",
+      "outputs/execution_jobs/job_1554cef6afbf4ba380d1f2d5fdb0c050/stdout.log",
+      "outputs/execution_jobs/job_1554cef6afbf4ba380d1f2d5fdb0c050/input.xyz",
+      "outputs/execution_jobs/job_309130f3596b4fdab7272ac9e7db3617/stdout.log",
+      "outputs/execution_jobs/job_3334ee1113a640e6b5f5a5b7f698ff56/stdout.log",
+      "outputs/execution_jobs/job_a1d5f87db63e481cb2804f40a0325400/stdout.log",
+      "outputs/execution_jobs/job_bbad9e66353f4276b7d4b08b74327ed2/outputs/wg1_nto_character.json",
+      "outputs/execution_jobs/job_953f0948511b4765b52bb4aa47da48a8/stdout.log",
+      "outputs/execution_jobs/job_f12cf5ec45124635b322f5b92a66cbcc/stdout.log",
+      "outputs/execution_jobs/job_b735b38987034dc69ce77c90c681091c/outputs/wg1_computational_summary.json",
+      "outputs/execution_jobs/job_ba570ecabd27450bab638078caa6463f/stdout.log",
+      "outputs/execution_jobs/job_48432acce98f426a830364549640c68c/stdout.log",
+      "report/report.md"
+    ]
+  }
+}

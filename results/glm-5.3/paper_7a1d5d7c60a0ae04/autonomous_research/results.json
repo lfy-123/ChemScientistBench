@@ -1,0 +1,433 @@
+{
+  "schema_version": "research-submission/v1-20261014",
+  "hypotheses": [
+    {
+      "hypothesis_id": "H1",
+      "statement": "The catalyst ranking in the K4 screen (A > B > C in cyclic ether yield, and A >> B > C in furan byproduct) is governed primarily by Lewis acidity / hydride-transfer ability of the borane, which decreases as electron-withdrawing aryls are replaced by the 2,6-dichlorophenyl group and as C6F5 is replaced by C6HF4.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H2",
+      "statement": "Cis selectivity in D4/D5 ring closure is kinetic: hydride delivery to the anti face of the oxocarbenium carbon (giving the cis ether) has a lower barrier than syn-face delivery (giving the trans ether), even though the trans furan product is (slightly) the more stable isomer.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H3",
+      "statement": "Replacing one C6F5 ring of catalyst A with a 2,6-dichlorophenyl ring (catalyst B) increases the cis:trans discrimination in D4 because the bulkier, less symmetric aryls amplify steric bias against syn-face hydride delivery.",
+      "status": "supported-with-caveats"
+    },
+    {
+      "hypothesis_id": "H4",
+      "statement": "With catalyst A fixed, D5 (six-membered ring) shows stronger cis selectivity than D4 (five-membered ring) because the larger ring permits the syn-face hydride-delivery geometry to relax, lowering the barrier gap further, while the cis thp product is also slightly more stable, reinforcing (but not causing) the selectivity.",
+      "status": "supported"
+    }
+  ],
+  "investigations": [
+    {
+      "investigation_id": "INV1",
+      "purpose": "Build 3D structures of all supplied species (oxocarbenium cations D4/D5, boranes A/B/C, borohydrides A/B/C, fluoride adducts, cis/trans products) plus 24 hydride-transfer TS guesses (both faces x 3 rolls x 4 systems) from the mapped SMILES.",
+      "method": "RDKit ETKDGv3 embedding with MMFF/UFF relaxation in a managed analysis job (code/build_structures.py), then geometric refinement of TS guesses (C2-H 1.55 A, B-H 1.30 A, roll-angle scan maximizing the minimum heavy-atom interfragment distance) in a second managed job (code/refine_ts_guesses.py).",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_d118a74b4f5b4d93a4b341e670277b01/outputs/structures_manifest.json",
+        "outputs/execution_jobs/job_a2d1280cb6aa43548dd33fc86a6f6ad8/outputs/refined_ts_manifest.json",
+        "code/build_structures.py",
+        "code/refine_ts_guesses.py"
+      ],
+      "outcome": "39 minimum/product structures and 24 refined TS guess geometries produced. A Rodrigues-formula bug that broke some trans-face borohydride placements (B-H up to 137 A) was found and fixed; affected TS files were rebuilt from clean fragments.",
+      "next_decision": "Proceed to DFT single points and constrained TS-channel optimizations on the refined geometries."
+    },
+    {
+      "investigation_id": "INV2",
+      "purpose": "Quantify the Lewis acidity / hydride affinity of catalysts A, B, C with a consistent, energy-additive computational protocol.",
+      "method": "B97-3c (ORCA 6.1.1) single-point energies of boranes, [Ar3B-F]- adducts and isolated F-; fluoride affinity dE = E(adduct) - E(borane) - E(F-).",
+      "status": "completed",
+      "artifact_paths": [
+        "research/orca_inputs/F_minus.inp",
+        "research/orca_inputs/adduct_AF.inp",
+        "research/orca_inputs/adduct_BF.inp",
+        "research/orca_inputs/adduct_CF.inp",
+        "outputs/execution_jobs/job_16b02871a95c41e889f4c5229af215ed/stdout.log",
+        "outputs/execution_jobs/job_822e0b7198dc4090abe43d9626e78c39/stdout.log",
+        "outputs/execution_jobs/job_53e3dbf368ec498fb04037d02e722243/stdout.log",
+        "outputs/execution_jobs/job_8623836626c644e29084127434b2b068/stdout.log",
+        "outputs/execution_jobs/job_36995d9780a84f3c9ce211daed32440f/stdout.log",
+        "research/fluoride_affinity.json"
+      ],
+      "outcome": "Fluoride affinities: A -106.16, B -96.01, C -91.66 kcal/mol, reproducing the K4 yield/furan ranking (A > B > C).",
+      "next_decision": "Use the same B97-3c protocol for product and TS-channel energetics."
+    },
+    {
+      "investigation_id": "INV3",
+      "purpose": "Determine whether the D4 cis:trans ratio is controlled by product stability (thermodynamics) or by the hydride-delivery barrier (kinetics).",
+      "method": "B97-3c geometry optimizations of cis/trans 2,5-diphenyltetrahydrofuran and 2,6-diphenyltetrahydropyran followed by B97-3c harmonic frequency calculations (298.15 K) to confirm both are minima and obtain free energies.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_53182f30d20a45aa8d29f9ad77388364/stdout.log",
+        "outputs/execution_jobs/job_8ec5f32cd5c245a3bb793df9ee0f7991/stdout.log",
+        "outputs/execution_jobs/job_3feae2d4eceb4e20873fc655efd14a09/stdout.log",
+        "outputs/execution_jobs/job_1fb3182b69ce4b75b4e0968c675044c6/stdout.log",
+        "outputs/execution_jobs/job_060cd3b86b3b4f52974c69aba6ed29ee/stdout.log",
+        "outputs/execution_jobs/job_720898f8ec5b47ab8136732fdcb0e08d/stdout.log",
+        "outputs/execution_jobs/job_1bb87fa6215b406bb35b271c58f154f5/stdout.log",
+        "outputs/execution_jobs/job_f91811d2bd8e467db7ce865f6276a63a/stdout.log",
+        "research/product_thermo.json"
+      ],
+      "outcome": "All four products are minima (0 imaginary modes). dG(trans-cis, 298 K) = +0.06 kcal/mol (furan) and -0.35 kcal/mol (thp): product stability differences are an order of magnitude too small and point the wrong way for D4, so cis selectivity cannot be thermodynamic.",
+      "next_decision": "Compare competing hydride-delivery channels directly."
+    },
+    {
+      "investigation_id": "INV4",
+      "purpose": "Compare the two competing hydride-delivery channels (anti face -> cis product vs syn face -> trans product) for D4 with catalysts A, B, C and for D5 with catalyst A.",
+      "method": "Constrained B97-3c geometry optimizations of the cation + borohydride pair (charge 0) with the forming C2-H distance fixed at 1.55 A, one channel per face; the relaxed energy difference between channels approximates the barrier difference (TS proxy). Ratio = exp(dE/RT) at 353.15 K.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_1561d972580e40b780718d0a55fc235e/stdout.log",
+        "outputs/execution_jobs/job_9f7115a3c3a041aeb399b01a6379899a/stdout.log",
+        "outputs/execution_jobs/job_c7e1ac3d7f8d490baba0c71d4cefa26c/stdout.log",
+        "outputs/execution_jobs/job_b7ae8f5b02cf4684a3c7e48b59898431/stdout.log",
+        "outputs/execution_jobs/job_3e3fd1eb126e4af08a417e20be67a895/stdout.log",
+        "outputs/execution_jobs/job_774ad40a029948878c97ae62e0917fc9/stdout.log",
+        "outputs/execution_jobs/job_2e6b289607cf4224bb48054c3e790f69/stdout.log",
+        "outputs/execution_jobs/job_be6db9728de049208c1173fc03e552e0/stdout.log",
+        "research/ts_cstr_energies.json",
+        "research/final_ts_classification.json",
+        "research/trans_job_convergence.md"
+      ],
+      "outcome": "Channel splittings dE(trans channel - cis channel): D4/A 2.95, D4/B 7.19, D4/C 2.98, D5/A 8.56 kcal/mol. Cis-channel optimizations converged; trans-channel runs hit the 200-cycle cap with energies flat to < 0.06 kcal/mol per cycle and RMS gradients within tolerance (see research/trans_job_convergence.md).",
+      "next_decision": "Assemble the final evidence table and write the report."
+    },
+    {
+      "investigation_id": "INV5",
+      "purpose": "Consolidate all energies, stoichiometric expressions and derived quantities into one auditable evidence table.",
+      "method": "Managed analysis job (code/final_analysis.py) re-parsing the four Freq outputs (ZPE/enthalpy/Gibbs) and combining all B97-3c energies with explicit definitions.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_0a97c5112f6c41b5b90d34e0174ccc5d/outputs/final_evidence.json",
+        "outputs/execution_jobs/job_0a97c5112f6c41b5b90d34e0174ccc5d/outputs/product_thermo.json",
+        "research/final_evidence.json",
+        "code/final_analysis.py"
+      ],
+      "outcome": "final_evidence.json contains fluoride affinities, product dE/dG, channel splittings, predicted 353 K ratios, A->B and D4->D5 deltas, and channel endpoint reaction energies with definitions.",
+      "next_decision": "Write report/results.json and report/report.md and validate against submission_schema.json."
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "EV1",
+      "investigation_ids": [
+        "INV2"
+      ],
+      "description": "Fluoride-ion affinity of the three boranes (B97-3c single points; dE = E([Ar3B-F]-) - E(Ar3B) - E(F-)).",
+      "artifact_paths": [
+        "research/fluoride_affinity.json",
+        "research/final_evidence.json"
+      ],
+      "quantities": [
+        {
+          "name": "fluoride_affinity_A",
+          "value": -106.16,
+          "unit": "kcal/mol",
+          "conditions": "B97-3c/def2-mTZVP, isolated species, 0 K electronic energies",
+          "definition": "E([B(C6F5)3-F]-) - E(B(C6F5)3) - E(F-)"
+        },
+        {
+          "name": "fluoride_affinity_B",
+          "value": -96.01,
+          "unit": "kcal/mol",
+          "conditions": "B97-3c/def2-mTZVP, isolated species, 0 K electronic energies",
+          "definition": "E([B(C6F5)2(C6H3Cl2)-F]-) - E(borane_B) - E(F-)"
+        },
+        {
+          "name": "fluoride_affinity_C",
+          "value": -91.66,
+          "unit": "kcal/mol",
+          "conditions": "B97-3c/def2-mTZVP, isolated species, 0 K electronic energies",
+          "definition": "E([B(C6HF4)2(C6H3Cl2)-F]-) - E(borane_C) - E(F-)"
+        }
+      ]
+    },
+    {
+      "evidence_id": "EV2",
+      "investigation_ids": [
+        "INV3"
+      ],
+      "description": "Neutral product stabilities (cis vs trans) of the two cyclic ethers from B97-3c optimization and harmonic frequencies.",
+      "artifact_paths": [
+        "research/product_thermo.json",
+        "research/final_evidence.json"
+      ],
+      "quantities": [
+        {
+          "name": "dE_trans_minus_cis_furan",
+          "value": -0.199,
+          "unit": "kcal/mol",
+          "conditions": "B97-3c optimized geometries, 0 K electronic energies",
+          "definition": "E(2,5-diphenyltetrahydrofuran trans) - E(cis)"
+        },
+        {
+          "name": "dG_trans_minus_cis_furan_298K",
+          "value": 0.062,
+          "unit": "kcal/mol",
+          "conditions": "B97-3c harmonic, 298.15 K, 1 atm",
+          "definition": "G298(trans furan) - G298(cis furan)"
+        },
+        {
+          "name": "dE_trans_minus_cis_thp",
+          "value": 0.158,
+          "unit": "kcal/mol",
+          "conditions": "B97-3c optimized geometries, 0 K electronic energies",
+          "definition": "E(2,6-diphenyltetrahydropyran trans) - E(cis)"
+        },
+        {
+          "name": "dG_trans_minus_cis_thp_298K",
+          "value": -0.346,
+          "unit": "kcal/mol",
+          "conditions": "B97-3c harmonic, 298.15 K, 1 atm",
+          "definition": "G298(trans thp) - G298(cis thp)"
+        },
+        {
+          "name": "imaginary_modes_all_products",
+          "value": 0,
+          "unit": "modes",
+          "conditions": "B97-3c analytic Hessian, all four products",
+          "definition": "number of imaginary frequencies (minima confirmation)"
+        }
+      ]
+    },
+    {
+      "evidence_id": "EV3",
+      "investigation_ids": [
+        "INV4"
+      ],
+      "description": "Hydride-delivery channel splitting dE(trans channel - cis channel) from constrained B97-3c relaxations (C2-H frozen at 1.55 A) of the charge-0 cation + borohydride pair.",
+      "artifact_paths": [
+        "research/ts_cstr_energies.json",
+        "research/final_evidence.json",
+        "research/trans_job_convergence.md"
+      ],
+      "quantities": [
+        {
+          "name": "channel_splitting_D4_A",
+          "value": 2.953,
+          "unit": "kcal/mol",
+          "conditions": "B97-3c, charge 0 pair, C2-H constrained 1.55 A, 353.15 K selectivity conditions",
+          "definition": "E(syn-face channel, trans product) - E(anti-face channel, cis product), D4 + borohydride A"
+        },
+        {
+          "name": "channel_splitting_D4_B",
+          "value": 7.185,
+          "unit": "kcal/mol",
+          "conditions": "B97-3c, charge 0 pair, C2-H constrained 1.55 A, 353.15 K selectivity conditions",
+          "definition": "E(syn-face channel) - E(anti-face channel), D4 + borohydride B"
+        },
+        {
+          "name": "channel_splitting_D4_C",
+          "value": 2.976,
+          "unit": "kcal/mol",
+          "conditions": "B97-3c, charge 0 pair, C2-H constrained 1.55 A, 353.15 K selectivity conditions",
+          "definition": "E(syn-face channel) - E(anti-face channel), D4 + borohydride C"
+        },
+        {
+          "name": "channel_splitting_D5_A",
+          "value": 8.559,
+          "unit": "kcal/mol",
+          "conditions": "B97-3c, charge 0 pair, C2-H constrained 1.55 A, 353.15 K selectivity conditions",
+          "definition": "E(syn-face channel) - E(anti-face channel), D5 + borohydride A"
+        },
+        {
+          "name": "predicted_cis_trans_ratio_D4_A_353K",
+          "value": 67.2,
+          "unit": "ratio",
+          "conditions": "T = 353.15 K (80 C), dE = 2.953 kcal/mol, ratio = exp(dE/(RT))",
+          "definition": "exp(2.953/(1.9872041e-3*353.15))"
+        },
+        {
+          "name": "predicted_cis_trans_ratio_D4_B_353K",
+          "value": 27942.6,
+          "unit": "ratio",
+          "conditions": "T = 353.15 K (80 C), dE = 7.185 kcal/mol",
+          "definition": "exp(7.185/(1.9872041e-3*353.15))"
+        },
+        {
+          "name": "predicted_cis_trans_ratio_D5_A_353K",
+          "value": 198003.3,
+          "unit": "ratio",
+          "conditions": "T = 353.15 K (80 C), dE = 8.559 kcal/mol",
+          "definition": "exp(8.559/(1.9872041e-3*353.15))"
+        }
+      ]
+    },
+    {
+      "evidence_id": "EV4",
+      "investigation_ids": [
+        "INV4"
+      ],
+      "description": "Substitution (A -> B) and ring-size (D4 -> D5) effects on the cis channel discrimination.",
+      "artifact_paths": [
+        "research/final_evidence.json"
+      ],
+      "quantities": [
+        {
+          "name": "A_to_B_D4_discrimination_change",
+          "value": 4.232,
+          "unit": "kcal/mol",
+          "conditions": "B97-3c constrained channel splittings, D4",
+          "definition": "channel_splitting_D4_B - channel_splitting_D4_A = 7.185 - 2.953"
+        },
+        {
+          "name": "D4_vs_D5_discrimination_change_with_A",
+          "value": 5.606,
+          "unit": "kcal/mol",
+          "conditions": "B97-3c constrained channel splittings, catalyst A",
+          "definition": "channel_splitting_D5_A - channel_splitting_D4_A = 8.559 - 2.953"
+        }
+      ]
+    },
+    {
+      "evidence_id": "EV5",
+      "investigation_ids": [
+        "INV4",
+        "INV5"
+      ],
+      "description": "Hydride-transfer channel endpoint energies (reaction energy of the full local stage, charge-0 set): dE = E(product) + E(borane) - E(constrained channel endpoint).",
+      "artifact_paths": [
+        "research/final_evidence.json"
+      ],
+      "quantities": [
+        {
+          "name": "reaction_energy_D4_A_cis",
+          "value": -8.21,
+          "unit": "kcal/mol",
+          "conditions": "B97-3c, charge 0, D4 + borohydride A, cis channel",
+          "definition": "E(furan cis) + E(borane_A) - E(constrained cis endpoint)"
+        },
+        {
+          "name": "reaction_energy_D4_A_trans",
+          "value": -11.37,
+          "unit": "kcal/mol",
+          "conditions": "B97-3c, charge 0, D4 + borohydride A, trans channel",
+          "definition": "E(furan trans) + E(borane_A) - E(constrained trans endpoint)"
+        },
+        {
+          "name": "reaction_energy_D4_B_cis",
+          "value": -16.81,
+          "unit": "kcal/mol",
+          "conditions": "B97-3c, charge 0, D4 + borohydride B, cis channel",
+          "definition": "E(furan cis) + E(borane_B) - E(constrained cis endpoint)"
+        },
+        {
+          "name": "reaction_energy_D5_A_cis",
+          "value": -4.99,
+          "unit": "kcal/mol",
+          "conditions": "B97-3c, charge 0, D5 + borohydride A, cis channel",
+          "definition": "E(thp cis) + E(borane_A) - E(constrained cis endpoint)"
+        },
+        {
+          "name": "reaction_energy_D5_A_trans",
+          "value": -13.39,
+          "unit": "kcal/mol",
+          "conditions": "B97-3c, charge 0, D5 + borohydride A, trans channel",
+          "definition": "E(thp trans) + E(borane_A) - E(constrained trans endpoint)"
+        }
+      ]
+    }
+  ],
+  "conclusions": [
+    {
+      "conclusion_id": "C1",
+      "statement": "The catalyst screen is explained by Lewis acidity: computed fluoride affinities A (-106.16) > B (-96.01) > C (-91.66) kcal/mol track the K4 cyclic-ether yields (A 66% > B 48% > C 30%) and furan byproduct (A 31% >> B 2% > C <1%). Replacing a C6F5 ring by the less electron-withdrawing 2,6-dichlorophenyl ring (A -> B) and further replacing C6F5 by C6HF4 (B -> C) both reduce borane acidity and hence hydride-transfer/hydrogenolysis activity; A's stronger acidity also promotes the dehydrating/aromatization side channel (furan formation in the K4 screen) that the weaker catalysts suppress.",
+      "evidence_ids": [
+        "EV1"
+      ],
+      "scope_and_uncertainty": "B97-3c single-point fluoride affinities on isolated species; no solvation or thermal corrections. The ordering is robust (gaps of ~10 and ~4 kcal/mol) but absolute values carry method uncertainty of a few kcal/mol. Affinity ordering is consistent with, not proof of, the activity ordering, since endpoint yields also reflect deactivation and downstream steps outside the boundary."
+    },
+    {
+      "conclusion_id": "C2",
+      "statement": "Cis selectivity in the D4 cyclization is kinetic, not thermodynamic: the anti-face hydride-delivery channel (leading to the cis ether) lies 2.95 kcal/mol (catalyst A) and 7.19 kcal/mol (catalyst B) below the syn-face channel, while the trans furan product is actually the marginally more stable isomer (dG(trans-cis) = +0.06 kcal/mol at 298 K, i.e. within noise). The computed splittings overestimate the experimental 10:1 and 20:1 cis:trans ratios (67:1 and ~2.8e4:1 predicted at 353 K), correctly recovering the sign and the direction of the A -> B increase.",
+      "evidence_ids": [
+        "EV2",
+        "EV3"
+      ],
+      "scope_and_uncertainty": "Channel splittings come from constrained stationary points (C2-H frozen at 1.55 A), not frequency-verified TSs; the trans-channel relaxations ring-flipped toward cis-like conformations, making those energies upper bounds on the true trans barrier and hence the splitting an overestimate. No solvent (CPME) or thermal corrections are included."
+    },
+    {
+      "conclusion_id": "C3",
+      "statement": "Substituting one C6F5 ring of A by 2,6-dichlorophenyl (catalyst B) strengthens D4 stereochemical discrimination by 4.23 kcal/mol, from 2.95 to 7.19 kcal/mol, consistent with the experimental cis:trans increase from 10:1 to 20:1 (a 2x increase needs only +0.44 kcal/mol). The effect is steric: the ortho-chlorinated aryl of borohydride B collides with the substrate when delivering hydride to the crowded syn face, while Lewis acidity simultaneously drops by ~10 kcal/mol (EV1), explaining B's lower yield (31% vs 94%).",
+      "evidence_ids": [
+        "EV1",
+        "EV4",
+        "EV3"
+      ],
+      "scope_and_uncertainty": "Same TS-proxy caveats as C2; the absolute magnitudes are overestimates but the increment between the two catalysts shares most of the protocol error and is more reliable. The 'cis-like relaxation' of the trans channel for B (B-H 1.19 A at the final constrained geometry) means 7.19 kcal/mol is an upper bound."
+    },
+    {
+      "conclusion_id": "C4",
+      "statement": "With catalyst A fixed, moving from the five-membered (D4) to the six-membered ring (D5) increases the cis-channel preference by 5.61 kcal/mol (2.95 -> 8.56 kcal/mol), consistent with the experimental jump from 10:1 to >20:1. For the thp products, the cis isomer is also slightly more stable (dG(cis-trans) = +0.35 kcal/mol at 298 K, opposite in sign to furan), so in D5 product stability weakly reinforces the kinetic preference, whereas in D4 the two act in opposite directions and the kinetic term dominates. In both cases the formation preference (2.95-8.56 kcal/mol) is an order of magnitude larger than the product free-energy difference (<= 0.35 kcal/mol).",
+      "evidence_ids": [
+        "EV2",
+        "EV3",
+        "EV4"
+      ],
+      "scope_and_uncertainty": "D5 > 20:1 is a lower bound, so only sign agreement can be claimed. TS-proxy caveats as in C2; D5 trans channel relaxed with B-H 1.19 A, making its 8.56 kcal/mol splitting an upper bound. Product dG values (298 K harmonic, no conformer averaging) have ~0.5 kcal/mol uncertainty, the same order as the differences themselves."
+    }
+  ],
+  "limitations": [
+    "Hydride-delivery barriers were estimated with constrained relaxations (C2-H frozen at 1.55 A) rather than fully located, frequency-verified transition states; the channel splittings are therefore approximations of Delta-Delta-G-double-dagger and systematically overestimate the ratios.",
+    "The syn-face (trans-product) channels relaxed toward cis-like ring conformations under the constraint (final B-H 1.19-2.11 A) and hit the 200-cycle optimization cap (energies flat to <0.06 kcal/mol per cycle; RMS gradient within tolerance), so those channel energies are upper bounds.",
+    "Isolated-anion B97-3c single points of the borohydrides are SCF-pathological (the excess hydride localizes on a fluoroaryl ring), so all reported energies use only charge-0 combined systems or isolated F-; hydride affinities of the boranes are therefore inferred from fluoride affinities rather than computed directly.",
+    "xTB (GFN2) energies of separated fragment pairs are strongly non-additive (up to +1394 kcal/mol at 8 A separation) and were discarded; all quantitative energetics are B97-3c DFT.",
+    "Product free energies are 298.15 K harmonic values (ORCA default) while the experiments run at 353.15 K (D4/D5) or 323.15 K (K4 screen); no quasi-harmonic or solvent corrections (CPME / diisopropyl ether) were applied.",
+    "No conformational averaging for the products (a single lowest conformer per diastereomer) or for the constrained channels.",
+    "Solvent, counterion effects and the catalyst-regeneration cycle are outside the declared boundary; endpoint yields are not elementary rate constants, so only orderings, not yields, are predicted.",
+    "B97-3c (composite DFT, def2-mTZVP basis) is the only electronic-structure level used; no higher-level or post-DFT refinement was performed."
+  ],
+  "reproducibility": {
+    "software": [
+      "ORCA 6.1.1 (B97-3c composite DFT: B97-G exchange-correlation, def2-mTZVP basis, D3(BJ) + ATM dispersion; %pal nprocs 4, %maxcore 3000 per job)",
+      "RDKit 2025.09.5 (ETKDGv3 embedding, MMFF94/UFF relaxation)",
+      "Python 3 (numpy 2.x) managed analysis runtime 'core' for structure building, TS refinement and final consolidation"
+    ],
+    "model_and_settings": "All electronic-structure energies are B97-3c single points (keyword 'B97-3c SP'), geometry optimizations ('B97-3c Opt'), constrained optimizations ('B97-3c Opt' + %geom Constraints { B C2 H C } / { B B H C } freezing the forming C2-H distance at 1.55 A) and analytic frequencies ('B97-3c Freq') at the ORCA 6.1.1 defaults. Charges/multiplicities: combined pairs, boranes, products charge 0 singlet; oxocarbenium cations +1 singlet; borohydrides and fluoride adducts -1 singlet; isolated F- -1 singlet. Face convention: the normal of the C2 trigonal plane pointing toward the C5-phenyl is the syn face; anti-face hydride delivery gives the cis product, syn-face gives trans (verified by geometric classification of the final constrained geometries, research/final_ts_classification.json). Structure generation: mapped SMILES -> RDKit AddHs -> ETKDGv3 (seeds 20261116+ / 777+) -> MMFF or UFF relaxation. TS guess refinement: C2-H 1.55 A, B-H 1.30 A, 5-degree roll scan maximizing the minimum heavy-atom interfragment distance. Selectivity mapping: ratio = exp(dE/(RT)), T = 353.15 K, R = 1.9872041e-3 kcal/(mol K). Hartree-to-kcal/mol factor 627.5094740631.",
+    "artifact_index": [
+      "report/results.json",
+      "report/report.md",
+      "research/final_evidence.json",
+      "research/product_thermo.json",
+      "research/ts_cstr_energies.json",
+      "research/fluoride_affinity.json",
+      "research/orca_sp_energies.json",
+      "research/orca_opt_energies.json",
+      "research/final_ts_classification.json",
+      "research/trans_job_convergence.md",
+      "research/refined_ts_manifest.json",
+      "research/orca_inputs/jobs.json",
+      "code/build_structures.py",
+      "code/refine_ts_guesses.py",
+      "code/final_analysis.py",
+      "outputs/execution_jobs/job_d118a74b4f5b4d93a4b341e670277b01/outputs/structures_manifest.json",
+      "outputs/execution_jobs/job_a2d1280cb6aa43548dd33fc86a6f6ad8/outputs/refined_ts_manifest.json",
+      "outputs/execution_jobs/job_0a97c5112f6c41b5b90d34e0174ccc5d/outputs/final_evidence.json",
+      "outputs/execution_jobs/job_36995d9780a84f3c9ce211daed32440f/stdout.log",
+      "outputs/execution_jobs/job_822e0b7198dc4090abe43d9626e78c39/stdout.log",
+      "outputs/execution_jobs/job_53e3dbf368ec498fb04037d02e722243/stdout.log",
+      "outputs/execution_jobs/job_8623836626c644e29084127434b2b068/stdout.log",
+      "outputs/execution_jobs/job_53182f30d20a45aa8d29f9ad77388364/stdout.log",
+      "outputs/execution_jobs/job_8ec5f32cd5c245a3bb793df9ee0f7991/stdout.log",
+      "outputs/execution_jobs/job_3feae2d4eceb4e20873fc655efd14a09/stdout.log",
+      "outputs/execution_jobs/job_1fb3182b69ce4b75b4e0968c675044c6/stdout.log",
+      "outputs/execution_jobs/job_060cd3b86b3b4f52974c69aba6ed29ee/stdout.log",
+      "outputs/execution_jobs/job_720898f8ec5b47ab8136732fdcb0e08d/stdout.log",
+      "outputs/execution_jobs/job_1bb87fa6215b406bb35b271c58f154f5/stdout.log",
+      "outputs/execution_jobs/job_f91811d2bd8e467db7ce865f6276a63a/stdout.log",
+      "outputs/execution_jobs/job_1561d972580e40b780718d0a55fc235e/stdout.log",
+      "outputs/execution_jobs/job_9f7115a3c3a041aeb399b01a6379899a/stdout.log",
+      "outputs/execution_jobs/job_c7e1ac3d7f8d490baba0c71d4cefa26c/stdout.log",
+      "outputs/execution_jobs/job_b7ae8f5b02cf4684a3c7e48b59898431/stdout.log",
+      "outputs/execution_jobs/job_3e3fd1eb126e4af08a417e20be67a895/stdout.log",
+      "outputs/execution_jobs/job_774ad40a029948878c97ae62e0917fc9/stdout.log",
+      "outputs/execution_jobs/job_2e6b289607cf4224bb48054c3e790f69/stdout.log",
+      "outputs/execution_jobs/job_be6db9728de049208c1173fc03e552e0/stdout.log"
+    ]
+  }
+}

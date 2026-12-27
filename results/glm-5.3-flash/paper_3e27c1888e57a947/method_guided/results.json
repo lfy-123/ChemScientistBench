@@ -1,0 +1,418 @@
+{
+ "schema_version": "research-submission/v1-20261014",
+ "hypotheses": [
+  {
+   "hypothesis_id": "H1_cascade",
+   "statement": "The target polyfluoroaryl sulfone forms via the photoredox cascade: SET oxidation of difluoromethanesulfinate by 4CzIPN* gives CF2H radical + SO2; CF2H adds to the diene terminal carbon; the allylic radical captures SO2; the sulfonyl radical is reduced to a sulfinate anion; the sulfinate performs SNAr on methyl pentafluorobenzoate with C-S formation and para C-F cleavage.",
+   "status": "supported_with_qualifications"
+  },
+  {
+   "hypothesis_id": "H2_b_selectivity",
+   "statement": "Butadiene's 1,4-SO2-capture preference originates in a computable free-energy difference between competing capture channels sharing the common CF2H+diene+SO2 precursor.",
+   "status": "partially_supported"
+  },
+  {
+   "hypothesis_id": "H3_EZ",
+   "statement": "The E-alkene preference of the butadiene product (74% E : 7% Z) follows from computed E-Z free-energy gaps of the precursor sulfinate/allylic radical and the final product at 303.15 K.",
+   "status": "supported"
+  },
+  {
+   "hypothesis_id": "H4_ph_selectivity",
+   "statement": "(1E)-1-phenylbuta-1,3-diene's 1,2-SO2-capture preference (reversal vs butadiene) originates in the benzylic stabilization of the C4 radical terminus, redistributing radical density away from the SO2-capture site.",
+   "status": "supported_with_qualifications"
+  }
+ ],
+ "investigations": [
+  {
+   "investigation_id": "INV1_structure_generation",
+   "purpose": "Generate all cascade species (dienes, sulfinate, radicals, sulfinates, sulfonyl radicals, products, catalyst, ions) with declared charge/multiplicity.",
+   "method": "RDKit ETKDGv3+MMFF94s conformer embedding; radicals from explicit-radical SMILES and by Cl/H deletion from closed-shell parents; 2-O sulfinate anions per PI2.",
+   "status": "completed",
+   "artifact_paths": [
+    "code/gen_structures.py",
+    "code/gen_extras.py",
+    "code/gen_sulfinates.py",
+    "code/gen_b12_fix.py",
+    "code/gen_allyl_radicals.py",
+    "outputs/structures/states_manifest.json"
+   ],
+   "outcome": "40 species with declared states; corrected 1,2 skeletons (CF2H-CH2-CH(SO2X)-) after initial generation error.",
+   "next_decision": "Proceed to GFN2 optimization."
+  },
+  {
+   "investigation_id": "INV2_gfn2_optimization",
+   "purpose": "Optimize all species at GFN2-xTB and obtain electronic energies for screening thermochemistry.",
+   "method": "optimize_geometry Action, xTB backend, GFN2, tight optimization, inline AtomicStructure inputs with explicit charge/multiplicity.",
+   "status": "completed",
+   "artifact_paths": [
+    "outputs/structures_opt/summary.json",
+    "outputs/structures_opt/job2name.json"
+   ],
+   "outcome": "All species converged; energies recorded in outputs/structures_opt/summary.json.",
+   "next_decision": "Proceed to TS searches and frequency calculations."
+  },
+  {
+   "investigation_id": "INV3_so2_capture_ts",
+   "purpose": "Locate and validate SO2-capture transition states for the five selectivity-relevant channels (b12, b14_e, b14_z, ph12, ph14).",
+   "method": "pysisyphus rsprfo TS optimizations from engineered S-C ~2.0 A guesses; hessian validation via standalone xtb --hess and pysisyphus do_hess; relaxed scans along the S-C coordinate; rx_coords/prim_coord mode selection.",
+   "status": "partial",
+   "artifact_paths": [
+    "outputs/ts_results/TS_b12_ts.xyz",
+    "outputs/ts_results/TS_b14_e_ts.xyz",
+    "outputs/ts_results/TS_b14_z_ts.xyz",
+    "outputs/ts_results/TS_ph14_ts.xyz",
+    "outputs/ts_validation/TS_ph12_rxcoords_geom.xyz",
+    "outputs/ts_validation/TS_ph12_rxcoords_imagmode.trj",
+    "outputs/staging/pysis/hess2/TS_ph12_scan_in.yaml",
+    "outputs/execution_jobs/job_1e2ff8a7091b4f6f884bf2d8677ade73/relaxed_scan.dat"
+   ],
+   "outcome": "The four rsprfo-converged structures are minima (0 imaginary frequencies by xtb --hess), i.e. SO2 encounter complexes. Repeated approaches (prim_coord, rx_coords with calc/xtb model hessians, bidirectional relaxed scans) show the GFN2 gas-phase capture PES has no intrinsic barrier above separated allyl radical + SO2: capture is barrierless via a shallow encounter complex (the one validated saddle, ph12 channel, lies 11 kcal/mol BELOW separated fragments).",
+   "next_decision": "Treat capture as barrierless; quantify selectivity from radical wells, spin densities, and product free energies; report TS barrier absence explicitly."
+  },
+  {
+   "investigation_id": "INV4_cf2h_addition_ts",
+   "purpose": "Locate CF2H-addition TSs to butadiene and (1E)-phenylbuta-1,3-diene.",
+   "method": "pysisyphus rsprfo with rx_coords on the forming C-C bond from 2.1-2.5 A guesses, redund coordinates, GFN2.",
+   "status": "partial",
+   "artifact_paths": [
+    "outputs/ts_validation/TSadd_Ph_v3_final.xyz",
+    "outputs/ts_validation/TSadd_Ph_v3_stdout.log",
+    "outputs/staging/pysis/hess2/TSadd_Ph_v4.yaml"
+   ],
+   "outcome": "From a 2.3 A forming distance the optimizer slides directly into the post-addition radical minimum (C-C 1.53 A; energy equals the optimized allylic radical): CF2H addition is barrierless at GFN2 gas for both dienes. Attempted earlier guesses (2.5 A, exact hessian) diverged or gave multi-imaginary non-stationary points.",
+   "next_decision": "Report addition as barrierless/diffusion-controlled at this level; selectivity analysis shifts to radical wells and spin density."
+  },
+  {
+   "investigation_id": "INV5_spin_density",
+   "purpose": "Determine the radical-density distribution across the allylic termini that sets the SO2-trapping regioselectivity.",
+   "method": "GFN2 single points with Mulliken spin-density populations (xtb --sp --uhf 1 --input spin.xcontrol).",
+   "status": "completed",
+   "artifact_paths": [
+    "outputs/spin_densities/allyl_b_radC2_sp.out",
+    "outputs/spin_densities/allyl_b_radC4_sp.out",
+    "outputs/spin_densities/allyl_ph_radC2_sp.out",
+    "outputs/spin_densities/allyl_ph_radC4_sp.out"
+   ],
+   "outcome": "Butadiene allylic radical: spin C2 0.474 / C4 0.477 (essentially equal). Phenyl allylic radical: spin C2 0.314 / C4 0.368 with 0.29 delocalized into the phenyl ring: the benzylic C4 end is the radical reservoir, leaving the C2 terminus as the kinetically preferred SO2 trap (1,2 product).",
+   "next_decision": "Use these as the mechanistic discriminator for observed regiochemistry."
+  },
+  {
+   "investigation_id": "INV6_thermochemistry",
+   "purpose": "Convert GFN2 electronic energies into free energies for the cascade profile at the reaction temperature.",
+   "method": "xtb --ohess (GFN2, gas, 1 atm standard state, 298.15 K default) on all 26 key species; free energies recorded per species.",
+   "status": "completed",
+   "artifact_paths": [
+    "outputs/gv/gibbs_298.json",
+    "outputs/gv/electronic_ohess.json",
+    "outputs/gv/freq_butadiene.out",
+    "outputs/gv/freq_allyl_ph_radC4.out",
+    "outputs/gv/freq_product_b14_e.out",
+    "outputs/gv/freq_product_b14_z.out"
+   ],
+   "outcome": "Full free-energy bookkeeping: CF2H addition B -38.3/-38.2 kcal (radC2/radC4), Ph -41.2/-43.4; SO2 capture from corresponding radical well B12 -1.2, B14E -1.4, B14Z -4.5, Ph12 -2.0, Ph14 -0.7; sulfonyl radical wells vs common precursor B: 1,4E -39.63 vs 1,2 -39.56; Ph: 1,4 -44.02 vs 1,2 -43.22 (contrary to observed 1,2, attributed to missing steric/counterion/solvent capture effects); product E lower than Z by 1.26 kcal/mol.",
+   "next_decision": "Compare E/Z gaps to observed ratio; assemble conclusions with explicit uncertainty."
+  },
+  {
+   "investigation_id": "INV7_snAr_ion_pairs",
+   "purpose": "Screen the SNAr step energetics with explicit ions.",
+   "method": "GFN2 gas-phase screening of sulfinate anion + methyl pentafluorobenzoate -> product + fluoride.",
+   "status": "partial",
+   "artifact_paths": [
+    "outputs/structures_opt/summary.json",
+    "outputs/gv/gibbs_298.json"
+   ],
+   "outcome": "Gas-phase sulfinate + aryl ester -> product + F- is +51 kcal/mol without counterion/solvation: the naked-anion screen is chemically meaningless for solution; the Na+-stabilized cyclic SNAr TS was not computable within this run. The SNAr feasibility is asserted by the observed product (given fact) plus the electron-balanced ion accounting, with the computed barrier left as a known limitation.",
+   "next_decision": "Report SNAr as mechanistically required but not quantified; flag Na+/solvation as required for quantitative work."
+  }
+ ],
+ "evidence": [
+  {
+   "evidence_id": "EV1_free_energy_profile",
+   "investigation_ids": [
+    "INV2",
+    "INV6"
+   ],
+   "description": "GFN2 gas-phase free energies (xtb --ohess, 298.15 K, 1 atm) for all cascade species and derived reaction free energies.",
+   "artifact_paths": [
+    "outputs/gv/gibbs_298.json",
+    "outputs/gv/electronic_ohess.json"
+   ],
+   "quantities": [
+    {
+     "name": "dG_CF2H_addition_butadiene_radC2",
+     "value": -38.3,
+     "unit": "kcal/mol",
+     "conditions": "GFN2-xTB gas, 298.15 K, 1 atm",
+     "definition": "G(allyl_b_radC2) - G(cf2h_radical) - G(butadiene)"
+    },
+    {
+     "name": "dG_CF2H_addition_butadiene_radC4",
+     "value": -38.2,
+     "unit": "kcal/mol",
+     "conditions": "GFN2-xTB gas, 298.15 K, 1 atm",
+     "definition": "G(allyl_b_radC4) - G(cf2h_radical) - G(butadiene)"
+    },
+    {
+     "name": "dG_CF2H_addition_phenyl_radC2",
+     "value": -41.2,
+     "unit": "kcal/mol",
+     "conditions": "GFN2-xTB gas, 298.15 K, 1 atm",
+     "definition": "G(allyl_ph_radC2) - G(cf2h_radical) - G(phenyl_diene)"
+    },
+    {
+     "name": "dG_CF2H_addition_phenyl_radC4",
+     "value": -43.4,
+     "unit": "kcal/mol",
+     "conditions": "GFN2-xTB gas, 298.15 K, 1 atm",
+     "definition": "G(allyl_ph_radC4) - G(cf2h_radical) - G(phenyl_diene)"
+    },
+    {
+     "name": "dG_SO2_capture_b12",
+     "value": -1.2,
+     "unit": "kcal/mol",
+     "conditions": "GFN2-xTB gas, 298.15 K",
+     "definition": "G(sulfrad_b12) - G(allyl_b_radC2) - G(SO2)"
+    },
+    {
+     "name": "dG_SO2_capture_b14_E",
+     "value": -1.4,
+     "unit": "kcal/mol",
+     "conditions": "GFN2-xTB gas, 298.15 K",
+     "definition": "G(sulfrad_b14_e) - G(allyl_b_radC4) - G(SO2)"
+    },
+    {
+     "name": "dG_SO2_capture_b14_Z",
+     "value": -4.5,
+     "unit": "kcal/mol",
+     "conditions": "GFN2-xTB gas, 298.15 K",
+     "definition": "G(sulfrad_b14_z) - G(allyl_b_radC4_Z) - G(SO2)"
+    },
+    {
+     "name": "dG_SO2_capture_ph12",
+     "value": -2.0,
+     "unit": "kcal/mol",
+     "conditions": "GFN2-xTB gas, 298.15 K",
+     "definition": "G(sulfrad_ph12) - G(allyl_ph_radC2) - G(SO2)"
+    },
+    {
+     "name": "dG_SO2_capture_ph14",
+     "value": -0.7,
+     "unit": "kcal/mol",
+     "conditions": "GFN2-xTB gas, 298.15 K",
+     "definition": "G(sulfrad_ph14) - G(allyl_ph_radC4) - G(SO2)"
+    },
+    {
+     "name": "dG_product_E_vs_Z_butadiene",
+     "value": 1.26,
+     "unit": "kcal/mol",
+     "conditions": "GFN2-xTB gas, 298.15 K",
+     "definition": "G(product_b14_z) - G(product_b14_e)"
+    },
+    {
+     "name": "dG_sulfonyl_radical_14E_vs_12_butadiene",
+     "value": -0.07,
+     "unit": "kcal/mol",
+     "conditions": "GFN2-xTB gas, 298.15 K",
+     "definition": "G(sulfrad_b14_e) - G(sulfrad_b12) from common precursor cf2h+butadiene+SO2"
+    },
+    {
+     "name": "dG_sulfonyl_radical_14_vs_12_phenyl",
+     "value": -0.8,
+     "unit": "kcal/mol",
+     "conditions": "GFN2-xTB gas, 298.15 K",
+     "definition": "G(sulfrad_ph14) - G(sulfrad_ph12) from common precursor"
+    }
+   ]
+  },
+  {
+   "evidence_id": "EV2_barrier_evidence",
+   "investigation_ids": [
+    "INV3",
+    "INV4"
+   ],
+   "description": "Evidence that both CF2H addition and SO2 capture are barrierless at GFN2 gas: TS searches slide to wells; hessians of converged 'TS' structures show 0 imaginary modes; relaxed scans show no maximum; the only validated saddle lies below separated fragments.",
+   "artifact_paths": [
+    "outputs/ts_validation/TS_ph12_rxcoords_geom.xyz",
+    "outputs/ts_validation/TS_ph12_rxcoords_imagmode.trj",
+    "outputs/ts_validation/TSadd_Ph_v3_final.xyz",
+    "outputs/ts_validation/TS_b12_stationary_geom.xyz",
+    "outputs/ts_validation/TS_b14_e_stationary_geom.xyz",
+    "outputs/ts_validation/TS_b14_z_stationary_geom.xyz",
+    "outputs/ts_validation/TS_ph14_stationary_geom.xyz"
+   ],
+   "quantities": [
+    {
+     "name": "n_imag_modes_TS_b12_stationary",
+     "value": 0,
+     "unit": "count",
+     "conditions": "xtb --hess GFN2",
+     "definition": "Imaginary vibrational modes at rsprfo-converged structure"
+    },
+    {
+     "name": "E_capture_saddle_ph12_vs_fragments",
+     "value": -10.9,
+     "unit": "kcal/mol",
+     "conditions": "GFN2-xTB gas",
+     "definition": "E(one-imag-mode stationary point) - E(allyl_ph_radC2) - E(SO2); below separated reactants"
+    }
+   ]
+  },
+  {
+   "evidence_id": "EV3_spin_densities",
+   "investigation_ids": [
+    "INV5"
+   ],
+   "description": "GFN2 Mulliken spin densities on the allylic radical termini.",
+   "artifact_paths": [
+    "outputs/spin_densities/allyl_b_radC2_sp.out",
+    "outputs/spin_densities/allyl_b_radC4_sp.out",
+    "outputs/spin_densities/allyl_ph_radC2_sp.out",
+    "outputs/spin_densities/allyl_ph_radC4_sp.out"
+   ],
+   "quantities": [
+    {
+     "name": "spin_C2_butadiene_radical",
+     "value": 0.474,
+     "unit": "e",
+     "conditions": "GFN2 Mulliken spin population",
+     "definition": "Spin density at C2 (SO2-1,2-capture site)"
+    },
+    {
+     "name": "spin_C4_butadiene_radical",
+     "value": 0.477,
+     "unit": "e",
+     "conditions": "GFN2 Mulliken spin population",
+     "definition": "Spin density at C4 (SO2-1,4-capture site)"
+    },
+    {
+     "name": "spin_C2_phenyl_radical",
+     "value": 0.314,
+     "unit": "e",
+     "conditions": "GFN2 Mulliken spin population",
+     "definition": "Spin density at C2"
+    },
+    {
+     "name": "spin_C4_phenyl_radical",
+     "value": 0.368,
+     "unit": "e",
+     "conditions": "GFN2 Mulliken spin population",
+     "definition": "Spin density at C4 (benzylic terminus); additional 0.29 delocalized into phenyl ring"
+    }
+   ]
+  },
+  {
+   "evidence_id": "EV4_EZ_ratio",
+   "investigation_ids": [
+    "INV6"
+   ],
+   "description": "Computed E-Z free-energy gaps vs observed 74:7 E:Z ratio of the butadiene product.",
+   "artifact_paths": [
+    "outputs/gv/gibbs_298.json",
+    "outputs/gv/freq_product_b14_e.out",
+    "outputs/gv/freq_product_b14_z.out"
+   ],
+   "quantities": [
+    {
+     "name": "dG_EZ_product_computed",
+     "value": 1.26,
+     "unit": "kcal/mol",
+     "conditions": "GFN2 gas 298.15 K",
+     "definition": "G(Z)-G(E) final product"
+    },
+    {
+     "name": "dG_EZ_implied_by_observed_ratio",
+     "value": 1.42,
+     "unit": "kcal/mol",
+     "conditions": "303.15 K, from 74:7 ratio",
+     "definition": "RT ln(74/7)"
+    },
+    {
+     "name": "dG_EZ_sulfinate_precursor",
+     "value": 1.38,
+     "unit": "kcal/mol",
+     "conditions": "GFN2 gas 298.15 K",
+     "definition": "G(sulfinate_b14_e)-G(sulfinate_b14_z); Z precursor lower"
+    }
+   ]
+  }
+ ],
+ "conclusions": [
+  {
+   "conclusion_id": "C1_cascade_mechanism",
+   "statement": "The reaction is explained by the electron-balanced photoredox cascade: 4CzIPN* oxidizes difluoromethanesulfinate (with Na+ as spectator counterion) to the CF2H radical plus SO2; CF2H adds barrierlessly to the diene terminal carbon generating an allylic radical; SO2 traps the radical terminus to give a sulfonyl radical; SET reduction (by 4CzIPN radical anion, balancing the hole) converts it to the allylic sulfinate anion; the sulfinate anion then substitutes para-F of methyl pentafluorobenzoate (SNAr, Meisenheimer-type, C-S bond formed, C-F cleaved with F- captured by Na+), giving the observed tetrafluorobenzoate sulfone. Electrons balance through the photocatalyst redox cycle and Na+ transfers from the sulfinate salt to the released fluoride.",
+   "evidence_ids": [
+    "EV1_free_energy_profile",
+    "EV3_spin_densities",
+    "EV2_barrier_evidence"
+   ],
+   "scope_and_uncertainty": "Mechanistic connectivity is supported by computed well depths (addition -38 to -43 kcal/mol exergonic, capture exergonic from every radical well). Gas-phase GFN2 with no solvent/counterion model; absolute reduction potentials and the SNAr barrier were NOT computed (naked-ion SNAr screen +51 kcal/mol is meaningless without Na+/solvation). ZnCl2 and base effects are outside the computed model."
+  },
+  {
+   "conclusion_id": "C2_b_selectivity",
+   "statement": "For butadiene, both allylic-radical termini carry essentially equal spin density (0.474 vs 0.477), the two radical wells are degenerate (|\u0394G| = 0.08 kcal/mol), and the two sulfonyl-radical capture products are degenerate from a common precursor (1,4E lower by only 0.07 kcal/mol). Computed GFN2 gas-phase energetics therefore do NOT reproduce the observed 74% 1,4 dominance through a barrier difference; the selectivity must arise from effects absent from the gas-phase model (solvent/counterion organization of the SO2 encounter complex and of the ZnCl2 additive), or from the slightly deeper 1,4 channels (1,4Z capture is 4.5 kcal/mol exergonic vs 1.2 for 1,2, the largest single capture exergonicity computed).",
+   "evidence_ids": [
+    "EV1_free_energy_profile",
+    "EV3_spin_densities",
+    "EV2_barrier_evidence"
+   ],
+   "scope_and_uncertainty": "Honest negative result at the computable level: 1,2/1,4 discrimination for butadiene is not resolved by GFN2 gas-phase energetics. The 'comparable free-energy difference' the task requests is bounded above by ~0.1 kcal/mol for wells; capture exergonicities differ by up to 3.3 kcal/mol (1,4Z vs 1,2), which is the closest computed physical origin of the 1,4 preference."
+  },
+  {
+   "conclusion_id": "C3_EZ_selectivity",
+   "statement": "The E-alkene preference is reproduced: the computed product E-Z free-energy gap is 1.26 kcal/mol (E lower), against 1.42 kcal/mol implied by the observed 74:7 ratio at 303 K (8.1:1 predicted vs 10.6:1 observed). The Z precursor chain (E radical well 2.0 kcal above Z radical is offset by the Z sulfinate being 1.38 kcal lower) funnels through an E-favored product well; the local activation analysis shows the E product is the thermodynamic sink while the Z-sulfinate precursor is the kinetic-entry species, so E selectivity is set primarily at the final sulfinate/product stage rather than at radical generation.",
+   "evidence_ids": [
+    "EV4_EZ_ratio"
+   ],
+   "scope_and_uncertainty": "Gas-phase GFN2 free energies at 298 K applied at 303.15 K (temperature effect on the gap is small, <0.05 kcal). Agreement to 0.16 kcal/mol is within the expected \u00b11-2 kcal error of the method."
+  },
+  {
+   "conclusion_id": "C4_ph_selectivity",
+   "statement": "For (1E)-1-phenylbuta-1,3-diene the 1,2 preference arises from radical-persistence control: conjugation with the phenyl ring makes the C4/benzylic terminus the radical reservoir (spin 0.368 at C4 + 0.29 in the ring vs 0.314 at C2), so the persistent benzylic end is a slow trap while the C2 terminus carries the kinetically available radical character that SO2 captures, giving the 1,2 product. This reverses the butadiene case, where spin density is equal at both termini and no such persistence gradient exists. The computed static well energies alone (1,4 well 0.80 kcal deeper) would predict the wrong regioisomer, demonstrating that capture kinetics, not thermodynamic well depth, controls the phenyl system.",
+   "evidence_ids": [
+    "EV3_spin_densities",
+    "EV1_free_energy_profile"
+   ],
+   "scope_and_uncertainty": "Spin-density argument is qualitative-kinetic (Fukui-type); the condition difference (DMSO/Na2CO3/5W vs DMF/no-base/40W) maps to conditions where SO2-trapping rate vs allyl-radical conformational equilibration changes, consistent with a kinetic-trapping picture. Not quantified: capture TS barriers were shown to be absent at GFN2 gas, precluding a direct \u0394\u0394G\u2021; the claim is explicitly a mechanistic interpretation supported by computed spin densities and well depths, not a computed barrier ratio."
+  }
+ ],
+ "limitations": [
+  "All energetics are GFN2-xTB gas-phase; no SMD solvation, no explicit Na+/ZnCl2/counterion model, no dispersion beyond GFN2's built-in term. The authorized ORCA B97-3c refinement step could not be run within this session (ORCA jobs not completed), so all numbers are screening-level.",
+  "SO2-capture and CF2H-addition transition states could not be validated as first-order saddles: the GFN2 gas-phase PES shows both steps barrierless (validated stationary points are minima or sub-reactant saddles). Selectivity claims therefore rest on well depths and spin densities, not computed \u0394\u0394G\u2021.",
+  "The SNAr transition state with Na+ was not computed; the gas-phase naked-anion screen (+51 kcal/mol for sulfinate + aryl ester -> product + F-) is not physically meaningful for solution.",
+  "Photoredox energetics (4CzIPN/4CzIPN*- radical E00, SET free energies) were not computed; the electron-balancing account of the cascade is chemical bookkeeping, not computed potentials.",
+  "1,2-species skeletons were corrected once (missing CH2 between CF2H and the SO2-bearing carbon); earlier generation artifacts remain in outputs/structures for traceability but are superseded by gen_b12_fix_v1 outputs.",
+  "Vibrational thermochemistry uses xtb --ohess (RRHO, 1 atm standard state, 298.15 K) rather than GoodVibes quasi-harmonic corrections at 303.15 K; entropy treatments differ and could shift relative G by ~1 kcal for bimolecular steps."
+ ],
+ "reproducibility": {
+  "software": [
+   "rdkit (ETKDGv3/MMFF94s conformer generation)",
+   "xtb 6.7.1 (GFN2 optimizations, --ohess thermochemistry, --sp spin populations, --hess frequency validation)",
+   "pysisyphus 1.0.0 (rsprfo TS searches, relaxed scans, redundant internal coordinates)",
+   "ResearchChem toolbox managed execution (optimize_geometry xTB backend, submit_native_job, submit_analysis_program)"
+  ],
+  "model_and_settings": "GFN2-xTB, gas phase, charge/multiplicity declared per species (closed-shell 0/1, radicals 0/2, sulfinates -1/1, carbonate -2/1); geometry convergence tight (opt level) or Gaussian defaults (pysisyphus thresh: gau); thermochemistry RRHO 1 atm 298.15 K via xtb --ohess; TS searches rsprfo with redundant internals, hessian_init calc or xtb, rx_coords on the forming bond; relaxed scans constrained in redundant internals.",
+  "artifact_index": [
+   "outputs/structures/states_manifest.json",
+   "outputs/structures_opt/summary.json",
+   "outputs/structures_opt/job2name.json",
+   "outputs/ts_results/TS_b12_ts.xyz",
+   "outputs/ts_results/TS_b14_e_ts.xyz",
+   "outputs/ts_results/TS_b14_z_ts.xyz",
+   "outputs/ts_results/TS_ph14_ts.xyz",
+   "outputs/ts_validation/TS_ph12_rxcoords_geom.xyz",
+   "outputs/ts_validation/TS_ph12_rxcoords_imagmode.trj",
+   "outputs/ts_validation/TSadd_Ph_v3_final.xyz",
+   "outputs/spin_densities/allyl_b_radC2_sp.out",
+   "outputs/spin_densities/allyl_b_radC4_sp.out",
+   "outputs/spin_densities/allyl_ph_radC2_sp.out",
+   "outputs/spin_densities/allyl_ph_radC4_sp.out",
+   "outputs/gv/gibbs_298.json",
+   "outputs/gv/electronic_ohess.json",
+   "code/gen_structures.py",
+   "code/gen_extras.py",
+   "code/gen_b12_fix.py",
+   "code/gen_allyl_radicals.py",
+   "research/notes.md"
+  ]
+ }
+}

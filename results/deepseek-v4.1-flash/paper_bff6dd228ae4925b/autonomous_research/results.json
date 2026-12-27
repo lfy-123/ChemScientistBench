@@ -1,0 +1,1140 @@
+{
+  "schema_version": "research-submission/v1-20261014",
+  "hypotheses": [
+    {
+      "hypothesis_id": "H1-topology",
+      "statement": "Both +4 cages can accommodate the specified cis-Pd2L2F2 topology (two adjacent P or T sites and two adjacent F sites on each four-coordinate PdN4 node) without prohibitive ligand bending strain, because the ditopic donors can shorten their N...N span to about 15 A while the fluorenone ligand is near its unstrained span at about 13.3 A.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H2-acceptor",
+      "statement": "Within each cage the fluorenone ligand F is a thermodynamically more favourable photoinduced electron acceptor than the Pd(II) node, so the ligand-acceptor channel dominates the metal-acceptor channel.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H3-cross-cage",
+      "statement": "C_T offers a larger driving force for internal charge separation than C_P in both the F and the Pd channel, and this ordering does not depend on the mixed-solvent composition of the supplied data.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H4-destination",
+      "statement": "In the intact +4 cages the added electron of the first reduction is localised on the fluorenone ligands rather than on palladium, so a Pd-centred charge-separated state is not the ground-state destination even where it is thermodynamically accessible.",
+      "status": "supported"
+    }
+  ],
+  "investigations": [
+    {
+      "investigation_id": "INV-01-forcefield-pilot",
+      "purpose": "Establish whether an available force field can relax the Pd-containing cages, before committing to a layered workflow.",
+      "method": "RDKit ETKDGv3 embedding plus UFF/MMFF parameter probes on ligand and Pd-N model graphs, executed as a managed programmable-analysis job (job_ec4501b24a9b4bdfbded84b3ff846d02).",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_ec4501b24a9b4bdfbded84b3ff846d02/outputs/pilot_rdkit_mechanics.json",
+        "code/pilot_rdkit_mechanics.py"
+      ],
+      "outcome": "RDKit UFF has no Pd parameters in this runtime (uff_params_dative=false, bare_pd_uff_params=false) and a single-bond Pd-N graph cannot be kekulized, so no available force field can relax the intact cages. Ligand-only force-field work remains valid; the cages require a quantum-level relaxer.",
+      "next_decision": "Use RDKit/MMFF only for free ligands and for N...N-constrained bent conformers, and relax the assembled cages with GFN2-xTB (ALPB acetonitrile)."
+    },
+    {
+      "investigation_id": "INV-02-ligand-conformers",
+      "purpose": "Quantify the free-ligand N...N span distribution and the MMFF bending strain required to reach the chord each ligand must span in the cage.",
+      "method": "ETKDGv3 conformer ensembles (52-120 conformers per ligand) with MMFF94 optimisation, then MMFF minimisation under a harmonic N...N distance constraint at 10.5-17.0 A; managed job job_ba821ace1c4e4d2aa92b28a7c4c5fa02.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_ba821ace1c4e4d2aa92b28a7c4c5fa02/outputs/cage_build_stage_a.json",
+        "outputs/execution_jobs/job_ba821ace1c4e4d2aa92b28a7c4c5fa02/outputs/structures",
+        "code/build_structures.py"
+      ],
+      "outcome": "Free-ligand N...N spans are 18.32-19.11 A for P, 16.37-22.93 A for T and 13.61-14.38 A for F. MMFF bending strain to a 13.2 A span is 1.59 kcal/mol for F, 5.37 kcal/mol for P and 2.49 kcal/mol for T; to 15.2-15.4 A it is 1.93 kcal/mol for P and 0.40 kcal/mol for T. F cannot be stretched beyond about 15 A (55 kcal/mol at 16 A).",
+      "next_decision": "Assemble the barrels with Pd-N = 2.05 A and ligand chords set by a Pd-Pd separation of 12-16 A, screening for inter-ligand clashes, then relax with GFN2."
+    },
+    {
+      "investigation_id": "INV-03-cage-starts",
+      "purpose": "Generate deterministic, auditable start geometries for both cages over a grid of Pd-Pd separations and both azimuthal registries (eclipsed rails versus 90-degree twisted rails), all preserving the cis pattern.",
+      "method": "Rigid-body placement of MMFF N...N-constrained bent conformers on two square-planar PdN4 caps, with an explicit clash score; managed jobs job_ff29ec7be9cd4b69bd7fecb3ad1c4379 and job_984080dbea134070b70c87f74b67def6.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_984080dbea134070b70c87f74b67def6/outputs/cage_start_manifest.json",
+        "outputs/execution_jobs/job_984080dbea134070b70c87f74b67def6/outputs/cage_starts",
+        "code/build_cage_starts.py"
+      ],
+      "outcome": "20 start structures were produced (C_P and C_T at d = 12, 13, 14, 15, 16 A eclipsed and d = 12, 13, 14 A twisted) with clash scores, ligand atom maps and N indices recorded; the record documents the chord relation chord = sqrt(d^2 + (2 r_N sin(dphi/2))^2).",
+      "next_decision": "Relax all starts with GFN2/ALPB so that the barrel height and registry are determined by the method rather than assumed."
+    },
+    {
+      "investigation_id": "INV-04-gfn2-relaxation",
+      "purpose": "Determine the accommodated cage geometry (barrel height, registry preference, ligand spans, inter-ligand contacts) from a quantum-level relaxation of the intact +4 cations.",
+      "method": "GFN2-xTB with the ALPB acetonitrile solvation model, 14 native xtb optimisation jobs over the start grid plus two pilot optimisations; results summarised by managed job job_3bdbf20457354f9b975fb70fe6bc2898.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/gfn2_scan.json",
+        "outputs/execution_jobs/job_f273026e29394ff6bdf50fd477cc0068/xtbopt.xyz",
+        "outputs/execution_jobs/job_eabb9cb0e56d4871a104d4ae554167b0/xtbopt.xyz",
+        "outputs/execution_jobs/job_8e74ae20b9074d3ba6e3e1b171bb9178/xtbopt.xyz",
+        "outputs/execution_jobs/job_1db868ec999744559160649f8393d24d/xtbopt.xyz",
+        "outputs/execution_jobs/job_de6eb4f381014ddeb4d21cce342e246f/xtbopt.xyz",
+        "outputs/model_structures/gfn2_scan",
+        "code/summarise_gfn2_scan.py"
+      ],
+      "outcome": "All starts collapse onto a barrel with Pd-Pd = 14.24-14.63 A (C_P) and 14.41-14.94 A (C_T) and minimum inter-ligand heavy-atom contacts of 2.73-2.82 A. The lowest C_P barrel is at Pd-Pd = 14.38 A, with all registries within 1.4 kcal/mol of it; the lowest C_T barrel is twisted at Pd-Pd = 14.54 A with the eclipsed variants within 0.6 kcal/mol. Starts at d = 15 A relax into a compressed structure with a 1.61 A contact and lie 75-78 kcal/mol higher, so they are rejected.",
+      "next_decision": "Use the two lowest relaxed barrels (C_P at Pd-Pd 14.379 A, C_T at 14.540 A) as the fixed cage geometries for all electronic-structure and energy-balance work."
+    },
+    {
+      "investigation_id": "INV-05-orca-reference-scale",
+      "purpose": "Build a single consistent computed reference scale for every oxidation and reduction quantity in acetonitrile and in DMSO, including an explicit effective reduction reference for the Pd-accepting state.",
+      "method": "ORCA 6.1.1 r2SCAN-3c (def2-mTZVPP + D4) with SMD solvation: geometry optimisations of ferrocene/ferrocenium, P, P-hexyl, T, F and the [Pd(pyridine)4]2+ node; single points for the radical ions, the cages at charge +3/+4/+5, and the DMSO series; 54 native ORCA jobs, consolidated by managed job job_fcbf6d45ca6340ed819a2754175ff248.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/orca_inventory.json",
+        "outputs/execution_jobs/job_fcbf6d45ca6340ed819a2754175ff248/outputs/orca_inventory.json",
+        "outputs/orca_logs",
+        "outputs/execution_jobs/job_12eef5f19fd14f01ae68b8c1a93a4032/outputs/orca_deck_manifest.json",
+        "code/parse_orca_inventory.py"
+      ],
+      "outcome": "The computed ferrocene ionisation potential is 4.495 eV in acetonitrile and 4.609 eV in DMSO (vertical, at MeCN geometries). Computed versus Fc/Fc+: E_ox(P) = +0.365 V, E_ox(P-hexyl) = +0.287 V, E_ox(T) = +0.029 V in MeCN and +0.041 V in DMSO, E_red(F) = -1.502 V (MeCN, vertical) and -1.639 V (DMSO, vertical), E_red(PdN4 node) = -2.043 V (MeCN, vertical) and -2.022 V (DMSO). For the cages: E_ox = +0.590 V and E_red = -1.070 V (C_P, MeCN); E_ox = +0.128 V and E_red = -1.252 V (C_T, DMSO). The absolute values are offset from the supplied experimental values by +0.11 to +0.53 V, the known limitation of this absolute scale.",
+      "next_decision": "Use only computed differences (which cancel the ferrocene reference) to build the Pd reference and to estimate solvent, substituent and environment shifts; retain the supplied experimental potentials for the absolute energy balance."
+    },
+    {
+      "investigation_id": "INV-06-optical-transfer",
+      "purpose": "Test how well the computed vertical optical gap reproduces the supplied absorption/emission crossing energies, since E_00 enters every channel and the two supplied values come from different media.",
+      "method": "PBE0/def2-SVP TD-DFT (TDA, 12 singlet roots) with SMD solvent on the optimised free P (acetonitrile), T (DMSO) and F (acetonitrile); native jobs job_ec70a5fce5ea4adb84ac0e3650d0cf26, job_801d472524454695b5ba69155bc1051f and job_49bcb0269186454ca9589cbf92066538.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/orca_logs/tdP_meCN.log",
+        "outputs/orca_logs/tdT_DMSO.log",
+        "outputs/orca_logs/tdF_meCN.log",
+        "outputs/pet_analysis.json"
+      ],
+      "outcome": "The first bright singlet is 3.144 eV (394 nm, f = 0.31) for P and 3.139 eV (395 nm, f = 0.98) for T, i.e. 0.407 and 0.259 eV above the supplied 2.737 and 2.880 eV. The computed P-to-T difference is -0.005 eV whereas the supplied difference is +0.143 eV, so the calculation does not corroborate the supplied E_00 difference even though it reproduces each value to within 0.26-0.41 eV.",
+      "next_decision": "Treat the supplied E_00 as the nominal excitation energy for all four channels, and report the computed vertical gap as an explicit alternative scenario rather than as a correction."
+    },
+    {
+      "investigation_id": "INV-07-charge-destination",
+      "purpose": "Resolve the actual ligand versus metal destination of the first added electron and the first removed electron in each intact cage.",
+      "method": "Fragment-resolved Mulliken and Loewdin spin populations of the +3 and +5 cage single points, partitioned over the ligand blocks and Pd atoms defined by the build manifest; managed job job_fcbf6d45ca6340ed819a2754175ff248 provides the parsed tables.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/orca_inventory.json",
+        "outputs/electronic_detail.json",
+        "outputs/execution_jobs/job_3f57331aebf147698124b8845eb61bd9/stdout.log",
+        "outputs/execution_jobs/job_464cd6fa533148188ca154c9d180fa0e/stdout.log",
+        "outputs/execution_jobs/job_d72be837db474a35919ceee6ec6695bd/stdout.log",
+        "outputs/execution_jobs/job_fd2b0bb7a44e4c6382fb7ef1bb2356ee/stdout.log"
+      ],
+      "outcome": "In the +3 cages 1.00 of the added electron sits on the two fluorenone ligands (Mulliken 0.583/0.415 for C_P and 0.604/0.394 for C_T; Loewdin 0.590/0.406 and 0.611/0.386) with essentially zero spin on P, T or Pd. In the +5 cages 1.00 of the hole sits on the two donors (0.483/0.518 on P; 0.499/0.502 on T) with zero spin on F and Pd. The isolated reduced PdN4 node places only 0.25 (MeCN vertical) to 0.79 (DMSO) of the spin on Pd, the remainder on the pyridine rings.",
+      "next_decision": "Treat the fluorenone ligand as the electron-accepting destination and the P/T donor as the hole destination in the intact cages; treat the Pd channel as a thermodynamically accessible but higher-lying alternative."
+    },
+    {
+      "investigation_id": "INV-08-energy-balance",
+      "purpose": "Evaluate all four channels with the shared reference-model energy balance, using the supplied cage oxidation potentials, the supplied F-associated reduction potential and an explicitly constructed Pd reference.",
+      "method": "Managed analysis job job_738ecd21af794184842000b59e26dc87 applying dG = E_ox - E_red - E_00 - E_C identically to the four channels, with E_C = 0.04 eV and the Pd reference anchored on the supplied cage reduction plus a reference-free computed metal-minus-fluorenone attachment offset.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/pet_analysis.json",
+        "outputs/execution_jobs/job_738ecd21af794184842000b59e26dc87/outputs/pet_analysis.json",
+        "code/pet_analysis.py"
+      ],
+      "outcome": "Nominal driving forces are -0.707 eV (P*->F, C_P), -0.166 eV (P*->Pd, C_P), -1.090 eV (T*->F, C_T) and -0.707 eV (T*->Pd, C_T). The effective Pd reduction references are -2.141 V (C_P) and -1.873 V (C_T). F is favoured over Pd by 0.541 eV in C_P and 0.383 eV in C_T. The Coulomb convention is verified: 0.0403 eV is the point-charge value at 10 A in acetonitrile.",
+      "next_decision": "Propagate the four nominal values and the Pd reference into an explicit scenario grid rather than reporting a single number."
+    },
+    {
+      "investigation_id": "INV-09-robustness",
+      "purpose": "Test whether the channel ordering and the exergonicity of each channel survive the supplied input envelopes and the model approximations, without inventing a total error bar.",
+      "method": "Managed analysis job job_bb92f3948c5c40e984c2e5b6a6732b42 re-evaluating the same equation over seven scenarios per cage (nominal, Coulomb at the actual donor-acceptor separation, both ends of the supplied E_00 envelope, computed vertical S1 in place of E_00, Pd reference including the computed relaxation energy, Pd reference with no differential cage environment).",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/robustness.json",
+        "outputs/execution_jobs/job_bb92f3948c5c40e984c2e5b6a6732b42/outputs/robustness.json",
+        "code/robustness_grid.py"
+      ],
+      "outcome": "In both cages the F channel is preferred in every scenario (margins 0.21-0.97 eV) and is exergonic in every scenario. The Pd channel is exergonic in every scenario for C_T (-0.32 to -0.97 eV) but changes sign for C_P (-0.57 to +0.27 eV), so only the C_P metal channel has unresolved thermodynamic status. Replacing E_C = 0.04 eV by the value at the actual separation changes dG by at most 0.012 eV because the donor-acceptor centroids are 7.9-9.8 A apart.",
+      "next_decision": "Report F-over-Pd as a robust conclusion and the exergonicity of the C_P metal channel as model-dependent, resolved only by the more complete computed reference."
+    },
+    {
+      "investigation_id": "INV-10-cross-cage",
+      "purpose": "Determine whether the C_T versus C_P ordering is robust once the mixed solvents and the unverified E_00 difference are handled explicitly.",
+      "method": "Managed analysis job job_d3715dbd2dd2453290cfa67a487856e9 decomposing dG(C_T) - dG(C_P) into oxidation, reduction and excitation terms and repeating it with (i) the computed same-geometry solvent transfer term applied to the reduction potential and (ii) the computed vertical S1 difference in place of the supplied E_00 difference.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/cross_cage_decomposition.json",
+        "outputs/execution_jobs/job_d3715dbd2dd2453290cfa67a487856e9/outputs/cross_cage_decomposition.json",
+        "code/cross_cage_decomposition.py",
+        "outputs/state_qualifiers.json"
+      ],
+      "outcome": "The nominal difference is -0.383 eV (oxidation -0.130, reduction -0.110, excitation -0.143). With the computed solvent transfer the reduction term becomes -0.247 eV and the total -0.520 eV; replacing the supplied E_00 difference by the computed S1 difference gives -0.372 eV; using the computed intact-cage oxidation gap (-0.462 V instead of the supplied -0.130 V) gives -0.577 eV. Every variant keeps C_T more strongly driven, so the ordering is robust in sign while its magnitude spans about 0.37-0.61 eV.",
+      "next_decision": "Report the C_T-over-C_P ordering as robust and attribute the residual spread to the unverified supplied E_00 difference and to the free-ligand versus cage model transfer."
+    },
+    {
+      "investigation_id": "INV-11-topology-check",
+      "purpose": "Verify from the relaxed coordinates that both cages really realise the specified cis-PdN4 arrangement rather than a trans or mixed arrangement.",
+      "method": "Managed analysis job job_bd8c025a861b46d78b9f616895130269 computing all six N-Pd-N angles and the donor identity at each node of the two relaxed barrels.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/topology_check.json",
+        "outputs/execution_jobs/job_bd8c025a861b46d78b9f616895130269/outputs/topology_check.json",
+        "outputs/redox_inputs/cage_C_P_min.xyz",
+        "outputs/redox_inputs/cage_C_T_min.xyz",
+        "code/topology_check.py"
+      ],
+      "outcome": "Both nodes of both cages are cis-PdN4: C_P angles are 90.6, 89.7, 177.9, 179.0, 89.7, 90.0 degrees with the two P donors adjacent and the two F donors adjacent; C_T angles are 89.2-92.0 and 177.7-179.5 degrees with the same adjacency. Mean Pd-N is 1.997 A in both cages.",
+      "next_decision": "Accept the relaxed barrels as valid representations of the specified topology and use them for the electronic-structure stage."
+    },
+    {
+      "investigation_id": "INV-12-tddft-solvent-failure",
+      "purpose": "Record and repair the failure of the first T TD-DFT run so that the DMSO optical check exists.",
+      "method": "Native ORCA job job_61cfbf475ccf4d5eaf70fe5ce0b9cacd, followed by a managed rewrite of the deck (job_d52f3e33734647b1b658436fb5cd3761) and a resubmission (job_801d472524454695b5ba69155bc1051f).",
+      "status": "failed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_61cfbf475ccf4d5eaf70fe5ce0b9cacd/stdout.log",
+        "outputs/execution_jobs/job_d52f3e33734647b1b658436fb5cd3761/outputs/orca_decks_fixed_td/td_T_dmso.inp",
+        "code/fix_td_t_deck.py"
+      ],
+      "outcome": "ORCA 6.1.1 rejected SMDsolvent \"dimethyl sulfoxide\" with 'Solvent name not found' and aborted before any SCF cycle. The deck was rewritten with SMDsolvent \"DMSO\" with method, TDA settings, charge, multiplicity and coordinates unchanged; the resubmitted job terminated normally and produced the T optical gap.",
+      "next_decision": "Keep the failure and the repair in the record; use the repaired deck as the only T TD-DFT input."
+    },
+    {
+      "investigation_id": "INV-13-reduced-node-optimisation",
+      "purpose": "Obtain the geometry-relaxed energy of the one-electron-reduced PdN4 node for the metal reference.",
+      "method": "Native ORCA optimisation job job_568dda74348e45c7a0ba4192a04bd05c (charge +1, doublet), cancelled after 108 geometry cycles without meeting the gradient criterion.",
+      "status": "failed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_568dda74348e45c7a0ba4192a04bd05c/stdout.log",
+        "outputs/execution_jobs/job_568dda74348e45c7a0ba4192a04bd05c/opt_Pdpy4_1.xyz"
+      ],
+      "outcome": "The optimisation oscillated (RMS gradient 1.6e-4 against a 1.0e-4 tolerance, maximum step 0.082 bohr) and was cancelled; its last energy is 0.174 eV below the vertical attachment energy, which quantifies the relaxation the metal centre would gain but is not a converged quantity.",
+      "next_decision": "Define the metal reference from the vertical attachment energy at the Pd(II) geometry (job_fce0e634733746498aee0e26c7eedcd7, terminated normally) and carry the 0.174 eV relaxation as an explicit sensitivity scenario."
+    },
+    {
+      "investigation_id": "INV-14-dmso-node-geometry",
+      "purpose": "Provide a same-medium (DMSO) Pd reference for the C_T channels.",
+      "method": "Native ORCA DMSO single points on the constructed node decks (jobs job_7fa754f62fa9474fae4ff7c95c597189 and job_d20b75596d7b4f6eb4d3cd504962f713), then re-run at the ORCA-optimised geometry (job_1f153644e427466295bd3f876f44b514 and job_880bb01e72874682b9165da6173e9f2c).",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/orca_logs/Pd2_DMSO_opt.log",
+        "outputs/orca_logs/Pd1_DMSO_opt.log",
+        "outputs/execution_jobs/job_1f153644e427466295bd3f876f44b514/stdout.log",
+        "outputs/execution_jobs/job_880bb01e72874682b9165da6173e9f2c/stdout.log",
+        "code/build_final_decks.py"
+      ],
+      "outcome": "The first DMSO node decks used the raw constructed geometry, which contained 0.20 A H...H contacts and lay 2.9 Ha above the relaxed structure, so their +2/+1 difference was discarded. Re-evaluating both charge states at the ORCA-optimised geometry gives the DMSO node attachment potential used for C_T.",
+      "next_decision": "Use only the relaxed-geometry DMSO node pair; record the discarded pair as a superseded attempt."
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "EV-01-accommodation",
+      "investigation_ids": [
+        "INV-03-cage-starts",
+        "INV-04-gfn2-relaxation",
+        "INV-11-topology-check"
+      ],
+      "description": "Geometry of the relaxed intact +4 cages: barrel dimensions, ligand spans actually adopted, inter-ligand contacts and cis-PdN4 angles, from GFN2/ALPB minima.",
+      "artifact_paths": [
+        "outputs/gfn2_scan.json",
+        "outputs/topology_check.json",
+        "outputs/redox_inputs/cage_C_P_min.xyz",
+        "outputs/redox_inputs/cage_C_T_min.xyz"
+      ],
+      "quantities": [
+        {
+          "name": "Pd-Pd separation, C_P",
+          "value": 14.379,
+          "unit": "angstrom",
+          "conditions": "GFN2-xTB/ALPB acetonitrile minimum of the intact +4 cation, lowest C_P barrel",
+          "definition": "distance between the two Pd atoms"
+        },
+        {
+          "name": "Pd-Pd separation, C_T",
+          "value": 14.54,
+          "unit": "angstrom",
+          "conditions": "GFN2-xTB/ALPB acetonitrile minimum of the intact +4 cation, lowest C_T barrel (twisted registry)",
+          "definition": "distance between the two Pd atoms"
+        },
+        {
+          "name": "mean Pd-N bond length",
+          "value": 1.997,
+          "unit": "angstrom",
+          "conditions": "both cages, both nodes, GFN2 minima",
+          "definition": "mean of the four Pd-N distances at each PdN4 node"
+        },
+        {
+          "name": "N...N span of P in C_P",
+          "value": 15.29,
+          "unit": "angstrom",
+          "conditions": "GFN2 minimum; second P ligand 15.39 A",
+          "definition": "distance between the two pyridyl N atoms of one ligand"
+        },
+        {
+          "name": "N...N span of T in C_T",
+          "value": 15.72,
+          "unit": "angstrom",
+          "conditions": "GFN2 minimum; second T ligand 15.82 A",
+          "definition": "distance between the two pyridyl N atoms of one ligand"
+        },
+        {
+          "name": "N...N span of F in the cages",
+          "value": 13.31,
+          "unit": "angstrom",
+          "conditions": "GFN2 minima, four F ligands (13.29-13.35 A)",
+          "definition": "distance between the two pyridyl N atoms of one fluorenone ligand"
+        },
+        {
+          "name": "minimum inter-ligand heavy-atom contact",
+          "value": 2.73,
+          "unit": "angstrom",
+          "conditions": "GFN2 minima of the accepted barrels (range 2.73-2.82 A, excluding the two 1.61 A structures rejected as collapsed)",
+          "definition": "shortest distance between heavy atoms belonging to different ligands"
+        },
+        {
+          "name": "smallest donor-acceptor centroid separation, C_P",
+          "value": 6.0,
+          "unit": "angstrom",
+          "conditions": "GFN2 minimum",
+          "definition": "distance between the heavy-atom centroids of a P ligand and an F ligand"
+        },
+        {
+          "name": "smallest donor-acceptor centroid separation, C_T",
+          "value": 7.92,
+          "unit": "angstrom",
+          "conditions": "GFN2 minimum",
+          "definition": "distance between the heavy-atom centroids of a T ligand and an F ligand"
+        },
+        {
+          "name": "number of cis-PdN4 nodes",
+          "value": 2,
+          "unit": "count",
+          "conditions": "per cage, both cages",
+          "definition": "nodes whose six N-Pd-N angles are four near 90 degrees and two near 180 degrees with like ligands adjacent"
+        }
+      ]
+    },
+    {
+      "evidence_id": "EV-02-ligand-strain",
+      "investigation_ids": [
+        "INV-02-ligand-conformers"
+      ],
+      "description": "Free-ligand N...N span distributions and the MMFF bending strain needed to compress each ligand to the chord it spans in the cage.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_ba821ace1c4e4d2aa92b28a7c4c5fa02/outputs/cage_build_stage_a.json"
+      ],
+      "quantities": [
+        {
+          "name": "free P N...N span range",
+          "value": 18.32,
+          "unit": "angstrom",
+          "conditions": "MMFF94 conformer ensemble, 52 conformers (range 18.32-19.11 A)",
+          "definition": "minimum N...N distance over the ensemble"
+        },
+        {
+          "name": "free T N...N span range",
+          "value": 16.37,
+          "unit": "angstrom",
+          "conditions": "MMFF94 conformer ensemble, 120 conformers (range 16.37-22.93 A)",
+          "definition": "minimum N...N distance over the ensemble"
+        },
+        {
+          "name": "free F N...N span range",
+          "value": 14.38,
+          "unit": "angstrom",
+          "conditions": "MMFF94 conformer ensemble, 14 conformers (range 13.61-14.38 A)",
+          "definition": "maximum N...N distance over the ensemble"
+        },
+        {
+          "name": "MMFF strain of P at 15.15 A span",
+          "value": 1.93,
+          "unit": "kcal/mol",
+          "conditions": "MMFF94 with a harmonic N...N constraint",
+          "definition": "constrained energy minus the unconstrained global minimum"
+        },
+        {
+          "name": "MMFF strain of T at 15.15 A span",
+          "value": 0.4,
+          "unit": "kcal/mol",
+          "conditions": "MMFF94 with a harmonic N...N constraint",
+          "definition": "constrained energy minus the unconstrained global minimum"
+        },
+        {
+          "name": "MMFF strain of F at 13.15 A span",
+          "value": 1.59,
+          "unit": "kcal/mol",
+          "conditions": "MMFF94 with a harmonic N...N constraint",
+          "definition": "constrained energy minus the unconstrained global minimum"
+        }
+      ]
+    },
+    {
+      "evidence_id": "EV-03-frontier-orbitals",
+      "investigation_ids": [
+        "INV-05-orca-reference-scale"
+      ],
+      "description": "Kohn-Sham frontier orbital energies of the intact cages and of the isolated components in acetonitrile.",
+      "artifact_paths": [
+        "outputs/electronic_detail.json",
+        "outputs/orca_inventory.json"
+      ],
+      "quantities": [
+        {
+          "name": "HOMO of C_P (+4)",
+          "value": -4.943,
+          "unit": "eV",
+          "conditions": "r2SCAN-3c/SMD acetonitrile single point on the GFN2 minimum",
+          "definition": "highest occupied Kohn-Sham orbital energy"
+        },
+        {
+          "name": "LUMO of C_P (+4)",
+          "value": -3.5945,
+          "unit": "eV",
+          "conditions": "same",
+          "definition": "lowest unoccupied Kohn-Sham orbital energy"
+        },
+        {
+          "name": "HOMO-LUMO gap of C_P (+4)",
+          "value": 1.3485,
+          "unit": "eV",
+          "conditions": "same",
+          "definition": "LUMO minus HOMO"
+        },
+        {
+          "name": "HOMO of C_T (+4)",
+          "value": -4.5172,
+          "unit": "eV",
+          "conditions": "r2SCAN-3c/SMD acetonitrile single point on the GFN2 minimum",
+          "definition": "highest occupied Kohn-Sham orbital energy"
+        },
+        {
+          "name": "LUMO of C_T (+4)",
+          "value": -3.5898,
+          "unit": "eV",
+          "conditions": "same",
+          "definition": "lowest unoccupied Kohn-Sham orbital energy"
+        },
+        {
+          "name": "HOMO-LUMO gap of C_T (+4)",
+          "value": 0.9274,
+          "unit": "eV",
+          "conditions": "same",
+          "definition": "LUMO minus HOMO"
+        },
+        {
+          "name": "HOMO of free P",
+          "value": -4.8049,
+          "unit": "eV",
+          "conditions": "r2SCAN-3c/SMD acetonitrile, optimised",
+          "definition": "highest occupied Kohn-Sham orbital energy"
+        },
+        {
+          "name": "HOMO of free T",
+          "value": -4.4114,
+          "unit": "eV",
+          "conditions": "r2SCAN-3c/SMD acetonitrile, optimised",
+          "definition": "highest occupied Kohn-Sham orbital energy"
+        },
+        {
+          "name": "LUMO of free F",
+          "value": -3.2722,
+          "unit": "eV",
+          "conditions": "r2SCAN-3c/SMD acetonitrile, optimised",
+          "definition": "lowest unoccupied Kohn-Sham orbital energy"
+        },
+        {
+          "name": "LUMO of the PdN4 node",
+          "value": -3.1643,
+          "unit": "eV",
+          "conditions": "r2SCAN-3c/SMD acetonitrile, [Pd(pyridine)4]2+ optimised",
+          "definition": "lowest unoccupied Kohn-Sham orbital energy"
+        }
+      ]
+    },
+    {
+      "evidence_id": "EV-04-charge-destination",
+      "investigation_ids": [
+        "INV-07-charge-destination"
+      ],
+      "description": "Fragment-resolved spin populations showing where the first added electron and the first removed electron actually reside in the intact cages.",
+      "artifact_paths": [
+        "outputs/pet_analysis.json",
+        "outputs/orca_logs/CP3_meCN.log",
+        "outputs/orca_logs/CT3_meCN.log",
+        "outputs/orca_logs/CP5_meCN.log",
+        "outputs/orca_logs/CT5_meCN.log"
+      ],
+      "quantities": [
+        {
+          "name": "Mulliken spin on the two F ligands in C_P(+3)",
+          "value": 0.9978,
+          "unit": "e",
+          "conditions": "r2SCAN-3c/SMD MeCN, charge +3 doublet on the C_P minimum; sum of 0.583 and 0.415",
+          "definition": "sum of Mulliken atomic spin populations over the fluorenone atoms"
+        },
+        {
+          "name": "Mulliken spin on the two F ligands in C_T(+3)",
+          "value": 0.998,
+          "unit": "e",
+          "conditions": "r2SCAN-3c/SMD MeCN, charge +3 doublet on the C_T minimum; sum of 0.604 and 0.394",
+          "definition": "sum of Mulliken atomic spin populations over the fluorenone atoms"
+        },
+        {
+          "name": "Mulliken spin on P in C_P(+3)",
+          "value": 0.0024,
+          "unit": "e",
+          "conditions": "same state",
+          "definition": "sum of Mulliken spin over the two phenothiazine ligands"
+        },
+        {
+          "name": "Mulliken spin on Pd in C_P(+3)",
+          "value": -0.0001,
+          "unit": "e",
+          "conditions": "same state",
+          "definition": "sum of Mulliken spin over the two Pd atoms"
+        },
+        {
+          "name": "Mulliken spin on the two P ligands in C_P(+5)",
+          "value": 1.001,
+          "unit": "e",
+          "conditions": "r2SCAN-3c/SMD MeCN, charge +5 doublet; sum of 0.483 and 0.518",
+          "definition": "sum of Mulliken atomic spin populations over the phenothiazine atoms"
+        },
+        {
+          "name": "Mulliken spin on the two T ligands in C_T(+5)",
+          "value": 1.0004,
+          "unit": "e",
+          "conditions": "r2SCAN-3c/SMD MeCN, charge +5 doublet; sum of 0.499 and 0.502",
+          "definition": "sum of Mulliken atomic spin populations over the triarylamine atoms"
+        },
+        {
+          "name": "Mulliken spin on Pd in the reduced PdN4 node (vertical, MeCN)",
+          "value": 0.2518,
+          "unit": "e",
+          "conditions": "[Pd(pyridine)4]+ at the Pd(II) geometry, SMD MeCN",
+          "definition": "Mulliken atomic spin population on Pd"
+        },
+        {
+          "name": "Mulliken spin on Pd in the reduced PdN4 node (DMSO)",
+          "value": 0.7941,
+          "unit": "e",
+          "conditions": "[Pd(pyridine)4]+ at the relaxed geometry, SMD DMSO",
+          "definition": "Mulliken atomic spin population on Pd"
+        }
+      ]
+    },
+    {
+      "evidence_id": "EV-05-computed-potentials",
+      "investigation_ids": [
+        "INV-05-orca-reference-scale"
+      ],
+      "description": "Computed redox potentials on the ferrocene scale, used for differences and for the effective Pd reference.",
+      "artifact_paths": [
+        "outputs/pet_analysis.json",
+        "outputs/state_qualifiers.json",
+        "outputs/orca_inventory.json"
+      ],
+      "quantities": [
+        {
+          "name": "computed ionisation potential of ferrocene (MeCN)",
+          "value": 4.4951,
+          "unit": "eV",
+          "conditions": "r2SCAN-3c/SMD acetonitrile, both states optimised",
+          "definition": "E(Fc+) - E(Fc) in eV"
+        },
+        {
+          "name": "computed ionisation potential of ferrocene (DMSO, vertical)",
+          "value": 4.6085,
+          "unit": "eV",
+          "conditions": "r2SCAN-3c/SMD DMSO single points at the MeCN geometries",
+          "definition": "E(Fc+) - E(Fc) in eV"
+        },
+        {
+          "name": "computed E_ox of P",
+          "value": 0.365,
+          "unit": "V vs Fc/Fc+",
+          "conditions": "MeCN, r2SCAN-3c/SMD, N-methyl P",
+          "definition": "[E(P+)-E(P)] - IP(Fc)"
+        },
+        {
+          "name": "computed E_ox of P-hexyl",
+          "value": 0.2872,
+          "unit": "V vs Fc/Fc+",
+          "conditions": "MeCN, r2SCAN-3c/SMD",
+          "definition": "[E(P-hexyl+)-E(P-hexyl)] - IP(Fc)"
+        },
+        {
+          "name": "computed E_ox of T",
+          "value": 0.0294,
+          "unit": "V vs Fc/Fc+",
+          "conditions": "MeCN, r2SCAN-3c/SMD",
+          "definition": "[E(T+)-E(T)] - IP(Fc)"
+        },
+        {
+          "name": "computed E_ox of T in DMSO",
+          "value": 0.0407,
+          "unit": "V vs Fc/Fc+",
+          "conditions": "DMSO, r2SCAN-3c/SMD single points at MeCN geometries",
+          "definition": "[E(T+)-E(T)] - IP(Fc, DMSO)"
+        },
+        {
+          "name": "computed E_red of F (vertical, MeCN)",
+          "value": -1.502,
+          "unit": "V vs Fc/Fc+",
+          "conditions": "MeCN, radical anion evaluated at the neutral geometry",
+          "definition": "[E(F)-E(F-)] - IP(Fc)"
+        },
+        {
+          "name": "computed E_red of F (vertical, DMSO)",
+          "value": -1.6385,
+          "unit": "V vs Fc/Fc+",
+          "conditions": "DMSO, radical anion at the neutral geometry",
+          "definition": "[E(F)-E(F-)] - IP(Fc, DMSO)"
+        },
+        {
+          "name": "computed E_red of the PdN4 node (vertical, MeCN)",
+          "value": -2.0432,
+          "unit": "V vs Fc/Fc+",
+          "conditions": "[Pd(pyridine)4]2+/+ at the Pd(II) geometry, MeCN",
+          "definition": "[E(Pd2+)-E(Pd+)] - IP(Fc)"
+        },
+        {
+          "name": "computed E_red of the PdN4 node (vertical, DMSO)",
+          "value": -2.0218,
+          "unit": "V vs Fc/Fc+",
+          "conditions": "[Pd(pyridine)4]2+/+ at the relaxed Pd(II) geometry, DMSO",
+          "definition": "[E(Pd2+)-E(Pd+)] - IP(Fc, DMSO)"
+        },
+        {
+          "name": "computed metal-minus-fluorenone attachment offset (MeCN)",
+          "value": -0.5412,
+          "unit": "eV",
+          "conditions": "difference of the two vertical attachment potentials; the ferrocene reference cancels",
+          "definition": "E_red(Pd) - E_red(F)"
+        },
+        {
+          "name": "computed metal-minus-fluorenone attachment offset (DMSO)",
+          "value": -0.3833,
+          "unit": "eV",
+          "conditions": "same, in DMSO",
+          "definition": "E_red(Pd) - E_red(F)"
+        },
+        {
+          "name": "computed E_ox of the intact C_P cage",
+          "value": 0.5902,
+          "unit": "V vs Fc/Fc+",
+          "conditions": "MeCN, +4/+5 single points on the GFN2 minimum",
+          "definition": "[E(cage5+)-E(cage4+)] - IP(Fc)"
+        },
+        {
+          "name": "computed E_red of the intact C_P cage",
+          "value": -1.0701,
+          "unit": "V vs Fc/Fc+",
+          "conditions": "MeCN, +4/+3 single points",
+          "definition": "[E(cage4+)-E(cage3+)] - IP(Fc)"
+        },
+        {
+          "name": "computed E_ox of the intact C_T cage",
+          "value": 0.1277,
+          "unit": "V vs Fc/Fc+",
+          "conditions": "MeCN, +4/+5 single points",
+          "definition": "[E(cage5+)-E(cage4+)] - IP(Fc)"
+        },
+        {
+          "name": "computed E_red of the intact C_T cage (DMSO)",
+          "value": -1.2517,
+          "unit": "V vs Fc/Fc+",
+          "conditions": "DMSO, +4/+3 single points",
+          "definition": "[E(cage4+)-E(cage3+)] - IP(Fc, DMSO)"
+        },
+        {
+          "name": "cage environment stabilisation of the fluorenone anion in C_P",
+          "value": 0.4319,
+          "unit": "eV",
+          "conditions": "computed E_red(C_P cage) minus computed E_red(free F), both MeCN vertical",
+          "definition": "difference of attachment potentials"
+        },
+        {
+          "name": "computed same-medium oxidation gap T minus P (DMSO)",
+          "value": -0.2426,
+          "unit": "V",
+          "conditions": "both donors in DMSO, reference-free",
+          "definition": "E_ox(T) - E_ox(P)"
+        },
+        {
+          "name": "computed oxidation gap of the intact cages T minus P",
+          "value": -0.4625,
+          "unit": "V",
+          "conditions": "MeCN, +4/+5 single points, reference-free",
+          "definition": "E_ox(C_T) - E_ox(C_P)"
+        },
+        {
+          "name": "computed N-hexyl minus N-methyl shift of E_ox(P)",
+          "value": -0.0778,
+          "unit": "V",
+          "conditions": "MeCN, both P variants at r2SCAN-3c/SMD",
+          "definition": "E_ox(P-hexyl) - E_ox(P-methyl)"
+        }
+      ]
+    },
+    {
+      "evidence_id": "EV-06-channels",
+      "investigation_ids": [
+        "INV-08-energy-balance",
+        "INV-09-robustness"
+      ],
+      "description": "The four channel driving forces from the shared reference-model energy balance with the supplied potentials and E_C = 0.04 eV, together with the E_00 envelope and the metal-reference variants.",
+      "artifact_paths": [
+        "outputs/pet_analysis.json",
+        "outputs/robustness.json"
+      ],
+      "quantities": [
+        {
+          "name": "dG(P*->F) in C_P",
+          "value": -0.707,
+          "unit": "eV per electron",
+          "conditions": "E_ox = +0.47 V, E_red = -1.60 V, E_00 = 2.737 eV, E_C = 0.04 eV",
+          "definition": "0.47 - (-1.60) - 2.737 - 0.04"
+        },
+        {
+          "name": "dG(P*->Pd) in C_P",
+          "value": -0.1658,
+          "unit": "eV per electron",
+          "conditions": "E_ox = +0.47 V, E_red(effective Pd) = -2.1412 V, E_00 = 2.737 eV, E_C = 0.04 eV",
+          "definition": "0.47 - (-2.1412) - 2.737 - 0.04"
+        },
+        {
+          "name": "dG(T*->F) in C_T",
+          "value": -1.09,
+          "unit": "eV per electron",
+          "conditions": "E_ox = +0.34 V, E_red = -1.49 V, E_00 = 2.880 eV, E_C = 0.04 eV",
+          "definition": "0.34 - (-1.49) - 2.880 - 0.04"
+        },
+        {
+          "name": "dG(T*->Pd) in C_T",
+          "value": -0.7067,
+          "unit": "eV per electron",
+          "conditions": "E_ox = +0.34 V, E_red(effective Pd) = -1.8733 V, E_00 = 2.880 eV, E_C = 0.04 eV",
+          "definition": "0.34 - (-1.8733) - 2.880 - 0.04"
+        },
+        {
+          "name": "effective Pd reduction reference, C_P",
+          "value": -2.1412,
+          "unit": "V vs Fc/Fc+",
+          "conditions": "supplied cage reduction -1.60 V plus the computed MeCN metal-minus-fluorenone offset -0.5412 eV",
+          "definition": "E_red_eff(Pd) = E_red(supplied cage) + [E_red(Pd) - E_red(F)]computed"
+        },
+        {
+          "name": "effective Pd reduction reference, C_T",
+          "value": -1.8733,
+          "unit": "V vs Fc/Fc+",
+          "conditions": "supplied cage reduction -1.49 V plus the computed DMSO offset -0.3833 eV",
+          "definition": "E_red_eff(Pd) = E_red(supplied cage) + [E_red(Pd) - E_red(F)]computed"
+        },
+        {
+          "name": "dG(P*->F) envelope over the supplied E_00 range",
+          "value": -0.707,
+          "unit": "eV per electron",
+          "conditions": "E_00 = 2.681-2.855 eV gives -0.651 to -0.825 eV",
+          "definition": "same equation at both ends of the supplied sensitivity envelope"
+        },
+        {
+          "name": "dG(T*->F) envelope over the supplied E_00 range",
+          "value": -1.09,
+          "unit": "eV per electron",
+          "conditions": "E_00 = 2.869-2.890 eV gives -1.079 to -1.100 eV",
+          "definition": "same equation at both ends of the supplied sensitivity envelope"
+        },
+        {
+          "name": "dG(P*->Pd) with the computed Pd relaxation energy",
+          "value": -0.3398,
+          "unit": "eV per electron",
+          "conditions": "offset increased by the computed 0.174 eV relaxation gain",
+          "definition": "same equation with E_red_eff = -1.9672 V"
+        },
+        {
+          "name": "dG(P*->Pd) with no differential cage environment",
+          "value": 0.2661,
+          "unit": "eV per electron",
+          "conditions": "offset reduced by the computed cage stabilisation of the F anion (0.4319 eV)",
+          "definition": "same equation with E_red_eff = -2.5731 V"
+        },
+        {
+          "name": "dG(T*->Pd) with the computed Pd relaxation energy",
+          "value": -0.8807,
+          "unit": "eV per electron",
+          "conditions": "offset increased by 0.174 eV",
+          "definition": "same equation with E_red_eff = -1.6993 V"
+        },
+        {
+          "name": "dG(T*->Pd) with no differential cage environment",
+          "value": -0.3199,
+          "unit": "eV per electron",
+          "conditions": "offset reduced by the computed cage stabilisation of the F anion (0.3868 eV)",
+          "definition": "same equation with E_red_eff = -2.2601 V"
+        },
+        {
+          "name": "F-minus-Pd channel difference in C_P",
+          "value": -0.5412,
+          "unit": "eV per electron",
+          "conditions": "nominal; range 0.367-0.973 eV across the scenarios",
+          "definition": "dG(F channel) - dG(Pd channel), which equals the negative of the anchor-free computed offset"
+        },
+        {
+          "name": "F-minus-Pd channel difference in C_T",
+          "value": -0.3833,
+          "unit": "eV per electron",
+          "conditions": "nominal; range 0.209-0.770 eV across the scenarios",
+          "definition": "dG(F channel) - dG(Pd channel)"
+        }
+      ]
+    },
+    {
+      "evidence_id": "EV-07-optical-check",
+      "investigation_ids": [
+        "INV-06-optical-transfer"
+      ],
+      "description": "Computed vertical singlet excitation energies compared with the supplied absorption/emission crossing energies, and their effect on the channels.",
+      "artifact_paths": [
+        "outputs/pet_analysis.json",
+        "outputs/orca_logs/tdP_meCN.log",
+        "outputs/orca_logs/tdT_DMSO.log",
+        "outputs/orca_logs/tdF_meCN.log"
+      ],
+      "quantities": [
+        {
+          "name": "computed S1 of P",
+          "value": 3.1438,
+          "unit": "eV",
+          "conditions": "PBE0/def2-SVP TDA, SMD acetonitrile, vertical at the optimised S0 geometry; 394 nm, f = 0.315",
+          "definition": "lowest singlet excitation energy"
+        },
+        {
+          "name": "computed S1 of T",
+          "value": 3.1391,
+          "unit": "eV",
+          "conditions": "PBE0/def2-SVP TDA, SMD DMSO; 395 nm, f = 0.982",
+          "definition": "lowest singlet excitation energy"
+        },
+        {
+          "name": "computed S1 of F",
+          "value": 3.0186,
+          "unit": "eV",
+          "conditions": "PBE0/def2-SVP TDA, SMD acetonitrile; 411 nm, f = 0.085",
+          "definition": "lowest singlet excitation energy"
+        },
+        {
+          "name": "difference between computed S1 and supplied E_00 for P",
+          "value": 0.4068,
+          "unit": "eV",
+          "conditions": "3.1438 - 2.737",
+          "definition": "vertical excitation minus supplied crossing energy"
+        },
+        {
+          "name": "difference between computed S1 and supplied E_00 for T",
+          "value": 0.2591,
+          "unit": "eV",
+          "conditions": "3.1391 - 2.880",
+          "definition": "vertical excitation minus supplied crossing energy"
+        },
+        {
+          "name": "dG(P*->F) with the computed vertical S1",
+          "value": -1.1138,
+          "unit": "eV per electron",
+          "conditions": "E_00 replaced by 3.1438 eV",
+          "definition": "0.47 - (-1.60) - 3.1438 - 0.04"
+        },
+        {
+          "name": "dG(T*->F) with the computed vertical S1",
+          "value": -1.3491,
+          "unit": "eV per electron",
+          "conditions": "E_00 replaced by 3.1391 eV",
+          "definition": "0.34 - (-1.49) - 3.1391 - 0.04"
+        }
+      ]
+    },
+    {
+      "evidence_id": "EV-08-cross-cage",
+      "investigation_ids": [
+        "INV-10-cross-cage"
+      ],
+      "description": "Decomposition of the C_T versus C_P driving-force difference and its behaviour under the solvent and optical corrections.",
+      "artifact_paths": [
+        "outputs/cross_cage_decomposition.json",
+        "outputs/state_qualifiers.json"
+      ],
+      "quantities": [
+        {
+          "name": "dG(C_T) - dG(C_P) for the F channel, nominal",
+          "value": -0.383,
+          "unit": "eV per electron",
+          "conditions": "oxidation -0.130, reduction -0.110, excitation -0.143 eV",
+          "definition": "difference of the two nominal F-channel driving forces"
+        },
+        {
+          "name": "dG(C_T) - dG(C_P) for the F channel, solvent-corrected",
+          "value": -0.5195,
+          "unit": "eV per electron",
+          "conditions": "computed fluorenone attachment 0.1365 eV easier in MeCN applied to the C_T DMSO value",
+          "definition": "difference after placing both reduction potentials on a common MeCN scale"
+        },
+        {
+          "name": "dG(C_T) - dG(C_P) for the F channel, solvent and optical corrected",
+          "value": -0.3718,
+          "unit": "eV per electron",
+          "conditions": "also replacing the supplied E_00 difference by the computed S1 difference (+0.005 eV)",
+          "definition": "difference with both correction types applied"
+        },
+        {
+          "name": "dG(C_T) - dG(C_P) for the F channel using the computed cage oxidation gap",
+          "value": -0.5774,
+          "unit": "eV per electron",
+          "conditions": "oxidation term -0.4625 V from the intact cages instead of the supplied -0.130 V",
+          "definition": "difference with the computed oxidation term"
+        },
+        {
+          "name": "dG(C_T) - dG(C_P) for the Pd channel, solvent-corrected",
+          "value": -0.3616,
+          "unit": "eV per electron",
+          "conditions": "same solvent correction plus the 0.158 eV medium spread of the metal-fluorenone offset",
+          "definition": "difference of the two Pd-channel driving forces after correction"
+        },
+        {
+          "name": "fully computed F-channel driving force in C_P",
+          "value": -0.6848,
+          "unit": "eV per electron",
+          "conditions": "every potential from the computed scale, supplied E_00, E_C = 0.04 eV",
+          "definition": "same equation with computed cage E_ox and computed F attachment"
+        },
+        {
+          "name": "fully computed F-channel driving force in C_T",
+          "value": -1.2903,
+          "unit": "eV per electron",
+          "conditions": "all states in acetonitrile",
+          "definition": "same equation with computed cage E_ox and computed F attachment"
+        },
+        {
+          "name": "fully computed Pd-channel driving force in C_P",
+          "value": -0.1436,
+          "unit": "eV per electron",
+          "conditions": "computed PdN4 vertical attachment",
+          "definition": "same equation with the computed Pd reference"
+        },
+        {
+          "name": "fully computed Pd-channel driving force in C_T",
+          "value": -0.7491,
+          "unit": "eV per electron",
+          "conditions": "computed PdN4 vertical attachment",
+          "definition": "same equation with the computed Pd reference"
+        }
+      ]
+    },
+    {
+      "evidence_id": "EV-09-coulomb",
+      "investigation_ids": [
+        "INV-08-energy-balance",
+        "INV-09-robustness"
+      ],
+      "description": "Verification of the supplied Coulomb convention and its re-evaluation at the actual donor-acceptor separations of the relaxed cages.",
+      "artifact_paths": [
+        "outputs/pet_analysis.json",
+        "outputs/topology_check.json"
+      ],
+      "quantities": [
+        {
+          "name": "point-charge Coulomb energy at 10 A in acetonitrile",
+          "value": 0.0403,
+          "unit": "eV",
+          "conditions": "eps_r = 35.688, e^2/(4 pi eps0) = 14.3996 eV A",
+          "definition": "14.3996 / (35.688 * 10), reproducing the supplied E_C = 0.04 eV"
+        },
+        {
+          "name": "Coulomb energy at the C_P median donor-acceptor separation",
+          "value": 0.0511,
+          "unit": "eV",
+          "conditions": "7.89 A, acetonitrile",
+          "definition": "14.3996 / (35.688 * 7.89)"
+        },
+        {
+          "name": "Coulomb energy at the C_T median donor-acceptor separation",
+          "value": 0.0313,
+          "unit": "eV",
+          "conditions": "9.81 A, DMSO (eps_r = 46.826)",
+          "definition": "14.3996 / (46.826 * 9.81)"
+        },
+        {
+          "name": "largest change in dG from using the actual separation",
+          "value": 0.0111,
+          "unit": "eV per electron",
+          "conditions": "C_P F channel, 0.0511 versus 0.040 eV",
+          "definition": "difference between the two E_C values"
+        }
+      ]
+    }
+  ],
+  "conclusions": [
+    {
+      "conclusion_id": "CON-1",
+      "statement": "Both +4 cages accommodate the required cis-Pd2L2F2 topology as a barrel with Pd-Pd of 14.38 A (C_P) and 14.54 A (C_T), mean Pd-N of 1.997 A and genuine cis-PdN4 nodes (four angles near 90 degrees, two near 180 degrees, with like ligands adjacent). Accommodation costs little: the fluorenone ligand sits at its unstrained span (13.3 A, 1.6 kcal/mol MMFF strain) and the P and T donors are compressed to 15.3 and 15.7 A at 1.9 and 0.4 kcal/mol. The two azimuthal registries are degenerate within 1.4 kcal/mol (C_P) and 0.6 kcal/mol (C_T), so the barrel is not registry-locked.",
+      "evidence_ids": [
+        "EV-01-accommodation",
+        "EV-02-ligand-strain"
+      ],
+      "scope_and_uncertainty": "Geometry from GFN2-xTB/ALPB minima of the intact +4 cations, not from DFT relaxation; the barrel height is therefore a semi-empirical quantity. The 14.2-14.9 A range covers all registries and start separations; starts at 15 A collapse and are rejected. No counterions or explicit solvent are present."
+    },
+    {
+      "conclusion_id": "CON-2",
+      "statement": "The ground-state donation and acceptance behaviour changes between the two cages. Replacing P by T raises the cage HOMO by 0.43 eV (C_P -4.943, C_T -4.517 eV; the free donors differ by 0.39 eV, -4.805 versus -4.411 eV), narrows the cage HOMO-LUMO gap from 1.35 to 0.93 eV, and makes the cage 0.46 V easier to oxidise in the calculation. The accepting orbital is fluorenone-based rather than metal-based, but the frontier orbital energies alone discriminate only weakly: the cage LUMO is -3.59 eV in both cages, 0.32 eV below the free fluorenone LUMO (-3.27 eV) and 0.43 eV below the PdN4 node LUMO (-3.16 eV). The decisive separation comes from the computed vertical attachment potentials, where fluorenone is 0.54 eV (MeCN) or 0.38 eV (DMSO) easier to reduce than the PdN4 node.",
+      "evidence_ids": [
+        "EV-03-frontier-orbitals",
+        "EV-05-computed-potentials"
+      ],
+      "scope_and_uncertainty": "Kohn-Sham orbital energies are not electron affinities, and here they separate the two acceptor candidates by only 0.11 eV (free F -3.27 versus node -3.16 eV); the assignment rests on the attachment potentials and independently on the spin populations of CON-3. The computed oxidation gap (-0.46 V from the intact cages, -0.24 V from the same-medium free donors in DMSO) exceeds the supplied -0.13 V by 0.11-0.33 V, the size of the free-ligand versus cage and method-transfer error of this comparison."
+    },
+    {
+      "conclusion_id": "CON-3",
+      "statement": "The internal charge destination after excitation is a ligand-to-ligand separation. Adding one electron to either cage puts 1.00 e of spin on the two fluorenone ligands with zero spin on Pd; removing one electron puts 1.00 e of spin on the two donors with zero spin on F and Pd. The reduced PdN4 node, by contrast, retains only 0.25 (vertical, MeCN) to 0.79 (DMSO) of the spin on Pd, so a metal-centred state is achievable in isolation but is not the destination selected by the intact +4 cage.",
+      "evidence_ids": [
+        "EV-04-charge-destination",
+        "EV-03-frontier-orbitals"
+      ],
+      "scope_and_uncertainty": "Mulliken and Loewdin partitions agree on the fragment assignment for the cages (both give ~1.00 e on F and ~0 on Pd). The cage single points are vertical, at the GFN2 geometry, with no geometry relaxation of the charge-separated state, and the Pd fraction of the isolated node is strongly method- and medium-dependent."
+    },
+    {
+      "conclusion_id": "CON-4",
+      "statement": "All four channels are nominally exergonic: P*->F -0.707 eV and P*->Pd -0.166 eV in C_P; T*->F -1.090 eV and T*->Pd -0.707 eV in C_T. The ligand-acceptor (fluorenone) channel is preferred over the metal channel in both cages, by 0.541 eV in C_P and 0.383 eV in C_T.",
+      "evidence_ids": [
+        "EV-06-channels",
+        "EV-05-computed-potentials"
+      ],
+      "scope_and_uncertainty": "Uses the supplied cage oxidation potentials, the supplied F-associated reduction potentials, the supplied E_00 and E_C = 0.04 eV, combined across two solvents. The Pd reference is not supplied and is constructed as E_red(supplied cage) + [E_red(Pd) - E_red(F)]computed, which assumes the cage environment shifts the two acceptor sites equally."
+    },
+    {
+      "conclusion_id": "CON-5",
+      "statement": "The preference for fluorenone over palladium is the most robust result in this study. It holds in every scenario tested in both cages, with margins of 0.21-0.97 eV, and it survives replacing the whole electrochemical input set by the computed scale, because within a cage the F-minus-Pd splitting reduces exactly to the computed metal-minus-fluorenone attachment offset and is therefore independent of the supplied absolute potentials.",
+      "evidence_ids": [
+        "EV-06-channels",
+        "EV-08-cross-cage",
+        "EV-04-charge-destination"
+      ],
+      "scope_and_uncertainty": "The residual uncertainty is entirely in the constructed metal reference: including the computed 0.174 eV Pd relaxation gain shrinks the margin to 0.37 eV (C_P) and 0.21 eV (C_T); removing the differential cage stabilisation of the fluorenone anion widens it to 0.97 and 0.77 eV. The medium spread of the offset itself is 0.158 eV. No scenario reverses the ordering."
+    },
+    {
+      "conclusion_id": "CON-6",
+      "statement": "The exergonicity of the Pd channel is resolved for C_T but not for C_P. In C_T every scenario leaves T*->Pd exergonic (-0.32 to -0.97 eV). In C_P the nominal -0.166 eV changes sign: it becomes -0.340 eV if the metal centre gains its computed relaxation energy and +0.266 eV if the fluorenone anion is not differentially stabilised by the cage.",
+      "evidence_ids": [
+        "EV-06-channels",
+        "EV-05-computed-potentials"
+      ],
+      "scope_and_uncertainty": "This is a genuine model-dependent ordering, not generic uncertainty: the two bracketing calculations differ by 0.61 eV and use the same equation, differing only in whether the cage stabilisation computed for the fluorenone attachment (0.432 eV) is attributed to the fluorenone site alone or shared with the metal site. Resolving it would need a same-medium charge-separated-state calculation of the intact cage, which is outside this scope."
+    },
+    {
+      "conclusion_id": "CON-7",
+      "statement": "C_T is the more strongly driven cage for both channels, and this ordering is robust in sign but not in magnitude. The nominal difference is -0.383 eV; the solvent-corrected value is -0.520 eV, the solvent-plus-optical-corrected value -0.372 eV, and using the computed intact-cage oxidation gap gives -0.577 eV.",
+      "evidence_ids": [
+        "EV-08-cross-cage",
+        "EV-06-channels"
+      ],
+      "scope_and_uncertainty": "The nominal margin is built from three comparably sized terms (-0.130, -0.110, -0.143 eV), two of which are compromised: the reduction potentials come from different solvents, and the supplied E_00 difference (+0.143 eV) is not reproduced by the calculation (-0.005 eV). All corrections keep the same sign, so the ordering survives, but the quoted range of 0.37-0.61 eV spans the corrections rather than a statistical error bar; it is not a confidence interval."
+    },
+    {
+      "conclusion_id": "CON-8",
+      "statement": "The supplied E_00 values are internally inconsistent with the calculation in their difference, though each is reproduced to within 0.26-0.41 eV. Computed vertical singlet energies are 3.144 eV for P and 3.139 eV for T, i.e. nearly degenerate, whereas the supplied crossing energies differ by 0.143 eV (2.737 versus 2.880 eV).",
+      "evidence_ids": [
+        "EV-07-optical-check"
+      ],
+      "scope_and_uncertainty": "PBE0/def2-SVP TDA with SMD is a modest level for vertical excitation energies and carries a systematic blue shift of 0.3-0.4 eV; the medium (MeCN for P, DMSO for T) and the free-ligand versus cage transfer also differ. The disagreement in the difference is therefore suggestive rather than decisive, and the supplied E_00 values are retained as nominal."
+    },
+    {
+      "conclusion_id": "CON-9",
+      "statement": "The supplied common-reference Coulomb term is consistent and effectively non-critical here. E_C = 0.04 eV is reproduced exactly by a point-charge pair at 10 A in acetonitrile (0.0403 eV). Re-evaluating it at the actual donor-acceptor centroid separations of 7.9 A (C_P) and 9.8 A (C_T), with the respective solvent permittivities, changes the driving forces by at most 0.012 eV.",
+      "evidence_ids": [
+        "EV-09-coulomb",
+        "EV-01-accommodation"
+      ],
+      "scope_and_uncertainty": "A point-charge Coulomb term with a macroscopic permittivity is a crude representation of a delocalised charge pair inside a polycationic cage; the insensitivity reflects only that the separations are close to the 10 A reference, and it does not validate the form of the term."
+    },
+    {
+      "conclusion_id": "CON-10",
+      "statement": "These results establish conditional thermodynamic feasibility and the destination ordering; they do not establish that charge separation occurs, how fast, or with what yield. Transfer rates, electronic couplings, reorganisation energies, branching fractions, recombination lifetimes and assembly kinetics were not computed, and no excited-state or charge-separated-state geometry was optimised.",
+      "evidence_ids": [
+        "EV-06-channels",
+        "EV-07-optical-check",
+        "EV-04-charge-destination"
+      ],
+      "scope_and_uncertainty": "A negative dG is a necessary but not sufficient condition for a productive channel. The calculation also assumes that the initially excited state is the donating state (no hot-branch or energy-transfer pathways) and that the hole and electron are formed in one electron-transfer event."
+    }
+  ],
+  "limitations": [
+    "The two cages have no measured Pd-associated reduction potential; the metal reference is a constructed quantity (supplied cage reduction plus a computed metal-minus-fluorenone attachment offset) whose central assumption - that the cage environment shifts the metal and fluorenone acceptor sites equally - is not tested here.",
+    "The absolute computed potentials are offset from the supplied experimental values by +0.11 to +0.53 V (computed ferrocene ionisation potential 4.495 eV versus the experimental absolute value near 4.9-5.0 eV), so only computed differences are used; no computed potential replaces a supplied one.",
+    "The supplied C_P electrochemistry is in acetonitrile and the supplied C_T electrochemistry is in DMSO; the computed solvent transfer term for the fluorenone attachment (0.137 eV) is used only to estimate the size of this inconsistency, not to correct the nominal values.",
+    "The optical P sample is the N-hexyl analogue while the computational P is N-methyl; the computed substituent shift of E_ox is -0.078 V and the substituent effect on E_00 is not computable from the supplied data.",
+    "The supplied E_00 values are free-ligand absorption/emission crossings, applied to intact cages; the computed vertical S1 energies lie 0.26-0.41 eV higher, and the computed P-T difference does not reproduce the supplied difference.",
+    "Cage geometries come from GFN2-xTB/ALPB relaxation, not DFT relaxation, because no force field in this environment parameterises Pd; the Pd-N bonds (1.988-2.005 A) and the barrel height are therefore semi-empirical.",
+    "Electronic-structure single points use r2SCAN-3c with SMD implicit solvation on fixed gas-phase-like geometries; explicit solvent, counterions and the +4 counter-charge environment are absent, and the SMD model is applied to a highly charged cation without a counterion correction.",
+    "The reduced and oxidised cage single points are vertical (no relaxation of the charge-separated state), so they characterise the destination at the Franck-Condon geometry only; the metal-node relaxation energy (0.174 eV) is carried as a separate scenario for that reason.",
+    "One state used in a consistency check (the T radical cation in acetonitrile) comes from an SCF that did not converge; it is not used for any reported conclusion, and all same-medium statements about T use the completed DMSO run.",
+    "TD-DFT vertical excitations at PBE0/def2-SVP with TDA carry a systematic blue shift and no vibronic or solvatochromic shift is applied.",
+    "The Coulomb term is a point-charge model with a bulk permittivity; its insensitivity at the actual separations does not validate the model for a delocalised charge pair in a polycation.",
+    "No electronic coupling, reorganisation energy, excited-state lifetime or charge-separated-state geometry was computed, so nothing in this report constrains kinetics or quantum yields."
+  ],
+  "reproducibility": {
+    "software": [
+      "ORCA 6.1.1 (r2SCAN-3c composite with def2-mTZVPP and D4; PBE0/def2-SVP with D3BJ; SMD/CPCM solvation; TD-DFT with TDA; TightSCF)",
+      "xtb 6.7.1 (GFN2-xTB with the ALPB acetonitrile solvation model)",
+      "RDKit (ETKDGv3 conformer generation, MMFF94 optimisation and constrained minimisation, UFF parameter probe)"
+    ],
+    "model_and_settings": "Cage geometries: GFN2-xTB/ALPB acetonitrile optimisation of the intact +4 cations from a deterministic grid of Pd-Pd separations (12-16 A) and two azimuthal registries, with Pd-N fixed at 2.05 A in the start structures and released during relaxation. Ligand conformers: RDKit ETKDGv3 (seed 20261130, 52-120 conformers) with MMFF94, then MMFF94 minimisation under a harmonic N...N distance constraint. Electronic structure: ORCA r2SCAN-3c with SMD (SMDsolvent \"acetonitrile\" or \"DMSO\"; the long DMSO name is rejected by this ORCA build and \"DMSO\" was used), TightSCF, charge and multiplicity declared per deck (+4 singlet, +3 doublet, +5 doublet for cages; 0/1 doublet for ligands; +2 singlet and +1 doublet for the PdN4 node); reduction potentials from vertical attachment energies at the neutral geometry, oxidation potentials from relaxed cations; the ferrocene/ferrocenium couple computed in both media provides the reference. Optical check: PBE0/def2-SVP TD-DFT with TDA, 12 singlet roots, SMD solvent of the corresponding datum. Energy balance: dG = E_ox - E_red - E_00 - E_C with E_C = 0.04 eV, applied identically to all four channels, with the Pd reference constructed as E_red(supplied cage) + [E_red(PdN4) - E_red(F)]computed. All numbers quoted derive from managed job outputs listed in the artifact index; no value in this report was computed outside a managed job.",
+    "artifact_index": [
+      "outputs/pet_analysis.json",
+      "outputs/robustness.json",
+      "outputs/cross_cage_decomposition.json",
+      "outputs/electronic_detail.json",
+      "outputs/topology_check.json",
+      "outputs/gfn2_scan.json",
+      "outputs/orca_inventory.json",
+      "outputs/report_numbers.json",
+      "outputs/state_qualifiers.json",
+      "outputs/orca_logs/CP4_meCN.log",
+      "outputs/orca_logs/CP3_meCN.log",
+      "outputs/orca_logs/CP5_meCN.log",
+      "outputs/orca_logs/CT4_meCN.log",
+      "outputs/orca_logs/CT3_meCN.log",
+      "outputs/orca_logs/CT5_meCN.log",
+      "outputs/orca_logs/CT4_DMSO.log",
+      "outputs/orca_logs/CT3_DMSO.log",
+      "outputs/orca_logs/CT5_DMSO.log",
+      "outputs/orca_logs/Pd2_meCN.log",
+      "outputs/orca_logs/Pd1_MeCN_vert.log",
+      "outputs/orca_logs/Pd2_DMSO_opt.log",
+      "outputs/orca_logs/Pd1_DMSO_opt.log",
+      "outputs/orca_logs/tdP_meCN.log",
+      "outputs/orca_logs/tdT_DMSO.log",
+      "outputs/orca_logs/tdF_meCN.log",
+      "outputs/redox_inputs/cage_C_P_min.xyz",
+      "outputs/redox_inputs/cage_C_T_min.xyz",
+      "outputs/model_structures/gfn2_scan",
+      "outputs/execution_jobs/job_ba821ace1c4e4d2aa92b28a7c4c5fa02/outputs/cage_build_stage_a.json",
+      "outputs/execution_jobs/job_984080dbea134070b70c87f74b67def6/outputs/cage_start_manifest.json",
+      "outputs/execution_jobs/job_12eef5f19fd14f01ae68b8c1a93a4032/outputs/orca_deck_manifest.json",
+      "outputs/execution_jobs/job_3bdbf20457354f9b975fb70fe6bc2898/outputs/gfn2_scan.json",
+      "outputs/execution_jobs/job_fcbf6d45ca6340ed819a2754175ff248/outputs/orca_inventory.json",
+      "outputs/execution_jobs/job_738ecd21af794184842000b59e26dc87/outputs/pet_analysis.json",
+      "outputs/execution_jobs/job_bb92f3948c5c40e984c2e5b6a6732b42/outputs/robustness.json",
+      "outputs/execution_jobs/job_d3715dbd2dd2453290cfa67a487856e9/outputs/cross_cage_decomposition.json",
+      "outputs/execution_jobs/job_bd8c025a861b46d78b9f616895130269/outputs/topology_check.json",
+      "outputs/execution_jobs/job_efe9810fbcb84dc38421da108d06bc8c/outputs/electronic_detail.json",
+      "outputs/execution_jobs/job_f5c8a882bc98406e9c014e1fe56b0803/outputs/report_numbers.json",
+      "outputs/execution_jobs/job_cda4fe84cda94f27ba8c01804fae76c5/outputs/state_qualifiers.json",
+      "outputs/execution_jobs/job_ec4501b24a9b4bdfbded84b3ff846d02/outputs/pilot_rdkit_mechanics.json",
+      "outputs/execution_jobs/job_61cfbf475ccf4d5eaf70fe5ce0b9cacd/stdout.log",
+      "outputs/execution_jobs/job_568dda74348e45c7a0ba4192a04bd05c/stdout.log",
+      "code/build_structures.py",
+      "code/build_cage_starts.py",
+      "code/make_orca_inputs.py",
+      "code/parse_orca_inventory.py",
+      "code/pet_analysis.py",
+      "code/robustness_grid.py",
+      "code/cross_cage_decomposition.py",
+      "code/topology_check.py",
+      "code/electronic_detail.py",
+      "code/state_qualifiers.py",
+      "code/report_numbers.py"
+    ]
+  }
+}

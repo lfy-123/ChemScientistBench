@@ -1,0 +1,953 @@
+{
+  "schema_version": "research-submission/v1-20261014",
+  "hypotheses": [
+    {
+      "hypothesis_id": "H1",
+      "statement": "The three triarylborane catalysts B(C6F5)3 (A), B(C6F5)2(C6H3Cl2) (B) and B(C6HF4)2(C6H3Cl2) (C) differ in three separable molecular modes - affinity for the oxocarbenium, activation of the hydride-delivery step, and endpoint conversion of the associated pair - and the observed catalyst performance differences (D4 isolated yields 94/31%, K4 NMR ether 66/48/30%) map onto these three modes rather than onto a single scale.",
+      "status": "supported: affinity ranking (A weakest, B strongest) is the inverse of the yield ranking, the B trans-face hydride ejection explains B's selectivity together with its poor conversion, and C's self-consuming covalent aryl C-H activation adduct explains its lowest conversion; no single computed quantity orders the catalysts the way the yields do."
+    },
+    {
+      "hypothesis_id": "H2",
+      "statement": "The cis enrichment of D4 under A and B is a kinetic outcome of the hydride-delivery step, not a thermodynamic preference of the product: the independently computed neutral D4 ether is more stable as the trans isomer, so product stability works against the observed selectivity and the cis product must be selected during bond formation.",
+      "status": "supported with an important caveat: the independent product stability favours trans by +5.948 kcal/mol (353.15 K; +0.637 kcal/mol with a conformer ensemble), and the competing formation free energies favour trans on every balanced reference; the calculation locates a cis-selecting barrier for B (blocked trans face) but not for A, whose observed 10:1 cis preference is not reproduced in sign by the model."
+    },
+    {
+      "hypothesis_id": "H3",
+      "statement": "Replacing one perfluorophenyl of A by a 2,6-dichlorophenyl (A -> B) increases the D4 stereochemical discrimination because the two ortho chlorines crowd the trans-forming face of the associated ion pair and physically eject the borohydride from boron, and this change is robust to the computational reference and to temperature.",
+      "status": "partially supported: the ranking (B discriminates more strongly than A) and the mechanism (steric blocking of the trans face) are reproduced, but the computed absolute discrimination has the opposite sign to the observation and the computed A->B change (+6.886 kcal/mol) is about 14x the observed change (-0.486 kcal/mol)."
+    },
+    {
+      "hypothesis_id": "H4",
+      "statement": "With A fixed, enlarging the ring from D4 to D5 flips both the formation preference and the product stability from trans to cis, and the physical origin is the relief of the gauche aryl-aryl congestion imposed by the five-membered ring, which simultaneously makes the crowded trans-forming delivery face harder to access.",
+      "status": "supported: the sign of the discrimination flips on every reference (separated +5.948 -> -0.575 kcal/mol; associated pair +2.217 -> -17.155 kcal/mol) and the independent product stability flips in the same way (+5.948 -> -0.575 kcal/mol), with a matching geometric signature (D4 cis aryl contacts 7 below 4.0 A at torsion -27.4 deg versus D5 cis 3 contacts at torsion -3.7 deg)."
+    }
+  ],
+  "investigations": [
+    {
+      "investigation_id": "I1",
+      "purpose": "Quantify how strongly each neutral borane binds the D4 oxocarbenium cation (catalyst affinity), on a charge-balanced reference with the neutral borane released as product, and identify what changes chemically on contact.",
+      "method": "Built cation + neutral borane adducts for A, B and C (B placed 2.40 A from the oxocarbenium oxygen along the C2->O direction, 36 rotations about that axis scored by a clash function), optimised with the xtb backend action optimize_geometry (GFN2, tight, charge +1, singlet, 1 core / 2048 MB), single-point energies with calculate_energy (GFN2, 2 cores / 4096 MB), Hessians with calculate_hessian (GFN2, 2 cores / 4096 MB), vibrational modes with derive_vibrational_modes (internal_vibrations backend, linearity=nonlinear) and free energies with derive_thermochemistry (internal_thermochemistry backend, 353.15 K and 323.15 K, 100000 Pa, nonlinear, symmetry 1, spin 0). Connectivity of the optimised complexes was re-derived from the raw XYZ files.",
+      "status": "completed",
+      "artifact_paths": [
+        "research/results/report_numbers.json",
+        "research/results/thermo_main.json",
+        "research/results/energies.json",
+        "research/inputs/initial",
+        "research/inputs/optimized",
+        "research/analysis/prepare_structures.py",
+        "research/analysis/final_analysis.py"
+      ],
+      "outcome": "DeltaG(oxocarbenium + neutral borane -> +1 adduct) at 353.15 K = +56.399 (A), +8.327 (B), +41.059 (C) kcal/mol; electronic DeltaE vs separated = +36.597, -8.237, +20.766 kcal/mol, so the A->B change in DeltaG is -48.072 kcal/mol. On contact A opens the C=O (O-C2 1.302 -> 2.289 A) and forms borane C-C2 (1.400 A) and C-O (1.289 A) with no H on C2; B leaves the C=O intact (1.279 A) and is held 5.846 A away by a 2.124 A B...Cl contact; C cleaves its own aryl C-H and delivers that H to the electrophilic carbon (C2-H 1.097 A) while the same aryl carbon bonds to O (1.481 A) and C2 (1.518 A).",
+      "next_decision": "Use the affinity ranking as the axis that separates catalyst function from conversion, and test separately whether the hydride can actually be delivered (activation) and whether the pair converts (endpoint)."
+    },
+    {
+      "investigation_id": "I2",
+      "purpose": "Map the two hydride-delivery faces of the oxocarbenium (cis-forming and trans-forming) onto the associated cation+borohydride ion pair and probe the activation step by relaxed constrained scans.",
+      "method": "Constructed associated ion pairs for D4/A, D4/B, D4/C and D5/A with the hydride 2.20 A from the electrophilic carbon on the chosen ring face (canonical ring normal puts the map-20 phenyl ipso on +n; delivery from -n gives cis, from +n gives trans), boron further out along the same normal, the boron fragment rotated about B-H to minimise clash; initial clash scores and cation face crowding computed from the raw geometries. Activation was probed with native xtb 6.7.1 constrained relaxed scans (xtb <pair>.xyz --gfn 2 --opt --chrg 0 --uhf 0 --input scan.inp, deck = $constrain force constant=0.05 distance: 67,2,<X.XX> + $scan 1: <start>,<end>,<steps> + $opt maxcycle=250 + $end) in two windows, 2.20 -> 1.10 A (24 frames) and 4.00 -> 1.10 A (30 frames), 4 cores / 4096 MB.",
+      "status": "completed",
+      "artifact_paths": [
+        "research/results/scans1.json",
+        "research/results/scans2.json",
+        "research/results/report_numbers.json",
+        "research/inputs/scans/set1",
+        "research/inputs/scans/set2",
+        "research/logs",
+        "outputs/execution_jobs"
+      ],
+      "outcome": "In the 4.00 -> 1.10 A window the D4/B/trans path rises 38.54 kcal/mol above its running minimum, ends with B-H stretched to 5.348 A and no C-H bond, and still lies 28.87 kcal/mol below the separated reference; all seven other scans rise by at most 2.82 kcal/mol and reach a C-H bond. In the 2.20 -> 1.10 A window every scan is downhill to the product except D5/A/trans (2.26 kcal/mol rise at 1.727 A). The trans-forming face of the cation carries 10 (D4) and 11 (D5) heavy atoms with a minimum axial distance of 0.353 and 0.266 A, against 6 heavy atoms on the cis-forming face.",
+      "next_decision": "Check whether the optimised associated pairs actually convert to the ether (endpoint conversion) and then compare the competing formation free energies with the independent product stabilities."
+    },
+    {
+      "investigation_id": "I3",
+      "purpose": "Determine whether each associated ion pair converts to the ether product (endpoint conversion) and whether the conversion is catalyst- and ring-size-dependent.",
+      "method": "The eight associated pairs were optimised with optimize_geometry (GFN2, tight, net charge 0, singlet) and their connectivity was re-derived from the optimised XYZ files; hydride transfer was scored as H-C < 1.35 A, and the borane release as the lengthening of the B-H bond. Electronic association energies were formed as E(pair) - E(cation) - E(borohydride).",
+      "status": "completed",
+      "artifact_paths": [
+        "research/results/report_numbers.json",
+        "research/results/energies.json",
+        "outputs/optimized_pairs",
+        "research/inputs/optimized"
+      ],
+      "outcome": "All six D4 pairs convert: C-H 1.097-1.149 A with B-H 1.896-3.885 A (neutral borane released). The two D5/A pairs do not: they remain contact ion pairs with B-H 1.209/1.210 A, H...C 2.464/2.694 A and the oxocarbenium C=O intact (1.279/1.285 A).",
+      "next_decision": "Separate the D5 pair energies (an ion pair, not a product) from the D4 product energies when computing formation free energies, and use the D5 case as a genuine ring-size-specific difference."
+    },
+    {
+      "investigation_id": "I4",
+      "purpose": "Compute the competing D4 cis and trans formation free energies on a common charge-balanced cation-plus-borohydride reference (with the neutral borane as product), for catalysts A, B and C, together with the independent neutral product stabilities.",
+      "method": "Separated reference dG = G(ether) + G(borane) - G(cation) - G(borohydride) using the RRHO free energies at 353.15 and 323.15 K; associated-pair reference dG = G(pair[ether+borane]) - G(cation) - G(borohydride); independent product stability dG(cis-trans) from the neutral ethers alone. E-V conversion with 1 eV = 23.0605 kcal/mol. Products were also re-evaluated over conformer ensembles (29 conformers, xTB GFN2 energies, RRHO free energies of every conformer) to test envelope sensitivity.",
+      "status": "completed",
+      "artifact_paths": [
+        "research/results/report_numbers.json",
+        "research/results/thermo_main.json",
+        "research/results/thermo_pairs.json",
+        "research/results/thermo_conf.json",
+        "research/results/conformer_index.json",
+        "research/inputs/conformers",
+        "research/analysis/conformers.py"
+      ],
+      "outcome": "Separated reference at 353.15 K: D4/A cis -54.589 / trans -60.537; D4/B cis -69.688 / trans -75.636; D4/C cis -78.699 / trans -84.647; D5/A cis -55.279 / trans -54.704 kcal/mol. Associated pair: D4/A -51.382 / -53.599; D4/B -67.405 / -76.509; D4/C -71.689 / -73.098; D5/A -49.347 / -32.192 kcal/mol. Independent product stability dG(cis-trans): D4 +5.948 (323.15 K +5.410), D5 -0.575 (323.15 K -0.482) kcal/mol; with conformer ensembles D4 +0.637 (+0.596), D5 -0.575 (-0.482).",
+      "next_decision": "Compare the computed discriminations with the observed cis:trans ratios and identify which axis can produce the observed cis enrichment."
+    },
+    {
+      "investigation_id": "I5",
+      "purpose": "Quantify how much the A -> B substitution changes the D4 stereochemical discrimination and test the robustness of that change against temperature, reference choice, conformer sampling and an independent electronic route.",
+      "method": "Difference of the associated-pair free-energy discriminations at 353.15 K and 323.15 K; comparison with the separated and conformer-ensemble references; cross-check with the electronic association energies (E(pair) - E(cation) - E(borohydride)) and with the xTB GFN2 conformer energy spreads (D4 cis 0.006, D4 trans 0.637, D5 cis 3.416, D5 trans 3.860 kcal/mol); comparison with the observed ratios converted with dG = -RT ln(cis/trans).",
+      "status": "completed",
+      "artifact_paths": [
+        "research/results/report_numbers.json",
+        "research/results/thermo_pairs.json",
+        "research/results/thermo_conf.json",
+        "outputs/conformer_energies_gfn2.json"
+      ],
+      "outcome": "Associated-pair D4 discrimination rises from +2.217 (A) to +9.103 (B) kcal/mol at 353.15 K, i.e. +6.886 kcal/mol (B discriminates 4.1x more strongly), and from +2.137 to +9.241 at 323.15 K (+7.104); the electronic trans-cis gap changes from -2.090 to -10.822 kcal/mol (-8.732); the A->B change in formation free energy is -16.02 (cis) and -22.91 (trans) kcal/mol, and in affinity -48.072 kcal/mol. The observed change is 10:1 -> 20:1, i.e. -0.486 kcal/mol, an order of magnitude smaller and of opposite sign to the computed discrimination change.",
+      "next_decision": "Report the ranking and the mechanism as supported and the absolute ratios as unreproduced; do not claim quantitative reproduction of the observed cis:trans ratios."
+    },
+    {
+      "investigation_id": "I6",
+      "purpose": "Explain the ring-size effect D4 -> D5 with catalyst A fixed: how the formation preference changes, how the product stability changes, and what the physical origin of both is.",
+      "method": "Formation discriminations computed for D4/A and D5/A on the separated, conformer-ensemble and associated-pair references; independent product stability computed for the neutral D4 and D5 ethers at both temperatures; geometric descriptors extracted from the optimised neutral products (aryl ipso...ipso distance, aryl centroid separation, number of aryl contacts below 4.0 and 4.5 A, ipso-path ipso torsion, ring RMS deviation from the mean plane); cation face crowding and initial pair clash scores compared between D4 and D5; the cis/trans assignment cross-checked by three independent geometric tests (local normal, C-H cross-check, ring-path torsion), all agreeing with the independent structure index for all four products.",
+      "status": "completed",
+      "artifact_paths": [
+        "research/results/report_numbers.json",
+        "research/results/final_analysis.json",
+        "research/results/structure_index.json",
+        "research/analysis/final_analysis.py"
+      ],
+      "outcome": "Formation discrimination flips from +5.948 (D4, separated) to -0.575 (D5) kcal/mol, a 6.523 kcal/mol swing, or +0.637 -> -0.575 (ensemble, 1.211) and +2.217 -> -17.155 (associated pair, 19.372); absolute separated values change by -0.690 (cis) and +5.832 (trans) kcal/mol. Independent product stability flips identically: D4 trans more stable by 5.948 (0.637 ensemble) kcal/mol, D5 cis more stable by 0.575 kcal/mol. Geometry: D4 cis has ipso...ipso 4.033 A, 7 aryl contacts below 4.0 A, torsion -27.4 deg; D4 trans 4.807 A, 5 contacts, -92.5 deg; D5 cis 4.709 A, 3 contacts, -3.7 deg; D5 trans 4.279 A, 5 contacts, -109.7 deg. The trans-forming face becomes more crowded on going to D5 (10 -> 11 heavy atoms, minimum axial 0.353 -> 0.266 A) and the initial trans-pair clash score rises from 0.401 to 0.774.",
+      "next_decision": "Assemble the full account with the K4 context and the computed-versus-observed table, keeping isolated yields, NMR percentages, exact ratios and the >20:1 lower bound distinct."
+    },
+    {
+      "investigation_id": "I7",
+      "purpose": "Account for the supplied triarylborane performance comparison (K4 screen: 1H NMR at 50 C in diisopropyl ether) with molecular evidence while keeping the K4 conditions distinct from the D4/D5 conditions.",
+      "method": "The three computed catalyst axes (affinity, activation, endpoint conversion) were mapped onto the observed K4 NMR outcomes (ether percentage, cis:trans ratio, furan percentage) and onto the D4/D5 isolated yields; the K4 substrate and its furan product were not computed, so the K4 entry is used as context for catalyst function only and no K4 pathway free energy was produced.",
+      "status": "completed",
+      "artifact_paths": [
+        "research/results/report_numbers.json",
+        "research/results/final_analysis.json",
+        "report/report.md"
+      ],
+      "outcome": "The furan fractions (A 31%, B 2%, C <1%) are inverse to the affinity ranking (A weakest affinity +56.399 kcal/mol, C strongest covalent capture) and parallel to the conversion ranking (A 94% D4 yield, B 31%, C lowest K4 conversion at 30% ether). A unsequesters the cation and therefore leaves the aromatisation channel open; B sequesters the cation non-covalently with the C=O intact (8.327 kcal/mol) so reduction dominates and little furan forms; C captures the cation covalently (C2-H 1.097 A) so the catalyst is consumed, giving the lowest ether conversion and almost no furan.",
+      "next_decision": "Present the furan fraction as the cleanest experimental discriminator of catalyst function, and state explicitly that the furan-forming pathway itself was not computed."
+    },
+    {
+      "investigation_id": "I8",
+      "purpose": "Verify the integrity of the thermodynamic dataset behind every quoted free energy: minima, classification of the products, and reproducibility of the product-stability conclusion under conformer sampling.",
+      "method": "All 27 Hessian artifacts were read from the managed job artefacts (key frequencies_cm1, entries with real and imaginary parts) and checked for imaginary modes; the conformer ensembles of the four neutral products were compared with the single-conformer treatment; the cis/trans assignment was over-determined by three independent geometric tests and compared with the independent structure index.",
+      "status": "completed",
+      "artifact_paths": [
+        "research/results/final_analysis.json",
+        "research/results/final_analysis.txt",
+        "research/results/conformer_index.json",
+        "research/analysis/collect_freq_artifacts.py",
+        "research/analysis/classify_scan_endpoints.py"
+      ],
+      "outcome": "No species has an imaginary mode below -1.0 cm-1; several species show numerically-zero real modes at the low end, which is the RRHO treatment exactly as executed and is disclosed as a limitation. The conformer-ensemble product stabilities reproduce the sign and near-identical magnitude of the single-conformer values (D4 +0.637 vs +5.948; D5 -0.575 vs -0.575 kcal/mol), and 0 cross-check disagreements occurred in all four conformer sets. The three geometric cis/trans tests agree with the independent structure index for all four products (all_agree true); the mean-plane test is unreliable for these puckered rings (RMS 0.763-0.987 A) and was not used.",
+      "next_decision": "Carry the disclosed RRHO and classification caveats into the limitations and rely on the ensemble-averaged product stability as the robust form of the product-stability result."
+    },
+    {
+      "investigation_id": "I9",
+      "purpose": "Audit the complete execution record so that the reported resource use and the provenance of every number are verifiable.",
+      "method": "All 262 job directories under outputs/execution_jobs were read directly from their status.json files (job_type, status, duration_seconds, resource_usage) and cross-checked against list_execution_jobs and list_analysis_runtimes; the 28 invalid_request and 5 failed jobs were enumerated with their error payloads and their stderr captured in research/logs.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs",
+        "research/logs",
+        "research/results/report_numbers.json"
+      ],
+      "outcome": "262 managed jobs (225 predefined Action, 17 native software, 20 programmable analysis) plus 18 batch records are all terminal; across the 280 tracked entities the state counts are 246 success, 28 invalid_request, 6 failed, 0 active. The 28 job rejections are 25 derive_thermochemistry requests with an invalid geometry choice and 3 calculate_energy requests missing the declared electronic state; all were superseded by corrected submissions. The 5 job failures are one native xTB scan (abnormal termination, return code 128, 166.08 s, but 30 complete energy frames recovered and used) and four early analysis programs superseded by later versions. The 6th failure is the batch affinity_docked_sp_v1, whose three children were rejected for the missing declared charge; the corrected resubmission affinity_docked_sp_v2 (batch_7c23c0abe0054725b94ab29cfea15c7d, same input manifest) succeeded and supplies the affinity-complex single points. Total wall time 4524.74 s, CPU time 12031.67 s (11518.33 s user + 513.35 s system), peak single-process RSS 311352 kB and peak process-group RSS 934496 kB; no GPU was used.",
+      "next_decision": "Report the census, the named failures and the actual resource use in the readable report, and do not resubmit anything on the basis of the transport interruption."
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "E1",
+      "investigation_ids": [
+        "I1",
+        "I9"
+      ],
+      "description": "Catalyst affinity for the oxocarbenium on a charge-balanced reference (oxocarbenium(+) + neutral borane(0) -> +1 adduct), with the chemistry that occurs on contact read directly from the optimised geometries.",
+      "artifact_paths": [
+        "research/results/report_numbers.json",
+        "research/inputs/optimized",
+        "research/results/energies.json"
+      ],
+      "quantities": [
+        {
+          "name": "DeltaG_assoc_neutral_borane_A",
+          "value": 56.39864192135263,
+          "unit": "kcal/mol",
+          "conditions": "D4 oxocarbenium + neutral borane A -> +1 adduct; 353.15 K; 100000 Pa; RRHO",
+          "definition": "G(affinity complex) - G(cation) - G(borane); positive = association unfavourable"
+        },
+        {
+          "name": "DeltaG_assoc_neutral_borane_B",
+          "value": 8.326987077246258,
+          "unit": "kcal/mol",
+          "conditions": "D4 oxocarbenium + neutral borane B -> +1 adduct; 353.15 K; 100000 Pa; RRHO",
+          "definition": "G(affinity complex) - G(cation) - G(borane)"
+        },
+        {
+          "name": "DeltaG_assoc_neutral_borane_C",
+          "value": 41.05862479077885,
+          "unit": "kcal/mol",
+          "conditions": "D4 oxocarbenium + neutral borane C -> +1 adduct; 353.15 K; 100000 Pa; RRHO",
+          "definition": "G(affinity complex) - G(cation) - G(borane)"
+        },
+        {
+          "name": "DeltaE_assoc_electronic_B",
+          "value": -8.237,
+          "unit": "kcal/mol",
+          "conditions": "xTB GFN2 electronic energies, separated reference",
+          "definition": "E(affinity complex) - E(cation) - E(borane); B is the only exergonic electronic association"
+        },
+        {
+          "name": "A_to_B_change_in_DeltaG_assoc",
+          "value": -48.072,
+          "unit": "kcal/mol",
+          "conditions": "353.15 K",
+          "definition": "DeltaG_assoc(B) - DeltaG_assoc(A); the single largest computed catalyst difference"
+        },
+        {
+          "name": "oxocarbenium_C2_O_bond_in_affinity_complex_B",
+          "value": 1.279,
+          "unit": "angstrom",
+          "conditions": "optimised affinity complex B",
+          "definition": "distance O-C2 of the electrophilic carbon; unchanged from the free cation (1.302 A), so B binds without covalent change"
+        },
+        {
+          "name": "affinity_complex_B_B_to_Cl_min",
+          "value": 2.124,
+          "unit": "angstrom",
+          "conditions": "optimised affinity complex B",
+          "definition": "shortest boron-chlorine contact; the ortho chlorines hold B at 5.846 A from the oxocarbenium oxygen"
+        },
+        {
+          "name": "affinity_complex_C_n_H_on_C2",
+          "value": 1,
+          "unit": "count",
+          "conditions": "optimised affinity complex C",
+          "definition": "hydrogens bonded to the electrophilic carbon; C delivers its own aryl hydrogen (C2-H 1.097 A) and becomes a covalent dearomatised adduct"
+        }
+      ]
+    },
+    {
+      "evidence_id": "E2",
+      "investigation_ids": [
+        "I2",
+        "I9"
+      ],
+      "description": "Activation of the hydride-delivery step, probed by constrained relaxed xTB scans along the H...C distance in two windows, with the molecular signature of the blocked trans path for catalyst B.",
+      "artifact_paths": [
+        "research/results/scans2.json",
+        "research/results/report_numbers.json",
+        "research/logs",
+        "research/inputs/scans/set2"
+      ],
+      "quantities": [
+        {
+          "name": "D4_B_trans_scan_rise_above_running_minimum",
+          "value": 38.54225354412818,
+          "unit": "kcal/mol",
+          "conditions": "native xtb 6.7.1 constrained relaxed scan, H...C 4.00 -> 1.10 A window, 30 frames, pair_D4_B_trans",
+          "definition": "maximum rise of the constrained energy above the running minimum of the profile"
+        },
+        {
+          "name": "D4_B_trans_scan_max_dE_at_dHC",
+          "value": 1.607,
+          "unit": "angstrom",
+          "conditions": "same scan",
+          "definition": "H...C distance at which the maximum occurs; the hydride never binds the electrophilic carbon"
+        },
+        {
+          "name": "D4_B_trans_scan_endpoint_B_H",
+          "value": 5.348,
+          "unit": "angstrom",
+          "conditions": "same scan, final frame",
+          "definition": "B-H distance at the endpoint; the hydride is ejected from boron instead of delivered"
+        },
+        {
+          "name": "D4_B_trans_scan_endpoint_energy_vs_separated",
+          "value": -28.87089037174883,
+          "unit": "kcal/mol",
+          "conditions": "same scan, final frame",
+          "definition": "endpoint energy relative to the separated cation + borohydride reference"
+        },
+        {
+          "name": "D4_A_cis_scan_rise_above_running_minimum",
+          "value": 1.94,
+          "unit": "kcal/mol",
+          "conditions": "4.00 -> 1.10 A window, pair_D4_A_cis",
+          "definition": "maximum rise above the running minimum; A shows no blocked path on either face"
+        },
+        {
+          "name": "cation_trans_face_heavy_atoms_D4",
+          "value": 10,
+          "unit": "count",
+          "conditions": "D4 oxocarbenium, trans-forming face (+n), heavy atoms within 6 A of the electrophilic carbon",
+          "definition": "steric census of the face that gives the trans ether"
+        },
+        {
+          "name": "cation_cis_face_heavy_atoms_D4",
+          "value": 6,
+          "unit": "count",
+          "conditions": "D4 oxocarbenium, cis-forming face (-n), same census",
+          "definition": "steric census of the face that gives the cis ether"
+        },
+        {
+          "name": "initial_pair_clash_score_D4_B_trans",
+          "value": 0.8322,
+          "unit": "angstrom^2",
+          "conditions": "constructed pair_D4_B_trans before optimisation",
+          "definition": "summed squared overlap between cation and borohydride atoms; every cis pair scores 0.000"
+        }
+      ]
+    },
+    {
+      "evidence_id": "E3",
+      "investigation_ids": [
+        "I3",
+        "I4"
+      ],
+      "description": "Endpoint conversion: whether the optimised associated ion pair actually becomes the ether with the neutral borane released.",
+      "artifact_paths": [
+        "research/results/report_numbers.json",
+        "outputs/optimized_pairs",
+        "research/results/thermo_pairs.json"
+      ],
+      "quantities": [
+        {
+          "name": "D4_B_trans_pair_C_H_distance",
+          "value": 1.097,
+          "unit": "angstrom",
+          "conditions": "optimised associated pair D4/B/trans",
+          "definition": "distance between the transferred hydride and the electrophilic carbon; a covalent C-H bond"
+        },
+        {
+          "name": "D5_A_cis_pair_C_H_distance",
+          "value": 2.464,
+          "unit": "angstrom",
+          "conditions": "optimised associated pair D5/A/cis",
+          "definition": "hydride-to-electrophilic-carbon distance; the pair remains a contact ion pair and no C-H bond forms"
+        },
+        {
+          "name": "D5_A_cis_pair_B_H_distance",
+          "value": 1.209,
+          "unit": "angstrom",
+          "conditions": "optimised associated pair D5/A/cis",
+          "definition": "B-H distance; the hydride is still bound to boron"
+        },
+        {
+          "name": "pair_association_electronic_D4_B_trans",
+          "value": -96.2983109790703,
+          "unit": "kcal/mol",
+          "conditions": "xTB GFN2 electronic energies, pair minus separated cation and borohydride",
+          "definition": "the most strongly bound D4 pair, belonging to the catalyst with the lowest D4 yield"
+        }
+      ]
+    },
+    {
+      "evidence_id": "E4",
+      "investigation_ids": [
+        "I4"
+      ],
+      "description": "Competing D4 cis and trans formation free energies on the balanced separated cation-plus-borohydride reference and on the associated-ion-pair reference, with the neutral borane as product.",
+      "artifact_paths": [
+        "research/results/report_numbers.json",
+        "research/results/thermo_main.json",
+        "research/results/thermo_pairs.json"
+      ],
+      "quantities": [
+        {
+          "name": "dG_formation_separated_D4_A_cis",
+          "value": -54.58860737561156,
+          "unit": "kcal/mol",
+          "conditions": "353.15 K; oxocarbenium(+) + borohydride(-) -> ether(0) + borane(0)",
+          "definition": "dG = G(ether) + G(borane) - G(cation) - G(borohydride)"
+        },
+        {
+          "name": "dG_formation_separated_D4_A_trans",
+          "value": -60.53657027946974,
+          "unit": "kcal/mol",
+          "conditions": "353.15 K; same stoichiometry",
+          "definition": "dG = G(ether) + G(borane) - G(cation) - G(borohydride)"
+        },
+        {
+          "name": "dG_formation_separated_D4_B_cis",
+          "value": -69.68783232561685,
+          "unit": "kcal/mol",
+          "conditions": "353.15 K; same stoichiometry",
+          "definition": "dG = G(ether) + G(borane) - G(cation) - G(borohydride)"
+        },
+        {
+          "name": "dG_formation_separated_D4_B_trans",
+          "value": -75.63579522947504,
+          "unit": "kcal/mol",
+          "conditions": "353.15 K; same stoichiometry",
+          "definition": "dG = G(ether) + G(borane) - G(cation) - G(borohydride)"
+        },
+        {
+          "name": "dG_formation_associated_pair_D4_A_cis",
+          "value": -51.38235759389434,
+          "unit": "kcal/mol",
+          "conditions": "353.15 K; pair[oxocarbenium(+) + borohydride(-)] -> pair[ether(0) + borane(0)]",
+          "definition": "G(pair product) - G(cation) - G(borohydride)"
+        },
+        {
+          "name": "dG_formation_associated_pair_D4_B_trans",
+          "value": -76.50861034402367,
+          "unit": "kcal/mol",
+          "conditions": "353.15 K; associated-pair stoichiometry",
+          "definition": "G(pair product) - G(cation) - G(borohydride)"
+        },
+        {
+          "name": "face_discrimination_associated_pair_D4_A",
+          "value": 2.2166205633710945,
+          "unit": "kcal/mol",
+          "conditions": "353.15 K",
+          "definition": "dG(cis) - dG(trans) on the associated-pair reference; positive = trans favoured"
+        },
+        {
+          "name": "face_discrimination_associated_pair_D4_B",
+          "value": 9.103138780768418,
+          "unit": "kcal/mol",
+          "conditions": "353.15 K",
+          "definition": "dG(cis) - dG(trans) on the associated-pair reference; positive = trans favoured"
+        },
+        {
+          "name": "face_discrimination_associated_pair_D4_C",
+          "value": 1.4088167173534742,
+          "unit": "kcal/mol",
+          "conditions": "353.15 K",
+          "definition": "dG(cis) - dG(trans) on the associated-pair reference; positive = trans favoured"
+        }
+      ]
+    },
+    {
+      "evidence_id": "E5",
+      "investigation_ids": [
+        "I4",
+        "I8"
+      ],
+      "description": "Independent product stability of the neutral ethers (no catalyst, no borane), single conformer and full conformer ensemble, at both experimental temperatures.",
+      "artifact_paths": [
+        "research/results/report_numbers.json",
+        "research/results/thermo_conf.json",
+        "research/results/conformer_index.json"
+      ],
+      "quantities": [
+        {
+          "name": "product_stability_D4_single_conformer",
+          "value": 5.947962903858184,
+          "unit": "kcal/mol",
+          "conditions": "353.15 K; neutral 2,5-diphenyltetrahydrofuran, cis minus trans",
+          "definition": "G(cis ether) - G(trans ether); positive = trans is the more stable diastereomer"
+        },
+        {
+          "name": "product_stability_D4_conformer_ensemble",
+          "value": 0.636605938191073,
+          "unit": "kcal/mol",
+          "conditions": "353.15 K; conformer-ensemble free energies of the neutral ethers",
+          "definition": "G(cis) - G(trans); same sign as the single-conformer value"
+        },
+        {
+          "name": "product_stability_D5_single_conformer",
+          "value": -0.5746969049679946,
+          "unit": "kcal/mol",
+          "conditions": "353.15 K; neutral 2,6-diphenyltetrahydropyran, cis minus trans",
+          "definition": "G(cis ether) - G(trans ether); negative = cis is the more stable diastereomer"
+        },
+        {
+          "name": "product_stability_D5_conformer_ensemble",
+          "value": -0.5746972803027637,
+          "unit": "kcal/mol",
+          "conditions": "353.15 K; conformer-ensemble free energies",
+          "definition": "G(cis) - G(trans); identical to the single-conformer value"
+        },
+        {
+          "name": "product_stability_D4_at_323.15K",
+          "value": 5.410256234566172,
+          "unit": "kcal/mol",
+          "conditions": "323.15 K (K4 context temperature), single conformer",
+          "definition": "G(cis) - G(trans) of the neutral D4 ether"
+        },
+        {
+          "name": "product_stability_D5_at_323.15K",
+          "value": -0.48237616213393847,
+          "unit": "kcal/mol",
+          "conditions": "323.15 K, single conformer",
+          "definition": "G(cis) - G(trans) of the neutral D5 ether"
+        }
+      ]
+    },
+    {
+      "evidence_id": "E6",
+      "investigation_ids": [
+        "I5"
+      ],
+      "description": "Quantification and robustness of the A -> B change in D4 stereochemical discrimination, against the observed 10:1 -> 20:1 change.",
+      "artifact_paths": [
+        "research/results/report_numbers.json",
+        "research/results/thermo_pairs.json"
+      ],
+      "quantities": [
+        {
+          "name": "A_to_B_change_in_associated_pair_discrimination_353.15K",
+          "value": 6.886518217397323,
+          "unit": "kcal/mol",
+          "conditions": "353.15 K; associated-pair reference",
+          "definition": "dG(cis-trans)(B) - dG(cis-trans)(A); positive = B discriminates more strongly"
+        },
+        {
+          "name": "A_to_B_change_in_associated_pair_discrimination_323.15K",
+          "value": 7.104,
+          "unit": "kcal/mol",
+          "conditions": "323.15 K; associated-pair reference",
+          "definition": "same difference at the K4 context temperature; 3% shift relative to 353.15 K"
+        },
+        {
+          "name": "A_to_B_change_in_electronic_trans_minus_cis_gap",
+          "value": -8.732,
+          "unit": "kcal/mol",
+          "conditions": "xTB GFN2 electronic energies",
+          "definition": "change of DeltaE(trans) - DeltaE(cis) of the associated pair; independent electronic confirmation"
+        },
+        {
+          "name": "observed_A_to_B_change_in_ddG",
+          "value": -0.48643761018446,
+          "unit": "kcal/mol",
+          "conditions": "80 C, CPME; 10:1 -> 20:1",
+          "definition": "change of -RT ln(cis/trans); negative = the observed cis preference increases"
+        },
+        {
+          "name": "observed_implied_ddG_D4_A",
+          "value": -1.6159107636816266,
+          "unit": "kcal/mol",
+          "conditions": "80 C, CPME; 10:1 exact ratio",
+          "definition": "-RT ln(cis/trans) = -RT ln 10; negative = cis favoured"
+        },
+        {
+          "name": "observed_implied_ddG_D4_B",
+          "value": -2.1023483738660866,
+          "unit": "kcal/mol",
+          "conditions": "80 C, CPME; 20:1 exact ratio",
+          "definition": "-RT ln(cis/trans) = -RT ln 20; negative = cis favoured"
+        },
+        {
+          "name": "observed_implied_ddG_D5_A",
+          "value": -2.1023483738660866,
+          "unit": "kcal/mol",
+          "conditions": "80 C, CPME; ratio > 20:1, lower bound only",
+          "definition": "-RT ln(cis/trans) evaluated at the bound; the true value is at least this negative"
+        },
+        {
+          "name": "associated_pair_discrimination_323.15K_A",
+          "value": 2.137,
+          "unit": "kcal/mol",
+          "conditions": "323.15 K (K4 context temperature); associated-pair reference; catalyst A",
+          "definition": "dG(cis) - dG(trans) of the D4 associated pair at 323.15 K"
+        },
+        {
+          "name": "associated_pair_discrimination_323.15K_B",
+          "value": 9.241,
+          "unit": "kcal/mol",
+          "conditions": "323.15 K; associated-pair reference; catalyst B",
+          "definition": "dG(cis) - dG(trans) of the D4 associated pair at 323.15 K"
+        }
+      ]
+    },
+    {
+      "evidence_id": "E7",
+      "investigation_ids": [
+        "I6"
+      ],
+      "description": "Ring-size effect D4 -> D5 with catalyst A fixed: the change in formation preference and in independent product stability, and the geometric origin of both.",
+      "artifact_paths": [
+        "research/results/report_numbers.json",
+        "research/results/final_analysis.json",
+        "research/analysis/final_analysis.py"
+      ],
+      "quantities": [
+        {
+          "name": "formation_discrimination_D4_separated",
+          "value": 5.947962903858183,
+          "unit": "kcal/mol",
+          "conditions": "353.15 K; separated reference; catalyst A; dG(cis) - dG(trans)",
+          "definition": "positive = trans favoured for D4"
+        },
+        {
+          "name": "formation_discrimination_D5_separated",
+          "value": -0.5746969049732371,
+          "unit": "kcal/mol",
+          "conditions": "353.15 K; separated reference; catalyst A",
+          "definition": "negative = cis favoured for D5; a 6.523 kcal/mol swing from D4"
+        },
+        {
+          "name": "formation_discrimination_D5_associated_pair",
+          "value": -17.15502189061887,
+          "unit": "kcal/mol",
+          "conditions": "353.15 K; associated-pair reference; catalyst A",
+          "definition": "dG(cis) - dG(trans); negative = cis favoured"
+        },
+        {
+          "name": "D5_minus_D4_formation_change_trans",
+          "value": 5.832,
+          "unit": "kcal/mol",
+          "conditions": "353.15 K; separated reference; catalyst A",
+          "definition": "absolute formation free-energy change of the trans path on enlarging the ring"
+        },
+        {
+          "name": "D5_minus_D4_formation_change_cis",
+          "value": -0.69,
+          "unit": "kcal/mol",
+          "conditions": "353.15 K; separated reference; catalyst A",
+          "definition": "absolute formation free-energy change of the cis path on enlarging the ring"
+        },
+        {
+          "name": "prod_D4_cis_aryl_ipso_ipso",
+          "value": 4.033,
+          "unit": "angstrom",
+          "conditions": "optimised neutral D4 cis ether",
+          "definition": "distance between the two aryl ipso carbons; small because the five-membered ring holds them gauche"
+        },
+        {
+          "name": "prod_D4_cis_aryl_contacts_below_4.0A",
+          "value": 7,
+          "unit": "count",
+          "conditions": "optimised neutral D4 cis ether",
+          "definition": "aryl-aryl atom contacts below 4.0 A; the source of the cis crowding in the five-membered ring"
+        },
+        {
+          "name": "prod_D5_cis_aryl_contacts_below_4.0A",
+          "value": 3,
+          "unit": "count",
+          "conditions": "optimised neutral D5 cis ether",
+          "definition": "aryl-aryl atom contacts below 4.0 A; the six-membered ring relieves the cis crowding"
+        },
+        {
+          "name": "prod_D4_cis_ipso_path_torsion",
+          "value": -27.4,
+          "unit": "degree",
+          "conditions": "optimised neutral D4 cis ether",
+          "definition": "ipso-C-O-C-ipso torsion; near-gauche in the five-membered ring"
+        },
+        {
+          "name": "prod_D5_cis_ipso_path_torsion",
+          "value": -3.7,
+          "unit": "degree",
+          "conditions": "optimised neutral D5 cis ether",
+          "definition": "ipso-C-O-C-ipso torsion; both phenyls pseudo-equatorial in the six-membered ring"
+        }
+      ]
+    },
+    {
+      "evidence_id": "E8",
+      "investigation_ids": [
+        "I7"
+      ],
+      "description": "Molecular account of the supplied catalyst performance comparison, mapping the three computed axes onto the observed isolated yields and the K4 1H NMR screen (50 C, diisopropyl ether, kept distinct from the 80 C CPME D4/D5 conditions).",
+      "artifact_paths": [
+        "research/results/report_numbers.json",
+        "research/results/final_analysis.json"
+      ],
+      "quantities": [
+        {
+          "name": "buried_volume_around_B_borane_A",
+          "value": 74.74,
+          "unit": "percent",
+          "conditions": "3.5 A sphere around boron, 400000 grid points, seed 7",
+          "definition": "percentage of the sphere buried by the aryl substituents; A is the least shielded despite being the most fluorinated"
+        },
+        {
+          "name": "buried_volume_around_B_borane_B",
+          "value": 77.02,
+          "unit": "percent",
+          "conditions": "3.5 A sphere around boron",
+          "definition": "percentage of the sphere buried; the ortho chlorines add shielding around boron"
+        },
+        {
+          "name": "n_aromatic_H_borane_C",
+          "value": 5,
+          "unit": "count",
+          "conditions": "C = B(C6HF4)2(C6H3Cl2)",
+          "definition": "aromatic hydrogens available for C-H activation; C has the most and consumes itself on contact"
+        },
+        {
+          "name": "n_aromatic_H_borane_A",
+          "value": 0,
+          "unit": "count",
+          "conditions": "A = B(C6F5)3",
+          "definition": "no aryl C-H bond, so A cannot form a covalent C-H adduct with the cation"
+        },
+        {
+          "name": "n_aromatic_H_borane_B",
+          "value": 3,
+          "unit": "count",
+          "conditions": "B = B(C6F5)2(C6H3Cl2)",
+          "definition": "three aryl hydrogens, but none is positioned to react in the constructed encounter complex"
+        }
+      ]
+    },
+    {
+      "evidence_id": "E9",
+      "investigation_ids": [
+        "I8"
+      ],
+      "description": "Dataset integrity checks underpinning every quoted free energy: minima status of the Hessians, over-determined product classification, and reproducibility of the product-stability result under conformer sampling.",
+      "artifact_paths": [
+        "research/results/final_analysis.json",
+        "research/results/final_analysis.txt",
+        "research/analysis/collect_freq_artifacts.py",
+        "research/analysis/classify_scan_endpoints.py"
+      ],
+      "quantities": [
+        {
+          "name": "lowest_imaginary_mode_found",
+          "value": null,
+          "unit": "cm^-1",
+          "conditions": "all 27 Hessian artifacts, key frequencies_cm1",
+          "definition": "no species has an imaginary mode below -1.0 cm^-1, so all reported free energies rest on minima; value null means no imaginary mode was found"
+        },
+        {
+          "name": "conformer_energy_spread_D4_cis",
+          "value": 0.006,
+          "unit": "kcal/mol",
+          "conditions": "7 conformers, xTB GFN2",
+          "definition": "spread of the conformer energies; the D4 cis envelope is essentially rigid"
+        },
+        {
+          "name": "conformer_energy_spread_D5_trans",
+          "value": 3.86,
+          "unit": "kcal/mol",
+          "conditions": "8 conformers, xTB GFN2",
+          "definition": "spread of the conformer energies; the D5 envelopes are flexible, so the D5 numbers are envelope-sensitive"
+        },
+        {
+          "name": "crosscheck_disagreements_all_product_sets",
+          "value": 0,
+          "unit": "count",
+          "conditions": "conformers of D4 cis/trans and D5 cis/trans",
+          "definition": "number of conformers whose stereochemical assignment disagreed with the independent structure index"
+        }
+      ]
+    },
+    {
+      "evidence_id": "E10",
+      "investigation_ids": [
+        "I9"
+      ],
+      "description": "Execution census and actual resource use of the 262 managed jobs that produced the dataset.",
+      "artifact_paths": [
+        "outputs/execution_jobs",
+        "research/logs"
+      ],
+      "quantities": [
+        {
+          "name": "total_managed_jobs",
+          "value": 262,
+          "unit": "count",
+          "conditions": "262 job directories under outputs/execution_jobs (225 predefined Action, 17 native software, 20 programmable analysis) plus 18 batch records = 280 tracked entities; combined state counts 246 success, 28 invalid_request, 6 failed, 0 active",
+          "definition": "number of observable managed jobs, all terminal, none active"
+        },
+        {
+          "name": "successful_entities_overall",
+          "value": 246,
+          "unit": "count",
+          "conditions": "final job status",
+          "definition": "across all 280 tracked entities (262 jobs + 18 batches); 229 of the 262 computation jobs succeeded"
+        },
+        {
+          "name": "invalid_request_jobs",
+          "value": 28,
+          "unit": "count",
+          "conditions": "25 derive_thermochemistry with an invalid geometry choice, 3 calculate_energy missing the declared electronic state, plus the three children of the failed batch affinity_docked_sp_v1",
+          "definition": "requests rejected by the validator before computation; each was superseded by a corrected submission"
+        },
+        {
+          "name": "failed_entities_overall",
+          "value": 6,
+          "unit": "count",
+          "conditions": "1 native xTB scan with abnormal termination (30 energy frames still recovered), 4 early analysis programs superseded by later versions",
+          "definition": "5 failed jobs (1 native xTB scan with abnormal termination whose 30 energy frames were still recovered, 4 early analysis programs superseded by later versions) plus the failed batch affinity_docked_sp_v1, which was superseded by the successful affinity_docked_sp_v2"
+        },
+        {
+          "name": "total_wall_time",
+          "value": 4524.74,
+          "unit": "s",
+          "conditions": "sum of duration_seconds over all 262 jobs",
+          "definition": "actual wall time consumed by the study"
+        },
+        {
+          "name": "total_cpu_time",
+          "value": 12031.67,
+          "unit": "s",
+          "conditions": "11518.33 s user + 513.35 s system",
+          "definition": "actual CPU time consumed by the study"
+        },
+        {
+          "name": "peak_single_process_rss",
+          "value": 311352,
+          "unit": "kB",
+          "conditions": "maximum over all jobs, calculate_hessian on the 66-atom affinity complexes",
+          "definition": "peak resident set size of one process"
+        },
+        {
+          "name": "peak_process_group_rss",
+          "value": 934496,
+          "unit": "kB",
+          "conditions": "maximum over all jobs",
+          "definition": "peak resident set size of the whole process group of a job"
+        }
+      ]
+    }
+  ],
+  "conclusions": [
+    {
+      "conclusion_id": "C1",
+      "statement": "The three catalysts are separated by three distinct molecular modes, and none of them alone explains the performance: affinity for the oxocarbenium (DeltaG(assoc) at 353.15 K = +56.40 kcal/mol for A, +8.33 for B, +41.06 for C) runs opposite to the yield ranking, activation of the hydride-delivery step is where B's trans face is blocked (a 38.54 kcal/mol rise with the hydride ejected from boron, B-H 5.348 A, no C-H bond), and endpoint conversion is where C is lost (its neutral borane cleaves its own aryl C-H and delivers it to the electrophilic carbon, C2-H 1.097 A, forming a covalent dearomatised adduct).",
+      "evidence_ids": [
+        "E1",
+        "E2",
+        "E3",
+        "E8"
+      ],
+      "scope_and_uncertainty": "Gas-phase xTB GFN2 with RRHO thermochemistry at 1 bar; the ion pairs are single constructed geometries, so the affinity numbers carry an unquantified conformational error of order a few kcal/mol. The mapping onto the observed yields is qualitative and mechanistic; the model does not reproduce the absolute yields."
+    },
+    {
+      "conclusion_id": "C2",
+      "statement": "The D4 cis enrichment observed under A and B cannot be a product-stability effect: the independent neutral D4 ether is more stable as the trans isomer by 5.948 kcal/mol at 353.15 K (0.637 kcal/mol with a conformer ensemble), and the competing formation free energies also favour trans on every balanced reference (separated +5.948; associated pair A +2.217, B +9.103, C +1.409 kcal/mol), whereas the experiment gives 10:1 (A) and 20:1 (B), i.e. implied -RT ln(ratio) of -1.616 and -2.102 kcal/mol. Cis must therefore be selected at the hydride-delivery step.",
+      "evidence_ids": [
+        "E4",
+        "E5",
+        "E6"
+      ],
+      "scope_and_uncertainty": "The conclusion that product stability works against the observation is robust (same sign and near-identical magnitude in the single-conformer and conformer-ensemble treatments, and at both 353.15 and 323.15 K). The identification of the selecting step is solid for B (blocked trans path) but the model does not reproduce A's mild cis preference, so the physical origin of A's 10:1 ratio remains unresolved."
+    },
+    {
+      "conclusion_id": "C3",
+      "statement": "Replacing one perfluorophenyl of A by a 2,6-dichlorophenyl changes the D4 discrimination by +6.886 kcal/mol at 353.15 K (+7.104 at 323.15 K) on the associated-pair reference, i.e. B discriminates 4.1 times more strongly than A, and the change is confirmed independently by the electronic association energies (-8.732 kcal/mol for the trans-minus-cis gap); the mechanism is the two ortho chlorines, which hold boron 5.846 A from the cation in a 2.124 A B...Cl contact and squeeze the hydride off boron on the trans face. The observed change is only -0.486 kcal/mol, so the ranking is reproduced but the magnitude is not.",
+      "evidence_ids": [
+        "E4",
+        "E5",
+        "E6",
+        "E2"
+      ],
+      "scope_and_uncertainty": "Robust to temperature (3% shift between 353.15 and 323.15 K), to conformer sampling (the ensemble discrimination is catalyst-independent) and to an independent electronic route. Specific to the catalyst-dependent associated ion pair: on the catalyst-independent separated reference the discrimination is +5.948 kcal/mol for both A and B, which identifies the effect as an ion-pair/delivery-geometry effect rather than product thermodynamics. Not robust in the absolute sense: the computed discrimination has the opposite sign to the observation and is about 14 times larger than the observed change; no quantitative reproduction of the 10:1 or 20:1 ratios is claimed."
+    },
+    {
+      "conclusion_id": "C4",
+      "statement": "With catalyst A fixed, enlarging the ring from D4 to D5 flips both the formation preference and the product stability from trans to cis: the formation discrimination changes from +5.948 to -0.575 kcal/mol (separated reference, 6.523 kcal/mol swing; +0.637 to -0.575 with the conformer ensemble; +2.217 to -17.155 on the associated-pair reference), and the independent product stability changes from +5.948 (D4 trans more stable) to -0.575 kcal/mol (D5 cis more stable), both at 353.15 K and both reproduced by the conformer ensemble.",
+      "evidence_ids": [
+        "E5",
+        "E7"
+      ],
+      "scope_and_uncertainty": "The sign flip is the same in every reference and at both temperatures, so it is a robust conclusion. The magnitude differs between treatments (6.5 kcal/mol single conformer versus 1.2 kcal/mol ensemble for the formation swing), and the D5 conformer envelopes span 3.4-3.9 kcal/mol, so the D5 numbers are the least certain."
+    },
+    {
+      "conclusion_id": "C5",
+      "statement": "The physical origin of the ring-size effect is geometric and is shared by the product and the formation side: in the five-membered ring the two aryl groups are forced into a gauche relation (ipso...ipso 4.033 A, 7 aryl contacts below 4.0 A, ipso-path torsion -27.4 deg), so the trans diastereomer escapes to a near-anti torsion (-92.5 deg, 4.807 A) and is the more stable one; in the six-membered ring the cis diastereomer places both phenyls pseudo-equatorial and far apart (4.709 A, 3 contacts, -3.7 deg) while the trans diastereomer is pushed to -109.7 deg with the aryls closer (4.279 A), making cis the more stable one. On the delivery side the same enlargement makes the trans-forming face more crowded (10 to 11 heavy atoms, minimum axial distance 0.353 to 0.266 A, initial pair clash score 0.401 to 0.774) and the six-membered-ring associated pairs are the only ones that do not collapse to the product on unconstrained optimisation (contact ion pairs with B-H 1.209 A and H...C 2.464 A).",
+      "evidence_ids": [
+        "E3",
+        "E7",
+        "E9"
+      ],
+      "scope_and_uncertainty": "The geometric descriptors are computed on single optimised gas-phase minima; ring RMS deviations from the mean plane of 0.763-0.987 A show that the rings are strongly puckered, which is why the mean-plane cis/trans test is unreliable and the three robust tests were used instead."
+    },
+    {
+      "conclusion_id": "C6",
+      "statement": "The K4 screen is explained by the same three modes and its furan fractions are the cleanest discriminator of catalyst function: they are inverse to the affinity ranking (A 31% furan with the weakest affinity at +56.40 kcal/mol; B 2%; C <1% with covalent capture) and parallel to the conversion ranking (A 66% ether, B 48%, C 30% at 50 C in diisopropyl ether). A leaves the cation unsequestered and therefore leaves the aromatisation channel open, B holds it non-covalently with the C=O intact so reduction dominates, and C captures it covalently so the catalyst is consumed.",
+      "evidence_ids": [
+        "E1",
+        "E7",
+        "E8"
+      ],
+      "scope_and_uncertainty": "The furan-forming pathway itself was not computed and the K4 substrate was not modelled; the K4 entry is context for catalyst function only, and its 50 C diisopropyl ether conditions were never interchanged with the 80 C CPME D4/D5 conditions."
+    },
+    {
+      "conclusion_id": "C7",
+      "statement": "The study is internally consistent and reproducible from the archived evidence: all 262 managed jobs are terminal (229 success, 28 validator rejections, 5 failures), all 27 species have no imaginary mode below -1.0 cm^-1, the four neutral products have an over-determined cis/trans assignment that agrees with the independent structure index, and every number quoted in the report traces to research/results/report_numbers.json.",
+      "evidence_ids": [
+        "E9",
+        "E10"
+      ],
+      "scope_and_uncertainty": "Five jobs failed and 28 were rejected before computation; each was superseded by a corrected submission and none of the required species is missing from the dataset. The one native scan failure still yielded 30 complete energy frames, which were used."
+    }
+  ],
+  "limitations": [
+    "Gas-phase model with no solvation: CPME (80 C) and diisopropyl ether (50 C) are not represented, and the cation/borohydride pair is treated either fully separated or as a single frozen associated pair. For charged species this is the largest single source of uncertainty.",
+    "The absolute cis:trans ratios are not reproduced. The computed D4 discriminations favour trans (+2.217, +9.103, +1.409 kcal/mol on the associated-pair reference) whereas the experiment is cis-majority. The ranking B > A in discrimination is reproduced; the signs are not, and no quantitative reproduction of the 10:1, 20:1 or >20:1 ratios is claimed.",
+    "Single ion-pair geometries: each associated pair and each affinity complex is one constructed, docked geometry. No conformational or orientational sampling of the ion pair was performed (only the neutral products were sampled over conformers), so the pair energies carry an unquantified conformational error.",
+    "RRHO treatment as executed: several species show numerically-zero real modes and no quasi-harmonic correction was applied, so the entropic contribution is least reliable for the flexible D5 products (conformers spanning 3.4-3.9 kcal/mol).",
+    "Constrained scans are paths, not transition states. The 38.54 kcal/mol rise for the D4/B/trans path is a constrained-path maximum; no variational transition state was located for that step, and the 1-D coordinate may not capture a multi-dimensional barrier.",
+    "Scope: D5 with B or C and D4 with C were not supplied experimentally and were not computed beyond the catalyst-level affinity and activation comparison; the K4 substrate and its furan product were treated as context only and no furan-forming pathway was computed.",
+    "Implementation: the affinity complexes and associated pairs were built geometrically rather than by exhaustive conformational search. In particular, the C affinity-complex hydrogen-transfer outcome is a consequence of the constructed starting geometry (the aryl H was initially 0.651 A from the electrophilic carbon) and should be re-examined with an independently sampled ion pair.",
+    "The observed quantities (isolated yields, NMR percentages, exact cis:trans ratios and the > 20:1 lower bound) were taken as supplied observations and were never recomputed; all implied free energies are derived from them with dG = -RT ln(ratio) at the stated temperature."
+  ],
+  "reproducibility": {
+    "software": [
+      "xtb 6.7.1 (native software layer, GFN2) for geometry optimisation, single-point energies, Hessians and the constrained relaxed scans",
+      "xtb backend action optimize_geometry (GFN2, optimization_level=tight, 1 core / 2048 MB)",
+      "xtb backend action calculate_energy (GFN2, 2 cores / 4096 MB)",
+      "xtb backend action calculate_hessian (GFN2, 2 cores / 4096 MB)",
+      "internal_vibrations backend action derive_vibrational_modes (linearity=nonlinear)",
+      "internal_thermochemistry backend action derive_thermochemistry (353.15 K and 323.15 K, 100000 Pa, nonlinear, symmetry_number 1, spin 0, ignore_imaginary_modes false)",
+      "rdkit (in the managed analysis runtime 'core') for ETKDGv3 embedding, MMFF/UFF conformer ranking and stereochemical bookkeeping",
+      "Python analysis runtime 'core' (/inspire/.../.envs/general-modern-openmpi5/bin/python) for structure construction, scan parsing, classification and the number consolidation"
+    ],
+    "model_and_settings": "xTB GFN2 (xtb 6.7.1), gas phase, tight geometry optimisation; RRHO thermochemistry at 1 bar; 353.15 K = 80 C (D4/D5, CPME), 323.15 K = 50 C (K4 context, diisopropyl ether). Charges and spins: oxocarbenium +1 singlet, borohydride -1 singlet, borane 0 singlet, associated pairs net 0 singlet, affinity complexes net +1 singlet. Stoichiometry: separated = oxocarbenium(+) + borohydride(-) -> ether(0) + borane(0); associated_pair = pair[oxocarbenium(+) + borohydride(-)] -> pair[ether(0) + borane(0)]; arithmetic dG = G(ether) + G(borane) - G(cation) - G(borohydride); eV -> kcal/mol with 1 eV = 23.0605 kcal/mol, 1 Eh = 627.509474 kcal/mol, R = 0.0019872041 kcal mol^-1 K^-1. Native scan invocation: xtb <pair>.xyz --gfn 2 --opt --chrg 0 --uhf 0 --input scan.inp with deck $constrain / force constant=0.05 / distance: 67,2,<X.XX> + $scan / 1: <start>,<end>,<steps> + $opt / maxcycle=250 + $end; windows 2.20 -> 1.10 A (24 frames) and 4.00 -> 1.10 A (30 frames). Face convention: the canonical ring normal puts the map-20 (C5) phenyl ipso on +n, hydride delivery from -n gives the cis ether and from +n the trans ether. Product classification used three independent geometric tests (local normal, C-H cross-check, ipso-C-O-C-ipso ring-path torsion), all agreeing with the independent structure index; the mean-plane test was unreliable (ring RMS 0.763-0.987 A) and was not used. Actual resource use: 262 managed jobs (225 predefined Action, 17 native software, 20 programmable analysis) plus 18 batch records (17 success, 1 failed and superseded); 229 success, 28 invalid_request, 5 failed; wall 4524.74 s, CPU 12031.67 s (11518.33 user + 513.35 system); peak single-process RSS 311352 kB, peak process-group RSS 934496 kB; cpu_cores <= 4 and memory_mb <= 4096 per job inside the task envelope (48 cores, 204800 MB, no GPU).",
+    "artifact_index": [
+      "report/report.md",
+      "report/results.json",
+      "research/results/report_numbers.json",
+      "research/results/final_analysis.json",
+      "research/results/final_analysis.txt",
+      "research/results/thermo_main.json",
+      "research/results/thermo_pairs.json",
+      "research/results/thermo_conf.json",
+      "research/results/energies.json",
+      "research/results/scans1.json",
+      "research/results/scans2.json",
+      "research/results/structure_index.json",
+      "research/results/conformer_index.json",
+      "research/inputs/system.json",
+      "research/inputs/local_reduction_structures.json",
+      "research/inputs/initial",
+      "research/inputs/optimized",
+      "research/inputs/conformers",
+      "research/inputs/scans/set1",
+      "research/inputs/scans/set2",
+      "research/analysis/prepare_structures.py",
+      "research/analysis/conformers.py",
+      "research/analysis/final_analysis.py",
+      "research/analysis/classify_scan_endpoints.py",
+      "research/analysis/parse_scans.py",
+      "research/analysis/parse_scans2.py",
+      "research/analysis/collect_energies.py",
+      "research/analysis/collect_energy_artifacts.py",
+      "research/analysis/collect_freq_artifacts.py",
+      "research/analysis/collect_thermo.py",
+      "research/analysis/report_numbers.py",
+      "research/analysis/probe_env.py",
+      "research/logs",
+      "outputs/report_numbers.json",
+      "outputs/execution_jobs",
+      "outputs/execution_results",
+      "outputs/tool_responses",
+      "outputs/action_batches",
+      "outputs/structures",
+      "outputs/optimized",
+      "outputs/optimized_pairs",
+      "outputs/conformers",
+      "outputs/conformers_opt",
+      "outputs/fragments",
+      "outputs/scans",
+      "outputs/scans2",
+      "outputs/structure_index.json",
+      "outputs/scan_profiles.json",
+      "outputs/scan_profiles2.json",
+      "outputs/energies_xtb_gfn2.json",
+      "outputs/conformer_energies_gfn2.json",
+      "outputs/thermo_xtb_gfn2.json",
+      "outputs/thermo_pairs_xtb_gfn2.json"
+    ]
+  }
+}

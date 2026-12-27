@@ -1,0 +1,1220 @@
+{
+  "case_id": "case_12",
+  "models": [
+    {
+      "id": "mod_dft_r2scan3c",
+      "description": "Composite density functional model used for every minimum, every constrained scan point and all thermochemistry: r2SCAN-3c (ORCA 6.1.1) in CPCM implicit DMSO. Closed-shell species are RKS singlets; triplet states are UKS with multiplicity 3; the 1,4- and 1,3-diradical singlet states are UKS singlets with a BrokenSym 1,1 initial guess.",
+      "conditions": {
+        "software": "ORCA 6.1.1",
+        "method": "r2SCAN-3c composite (r2SCAN meta-GGA, geometric counterpoise correction, def2-mTZVPP-type double-zeta basis)",
+        "solvent_model": "CPCM, DMSO",
+        "charge": 0,
+        "multiplicity": "1 for closed-shell singlets, 3 for triplets, 1 (broken-symmetry) for diradical singlets",
+        "scf": "TightSCF; SlowConv and %scf MaxIter 300 on open-shell and scan jobs",
+        "geometry": "Opt TightOpt; Opt Freq TightOpt where thermochemistry is required",
+        "temperature_K": 298.15,
+        "pressure": "1 atm ideal gas, standard state 1 M"
+      },
+      "approximations": [
+        "Single explicit conformer per state; no Boltzmann average over substrate conformers (the substrate S0 geometry was built from the supplied SMILES with an MMFF pre-optimisation and then relaxed at r2SCAN-3c).",
+        "Implicit CPCM solvation only; DMSO is not treated as an explicit hydrogen-bonding/coordinating solvent, so specific solute-solvent contacts and any solvent-mediated proton or hydrogen-atom transfer are absent from the model.",
+        "The composite r2SCAN-3c functional carries the usual meta-GGA delocalisation error; absolute barrier heights for radical addition and ring closure are expected to be accurate to roughly a few kcal/mol, so the cis/trans comparison is used as a difference of two identically computed quantities rather than as an absolute rate prediction.",
+        "Counterion-free, additive-free, sensitizer-free model: the substrate, its diradicals and the products are computed as isolated neutral molecules, so no thioxanthone-substrate exciplex, no triplet quenching complex and no catalyst or base participation is represented.",
+        "Geometry optimisation and frequency analysis are performed at the same level (no higher-level single-point refinement), so reported electronic energies and Gibbs energies are internally consistent but not extrapolated to a larger basis."
+      ]
+    },
+    {
+      "id": "mod_tddft_pbe0",
+      "description": "Vertical excitation model used for every electronic-state comparison: linear-response TD-DFT, PBE0/def2-TZVP, CPCM(DMSO), 10 roots with triplets explicitly requested, evaluated at the r2SCAN-3c/CPCM(DMSO) ground-state (S0) minimum of each species. Reported T1/S1 values are vertical excitation energies, not adiabatic or 0-0 energies.",
+      "conditions": {
+        "software": "ORCA 6.1.1",
+        "method": "PBE0 hybrid functional, def2-TZVP basis, linear-response TD-DFT",
+        "roots": 10,
+        "triplets": "explicitly requested (%tddft Triplets true); the triplet manifold is printed as an interleaved block so T1 appears among the singlet roots",
+        "solvent_model": "CPCM, DMSO",
+        "geometry": "r2SCAN-3c/CPCM(DMSO) S0 minimum of each species (vertical, no excited-state relaxation)",
+        "charge": 0
+      },
+      "approximations": [
+        "Vertical excitation energies only: no excited-state geometry relaxation was performed, so T1/S1 values are Franck-Condon vertical energies at the S0 geometry and are systematically above the corresponding adiabatic (relaxed) energies.",
+        "No spin-orbit coupling, no intersystem-crossing rate and no triplet-triplet energy-transfer rate were computed; the sensitization discussion is restricted to the thermodynamic energy gap between donor and acceptor triplet states.",
+        "Hybrid-functional (PBE0) charge-transfer and Rydberg character can be misordered by several tenths of an eV; where two assignments are within 0.2-0.3 eV the ambiguity is reported rather than resolved.",
+        "Implicit CPCM(DMSO) solvent only; no explicit solvent molecule and no state-specific solvent relaxation.",
+        "The T1 of the substrate is discussed at the S0 geometry; the separately optimised substrate T1 minimum at r2SCAN-3c supplies the adiabatic triplet energy used for the triplet-energy-transfer gap."
+      ]
+    },
+    {
+      "id": "mod_bs_singlet",
+      "description": "Broken-symmetry open-shell singlet model for the diradical intermediates: same r2SCAN-3c/CPCM(DMSO) Hamiltonian as mod_dft_r2scan3c, run as UKS multiplicity 1 with %scf BrokenSym 1,1 to allow the two unpaired electrons to localise on different fragments. Used to test whether the triplet diradical has a low-lying singlet counterpart.",
+      "conditions": {
+        "software": "ORCA 6.1.1",
+        "method": "r2SCAN-3c/CPCM(DMSO), UKS, multiplicity 1, BrokenSym 1,1",
+        "charge": 0,
+        "diagnostics": "Expectation value of <S**2> is reported per SCF convergence to document the spin contamination of the broken-symmetry solution"
+      },
+      "approximations": [
+        "Broken-symmetry UKS singlet is not a spin eigenfunction; the <S**2> value is reported instead of a spin-projected energy, so the singlet-triplet gap is an upper-bound-style estimate rather than a rigorously projected value.",
+        "Only the INT14 (1,4-diradical) geometry was treated this way; the 1,3-diradical INT13 was modelled on the triplet surface only.",
+        "No dynamic correlation beyond the r2SCAN-3c composite is added for the multi-reference diradical, so singlet-triplet gaps carry the usual UKS delocalisation bias."
+      ]
+    },
+    {
+      "id": "mod_relaxed_scan",
+      "description": "Path model used for every barrier: a series of constrained geometry optimisations at fixed values of one interatomic distance (ORCA %geom Scan with a 0-based atom-index pair), all other coordinates relaxed at r2SCAN-3c/CPCM(DMSO). Four scans were run: T1 alpha-cleavage of C5-C18, T1 acyl-radical addition (C18-C8), and two diastereomer-specific ring closures (C5-C7) that start from the cis and the trans diradical conformer respectively.",
+      "conditions": {
+        "software": "ORCA 6.1.1",
+        "method": "r2SCAN-3c/CPCM(DMSO)",
+        "scan_type": "relaxed surface scan, one fixed internal coordinate per job",
+        "surface": "triplet (UKS, multiplicity 3) for cleavage and addition; broken-symmetry singlet (UKS, multiplicity 1) for both ring closures",
+        "reported_quantity": "highest constrained-optimisation energy relative to the first scan point and relative to the lowest scan point; the full per-point trace is retained"
+      },
+      "approximations": [
+        "The scan maximum is a constrained-optimisation maximum along one coordinate, not a true first-order saddle point; no transition state was located and no imaginary frequency is claimed for any barrier.",
+        "A strictly monotonic descending scan yields a barrier of 0.0 kcal/mol by construction, which is a lower bound on any true barrier rather than evidence that the barrier is zero.",
+        "The alpha-cleavage scan was started from the substrate S0 geometry placed on the triplet surface, so its absolute energies are not referenced to the relaxed T1 minimum; only the shape and the relative barrier along the path are used.",
+        "Scan steps of 0.19-0.32 A in the scanned coordinate were used; finer structure of the barrier, in particular any narrow maximum between two scan points, is not resolved."
+      ]
+    },
+    {
+      "id": "mod_fragment_references",
+      "description": "Fragment electronic-structure references used to assign the character of the substrate excited states: styrene (CC(=C)c1ccccc1) as the phenyl/alkene-localised model and cyclopentanone (O=C1CCCC1) as the ketone-localised model, each computed with the same PBE0/def2-TZVP CPCM(DMSO) TD-DFT protocol at its own r2SCAN-3c S0 minimum.",
+      "conditions": {
+        "software": "ORCA 6.1.1",
+        "method": "PBE0/def2-TZVP TD-DFT, CPCM(DMSO), 10 roots, triplets requested",
+        "geometry": "r2SCAN-3c/CPCM(DMSO) S0 minimum of the isolated fragment",
+        "purpose": "state-character assignment by comparison of vertical excitation energies, not an isodesmic thermochemical reference"
+      },
+      "approximations": [
+        "The fragments are separate molecules, not constrained fragments of the substrate, so the comparison identifies which chromophore dominates each state but does not decompose the substrate excitation quantitatively.",
+        "alpha-Methyl substitution of the styrene model differs from the substrate's 2-phenylallyl arm; the comparison is therefore qualitative within a few tenths of an eV.",
+        "No energy decomposition or natural-transition-orbital analysis was performed; assignment rests on energy matching to the two fragment references."
+      ]
+    },
+    {
+      "id": "mod_conformer_screen",
+      "description": "Conformer-screening model for the two product diastereomers: MMFF94 conformer generation on the supplied cis and trans product graphs, followed by r2SCAN-3c/CPCM(DMSO) re-optimisation of the alternative conformers, so that the cis/trans stability comparison is not biased by an arbitrary single starting conformer.",
+      "conditions": {
+        "software": "RDKit/MMFF94 conformer generation, then ORCA 6.1.1 r2SCAN-3c/CPCM(DMSO)",
+        "scope": "one alternative conformer re-optimised for each diastereomer (cis_conf1, trans_conf0), plus a frequency job on trans_conf0 to obtain its thermochemistry",
+        "reference": "the originally optimised p_cis_s0 and p_trans_s0 minima"
+      },
+      "approximations": [
+        "Only one alternative conformer per diastereomer was re-optimised at DFT level, so the conformer search is a screen and not an exhaustive global minimum search.",
+        "The cis reference remained the lowest screened cis structure, but the trans reference was superseded: trans_conf0 lies 2.53 kcal/mol below the originally optimised trans minimum, and a 4.47 kcal/mol spread was found among the three trans structures computed.",
+        "Thermochemistry was computed for one conformer per diastereomer only; no conformer-averaged Gibbs energy is reported."
+      ]
+    }
+  ],
+  "states": [
+    {
+      "id": "st_sub_s0",
+      "molecular_identity": "Methyl 2-oxo-1-(2-phenylallyl)cyclopentane-1-carboxylate, supplied substrate S, closed-shell singlet ground-state minimum (C16H18O3, 19 heavy atoms). Atom ordering 'S'.",
+      "charge": 0,
+      "multiplicity": 1,
+      "geometry_file": "outputs/execution_jobs/job_0615ccb8a2534b61af685cc171d8d312/s0_ket.xyz",
+      "evidence_ids": ["ev_sub_s0", "ev_geom_diag", "ev_build"]
+    },
+    {
+      "id": "st_sub_t1",
+      "molecular_identity": "Methyl 2-oxo-1-(2-phenylallyl)cyclopentane-1-carboxylate, relaxed lowest triplet minimum (T1) on the r2SCAN-3c/CPCM(DMSO) surface. Atom ordering 'S'.",
+      "charge": 0,
+      "multiplicity": 3,
+      "geometry_file": "outputs/execution_jobs/job_0f1b96d8f115478bac7cfa98cb5017e7/c_sub_t1.xyz",
+      "evidence_ids": ["ev_sub_t1", "ev_geom_diag"]
+    },
+    {
+      "id": "st_sub_s1_vert",
+      "molecular_identity": "Substrate S1 state described as a vertical PBE0/def2-TZVP CPCM(DMSO) excitation at the substrate S0 geometry (no S1 relaxation performed). Atom ordering 'S'.",
+      "charge": 0,
+      "multiplicity": 1,
+      "geometry_file": "outputs/execution_jobs/job_0615ccb8a2534b61af685cc171d8d312/s0_ket.xyz",
+      "evidence_ids": ["ev_td_sub", "ev_sub_s0"]
+    },
+    {
+      "id": "st_sub_t1_vert",
+      "molecular_identity": "Substrate T1 state described as a vertical PBE0/def2-TZVP CPCM(DMSO) excitation at the substrate S0 geometry; distinct from the relaxed triplet minimum st_sub_t1. Atom ordering 'S'.",
+      "charge": 0,
+      "multiplicity": 3,
+      "geometry_file": "outputs/execution_jobs/job_0615ccb8a2534b61af685cc171d8d312/s0_ket.xyz",
+      "evidence_ids": ["ev_td_sub", "ev_sub_s0"]
+    },
+    {
+      "id": "st_txo_s0",
+      "molecular_identity": "Thioxanthone (9H-thioxanthen-9-one) singlet ground-state minimum, the supplied sensitizer (C13H8OS, 15 heavy atoms).",
+      "charge": 0,
+      "multiplicity": 1,
+      "geometry_file": "outputs/execution_jobs/job_c60d65972e9a4d4484b998285c91d5d2/outputs/structures/TXO.xyz",
+      "evidence_ids": ["ev_txo_s0", "ev_build"]
+    },
+    {
+      "id": "st_txo_t1",
+      "molecular_identity": "Thioxanthone relaxed lowest triplet minimum (T1) at r2SCAN-3c/CPCM(DMSO).",
+      "charge": 0,
+      "multiplicity": 3,
+      "geometry_file": "outputs/execution_jobs/job_3f4c12d421104ac18bbd7017c167195b/b_txo_t1.xyz",
+      "evidence_ids": ["ev_txo_t1"]
+    },
+    {
+      "id": "st_txo_s1_vert",
+      "molecular_identity": "Thioxanthone S1 state described as a vertical PBE0/def2-TZVP CPCM(DMSO) excitation at the TXO S0 geometry.",
+      "charge": 0,
+      "multiplicity": 1,
+      "geometry_file": "outputs/execution_jobs/job_c60d65972e9a4d4484b998285c91d5d2/outputs/structures/TXO.xyz",
+      "evidence_ids": ["ev_td_txo", "ev_txo_s0"]
+    },
+    {
+      "id": "st_txo_t1_vert",
+      "molecular_identity": "Thioxanthone T1 state described as a vertical PBE0/def2-TZVP CPCM(DMSO) excitation at the TXO S0 geometry; distinct from the relaxed triplet minimum st_txo_t1.",
+      "charge": 0,
+      "multiplicity": 3,
+      "geometry_file": "outputs/execution_jobs/job_c60d65972e9a4d4484b998285c91d5d2/outputs/structures/TXO.xyz",
+      "evidence_ids": ["ev_td_txo", "ev_txo_s0"]
+    },
+    {
+      "id": "st_int14_t1",
+      "molecular_identity": "Triplet 1,4-diradical INT14 formed by alpha-cleavage of the ketone C5-C18 bond: acyl radical at C18 and carbon-centred radical at C5, with the C5-C18 distance opened to 3.19 A. Atom ordering 'S'.",
+      "charge": 0,
+      "multiplicity": 3,
+      "geometry_file": "outputs/execution_jobs/job_0e67b58e1ff64087a2866e5aaace39cc/d_int14_t1.xyz",
+      "evidence_ids": ["ev_int14_t1", "ev_geom_diag", "ev_state_audit"]
+    },
+    {
+      "id": "st_int14_bs_singlet",
+      "molecular_identity": "Broken-symmetry open-shell singlet at the INT14 1,4-diradical geometry (UKS multiplicity 1, BrokenSym 1,1), used to test whether the diradical has a low-lying singlet. Atom ordering 'S'.",
+      "charge": 0,
+      "multiplicity": 1,
+      "geometry_file": "outputs/execution_jobs/job_444fa02b7fd44c058b67e432162cdbca/n_int14_bs_singlet.xyz",
+      "evidence_ids": ["ev_int14_bs", "ev_geom_diag"]
+    },
+    {
+      "id": "st_addition_start",
+      "molecular_identity": "First point of the T1 acyl-radical addition relaxed scan, C18-C8 = 5.05 A: the INT14 1,4-diradical with the acyl radical at C18 and the terminal alkene carbon C8 far apart. Atom ordering 'S'.",
+      "charge": 0,
+      "multiplicity": 3,
+      "geometry_file": "outputs/execution_jobs/job_7d80db916f244d68b2ea856bc679284f/m_acyl_addition_t1.001.xyz",
+      "evidence_ids": ["ev_addition_scan", "ev_geom_diag"]
+    },
+    {
+      "id": "st_addition_mid",
+      "molecular_identity": "Highest constrained point of the T1 acyl-radical addition scan, C18-C8 = 2.5045 A (the scan's interior maximum, +4.06 kcal/mol above the first point). Atom ordering 'S'.",
+      "charge": 0,
+      "multiplicity": 3,
+      "geometry_file": "outputs/execution_jobs/job_7d80db916f244d68b2ea856bc679284f/m_acyl_addition_t1.009.xyz",
+      "evidence_ids": ["ev_addition_scan", "ev_geom_diag"]
+    },
+    {
+      "id": "st_addition_end",
+      "molecular_identity": "Final point of the T1 acyl-radical addition relaxed scan, C18-C8 = 1.55 A: the new C18-C8 bond formed, giving the 1,3-diradical INT13. The plane-signed descriptors at this point (+0.955 A ester, -1.099 A phenyl) place the two substituents on opposite faces, so this is the trans-like configuration of the INT13 diradical reached from the S-ordered INT14 geometry. Atom ordering 'S'.",
+      "charge": 0,
+      "multiplicity": 3,
+      "geometry_file": "outputs/execution_jobs/job_7d80db916f244d68b2ea856bc679284f/m_acyl_addition_t1.xyz",
+      "evidence_ids": ["ev_addition_scan", "ev_geom_diag"]
+    },
+    {
+      "id": "st_int13_cis_start",
+      "molecular_identity": "First point of the cis ring-closure relaxed scan, C5-C7 = 2.60 A: the cis 1,3-diradical INT13, with the ester and phenyl substituents on the same face (plane-signed -1.230 A ester, -1.138 A phenyl). Atom ordering 'P'.",
+      "charge": 0,
+      "multiplicity": 1,
+      "geometry_file": "outputs/execution_jobs/job_d254f9d945854a48a5fedad8fa492ca5/g_cis_closure.001.xyz",
+      "evidence_ids": ["ev_cis_closure_scan", "ev_geom_diag"]
+    },
+    {
+      "id": "st_int13_cis_end",
+      "molecular_identity": "Final point of the cis ring-closure relaxed scan, C5-C7 = 1.56 A: the cyclopropane closed with the cis configuration retained (plane-signed -1.268 A ester, -1.222 A phenyl; same face). Atom ordering 'P'.",
+      "charge": 0,
+      "multiplicity": 1,
+      "geometry_file": "outputs/execution_jobs/job_d254f9d945854a48a5fedad8fa492ca5/g_cis_closure.008.xyz",
+      "evidence_ids": ["ev_cis_closure_scan", "ev_geom_diag"]
+    },
+    {
+      "id": "st_int13_trans_start",
+      "molecular_identity": "First point of the trans ring-closure relaxed scan, C5-C7 = 2.60 A: the trans 1,3-diradical INT13, with the ester and phenyl substituents on opposite faces (plane-signed +0.980 A ester, -1.101 A phenyl). Atom ordering 'P'.",
+      "charge": 0,
+      "multiplicity": 1,
+      "geometry_file": "outputs/execution_jobs/job_2e921bc2ed814f39b933f6653e012336/h_trans_closure.001.xyz",
+      "evidence_ids": ["ev_trans_closure_scan", "ev_geom_diag"]
+    },
+    {
+      "id": "st_int13_trans_end",
+      "molecular_identity": "Final point of the trans ring-closure relaxed scan, C5-C7 = 1.56 A: the cyclopropane closed with the trans configuration retained (plane-signed +1.281 A ester, -1.303 A phenyl). Atom ordering 'P'.",
+      "charge": 0,
+      "multiplicity": 1,
+      "geometry_file": "outputs/execution_jobs/job_2e921bc2ed814f39b933f6653e012336/h_trans_closure.008.xyz",
+      "evidence_ids": ["ev_trans_closure_scan", "ev_geom_diag"]
+    },
+    {
+      "id": "st_p_cis_s0",
+      "molecular_identity": "Methyl 5-oxo-7-phenylbicyclo[5.1.0]octane-1-carboxylate, cis diastereomer (ester and phenyl on the same face of the cyclopropane; plane-signed -1.268 A ester, -1.220 A phenyl), r2SCAN-3c/CPCM(DMSO) S0 minimum. Lowest of the screened cis structures. Atom ordering 'P'.",
+      "charge": 0,
+      "multiplicity": 1,
+      "geometry_file": "outputs/execution_jobs/job_51c2e53db00c449f9980d72362f47405/e_pcis_s0.xyz",
+      "evidence_ids": ["ev_p_cis", "ev_geom_diag", "ev_state_audit"]
+    },
+    {
+      "id": "st_p_cis_conf1",
+      "molecular_identity": "Alternative MMFF-generated conformer of the cis product after r2SCAN-3c/CPCM(DMSO) re-optimisation; lies 3.03 kcal/mol above st_p_cis_s0 and is therefore not the cis reference. Atom ordering 'P'.",
+      "charge": 0,
+      "multiplicity": 1,
+      "geometry_file": "outputs/execution_jobs/job_f7faa6a23fa34bef8d10ad2639d97a86/n2_cis_conf1_opt.xyz",
+      "evidence_ids": ["ev_p_cis_conf1", "ev_conformer_check", "ev_geom_diag"]
+    },
+    {
+      "id": "st_p_trans_s0",
+      "molecular_identity": "Methyl 5-oxo-7-phenylbicyclo[5.1.0]octane-1-carboxylate, trans diastereomer (ester and phenyl on opposite faces; plane-signed +1.312 A ester, -1.241 A phenyl), r2SCAN-3c/CPCM(DMSO) S0 minimum from the originally generated conformer. Atom ordering 'P'.",
+      "charge": 0,
+      "multiplicity": 1,
+      "geometry_file": "outputs/execution_jobs/job_fccc24a55f3d4feca9ecd403e6f7b557/f_ptrans_s0.xyz",
+      "evidence_ids": ["ev_p_trans", "ev_geom_diag", "ev_state_audit"]
+    },
+    {
+      "id": "st_p_trans_conf0",
+      "molecular_identity": "Alternative MMFF-generated trans conformer after r2SCAN-3c/CPCM(DMSO) re-optimisation; lies 2.53 kcal/mol BELOW st_p_trans_s0 and is therefore used as the conformer-matched trans reference (plane-signed +1.354 A ester, -1.247 A phenyl). Atom ordering 'P'.",
+      "charge": 0,
+      "multiplicity": 1,
+      "geometry_file": "outputs/execution_jobs/job_2d4f820672a848e09b20ae3e7cb714ad/n4_trans_conf0_opt.xyz",
+      "evidence_ids": ["ev_p_trans_conf0", "ev_conformer_check", "ev_geom_diag"]
+    }
+  ],
+  "metrics": [
+    {
+      "id": "m_photon_energy_395nm",
+      "quantity": "Photon energy of the irradiation",
+      "value": 3.1388,
+      "unit": "eV",
+      "definition": "E = hc/lambda at lambda = 395 nm. Arithmetic reference for every photophysical gap; not a computed electronic energy.",
+      "reference_states": ["photon, 395 nm"],
+      "conditions": {"wavelength_nm": 395, "supplied_by": "data/facts_and_conditions.json (approximately 395 nm LED)"},
+      "evidence_ids": ["ev_metrics_aggregate"]
+    },
+    {
+      "id": "m_txo_vert_T1",
+      "quantity": "Thioxanthone vertical T1 excitation energy",
+      "value": 2.768,
+      "unit": "eV",
+      "definition": "E(T1, vertical) at the TXO S0 equilibrium geometry: the T1 root of the PBE0/def2-TZVP CPCM(DMSO) TD-DFT calculation (state 11, f = 0.1017, 22322.8 cm^-1, 447.97 nm).",
+      "reference_states": ["TXO S0 minimum (st_txo_s0)"],
+      "conditions": {"method": "PBE0/def2-TZVP TD-DFT, CPCM(DMSO), 10 roots, triplets requested", "vertical": true},
+      "evidence_ids": ["ev_td_txo"]
+    },
+    {
+      "id": "m_txo_vert_S1",
+      "quantity": "Thioxanthone vertical S1 excitation energy",
+      "value": 3.547,
+      "unit": "eV",
+      "definition": "E(S1, vertical) at the TXO S0 equilibrium geometry, PBE0/def2-TZVP CPCM(DMSO) TD-DFT root 1 (f = 0.1303, 28608.1 cm^-1, 349.55 nm).",
+      "reference_states": ["TXO S0 minimum (st_txo_s0)"],
+      "conditions": {"method": "PBE0/def2-TZVP TD-DFT, CPCM(DMSO), 10 roots", "vertical": true},
+      "evidence_ids": ["ev_td_txo"]
+    },
+    {
+      "id": "m_sub_vert_T1",
+      "quantity": "Substrate vertical T1 excitation energy",
+      "value": 3.6,
+      "unit": "eV",
+      "definition": "E(T1, vertical) at the substrate S0 equilibrium geometry, PBE0/def2-TZVP CPCM(DMSO) TD-DFT state 11 (f = 0.1323, 29035.3 cm^-1, 344.41 nm).",
+      "reference_states": ["Substrate S0 minimum (st_sub_s0)"],
+      "conditions": {"method": "PBE0/def2-TZVP TD-DFT, CPCM(DMSO), 10 roots, triplets requested", "vertical": true},
+      "evidence_ids": ["ev_td_sub"]
+    },
+    {
+      "id": "m_sub_vert_S1",
+      "quantity": "Substrate vertical S1 excitation energy",
+      "value": 4.191,
+      "unit": "eV",
+      "definition": "E(S1, vertical) at the substrate S0 equilibrium geometry, PBE0/def2-TZVP CPCM(DMSO) TD-DFT root 1 (f = 0.1540, 33800.9 cm^-1, 295.85 nm).",
+      "reference_states": ["Substrate S0 minimum (st_sub_s0)"],
+      "conditions": {"method": "PBE0/def2-TZVP TD-DFT, CPCM(DMSO), 10 roots", "vertical": true},
+      "evidence_ids": ["ev_td_sub"]
+    },
+    {
+      "id": "m_txo_S1_minus_T1",
+      "quantity": "Thioxanthone vertical S1-T1 gap",
+      "value": 0.779,
+      "unit": "eV",
+      "definition": "E(S1, vertical) - E(T1, vertical) = 3.547 - 2.768 eV at the TXO S0 geometry: the S1/T1 separation that intersystem crossing must bridge.",
+      "reference_states": ["TXO S0 minimum (st_txo_s0)"],
+      "conditions": {"method": "PBE0/def2-TZVP TD-DFT, CPCM(DMSO)", "subtraction_order": "S1 minus T1"},
+      "evidence_ids": ["ev_td_txo", "ev_metrics_aggregate"]
+    },
+    {
+      "id": "m_sub_S1_minus_T1",
+      "quantity": "Substrate vertical S1-T1 gap",
+      "value": 0.591,
+      "unit": "eV",
+      "definition": "E(S1, vertical) - E(T1, vertical) = 4.191 - 3.600 eV at the substrate S0 geometry.",
+      "reference_states": ["Substrate S0 minimum (st_sub_s0)"],
+      "conditions": {"method": "PBE0/def2-TZVP TD-DFT, CPCM(DMSO)", "subtraction_order": "S1 minus T1"},
+      "evidence_ids": ["ev_td_sub", "ev_metrics_aggregate"]
+    },
+    {
+      "id": "m_txo_vert_T1_minus_photon",
+      "quantity": "Thioxanthone vertical T1 minus 395 nm photon energy",
+      "value": -0.3708,
+      "unit": "eV",
+      "definition": "E(T1, vertical, TXO) - E(photon, 395 nm) = 2.768 - 3.1388 eV. Negative means a 395 nm photon has 0.37 eV more than the energy needed to populate TXO T1 vertically.",
+      "reference_states": ["TXO S0 minimum (st_txo_s0)", "photon, 395 nm"],
+      "conditions": {"subtraction_order": "T1 vertical minus photon energy"},
+      "evidence_ids": ["ev_td_txo", "ev_metrics_aggregate"]
+    },
+    {
+      "id": "m_txo_adiab_T1",
+      "quantity": "Thioxanthone adiabatic T1 energy",
+      "value": 57.9632,
+      "unit": "kcal/mol",
+      "definition": "E_el(T1 relaxed minimum) - E_el(S0 relaxed minimum), r2SCAN-3c/CPCM(DMSO): -973.414353688438 - (-973.506723892596) Ha x 627.5094740631. Electronic energies (no ZPE), adiabatic (each state at its own relaxed geometry).",
+      "reference_states": ["TXO S0 minimum (st_txo_s0)", "TXO T1 minimum (st_txo_t1)"],
+      "conditions": {"method": "r2SCAN-3c/CPCM(DMSO)", "adiabatic": true, "subtraction_order": "T1 minimum minus S0 minimum", "zero_point_included": false},
+      "evidence_ids": ["ev_txo_s0", "ev_txo_t1", "ev_metrics_aggregate"]
+    },
+    {
+      "id": "m_txo_adiab_T1_eV",
+      "quantity": "Thioxanthone adiabatic T1 energy",
+      "value": 2.5135,
+      "unit": "eV",
+      "definition": "Same quantity as m_txo_adiab_T1 in eV: 57.9632 kcal/mol / 23.0605 kcal mol^-1 eV^-1.",
+      "reference_states": ["TXO S0 minimum (st_txo_s0)", "TXO T1 minimum (st_txo_t1)"],
+      "conditions": {"method": "r2SCAN-3c/CPCM(DMSO)", "adiabatic": true},
+      "evidence_ids": ["ev_txo_s0", "ev_txo_t1", "ev_metrics_aggregate"]
+    },
+    {
+      "id": "m_sub_adiab_T1",
+      "quantity": "Substrate adiabatic T1 energy",
+      "value": 73.0039,
+      "unit": "kcal/mol",
+      "definition": "E_el(T1 relaxed minimum) - E_el(S0 relaxed minimum), r2SCAN-3c/CPCM(DMSO): -845.936352782579 - (-846.052691831926) Ha. Note this measures the substrate's own S0->T1 relaxation, which is dominated by the styrene-like arm, not by the ketone.",
+      "reference_states": ["Substrate S0 minimum (st_sub_s0)", "Substrate T1 minimum (st_sub_t1)"],
+      "conditions": {"method": "r2SCAN-3c/CPCM(DMSO)", "adiabatic": true, "subtraction_order": "T1 minimum minus S0 minimum", "zero_point_included": false},
+      "evidence_ids": ["ev_sub_s0", "ev_sub_t1", "ev_metrics_aggregate"]
+    },
+    {
+      "id": "m_sub_adiab_T1_eV",
+      "quantity": "Substrate adiabatic T1 energy",
+      "value": 3.1657,
+      "unit": "eV",
+      "definition": "Same quantity as m_sub_adiab_T1 in eV (73.0039 kcal/mol converted).",
+      "reference_states": ["Substrate S0 minimum (st_sub_s0)", "Substrate T1 minimum (st_sub_t1)"],
+      "conditions": {"method": "r2SCAN-3c/CPCM(DMSO)", "adiabatic": true},
+      "evidence_ids": ["ev_sub_s0", "ev_sub_t1", "ev_metrics_aggregate"]
+    },
+    {
+      "id": "m_TT_drive_adiab",
+      "quantity": "Triplet-triplet energy-transfer driving force, adiabatic",
+      "value": -0.6522,
+      "unit": "eV",
+      "definition": "E(T1, substrate, adiabatic) - E(T1, TXO, adiabatic) = 3.1657 - 2.5135 eV. Negative = the substrate triplet lies ABOVE the sensitizer triplet, so Dexter transfer TXO(T1) + S(S0) -> TXO(S0) + S(T1) is uphill by 0.65 eV. This is the central tension in the mechanism and is reported rather than smoothed over.",
+      "reference_states": ["TXO T1 minimum (st_txo_t1)", "Substrate T1 minimum (st_sub_t1)"],
+      "conditions": {"method": "r2SCAN-3c/CPCM(DMSO)", "subtraction_order": "substrate T1 minus TXO T1", "adiabatic": true},
+      "evidence_ids": ["ev_txo_t1", "ev_sub_t1", "ev_metrics_aggregate"]
+    },
+    {
+      "id": "m_TT_drive_vert",
+      "quantity": "Triplet-triplet energy-transfer driving force, vertical",
+      "value": -0.832,
+      "unit": "eV",
+      "definition": "E(T1, substrate, vertical) - E(T1, TXO, vertical) = 3.600 - 2.768 eV at the respective S0 geometries; the Franck-Condon version of m_TT_drive_adiab.",
+      "reference_states": ["TXO S0 minimum (st_txo_s0)", "Substrate S0 minimum (st_sub_s0)"],
+      "conditions": {"method": "PBE0/def2-TZVP TD-DFT, CPCM(DMSO)", "subtraction_order": "substrate T1 minus TXO T1", "vertical": true},
+      "evidence_ids": ["ev_td_txo", "ev_td_sub", "ev_metrics_aggregate"]
+    },
+    {
+      "id": "m_styrene_ref_T1",
+      "quantity": "Styrene fragment model vertical T1",
+      "value": 3.603,
+      "unit": "eV",
+      "definition": "PBE0/def2-TZVP CPCM(DMSO) T1 root of CC(=C)c1ccccc1 at its r2SCAN-3c S0 minimum (state 11, 29056.2 cm^-1, 344.16 nm): the phenyl/alkene-localised reference.",
+      "reference_states": ["Styrene model S0 minimum"],
+      "conditions": {"method": "PBE0/def2-TZVP TD-DFT, CPCM(DMSO)", "vertical": true},
+      "evidence_ids": ["ev_td_frag"]
+    },
+    {
+      "id": "m_styrene_ref_S1",
+      "quantity": "Styrene fragment model vertical S1",
+      "value": 5.119,
+      "unit": "eV",
+      "definition": "PBE0/def2-TZVP CPCM(DMSO) S1 root of CC(=C)c1ccccc1 at its S0 minimum (41290.3 cm^-1, 242.19 nm).",
+      "reference_states": ["Styrene model S0 minimum"],
+      "conditions": {"method": "PBE0/def2-TZVP TD-DFT, CPCM(DMSO)", "vertical": true},
+      "evidence_ids": ["ev_td_frag"]
+    },
+    {
+      "id": "m_cyclopentanone_ref_T1",
+      "quantity": "Cyclopentanone fragment model vertical T1",
+      "value": 3.681,
+      "unit": "eV",
+      "definition": "PBE0/def2-TZVP CPCM(DMSO) T1 root of O=C1CCCC1 at its r2SCAN-3c S0 minimum (state 11, 29690.7 cm^-1, 336.81 nm): the ketone-localised reference.",
+      "reference_states": ["Cyclopentanone model S0 minimum"],
+      "conditions": {"method": "PBE0/def2-TZVP TD-DFT, CPCM(DMSO)", "vertical": true},
+      "evidence_ids": ["ev_td_frag"]
+    },
+    {
+      "id": "m_cyclopentanone_ref_S1",
+      "quantity": "Cyclopentanone fragment model vertical S1",
+      "value": 4.243,
+      "unit": "eV",
+      "definition": "PBE0/def2-TZVP CPCM(DMSO) S1 root of O=C1CCCC1 at its S0 minimum (34219.8 cm^-1, 292.23 nm); the ketone n->pi* state.",
+      "reference_states": ["Cyclopentanone model S0 minimum"],
+      "conditions": {"method": "PBE0/def2-TZVP TD-DFT, CPCM(DMSO)", "vertical": true},
+      "evidence_ids": ["ev_td_frag"]
+    },
+    {
+      "id": "m_sub_T1_minus_styrene_T1",
+      "quantity": "Substrate T1 minus styrene-model T1",
+      "value": -0.003,
+      "unit": "eV",
+      "definition": "3.600 - 3.603 eV. The near-zero difference identifies the substrate T1 as styrene (phenyl/alkene) localised.",
+      "reference_states": ["Substrate S0 minimum (st_sub_s0)", "Styrene model S0 minimum"],
+      "conditions": {"subtraction_order": "substrate T1 minus styrene T1", "vertical": true},
+      "evidence_ids": ["ev_td_sub", "ev_td_frag", "ev_metrics_aggregate"]
+    },
+    {
+      "id": "m_sub_T1_minus_cyclopentanone_T1",
+      "quantity": "Substrate T1 minus cyclopentanone-model T1",
+      "value": -0.081,
+      "unit": "eV",
+      "definition": "3.600 - 3.681 eV. Also small; together with m_sub_T1_minus_styrene_T1 this shows the T1 assignment is near-degenerate between the two chromophores at the S0 geometry and cannot be resolved by energy matching alone.",
+      "reference_states": ["Substrate S0 minimum (st_sub_s0)", "Cyclopentanone model S0 minimum"],
+      "conditions": {"subtraction_order": "substrate T1 minus cyclopentanone T1", "vertical": true},
+      "evidence_ids": ["ev_td_sub", "ev_td_frag", "ev_metrics_aggregate"]
+    },
+    {
+      "id": "m_sub_S1_minus_cyclopentanone_S1",
+      "quantity": "Substrate S1 minus cyclopentanone-model S1",
+      "value": -0.052,
+      "unit": "eV",
+      "definition": "4.191 - 4.243 eV. Near-zero difference identifies the substrate S1 as the ketone-localised state, not the styrene pi->pi* state.",
+      "reference_states": ["Substrate S0 minimum (st_sub_s0)", "Cyclopentanone model S0 minimum"],
+      "conditions": {"subtraction_order": "substrate S1 minus cyclopentanone S1", "vertical": true},
+      "evidence_ids": ["ev_td_sub", "ev_td_frag", "ev_metrics_aggregate"]
+    },
+    {
+      "id": "m_sub_S1_minus_styrene_S1",
+      "quantity": "Substrate S1 minus styrene-model S1",
+      "value": -0.928,
+      "unit": "eV",
+      "definition": "4.191 - 5.119 eV. A large negative difference rules out a styrene-localised S1 and supports the ketone assignment.",
+      "reference_states": ["Substrate S0 minimum (st_sub_s0)", "Styrene model S0 minimum"],
+      "conditions": {"subtraction_order": "substrate S1 minus styrene S1", "vertical": true},
+      "evidence_ids": ["ev_td_sub", "ev_td_frag", "ev_metrics_aggregate"]
+    },
+    {
+      "id": "m_INT14_T1_vs_sub_T1",
+      "quantity": "Triplet diradical INT14 relative to substrate T1 minimum",
+      "value": -9.3738,
+      "unit": "kcal/mol",
+      "definition": "E_el(INT14 T1 minimum) - E_el(substrate T1 minimum), r2SCAN-3c/CPCM(DMSO): -845.951290919158 - (-845.936352782579) Ha. Negative = the alpha-cleaved 1,4-diradical lies 9.4 kcal/mol BELOW the relaxed substrate triplet it would form from, i.e. once the triplet is on the substrate, alpha-cleavage is thermodynamically downhill.",
+      "reference_states": ["Substrate T1 minimum (st_sub_t1)", "INT14 T1 minimum (st_int14_t1)"],
+      "conditions": {"method": "r2SCAN-3c/CPCM(DMSO)", "subtraction_order": "INT14 T1 minus substrate T1", "zero_point_included": false},
+      "evidence_ids": ["ev_sub_t1", "ev_int14_t1", "ev_metrics_aggregate"]
+    },
+    {
+      "id": "m_INT14_S1_minus_T1",
+      "quantity": "INT14 singlet-triplet gap at the diradical geometry",
+      "value": 0.1187,
+      "unit": "kcal/mol",
+      "definition": "E_el(broken-symmetry singlet, relaxed at the INT14 geometry) - E_el(T1, relaxed) = -845.951101687364 - (-845.951290919158) Ha x 627.5095 = +0.1187 kcal/mol = +0.0051 eV. Positive but numerically tiny: the singlet and triplet 1,4-diradicals are essentially degenerate, so no spin-forbidden step is required to operate on the singlet surface after the triplet has done its bond-breaking work.",
+      "reference_states": ["INT14 T1 minimum (st_int14_t1)", "INT14 broken-symmetry singlet (st_int14_bs_singlet)"],
+      "conditions": {"method": "r2SCAN-3c/CPCM(DMSO), UKS BrokenSym 1,1", "subtraction_order": "singlet minus triplet", "spin_projection": "none (raw broken-symmetry energy)"},
+      "evidence_ids": ["ev_int14_t1", "ev_int14_bs", "ev_metrics_aggregate"]
+    },
+    {
+      "id": "m_INT14_G_hartree",
+      "quantity": "INT14 broken-symmetry singlet Gibbs free energy",
+      "value": -845.6967,
+      "unit": "hartree",
+      "definition": "Final Gibbs free energy of the INT14 broken-symmetry-singlet Opt Freq job at 298.15 K, 1 M, QRRHO(100 cm^-1) entropy, r2SCAN-3c/CPCM(DMSO). Absolute value; only differences are used.",
+      "reference_states": ["INT14 broken-symmetry singlet (st_int14_bs_singlet)"],
+      "conditions": {"method": "r2SCAN-3c/CPCM(DMSO), UKS BrokenSym 1,1", "temperature_K": 298.15, "standard_state": "1 M", "low_frequency_treatment": "Grimme QRRHO, 100 cm^-1 reference", "zero_point_included": true},
+      "evidence_ids": ["ev_int14_bs"]
+    },
+    {
+      "id": "m_INT14_S0_G_vs_S",
+      "quantity": "INT14 Gibbs energy relative to substrate S0",
+      "value": 59.5032,
+      "unit": "kcal/mol",
+      "definition": "G(INT14, broken-symmetry singlet) - G(substrate, S0) = -845.69666184 - (-845.79148621) Ha. The diradical lies 59.5 kcal/mol above the closed-shell substrate, so it is inaccessible thermally and requires the photochemical step.",
+      "reference_states": ["Substrate S0 minimum (st_sub_s0)", "INT14 broken-symmetry singlet (st_int14_bs_singlet)"],
+      "conditions": {"method": "r2SCAN-3c/CPCM(DMSO)", "temperature_K": 298.15, "standard_state": "1 M", "subtraction_order": "INT14 Gibbs minus substrate S0 Gibbs"},
+      "evidence_ids": ["ev_sub_s0", "ev_int14_bs", "ev_metrics_aggregate"]
+    },
+    {
+      "id": "m_n_scissions_per_turnover",
+      "quantity": "Number of heavy-atom bonds broken in S -> P",
+      "value": 1.0,
+      "unit": "count",
+      "definition": "Count of bonds present in the supplied substrate connectivity and absent in the supplied product connectivity under the audited atom mapping: exactly one, C5-C18 (the ketone C-C bond).",
+      "reference_states": ["Substrate S0 connectivity", "Product connectivity (cis and trans share one graph)"],
+      "conditions": {"method": "RDKit connectivity comparison, audited job audit-states-v2"},
+      "evidence_ids": ["ev_state_audit", "ev_metrics_aggregate"]
+    },
+    {
+      "id": "m_n_formations_per_turnover",
+      "quantity": "Number of heavy-atom bonds formed in S -> P",
+      "value": 2.0,
+      "unit": "count",
+      "definition": "Count of bonds absent in the substrate and present in the product: C18-C8 (acyl radical to terminal alkene carbon) and C5-C7 (cyclopropane-closing bond).",
+      "reference_states": ["Substrate S0 connectivity", "Product connectivity"],
+      "conditions": {"method": "RDKit connectivity comparison, audited job audit-states-v2"},
+      "evidence_ids": ["ev_state_audit", "ev_metrics_aggregate"]
+    },
+    {
+      "id": "m_n_ring_count_change",
+      "quantity": "Change in the number of rings, S -> P",
+      "value": 1.0,
+      "unit": "count",
+      "definition": "Ring count of P minus ring count of S = 3 - 2. The five-membered ring is not retained: the product ring set is the three-membered ring C5-C6-C7, the phenyl ring, and a seven-membered ring C5-C15-C16-C17-C18-C8-C7.",
+      "reference_states": ["Substrate S0 connectivity", "Product connectivity"],
+      "conditions": {"method": "symmetrised SSSR on the supplied SMILES", "heavy_atoms_conserved": 19},
+      "evidence_ids": ["ev_state_audit", "ev_metrics_aggregate"]
+    },
+    {
+      "id": "m_C5_C18_substrate",
+      "quantity": "C5-C18 distance in the substrate S0 minimum",
+      "value": 1.5547,
+      "unit": "angstrom",
+      "definition": "Ketone C-C bond length in st_sub_s0, the bond broken by alpha-cleavage.",
+      "reference_states": ["Substrate S0 minimum (st_sub_s0)"],
+      "conditions": {"method": "Cartesian distance from the r2SCAN-3c/CPCM(DMSO) optimised geometry"},
+      "evidence_ids": ["ev_geom_diag"]
+    },
+    {
+      "id": "m_C5_C18_INT14",
+      "quantity": "C5-C18 distance in the INT14 triplet minimum",
+      "value": 3.1914,
+      "unit": "angstrom",
+      "definition": "The same bond after alpha-cleavage: 1.5547 A in the substrate vs this value in INT14, so the bond is genuinely broken rather than stretched.",
+      "reference_states": ["INT14 T1 minimum (st_int14_t1)"],
+      "conditions": {"method": "Cartesian distance from the r2SCAN-3c/CPCM(DMSO) optimised geometry"},
+      "evidence_ids": ["ev_geom_diag", "ev_int14_t1"]
+    },
+    {
+      "id": "m_C18_C8_addition_end",
+      "quantity": "C18-C8 distance at the end of the acyl-addition scan",
+      "value": 1.55,
+      "unit": "angstrom",
+      "definition": "The newly formed acyl-radical-to-alkene bond at the final scan point; it equals the constrained target 1.55 A and is a normal C-C bond length. The same distance was 5.0188 A in the INT14 minimum.",
+      "reference_states": ["Addition end, C18-C8 = 1.55 A (st_addition_end)"],
+      "conditions": {"method": "Cartesian distance from the scan endpoint geometry"},
+      "evidence_ids": ["ev_addition_scan", "ev_geom_diag"]
+    },
+    {
+      "id": "m_trans_closure_end_coord",
+      "quantity": "C5-C7 distance at the final point of the trans closure scan",
+      "value": 1.56,
+      "unit": "angstrom",
+      "definition": "The constrained C5-C7 distance at the final point of the trans closure scan, read back from the endpoint geometry file. It equals the 1.560 A target, which verifies the scan reached the intended coordinate rather than stalling. The same 1.56 A endpoint was used for the cis scan.",
+      "reference_states": ["Trans INT13 closure endpoint (st_int13_trans_end)"],
+      "conditions": {"method": "Cartesian distance from the scan endpoint geometry"},
+      "evidence_ids": ["ev_trans_closure_scan", "ev_geom_diag"]
+    },
+    {
+      "id": "m_C5_C7_product_cis",
+      "quantity": "C5-C7 distance in the optimised cis product",
+      "value": 1.5393,
+      "unit": "angstrom",
+      "definition": "The cyclopropane-closing bond in st_p_cis_s0; the corresponding distance in the substrate is 2.5448 A, i.e. not a bond there.",
+      "reference_states": ["Cis product S0 minimum (st_p_cis_s0)"],
+      "conditions": {"method": "Cartesian distance from the r2SCAN-3c/CPCM(DMSO) optimised geometry"},
+      "evidence_ids": ["ev_geom_diag", "ev_p_cis"]
+    },
+    {
+      "id": "m_C7_C8_substrate",
+      "quantity": "C7-C8 distance in the substrate S0 minimum",
+      "value": 1.3386,
+      "unit": "angstrom",
+      "definition": "The C=C double bond of the 2-phenylallyl arm (bond order 2 in the supplied graph).",
+      "reference_states": ["Substrate S0 minimum (st_sub_s0)"],
+      "conditions": {"method": "Cartesian distance from the r2SCAN-3c/CPCM(DMSO) optimised geometry"},
+      "evidence_ids": ["ev_geom_diag"]
+    },
+    {
+      "id": "m_C7_C8_product_cis",
+      "quantity": "C7-C8 distance in the optimised cis product",
+      "value": 1.5366,
+      "unit": "angstrom",
+      "definition": "Same bond in the product, now a single bond: 1.3386 -> 1.5366 A is the geometric confirmation of the 2 -> 1 bond-order change found in the connectivity audit.",
+      "reference_states": ["Cis product S0 minimum (st_p_cis_s0)"],
+      "conditions": {"method": "Cartesian distance from the r2SCAN-3c/CPCM(DMSO) optimised geometry"},
+      "evidence_ids": ["ev_geom_diag", "ev_p_cis", "ev_state_audit"]
+    },
+    {
+      "id": "m_face_descriptor_p_cis_s0",
+      "quantity": "Ester vs phenyl face descriptor in the optimised cis product",
+      "value": 1.547,
+      "unit": "angstrom^2",
+      "definition": "Product of the signed out-of-plane distances of the ester carbonyl carbon C3 and the phenyl ipso carbon C9 from the plane through the three cyclopropane carbons C5, C6, C7: (-1.268) x (-1.220). A POSITIVE product means same face (cis); a NEGATIVE product means opposite faces (trans).",
+      "reference_states": ["Cis product S0 minimum (st_p_cis_s0)"],
+      "conditions": {"method": "signed plane distances from the optimised geometry", "same_face_cis": true},
+      "evidence_ids": ["ev_geom_diag"]
+    },
+    {
+      "id": "m_face_descriptor_p_trans_s0",
+      "quantity": "Ester vs phenyl face descriptor in the optimised trans product",
+      "value": -1.6282,
+      "unit": "angstrom^2",
+      "definition": "(+1.312) x (-1.241) for st_p_trans_s0: opposite faces, i.e. trans. The independent geometric proof that the two optimised structures really are the two requested diastereomers.",
+      "reference_states": ["Trans product S0 minimum (st_p_trans_s0)"],
+      "conditions": {"method": "signed plane distances from the optimised geometry", "same_face_cis": false},
+      "evidence_ids": ["ev_geom_diag"]
+    },
+    {
+      "id": "m_face_descriptor_int13_cis_end",
+      "quantity": "Ester vs phenyl face descriptor at the cis closure endpoint",
+      "value": 1.5495,
+      "unit": "angstrom^2",
+      "definition": "(-1.268) x (-1.222) at st_int13_cis_end, matching the optimised cis product descriptor (1.547): the cis closure trajectory retains the cis configuration.",
+      "reference_states": ["Cis INT13 closure endpoint (st_int13_cis_end)"],
+      "conditions": {"method": "signed plane distances from the constrained-optimised geometry", "same_face_cis": true},
+      "evidence_ids": ["ev_geom_diag", "ev_cis_closure_scan"]
+    },
+    {
+      "id": "m_face_descriptor_int13_trans_end",
+      "quantity": "Ester vs phenyl face descriptor at the trans closure endpoint",
+      "value": -1.6691,
+      "unit": "angstrom^2",
+      "definition": "(+1.281) x (-1.303) at st_int13_trans_end, matching the optimised trans product descriptor (-1.628): the trans closure trajectory retains the trans configuration.",
+      "reference_states": ["Trans INT13 closure endpoint (st_int13_trans_end)"],
+      "conditions": {"method": "signed plane distances from the constrained-optimised geometry", "same_face_cis": false},
+      "evidence_ids": ["ev_geom_diag", "ev_trans_closure_scan"]
+    },
+    {
+      "id": "m_Ptrans_p_trans_s0_minus_Pcis_el",
+      "quantity": "P_trans (p_trans_s0) minus P_cis, electronic",
+      "value": 27.6245,
+      "unit": "kcal/mol",
+      "definition": "E_el(p_trans_s0) - E_el(p_cis_s0) = -846.00303348869 - (-846.047055879556) Ha x 627.5095. Every independently optimised trans structure is quoted against the same cis reference so the choice of trans reference cannot change the sign of the conclusion.",
+      "reference_states": ["Cis product S0 minimum (st_p_cis_s0)", "Trans product S0 minimum (st_p_trans_s0)"],
+      "conditions": {"method": "r2SCAN-3c/CPCM(DMSO)", "subtraction_order": "trans minus cis", "comparison_type": "product thermodynamic stability, NOT formation selectivity"},
+      "evidence_ids": ["ev_p_cis", "ev_p_trans", "ev_metrics_aggregate"]
+    },
+    {
+      "id": "m_Ptrans_p_trans_conf0_minus_Pcis_el",
+      "quantity": "P_trans (p_trans_conf0) minus P_cis, electronic",
+      "value": 25.09,
+      "unit": "kcal/mol",
+      "definition": "E_el(p_trans_conf0) - E_el(p_cis_s0) = -846.007072429781 - (-846.047055879556) Ha. The lowest trans structure found is still 25.1 kcal/mol above cis.",
+      "reference_states": ["Cis product S0 minimum (st_p_cis_s0)", "Trans product conformer 0 (st_p_trans_conf0)"],
+      "conditions": {"method": "r2SCAN-3c/CPCM(DMSO)", "subtraction_order": "trans minus cis"},
+      "evidence_ids": ["ev_p_cis", "ev_p_trans_conf0", "ev_metrics_aggregate"]
+    },
+    {
+      "id": "m_Ptrans_int13_trans_end_minus_Pcis_el",
+      "quantity": "P_trans (closure endpoint) minus P_cis, electronic",
+      "value": 23.1501,
+      "unit": "kcal/mol",
+      "definition": "E_el(int13_trans_end) - E_el(p_cis_s0) = -846.01016385 - (-846.047055879556) Ha. The third trans structure: the endpoint of the trans closure scan, the lowest of the three.",
+      "reference_states": ["Cis product S0 minimum (st_p_cis_s0)", "Trans closure endpoint (st_int13_trans_end)"],
+      "conditions": {"method": "r2SCAN-3c/CPCM(DMSO)", "subtraction_order": "trans endpoint minus cis product", "note": "constrained scan endpoint, not a fully relaxed minimum"},
+      "evidence_ids": ["ev_p_cis", "ev_trans_closure_scan", "ev_metrics_aggregate"]
+    },
+    {
+      "id": "m_Ptrans_minus_Pcis_el_reported",
+      "quantity": "P_trans (reported minimum) minus P_cis, electronic",
+      "value": 27.6245,
+      "unit": "kcal/mol",
+      "definition": "E_el(P_trans reported minimum) - E_el(P_cis reported minimum); the single-conformer comparison. Retained for audit even though it is superseded by the conformer-matched value.",
+      "reference_states": ["Cis product S0 minimum (st_p_cis_s0)", "Trans product S0 minimum (st_p_trans_s0)"],
+      "conditions": {"method": "r2SCAN-3c/CPCM(DMSO)", "subtraction_order": "trans minus cis"},
+      "evidence_ids": ["ev_p_cis", "ev_p_trans", "ev_metrics_aggregate"]
+    },
+    {
+      "id": "m_Ptrans_minus_Pcis_G_reported",
+      "quantity": "P_trans (reported minimum) minus P_cis, Gibbs",
+      "value": 27.4813,
+      "unit": "kcal/mol",
+      "definition": "G(p_trans_s0) - G(p_cis_s0) = -845.73906087 - (-845.78285505) Ha at 298.15 K, 1 M, QRRHO(100 cm^-1); both minima carry Opt Freq thermochemistry.",
+      "reference_states": ["Cis product S0 minimum (st_p_cis_s0)", "Trans product S0 minimum (st_p_trans_s0)"],
+      "conditions": {"method": "r2SCAN-3c/CPCM(DMSO)", "temperature_K": 298.15, "standard_state": "1 M", "subtraction_order": "trans minus cis", "zero_point_included": true},
+      "evidence_ids": ["ev_p_cis", "ev_p_trans", "ev_metrics_aggregate"]
+    },
+    {
+      "id": "m_Ptrans_minus_Pcis_el_matched",
+      "quantity": "P_trans minus P_cis, conformer-matched, electronic",
+      "value": 25.09,
+      "unit": "kcal/mol",
+      "definition": "E_el(lowest screened P_trans conformer, conf0) - E_el(lowest screened P_cis conformer, which is the reported cis structure). Conformer matching matters because screening moved the trans minimum by -2.534 kcal/mol and the cis alternative by +3.032 kcal/mol.",
+      "reference_states": ["Cis product S0 minimum (st_p_cis_s0)", "Trans product conformer 0 (st_p_trans_conf0)"],
+      "conditions": {"method": "r2SCAN-3c/CPCM(DMSO)", "subtraction_order": "trans minus cis", "conformer_matched": true, "note": "electronic energies only"},
+      "evidence_ids": ["ev_p_cis", "ev_p_trans_conf0", "ev_conformer_check", "ev_metrics_aggregate"]
+    },
+    {
+      "id": "m_Ptrans_minus_Pcis_G_matched",
+      "quantity": "P_trans minus P_cis, conformer-matched, Gibbs",
+      "value": 25.403,
+      "unit": "kcal/mol",
+      "definition": "G(lowest screened P_trans conformer) - G(lowest screened P_cis conformer) = -845.74237275 - (-845.78285505) Ha at 298.15 K, 1 M, QRRHO. The trans thermochemistry comes from a frequency job run at exactly the conf0 geometry, verified by m_El_consistency_conf0_vs_freq.",
+      "reference_states": ["Cis product S0 minimum (st_p_cis_s0)", "Trans product conformer 0 (st_p_trans_conf0)"],
+      "conditions": {"method": "r2SCAN-3c/CPCM(DMSO)", "temperature_K": 298.15, "standard_state": "1 M", "low_frequency_treatment": "Grimme QRRHO, 100 cm^-1", "subtraction_order": "trans minus cis", "conformer_matched": true, "zero_point_included": true},
+      "evidence_ids": ["ev_p_cis", "ev_p_trans_conf0_freq", "ev_conformer_check", "ev_metrics_aggregate"]
+    },
+    {
+      "id": "m_Ptrans_trans_spread_el",
+      "quantity": "Spread of the optimised trans structures, electronic",
+      "value": 4.4744,
+      "unit": "kcal/mol",
+      "definition": "max - min over the three independently optimised trans structures (reported minimum, alternative MMFF conformer, closure-scan endpoint). A spread this large means trans conformer choice carries a few kcal/mol of uncertainty, which is why all three are listed against P_cis.",
+      "reference_states": ["Trans product S0 minimum (st_p_trans_s0)", "Trans product conformer 0 (st_p_trans_conf0)", "Trans closure endpoint (st_int13_trans_end)"],
+      "conditions": {"method": "r2SCAN-3c/CPCM(DMSO)", "subtraction_order": "max minus min"},
+      "evidence_ids": ["ev_p_trans", "ev_p_trans_conf0", "ev_trans_closure_scan", "ev_metrics_aggregate"]
+    },
+    {
+      "id": "m_Pcis_conf1_minus_reported_el",
+      "quantity": "P_cis alternative conformer minus reported, electronic",
+      "value": 3.0315,
+      "unit": "kcal/mol",
+      "definition": "E_el(P_cis re-optimised from MMFF conformer 1) - E_el(P_cis reported) = -846.042224806826 - (-846.047055879556) Ha. Positive means the reported cis structure is the lower of the two screened cis conformers.",
+      "reference_states": ["Cis product S0 minimum (st_p_cis_s0)", "Cis alternative conformer (st_p_cis_conf1)"],
+      "conditions": {"method": "r2SCAN-3c/CPCM(DMSO)", "note": "electronic energies only, no frequency job on the alternative conformer"},
+      "evidence_ids": ["ev_p_cis", "ev_p_cis_conf1", "ev_conformer_check", "ev_metrics_aggregate"]
+    },
+    {
+      "id": "m_Ptrans_conf0_minus_reported_el",
+      "quantity": "P_trans alternative conformer minus reported",
+      "value": -2.5345,
+      "unit": "kcal/mol",
+      "definition": "E_el(P_trans re-optimised from MMFF conformer 0) - E_el(P_trans reported) = -846.007072429781 - (-846.00303348869) Ha. Negative means the reported trans structure was NOT the lowest screened trans conformer.",
+      "reference_states": ["Trans product S0 minimum (st_p_trans_s0)", "Trans product conformer 0 (st_p_trans_conf0)"],
+      "conditions": {"method": "r2SCAN-3c/CPCM(DMSO)", "note": "electronic energies only"},
+      "evidence_ids": ["ev_p_trans", "ev_p_trans_conf0", "ev_conformer_check", "ev_metrics_aggregate"]
+    },
+    {
+      "id": "m_El_consistency_conf0_vs_freq",
+      "quantity": "Electronic-energy consistency between the conf0 geometry and its frequency job",
+      "value": -0.0,
+      "unit": "hartree",
+      "definition": "E_el(frequency job) - E_el(conf0 optimisation) = -846.007072430646 - (-846.007072429781) = -8.65e-10 Ha. Effectively zero, which validates attaching the frequency job's Gibbs energy to the conf0 conformer. Reported as -0.0 because it rounds to zero at the recorded precision.",
+      "reference_states": ["Trans product conformer 0 (st_p_trans_conf0)"],
+      "conditions": {"method": "r2SCAN-3c/CPCM(DMSO)", "unrounded_value_hartree": -8.649294613860548e-10},
+      "evidence_ids": ["ev_p_trans_conf0", "ev_p_trans_conf0_freq", "ev_conformer_check"]
+    },
+    {
+      "id": "m_cis_closure_net_drop",
+      "quantity": "cis INT13 -> P_cis relaxed-scan net energy drop",
+      "value": 33.1429,
+      "unit": "kcal/mol",
+      "definition": "E_el(C5-C7 = 2.600 A point) - E_el(C5-C7 = 1.560 A point) along the constrained-relaxation profile started from the cis INT13 diradical; positive means the closure is exothermic in the electronic energy. Trace (start-minus-end convention): 0, +3.17, +5.46, +8.90, +13.07, +20.85, +28.47, +33.14 kcal/mol.",
+      "reference_states": ["Cis INT13 at C5-C7 = 2.60 A (st_int13_cis_start)", "Cis INT13 at C5-C7 = 1.56 A (st_int13_cis_end)"],
+      "conditions": {"method": "r2SCAN-3c/CPCM(DMSO), UKS broken-symmetry singlet (BrokenSym 1,1)", "scan_coordinate": "C5-C7, 2.600 -> 1.560 A, 8 constrained points", "subtraction_order": "start minus end"},
+      "evidence_ids": ["ev_cis_closure_scan", "ev_metrics_aggregate"]
+    },
+    {
+      "id": "m_cis_closure_interior_barrier",
+      "quantity": "cis closure largest interior barrier",
+      "value": 0.0,
+      "unit": "kcal/mol",
+      "definition": "Height of the largest interior maximum above the lower of its two neighbouring points. Zero because the cis profile is strictly monotone non-increasing over all eight points; on a constrained relaxation this means no barrier exists ALONG THE SCANNED COORDINATE, not that the closure is barrierless in every degree of freedom.",
+      "reference_states": ["Cis INT13 at C5-C7 = 2.60 A (st_int13_cis_start)"],
+      "conditions": {"method": "r2SCAN-3c/CPCM(DMSO)", "n_interior_maxima": 0, "barrier_type": "constrained-scan maximum, not a located TS"},
+      "evidence_ids": ["ev_cis_closure_scan", "ev_metrics_aggregate"]
+    },
+    {
+      "id": "m_trans_closure_net_drop",
+      "quantity": "trans INT13 -> P_trans relaxed-scan net energy drop",
+      "value": 8.3593,
+      "unit": "kcal/mol",
+      "definition": "E_el(C5-C7 = 2.600 A point) - E_el(C5-C7 = 1.560 A point) along the profile started from the trans INT13 diradical. Trace (start-minus-end convention): 0, +1.93, +1.49, +0.27, +1.20, +3.38, +6.69, +8.36 kcal/mol. The trans closure releases 24.8 kcal/mol less than the cis closure.",
+      "reference_states": ["Trans INT13 at C5-C7 = 2.60 A (st_int13_trans_start)", "Trans INT13 at C5-C7 = 1.56 A (st_int13_trans_end)"],
+      "conditions": {"method": "r2SCAN-3c/CPCM(DMSO), UKS broken-symmetry singlet (BrokenSym 1,1)", "scan_coordinate": "C5-C7, 2.600 -> 1.560 A, 8 constrained points", "subtraction_order": "start minus end"},
+      "evidence_ids": ["ev_trans_closure_scan", "ev_metrics_aggregate"]
+    },
+    {
+      "id": "m_trans_closure_interior_barrier",
+      "quantity": "trans closure largest interior barrier",
+      "value": 1.2276,
+      "unit": "kcal/mol",
+      "definition": "Height of the largest interior maximum above the lower of its two neighbouring points. The trans profile is not monotone: it drops to -1.9315 kcal/mol at C5-C7 = 2.4514 A, climbs to -0.2664 kcal/mol at 2.1543 A (an interior maximum), then descends again. 1.2276 = -0.2664 - (-1.4940) kcal/mol, i.e. measured across that maximum. Closure along this coordinate therefore proceeds in two steps.",
+      "reference_states": ["Trans INT13 at C5-C7 = 2.60 A (st_int13_trans_start)"],
+      "conditions": {"method": "r2SCAN-3c/CPCM(DMSO)", "n_interior_maxima": 1, "argmax_coord_A": 2.1543, "barrier_type": "constrained-scan maximum, not a located TS"},
+      "evidence_ids": ["ev_trans_closure_scan", "ev_metrics_aggregate"]
+    },
+    {
+      "id": "m_closure_barrier_trans_minus_cis",
+      "quantity": "trans minus cis interior closure barrier",
+      "value": 1.2276,
+      "unit": "kcal/mol",
+      "definition": "Largest interior barrier of the trans closure profile minus that of the cis profile = 1.2276 - 0.0. Both profiles use the same level, solvent, scan coordinate, step sequence and starting distance, and both start from diastereomeric INT13 geometries built by the same procedure, so the difference is a like-for-like comparison of ring closure. Because the cis value is a 0.0 lower bound, this difference is a LOWER BOUND on the kinetic preference for the cis diastereomer.",
+      "reference_states": ["Cis INT13 start (st_int13_cis_start)", "Trans INT13 start (st_int13_trans_start)"],
+      "conditions": {"method": "r2SCAN-3c/CPCM(DMSO)", "scan_coordinate": "C5-C7 distance", "subtraction_order": "trans barrier minus cis barrier"},
+      "evidence_ids": ["ev_cis_closure_scan", "ev_trans_closure_scan", "ev_metrics_aggregate"]
+    },
+    {
+      "id": "m_cis_closure_endpoint_vs_Pcis",
+      "quantity": "cis scan endpoint minus optimised P_cis",
+      "value": 0.0965,
+      "unit": "kcal/mol",
+      "definition": "E_el(final cis scan point, C5-C7 = 1.560 A) - E_el(fully optimised P_cis) = -846.0469020545 - (-846.047055879556) Ha. Near zero means the cis closure profile terminates at the product minimum rather than at a strained structure.",
+      "reference_states": ["Cis closure endpoint (st_int13_cis_end)", "Cis product S0 minimum (st_p_cis_s0)"],
+      "conditions": {"method": "r2SCAN-3c/CPCM(DMSO)", "subtraction_order": "endpoint minus optimised product"},
+      "evidence_ids": ["ev_cis_closure_scan", "ev_p_cis", "ev_metrics_aggregate"]
+    },
+    {
+      "id": "m_trans_closure_endpoint_vs_Ptrans",
+      "quantity": "trans scan endpoint minus optimised P_trans",
+      "value": -4.4744,
+      "unit": "kcal/mol",
+      "definition": "E_el(final trans scan point) - E_el(reported optimised P_trans) = -846.01016385 - (-846.00303348869) Ha. Substantially negative means the trans profile terminates BELOW the optimised trans structure used as the stability reference, i.e. that reference was not the lowest trans structure on this surface.",
+      "reference_states": ["Trans closure endpoint (st_int13_trans_end)", "Trans product S0 minimum (st_p_trans_s0)"],
+      "conditions": {"method": "r2SCAN-3c/CPCM(DMSO)", "subtraction_order": "endpoint minus optimised product"},
+      "evidence_ids": ["ev_trans_closure_scan", "ev_p_trans", "ev_metrics_aggregate"]
+    },
+    {
+      "id": "m_cleavage_net_rise",
+      "quantity": "T1 alpha-cleavage relaxed-scan net energy change",
+      "value": 26.8226,
+      "unit": "kcal/mol",
+      "definition": "E_el(C5-C18 = 3.100 A) - E_el(C5-C18 = 1.560 A) along the C5-C18 constrained-relaxation profile on the triplet surface. The scan start is the substrate S0 geometry placed on the T1 surface (not the relaxed T1 minimum), so the absolute numbers carry an offset but the shape does not. The relaxed INT14 triplet minimum sits at 3.19 A and is reached by full relaxation, not by this scan.",
+      "reference_states": ["C5-C18 = 1.56 A on the T1 surface (first scan point)", "C5-C18 = 3.10 A on the T1 surface (last scan point)"],
+      "conditions": {"method": "r2SCAN-3c/CPCM(DMSO), UKS triplet", "scan_coordinate": "C5-C18, 1.560 -> 3.100 A, 9 constrained points", "subtraction_order": "end minus start", "caveat": "scan started from the S0 geometry"},
+      "evidence_ids": ["ev_cleavage_scan", "ev_metrics_aggregate"]
+    },
+    {
+      "id": "m_cleavage_monotone_rising",
+      "quantity": "T1 alpha-cleavage profile is not monotone and nets positive",
+      "value": 1.0,
+      "unit": "boolean",
+      "definition": "1 = the cleavage profile is not monotone non-increasing AND its net end-minus-start change is positive. Both hold: the trace rises to +44.17 kcal/mol at 2.5225 A and then falls back to +26.82 kcal/mol.",
+      "reference_states": ["C5-C18 = 1.56 A on the T1 surface (first scan point)"],
+      "conditions": {"method": "r2SCAN-3c/CPCM(DMSO), UKS triplet", "scan_points": 9},
+      "evidence_ids": ["ev_cleavage_scan", "ev_metrics_aggregate"]
+    },
+    {
+      "id": "m_cleavage_barrier_lower_bound",
+      "quantity": "T1 alpha-cleavage largest interior barrier",
+      "value": 16.1297,
+      "unit": "kcal/mol",
+      "definition": "Height of the largest interior maximum of the cleavage profile above the lower of its two neighbouring points: +44.1653 kcal/mol at C5-C18 = 2.5225 A minus +28.0355 kcal/mol at the following 2.715 A point. A constrained-optimisation maximum, not a located TS, and offset by the S0-geometry start; it is a shape descriptor of the scanned coordinate, not a rate-determining barrier.",
+      "reference_states": ["C5-C18 = 1.56 A on the T1 surface (first scan point)"],
+      "conditions": {"method": "r2SCAN-3c/CPCM(DMSO), UKS triplet", "argmax_coord_A": 2.5225, "barrier_type": "constrained-scan maximum, not a located TS"},
+      "evidence_ids": ["ev_cleavage_scan", "ev_metrics_aggregate"]
+    },
+    {
+      "id": "m_addition_net_drop",
+      "quantity": "T1 acyl-radical addition relaxed-scan net energy drop",
+      "value": 28.8739,
+      "unit": "kcal/mol",
+      "definition": "E_el(C18-C8 = 5.050 A) - E_el(C18-C8 = 1.550 A) along the triplet-surface profile started from the INT14 triplet minimum; quoted as the driving force of the C-C bond formation. Trace: 0, -0.04, -0.18, -0.38, -0.72, -1.09, -1.51, -2.17, -2.84, +1.23, +15.43, +28.87 kcal/mol.",
+      "reference_states": ["Addition start, C18-C8 = 5.05 A (st_addition_start)", "Addition end, C18-C8 = 1.55 A (st_addition_end)"],
+      "conditions": {"method": "r2SCAN-3c/CPCM(DMSO), UKS triplet", "scan_coordinate": "C18-C8, 5.050 -> 1.550 A, 12 constrained points", "subtraction_order": "start minus end"},
+      "evidence_ids": ["ev_addition_scan", "ev_metrics_aggregate"]
+    },
+    {
+      "id": "m_addition_interior_barrier",
+      "quantity": "T1 acyl-radical addition largest interior barrier",
+      "value": 4.0627,
+      "unit": "kcal/mol",
+      "definition": "Height of the largest interior maximum above the lower of its two neighbouring points: the maximum at C18-C8 = 2.5045 A (+2.8351 kcal/mol relative to the first point) minus the following point at 2.1864 A (-1.2277 kcal/mol). This is the activation requirement of the 5-exo-trig step on the triplet surface, as resolved by the scan.",
+      "reference_states": ["Addition start, C18-C8 = 5.05 A (st_addition_start)"],
+      "conditions": {"method": "r2SCAN-3c/CPCM(DMSO), UKS triplet", "n_interior_maxima": 1, "argmax_coord_A": 2.5045, "barrier_type": "constrained-scan maximum, not a located TS"},
+      "evidence_ids": ["ev_addition_scan", "ev_metrics_aggregate"]
+    },
+    {
+      "id": "m_addition_first_half_cost",
+      "quantity": "T1 addition cost to reach the constrained maximum",
+      "value": 2.8351,
+      "unit": "kcal/mol",
+      "definition": "Highest energy anywhere on the addition profile minus the first point = +2.8351 kcal/mol at C18-C8 = 2.5045 A. This is the full barrier-like cost of bringing the acyl radical and the terminal CH2 together from 5.05 A to bonding distance; it is small because the two radical centres attract over the whole range.",
+      "reference_states": ["Addition start, C18-C8 = 5.05 A (st_addition_start)"],
+      "conditions": {"method": "r2SCAN-3c/CPCM(DMSO), UKS triplet", "coord_A": 2.5045},
+      "evidence_ids": ["ev_addition_scan", "ev_metrics_aggregate"]
+    }
+  ],
+  "claims": [
+    {
+      "id": "cl_1_reactive_state",
+      "text": "Access to the reactive state. Irradiation at 395 nm (3.1388 eV) is 0.371 eV above thioxanthone's vertical T1 (2.768 eV), so the sensitizer can be excited and can intersystem-cross (vertical S1-T1 gap 0.779 eV). The substrate's own vertical T1 (3.600 eV) lies 0.832 eV ABOVE TXO's vertical T1, and its adiabatic T1 (3.1657 eV) lies 0.652 eV above TXO's adiabatic T1 (2.5135 eV), so a simple Dexter triplet-triplet energy transfer from TXO(T1) to the substrate is thermodynamically uphill and is NOT an adequate explanation on these numbers. The substrate's S1 (4.191 eV, vertical) matches the ketone-localised cyclopentanone reference (4.243 eV, difference -0.052 eV) and is 0.928 eV below the styrene-localised reference, while the substrate's T1 matches the styrene-localised reference within 0.003 eV. The two chromophores therefore generate near-degenerate low-lying states at the S0 geometry, so the state that carries the chemistry cannot be fixed by vertical energy matching alone.",
+      "metric_ids": ["m_photon_energy_395nm", "m_txo_vert_T1", "m_txo_vert_S1", "m_sub_vert_T1", "m_sub_vert_S1", "m_txo_S1_minus_T1", "m_sub_S1_minus_T1", "m_txo_vert_T1_minus_photon", "m_txo_adiab_T1_eV", "m_sub_adiab_T1_eV", "m_TT_drive_adiab", "m_TT_drive_vert", "m_styrene_ref_T1", "m_cyclopentanone_ref_T1", "m_cyclopentanone_ref_S1", "m_styrene_ref_S1", "m_sub_T1_minus_styrene_T1", "m_sub_T1_minus_cyclopentanone_T1", "m_sub_S1_minus_cyclopentanone_S1", "m_sub_S1_minus_styrene_S1", "m_txo_adiab_T1", "m_sub_adiab_T1"],
+      "evidence_ids": ["ev_td_txo", "ev_td_sub", "ev_td_frag", "ev_txo_s0", "ev_txo_t1", "ev_sub_s0", "ev_sub_t1", "ev_metrics_aggregate"],
+      "limitations": [
+        "All electronic-state values are VERTICAL PBE0/def2-TZVP CPCM(DMSO) TD-DFT excitation energies at r2SCAN-3c S0 geometries, except the two adiabatic T1 values, which are r2SCAN-3c electronic energy differences between relaxed minima with no zero-point correction.",
+        "No spin-orbit coupling, no intersystem-crossing rate and no triplet-triplet transfer rate was computed; the sensitization step is discussed only in terms of state energies and gaps.",
+        "A 0.65-0.83 eV uphill triplet transfer is within the combined error of vertical-versus-adiabatic referencing, hybrid-functional state ordering (typically 0.2-0.3 eV) and implicit solvation, so the supported conclusion is that simple Dexter TTET is not demonstrated, not that it is excluded.",
+        "The substrate T1 and S1 assignments are chromophore-localised by energy matching against styrene and cyclopentanone references only; no natural-transition-orbital, attachment-density or density-difference analysis was performed, and no excited-state geometry was optimised for either chromophore."
+      ]
+    },
+    {
+      "id": "cl_2_skeletal_pathway",
+      "text": "Skeletal pathway to the supplied connectivity. Under the audited atom mapping the substrate -> product transformation breaks exactly one heavy-atom bond (C5-C18, the ketone C-C bond), forms exactly two (C18-C8 and C5-C7), and changes one bond order (C7=C8 from 2 to 1) while conserving all 19 heavy atoms; the ring set changes from {5, 6} to {3, 6, 7}, i.e. the five-membered ring is opened and reformed as a seven-membered ring plus a new three-membered ring. This is reproduced by a three-step sequence: (i) triplet alpha-cleavage of the ketone C5-C18 bond gives the acyl/alkyl 1,4-diradical INT14 (C5-C18 1.5547 -> 3.1914 A), which lies 9.37 kcal/mol below the relaxed substrate triplet; (ii) 5-exo-trig addition of the acyl radical at C18 to the terminal alkene carbon C8 forms C18-C8 (5.0188 -> 1.5500 A), the new C-C bond formation releasing 28.87 kcal/mol with a constrained-scan maximum of 4.06 kcal/mol; (iii) cyclopropane closure forming C5-C7 (2.60 -> 1.56 A) with concomitant C7=C8 -> C7-C8 single-bond formation (1.3386 -> 1.5366 A), giving bicyclo[5.1.0]octane. The intermediates are genuine minima (no imaginary frequencies, all 111 modes real, lowest 14.76 cm^-1 for INT14 T1 and 15.11 cm^-1 for the broken-symmetry singlet) and the diradical singlet-triplet separation at the INT14 geometry is only 0.12 kcal/mol, so the sequence does not require a further spin change after the initial triplet chemistry.",
+      "metric_ids": ["m_n_scissions_per_turnover", "m_n_formations_per_turnover", "m_n_ring_count_change", "m_C5_C18_substrate", "m_C5_C18_INT14", "m_C18_C8_addition_end", "m_C5_C7_product_cis", "m_C7_C8_substrate", "m_C7_C8_product_cis", "m_INT14_T1_vs_sub_T1", "m_INT14_S1_minus_T1", "m_INT14_S0_G_vs_S", "m_cleavage_net_rise", "m_cleavage_monotone_rising", "m_cleavage_barrier_lower_bound", "m_addition_net_drop", "m_addition_interior_barrier", "m_addition_first_half_cost", "m_INT14_G_hartree"],
+      "evidence_ids": ["ev_state_audit", "ev_int14_t1", "ev_int14_bs", "ev_cleavage_scan", "ev_addition_scan", "ev_geom_diag", "ev_metrics_aggregate"],
+      "limitations": [
+        "No true transition state was located for any step: every reported barrier is the maximum of a series of constrained optimisations at fixed C5-C18, C18-C8 or C5-C7 distance, so no imaginary frequency, no intrinsic reaction coordinate and no variational TS energy is claimed.",
+        "The alpha-cleavage scan started from the substrate S0 geometry placed on the triplet surface, so its absolute energies are offset from the relaxed triplet; its 16.13 kcal/mol interior maximum is a shape descriptor of the scanned coordinate, and the thermodynamically meaningful statement is that relaxed INT14 lies 9.37 kcal/mol below the relaxed substrate T1 minimum.",
+        "INT14 (triplet) and the broken-symmetry open-shell singlet at the same geometry were both optimised, but only the singlet surface was scanned for the downstream closure, so no triplet-to-singlet crossing point was computed.",
+        "The sequence is a proposed mechanism anchored to computed intermediates and a verified connectivity change; it is not a proof that no alternative pathway exists. Direct 6-endo-trig addition, hydrogen-atom transfer, Paterno-Buchi addition and intermolecular quenching routes were not computed.",
+        "The 5-exo-trig selectivity is asserted from the observed product connectivity and the C18-C8 distance decrease, not from a computed competition between 5-exo and 6-endo closure modes."
+      ]
+    },
+    {
+      "id": "cl_3_cis_trans_formation",
+      "text": "Predicted relative configuration. Conditional on the two distinct 1,3-diradical precursors INT13(cis) and INT13(trans), each built from the supplied product graph and each relaxed at the same level with the same scan protocol, ring closure to the cis product is strongly favoured in formation terms: the cis profile descends monotonically from C5-C7 = 2.60 to 1.56 A with no interior maximum and a net drop of 33.14 kcal/mol, whereas the trans profile is non-monotone, releases only 8.36 kcal/mol, and shows an interior constrained maximum of 1.23 kcal/mol. The cis closure terminates 0.10 kcal/mol above the fully optimised cis product (i.e. essentially at that minimum), while the trans closure terminates 4.47 kcal/mol BELOW the trans structure that was originally optimised. The predicted favoured configuration is therefore CIS. This is a comparison of matched closure energetics at an explicitly defined local precursor, not a product-stability statement and not a complete photophysical selectivity model.",
+      "metric_ids": ["m_cis_closure_net_drop", "m_cis_closure_interior_barrier", "m_trans_closure_net_drop", "m_trans_closure_interior_barrier", "m_closure_barrier_trans_minus_cis", "m_cis_closure_endpoint_vs_Pcis", "m_trans_closure_endpoint_vs_Ptrans", "m_trans_closure_end_coord", "m_face_descriptor_int13_cis_end", "m_face_descriptor_int13_trans_end", "m_face_descriptor_p_cis_s0", "m_face_descriptor_p_trans_s0"],
+      "evidence_ids": ["ev_cis_closure_scan", "ev_trans_closure_scan", "ev_geom_diag", "ev_p_cis", "ev_p_trans", "ev_metrics_aggregate"],
+      "limitations": [
+        "The cis barrier of 0.0 kcal/mol is a lower bound produced by a monotone scan, so the 1.23 kcal/mol trans-minus-cis difference is a lower bound on the kinetic preference, not a rate ratio or a free-energy difference.",
+        "Both closures were run on the broken-symmetry open-shell singlet surface only; the triplet 1,3-diradical was not scanned for closure, and no spin-crossover point between the two surfaces was located.",
+        "The two INT13 precursors were built from the supplied product connectivity, so they are explicitly defined local precursors; they are the species the conditional comparison refers to.",
+        "The scanned coordinate is the C5-C7 distance only, so closure is treated as a single-coordinate process; the accompanying C7-C8 bond-order change and any pyramidalisation at C5/C7 were allowed to relax but not independently scanned.",
+        "The trans closure endpoint lies 4.47 kcal/mol below the originally optimised trans minimum, and that same endpoint is the lowest of the three trans structures, so the entire 4.47 kcal/mol trans conformer spread comes from this side. No choice of trans reference within that spread reverses the sign of the cis preference, but the trans-side absolute numbers carry a few kcal/mol of conformer uncertainty."
+      ]
+    },
+    {
+      "id": "cl_4_connection_and_reconciliation",
+      "text": "Connection between the selectivity precursor and the skeletal pathway. The 1,3-diradical INT13 produced at the end of the computed acyl-radical addition is the same species whose two diastereomeric forms were used for the closure comparison: the addition endpoint has C18-C8 = 1.5500 A (a formed bond), C5-C7 = 2.4965 A (not yet a bond), C7-C8 = 1.4971 A (already a single bond), and the two centres that must combine to close the three-membered ring are exactly the C5/C7 pair scanned in the closure jobs. The configuration is carried by a geometric descriptor that is consistent end to end: the cis closure endpoint gives a face descriptor of +1.5495 A^2 against +1.547 A^2 for the optimised cis product, and the trans endpoint gives -1.6691 against -1.6282 for the optimised trans product, so the configurational label is preserved across the closure. Contrary evidence is stated rather than suppressed: (a) the addition endpoint reached from the S-ordered INT14 geometry carries the OPPOSITE-face (trans-like) descriptors +0.955 / -1.099, so the single computed addition trajectory does not by itself deliver the cis precursor; (b) the sensitizer-to-substrate triplet transfer is uphill by 0.65-0.83 eV on the computed energies; (c) the product stability ordering (trans 25.1-27.6 kcal/mol above cis) agrees with the predicted cis selectivity in sign but is a separate thermodynamic quantity and cannot substitute for it. The reconciled position is that the cis preference is established at the ring-closure step for a given INT13 configuration, while the INT13 configuration itself is set by the addition step and by rotation about the C7-C18 and C8-C18 bonds, which was not scanned.",
+      "metric_ids": ["m_C18_C8_addition_end", "m_C5_C7_product_cis", "m_C7_C8_product_cis", "m_face_descriptor_int13_cis_end", "m_face_descriptor_int13_trans_end", "m_face_descriptor_p_cis_s0", "m_face_descriptor_p_trans_s0", "m_cis_closure_endpoint_vs_Pcis", "m_trans_closure_endpoint_vs_Ptrans", "m_closure_barrier_trans_minus_cis", "m_Ptrans_minus_Pcis_G_matched", "m_TT_drive_adiab"],
+      "evidence_ids": ["ev_addition_scan", "ev_cis_closure_scan", "ev_trans_closure_scan", "ev_geom_diag", "ev_p_cis", "ev_p_trans_conf0", "ev_td_txo", "ev_td_sub", "ev_metrics_aggregate"],
+      "limitations": [
+        "No single continuous computed path runs from INT14 through addition and closure into the product: the addition scan ends in the substrate (S) atom ordering and the closure scans start from product (P) ordered geometries built from the supplied product graph, so the connection is established by atom mapping plus distance and descriptor agreement, not by an unbroken trajectory.",
+        "Torsional interconversion between the two INT13 configurations (rotation about the C7-C18 and C8-C18 bonds) was not computed, so the branching ratio between them is unknown; only the downstream closure bias for each configuration is quantified.",
+        "The addition endpoint reached from the S-ordered INT14 geometry carries trans-like face descriptors (+0.955 / -1.099 A), which is contrary to the final cis prediction; the resolution offered is that the INT13 configuration is set after the addition and was not scanned.",
+        "The sensitizer is treated only as a triplet energy reservoir: no exciplex, no triplet quenching, no back-transfer and no sensitizer degradation chemistry was computed.",
+        "Implicit CPCM(DMSO) only, no explicit solvent molecules, no counterions and no concentration effects beyond the 1 M standard state used for the thermochemistry."
+      ]
+    },
+    {
+      "id": "cl_5_product_stability_separate",
+      "text": "Product stability is reported separately and must not be confused with formation selectivity. At conformer-matched minima the cis diastereomer is more stable than the trans by 25.09 kcal/mol in electronic energy and 25.40 kcal/mol in Gibbs energy at 298.15 K, 1 M; the three independently optimised trans structures lie 23.15, 25.09 and 27.62 kcal/mol above the cis reference. The Gibbs and electronic values differ by only 0.31 kcal/mol, so the preference is not a thermal or entropic artefact. This thermodynamic preference has the same sign as the kinetic closure preference, but it is computed for the isolated products and says nothing about which diastereomer is formed faster.",
+      "metric_ids": ["m_Ptrans_p_trans_s0_minus_Pcis_el", "m_Ptrans_p_trans_conf0_minus_Pcis_el", "m_Ptrans_int13_trans_end_minus_Pcis_el", "m_Ptrans_minus_Pcis_el_reported", "m_Ptrans_minus_Pcis_G_reported", "m_Ptrans_minus_Pcis_el_matched", "m_Ptrans_minus_Pcis_G_matched", "m_Ptrans_trans_spread_el", "m_Pcis_conf1_minus_reported_el", "m_Ptrans_conf0_minus_reported_el", "m_El_consistency_conf0_vs_freq"],
+      "evidence_ids": ["ev_p_cis", "ev_p_trans", "ev_p_cis_conf1", "ev_p_trans_conf0", "ev_p_trans_conf0_freq", "ev_conformer_check", "ev_geom_diag", "ev_metrics_aggregate"],
+      "limitations": [
+        "Only one alternative conformer per diastereomer was re-optimised at DFT level, so this is a conformer screen, not an exhaustive global-minimum search; the trans side already spans 4.47 kcal/mol across three structures, so a few kcal/mol of conformer uncertainty applies.",
+        "Gibbs energies use rigid-rotor harmonic-oscillator partition functions with Grimme QRRHO entropy and a 100 cm^-1 reference frequency at 298.15 K and 1 M, and only one conformer per diastereomer carries thermochemistry.",
+        "The two alternative conformers (n2_cis_conf1, n4_trans_conf0) were optimised without frequencies, so their comparison is electronic-energy only and they are used only to bound the conformer spread.",
+        "Implicit CPCM(DMSO) only, no explicit solvent, and the products are treated as isolated molecules with no aggregation or ion pairing."
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "id": "ev_build",
+      "native_input": "code/build_structures.py",
+      "native_output": "outputs/execution_jobs/job_c60d65972e9a4d4484b998285c91d5d2/stdout.log",
+      "calculation_type": "managed analysis program: 3D structure generation (RDKit/MMFF) from the supplied SMILES",
+      "settings": {"job_id": "job_c60d65972e9a4d4484b998285c91d5d2", "job_type": "analysis_program", "runtime": "general-modern-openmpi5", "inputs": ["data/molecules.json"], "outputs": ["outputs/structures/TXO.xyz", "outputs/structures/S_conf0.xyz", "outputs/structures/P_cis*.xyz", "outputs/structures/P_trans*.xyz"]},
+      "validation": {"status": "success", "process_exit_code": 0, "element_composition_checked": "C16H18O3 substrate, C13H8OS thioxanthone, 19 heavy atoms for all substrate/product structures"},
+      "geometry_files": ["outputs/execution_jobs/job_c60d65972e9a4d4484b998285c91d5d2/outputs/structures/TXO.xyz"]
+    },
+    {
+      "id": "ev_txo_s0",
+      "native_input": "code/orca/a_txo_s0.inp",
+      "native_output": "outputs/execution_jobs/job_b62e58610b6243d588fb3f7364552d94/stdout.log",
+      "calculation_type": "DFT geometry optimisation + numerical frequencies (S0 minimum)",
+      "settings": {"job_id": "job_b62e58610b6243d588fb3f7364552d94", "software": "ORCA 6.1.1", "keywords": "r2SCAN-3c CPCM(DMSO) Opt Freq TightOpt TightSCF", "charge": 0, "multiplicity": 1, "staged_geometry": "outputs/execution_jobs/job_c60d65972e9a4d4484b998285c91d5d2/outputs/structures/TXO.xyz", "resource_limits": {"cpu_cores": 6, "memory_mb": 16000}},
+      "validation": {"status": "success", "process_exit_code": 0, "normal_termination": true, "optimization_converged": true, "scf_converged": true, "n_frequencies": 69, "imaginary_frequencies": 0, "lowest_real_frequency_cm_1": 32.59, "E_el_hartree": -973.506723892596, "G_hartree": -973.37330874},
+      "geometry_files": ["outputs/execution_jobs/job_b62e58610b6243d588fb3f7364552d94/a_txo_s0.xyz"]
+    },
+    {
+      "id": "ev_txo_t1",
+      "native_input": "code/orca/b_txo_t1.inp",
+      "native_output": "outputs/execution_jobs/job_3f4c12d421104ac18bbd7017c167195b/stdout.log",
+      "calculation_type": "UKS triplet geometry optimisation + numerical frequencies (T1 minimum)",
+      "settings": {"job_id": "job_3f4c12d421104ac18bbd7017c167195b", "software": "ORCA 6.1.1", "keywords": "r2SCAN-3c CPCM(DMSO) UKS Opt Freq TightOpt TightSCF", "charge": 0, "multiplicity": 3, "staged_geometry": "outputs/execution_jobs/job_c60d65972e9a4d4484b998285c91d5d2/outputs/structures/TXO.xyz"},
+      "validation": {"status": "success", "process_exit_code": 0, "normal_termination": true, "optimization_converged": true, "n_frequencies": 69, "imaginary_frequencies": 0, "lowest_real_frequency_cm_1": 32.95, "s2_range": [2.0058, 2.0065], "E_el_hartree": -973.414353688438, "G_hartree": -973.2860878},
+      "geometry_files": ["outputs/execution_jobs/job_3f4c12d421104ac18bbd7017c167195b/b_txo_t1.xyz"]
+    },
+    {
+      "id": "ev_sub_s0",
+      "native_input": "code/orca/s0_ket.inp",
+      "native_output": "outputs/execution_jobs/job_0615ccb8a2534b61af685cc171d8d312/stdout.log",
+      "calculation_type": "DFT geometry optimisation + numerical frequencies (substrate S0 minimum)",
+      "settings": {"job_id": "job_0615ccb8a2534b61af685cc171d8d312", "software": "ORCA 6.1.1", "keywords": "r2SCAN-3c CPCM(DMSO) Opt Freq TightOpt TightSCF", "charge": 0, "multiplicity": 1, "nprocs": 4, "maxcore_mb": 4000},
+      "validation": {"status": "success", "process_exit_code": 0, "normal_termination": true, "optimization_converged": true, "n_frequencies": 111, "imaginary_frequencies": 0, "lowest_real_frequency_cm_1": 24.11, "E_el_hartree": -846.052691831926, "G_hartree": -845.79148621},
+      "geometry_files": ["outputs/execution_jobs/job_0615ccb8a2534b61af685cc171d8d312/s0_ket.xyz"]
+    },
+    {
+      "id": "ev_sub_t1",
+      "native_input": "code/orca/c_sub_t1.inp",
+      "native_output": "outputs/execution_jobs/job_0f1b96d8f115478bac7cfa98cb5017e7/stdout.log",
+      "calculation_type": "UKS triplet geometry optimisation + numerical frequencies (substrate T1 minimum)",
+      "settings": {"job_id": "job_0f1b96d8f115478bac7cfa98cb5017e7", "software": "ORCA 6.1.1", "keywords": "r2SCAN-3c CPCM(DMSO) UKS Opt Freq TightOpt TightSCF", "charge": 0, "multiplicity": 3},
+      "validation": {"status": "success", "process_exit_code": 0, "normal_termination": true, "optimization_converged": true, "n_frequencies": 111, "imaginary_frequencies": 0, "lowest_real_frequency_cm_1": 24.14, "s2_range": [2.0089, 2.0101], "E_el_hartree": -845.936352782579, "G_hartree": -845.67996201},
+      "geometry_files": ["outputs/execution_jobs/job_0f1b96d8f115478bac7cfa98cb5017e7/c_sub_t1.xyz"]
+    },
+    {
+      "id": "ev_int14_t1",
+      "native_input": "code/orca/d_int14_t1.inp",
+      "native_output": "outputs/execution_jobs/job_0e67b58e1ff64087a2866e5aaace39cc/stdout.log",
+      "calculation_type": "UKS triplet geometry optimisation + numerical frequencies (1,4-diradical INT14 minimum)",
+      "settings": {"job_id": "job_0e67b58e1ff64087a2866e5aaace39cc", "software": "ORCA 6.1.1", "keywords": "r2SCAN-3c CPCM(DMSO) UKS Opt Freq TightOpt TightSCF", "charge": 0, "multiplicity": 3},
+      "validation": {"status": "success", "process_exit_code": 0, "normal_termination": true, "optimization_converged": true, "n_frequencies": 111, "imaginary_frequencies": 0, "lowest_real_frequency_cm_1": 14.76, "s2_range": [2.0105, 2.0115], "E_el_hartree": -845.951290919158, "G_hartree": -845.69779972, "bond_change_verified": "C5-C18 1.5547 -> 3.1914 A"},
+      "geometry_files": ["outputs/execution_jobs/job_0e67b58e1ff64087a2866e5aaace39cc/d_int14_t1.xyz"]
+    },
+    {
+      "id": "ev_int14_bs",
+      "native_input": "code/orca/n_int14_bs_singlet.inp",
+      "native_output": "outputs/execution_jobs/job_444fa02b7fd44c058b67e432162cdbca/stdout.log",
+      "calculation_type": "broken-symmetry UKS singlet optimisation + numerical frequencies at the 1,4-diradical geometry",
+      "settings": {"job_id": "job_444fa02b7fd44c058b67e432162cdbca", "software": "ORCA 6.1.1", "keywords": "r2SCAN-3c CPCM(DMSO) UKS Opt Freq TightOpt TightSCF, %scf BrokenSym 1,1", "charge": 0, "multiplicity": 1},
+      "validation": {"status": "success", "process_exit_code": 0, "normal_termination": true, "optimization_converged": true, "n_frequencies": 111, "imaginary_frequencies": 0, "lowest_real_frequency_cm_1": 15.11, "s2_sequence": "2.0108 at the broken-symmetry start, then 1.0092-1.0101 after convergence (documenting the open-shell singlet)", "E_el_hartree": -845.951101687364, "G_hartree": -845.69666184},
+      "geometry_files": ["outputs/execution_jobs/job_444fa02b7fd44c058b67e432162cdbca/n_int14_bs_singlet.xyz"]
+    },
+    {
+      "id": "ev_p_cis",
+      "native_input": "code/orca/e_pcis_s0.inp",
+      "native_output": "outputs/execution_jobs/job_51c2e53db00c449f9980d72362f47405/stdout.log",
+      "calculation_type": "DFT geometry optimisation + numerical frequencies (cis product S0 minimum)",
+      "settings": {"job_id": "job_51c2e53db00c449f9980d72362f47405", "software": "ORCA 6.1.1", "keywords": "r2SCAN-3c CPCM(DMSO) Opt Freq TightOpt TightSCF", "charge": 0, "multiplicity": 1, "input_deck_lint_warnings": ["line 4: coordinate syntax '0' not covered (cosmetic lint warning on the *xyzfile 0 1 line; the job ran to normal termination)"]},
+      "validation": {"status": "success", "process_exit_code": 0, "normal_termination": true, "optimization_converged": true, "n_frequencies": 111, "imaginary_frequencies": 0, "lowest_real_frequency_cm_1": 44.36, "hessian_cross_check": "111 modes matched against e_pcis_s0.hess, complete, tolerance 0.0051 cm^-1", "E_el_hartree": -846.047055879556, "G_hartree": -845.78285505},
+      "geometry_files": ["outputs/execution_jobs/job_51c2e53db00c449f9980d72362f47405/e_pcis_s0.xyz"]
+    },
+    {
+      "id": "ev_p_trans",
+      "native_input": "code/orca/f_ptrans_s0.inp",
+      "native_output": "outputs/execution_jobs/job_fccc24a55f3d4feca9ecd403e6f7b557/stdout.log",
+      "calculation_type": "DFT geometry optimisation + numerical frequencies (trans product S0 minimum, originally generated conformer)",
+      "settings": {"job_id": "job_fccc24a55f3d4feca9ecd403e6f7b557", "software": "ORCA 6.1.1", "keywords": "r2SCAN-3c CPCM(DMSO) Opt Freq TightOpt TightSCF", "charge": 0, "multiplicity": 1},
+      "validation": {"status": "success", "process_exit_code": 0, "normal_termination": true, "optimization_converged": true, "n_frequencies": 111, "imaginary_frequencies": 0, "lowest_real_frequency_cm_1": 26.67, "E_el_hartree": -846.00303348869, "G_hartree": -845.73906087},
+      "geometry_files": ["outputs/execution_jobs/job_fccc24a55f3d4feca9ecd403e6f7b557/f_ptrans_s0.xyz"]
+    },
+    {
+      "id": "ev_p_cis_conf1",
+      "native_input": "code/orca/n2_cis_conf1_opt.inp",
+      "native_output": "outputs/execution_jobs/job_f7faa6a23fa34bef8d10ad2639d97a86/stdout.log",
+      "calculation_type": "DFT geometry re-optimisation of an alternative MMFF cis conformer (electronic energy only)",
+      "settings": {"job_id": "job_f7faa6a23fa34bef8d10ad2639d97a86", "software": "ORCA 6.1.1", "keywords": "r2SCAN-3c CPCM(DMSO) Opt TightOpt TightSCF", "charge": 0, "multiplicity": 1},
+      "validation": {"status": "success", "process_exit_code": 0, "normal_termination": true, "optimization_converged": true, "frequencies": "not requested (declared limitation)", "E_el_hartree": -846.042224806826},
+      "geometry_files": ["outputs/execution_jobs/job_f7faa6a23fa34bef8d10ad2639d97a86/n2_cis_conf1_opt.xyz"]
+    },
+    {
+      "id": "ev_p_trans_conf0",
+      "native_input": "code/orca/n4_trans_conf0_opt.inp",
+      "native_output": "outputs/execution_jobs/job_2d4f820672a848e09b20ae3e7cb714ad/stdout.log",
+      "calculation_type": "DFT geometry re-optimisation of an alternative MMFF trans conformer (electronic energy only)",
+      "settings": {"job_id": "job_2d4f820672a848e09b20ae3e7cb714ad", "software": "ORCA 6.1.1", "keywords": "r2SCAN-3c CPCM(DMSO) Opt TightOpt TightSCF", "charge": 0, "multiplicity": 1},
+      "validation": {"status": "success", "process_exit_code": 0, "normal_termination": true, "optimization_converged": true, "frequencies": "not requested (declared limitation)", "E_el_hartree": -846.007072429781},
+      "geometry_files": ["outputs/execution_jobs/job_2d4f820672a848e09b20ae3e7cb714ad/n4_trans_conf0_opt.xyz"]
+    },
+    {
+      "id": "ev_p_trans_conf0_freq",
+      "native_input": "code/orca/q_trans_conf0_freq.inp",
+      "native_output": "outputs/execution_jobs/job_a687da7bebe54bcfb8b20950672ded7b/stdout.log",
+      "calculation_type": "numerical frequency job at the trans_conf0 geometry, supplying its thermochemistry",
+      "settings": {"job_id": "job_a687da7bebe54bcfb8b20950672ded7b", "software": "ORCA 6.1.1", "keywords": "r2SCAN-3c CPCM(DMSO) Freq TightSCF SlowConv, %scf MaxIter 300", "charge": 0, "multiplicity": 1, "temperature_K": 298.15},
+      "validation": {"status": "success", "process_exit_code": 0, "normal_termination": true, "imaginary_frequencies": 0, "E_el_hartree": -846.007072430646, "E_el_matches_optimisation_hartree": -8.649294613860548e-10, "G_hartree": -845.74237275},
+      "geometry_files": ["outputs/execution_jobs/job_2d4f820672a848e09b20ae3e7cb714ad/n4_trans_conf0_opt.xyz"]
+    },
+    {
+      "id": "ev_td_txo",
+      "native_input": "code/orca/k_td_txo_opt.inp",
+      "native_output": "outputs/execution_jobs/job_5f5389b715aa4c92adbbe13aa0d086cc/stdout.log",
+      "calculation_type": "vertical TD-DFT excitation energies at the TXO S0 minimum",
+      "settings": {"job_id": "job_5f5389b715aa4c92adbbe13aa0d086cc", "software": "ORCA 6.1.1", "keywords": "PBE0 def2-TZVP CPCM(DMSO) TightSCF, %tddft NRoots 10 / Triplets true", "charge": 0, "multiplicity": 1, "staged_geometry": "outputs/execution_jobs/job_b62e58610b6243d588fb3f7364552d94/a_txo_s0.xyz"},
+      "validation": {"status": "success", "process_exit_code": 0, "normal_termination": true, "n_roots_returned": "10 singlets + 10 triplets", "S1_eV": 3.547, "T1_eV": 2.768, "T1_state_index": 11, "oscillator_strength_S1": 0.130348, "oscillator_strength_T1": 0.10171},
+      "geometry_files": ["outputs/execution_jobs/job_b62e58610b6243d588fb3f7364552d94/a_txo_s0.xyz"]
+    },
+    {
+      "id": "ev_td_sub",
+      "native_input": "code/orca/l_td_substrate_s0.inp",
+      "native_output": "outputs/execution_jobs/job_d47e11449d4b4a558b887a15515c0d5a/stdout.log",
+      "calculation_type": "vertical TD-DFT excitation energies at the substrate S0 minimum",
+      "settings": {"job_id": "job_d47e11449d4b4a558b887a15515c0d5a", "software": "ORCA 6.1.1", "keywords": "PBE0 def2-TZVP CPCM(DMSO) TightSCF, %tddft NRoots 10 / Triplets true", "charge": 0, "multiplicity": 1, "staged_geometry": "substrate S0 minimum geometry"},
+      "validation": {"status": "success", "process_exit_code": 0, "normal_termination": true, "S1_eV": 4.191, "T1_eV": 3.600, "T1_state_index": 11, "oscillator_strength_S1": 0.154008, "oscillator_strength_T1": 0.132295},
+      "geometry_files": ["outputs/execution_jobs/job_0615ccb8a2534b61af685cc171d8d312/s0_ket.xyz"]
+    },
+    {
+      "id": "ev_td_styrene",
+      "native_input": "code/orca/o_td_styrene.inp",
+      "native_output": "outputs/execution_jobs/job_539102477a984ff59260365f3e55ccb2/stdout.log",
+      "calculation_type": "vertical TD-DFT excitation energies of the styrene fragment model",
+      "settings": {"job_id": "job_539102477a984ff59260365f3e55ccb2", "software": "ORCA 6.1.1", "keywords": "PBE0 def2-TZVP CPCM(DMSO) TightSCF, %tddft NRoots 10 / Triplets true", "charge": 0, "multiplicity": 1},
+      "validation": {"status": "success", "process_exit_code": 0, "normal_termination": true, "S1_eV": 5.119, "T1_eV": 3.603, "E_el_hartree": -348.473333369307}
+    },
+    {
+      "id": "ev_td_cyclopentanone",
+      "native_input": "code/orca/p_td_cyclopentanone.inp",
+      "native_output": "outputs/execution_jobs/job_d6e1d79ed00544c3a81d18c46e6541df/stdout.log",
+      "calculation_type": "vertical TD-DFT excitation energies of the cyclopentanone fragment model",
+      "settings": {"job_id": "job_d6e1d79ed00544c3a81d18c46e6541df", "software": "ORCA 6.1.1", "keywords": "PBE0 def2-TZVP CPCM(DMSO) TightSCF, %tddft NRoots 10 / Triplets true", "charge": 0, "multiplicity": 1},
+      "validation": {"status": "success", "process_exit_code": 0, "normal_termination": true, "S1_eV": 4.243, "T1_eV": 3.681, "E_el_hartree": -270.208539677686}
+    },
+    {
+      "id": "ev_cleavage_scan",
+      "native_input": "code/orca/i_t1_cleavage.inp",
+      "native_output": "outputs/execution_jobs/job_7a1e47e8dfd642859137a42c81af5deb/stdout.log",
+      "calculation_type": "UKS triplet relaxed scan along the ketone alpha C5-C18 bond (9 constrained optimisations)",
+      "settings": {"job_id": "job_7a1e47e8dfd642859137a42c81af5deb", "software": "ORCA 6.1.1", "keywords": "r2SCAN-3c CPCM(DMSO) UKS Opt TightSCF SlowConv", "pal": "%pal nprocs 6 end", "maxcore": "%maxcore 2400", "scf": "%scf MaxIter 300 end", "scan": "%geom Scan B 4 17 = 1.56, 3.10, 9 end (0-based atoms 5 and 18 = C5-C18)", "charge": 0, "multiplicity": 3, "staged_geometry": "outputs/execution_jobs/job_0615ccb8a2534b61af685cc171d8d312/s0_ket.xyz"},
+      "validation": {"status": "success", "process_exit_code": 0, "normal_termination": true, "n_scan_points": 9, "all_points_converged": true, "coord_range_A": [1.56, 3.10], "source_data": "outputs/execution_jobs/job_7a1e47e8dfd642859137a42c81af5deb/i_t1_cleavage.relaxscanact.dat", "note": "coordinates are 0-based in the ORCA %geom block; the scan is a constrained-optimisation series, not a TS search, so it yields a lower bound on any barrier"},
+      "geometry_files": ["outputs/execution_jobs/job_7a1e47e8dfd642859137a42c81af5deb/i_t1_cleavage.001.xyz", "outputs/execution_jobs/job_7a1e47e8dfd642859137a42c81af5deb/i_t1_cleavage.009.xyz"]
+    },
+    {
+      "id": "ev_addition_scan",
+      "native_input": "code/orca/m_acyl_addition_t1.inp",
+      "native_output": "outputs/execution_jobs/job_7d80db916f244d68b2ea856bc679284f/stdout.log",
+      "calculation_type": "UKS triplet relaxed scan along the forming C18-C8 bond (12 constrained optimisations)",
+      "settings": {"job_id": "job_7d80db916f244d68b2ea856bc679284f", "software": "ORCA 6.1.1", "keywords": "r2SCAN-3c CPCM(DMSO) UKS Opt TightSCF SlowConv", "pal": "%pal nprocs 6 end", "maxcore": "%maxcore 2400", "scf": "%scf MaxIter 300 end", "scan": "%geom Scan B 17 7 = 5.05, 1.55, 12 end (0-based atoms 18 and 8 = C18-C8)", "charge": 0, "multiplicity": 3, "staged_geometry": "outputs/execution_jobs/job_0e67b58e1ff64087a2866e5aaace39cc/d_int14_t1.xyz"},
+      "validation": {"status": "success", "process_exit_code": 0, "normal_termination": true, "n_scan_points": 12, "all_points_converged": true, "coord_range_A": [5.05, 1.55], "source_data": "outputs/execution_jobs/job_7d80db916f244d68b2ea856bc679284f/m_acyl_addition_t1.relaxscanact.dat", "connectivity_at_endpoint": "C18-C8 1.5500 A bonded, C5-C7 2.4965 A not bonded, C7-C8 1.4971 A single"},
+      "geometry_files": ["outputs/execution_jobs/job_7d80db916f244d68b2ea856bc679284f/m_acyl_addition_t1.001.xyz", "outputs/execution_jobs/job_7d80db916f244d68b2ea856bc679284f/m_acyl_addition_t1.009.xyz", "outputs/execution_jobs/job_7d80db916f244d68b2ea856bc679284f/m_acyl_addition_t1.xyz"]
+    },
+    {
+      "id": "ev_cis_closure_scan",
+      "native_input": "code/orca/g_cis_closure.inp",
+      "native_output": "outputs/execution_jobs/job_d254f9d945854a48a5fedad8fa492ca5/stdout.log",
+      "calculation_type": "broken-symmetry open-shell singlet relaxed scan along the closing C5-C7 bond of the cis INT13 precursor (8 constrained optimisations)",
+      "settings": {"job_id": "job_d254f9d945854a48a5fedad8fa492ca5", "software": "ORCA 6.1.1", "keywords": "r2SCAN-3c CPCM(DMSO) UKS Opt TightSCF", "pal": "%pal nprocs 6 end", "maxcore": "%maxcore 2400", "scf": "%scf BrokenSym 1,1 MaxIter 300 end", "scan": "%geom Scan B 4 11 = 2.60, 1.56, 8 end (0-based atoms 5 and 12; substrate-ordering index 12 is C7)", "charge": 0, "multiplicity": 1, "atom_ordering": "P (product) ordering; ORCA 0-based indices 4 = atom 5 = C5 and 11 = atom 12 = C7"},
+      "validation": {"status": "success", "process_exit_code": 0, "normal_termination": true, "n_scan_points": 8, "all_points_converged": true, "coord_range_A": [2.60, 1.56], "source_data": "outputs/execution_jobs/job_d254f9d945854a48a5fedad8fa492ca5/g_cis_closure.relaxscanact.dat", "profile_character": "strictly monotone decreasing 2.600 -> 1.560 A"},
+      "geometry_files": ["outputs/execution_jobs/job_d254f9d945854a48a5fedad8fa492ca5/g_cis_closure.001.xyz", "outputs/execution_jobs/job_d254f9d945854a48a5fedad8fa492ca5/g_cis_closure.008.xyz"]
+    },
+    {
+      "id": "ev_trans_closure_scan",
+      "native_input": "code/orca/h_trans_closure.inp",
+      "native_output": "outputs/execution_jobs/job_2e921bc2ed814f39b933f6653e012336/stdout.log",
+      "calculation_type": "broken-symmetry open-shell singlet relaxed scan along the closing C5-C7 bond of the trans INT13 precursor (8 constrained optimisations)",
+      "settings": {"job_id": "job_2e921bc2ed814f39b933f6653e012336", "software": "ORCA 6.1.1", "keywords": "r2SCAN-3c CPCM(DMSO) UKS Opt TightSCF SlowConv", "pal": "%pal nprocs 6 end", "maxcore": "%maxcore 2400", "scf": "%scf BrokenSym 1,1 MaxIter 300 end", "scan": "%geom Scan B 4 11 = 2.60, 1.56, 8 end (0-based atoms 5 and 12 = C5-C7)", "charge": 0, "multiplicity": 1, "atom_ordering": "P (product) ordering, identical scan definition to the cis job so the two profiles are directly comparable"},
+      "validation": {"status": "success", "process_exit_code": 0, "normal_termination": true, "n_scan_points": 8, "all_points_converged": true, "coord_range_A": [2.60, 1.56], "source_data": "outputs/execution_jobs/job_2e921bc2ed814f39b933f6653e012336/h_trans_closure.relaxscanact.dat", "profile_character": "non-monotone: minimum at 2.4514 A (-845.99992058 Ha), local maximum at 2.0057 A (-845.99726705 Ha), then descending to -846.01016386 Ha at 1.560 A"},
+      "geometry_files": ["outputs/execution_jobs/job_2e921bc2ed814f39b933f6653e012336/h_trans_closure.001.xyz", "outputs/execution_jobs/job_2e921bc2ed814f39b933f6653e012336/h_trans_closure.008.xyz"]
+    },
+    {
+      "id": "ev_state_audit",
+      "native_input": "code/audit_states.py",
+      "native_output": "outputs/execution_jobs/job_8347e3e3543946538c9487c5d509c01b/stdout.log",
+      "calculation_type": "managed analysis program: audit of every ORCA log for normal termination, SCF/geometry convergence, charge/multiplicity and frequency counts",
+      "settings": {"job_id": "job_8347e3e3543946538c9487c5d509c01b", "job_type": "analysis_program", "runtime": "general-modern-openmpi5", "outputs": ["state_audit.json"]},
+      "validation": {"status": "success", "process_exit_code": 0, "all_logs_accounted_for": true}
+    },
+    {
+      "id": "ev_td_frag",
+      "native_input": "code/extract_td_fragments.py",
+      "native_output": "outputs/execution_jobs/job_2e6f070b9b084b72a2b8e0337bba7788/stdout.log",
+      "calculation_type": "managed analysis program: extraction of vertical TD-DFT S0->S1 and S0->T1 energies and oscillator strengths for TXO, substrate, styrene and cyclopentanone",
+      "settings": {"job_id": "job_2e6f070b9b084b72a2b8e0337bba7788", "job_type": "analysis_program", "runtime": "general-modern-openmpi5", "outputs": ["td_fragments.json"]},
+      "validation": {"status": "success", "process_exit_code": 0, "root_counts": "10 singlets and 10 triplets parsed per calculation", "unit_conversion": "Hartree -> eV via 27.211386245988"}
+    },
+    {
+      "id": "ev_geom_diag",
+      "native_input": "code/geometry_diagnostics.py",
+      "native_output": "outputs/execution_jobs/job_b675c182158848a3911f769d314209b6/stdout.log",
+      "calculation_type": "managed analysis program: ordering-aware bond distances, C3-C5-C7-C9 dihedral and signed out-of-plane face descriptor for 15 geometries",
+      "settings": {"job_id": "job_b675c182158848a3911f769d314209b6", "job_type": "analysis_program", "runtime": "general-modern-openmpi5", "outputs": ["summary.json"], "atom_orderings": {"S": "substrate ordering for sub_s0, sub_t1, INT14, addition scan", "P": "product ordering for all product optimisations and both INT13 closure scans"}, "mapping_S_to_P": {"1": 1, "2": 2, "3": 3, "4": 4, "5": 5, "6": 19, "7": 12, "8": 11, "9": 13, "10": 14, "11": 15, "12": 16, "13": 17, "14": 18, "15": 6, "16": 7, "17": 8, "18": 9, "19": 10}},
+      "validation": {"status": "success", "process_exit_code": 0, "geometries_analysed": 15, "face_descriptor_definition": "product of signed out-of-plane distances of ester carbonyl C3 and phenyl ipso C9 from the C5/C7/CH2-tip plane; positive = cis, negative = trans; evaluated only when C5-tip < 1.75 A"}
+    },
+    {
+      "id": "ev_conformer_check",
+      "native_input": "code/extract_conformer_check2.py",
+      "native_output": "outputs/execution_jobs/job_e5c9a357041a4363b6bb3f2be6cafc09/stdout.log",
+      "calculation_type": "managed analysis program: matched electronic and Gibbs comparison of cis/trans product conformers, plus an electronic-energy consistency check between the optimisation and frequency jobs",
+      "settings": {"job_id": "job_e5c9a357041a4363b6bb3f2be6cafc09", "job_type": "analysis_program", "runtime": "general-modern-openmpi5", "outputs": ["conformer_check.json"]},
+      "validation": {"status": "success", "process_exit_code": 0, "E_el_consistency_conf0_vs_freq_hartree": -8.649294613860548e-10}
+    },
+    {
+      "id": "ev_metrics_aggregate",
+      "native_input": "code/aggregate_metrics.py",
+      "native_output": "outputs/execution_jobs/job_f05d32c7ba2b48f088f16bde17866baf/stdout.log",
+      "calculation_type": "managed analysis program: aggregation of every reported reaction value, scan profile statistic and derived comparison from the extracted raw data",
+      "settings": {"job_id": "job_f05d32c7ba2b48f088f16bde17866baf", "job_type": "analysis_program", "runtime": "general-modern-openmpi5", "outputs": ["outputs/metrics.json"], "unit_constants": {"hartree_to_kcal": 627.5094740631, "hartree_to_eV": 27.211386245988}, "barrier_convention": "for a constrained-optimisation scan the reported barrier is the highest scan energy minus min(first point, lowest point); a monotone descent gives 0.0 kcal/mol by definition and is a lower bound on any true barrier"},
+      "validation": {"status": "success", "process_exit_code": 0, "metrics_written": 64, "superseded_attempt": "submission metrics-aggregate-v1 (job_12594f625c314d6fa207d9f6f6465f31) failed with exit 1 on a missing mapping key before this successful rerun"}
+    }
+  ],
+  "unresolved": [
+    "Sensitization energetics. The substrate's vertical T1 (3.600 eV) and adiabatic T1 (3.1657 eV) both lie above TXO's corresponding values (2.768 and 2.5135 eV), so the computed numbers describe an uphill Dexter transfer of 0.832 eV (vertical) or 0.652 eV (adiabatic). No triplet-triplet transfer rate, no diffusion-limited estimate, no spin-orbit coupling and no exciplex energy were computed, so the actual access route to the substrate triplet is not established by these calculations. Either the computed T1 ordering is method-sensitive at the 0.6-0.8 eV level, or sensitization proceeds through a different channel (exciplex, singlet quenching, triplet energy pooling) that was not modelled.",
+    "The state that carries the chemistry is not uniquely identified. TD-DFT vertical energies give near-degenerate ketone-localised and styrene-localised descriptions of the substrate S1/T1 manifold (substrate T1 within 0.003 eV of the styrene T1 reference; substrate S1 within 0.052 eV of the cyclopentanone S1 reference). No excited-state geometry optimisation on the substrate, no natural-transition-orbital analysis and no spin-orbit coupling were performed, so the assignment of the reactive excited state rests on energy matching and on the chemistry that the computed pathway requires (ketone alpha-cleavage), not on an orbital-level characterisation.",
+    "Two distinct INT13 diastereomers were constructed from the product graph and relaxed at the same level, but the torsional interconversion between them (rotation about the C7-C18 and C8-C18 bonds of the diradical) was never computed. Consequently the computed cis preference is conditional on a given INT13 configuration; the branching ratio that actually partitions the two configurations is unknown, and that partition is where the selectivity may in reality be decided.",
+    "The single computed acyl-radical addition trajectory, started from the relaxed INT14 triplet, terminates with trans-like face descriptors (+0.955 / -1.099 A) on the newly formed ring, i.e. it does not deliver the cis-INT13 precursor directly. Either the addition is not the configuration-determining step (rotation intervenes) or the cis/trans labelling used for the closure comparison does not track the addition trajectory. This contradiction is stated rather than resolved, and no scan of the intervening torsion was run.",
+    "The trans product reference is internally inconsistent at the few-kcal/mol level: the trans closure endpoint (-846.01016386 Ha) lies 4.47 kcal/mol below the originally optimised trans structure (-846.00303349 Ha) and 1.94 kcal/mol below the alternative trans conformer (-846.00707243 Ha). The lowest of these was not re-verified with frequencies as a minimum of the trans diastereomer in its own right, so the trans reference energy used in the stability comparison (m_Ptrans_minus_Pcis_el_matched = 25.09 kcal/mol) may be a few kcal/mol too high. The sign and rough magnitude of the cis preference survive every choice within that spread.",
+    "No true transition state was located for any elementary step. All three reaction profiles (alpha-cleavage, acyl-radical addition, ring closure) are series of constrained optimisations at fixed bond lengths, so all quoted barriers are 'highest constrained-scan point above min(first point, lowest point)' and are lower bounds. In particular the alpha-cleavage profile rises monotonically over the whole 1.56-3.10 A window and then falls, so its 16.13 kcal/mol figure is a property of the scan path, and the true cleavage barrier could be lower or higher; no IRC, no dimer/TS search and no eigenvector following were attempted.",
+    "The alpha-cleavage scan was launched from the substrate S0 geometry placed on the triplet surface (single-point multiplicity change, no triplet relaxation at that geometry), so its absolute energies are offset from the relaxed triplet minimum by the S0-to-T1 vertical-plus-relaxation difference. The 9.37 kcal/mol INT14-below-substrate-T1 value is a clean relaxed-minimum comparison, but the absolute barrier height for cleavage is not established.",
+    "Alternative mechanisms were not computed. Direct 6-endo-trig acyl-radical addition, hydrogen-atom transfer from the alpha position, Paterno-Buchi oxetane formation (a classic thioxanthone/ketone photochemical channel), intermolecular radical coupling, and a stepwise ionic route were all excluded only on the basis of the observed product connectivity, not by computed competing profiles.",
+    "All electronic structure uses r2SCAN-3c for geometries and thermochemistry (a composite meta-GGA with a small basis) and PBE0/def2-TZVP for the TD-DFT vertical excitations. No basis-set extrapolation, no multireference treatment and no range-separated functional comparison was performed, so excited-state energies carry a typical 0.2-0.3 eV uncertainty for the state ordering and possibly more for the triplet energies used in the transfer argument.",
+    "Solvent is implicit CPCM(DMSO) only. No explicit DMSO molecules, no microsolvation of the diradical, no counterion and no viscosity/diffusion treatment were included; DMSO is known to affect radical lifetimes and cage-escape probabilities, which were not modelled.",
+    "The substrate is represented by a single MMFF-generated conformer (S conformer 0) that was DFT-optimised. No conformational search on the substrate or on the two INT13/INT14 diradicals was run, so a lower-lying reactive conformation may exist; only the two product diastereomers received a (one-alternative-per-diastereomer) conformer screen.",
+    "Thermochemistry is available only for six species (TXO S0/T1, substrate S0/T1, INT14 T1 and BS singlet, cis product, trans product, trans conformer 0). All reaction-profile points and both alternative product conformers are compared in electronic energy only, so no entropic contribution to any barrier or to the cis/trans formation comparison is available.",
+    "The reported cis/trans formation preference is a comparison of matched closure energetics at explicitly defined local precursors. It is not a rate ratio, not a product ratio, and not a complete photophysical selectivity model; no excited-state dynamics, no surface hopping and no kinetic simulation of the full sequence from photon absorption to product were attempted."
+  ]
+}

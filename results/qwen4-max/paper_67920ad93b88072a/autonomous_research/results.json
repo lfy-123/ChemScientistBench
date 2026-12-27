@@ -1,0 +1,270 @@
+{
+  "schema_version": "research-submission/v1-20261014",
+  "hypotheses": [
+    {
+      "hypothesis_id": "H1",
+      "statement": "The reaction proceeds by BF3-assisted nucleophilic addition of an amidine nitrogen to a benzil carbonyl, ring closure to a five-membered imidazoline, and dehydration/1,2-phenyl migration to give the observed 1,2,4,5-tetraphenyl-imidazolone plus water.",
+      "status": "partially_supported"
+    },
+    {
+      "hypothesis_id": "H2",
+      "statement": "The imine nitrogen (N_imine) is the preferred site of initial bond formation / BF3 binding over the aniline nitrogen (N_aniline), both with and without BF3.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H3",
+      "statement": "The observed product connectivity (C4 bearing two phenyls, carbonyl C5 bearing none) requires a 1,2-phenyl migration from benzil C1 to C2; the alternative connectivity without migration is a distinct, slightly less stable isomer.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H4",
+      "statement": "BF3 acts as a Lewis-acid catalyst (carbonyl/nitrogen activation); DMAP sequesters BF3 and lowers yield, BHT (radical trap) has no effect (non-radical mechanism), and molecular sieves remove the water coproduct and raise yield.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H5",
+      "statement": "The balanced product-containing endpoint is strongly stabilized relative to separated reactants, and the highest relative-energy region of the supported pathway is the ring-closure / phenyl-migration / dehydration region, distinct from the local C-N addition barrier.",
+      "status": "supported"
+    }
+  ],
+  "investigations": [
+    {
+      "investigation_id": "I1",
+      "purpose": "Optimize all reactants, intermediates, adducts, products and the alternative-connectivity isomer and obtain ALPB(toluene) electronic energies and 298.15 K RRHO thermochemistry.",
+      "method": "GFN2-xTB native --opt tight and --hess, charge 0 / uhf 0, etemp 300 K, ALPB toluene; consolidated into managed ledgers and a common-reference energy profile.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_a22a2cdcbaf94619b40830e64f84d3f7/outputs/energy_profile.json",
+        "outputs/execution_jobs/job_f5d92d5fab3548e191f010509f83b84c/outputs/ledger.json",
+        "outputs/execution_jobs/job_3cfaf6713f554c708482b4f3abedd2e9/outputs/ledger.json"
+      ],
+      "outcome": "30 species mapped to a common reference (separated amidine_Z + benzil, and + BF3). Balanced reaction amidine + benzil -> product + H2O: dE = -50.20 kcal/mol, dG298(RRHO) = -45.71 kcal/mol. Observed product is 1.0 kcal/mol (dE) below the alternative-connectivity isomer.",
+      "next_decision": "Use these energies as the common reference for barrier and endpoint comparisons; refine thermochemistry at the bath temperature."
+    },
+    {
+      "investigation_id": "I2",
+      "purpose": "Characterize the candidate transition state tsA_im_Z_free and test whether it connects reactants to a C-N addition intermediate.",
+      "method": "Gas-phase pysisyphus TS optimization + frequency (imag -2011 cm-1); ALPB single-point/Hessian at the fixed TS geometry (imag -2016 cm-1); intrinsic reaction coordinate (71 images) with endpoint bond analysis.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_72a004d2c6924450bde567f275fef080/outputs/irc_analysis.json",
+        "outputs/execution_jobs/job_1507609c2084492593c49c85fad6616d/xtbopt.xyz"
+      ],
+      "outcome": "tsA_im_Z_free is a genuine saddle point but its IRC endpoints are BOTH separated reactant complexes with no N-C bond (Nim_C1 ~ 4.87 A, Nim_C2 ~ 4.77 A at the TS and endpoints). It is an amidine isomerization / H-rotation mode within the reactant complex, NOT a C-N addition transition state.",
+      "next_decision": "Do not claim tsA_im_Z_free as the addition TS; locate the C-N addition connection by relaxed coordinate scans instead."
+    },
+    {
+      "investigation_id": "I3",
+      "purpose": "Compare the two inequivalent amidine nitrogen sites for initial C-N bond formation with and without BF3, and locate the addition connection.",
+      "method": "Native xtb relaxed one-dimensional scans of the forming N-C distance (harmonic constraint, force constant 0.5 Eh/bohr^2), ALPB toluene, for imine-N->C2 and aniline-N->C1, free and BF3-bound; per-step unbiased energies and constrained-bond distances extracted by a managed analysis program.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_dc1a6f4bd1b04712b4894b89c8f2325a/outputs/scans_thermo.json",
+        "outputs/execution_jobs/job_da8a81e37bfb4a7f814c36857e54d95c/xtbscan.log",
+        "outputs/execution_jobs/job_c15cb41c0f48469fa1cf295af6028178/xtbscan.log",
+        "outputs/execution_jobs/job_ce49ae97b3534cbc91f7d79a3fcb0629/xtbscan.log",
+        "outputs/execution_jobs/job_d9ac1d23e06b446f9a585bfeea75dceb/xtbscan.log",
+        "outputs/execution_jobs/job_7493a8b13aef47178135820be12076e9/xtbscan.log"
+      ],
+      "outcome": "Imine-N->C2 addition reaches a bonded hemiaminal (Nim_C2 ~ 1.50-1.56 A): scan barrier ~20.97 kcal/mol (free) and ~26.42 kcal/mol (BF3) above the separated-complex start. Aniline-N->C1 addition is monotonic uphill (~28 kcal/mol) and does not give a stable bonded adduct. BF3 binds the imine N 54.25 kcal/mol more strongly than the aniline N (add_im_Z vs add_an_Z). Imine-N is the preferred initial site.",
+      "next_decision": "Adopt imine-N-first addition; treat aniline-N-first as a disfavored alternative. Barriers are relaxed-scan estimates, not verified first-order saddles."
+    },
+    {
+      "investigation_id": "I4",
+      "purpose": "Establish the ring-closure step, the 1,2-phenyl migration required by the product connectivity, and the highest-energy region.",
+      "method": "Native xtb constrained optimizations (ALPB toluene): both ring N-C bonds restrained to 1.50 A (ring-closed), and ring bonds plus the migrating C1-Ph1 distance restrained to 1.90 A (phenyl-migration region); managed bond-distance / ring-closure analysis with atom roles.",
+      "status": "partial",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_b7cbb976871f472ab37200cd1af82cab/outputs/ringclosed_analysis.json",
+        "outputs/execution_jobs/job_7e8b9618a1324388944c444ea558d69f/xtbopt.xyz",
+        "outputs/execution_jobs/job_5361fe1bc19c4fbd88b687c582b5c9ab/xtbopt.xyz",
+        "outputs/execution_jobs/job_5253cafdc625436f999a46d4d3df56bc/outputs/mechanism_final.json"
+      ],
+      "outcome": "The five-membered ring (Nim-Cam-Nan-C1-C2) closes only under constraint (Nim_C2 1.500 A, Nan_C1 1.514 A); it is NOT a stable minimum at GFN2-xTB. Constrained ring-closed E = -98.4311 Eh (+63.07 kcal/mol vs amidine+benzil+BF3; +85.05 vs intA). Adding the phenyl-migration constraint gives E = -98.4037 Eh (+80.27 kcal/mol vs reference). These high-energy constrained regions are the highest characterized part of the pathway. The phenyl migration did not complete under the 1.90 A restraint (C1-Ph1 stayed 1.536 A), and no verified first-order saddle was obtained for ring closure or migration.",
+      "next_decision": "Report ring closure / phenyl migration as a high-energy region characterized by constrained optimization, explicitly NOT as a verified transition state; the connectivity requirement (C4(Ph)2) is established by atom mapping."
+    },
+    {
+      "investigation_id": "I5",
+      "purpose": "Establish the molecular role of BF3 and relate it to the catalyst-control observations.",
+      "method": "ALPB electronic energies of BF3 adducts (benzil-O, amidine imine-N, aniline-N) and sequestration complexes (BF3-DMAP, BF3-OEt2); GoodVibes 388.15 K quasi-harmonic free energies for the catalytic reference.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_a22a2cdcbaf94619b40830e64f84d3f7/outputs/energy_profile.json",
+        "outputs/execution_jobs/job_5253cafdc625436f999a46d4d3df56bc/outputs/mechanism_final.json"
+      ],
+      "outcome": "BF3 binding (dE): benzil-O -21.69, amidine imine-N -38.58, DMAP -43.56, Et2O -23.46 kcal/mol. DMAP binds BF3 more strongly than the substrate, sequestering the Lewis acid (consistent with 30% yield with DMAP vs 64% standard). BHT (radical trap) gives 62% ~ standard, indicating a non-radical polar mechanism. Sieves give 70% > standard, consistent with removal of the water coproduct driving dehydration. Without BF3 only starting material is recovered (uncatalyzed addition/ring closure inaccessible).",
+      "next_decision": "BF3 is a Lewis-acid catalyst; the control experiments are consistent with the computed binding/sequestration energetics and the water coproduct."
+    },
+    {
+      "investigation_id": "I6",
+      "purpose": "Refine thermochemistry to the experimental bath temperature (115 C = 388.15 K) with a stated standard state and confirm the balanced endpoint stabilization.",
+      "method": "GoodVibes 4.3.0 derive_thermochemistry on xtb frequency outputs + matching geometry: quasi-harmonic Grimme entropy / Head-Gordon enthalpy (cutoff 100 cm-1), 388.15 K, solution_1mol_l standard state, unscaled frequencies (xtb recommends 1.0).",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_dc1a6f4bd1b04712b4894b89c8f2325a/outputs/scans_thermo.json",
+        "outputs/execution_results/41a37ac35e951020f1e38ae7586e0fb4d693f1ad3516efce3ba6bb3ff5381eb0.json",
+        "outputs/execution_results/7ffbaf7e67f1af6467820a934ae9db3f79742f3464454cad87b7333a1b3a3004.json",
+        "outputs/execution_results/c0b833ceba115caf3a0a62534543af0252d4a4206d6473357419a141fba5446f.json"
+      ],
+      "outcome": "Balanced reaction dG388(quasi-harmonic, 1 M) = -44.51 kcal/mol (vs dG298 RRHO -45.71, dE -50.20). BF3 is now included in the catalytic reference (G388 = -15.59375 Eh); intA_im_Z_BF3O2 lies +12.36 kcal/mol (dG388) above separated amidine+benzil+BF3, while product+H2O+BF3 lies -44.51 kcal/mol below. The product endpoint is strongly stabilized at the bath temperature.",
+      "next_decision": "Report endpoint stabilization at both 298.15 K (RRHO) and 388.15 K (quasi-harmonic); bath temperature is used as the thermal-correction temperature for this refinement only."
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "E1",
+      "investigation_ids": ["I1", "I6"],
+      "description": "Balanced overall reaction energetics on the common reference (separated amidine_Z + benzil, ALPB toluene). Atom balance C27H22N2O2 both sides.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_a22a2cdcbaf94619b40830e64f84d3f7/outputs/energy_profile.json",
+        "outputs/execution_jobs/job_dc1a6f4bd1b04712b4894b89c8f2325a/outputs/scans_thermo.json"
+      ],
+      "quantities": [
+        {"name": "reaction_dE", "value": -50.20, "unit": "kcal/mol", "conditions": "ALPB toluene, GFN2-xTB electronic energies, 0 K", "definition": "E(product)+E(H2O)-E(amidine_Z)-E(benzil)"},
+        {"name": "reaction_dG298_RRHO", "value": -45.71, "unit": "kcal/mol", "conditions": "298.15 K, xtb RRHO gas 1 atm thermal correction + ALPB gsolv 1M shift", "definition": "G298(product)+G298(H2O)-G298(amidine_Z)-G298(benzil)"},
+        {"name": "reaction_dG388_qh", "value": -44.51, "unit": "kcal/mol", "conditions": "388.15 K, GoodVibes quasi-harmonic (Grimme/Head-Gordon), solution 1 mol/L", "definition": "G388(product)+G388(H2O)-G388(amidine_Z)-G388(benzil)"},
+        {"name": "observed_minus_alt_dE", "value": -1.0, "unit": "kcal/mol", "conditions": "ALPB toluene electronic energies", "definition": "E(observed product)-E(alternative-connectivity isomer); negative favors observed"}
+      ]
+    },
+    {
+      "evidence_id": "E2",
+      "investigation_ids": ["I3"],
+      "description": "Relaxed-scan barriers for initial C-N bond formation at the two amidine nitrogen sites, with and without BF3 (harmonic distance constraint, force constant 0.5 Eh/bohr^2).",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_dc1a6f4bd1b04712b4894b89c8f2325a/outputs/scans_thermo.json"
+      ],
+      "quantities": [
+        {"name": "barrier_imineN_C2_free", "value": 20.97, "unit": "kcal/mol", "conditions": "ALPB toluene, relaxed scan from intA_im_Z_free complex", "definition": "max unbiased scan energy - start energy along Nim-C2 distance 3.69->1.55 A"},
+        {"name": "barrier_imineN_C2_BF3", "value": 26.42, "unit": "kcal/mol", "conditions": "ALPB toluene, relaxed scan from tsA_im_Z_BF3O2 complex", "definition": "max unbiased scan energy - start along Nim-C2 4.78->1.50 A"},
+        {"name": "barrier_anilineN_C1_free", "value": 28.25, "unit": "kcal/mol", "conditions": "ALPB toluene, relaxed scan from tsA_im_Z_free geometry", "definition": "max unbiased energy - start along Nan-C1 5.47->1.50 A (monotonic uphill, no bonded adduct)"},
+        {"name": "barrier_anilineN_C1_BF3", "value": 27.79, "unit": "kcal/mol", "conditions": "ALPB toluene, relaxed scan from tsA_an_Z_BF3O2 complex", "definition": "max unbiased energy - start along Nan-C1 4.67->1.50 A"},
+        {"name": "BF3_imine_vs_aniline_binding_dE", "value": -54.25, "unit": "kcal/mol", "conditions": "ALPB toluene electronic energies", "definition": "E(add_im_Z)-E(add_an_Z); negative => imine-N BF3 adduct more stable"}
+      ]
+    },
+    {
+      "evidence_id": "E3",
+      "investigation_ids": ["I2"],
+      "description": "IRC characterization of tsA_im_Z_free: a genuine saddle whose endpoints are separated reactant complexes (no C-N bond), i.e. an amidine isomerization mode, not the addition TS.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_72a004d2c6924450bde567f275fef080/outputs/irc_analysis.json"
+      ],
+      "quantities": [
+        {"name": "tsA_imag_freq_gas", "value": -2011.08, "unit": "cm-1", "conditions": "gas-phase GFN2-xTB Hessian at TS", "definition": "lowest imaginary frequency of tsA_im_Z_free"},
+        {"name": "tsA_imag_freq_ALPB", "value": -2015.93, "unit": "cm-1", "conditions": "ALPB toluene Hessian at fixed gas TS geometry", "definition": "imaginary frequency retained in solution"},
+        {"name": "IRC_Nim_C2_at_TS", "value": 4.756, "unit": "angstrom", "conditions": "IRC max-energy image", "definition": "Nim-C2 distance at the TS (no bond)"},
+        {"name": "IRC_n_images", "value": 71, "unit": "count", "conditions": "finished IRC", "definition": "number of IRC images; both endpoints are reactant complexes"}
+      ]
+    },
+    {
+      "evidence_id": "E4",
+      "investigation_ids": ["I4"],
+      "description": "Constrained ring-closure and phenyl-migration regions: the five-membered ring closes only under restraint and lies high above the reference; the product connectivity requires 1,2-phenyl migration (atom mapping).",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_b7cbb976871f472ab37200cd1af82cab/outputs/ringclosed_analysis.json",
+        "outputs/execution_jobs/job_5253cafdc625436f999a46d4d3df56bc/outputs/mechanism_final.json"
+      ],
+      "quantities": [
+        {"name": "ring_closed_dE_vs_am_bz_BF3", "value": 63.07, "unit": "kcal/mol", "conditions": "ALPB toluene, both N-C bonds restrained 1.50 A (includes harmonic bias)", "definition": "E(constrained ring-closed)-E(amidine+benzil+BF3)"},
+        {"name": "ring_closed_dE_vs_intA", "value": 85.05, "unit": "kcal/mol", "conditions": "ALPB toluene constrained", "definition": "E(constrained ring-closed)-E(intA_im_Z_BF3O2)"},
+        {"name": "ring_Phshift_dE_vs_am_bz_BF3", "value": 80.27, "unit": "kcal/mol", "conditions": "ALPB toluene, ring bonds 1.50 A + C1-Ph1 restrained 1.90 A", "definition": "E(constrained ring+Ph-shift)-E(amidine+benzil+BF3); highest characterized region"},
+        {"name": "ring_Nim_C2", "value": 1.500, "unit": "angstrom", "conditions": "constrained ring-closed geometry", "definition": "Nim-C2 bond distance (ring closed under constraint)"},
+        {"name": "ring_Nan_C1", "value": 1.514, "unit": "angstrom", "conditions": "constrained ring-closed geometry", "definition": "Nan-C1 bond distance (ring closed under constraint)"}
+      ]
+    },
+    {
+      "evidence_id": "E5",
+      "investigation_ids": ["I5"],
+      "description": "BF3 Lewis-acid binding and sequestration energetics (ALPB electronic energies) underpinning the catalyst-control observations.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_a22a2cdcbaf94619b40830e64f84d3f7/outputs/energy_profile.json",
+        "outputs/execution_jobs/job_5253cafdc625436f999a46d4d3df56bc/outputs/mechanism_final.json"
+      ],
+      "quantities": [
+        {"name": "BF3_benzil_binding_dE", "value": -21.69, "unit": "kcal/mol", "conditions": "ALPB toluene", "definition": "E(add_benzil_O1)-E(benzil)-E(BF3)"},
+        {"name": "BF3_amidine_imine_binding_dE", "value": -38.58, "unit": "kcal/mol", "conditions": "ALPB toluene", "definition": "E(add_im_Z)-E(amidine_Z)-E(BF3)"},
+        {"name": "BF3_DMAP_sequestration_dE", "value": -43.56, "unit": "kcal/mol", "conditions": "ALPB toluene", "definition": "E(BF3_DMAP)-E(BF3)-E(DMAP); stronger than substrate binding"},
+        {"name": "BF3_Et2O_sequestration_dE", "value": -23.46, "unit": "kcal/mol", "conditions": "ALPB toluene", "definition": "E(BF3_OEt2)-E(BF3)-E(Et2O)"}
+      ]
+    },
+    {
+      "evidence_id": "E6",
+      "investigation_ids": ["I1", "I4"],
+      "description": "Atom mapping establishing the observed connectivity and the required 1,2-phenyl migration; alternative-connectivity isomer comparison.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_0c11ea80996d40c29f56951cf30e6666/outputs/connectivity.json",
+        "outputs/execution_jobs/job_a22a2cdcbaf94619b40830e64f84d3f7/outputs/energy_profile.json"
+      ],
+      "quantities": [
+        {"name": "product_C4_phenyl_count", "value": 2, "unit": "count", "conditions": "observed product SMILES O=C1N(Ph)C(Ph)=NC1(Ph)Ph", "definition": "number of phenyls on ring C4 (benzil C2 after migration)"},
+        {"name": "product_C5_phenyl_count", "value": 0, "unit": "count", "conditions": "observed product", "definition": "number of phenyls on carbonyl C5 (benzil C1 after losing Ph)"},
+        {"name": "alt_connectivity_dG298", "value": -44.5, "unit": "kcal/mol", "conditions": "298.15 K RRHO ALPB", "definition": "balanced reaction dG298 to the alternative-connectivity isomer (O=C1N=C(Ph)N(Ph)C1(Ph)Ph)"}
+      ]
+    }
+  ],
+  "conclusions": [
+    {
+      "conclusion_id": "C1",
+      "statement": "The supported connected mechanism is: BF3 Lewis-acid activation -> imine-N addition to a benzil carbonyl forming an open hemiaminal (intA_im_Z_BF3O2) -> ring closure to a five-membered imidazoline -> 1,2-phenyl migration coupled to dehydration -> aromatization to the observed 1,2,4,5-tetraphenyl-imidazolone + H2O. The imine-N-first addition and the balanced product endpoint are well characterized; the ring-closure/migration region is characterized only by constrained optimization.",
+      "evidence_ids": ["E1", "E2", "E4", "E6"],
+      "scope_and_uncertainty": "GFN2-xTB/ALPB(toluene) level. The C-N addition connection is supported by relaxed scans (barrier estimates), not a verified IRC-connected first-order saddle. Ring closure and phenyl migration are high-energy constrained regions, NOT verified transition states; the detailed dehydration/proton-transfer sequence is not fully resolved. The atom mapping requiring 1,2-Ph migration is robust (product C4 has 2 Ph, C5 has 0)."
+    },
+    {
+      "conclusion_id": "C2",
+      "statement": "The imine nitrogen is the preferred site of initial bond formation and BF3 binding: BF3 binds imine-N 54.25 kcal/mol more strongly than aniline-N, and imine-N->C2 addition gives a stable hemiaminal whereas aniline-N->C1 addition is uphill and unbonded. This holds with and without BF3.",
+      "evidence_ids": ["E2", "E5"],
+      "scope_and_uncertainty": "Preference is based on adduct electronic energies and relaxed-scan profiles at GFN2-xTB/ALPB. The aniline-N lone pair is delocalized into its phenyl ring, reducing basicity/nucleophilicity. Absolute barriers are scan estimates (harmonic constraint), not verified saddles."
+    },
+    {
+      "conclusion_id": "C3",
+      "statement": "BF3 is a Lewis-acid catalyst whose sequestration by DMAP (BF3-DMAP dE -43.56 kcal/mol, stronger than BF3-substrate binding) explains the reduced yield with DMAP (30% vs 64%). The insensitivity to BHT (62%) indicates a non-radical polar mechanism, and the yield increase with 4A sieves (70%) is consistent with removal of the water coproduct driving dehydration. Without BF3 only starting material is recovered.",
+      "evidence_ids": ["E5", "E1"],
+      "scope_and_uncertainty": "Binding/sequestration energies are ALPB electronic energies; the control yields are experimental observations from the task, interpreted consistently with the computed energetics. The catalyst turnover (BF3 release from product) is not explicitly characterized."
+    },
+    {
+      "conclusion_id": "C4",
+      "statement": "The balanced product-containing endpoint is strongly stabilized: dE = -50.20, dG298(RRHO) = -45.71, dG388(quasi-harmonic, 1 M) = -44.51 kcal/mol relative to separated amidine + benzil. The highest relative-energy region of the supported pathway is the ring-closure / phenyl-migration / dehydration region (constrained energies up to +80.27 kcal/mol vs amidine+benzil+BF3), distinct from the local C-N addition barrier (~21-26 kcal/mol).",
+      "evidence_ids": ["E1", "E4"],
+      "scope_and_uncertainty": "The highest-region identification is on the stated common reference (separated amidine_Z + benzil + BF3, ALPB electronic energies) and uses constrained total energies (upper bounds including harmonic bias). It does NOT establish a rate-determining step or rate law. The observed product is only ~1.0 kcal/mol (dE) below the alternative-connectivity isomer, so the connectivity preference is modest at this level and likely kinetically controlled by the migration pathway."
+    }
+  ],
+  "limitations": [
+    "GFN2-xTB is a semiempirical method; absolute barriers and the ring-closure/migration energetics are approximate and may not reproduce DFT/experimental values. The high constrained ring-closure energy (+63 to +80 kcal/mol) may reflect method limitations and/or the harmonic restraint rather than a true physical barrier.",
+    "No verified first-order saddle point (single imaginary frequency + IRC connecting the correct intermediates) was obtained for the C-N addition, ring closure, or phenyl migration. tsA_im_Z_free was shown by IRC to be an amidine isomerization mode, not the addition TS. Barriers reported are relaxed-scan estimates.",
+    "The five-membered ring-closed intermediate is not a stable minimum at GFN2-xTB/ALPB; it exists only under bond-length restraint. The detailed dehydration and proton-transfer sequence and the catalyst turnover (BF3 release) are not fully resolved.",
+    "Constrained-region total energies include the harmonic bias potential and are upper bounds on the unbiased energy; the phenyl migration did not complete under the 1.90 A restraint.",
+    "Thermochemistry: 298.15 K values use xtb RRHO (gas 1 atm thermal correction + ALPB gsolv 1M shift); 388.15 K values use GoodVibes quasi-harmonic (Grimme/Head-Gordon, 1 M solution). The bath temperature (388.15 K) is used as the thermal-correction temperature only for the 388 K refinement; the two conventions are not identical.",
+    "The alternative-connectivity isomer is only ~1.0 kcal/mol (dE) / ~1.2 kcal/mol (dG298) less stable than the observed product, so thermodynamics alone does not strongly explain the connectivity preference; kinetic control by the migration pathway is inferred.",
+    "pysisyphus predefined relaxed-scan Action failed (ZeroStepLength / convergence); native xtb $constrain+$scan was used instead. GoodVibes required xtb stdout.log (with 'finished run on') plus matching geometry, not the g98.out molden fake."
+  ],
+  "reproducibility": {
+    "software": [
+      "xtb 6.7.1 (GFN2-xTB, ALPB toluene, etemp 300 K; --opt tight, --hess, $constrain/$scan)",
+      "pysisyphus (TS optimization rsprfo, IRC; predefined scan_reaction_coordinates Action)",
+      "GoodVibes 4.3.0 (derive_thermochemistry, quasi-harmonic Grimme/Head-Gordon)",
+      "RDKit / MMFF94 (initial structure generation and atom mapping)",
+      "managed analysis runtime 'core' (numpy; ledger/connectivity/scan/thermo/mechanism consolidation programs)"
+    ],
+    "model_and_settings": "Electronic structure: GFN2-xTB, charge 0, multiplicity 1 (uhf 0), electronic temperature 300 K, ALPB implicit solvation (toluene, gsolv 1M gas/solution reference). Thermochemistry: xtb RRHO at 298.15 K (gas 1 atm) and GoodVibes quasi-harmonic at 388.15 K (Grimme entropy / Head-Gordon enthalpy, cutoff 100 cm-1, solution_1mol_l, frequency/zpe scale 1.0, symmetry correction off, imaginary frequencies retained). Relaxed scans: harmonic distance constraint force constant 0.5 Eh/bohr^2 (scans) and 1.0 Eh/bohr^2 (constrained optimizations). Common reference: separated ref_amidine_Z + ref_benzil (+ BF3 for the catalytic cycle). Unit conversion 1 Eh = 627.5094740631 kcal/mol.",
+    "artifact_index": [
+      "outputs/execution_jobs/job_a22a2cdcbaf94619b40830e64f84d3f7/outputs/energy_profile.json",
+      "outputs/execution_jobs/job_dc1a6f4bd1b04712b4894b89c8f2325a/outputs/scans_thermo.json",
+      "outputs/execution_jobs/job_5253cafdc625436f999a46d4d3df56bc/outputs/mechanism_final.json",
+      "outputs/execution_jobs/job_b7cbb976871f472ab37200cd1af82cab/outputs/ringclosed_analysis.json",
+      "outputs/execution_jobs/job_72a004d2c6924450bde567f275fef080/outputs/irc_analysis.json",
+      "outputs/execution_jobs/job_0c11ea80996d40c29f56951cf30e6666/outputs/connectivity.json",
+      "outputs/execution_jobs/job_f5d92d5fab3548e191f010509f83b84c/outputs/ledger.json",
+      "outputs/execution_jobs/job_3cfaf6713f554c708482b4f3abedd2e9/outputs/ledger.json",
+      "outputs/execution_jobs/job_da8a81e37bfb4a7f814c36857e54d95c/xtbscan.log",
+      "outputs/execution_jobs/job_7e8b9618a1324388944c444ea558d69f/xtbopt.xyz",
+      "outputs/execution_jobs/job_5361fe1bc19c4fbd88b687c582b5c9ab/xtbopt.xyz",
+      "outputs/execution_results/41a37ac35e951020f1e38ae7586e0fb4d693f1ad3516efce3ba6bb3ff5381eb0.json",
+      "outputs/execution_results/7ffbaf7e67f1af6467820a934ae9db3f79742f3464454cad87b7333a1b3a3004.json",
+      "outputs/execution_results/c0b833ceba115caf3a0a62534543af0252d4a4206d6473357419a141fba5446f.json",
+      "code/energy_profile.py",
+      "code/analyze_scans_thermo.py",
+      "code/mechanism_final.py",
+      "code/analyze_ringclosed.py",
+      "code/ledger.py"
+    ]
+  }
+}

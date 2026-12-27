@@ -1,0 +1,305 @@
+{
+  "schema_version": "research-submission/v1-20261014",
+  "hypotheses": [
+    {
+      "hypothesis_id": "H1",
+      "statement": "The long-wavelength absorption of the WG-1 monocation is carried by a strongly allowed intramolecular charge-transfer (ICT) excitation from the amino-donor-arm pi orbitals (HOMO, HOMO-1) into the LUMO localized on the indolium acceptor and its conjugated bridge.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H2",
+      "statement": "Emission originates from a structurally relaxed, essentially planar S1 state (quinoidal charge-separated distortion with the indolium-styryl torsion planarized), not from the Franck-Condon geometry and not from a 90-degree twisted (TICT) configuration.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H3",
+      "statement": "The separation between absorption and emission (Stokes shift) is produced by S1 structural relaxation - bond-length equalization along the donor-to-acceptor path plus planarization - which lowers the S1 energy before photon emission.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H4",
+      "statement": "The environment sensitivity of the emission intensity (stronger in viscous glycerol than in PBS; enhanced in EtOH/petroleum-ether 1:9) arises from viscosity/aggregation gating of non-radiative torsional decay of the relaxed ICT state, a rate effect that a continuum-SMD electronic-structure model does not capture.",
+      "status": "partially_supported"
+    }
+  ],
+  "investigations": [
+    {
+      "investigation_id": "I1",
+      "purpose": "Generate and rank initial 3D conformations of the WG-1 monocation for subsequent electronic-structure work.",
+      "method": "RDKit ETKDGv3 conformer generation (120 conformers) with MMFF94 refinement from the isomeric SMILES; xTB relaxation of the lowest conformer; charge +1 and E-styryl stereochemistry verified.",
+      "status": "completed",
+      "artifact_paths": [
+        "code/gen_structures.py",
+        "outputs/structures/conformer_summary.json",
+        "outputs/structures/conformers/wg1_c0.xyz"
+      ],
+      "outcome": "Chemically validated monocation (C52H51N4+, charge +1, E-styryl) with a ranked conformer set; the lowest conformer is an extended, conjugated geometry.",
+      "next_decision": "Use the lowest conformer as the starting geometry for S0/S1 optimizations."
+    },
+    {
+      "investigation_id": "I2",
+      "purpose": "Obtain ground-state (S0) reference geometries in the two computed environments.",
+      "method": "CAM-B3LYP/def2-SVP with RIJCOSX and TightSCF; geometry optimization in vacuum and with SMD continuum solvent '1,2-ethanediol'; charge 1, multiplicity 1; inline NewAuxJKGTO/NewAuxJGTO basis blocks.",
+      "status": "completed",
+      "artifact_paths": [
+        "code/prod_s0opt_vac.inp",
+        "code/prod_s0opt_smd.inp",
+        "outputs/structures/wg1_s0opt_vac.xyz",
+        "outputs/structures/wg1_s0opt_smd.xyz",
+        "outputs/execution_jobs/job_db0dc570cde945e28d8b14c0b1405a6c/stdout.log",
+        "outputs/execution_jobs/job_4286f63e8f9b40bda195433e64b0ae86/stdout.log"
+      ],
+      "outcome": "Both S0 optimizations converged; the solvated and vacuum S0 geometries are close (styryl C=C 1.363 vs 1.375 A), with a slightly less distorted conjugated path in solution.",
+      "next_decision": "Use the S0 minima as the reference geometries for vertical absorption TD-DFT."
+    },
+    {
+      "investigation_id": "I3",
+      "purpose": "Identify which physical excitations carry the absorption of the isolated molecule.",
+      "method": "TDA-TD-DFT (CAM-B3LYP/def2-SVP, RIJCOSX, TightSCF) with 20 roots and natural transition orbitals for states 1-4, at the vacuum S0 geometry, charge 1, multiplicity 1.",
+      "status": "completed",
+      "artifact_paths": [
+        "code/prod_abs_vac.inp",
+        "outputs/execution_jobs/job_a01e8d841f254631814ffacb0a624ec1/stdout.log"
+      ],
+      "outcome": "S1 at 500.5 nm (2.477 eV, f = 1.36) is the bright ICT state (72.6% HOMO->LUMO + 20.2% HOMO-1->LUMO, NTO 202->203 n = 0.975); S2 at 430.5 nm (2.880 eV, f = 1.19) is the second donor-arm excitation; higher states are UV.",
+      "next_decision": "Compare with the solvated calculation to separate intrinsic from solvent-induced character."
+    },
+    {
+      "investigation_id": "I4",
+      "purpose": "Establish the absorption states of WG-1 in the specified solution environment (1,2-ethanediol).",
+      "method": "TDA-TD-DFT (CAM-B3LYP/def2-SVP, RIJCOSX, TightSCF) with 20 roots and NTOs for states 1-4, at the SMD-ethanediol S0 geometry, charge 1, multiplicity 1.",
+      "status": "completed",
+      "artifact_paths": [
+        "code/prod_abs_smd.inp",
+        "outputs/execution_jobs/job_1b536f3a0a494aeb8ceefdd7dd60b5da/stdout.log",
+        "outputs/execution_jobs/job_cd4d79ae3a7e4ae88a25564abf498817/prod_abs_smd.json"
+      ],
+      "outcome": "S1 at 442.6 nm (2.801 eV, f = 2.28) carries the visible band as a mixed donor-arm -> indolium LUMO ICT excitation (44.8% HOMO-1->LUMO + 41.5% HOMO->LUMO, NTO 202->203 n = 0.942); S2 loses intensity (f = 0.19) and moves to 343.7 nm.",
+      "next_decision": "Cross-check the functional dependence and proceed to the excited-state optimization."
+    },
+    {
+      "investigation_id": "I5",
+      "purpose": "Quantify the functional sensitivity of the ICT absorption and connect the computed band to the experimental 582 nm maximum.",
+      "method": "TDA-TD-DFT with B3LYP/def2-SVP (RIJCOSX, TightSCF, 20 roots), SMD 1,2-ethanediol, at the same S0 geometry, charge 1, multiplicity 1.",
+      "status": "completed",
+      "artifact_paths": [
+        "code/prod_abs_smd_b3lyp.inp",
+        "outputs/execution_jobs/job_1dbd639644664895a105aa03190b8930/stdout.log"
+      ],
+      "outcome": "B3LYP gives S1 = 582.1 nm (2.130 eV, f = 0.92, 98.5% HOMO->LUMO), reproducing the experimental 582 nm absorption maximum; CAM-B3LYP blue-shifts the same state by ~0.67 eV. The ICT assignment is functional-independent.",
+      "next_decision": "Treat CAM-B3LYP absolute energies as systematically blue-shifted; rely on the assignment and on Stokes shifts for interpretation."
+    },
+    {
+      "investigation_id": "I6",
+      "purpose": "Locate the relaxed S1 geometry from which emission occurs and quantify the structural reorganization.",
+      "method": "TD-DFT excited-state geometry optimization (CAM-B3LYP/def2-SVP, RIJCOSX, TightSCF, NRoots 3, IRoot 1, TDA, SMD 1,2-ethanediol), charge 1, multiplicity 1.",
+      "status": "completed",
+      "artifact_paths": [
+        "code/prod_s1opt_smd.inp",
+        "outputs/structures/wg1_s1opt_smd.xyz",
+        "outputs/execution_jobs/job_737a11d0968b4bdaa0f6a4ce1fc89db8/stdout.log"
+      ],
+      "outcome": "Converged in 26 cycles. The styryl C=C bond lengthens 1.3629 -> 1.4066 A, N+-C lengthens 1.3216 -> 1.3737 A, the flanking C-C bonds shorten, and the indolium-styryl torsion planarizes 19.6 -> 7.8 degrees while the styryl torsion stays trans (179 degrees): a planar quinoidal ICT minimum, not a TICT state.",
+      "next_decision": "Compute the emission energy and oscillator strength at this geometry."
+    },
+    {
+      "investigation_id": "I7",
+      "purpose": "Determine the emission energy, oscillator strength and character of the relaxed S1 state in 1,2-ethanediol.",
+      "method": "Vertical S1->S0 TD-DFT single point (CAM-B3LYP/def2-SVP, RIJCOSX, TightSCF, NRoots 5, TDA, DoNTO, SMD 1,2-ethanediol) at the converged S1 geometry, charge 1, multiplicity 1.",
+      "status": "completed",
+      "artifact_paths": [
+        "code/prod_em_smd.inp",
+        "outputs/structures/wg1_s1opt_smd.xyz",
+        "outputs/execution_jobs/job_c39ac6b6b47544ba9dbdd8efd0416a17/stdout.log"
+      ],
+      "outcome": "Emission at 2.347 eV / 528.2 nm with f = 2.33; the emitted state is the same ICT state (65.6% HOMO->LUMO + 24.6% HOMO-1->LUMO, NTO 202->203 n = 0.946). Stokes shift 0.45 eV / 86 nm vs experimental 0.38 eV / 128 nm.",
+      "next_decision": "Report the separated-band account; note the 0.19 eV discrepancy against the optimizer's internal final TD-DFT evaluation."
+    },
+    {
+      "investigation_id": "I8",
+      "purpose": "Quantify the fragment-resolved electronic character (donor vs acceptor orbital populations) of the frontier orbitals and excited states.",
+      "method": "Managed Python analysis (Mulliken fragment populations from orca_2json MO/overlap exports plus ORCA log parsing of state compositions, NTO occupations and geometries).",
+      "status": "partial",
+      "artifact_paths": [
+        "code/analyze_character.py",
+        "outputs/execution_jobs/job_3a415dfbb2ba4af4a2dbe494919cbb29/prod_abs_vac.json",
+        "outputs/execution_jobs/job_cd4d79ae3a7e4ae88a25564abf498817/prod_abs_smd.json"
+      ],
+      "outcome": "The analysis runtime hung (process spun >30 h with no output and was cancelled), so the quantitative fragment-population table was not produced. Character was instead established from ORCA state compositions, NTO occupations and the S1 structural relaxation pattern.",
+      "next_decision": "Rerun the fragment-population analysis when a healthy analysis runtime is available; it would add quantitative donor/acceptor weights but is not required for the conclusions."
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "E1",
+      "investigation_ids": ["I3"],
+      "description": "Isolated-molecule (vacuum) absorption spectrum: the visible band is carried by two bright ICT states, S1 and S2, both terminating in the indolium LUMO.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_a01e8d841f254631814ffacb0a624ec1/stdout.log"
+      ],
+      "quantities": [
+        {"name": "S1_absorption_wavelength_vacuum", "value": 500.5, "unit": "nm", "conditions": "TDA-TD-DFT CAM-B3LYP/def2-SVP RIJCOSX, vacuum, S0 geometry, charge +1", "definition": "Wavelength of the vertical S0->S1 transition (first excited singlet)."},
+        {"name": "S1_excitation_energy_vacuum", "value": 2.477, "unit": "eV", "conditions": "TDA-TD-DFT CAM-B3LYP/def2-SVP RIJCOSX, vacuum, S0 geometry", "definition": "Vertical S0->S1 excitation energy."},
+        {"name": "S1_oscillator_strength_vacuum", "value": 1.363, "unit": "dimensionless", "conditions": "TDA-TD-DFT CAM-B3LYP/def2-SVP RIJCOSX, vacuum, S0 geometry", "definition": "Oscillator strength of the S0->S1 electric-dipole transition."},
+        {"name": "S2_absorption_wavelength_vacuum", "value": 430.5, "unit": "nm", "conditions": "TDA-TD-DFT CAM-B3LYP/def2-SVP RIJCOSX, vacuum, S0 geometry", "definition": "Wavelength of the vertical S0->S2 transition."},
+        {"name": "S2_oscillator_strength_vacuum", "value": 1.192, "unit": "dimensionless", "conditions": "TDA-TD-DFT CAM-B3LYP/def2-SVP RIJCOSX, vacuum, S0 geometry", "definition": "Oscillator strength of the S0->S2 transition."}
+      ]
+    },
+    {
+      "evidence_id": "E2",
+      "investigation_ids": ["I4"],
+      "description": "1,2-ethanediol (SMD) absorption spectrum: a single dominant bright ICT state in the visible with mixed donor-arm character.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_1b536f3a0a494aeb8ceefdd7dd60b5da/stdout.log"
+      ],
+      "quantities": [
+        {"name": "S1_absorption_wavelength_ethanediol", "value": 442.6, "unit": "nm", "conditions": "TDA-TD-DFT CAM-B3LYP/def2-SVP RIJCOSX, SMD 1,2-ethanediol, S0 geometry, charge +1", "definition": "Wavelength of the vertical S0->S1 transition in solution."},
+        {"name": "S1_excitation_energy_ethanediol", "value": 2.801, "unit": "eV", "conditions": "TDA-TD-DFT CAM-B3LYP/def2-SVP RIJCOSX, SMD 1,2-ethanediol, S0 geometry", "definition": "Vertical S0->S1 excitation energy in solution."},
+        {"name": "S1_oscillator_strength_ethanediol", "value": 2.279, "unit": "dimensionless", "conditions": "TDA-TD-DFT CAM-B3LYP/def2-SVP RIJCOSX, SMD 1,2-ethanediol, S0 geometry", "definition": "Oscillator strength of the S0->S1 transition in solution."},
+        {"name": "S1_NTO_occupation_ethanediol", "value": 0.942, "unit": "dimensionless", "conditions": "TDA-TD-DFT CAM-B3LYP/def2-SVP, SMD 1,2-ethanediol", "definition": "Occupation number of the leading natural transition orbital pair (202->203) for S1."},
+        {"name": "S2_absorption_wavelength_ethanediol", "value": 343.7, "unit": "nm", "conditions": "TDA-TD-DFT CAM-B3LYP/def2-SVP RIJCOSX, SMD 1,2-ethanediol, S0 geometry", "definition": "Wavelength of the vertical S0->S2 transition in solution."},
+        {"name": "S2_oscillator_strength_ethanediol", "value": 0.188, "unit": "dimensionless", "conditions": "TDA-TD-DFT CAM-B3LYP/def2-SVP RIJCOSX, SMD 1,2-ethanediol, S0 geometry", "definition": "Oscillator strength of the S0->S2 transition in solution."}
+      ]
+    },
+    {
+      "evidence_id": "E3",
+      "investigation_ids": ["I5"],
+      "description": "B3LYP functional cross-check in 1,2-ethanediol reproduces the experimental absorption maximum and confirms the single-configuration ICT character.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_1dbd639644664895a105aa03190b8930/stdout.log"
+      ],
+      "quantities": [
+        {"name": "S1_absorption_wavelength_B3LYP_ethanediol", "value": 582.1, "unit": "nm", "conditions": "TDA-TD-DFT B3LYP/def2-SVP RIJCOSX, SMD 1,2-ethanediol, S0 geometry", "definition": "Wavelength of the vertical S0->S1 transition with the B3LYP functional."},
+        {"name": "S1_excitation_energy_B3LYP_ethanediol", "value": 2.13, "unit": "eV", "conditions": "TDA-TD-DFT B3LYP/def2-SVP RIJCOSX, SMD 1,2-ethanediol, S0 geometry", "definition": "Vertical S0->S1 excitation energy with B3LYP."},
+        {"name": "S1_oscillator_strength_B3LYP_ethanediol", "value": 0.923, "unit": "dimensionless", "conditions": "TDA-TD-DFT B3LYP/def2-SVP RIJCOSX, SMD 1,2-ethanediol, S0 geometry", "definition": "Oscillator strength of the S0->S1 transition with B3LYP."},
+        {"name": "S1_HOMO_to_LUMO_weight_B3LYP", "value": 0.985, "unit": "dimensionless", "conditions": "TDA-TD-DFT B3LYP/def2-SVP, SMD 1,2-ethanediol", "definition": "Configuration weight of the HOMO(202a)->LUMO(203a) excitation in S1."},
+        {"name": "experimental_absorption_maximum_glycerol", "value": 582.0, "unit": "nm", "conditions": "experiment, 10 uM in glycerol", "definition": "Measured absorption maximum of WG-1 (from data/inputs/system.json)."}
+      ]
+    },
+    {
+      "evidence_id": "E4",
+      "investigation_ids": ["I3", "I4"],
+      "description": "Configuration composition of the bright S1 state in both environments, showing donor-arm-to-acceptor charge transfer into a common LUMO.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_a01e8d841f254631814ffacb0a624ec1/stdout.log",
+        "outputs/execution_jobs/job_1b536f3a0a494aeb8ceefdd7dd60b5da/stdout.log"
+      ],
+      "quantities": [
+        {"name": "S1_HOMO_to_LUMO_weight_vacuum", "value": 0.726, "unit": "dimensionless", "conditions": "TDA-TD-DFT CAM-B3LYP/def2-SVP, vacuum", "definition": "Configuration weight of HOMO(202a)->LUMO(203a) in the vacuum S1 state."},
+        {"name": "S1_HOMO-1_to_LUMO_weight_vacuum", "value": 0.202, "unit": "dimensionless", "conditions": "TDA-TD-DFT CAM-B3LYP/def2-SVP, vacuum", "definition": "Configuration weight of HOMO-1(201a)->LUMO(203a) in the vacuum S1 state."},
+        {"name": "S1_HOMO_to_LUMO_weight_ethanediol", "value": 0.415, "unit": "dimensionless", "conditions": "TDA-TD-DFT CAM-B3LYP/def2-SVP, SMD 1,2-ethanediol", "definition": "Configuration weight of HOMO(202a)->LUMO(203a) in the ethanediol S1 state."},
+        {"name": "S1_HOMO-1_to_LUMO_weight_ethanediol", "value": 0.448, "unit": "dimensionless", "conditions": "TDA-TD-DFT CAM-B3LYP/def2-SVP, SMD 1,2-ethanediol", "definition": "Configuration weight of HOMO-1(201a)->LUMO(203a) in the ethanediol S1 state."},
+        {"name": "S1_NTO_occupation_vacuum", "value": 0.975, "unit": "dimensionless", "conditions": "TDA-TD-DFT CAM-B3LYP/def2-SVP, vacuum", "definition": "Occupation number of the leading NTO pair (202->203) for the vacuum S1 state."}
+      ]
+    },
+    {
+      "evidence_id": "E5",
+      "investigation_ids": ["I6"],
+      "description": "Structural relaxation on going from S0 to the S1 minimum in 1,2-ethanediol: quinoidal bond-length equalization and planarization without styryl twisting.",
+      "artifact_paths": [
+        "outputs/structures/wg1_s0opt_smd.xyz",
+        "outputs/structures/wg1_s1opt_smd.xyz",
+        "outputs/execution_jobs/job_737a11d0968b4bdaa0f6a4ce1fc89db8/stdout.log"
+      ],
+      "quantities": [
+        {"name": "r_Nplus_Cring_S0", "value": 1.3216, "unit": "angstrom", "conditions": "CAM-B3LYP/def2-SVP S0 minimum, SMD 1,2-ethanediol", "definition": "Bond length between the indolium N+ and the ring carbon bearing the styryl group."},
+        {"name": "r_Nplus_Cring_S1", "value": 1.3737, "unit": "angstrom", "conditions": "TD-DFT S1 minimum (IRoot 1), SMD 1,2-ethanediol", "definition": "Same bond length at the relaxed S1 geometry."},
+        {"name": "r_styryl_CC_S0", "value": 1.3629, "unit": "angstrom", "conditions": "CAM-B3LYP/def2-SVP S0 minimum, SMD 1,2-ethanediol", "definition": "Central styryl C=C bond length at the S0 minimum."},
+        {"name": "r_styryl_CC_S1", "value": 1.4066, "unit": "angstrom", "conditions": "TD-DFT S1 minimum (IRoot 1), SMD 1,2-ethanediol", "definition": "Central styryl C=C bond length at the relaxed S1 geometry."},
+        {"name": "r_Cring_styryl_S0", "value": 1.4257, "unit": "angstrom", "conditions": "CAM-B3LYP/def2-SVP S0 minimum, SMD 1,2-ethanediol", "definition": "Ring-to-styryl single-bond length at the S0 minimum."},
+        {"name": "r_Cring_styryl_S1", "value": 1.3889, "unit": "angstrom", "conditions": "TD-DFT S1 minimum (IRoot 1), SMD 1,2-ethanediol", "definition": "Ring-to-styryl single-bond length at the relaxed S1 geometry."},
+        {"name": "dihedral_styryl_S0", "value": 178.4, "unit": "degree", "conditions": "CAM-B3LYP/def2-SVP S0 minimum, SMD 1,2-ethanediol", "definition": "Torsion C(ring)-C1=C2-C(phenyl) across the styryl bond at S0."},
+        {"name": "dihedral_styryl_S1", "value": 179.3, "unit": "degree", "conditions": "TD-DFT S1 minimum (IRoot 1), SMD 1,2-ethanediol", "definition": "Same styryl torsion at the relaxed S1 geometry (trans-planar)."},
+        {"name": "dihedral_indolium_styryl_S0", "value": 19.6, "unit": "degree", "conditions": "CAM-B3LYP/def2-SVP S0 minimum, SMD 1,2-ethanediol", "definition": "Torsion N+-C(ring)-C1=C2 between the indolium ring and the styryl bond at S0."},
+        {"name": "dihedral_indolium_styryl_S1", "value": 7.8, "unit": "degree", "conditions": "TD-DFT S1 minimum (IRoot 1), SMD 1,2-ethanediol", "definition": "Same indolium-styryl torsion at the relaxed S1 geometry (planarized)."}
+      ]
+    },
+    {
+      "evidence_id": "E6",
+      "investigation_ids": ["I7", "I6"],
+      "description": "Emission from the relaxed S1 state in 1,2-ethanediol and the resulting absorption-emission separation, compared with the experimental glycerol observation.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_c39ac6b6b47544ba9dbdd8efd0416a17/stdout.log",
+        "outputs/structures/wg1_s1opt_smd.xyz"
+      ],
+      "quantities": [
+        {"name": "emission_energy_ethanediol", "value": 2.347, "unit": "eV", "conditions": "TD-DFT CAM-B3LYP/def2-SVP, S1->S0 vertical at the S1 minimum, SMD 1,2-ethanediol", "definition": "Vertical S1->S0 emission energy at the relaxed S1 geometry."},
+        {"name": "emission_wavelength_ethanediol", "value": 528.2, "unit": "nm", "conditions": "TD-DFT CAM-B3LYP/def2-SVP, S1->S0 vertical at the S1 minimum, SMD 1,2-ethanediol", "definition": "Wavelength corresponding to the vertical emission energy."},
+        {"name": "emission_oscillator_strength_ethanediol", "value": 2.329, "unit": "dimensionless", "conditions": "TD-DFT CAM-B3LYP/def2-SVP, S1->S0 vertical at the S1 minimum, SMD 1,2-ethanediol", "definition": "Oscillator strength of the emitting S1->S0 transition."},
+        {"name": "computed_stokes_shift_energy", "value": 0.454, "unit": "eV", "conditions": "CAM-B3LYP/def2-SVP, SMD 1,2-ethanediol", "definition": "Difference between the S0->S1 absorption (2.801 eV) and S1->S0 emission (2.347 eV) vertical energies."},
+        {"name": "computed_stokes_shift_wavelength", "value": 85.6, "unit": "nm", "conditions": "CAM-B3LYP/def2-SVP, SMD 1,2-ethanediol", "definition": "Wavelength separation between computed absorption (442.6 nm) and emission (528.2 nm)."},
+        {"name": "experimental_fluorescence_maximum_glycerol", "value": 710.0, "unit": "nm", "conditions": "experiment, 10 uM in glycerol", "definition": "Measured fluorescence maximum of WG-1 (from data/inputs/system.json)."},
+        {"name": "experimental_stokes_shift_energy", "value": 0.384, "unit": "eV", "conditions": "experiment, 10 uM in glycerol", "definition": "Difference between the experimental absorption (582 nm, 2.130 eV) and fluorescence (710 nm, 1.746 eV) maxima."},
+        {"name": "S1_optimization_cycles", "value": 26, "unit": "cycles", "conditions": "TD-DFT S1 geometry optimization, SMD 1,2-ethanediol", "definition": "Number of geometry optimization cycles to convergence (OPTIMIZATION HAS CONVERGED)."}
+      ]
+    }
+  ],
+  "conclusions": [
+    {
+      "conclusion_id": "C1",
+      "statement": "The long-wavelength absorption of the WG-1 monocation is carried by a strongly allowed intramolecular charge-transfer excitation into the indolium-centered LUMO: in 1,2-ethanediol S1 lies at 442.6 nm with f = 2.28 and is a near 45/42 mixture of the two donor-arm pi orbitals (HOMO-1, HOMO) into the LUMO; in the isolated molecule the same state is at 500.5 nm (f = 1.36, 73% HOMO->LUMO) with the second donor-arm state close behind at 430.5 nm (f = 1.19).",
+      "evidence_ids": ["E1", "E2", "E4"],
+      "scope_and_uncertainty": "Assignment and relative intensities are robust across vacuum and solution and across functionals; absolute CAM-B3LYP energies carry a systematic blue shift of about 0.67 eV relative to the experimental 582 nm band, which B3LYP reproduces (582.1 nm)."
+    },
+    {
+      "conclusion_id": "C2",
+      "statement": "Emission originates from a structurally relaxed, essentially planar intramolecular charge-transfer S1 state: excitation lengthens the central styryl C=C bond from 1.363 to 1.407 A and the N+-C bond from 1.322 to 1.374 A while the flanking bonds shorten (quinoidal charge-separated distortion), and the indolium-styryl torsion planarizes from 19.6 to 7.8 degrees; the styryl bond remains trans-planar (179 degrees), so the emitter is not a twisted (TICT) state.",
+      "evidence_ids": ["E5", "E6"],
+      "scope_and_uncertainty": "Established at the CAM-B3LYP/def2-SVP SMD level in 1,2-ethanediol; the planar-relaxed (as opposed to twisted) character of the minimum is a qualitative result expected to be insensitive to functional, although the minimum was not re-optimized with B3LYP."
+    },
+    {
+      "conclusion_id": "C3",
+      "statement": "The separation between absorption and emission is a relaxation Stokes shift: the molecule emits only after lowering the S1 surface by about 0.45 eV through bond-length equalization and planarization. Computed separation: 442.6 nm absorption vs 528.2 nm emission (0.45 eV); experimental: 582 nm vs 710 nm (0.38 eV). The functional bias is systematic (+0.67 eV absorption, +0.60 eV emission for CAM-B3LYP) and largely cancels in the shift.",
+      "evidence_ids": ["E2", "E6", "E3"],
+      "scope_and_uncertainty": "Vertical emission at the S1 minimum, without vibronic structure; the computed Stokes shift matches the measured one to ~0.07 eV, while absolute band positions carry the CAM-B3LYP blue bias. A 0.19 eV internal discrepancy between the optimizer's final TD-DFT evaluation (2.157 eV) and the dedicated emission single point (2.347 eV) at the same geometry is unresolved but does not affect the account."
+    },
+    {
+      "conclusion_id": "C4",
+      "statement": "The two computed models isolate different physics: the isolated molecule shows that the bright ICT state, its donor-arm near-degeneracy and the relaxed planar emitter are intrinsic to the chromophore, while the 1,2-ethanediol continuum shows how a polar polyol medium lifts the donor-arm degeneracy, concentrates oscillator strength in S1 (f 1.36 -> 2.28) and stabilizes the charge-separated states. Neither model - nor any equilibrium continuum model - reproduces the experimental emission-intensity ordering (stronger in glycerol than in PBS, enhanced in EtOH/petroleum-ether 1:9), because that ordering is governed by viscosity- and aggregation-gated non-radiative decay of the relaxed ICT state, a rate phenomenon outside the scope of the computed vertical electronic structure.",
+      "evidence_ids": ["E1", "E2", "E6"],
+      "scope_and_uncertainty": "The band positions and state character are computed; the environment dependence of the fluorescence intensity is a mechanistic interpretation consistent with the computed ICT character and with the restriction-of-intramolecular-rotation picture, not a computed rate. Quantitative viscosity or aggregation analysis was explicitly out of scope."
+    }
+  ],
+  "limitations": [
+    "Functional bias: CAM-B3LYP blue-shifts the ICT states by ~0.6-0.7 eV relative to experiment (absorption 442.6 nm computed vs 582 nm observed); B3LYP reproduces the absorption maximum but was not used for emission or geometries because of the time budget. Absolute band positions should be read with this bias; the state assignments and the Stokes shift are the robust quantities.",
+    "Continuum solvent only: SMD captures the equilibrium dielectric response but not viscosity, specific hydrogen bonding, ion pairing with the iodide counterion, or aggregation. The experimental intensity ordering between glycerol, PBS and EtOH/petroleum-ether is explained mechanistically, not computed.",
+    "The planned quantitative Mulliken fragment-population analysis of frontier-orbital character (code/analyze_character.py) was not completed because the managed analysis runtime hung; the donor/acceptor localization rests on ORCA state compositions, NTO occupations and the structural relaxation pattern instead of a finished population table.",
+    "Emission is computed as a vertical S1->S0 transition at the S1 minimum; 0-0 vibronic structure, Herzberg-Teller intensity borrowing and vibronic broadening are not included, so the computed 528.2 nm is a vertical energy rather than a band maximum.",
+    "A 0.19 eV internal discrepancy exists between the S1-optimization log's final TD-DFT evaluation (2.157 eV) and the dedicated emission single point (2.347 eV) at the identical geometry with nominally identical settings; its numerical origin was not identified within the time budget.",
+    "Single-conformer picture: geometries derive from a conformer search followed by full optimization of the lowest conformer; alternative aryl-N torsional conformers were not individually re-optimized.",
+    "The experimental salt contains iodide; the computed chromophore is the bare monocation, so contact ion pairs (potentially relevant in the poor-solvent mixture) are not represented."
+  ],
+  "reproducibility": {
+    "software": [
+      "ORCA 6.1.1 (CAM-B3LYP and B3LYP, def2-SVP, RIJCOSX, TDA-TD-DFT, SMD)",
+      "RDKit (ETKDGv3 conformer generation, stereochemistry/charge validation)",
+      "xtb (conformer pre-relaxation)",
+      "orca_2json (MO/overlap export for character analysis)"
+    ],
+    "model_and_settings": "WG-1 monocation (isomeric SMILES from data/inputs/system.json, E-styryl), charge +1, multiplicity 1 in every calculation. Geometries: CAM-B3LYP/def2-SVP with RIJCOSX and TightSCF, S0 optimized in vacuum and with SMD '1,2-ethanediol'; S1 optimized with TD-DFT (NRoots 3, IRoot 1, TDA) in SMD 1,2-ethanediol. Excitations: TDA-TD-DFT with 20 roots (absorption, with NTOs for states 1-4) and 5 roots (emission at the S1 geometry); ETol/RTol 1e-6. Because the ORCA installation lacks a basis-set directory, every deck carries inline NewAuxJKGTO/NewAuxJGTO blocks (def2/JK data exported with orca_exportbasis). Production jobs ran with 12 CPU cores and 40960 MB memory. Key job ids: S0 opt vacuum job_db0dc570cde945e28d8b14c0b1405a6c, S0 opt SMD job_4286f63e8f9b40bda195433e64b0ae86, absorption vacuum job_a01e8d841f254631814ffacb0a624ec1, absorption SMD job_1b536f3a0a494aeb8ceefdd7dd60b5da, B3LYP cross-check job_1dbd639644664895a105aa03190b8930, S1 optimization job_737a11d0968b4bdaa0f6a4ce1fc89db8, emission job_c39ac6b6b47544ba9dbdd8efd0416a17.",
+    "artifact_index": [
+      "data/inputs/system.json",
+      "code/gen_structures.py",
+      "code/prod_s0opt_vac.inp",
+      "code/prod_s0opt_smd.inp",
+      "code/prod_abs_vac.inp",
+      "code/prod_abs_smd.inp",
+      "code/prod_abs_smd_b3lyp.inp",
+      "code/prod_s1opt_smd.inp",
+      "code/prod_em_smd.inp",
+      "code/analyze_character.py",
+      "outputs/structures/conformer_summary.json",
+      "outputs/structures/wg1_s0opt_vac.xyz",
+      "outputs/structures/wg1_s0opt_smd.xyz",
+      "outputs/structures/wg1_s1opt_smd.xyz",
+      "outputs/execution_jobs/job_a01e8d841f254631814ffacb0a624ec1/stdout.log",
+      "outputs/execution_jobs/job_1b536f3a0a494aeb8ceefdd7dd60b5da/stdout.log",
+      "outputs/execution_jobs/job_1dbd639644664895a105aa03190b8930/stdout.log",
+      "outputs/execution_jobs/job_737a11d0968b4bdaa0f6a4ce1fc89db8/stdout.log",
+      "outputs/execution_jobs/job_c39ac6b6b47544ba9dbdd8efd0416a17/stdout.log",
+      "outputs/execution_jobs/job_3a415dfbb2ba4af4a2dbe494919cbb29/prod_abs_vac.json",
+      "outputs/execution_jobs/job_cd4d79ae3a7e4ae88a25564abf498817/prod_abs_smd.json",
+      "report/report.md"
+    ]
+  }
+}

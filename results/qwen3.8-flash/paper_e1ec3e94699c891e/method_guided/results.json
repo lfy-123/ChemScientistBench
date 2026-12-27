@@ -1,0 +1,601 @@
+{
+ "schema_version": "research-submission/v1-20261014",
+ "hypotheses": [
+  {
+   "hypothesis_id": "H1",
+   "statement": "All three dye cations share one cyanine-like donor-pi-acceptor chromophore (TPA donor / styryl-thiophene-phenylene bridge / N-heterocyclic acceptor), so their low-lying singlet and triplet states have the same spatial character and long-wavelength emission comes from an intramolecular charge-transfer S1 of the same origin in each dye.",
+   "status": "supported"
+  },
+  {
+   "hypothesis_id": "H2",
+   "statement": "Aggregation-sensitive fluorescence (increase with ethanol fraction in DMSO/ethanol) is explained by restricted intramolecular motion: the dominant soft nuclear coordinates are the TPA phenyl propeller twists and bridge torsions, whose freezing on the excited state closes the nonradiative channel; the electronic S1 state itself is stabilized at the relaxed geometry by a large geometry reorganization.",
+   "status": "supported (spatial/energetic evidence; rate constants out of scope)"
+  },
+  {
+   "hypothesis_id": "H3",
+   "statement": "The light-dependent DCFH response under 470 nm is energetically accessible for all three dyes: 470 nm (2.64 eV) excites bright higher singlets (S2/S3) above the strongly allowed S1, and low-lying triplet states (T1 ~1.0-1.25 eV, S1-T1 ~0.43-0.58 eV) lie well within the energy window that sensitized O2 chemistry would require, so all three share a finite triplet-state energetic propensity; an observed ROS-indicator difference between dyes is not evidence for a distinct molecular rate constant.",
+   "status": "supported as an energetic propensity only"
+  },
+  {
+   "hypothesis_id": "H4",
+   "statement": "Cross-dye differences originate in the acceptor ring and tail: YOL's pyridinium (vs quinolinium in YBL/YBL-OH) shifts its states and geometry response, while YBL-OH's hydroxyl vs YBL's methyl tail does not perturb the pi-system states.",
+   "status": "supported"
+  },
+  {
+   "hypothesis_id": "H5",
+   "statement": "The HOMO-LUMO orbital gap tracks the optical S1 energy closely enough to serve as a proxy for excitation energies (route validation step: this was tested and rejected as an equivalence; orbital gaps are reported separately).",
+   "status": "rejected as an equivalence"
+  }
+ ],
+ "investigations": [
+  {
+   "investigation_id": "I1",
+   "purpose": "Establish comparable relaxed ground-state (S0) structures of the three isolated dye cations and their soft-coordinate inventory (TPA aryl orientations, bridge torsions) and fragment decomposition.",
+   "method": "Conformer prep (RDKit ETKDG+MMFF, prep job dfccfef3) -> GFN2-xTB screening -> B3LYP-D3BJ/def2-SVP CPCM(Water) full S0 geometry optimization per dye; RDKit-topology torsion/plane-angle/planarity analysis of the minima.",
+   "status": "completed",
+   "artifact_paths": [
+    "outputs/structures_s0/ybloh_s0.xyz",
+    "outputs/structures_s0/ybl_s0.xyz",
+    "outputs/structures_s0/yol_s0.xyz",
+    "outputs/execution_jobs/job_3ac0373eb70e4fe69b6c80362f41e59d/outputs/geometry_summary.json",
+    "outputs/execution_jobs/job_dfccfef3dd6549d687c3da2080da7a3f/outputs/prep_summary.json",
+    "outputs/structures",
+    "outputs/structures_qm"
+   ],
+   "outcome": "S0 minima: planar E-styryl bridge (acceptor-vinylene-thiophene torsion |179.4-179.9| deg; bridge out-of-plane max <=0.023 A), acceptor bicycle planar (<0.005 A), thiophene-phenylene twist 5.3-7.6 deg, and TPA phenyls at 49-50 deg to the N(C)3 plane in all three dyes. YBL-OH hydroxyl O is 4.05 A from the acceptor N (no intramolecular contact).",
+   "next_decision": "Use these R0 geometries for all vertical spectroscopy; treat the TPA propeller and bridge torsions as the restricted-motion coordinates of hypothesis H2."
+  },
+  {
+   "investigation_id": "I2",
+   "purpose": "Optimally tune the LC-BLYP range-separation parameter mu separately for each molecule (route step 3), with the tuning defined by physics (delta-SCF IP), not by any target spectrum or cross-dye ranking.",
+   "method": "External optimal tuning J(mu)=eps_HOMO(mu)+[E_D(mu)-E_C(mu)] on frozen R0; LC-BLYP/def2-SVP RIJCOSX CPCM(Water) single points, mu grid 0.005-0.47 (11 points), cation (1,1) and dication (2,2) states; mu* from the sign-change bracket by linear interpolation (analysis job a121c6f1).",
+   "status": "completed",
+   "artifact_paths": [
+    "outputs/execution_jobs/job_a121c6f14b3848cbac11c511f7caaf84/outputs/tune_summary3.json",
+    "outputs/tune_decks",
+    "code/gen_tune_decks_fine.py",
+    "code/tune_analysis3.py"
+   ],
+   "outcome": "mu*_IP = 0.01553 (YBL-OH), 0.01537 (YBL), 0.01613 (YOL); delta-SCF IP(mu*) = 4.661/4.676/4.650 eV. All J(mu) brackets fell in 0.01-0.02. The three molecules tune to nearly the same mu, consistent with one chromophore type; the tuned values were obtained before any excited-state energies were computed.",
+   "next_decision": "Use each dye's own mu* for TD-DFT and delta-SCF spectroscopy; keep orbital gaps at mu* separate from state energies (route validation step)."
+  },
+  {
+   "investigation_id": "I3",
+   "purpose": "Compute the vertical low-lying singlet and triplet state manifold at R0 with molecule-specific tuned long-range correction, with spatial (fragment) state assignment and consistent energy definitions.",
+   "method": "TD-DFT LC-BLYP(mu*)/def2-SVP RIJCOSX CPCM(Water) at R0: combined 6 singlet + 6 triplet roots and 12-singlet runs per dye, NTO analysis plus Mulliken fragment populations per MO (ORCA fragments donor/bridge/acceptor/tail); delta-SCF UKS(1,3) T1 single points on the same geometry; B3LYP(D3BJ) 12-root baseline for method sensitivity (decks in es_decks; analysis job 98a66618).",
+   "status": "completed",
+   "artifact_paths": [
+    "outputs/execution_jobs/job_98a6661868e9408caa1f5dbde928869d/outputs/es_final.json",
+    "outputs/execution_jobs/job_a121c6f14b3848cbac11c511f7caaf84/outputs/tune_summary3.json",
+    "outputs/execution_jobs/job_46077aa9b11b4996bcb833238df0ea05/outputs/es_decks/es_ybloh_ST.inp",
+    "outputs/execution_jobs/job_46077aa9b11b4996bcb833238df0ea05/outputs/es_decks/es_ybl_ST.inp",
+    "outputs/execution_jobs/job_46077aa9b11b4996bcb833238df0ea05/outputs/es_decks/es_yol_ST.inp",
+    "outputs/execution_jobs/job_46077aa9b11b4996bcb833238df0ea05/outputs/es_decks/dscf_ybloh_T.inp",
+    "outputs/execution_jobs/job_46077aa9b11b4996bcb833238df0ea05/outputs/es_decks/dscf_ybl_T.inp",
+    "outputs/execution_jobs/job_46077aa9b11b4996bcb833238df0ea05/outputs/es_decks/dscf_yol_T.inp",
+    "outputs/execution_jobs/job_46077aa9b11b4996bcb833238df0ea05/outputs/es_decks/es_ybloh_B.inp",
+    "outputs/execution_jobs/job_46077aa9b11b4996bcb833238df0ea05/outputs/es_decks/es_ybl_B.inp",
+    "outputs/execution_jobs/job_46077aa9b11b4996bcb833238df0ea05/outputs/es_decks/es_yol_B.inp",
+    "outputs/execution_jobs/job_fdccd40803e349e9a77bd7b72340610e/stdout.log",
+    "outputs/execution_jobs/job_032dcc7c68e24a5dbe6cdccc021c41a8/stdout.log",
+    "outputs/execution_jobs/job_8e0537bf290840cfbc6441fe79af068a/stdout.log",
+    "outputs/execution_jobs/job_65e85718f70a4c5891ac78b3b17ed526/stdout.log",
+    "outputs/execution_jobs/job_07ac5aa17274422aa1fea3fd9c8a7af3/stdout.log",
+    "outputs/execution_jobs/job_caa79d23c1c44062a23ef95cd785e52a/stdout.log",
+    "outputs/execution_jobs/job_86b5c2e1c02643068ae2d2fd938005c0/stdout.log",
+    "outputs/execution_jobs/job_24b5edc0906e48df81e032acc6efd28e/stdout.log",
+    "outputs/execution_jobs/job_945f9cd3fba849db8dcd82dbabdbe96e/stdout.log",
+    "outputs/execution_jobs/job_f968e0c908ec470e88509f798d163901/stdout.log",
+    "outputs/execution_jobs/job_7376cb1430654f72b39b20b736b443b1/stdout.log",
+    "outputs/execution_jobs/job_ca8a18188cc247bfbf7c3543673c2cd5/stdout.log"
+   ],
+   "outcome": "Vertical DeltaE(X)=E_X(R0)-E_S0(R0): S1 = 1.581/1.592/1.717 eV with f = 1.353/1.433/1.337 (784/779/722 nm) - strongly allowed in all three dyes; bright S2 at 2.46/2.45/2.65 eV (f~1.8) plus an S3 of comparable character. T1(TD-DFT) = 1.040/1.018/1.140 eV; T1(delta-SCF) = 1.152/1.123/1.248 eV with <S**2> = 2.003 (clean triplet); S1-T1 = 0.541/0.574/0.577 eV (TD) and 0.429/0.470/0.469 eV (delta-SCF). S1 NTOs are ~98% one excitation HOMO->LUMO; hole is donor-dominated (68-69%), particle spread over bridge (38-44%) and acceptor (37-41%): a D->A/B intramolecular CT state along the planar E-bridge in every dye. Frontier delta-SCF SOMOs show the same donor/bridge/acceptor partition for T1. Orbital HL gaps at mu* (1.571/1.548/1.698 eV) are reported separately from state energies; B3LYP baseline gives S1 = 1.937/1.923/2.087 eV, a +0.35-0.37 eV method shift that confirms the tuned long-range correction is load-bearing.",
+   "next_decision": "Relax the S1 minimum to connect the vertical picture to emission and to the aggregation-response hypothesis."
+  },
+  {
+   "investigation_id": "I4",
+   "purpose": "Obtain adiabatic gaps, emission proxies and the excited-state geometry response, labeled separately from vertical energies (route step: comparable definitions).",
+   "method": "TD-DFT linear-response S1 (IRoot=1) geometry optimization at LC-BLYP(mu*)/def2-SVP/CPCM(Water) per dye (jobs a8d52b29/9da53c4c/c1ac0596); from the final step: adiabatic gap E_tot(S1,R_S1)-E_S0(R0), vertical emission proxy E(S1,R_S1)-E(S0,R_S1), Stokes shift vs vertical S1, and RDKit-topology geometry comparison R_S1 vs R_S0 (analysis job 98a66618).",
+   "status": "completed",
+   "artifact_paths": [
+    "outputs/execution_jobs/job_98a6661868e9408caa1f5dbde928869d/outputs/es_final.json",
+    "outputs/execution_jobs/job_46077aa9b11b4996bcb833238df0ea05/outputs/es_decks/s1opt_ybloh.inp",
+    "outputs/execution_jobs/job_46077aa9b11b4996bcb833238df0ea05/outputs/es_decks/s1opt_ybl.inp",
+    "outputs/execution_jobs/job_46077aa9b11b4996bcb833238df0ea05/outputs/es_decks/s1opt_yol.inp",
+    "outputs/execution_jobs/job_a8d52b297f264a24812763c11522648d/stdout.log",
+    "outputs/execution_jobs/job_9da53c4cb4ba400cbad83f03b3efc367/stdout.log",
+    "outputs/execution_jobs/job_c1ac0596cb184b57b0947e0bb74a4073/stdout.log"
+   ],
+   "outcome": "Adiabatic S1 gaps 0.919/0.906/1.068 eV; vertical emission proxies at R_S1 0.843/0.823/0.984 eV (oscillator strength collapses to f = 0.126/0.123/0.160); Stokes-like shifts 0.738/0.769/0.733 eV. Geometry response: the TPA phenyls flatten from 49-50 deg (S0) to 30-32 deg (S1) in all three dyes; the bridge stays planar (acceptor-vs-vinylene plane angle <=1.17 deg); thiophene-phenylene twist moves 7.6->3.4 (YBL-OH), 5.3->7.0 (YBL), 5.3->10.3 deg (YOL). All three runs terminated normally with converged SCF and converged gradient criteria (RMS and MAX gradient YES), but the final ORCA geometry-convergence table still flags the Energy change (YBL-OH 9.5e-6, YBL 1.9e-5, YOL 2.3e-6 Eh vs 5e-6) and MAX step (7.2e-3, 1.6e-2, 3.2e-2 au vs 4e-3) rows NO, so R_S1 is a near-converged minimum (per-cycle energy drift <=2e-5 Eh) rather than a fully tight one.",
+   "next_decision": "Use the donor-twist response as the spatial mechanism for H2; treat the low emission energies with a documented functional caveat; no further calculations required."
+  },
+  {
+   "investigation_id": "I5",
+   "purpose": "Cross-molecule comparison on the common energy scale and mapping of the electronic picture onto the observed 470 nm ROS-indicator experiment and the ethanol-fraction fluorescence response.",
+   "method": "Comparison of tuned mu*, IP, vertical/adiabatic state energies, CT geometry and S1/T1 gaps across the three dyes, and of acceptor-ring (quinolinium vs pyridinium) and tail (hydroxyl vs methyl) variants; interpretation constrained to energetics and spatial character (SOC, ISC rates, O2 reaction pathways, ROS yields explicitly out of scope).",
+   "status": "completed",
+   "artifact_paths": [
+    "outputs/execution_jobs/job_98a6661868e9408caa1f5dbde928869d/outputs/es_final.json",
+    "outputs/execution_jobs/job_a121c6f14b3848cbac11c511f7caaf84/outputs/tune_summary3.json",
+    "outputs/execution_jobs/job_3ac0373eb70e4fe69b6c80362f41e59d/outputs/geometry_summary.json",
+    "task.md",
+    "data/inputs/system.json"
+   ],
+   "outcome": "YBL and YBL-OH are electronically degenerate within 0.01-0.02 eV in every state and geometric descriptor; the OH tail (O...N 4.05 A) does not touch the pi system. YOL (pyridinium) shifts S1 and T1 up by ~0.12-0.14 eV and shows the largest bridge-twist response at S1. 470 nm light (2.637 eV) sits on the bright S2 band for all three dyes (S2 energies 2.45-2.65 eV, f~1.8), so photoexcitation populates states above S1 that relax to the CT S1; triplet manifold energetics are compatible across all three dyes. The observed ROS-indicator differences between dyes are within the range of state-energy shifts (0.02-0.14 eV), which an energetic propensity can accompany but not establish as a distinct molecular rate.",
+   "next_decision": "Close the computational route with limitations recorded; write final report."
+  }
+ ],
+ "evidence": [
+  {
+   "evidence_id": "E1",
+   "investigation_ids": [
+    "I1"
+   ],
+   "description": "S0 equilibrium geometries (B3LYP-D3BJ/def2-SVP, CPCM water): planar E-conjugated bridge, quinolinium/pyridinium bicycle planarity, 49-50 deg TPA phenyl propeller in all three dyes; YBL-OH hydroxyl terminal O 4.05 A from acceptor N.",
+   "artifact_paths": [
+    "outputs/execution_jobs/job_3ac0373eb70e4fe69b6c80362f41e59d/outputs/geometry_summary.json",
+    "outputs/execution_jobs/job_dfccfef3dd6549d687c3da2080da7a3f/outputs/prep_summary.json",
+    "outputs/structures_s0/ybloh_s0.xyz",
+    "outputs/structures_s0/ybl_s0.xyz",
+    "outputs/structures_s0/yol_s0.xyz"
+   ],
+   "quantities": [
+    {
+     "name": "bridge torsion acceptorC=vinyl-vinyl=thiopheneC (YBL-OH/YBL/YOL)",
+     "value": null,
+     "unit": "deg",
+     "conditions": "S0 minimum, CPCM water",
+     "definition": "C4(acceptor)-Cvinyl=Cvinyl-C2(thiophene) dihedral; 179.57/179.89/-179.41 means planar E-bridge"
+    },
+    {
+     "name": "TPA phenyl twist vs N(C)3 plane",
+     "value": 49.4,
+     "unit": "deg",
+     "conditions": "S0 minimum; range 49.2-50.2 deg across the three dyes and both phenyls",
+     "definition": "angle between each phenyl ring mean plane and the local N(C)3 plane"
+    },
+    {
+     "name": "thiophene-phenylene inter-ring twist",
+     "value": 6.1,
+     "unit": "deg",
+     "conditions": "S0 minimum; 7.64/5.26/5.28 deg YBL-OH/YBL/YOL",
+     "definition": "angle between mean planes of thiophene and phenylene rings"
+    },
+    {
+     "name": "pi-bridge out-of-plane deviation",
+     "value": 0.014,
+     "unit": "angstrom",
+     "conditions": "S0 minimum; max over bridge atoms, <=0.023 A for all dyes",
+     "definition": "maximum distance of bridge atoms from the bridge mean plane"
+    },
+    {
+     "name": "YBL-OH O(tail)...N(acceptor) distance",
+     "value": 4.052,
+     "unit": "angstrom",
+     "conditions": "S0 minimum",
+     "definition": "distance between hydroxyl oxygen and quaternary acceptor nitrogen"
+    }
+   ]
+  },
+  {
+   "evidence_id": "E2",
+   "investigation_ids": [
+    "I2"
+   ],
+   "description": "Molecule-specific optimal tuning of LC-BLYP mu by external J(mu)=eps_HOMO+IP(delta-SCF); brackets at 0.01-0.02 for every dye; nearly equal mu* confirms one chromophore class without imposing a shared value.",
+   "artifact_paths": [
+    "outputs/execution_jobs/job_a121c6f14b3848cbac11c511f7caaf84/outputs/tune_summary3.json",
+    "outputs/tune_decks"
+   ],
+   "quantities": [
+    {
+     "name": "mu*(YBL-OH)",
+     "value": 0.015532,
+     "unit": "bohr^-1",
+     "conditions": "LC-BLYP/def2-SVP/CPCM(water), R0 geometry",
+     "definition": "linear interpolation of J(mu) zero crossing, 11-point grid"
+    },
+    {
+     "name": "mu*(YBL)",
+     "value": 0.015374,
+     "unit": "bohr^-1",
+     "conditions": "same protocol",
+     "definition": "same protocol"
+    },
+    {
+     "name": "mu*(YOL)",
+     "value": 0.016135,
+     "unit": "bohr^-1",
+     "conditions": "same protocol",
+     "definition": "same protocol"
+    },
+    {
+     "name": "delta-SCF IP at mu* (YBL-OH/YBL/YOL)",
+     "value": 4.6606,
+     "unit": "eV",
+     "conditions": "E_D(2,2)-E_C(1,1) at frozen R0",
+     "definition": "adiabatic ionization potential; values 4.661/4.676/4.650 eV"
+    },
+    {
+     "name": "HOMO-LUMO orbital gap at mu* (YBL-OH/YBL/YOL)",
+     "value": 1.5695,
+     "unit": "eV",
+     "conditions": "KS eigenvalues, CPCM water, R0",
+     "definition": "eps_LUMO-eps_HOMO at mu*; 1.5695/1.5457/1.6971 eV; reported separately from any excitation energy"
+    }
+   ]
+  },
+  {
+   "evidence_id": "E3",
+   "investigation_ids": [
+    "I3"
+   ],
+   "description": "Vertical excitation energies DeltaE(X)=E_X(R0)-E_S0(R0) at TD-DFT/LC-BLYP(mu*)/def2-SVP/CPCM(water) on the S0 minimum: strongly allowed CT S1 of every dye in the near-infrared, bright S2 at and above 470 nm, low triplets.",
+   "artifact_paths": [
+    "outputs/execution_jobs/job_98a6661868e9408caa1f5dbde928869d/outputs/es_final.json",
+    "outputs/execution_jobs/job_fdccd40803e349e9a77bd7b72340610e/stdout.log",
+    "outputs/execution_jobs/job_032dcc7c68e24a5dbe6cdccc021c41a8/stdout.log",
+    "outputs/execution_jobs/job_8e0537bf290840cfbc6441fe79af068a/stdout.log",
+    "outputs/execution_jobs/job_65e85718f70a4c5891ac78b3b17ed526/stdout.log",
+    "outputs/execution_jobs/job_07ac5aa17274422aa1fea3fd9c8a7af3/stdout.log",
+    "outputs/execution_jobs/job_caa79d23c1c44062a23ef95cd785e52a/stdout.log"
+   ],
+   "quantities": [
+    {
+     "name": "S1 vertical DeltaE, YBL-OH",
+     "value": 1.5807,
+     "unit": "eV",
+     "conditions": "R0, CPCM water, TD-DFT 6S+6T at mu*=0.0155",
+     "definition": "vertical excitation E_S1(R0)-E_S0(R0); 784.4 nm; f=1.353"
+    },
+    {
+     "name": "S1 vertical DeltaE, YBL",
+     "value": 1.592,
+     "unit": "eV",
+     "conditions": "R0, CPCM water, mu*=0.0154",
+     "definition": "778.8 nm; f=1.433"
+    },
+    {
+     "name": "S1 vertical DeltaE, YOL",
+     "value": 1.7173,
+     "unit": "eV",
+     "conditions": "R0, CPCM water, mu*=0.0161",
+     "definition": "722.0 nm; f=1.337"
+    },
+    {
+     "name": "S2 vertical DeltaE (YBL-OH/YBL/YOL)",
+     "value": 2.4604,
+     "unit": "eV",
+     "conditions": "same as E3",
+     "definition": "2.460/2.448/2.649 eV, f=1.801/1.803/1.860; bright band spanning the 470 nm photon (2.637 eV)"
+    },
+    {
+     "name": "T1 vertical DeltaE (TD-DFT) (YBL-OH/YBL/YOL)",
+     "value": 1.04,
+     "unit": "eV",
+     "conditions": "same as E3",
+     "definition": "1.040/1.018/1.140 eV from 6-triplet TD-DFT roots"
+    },
+    {
+     "name": "T1 vertical DeltaE (delta-SCF) (YBL-OH/YBL/YOL)",
+     "value": 1.1519,
+     "unit": "eV",
+     "conditions": "UKS LC-BLYP(mu*) (1,3) single point at R0",
+     "definition": "E_T(R0)-E_S0(R0) = 1.152/1.123/1.248 eV; <S**2>=2.0029/2.0029/2.0030 (pure triplet)"
+    }
+   ]
+  },
+  {
+   "evidence_id": "E4",
+   "investigation_ids": [
+    "I3"
+   ],
+   "description": "Spatial electronic character of the states at R0: S1 NTO is ~98% a single HOMO->LUMO transition; NTO hole/particle Mulliken fragment populations (donor/bridge/acceptor/tail) identify a D->(bridge+acceptor) charge transfer; the same partition holds for the delta-SCF T1 frontier SOMOs; singlet-triplet separations from consistently referenced vertical energies.",
+   "artifact_paths": [
+    "outputs/execution_jobs/job_98a6661868e9408caa1f5dbde928869d/outputs/es_final.json",
+    "outputs/execution_jobs/job_86b5c2e1c02643068ae2d2fd938005c0/stdout.log",
+    "outputs/execution_jobs/job_24b5edc0906e48df81e032acc6efd28e/stdout.log",
+    "outputs/execution_jobs/job_945f9cd3fba849db8dcd82dbabdbe96e/stdout.log",
+    "outputs/execution_jobs/job_dfccfef3dd6549d687c3da2080da7a3f/outputs/prep_summary.json"
+   ],
+   "quantities": [
+    {
+     "name": "S1 NTO dominant pair weight",
+     "value": 0.984,
+     "unit": "dimensionless",
+     "conditions": "YBL-OH/YBL/YOL: 0.984/0.983/0.986",
+     "definition": "natural occupation of the leading hole->particle pair (MO 161->162 for the 86-88-atom cations)"
+    },
+    {
+     "name": "S1 NTO hole donor fraction",
+     "value": 68.9,
+     "unit": "percent",
+     "conditions": "YBL-OH (YBL 68.1, YOL 69.3)",
+     "definition": "Mulliken fragment population of the NTO hole on the TPA donor fragment"
+    },
+    {
+     "name": "S1 NTO particle bridge+acceptor fraction",
+     "value": 75.9,
+     "unit": "percent",
+     "conditions": "YBL-OH (bridge 37.9 + acceptor 38.0; YBL 75.4; YOL 85.5)",
+     "definition": "sum of NTO-particle fragment populations on bridge and acceptor; tail takes 12-13% for quinolinium dyes, 1.5% for pyridinium YOL"
+    },
+    {
+     "name": "S1-T1 vertical gap (TD-DFT)",
+     "value": 0.5407,
+     "unit": "eV",
+     "conditions": "both from DeltaE(X)=E_X(R0)-E_S0(R0)",
+     "definition": "0.541/0.574/0.577 eV YBL-OH/YBL/YOL"
+    },
+    {
+     "name": "S1-T1 vertical gap (delta-SCF T1)",
+     "value": 0.4288,
+     "unit": "eV",
+     "conditions": "S1 TD-DFT, T1 delta-SCF, same reference E_S0(R0)",
+     "definition": "0.429/0.470/0.469 eV YBL-OH/YBL/YOL"
+    },
+    {
+     "name": "T1 frontier SOMO donor fraction",
+     "value": 56.8,
+     "unit": "percent",
+     "conditions": "YBL-OH MO 161 (YBL 56.6; YOL 58.9); partner SOMO bridge 42-49% + acceptor 36%",
+     "definition": "fragment population of the near-HOMO singly occupied MO in the delta-SCF triplet"
+    }
+   ]
+  },
+  {
+   "evidence_id": "E5",
+   "investigation_ids": [
+    "I3"
+   ],
+   "description": "Method-sensitivity control: untuned B3LYP(D3BJ) baseline at the same geometry overestimates S1 by 0.35-0.37 eV and the orbital gap by ~0.46 eV relative to the tuned LC-BLYP values, demonstrating that the long-range-corrected tuned treatment is required for the CT states and that orbital gaps and excitation energies must be kept apart.",
+   "artifact_paths": [
+    "outputs/execution_jobs/job_98a6661868e9408caa1f5dbde928869d/outputs/es_final.json",
+    "outputs/execution_jobs/job_f968e0c908ec470e88509f798d163901/stdout.log",
+    "outputs/execution_jobs/job_7376cb1430654f72b39b20b736b443b1/stdout.log",
+    "outputs/execution_jobs/job_ca8a18188cc247bfbf7c3543673c2cd5/stdout.log",
+    "outputs/execution_jobs/job_46077aa9b11b4996bcb833238df0ea05/outputs/es_decks"
+   ],
+   "quantities": [
+    {
+     "name": "B3LYP S1 vertical (YBL-OH/YBL/YOL)",
+     "value": 1.9368,
+     "unit": "eV",
+     "conditions": "B3LYP-D3BJ/def2-SVP/CPCM(water) at R0",
+     "definition": "1.937/1.923/2.087 eV vs tuned LC-BLYP 1.581/1.592/1.717 eV"
+    },
+    {
+     "name": "B3LYP HOMO-LUMO gap (YBL-OH/YBL/YOL)",
+     "value": 2.0366,
+     "unit": "eV",
+     "conditions": "same",
+     "definition": "2.037/2.003/2.180 eV vs mu*-tuned 1.571/1.548/1.698 eV; neither equals any state energy"
+    }
+   ]
+  },
+  {
+   "evidence_id": "E6",
+   "investigation_ids": [
+    "I4"
+   ],
+   "description": "S1-relaxed geometries and emission-side energetics, labeled as adiabatic/vertical-emission quantities distinct from the vertical absorption energies; geometry response quantifies the donor-twist coordinate of hypothesis H2.",
+   "artifact_paths": [
+    "outputs/execution_jobs/job_98a6661868e9408caa1f5dbde928869d/outputs/es_final.json",
+    "outputs/execution_jobs/job_a8d52b297f264a24812763c11522648d/stdout.log",
+    "outputs/execution_jobs/job_9da53c4cb4ba400cbad83f03b3efc367/stdout.log",
+    "outputs/execution_jobs/job_c1ac0596cb184b57b0947e0bb74a4073/stdout.log",
+    "outputs/execution_jobs/job_46077aa9b11b4996bcb833238df0ea05/outputs/es_decks/s1opt_ybloh.inp",
+    "outputs/execution_jobs/job_46077aa9b11b4996bcb833238df0ea05/outputs/es_decks/s1opt_ybl.inp",
+    "outputs/execution_jobs/job_46077aa9b11b4996bcb833238df0ea05/outputs/es_decks/s1opt_yol.inp"
+   ],
+   "quantities": [
+    {
+     "name": "Adiabatic S1 gap (YBL-OH/YBL/YOL)",
+     "value": 0.9192,
+     "unit": "eV",
+     "conditions": "LC-BLYP(mu*) TD-DFT IRoot=1 relaxation from R0",
+     "definition": "E_tot(S1,R_S1)-E_S0(R0) = 0.919/0.906/1.068 eV"
+    },
+    {
+     "name": "Vertical emission energy at R_S1",
+     "value": 0.8427,
+     "unit": "eV",
+     "conditions": "E(S1,R_S1)-E(S0,R_S1) at the relaxed S1 minimum",
+     "definition": "0.843/0.823/0.984 eV; oscillator strength of the S1<-S0 transition collapses to f=0.126/0.123/0.160"
+    },
+    {
+     "name": "Stokes-like shift",
+     "value": 0.738,
+     "unit": "eV",
+     "conditions": "vertical S1(R0) minus S1(R_S1) excitation energy",
+     "definition": "0.738/0.769/0.733 eV; large reorganization energy dominated by the donor twist"
+    },
+    {
+     "name": "TPA phenyl twist at R_S1",
+     "value": 30.6,
+     "unit": "deg",
+     "conditions": "all three dyes; range 29.7-31.6 deg vs 49.2-50.2 deg at S0",
+     "definition": "angle between phenyl mean plane and N(C)3 plane at the S1 minimum"
+    },
+    {
+     "name": "bridge planarity at R_S1",
+     "value": 0.7,
+     "unit": "deg",
+     "conditions": "acceptor-vs-vinylene plane angle <=1.17 deg all dyes",
+     "definition": "bridge remains planar in S1; chromophore conjugation preserved at the emissive geometry"
+    }
+   ]
+  },
+  {
+   "evidence_id": "E7",
+   "investigation_ids": [
+    "I5"
+   ],
+   "description": "Cross-dye comparison on the common scale: YBL and YBL-OH are electronically equivalent within 0.01-0.02 eV; YOL's pyridinium acceptor raises S1/T1 by ~0.12-0.14 eV, removes tail participation in the excited particle (1.5% vs 12-13%), and increases the S1 bridge-twist response.",
+   "artifact_paths": [
+    "outputs/execution_jobs/job_98a6661868e9408caa1f5dbde928869d/outputs/es_final.json",
+    "outputs/execution_jobs/job_a121c6f14b3848cbac11c511f7caaf84/outputs/tune_summary3.json",
+    "outputs/execution_jobs/job_3ac0373eb70e4fe69b6c80362f41e59d/outputs/geometry_summary.json"
+   ],
+   "quantities": [
+    {
+     "name": "S1 shift YOL - YBL",
+     "value": 0.1253,
+     "unit": "eV",
+     "conditions": "vertical DeltaE at own mu* per dye",
+     "definition": "1.7173-1.5920 eV"
+    },
+    {
+     "name": "T1 shift YOL - YBL (TD-DFT)",
+     "value": 0.1222,
+     "unit": "eV",
+     "conditions": "same",
+     "definition": "1.1402-1.0180 eV"
+    },
+    {
+     "name": "T1 shift YOL - YBL (delta-SCF)",
+     "value": 0.125,
+     "unit": "eV",
+     "conditions": "same",
+     "definition": "1.2481-1.1231 eV"
+    },
+    {
+     "name": "S1/T1 shift YBL-OH - YBL",
+     "value": -0.0113,
+     "unit": "eV",
+     "conditions": "same",
+     "definition": "tail hydroxylation changes S1 by -0.011 eV and T1(TD) by +0.022 eV; within method noise"
+    },
+    {
+     "name": "thiophene-phenylene twist change S0->S1, YOL",
+     "value": 5.06,
+     "unit": "deg",
+     "conditions": "5.28 -> 10.33 deg",
+     "definition": "largest bridge-twist response among the three (YBL-OH -4.26, YBL +1.72 deg)"
+    }
+   ]
+  }
+ ],
+ "conclusions": [
+  {
+   "conclusion_id": "C1",
+   "statement": "One molecular account covers all three dyes: a donor-bridge-acceptor cation whose S1 at the Franck-Condon geometry is a nearly pure HOMO->LUMO intramolecular charge-transfer state (hole on the triphenylamine donor, electron spread over the planar styryl-thiophene bridge into the N-heterocyclic acceptor). Its vertical energy (1.58-1.72 eV, f>1.3) places absorption onset deep in the red/NIR, explaining long-wavelength luminescence; the same CT state characterizes T1 (frontier SOMO partition donor 57-59% + bridge/acceptor).",
+   "evidence_ids": [
+    "E2",
+    "E3",
+    "E4"
+   ],
+   "scope_and_uncertainty": "Vertical energies carry the tuned-LC-BLYP functional uncertainty; the B3LYP control (+0.36 eV) bounds the method sensitivity of the absolute scale. State identities and fragment partitions are robust across the three dyes."
+  },
+  {
+   "conclusion_id": "C2",
+   "statement": "Aggregation (ethanol-fraction) fluorescence enhancement is consistent with restricted intramolecular motion: the dominant soft coordinates are the TPA phenyl propeller twists, which relax 49-50 -> 30-32 deg upon S1 formation, and to a lesser extent the thiophene-phenylene twist; the emissive S1 minimum keeps a planar conjugated bridge but with strongly reduced oscillator strength (f: 1.35 -> 0.13), and the large Stokes-like reorganization (0.73-0.77 eV) is concentrated in exactly those torsional coordinates a viscous/aggregated environment restricts. Fluorescence increases when these motions are hindered because the nonradiative decay path runs along them.",
+   "evidence_ids": [
+    "E1",
+    "E6"
+   ],
+   "scope_and_uncertainty": "This is a structural-energetic correspondence, not a computed rate: no excited-state dynamics, conical intersections, or solvent-viscosity simulations were performed. Aggregates themselves were not modeled (isolated cations, CPCM continuum only)."
+  },
+  {
+   "conclusion_id": "C3",
+   "statement": "ROS-related excitation energetics are compatible for all three dyes and defined on one scale: the 470 nm photon (2.637 eV) lands on the bright S2 (2.45-2.65 eV, f~1.8) and S3 manifold of every dye, well above the allowed S1, so sensitized excitation reaches the CT manifold efficiently; the triplet states lie low (T1 1.02-1.25 eV depending on method) with S1-T1 separations of 0.43-0.58 eV from consistently referenced vertical energies, leaving the populating of reactive triplet character energetically open for each dye. The between-dye differences in these energies (0.01-0.14 eV) show the three molecules share the same energetic architecture; therefore the observed differences in light-induced DCFH signal are not, by themselves, evidence of a distinct molecular rate constant for any dye.",
+   "evidence_ids": [
+    "E3",
+    "E4",
+    "E7"
+   ],
+   "scope_and_uncertainty": "Energetic propensity only: SOC matrix elements, ISC rates, singlet-oxygen or radical yields were not computed and are out of scope. Triplet energies from TD-DFT and delta-SCF differ by ~0.1 eV; the propensity conclusion is insensitive to that ordering."
+  },
+  {
+   "conclusion_id": "C4",
+   "statement": "Chemical differences between the dyes are localized: replacing quinolinium by pyridinium (YOL) uniformly raises S1 and T1 by ~0.12-0.14 eV, excludes the alkyl tail from the excited electron (particle fraction 1.5% vs 12-13%), and increases bridge-twist response; hydroxylating the tail (YBL-OH vs YBL) leaves the pi-system states unperturbed within 0.02 eV because the OH sits 4.05 A from the charge center and does not contact the chromophore.",
+   "evidence_ids": [
+    "E1",
+    "E7"
+   ],
+   "scope_and_uncertainty": "Gas-phase-plus-continuum comparison at fixed protonation/formula; specific solvent or bio-interface interactions of the OH tail are not modeled."
+  },
+  {
+   "conclusion_id": "C5",
+   "statement": "Energy-definition hygiene is essential for these CT dyes and was enforced: the mu*-tuned KS orbital gaps (1.55-1.70 eV) coincidentally resemble S1 vertical energies here but differ from B3LYP gaps (2.00-2.18 eV) and from every adiabatic value (0.91-1.07 eV); no quantity was converted into another, and no singlet-triplet gap was read as a rate.",
+   "evidence_ids": [
+    "E2",
+    "E5",
+    "E6"
+   ],
+   "scope_and_uncertainty": "The accidental closeness of orbital gap and vertical S1 for this cyanine-like CT system is a level-specific coincidence, not a transferable relation."
+  }
+ ],
+ "limitations": [
+  "Isolated-cation + CPCM(water) continuum model: aggregates, micelles, protein/bio-interface environments and explicit ethanol/DMSO mixtures are not represented; the aggregation argument is a structure-energetic correspondence, not a simulation of the aggregated phase.",
+  "def2-SVP basis (tuning, spectra, relaxations): basis-set incompleteness shifts absolute excitation energies (typically a few tenths of eV for CT states); qualitative orderings and cross-dye differences are expected to be robust but were not extrapolated to the CBS/def2-TZVP limit.",
+  "Optimal tuning converged to a very small mu* (~0.015 bohr^-1, near the pure-BLYP short-range limit) because the delta-SCF IP (~4.66 eV) is shallow; the tuned gap is therefore a validated IP-consistent but low-range-separation solution, and CT emission energies at R_S1 (0.82-0.98 eV) may be underestimated by residual delocalization error - relative comparisons among the dyes are unaffected by construction.",
+  "S1 TD-DFT relaxations ended with converged gradient criteria but with the final Energy-change and MAX-step rows still failing the tight tolerance in all three dyes (ORCA verdict: 'The optimization has not yet converged'), so R_S1 is a near-converged minimum; adiabatic gaps and vertical-emission proxies carry an estimated <0.05 eV geometric uncertainty and vertical emission is reported as a proxy, not a simulated spectrum.",
+  "No spin-orbit coupling, no ISC/phosphorescence rates, no O2 encounter complexes, no ROS yields or quantum efficiencies were computed - the ROS statement is strictly an energetic-propensity mapping of the calculated singlet/triplet manifold onto the 470 nm excitation condition.",
+  "TD-DFT triplet energies (linear response) and delta-SCF triplet energies differ systematically by ~0.1 eV; both are reported and never mixed within one comparison.",
+  "40 earlier managed jobs failed (coarse mu-grid points at mu>=0.15 for several charge states, ORCA keyword/format probes, an LC-BLYP+D3BJ parameterization fatal, and superseded analysis scripts); their logs remain at outputs/execution_jobs/<job_id>/ and none of them contributed to reported numbers - the mu* brackets came from successful grid points only.",
+  "The route's restriction-intramolecular-motion hypothesis is supported at the level of soft-mode geometry response; confirming the actual nonradiative channel would require excited-state dynamics along the donor-twist coordinate (out of scope of this run)."
+ ],
+ "reproducibility": {
+  "software": [
+   "ORCA 6.1.1 (native: DFT, TD-DFT, RIJCOSX, CPCM, redundant-internal geometry optimization; execution via submit_native_job)",
+   "Python runtime 'core' (numpy, rdkit) for managed analysis programs (submit_analysis_program)",
+   "RDKit (topology construction, ring perception, conformer generation via ETKDG/MMFF)",
+   "GFN2-xTB (conformer pre-screening)"
+  ],
+  "model_and_settings": "System: isolated dye cations (charge +1, bromide counterion not modeled), singlet closed-shell unless noted. S0: B3LYP-D3BJ/def2-SVP, RIJCOSX, TightSCF, CPCM(Water). Tuning: LC-BLYP mu in %method RangeSepMu, J(mu)=eps_HOMO(mu)+[E_dication(mu)-E_cation(mu)] on frozen R0, grid 0.005-0.47, mu*=interpolated bracket (0.01553/0.01537/0.01613 bohr^-1 for YBL-OH/YBL/YOL). Spectroscopy: TD-DFT LC-BLYP(mu*)/def2-SVP/CPCM(Water) at R0, 6 singlets + 6 triplets (combined roots) and 12 singlets, NTO (DoNTO, threshold) and Mulliken fragment-per-MO populations with fragments donor(TPA)/bridge(styryl+thiophene+phenylene)/acceptor(N-heterocycle)/tail(alkyl). Triplet reference: delta-SCF UKS (1,3) at R0 with <S**2>. Baseline: B3LYP-D3BJ/def2-SVP (D3BJ only valid with B3LYP; fatal D3 parameterization with LC-BLYP in ORCA 6.1.1). Emission side: TD-DFT IRoot=1 S1 relaxation, same level. Energy definitions: DeltaE(X)=E_X(R0)-E_S0(R0) vertical; adiabatic gap E_tot(S1,R_S1)-E_S0(R0); vertical emission E(S1,R_S1)-E(S0,R_S1); orbital gaps from KS eigenvalues only; S1-T1 from consistent vertical references. Fragment atom maps are preserved in prep_summary.json and the labeled coordinate blocks of the es_decks/*.inp files.",
+  "artifact_index": [
+   "code/es_analysis3.py",
+   "code/gen_es_decks.py",
+   "code/gen_tune_decks_fine.py",
+   "code/geom_analysis.py",
+   "code/tune_analysis3.py",
+   "computational_route.md",
+   "data/inputs/molecular_identities.json",
+   "data/inputs/system.json",
+   "outputs/execution_jobs/job_032dcc7c68e24a5dbe6cdccc021c41a8/stdout.log",
+   "outputs/execution_jobs/job_07ac5aa17274422aa1fea3fd9c8a7af3/stdout.log",
+   "outputs/execution_jobs/job_24b5edc0906e48df81e032acc6efd28e/stdout.log",
+   "outputs/execution_jobs/job_3ac0373eb70e4fe69b6c80362f41e59d/outputs/geometry_summary.json",
+   "outputs/execution_jobs/job_3ac0373eb70e4fe69b6c80362f41e59d/stdout.log",
+   "outputs/execution_jobs/job_46077aa9b11b4996bcb833238df0ea05/outputs/es_decks/dscf_ybl_T.inp",
+   "outputs/execution_jobs/job_46077aa9b11b4996bcb833238df0ea05/outputs/es_decks/dscf_ybloh_T.inp",
+   "outputs/execution_jobs/job_46077aa9b11b4996bcb833238df0ea05/outputs/es_decks/dscf_yol_T.inp",
+   "outputs/execution_jobs/job_46077aa9b11b4996bcb833238df0ea05/outputs/es_decks/es_manifest_v4.json",
+   "outputs/execution_jobs/job_46077aa9b11b4996bcb833238df0ea05/outputs/es_decks/es_ybl_B.inp",
+   "outputs/execution_jobs/job_46077aa9b11b4996bcb833238df0ea05/outputs/es_decks/es_ybl_S.inp",
+   "outputs/execution_jobs/job_46077aa9b11b4996bcb833238df0ea05/outputs/es_decks/es_ybl_ST.inp",
+   "outputs/execution_jobs/job_46077aa9b11b4996bcb833238df0ea05/outputs/es_decks/es_ybloh_B.inp",
+   "outputs/execution_jobs/job_46077aa9b11b4996bcb833238df0ea05/outputs/es_decks/es_ybloh_S.inp",
+   "outputs/execution_jobs/job_46077aa9b11b4996bcb833238df0ea05/outputs/es_decks/es_ybloh_ST.inp",
+   "outputs/execution_jobs/job_46077aa9b11b4996bcb833238df0ea05/outputs/es_decks/es_yol_B.inp",
+   "outputs/execution_jobs/job_46077aa9b11b4996bcb833238df0ea05/outputs/es_decks/es_yol_S.inp",
+   "outputs/execution_jobs/job_46077aa9b11b4996bcb833238df0ea05/outputs/es_decks/es_yol_ST.inp",
+   "outputs/execution_jobs/job_46077aa9b11b4996bcb833238df0ea05/outputs/es_decks/s1opt_ybl.inp",
+   "outputs/execution_jobs/job_46077aa9b11b4996bcb833238df0ea05/outputs/es_decks/s1opt_ybloh.inp",
+   "outputs/execution_jobs/job_46077aa9b11b4996bcb833238df0ea05/outputs/es_decks/s1opt_yol.inp",
+   "outputs/execution_jobs/job_46077aa9b11b4996bcb833238df0ea05/stdout.log",
+   "outputs/execution_jobs/job_65e85718f70a4c5891ac78b3b17ed526/stdout.log",
+   "outputs/execution_jobs/job_7376cb1430654f72b39b20b736b443b1/stdout.log",
+   "outputs/execution_jobs/job_86b5c2e1c02643068ae2d2fd938005c0/stdout.log",
+   "outputs/execution_jobs/job_8e0537bf290840cfbc6441fe79af068a/stdout.log",
+   "outputs/execution_jobs/job_945f9cd3fba849db8dcd82dbabdbe96e/stdout.log",
+   "outputs/execution_jobs/job_98a6661868e9408caa1f5dbde928869d/outputs/es_final.json",
+   "outputs/execution_jobs/job_9da53c4cb4ba400cbad83f03b3efc367/stdout.log",
+   "outputs/execution_jobs/job_a121c6f14b3848cbac11c511f7caaf84/outputs/tune_summary3.json",
+   "outputs/execution_jobs/job_a121c6f14b3848cbac11c511f7caaf84/stdout.log",
+   "outputs/execution_jobs/job_a8d52b297f264a24812763c11522648d/stdout.log",
+   "outputs/execution_jobs/job_c1ac0596cb184b57b0947e0bb74a4073/stdout.log",
+   "outputs/execution_jobs/job_ca8a18188cc247bfbf7c3543673c2cd5/stdout.log",
+   "outputs/execution_jobs/job_caa79d23c1c44062a23ef95cd785e52a/stdout.log",
+   "outputs/execution_jobs/job_dfccfef3dd6549d687c3da2080da7a3f/outputs/prep_summary.json",
+   "outputs/execution_jobs/job_dfccfef3dd6549d687c3da2080da7a3f/stdout.log",
+   "outputs/execution_jobs/job_f968e0c908ec470e88509f798d163901/stdout.log",
+   "outputs/execution_jobs/job_fdccd40803e349e9a77bd7b72340610e/stdout.log",
+   "outputs/structures_s0/ybl_s0.xyz",
+   "outputs/structures_s0/ybloh_s0.xyz",
+   "outputs/structures_s0/yol_s0.xyz",
+   "task.md"
+  ]
+ }
+}

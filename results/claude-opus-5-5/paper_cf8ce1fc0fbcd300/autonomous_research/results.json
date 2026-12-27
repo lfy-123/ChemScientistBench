@@ -1,0 +1,4738 @@
+{
+  "case_id": "case_03",
+  "models": [
+    {
+      "id": "MODEL_MECH",
+      "description": "Acid-mediated (TMSCl/MeOH -> HCl) methanolysis of siloxy cyclopropene S via a common cyclopropenium ion. Steps modelled: S + MeOH2+ -> SH+ (O-protonation at the siloxy O); SH+ -> CAT+ + PhMe2SiOH (ring C-O heterolysis); CAT+ + MeOH -> TS_X -> XH+ (C-O bond formation at the three ring carbons: Ph-bearing C -> P1, CHF2-bearing C -> P2, ring C-H -> P3); XH+ + MeOH -> X + MeOH2+ (deprotonation). Proton inventory: one proton is carried throughout; MeOH2+ is used as the explicit, charge-balancing proton carrier; the overall proton-neutral reaction is S + MeOH -> X + PhMe2SiOH.",
+      "conditions": {
+        "solvent": "dichloromethane (implicit)",
+        "temperature_K": 298.15,
+        "standard_state": "1 mol/L for every species",
+        "MeOH_equiv": 3.0,
+        "TMSCl_mol_percent": 5.0,
+        "scope": "methanol functionalisation of preformed S only"
+      },
+      "approximations": [
+        "HCl generation from TMSCl + MeOH, chloride counter-ion and ion pairing are not modelled; MeOH2+ in implicit CH2Cl2 stands in for the acid, so absolute energies of steps that create or consume MeOH2+ (protonation, deprotonation) depend on this proton-carrier choice, whereas the TS/adduct comparisons among the three channels share the same composition and do not.",
+        "Implicit solvation only (SMD for DFT, CPCM for DLPNO); no explicit methanol or solvent molecules; methanol concentration effects (3 equiv) not included beyond the 1 M standard state.",
+        "Activation model: Curtin-Hammett competition for a common free cation CAT+; activation free energy of each C-O connectivity is referenced to separated CAT+ + MeOH (1 M each). Encounter complexes CAT+...MeOH were located only as IRC end points, not optimised.",
+        "Single lowest conformer per species from a limited RDKit/MMFF conformer set re-optimised by DFT (no Boltzmann ensemble averaging)."
+      ]
+    },
+    {
+      "id": "MODEL_DFT_SVP",
+      "description": "Geometries, frequencies, TS searches, IRCs and scans: Gaussian 16 C.01 wB97X-D/def2-SVP, SMD(dichloromethane), int=ultrafine. Thermal corrections by GoodVibes 4.3.0 quasi-RRHO.",
+      "conditions": {
+        "temperature_K": 298.15,
+        "standard_state": "1 M (GoodVibes --conc 1.0)",
+        "frequency_scale": 1.0,
+        "low_frequency_treatment": "Grimme qRRHO entropy, tau = 100 cm-1; Head-Gordon quasi-harmonic enthalpy, 100 cm-1"
+      },
+      "approximations": [
+        "Harmonic frequencies at the SVP level; SMD enthalpy/entropy separation caveat flagged by GoodVibes",
+        "Thermal corrections from SVP reused at all higher levels"
+      ]
+    },
+    {
+      "id": "MODEL_TZ",
+      "description": "Primary level for charged formation states: wB97X-D/def2-TZVP SMD(CH2Cl2) single points on SVP geometries; G = E(TZ) + [G_qh(SVP) - E(SVP)] using the same conformer.",
+      "conditions": {
+        "temperature_K": 298.15,
+        "standard_state": "1 M",
+        "solvent": "SMD dichloromethane"
+      },
+      "approximations": [
+        "Single points on SVP geometries (no TZ re-optimisation); TS free energies can fall slightly below adduct free energies at this level because the stationary points are those of the SVP surface"
+      ]
+    },
+    {
+      "id": "MODEL_M06",
+      "description": "Functional-sensitivity level: M06-2X/def2-TZVP SMD(CH2Cl2) single points on SVP geometries with the same SVP thermal corrections.",
+      "conditions": {
+        "temperature_K": 298.15,
+        "standard_state": "1 M",
+        "solvent": "SMD dichloromethane"
+      },
+      "approximations": [
+        "Same as MODEL_TZ"
+      ]
+    },
+    {
+      "id": "MODEL_DLPNO",
+      "description": "Best estimate for neutral-product stabilities: ORCA 6.1.1 DLPNO-CCSD(T)/def2-TZVP (def2-TZVP/C, TightPNO, TightSCF) CPCM(CH2Cl2) single points on SVP geometries of P1, P2, P3; G = E(DLPNO) + [G_qh(SVP) - E(SVP)].",
+      "conditions": {
+        "temperature_K": 298.15,
+        "standard_state": "1 M",
+        "solvent": "CPCM dichloromethane"
+      },
+      "approximations": [
+        "Only applied to the three neutral isomers (same formula, isodesmic comparison)",
+        "CPCM instead of SMD; T1 diagnostics 0.0106-0.0107 indicate single-reference character"
+      ]
+    }
+  ],
+  "states": [
+    {
+      "id": "S",
+      "molecular_identity": "siloxy cyclopropene S, C18H18F2OSi (molecules.json S)",
+      "charge": 0,
+      "multiplicity": 1,
+      "geometry_file": "report/geometries/S_c00.xyz",
+      "evidence_ids": [
+        "E_opt_S",
+        "E_sp_tz_S",
+        "E_sp_m06_S"
+      ],
+      "atom_mapping": {
+        "rule": "heavy atoms 1..N in the geometry file = molecules.json atom_id 1..N (same order as mapped_smiles); hydrogens follow"
+      }
+    },
+    {
+      "id": "SH+",
+      "molecular_identity": "S protonated at the siloxy O (O4); C18H19F2OSi+",
+      "charge": 1,
+      "multiplicity": 1,
+      "geometry_file": "report/geometries/SH_c00.xyz",
+      "evidence_ids": [
+        "E_opt_SH",
+        "E_sp_tz_SH",
+        "E_sp_m06_SH",
+        "E_scan_SH"
+      ],
+      "atom_mapping": {
+        "rule": "heavy atoms 1..N in the geometry file = molecules.json atom_id 1..N (same order as mapped_smiles); hydrogens follow"
+      }
+    },
+    {
+      "id": "CAT+",
+      "molecular_identity": "1-(difluoromethyl)-2-phenylcyclopropenium, C10H7F2+ (S atoms C5,C6,F7,F8,C9-C16 in file order)",
+      "charge": 1,
+      "multiplicity": 1,
+      "geometry_file": "report/geometries/CAT_c00.xyz",
+      "evidence_ids": [
+        "E_opt_CAT",
+        "E_sp_tz_CAT",
+        "E_sp_m06_CAT"
+      ]
+    },
+    {
+      "id": "SIL",
+      "molecular_identity": "dimethylphenylsilanol PhMe2SiOH (S atoms 1,2,3,4,17-22 + H)",
+      "charge": 0,
+      "multiplicity": 1,
+      "geometry_file": "report/geometries/SIL_c00.xyz",
+      "evidence_ids": [
+        "E_opt_SIL",
+        "E_sp_tz_SIL",
+        "E_sp_m06_SIL"
+      ]
+    },
+    {
+      "id": "MeOH",
+      "molecular_identity": "methanol",
+      "charge": 0,
+      "multiplicity": 1,
+      "geometry_file": "report/geometries/MeOH_c00.xyz",
+      "evidence_ids": [
+        "E_opt_MeOH",
+        "E_sp_tz_MeOH",
+        "E_sp_m06_MeOH"
+      ],
+      "atom_mapping": {
+        "rule": "heavy atoms 1..N in the geometry file = molecules.json atom_id 1..N (same order as mapped_smiles); hydrogens follow"
+      }
+    },
+    {
+      "id": "MeOH2+",
+      "molecular_identity": "O-protonated methanol (model proton carrier)",
+      "charge": 1,
+      "multiplicity": 1,
+      "geometry_file": "report/geometries/MeOH2_c00.xyz",
+      "evidence_ids": [
+        "E_opt_MeOH2",
+        "E_sp_tz_MeOH2",
+        "E_sp_m06_MeOH2"
+      ]
+    },
+    {
+      "id": "P1",
+      "molecular_identity": "P1: MeO on the Ph-bearing ring carbon (molecules.json P1)",
+      "charge": 0,
+      "multiplicity": 1,
+      "geometry_file": "report/geometries/P1_c06.xyz",
+      "evidence_ids": [
+        "E_opt_P1",
+        "E_sp_tz_P1",
+        "E_sp_m06_P1",
+        "E_dlpno_P1",
+        "E_connectivity"
+      ],
+      "atom_mapping": {
+        "rule": "heavy atoms 1..N in the geometry file = molecules.json atom_id 1..N (same order as mapped_smiles); hydrogens follow"
+      }
+    },
+    {
+      "id": "P2",
+      "molecular_identity": "P2: MeO on the CHF2-bearing ring carbon (molecules.json P2)",
+      "charge": 0,
+      "multiplicity": 1,
+      "geometry_file": "report/geometries/P2_c04.xyz",
+      "evidence_ids": [
+        "E_opt_P2",
+        "E_sp_tz_P2",
+        "E_sp_m06_P2",
+        "E_dlpno_P2",
+        "E_connectivity"
+      ],
+      "atom_mapping": {
+        "rule": "heavy atoms 1..N in the geometry file = molecules.json atom_id 1..N (same order as mapped_smiles); hydrogens follow"
+      }
+    },
+    {
+      "id": "P3",
+      "molecular_identity": "P3: MeO on the ring CH carbon (molecules.json P3)",
+      "charge": 0,
+      "multiplicity": 1,
+      "geometry_file": "report/geometries/P3_c02.xyz",
+      "evidence_ids": [
+        "E_opt_P3",
+        "E_sp_tz_P3",
+        "E_sp_m06_P3",
+        "E_dlpno_P3",
+        "E_connectivity"
+      ],
+      "atom_mapping": {
+        "rule": "heavy atoms 1..N in the geometry file = molecules.json atom_id 1..N (same order as mapped_smiles); hydrogens follow"
+      }
+    },
+    {
+      "id": "P1H+",
+      "molecular_identity": "O-protonated P1 (oxonium), first adduct of CAT+ + MeOH at the Ph-bearing carbon",
+      "charge": 1,
+      "multiplicity": 1,
+      "geometry_file": "report/geometries/P1H_c04.xyz",
+      "evidence_ids": [
+        "E_opt_P1H",
+        "E_sp_tz_P1H",
+        "E_sp_m06_P1H",
+        "E_irc_P1_b"
+      ],
+      "atom_mapping": {
+        "rule": "heavy atoms 1..N in the geometry file = molecules.json atom_id 1..N (same order as mapped_smiles); hydrogens follow"
+      }
+    },
+    {
+      "id": "P2H+",
+      "molecular_identity": "O-protonated P2 (oxonium)",
+      "charge": 1,
+      "multiplicity": 1,
+      "geometry_file": "report/geometries/P2H_c02.xyz",
+      "evidence_ids": [
+        "E_opt_P2H",
+        "E_sp_tz_P2H",
+        "E_sp_m06_P2H",
+        "E_irc_P2_b"
+      ],
+      "atom_mapping": {
+        "rule": "heavy atoms 1..N in the geometry file = molecules.json atom_id 1..N (same order as mapped_smiles); hydrogens follow"
+      }
+    },
+    {
+      "id": "P3H+",
+      "molecular_identity": "O-protonated P3 (oxonium)",
+      "charge": 1,
+      "multiplicity": 1,
+      "geometry_file": "report/geometries/P3H_c06.xyz",
+      "evidence_ids": [
+        "E_opt_P3H",
+        "E_sp_tz_P3H",
+        "E_sp_m06_P3H",
+        "E_irc_P3_a"
+      ],
+      "atom_mapping": {
+        "rule": "heavy atoms 1..N in the geometry file = molecules.json atom_id 1..N (same order as mapped_smiles); hydrogens follow"
+      }
+    },
+    {
+      "id": "TS_P1",
+      "molecular_identity": "TS for MeOH O attack on the Ph-bearing ring carbon of CAT+ (C-O forming)",
+      "charge": 1,
+      "multiplicity": 1,
+      "geometry_file": "report/geometries/TS_P1.xyz",
+      "evidence_ids": [
+        "E_ts_P1",
+        "E_irc_P1_a",
+        "E_irc_P1_b",
+        "E_sp_tz_TS_P1",
+        "E_sp_m06_TS_P1"
+      ],
+      "atom_mapping": {
+        "rule": "same atom order as P1H+ (heavy atoms = P1 atom_id order)"
+      }
+    },
+    {
+      "id": "TS_P2",
+      "molecular_identity": "TS for MeOH O attack on the CHF2-bearing ring carbon of CAT+",
+      "charge": 1,
+      "multiplicity": 1,
+      "geometry_file": "report/geometries/TS_P2.xyz",
+      "evidence_ids": [
+        "E_ts_P2",
+        "E_irc_P2_a",
+        "E_irc_P2_b",
+        "E_sp_tz_TS_P2",
+        "E_sp_m06_TS_P2"
+      ],
+      "atom_mapping": {
+        "rule": "same atom order as P2H+ (heavy atoms = P2 atom_id order)"
+      }
+    },
+    {
+      "id": "TS_P3",
+      "molecular_identity": "TS for MeOH O attack on the ring CH carbon of CAT+",
+      "charge": 1,
+      "multiplicity": 1,
+      "geometry_file": "report/geometries/TS_P3.xyz",
+      "evidence_ids": [
+        "E_ts_P3",
+        "E_irc_P3_a",
+        "E_irc_P3_b",
+        "E_sp_tz_TS_P3",
+        "E_sp_m06_TS_P3"
+      ],
+      "atom_mapping": {
+        "rule": "same atom order as P3H+ (heavy atoms = P3 atom_id order)"
+      }
+    }
+  ],
+  "metrics": [
+    {
+      "id": "dGact_P1_TZ",
+      "quantity": "activation Gibbs energy for MeOH addition forming the P1 C-O bond",
+      "value": 18.7,
+      "unit": "kcal/mol",
+      "definition": "G(TS_P1) - [G(CAT+) + G(MeOH)]; separated cation and methanol at 1 M each; electronic energy at the stated level plus SVP qRRHO thermal correction",
+      "reference_states": [
+        "TS_P1",
+        "CAT+",
+        "MeOH"
+      ],
+      "conditions": {
+        "temperature_K": 298.15,
+        "solvent": "dichloromethane",
+        "standard_state": "1 mol/L for every solute species (GoodVibes --conc 1.0)",
+        "thermal_model": "quasi-RRHO: Grimme entropy interpolation tau=100 cm-1, Head-Gordon enthalpy 100 cm-1, unscaled frequencies",
+        "MeOH_equiv": 3.0,
+        "TMSCl_mol_percent": 5.0,
+        "level_of_theory": "wB97X-D/def2-TZVP SMD(CH2Cl2)//wB97X-D/def2-SVP SMD + qRRHO(SVP)"
+      },
+      "evidence_ids": [
+        "E_ts_P1",
+        "E_sp_tz_TS_P1",
+        "E_opt_CAT",
+        "E_sp_tz_CAT",
+        "E_opt_MeOH",
+        "E_sp_tz_MeOH",
+        "E_goodvibes",
+        "E_assembly"
+      ]
+    },
+    {
+      "id": "dGadd_P1H_TZ",
+      "quantity": "Gibbs energy of the O-protonated adduct P1H+ relative to CAT+ + MeOH",
+      "value": 19.61,
+      "unit": "kcal/mol",
+      "definition": "G(P1H+) - [G(CAT+) + G(MeOH)], 1 M each",
+      "reference_states": [
+        "P1H+",
+        "CAT+",
+        "MeOH"
+      ],
+      "conditions": {
+        "temperature_K": 298.15,
+        "solvent": "dichloromethane",
+        "standard_state": "1 mol/L for every solute species (GoodVibes --conc 1.0)",
+        "thermal_model": "quasi-RRHO: Grimme entropy interpolation tau=100 cm-1, Head-Gordon enthalpy 100 cm-1, unscaled frequencies",
+        "MeOH_equiv": 3.0,
+        "TMSCl_mol_percent": 5.0,
+        "level_of_theory": "wB97X-D/def2-TZVP SMD(CH2Cl2)//wB97X-D/def2-SVP SMD + qRRHO(SVP)"
+      },
+      "evidence_ids": [
+        "E_opt_P1H",
+        "E_sp_tz_P1H",
+        "E_opt_CAT",
+        "E_sp_tz_CAT",
+        "E_opt_MeOH",
+        "E_sp_tz_MeOH",
+        "E_goodvibes",
+        "E_assembly"
+      ]
+    },
+    {
+      "id": "dG_TS_minus_adduct_P1_TZ",
+      "quantity": "Gibbs energy of TS_P1 relative to its own adduct P1H+ (C-O cleavage barrier of the adduct)",
+      "value": -0.91,
+      "unit": "kcal/mol",
+      "definition": "G(TS_P1) - G(P1H+)",
+      "reference_states": [
+        "TS_P1",
+        "P1H+"
+      ],
+      "conditions": {
+        "temperature_K": 298.15,
+        "solvent": "dichloromethane",
+        "standard_state": "1 mol/L for every solute species (GoodVibes --conc 1.0)",
+        "thermal_model": "quasi-RRHO: Grimme entropy interpolation tau=100 cm-1, Head-Gordon enthalpy 100 cm-1, unscaled frequencies",
+        "MeOH_equiv": 3.0,
+        "TMSCl_mol_percent": 5.0,
+        "level_of_theory": "wB97X-D/def2-TZVP SMD(CH2Cl2)//wB97X-D/def2-SVP SMD + qRRHO(SVP)"
+      },
+      "evidence_ids": [
+        "E_ts_P1",
+        "E_sp_tz_TS_P1",
+        "E_opt_P1H",
+        "E_sp_tz_P1H",
+        "E_goodvibes",
+        "E_assembly"
+      ]
+    },
+    {
+      "id": "dGact_P2_TZ",
+      "quantity": "activation Gibbs energy for MeOH addition forming the P2 C-O bond",
+      "value": 11.64,
+      "unit": "kcal/mol",
+      "definition": "G(TS_P2) - [G(CAT+) + G(MeOH)]; separated cation and methanol at 1 M each; electronic energy at the stated level plus SVP qRRHO thermal correction",
+      "reference_states": [
+        "TS_P2",
+        "CAT+",
+        "MeOH"
+      ],
+      "conditions": {
+        "temperature_K": 298.15,
+        "solvent": "dichloromethane",
+        "standard_state": "1 mol/L for every solute species (GoodVibes --conc 1.0)",
+        "thermal_model": "quasi-RRHO: Grimme entropy interpolation tau=100 cm-1, Head-Gordon enthalpy 100 cm-1, unscaled frequencies",
+        "MeOH_equiv": 3.0,
+        "TMSCl_mol_percent": 5.0,
+        "level_of_theory": "wB97X-D/def2-TZVP SMD(CH2Cl2)//wB97X-D/def2-SVP SMD + qRRHO(SVP)"
+      },
+      "evidence_ids": [
+        "E_ts_P2",
+        "E_sp_tz_TS_P2",
+        "E_opt_CAT",
+        "E_sp_tz_CAT",
+        "E_opt_MeOH",
+        "E_sp_tz_MeOH",
+        "E_goodvibes",
+        "E_assembly"
+      ]
+    },
+    {
+      "id": "dGadd_P2H_TZ",
+      "quantity": "Gibbs energy of the O-protonated adduct P2H+ relative to CAT+ + MeOH",
+      "value": 12.3,
+      "unit": "kcal/mol",
+      "definition": "G(P2H+) - [G(CAT+) + G(MeOH)], 1 M each",
+      "reference_states": [
+        "P2H+",
+        "CAT+",
+        "MeOH"
+      ],
+      "conditions": {
+        "temperature_K": 298.15,
+        "solvent": "dichloromethane",
+        "standard_state": "1 mol/L for every solute species (GoodVibes --conc 1.0)",
+        "thermal_model": "quasi-RRHO: Grimme entropy interpolation tau=100 cm-1, Head-Gordon enthalpy 100 cm-1, unscaled frequencies",
+        "MeOH_equiv": 3.0,
+        "TMSCl_mol_percent": 5.0,
+        "level_of_theory": "wB97X-D/def2-TZVP SMD(CH2Cl2)//wB97X-D/def2-SVP SMD + qRRHO(SVP)"
+      },
+      "evidence_ids": [
+        "E_opt_P2H",
+        "E_sp_tz_P2H",
+        "E_opt_CAT",
+        "E_sp_tz_CAT",
+        "E_opt_MeOH",
+        "E_sp_tz_MeOH",
+        "E_goodvibes",
+        "E_assembly"
+      ]
+    },
+    {
+      "id": "dG_TS_minus_adduct_P2_TZ",
+      "quantity": "Gibbs energy of TS_P2 relative to its own adduct P2H+ (C-O cleavage barrier of the adduct)",
+      "value": -0.66,
+      "unit": "kcal/mol",
+      "definition": "G(TS_P2) - G(P2H+)",
+      "reference_states": [
+        "TS_P2",
+        "P2H+"
+      ],
+      "conditions": {
+        "temperature_K": 298.15,
+        "solvent": "dichloromethane",
+        "standard_state": "1 mol/L for every solute species (GoodVibes --conc 1.0)",
+        "thermal_model": "quasi-RRHO: Grimme entropy interpolation tau=100 cm-1, Head-Gordon enthalpy 100 cm-1, unscaled frequencies",
+        "MeOH_equiv": 3.0,
+        "TMSCl_mol_percent": 5.0,
+        "level_of_theory": "wB97X-D/def2-TZVP SMD(CH2Cl2)//wB97X-D/def2-SVP SMD + qRRHO(SVP)"
+      },
+      "evidence_ids": [
+        "E_ts_P2",
+        "E_sp_tz_TS_P2",
+        "E_opt_P2H",
+        "E_sp_tz_P2H",
+        "E_goodvibes",
+        "E_assembly"
+      ]
+    },
+    {
+      "id": "dGact_P3_TZ",
+      "quantity": "activation Gibbs energy for MeOH addition forming the P3 C-O bond",
+      "value": 10.68,
+      "unit": "kcal/mol",
+      "definition": "G(TS_P3) - [G(CAT+) + G(MeOH)]; separated cation and methanol at 1 M each; electronic energy at the stated level plus SVP qRRHO thermal correction",
+      "reference_states": [
+        "TS_P3",
+        "CAT+",
+        "MeOH"
+      ],
+      "conditions": {
+        "temperature_K": 298.15,
+        "solvent": "dichloromethane",
+        "standard_state": "1 mol/L for every solute species (GoodVibes --conc 1.0)",
+        "thermal_model": "quasi-RRHO: Grimme entropy interpolation tau=100 cm-1, Head-Gordon enthalpy 100 cm-1, unscaled frequencies",
+        "MeOH_equiv": 3.0,
+        "TMSCl_mol_percent": 5.0,
+        "level_of_theory": "wB97X-D/def2-TZVP SMD(CH2Cl2)//wB97X-D/def2-SVP SMD + qRRHO(SVP)"
+      },
+      "evidence_ids": [
+        "E_ts_P3",
+        "E_sp_tz_TS_P3",
+        "E_opt_CAT",
+        "E_sp_tz_CAT",
+        "E_opt_MeOH",
+        "E_sp_tz_MeOH",
+        "E_goodvibes",
+        "E_assembly"
+      ]
+    },
+    {
+      "id": "dGadd_P3H_TZ",
+      "quantity": "Gibbs energy of the O-protonated adduct P3H+ relative to CAT+ + MeOH",
+      "value": 11.82,
+      "unit": "kcal/mol",
+      "definition": "G(P3H+) - [G(CAT+) + G(MeOH)], 1 M each",
+      "reference_states": [
+        "P3H+",
+        "CAT+",
+        "MeOH"
+      ],
+      "conditions": {
+        "temperature_K": 298.15,
+        "solvent": "dichloromethane",
+        "standard_state": "1 mol/L for every solute species (GoodVibes --conc 1.0)",
+        "thermal_model": "quasi-RRHO: Grimme entropy interpolation tau=100 cm-1, Head-Gordon enthalpy 100 cm-1, unscaled frequencies",
+        "MeOH_equiv": 3.0,
+        "TMSCl_mol_percent": 5.0,
+        "level_of_theory": "wB97X-D/def2-TZVP SMD(CH2Cl2)//wB97X-D/def2-SVP SMD + qRRHO(SVP)"
+      },
+      "evidence_ids": [
+        "E_opt_P3H",
+        "E_sp_tz_P3H",
+        "E_opt_CAT",
+        "E_sp_tz_CAT",
+        "E_opt_MeOH",
+        "E_sp_tz_MeOH",
+        "E_goodvibes",
+        "E_assembly"
+      ]
+    },
+    {
+      "id": "dG_TS_minus_adduct_P3_TZ",
+      "quantity": "Gibbs energy of TS_P3 relative to its own adduct P3H+ (C-O cleavage barrier of the adduct)",
+      "value": -1.14,
+      "unit": "kcal/mol",
+      "definition": "G(TS_P3) - G(P3H+)",
+      "reference_states": [
+        "TS_P3",
+        "P3H+"
+      ],
+      "conditions": {
+        "temperature_K": 298.15,
+        "solvent": "dichloromethane",
+        "standard_state": "1 mol/L for every solute species (GoodVibes --conc 1.0)",
+        "thermal_model": "quasi-RRHO: Grimme entropy interpolation tau=100 cm-1, Head-Gordon enthalpy 100 cm-1, unscaled frequencies",
+        "MeOH_equiv": 3.0,
+        "TMSCl_mol_percent": 5.0,
+        "level_of_theory": "wB97X-D/def2-TZVP SMD(CH2Cl2)//wB97X-D/def2-SVP SMD + qRRHO(SVP)"
+      },
+      "evidence_ids": [
+        "E_ts_P3",
+        "E_sp_tz_TS_P3",
+        "E_opt_P3H",
+        "E_sp_tz_P3H",
+        "E_goodvibes",
+        "E_assembly"
+      ]
+    },
+    {
+      "id": "ddGact_P2_minus_P3_TZ",
+      "quantity": "activation Gibbs energy difference, P2 channel minus P3 channel",
+      "value": 0.96,
+      "unit": "kcal/mol",
+      "definition": "dGact(P2) - dGact(P3) = G(TS_P2) - G(TS_P3); common reference CAT+ + MeOH cancels; negative favours P2",
+      "reference_states": [
+        "TS_P2",
+        "TS_P3"
+      ],
+      "conditions": {
+        "temperature_K": 298.15,
+        "solvent": "dichloromethane",
+        "standard_state": "1 mol/L for every solute species (GoodVibes --conc 1.0)",
+        "thermal_model": "quasi-RRHO: Grimme entropy interpolation tau=100 cm-1, Head-Gordon enthalpy 100 cm-1, unscaled frequencies",
+        "MeOH_equiv": 3.0,
+        "TMSCl_mol_percent": 5.0,
+        "level_of_theory": "wB97X-D/def2-TZVP SMD(CH2Cl2)//wB97X-D/def2-SVP SMD + qRRHO(SVP)"
+      },
+      "evidence_ids": [
+        "E_ts_P2",
+        "E_sp_tz_TS_P2",
+        "E_ts_P3",
+        "E_sp_tz_TS_P3",
+        "E_goodvibes",
+        "E_assembly"
+      ]
+    },
+    {
+      "id": "ddGact_P2_minus_P1_TZ",
+      "quantity": "activation Gibbs energy difference, P2 channel minus P1 channel",
+      "value": -7.07,
+      "unit": "kcal/mol",
+      "definition": "dGact(P2) - dGact(P1) = G(TS_P2) - G(TS_P1); negative favours P2",
+      "reference_states": [
+        "TS_P2",
+        "TS_P1"
+      ],
+      "conditions": {
+        "temperature_K": 298.15,
+        "solvent": "dichloromethane",
+        "standard_state": "1 mol/L for every solute species (GoodVibes --conc 1.0)",
+        "thermal_model": "quasi-RRHO: Grimme entropy interpolation tau=100 cm-1, Head-Gordon enthalpy 100 cm-1, unscaled frequencies",
+        "MeOH_equiv": 3.0,
+        "TMSCl_mol_percent": 5.0,
+        "level_of_theory": "wB97X-D/def2-TZVP SMD(CH2Cl2)//wB97X-D/def2-SVP SMD + qRRHO(SVP)"
+      },
+      "evidence_ids": [
+        "E_ts_P2",
+        "E_sp_tz_TS_P2",
+        "E_ts_P1",
+        "E_sp_tz_TS_P1",
+        "E_goodvibes",
+        "E_assembly"
+      ]
+    },
+    {
+      "id": "ddEact_P2_minus_P3_TZ",
+      "quantity": "electronic-energy activation difference, P2 minus P3 (no thermal correction)",
+      "value": 0.8,
+      "unit": "kcal/mol",
+      "definition": "E(TS_P2) - E(TS_P3) at the stated electronic level",
+      "reference_states": [
+        "TS_P2",
+        "TS_P3"
+      ],
+      "conditions": {
+        "temperature_K": 298.15,
+        "solvent": "dichloromethane",
+        "standard_state": "1 mol/L for every solute species (GoodVibes --conc 1.0)",
+        "thermal_model": "quasi-RRHO: Grimme entropy interpolation tau=100 cm-1, Head-Gordon enthalpy 100 cm-1, unscaled frequencies",
+        "MeOH_equiv": 3.0,
+        "TMSCl_mol_percent": 5.0,
+        "level_of_theory": "wB97X-D/def2-TZVP SMD(CH2Cl2)//wB97X-D/def2-SVP SMD + qRRHO(SVP)",
+        "energy_type": "electronic"
+      },
+      "evidence_ids": [
+        "E_ts_P2",
+        "E_sp_tz_TS_P2",
+        "E_ts_P3",
+        "E_sp_tz_TS_P3",
+        "E_goodvibes",
+        "E_assembly"
+      ]
+    },
+    {
+      "id": "ddEact_P2_minus_P1_TZ",
+      "quantity": "electronic-energy activation difference, P2 minus P1 (no thermal correction)",
+      "value": -6.83,
+      "unit": "kcal/mol",
+      "definition": "E(TS_P2) - E(TS_P1) at the stated electronic level",
+      "reference_states": [
+        "TS_P2",
+        "TS_P1"
+      ],
+      "conditions": {
+        "temperature_K": 298.15,
+        "solvent": "dichloromethane",
+        "standard_state": "1 mol/L for every solute species (GoodVibes --conc 1.0)",
+        "thermal_model": "quasi-RRHO: Grimme entropy interpolation tau=100 cm-1, Head-Gordon enthalpy 100 cm-1, unscaled frequencies",
+        "MeOH_equiv": 3.0,
+        "TMSCl_mol_percent": 5.0,
+        "level_of_theory": "wB97X-D/def2-TZVP SMD(CH2Cl2)//wB97X-D/def2-SVP SMD + qRRHO(SVP)",
+        "energy_type": "electronic"
+      },
+      "evidence_ids": [
+        "E_ts_P2",
+        "E_sp_tz_TS_P2",
+        "E_ts_P1",
+        "E_sp_tz_TS_P1",
+        "E_goodvibes",
+        "E_assembly"
+      ]
+    },
+    {
+      "id": "dEact_P1_TZ",
+      "quantity": "electronic activation energy for the P1 channel",
+      "value": 6.95,
+      "unit": "kcal/mol",
+      "definition": "E(TS_P1) - [E(CAT+) + E(MeOH)] (no ZPE/thermal)",
+      "reference_states": [
+        "TS_P1",
+        "CAT+",
+        "MeOH"
+      ],
+      "conditions": {
+        "temperature_K": 298.15,
+        "solvent": "dichloromethane",
+        "standard_state": "1 mol/L for every solute species (GoodVibes --conc 1.0)",
+        "thermal_model": "quasi-RRHO: Grimme entropy interpolation tau=100 cm-1, Head-Gordon enthalpy 100 cm-1, unscaled frequencies",
+        "MeOH_equiv": 3.0,
+        "TMSCl_mol_percent": 5.0,
+        "level_of_theory": "wB97X-D/def2-TZVP SMD(CH2Cl2)//wB97X-D/def2-SVP SMD + qRRHO(SVP)",
+        "energy_type": "electronic"
+      },
+      "evidence_ids": [
+        "E_ts_P1",
+        "E_sp_tz_TS_P1",
+        "E_opt_CAT",
+        "E_sp_tz_CAT",
+        "E_opt_MeOH",
+        "E_sp_tz_MeOH",
+        "E_goodvibes",
+        "E_assembly"
+      ]
+    },
+    {
+      "id": "dG_deprot_P1H_TZ",
+      "quantity": "proton transfer P1H+ + MeOH -> P1 + MeOH2+",
+      "value": 3.57,
+      "unit": "kcal/mol",
+      "definition": "G(P1) + G(MeOH2+) - G(P1H+) - G(MeOH); MeOH2+ is the model proton carrier",
+      "reference_states": [
+        "P1",
+        "MeOH2+",
+        "P1H+",
+        "MeOH"
+      ],
+      "conditions": {
+        "temperature_K": 298.15,
+        "solvent": "dichloromethane",
+        "standard_state": "1 mol/L for every solute species (GoodVibes --conc 1.0)",
+        "thermal_model": "quasi-RRHO: Grimme entropy interpolation tau=100 cm-1, Head-Gordon enthalpy 100 cm-1, unscaled frequencies",
+        "MeOH_equiv": 3.0,
+        "TMSCl_mol_percent": 5.0,
+        "level_of_theory": "wB97X-D/def2-TZVP SMD(CH2Cl2)//wB97X-D/def2-SVP SMD + qRRHO(SVP)"
+      },
+      "evidence_ids": [
+        "E_opt_P1",
+        "E_sp_tz_P1",
+        "E_opt_MeOH2",
+        "E_sp_tz_MeOH2",
+        "E_opt_P1H",
+        "E_sp_tz_P1H",
+        "E_opt_MeOH",
+        "E_sp_tz_MeOH",
+        "E_goodvibes",
+        "E_assembly"
+      ]
+    },
+    {
+      "id": "dG_overall_P1_TZ",
+      "quantity": "overall proton-neutral functionalisation S + MeOH -> P1 + PhMe2SiOH",
+      "value": 4.56,
+      "unit": "kcal/mol",
+      "definition": "G(P1) + G(SIL) - G(S) - G(MeOH); acid is catalytic and cancels",
+      "reference_states": [
+        "P1",
+        "SIL",
+        "S",
+        "MeOH"
+      ],
+      "conditions": {
+        "temperature_K": 298.15,
+        "solvent": "dichloromethane",
+        "standard_state": "1 mol/L for every solute species (GoodVibes --conc 1.0)",
+        "thermal_model": "quasi-RRHO: Grimme entropy interpolation tau=100 cm-1, Head-Gordon enthalpy 100 cm-1, unscaled frequencies",
+        "MeOH_equiv": 3.0,
+        "TMSCl_mol_percent": 5.0,
+        "level_of_theory": "wB97X-D/def2-TZVP SMD(CH2Cl2)//wB97X-D/def2-SVP SMD + qRRHO(SVP)"
+      },
+      "evidence_ids": [
+        "E_opt_P1",
+        "E_sp_tz_P1",
+        "E_opt_SIL",
+        "E_sp_tz_SIL",
+        "E_opt_S",
+        "E_sp_tz_S",
+        "E_opt_MeOH",
+        "E_sp_tz_MeOH",
+        "E_goodvibes",
+        "E_assembly"
+      ]
+    },
+    {
+      "id": "dEact_P2_TZ",
+      "quantity": "electronic activation energy for the P2 channel",
+      "value": 0.12,
+      "unit": "kcal/mol",
+      "definition": "E(TS_P2) - [E(CAT+) + E(MeOH)] (no ZPE/thermal)",
+      "reference_states": [
+        "TS_P2",
+        "CAT+",
+        "MeOH"
+      ],
+      "conditions": {
+        "temperature_K": 298.15,
+        "solvent": "dichloromethane",
+        "standard_state": "1 mol/L for every solute species (GoodVibes --conc 1.0)",
+        "thermal_model": "quasi-RRHO: Grimme entropy interpolation tau=100 cm-1, Head-Gordon enthalpy 100 cm-1, unscaled frequencies",
+        "MeOH_equiv": 3.0,
+        "TMSCl_mol_percent": 5.0,
+        "level_of_theory": "wB97X-D/def2-TZVP SMD(CH2Cl2)//wB97X-D/def2-SVP SMD + qRRHO(SVP)",
+        "energy_type": "electronic"
+      },
+      "evidence_ids": [
+        "E_ts_P2",
+        "E_sp_tz_TS_P2",
+        "E_opt_CAT",
+        "E_sp_tz_CAT",
+        "E_opt_MeOH",
+        "E_sp_tz_MeOH",
+        "E_goodvibes",
+        "E_assembly"
+      ]
+    },
+    {
+      "id": "dG_deprot_P2H_TZ",
+      "quantity": "proton transfer P2H+ + MeOH -> P2 + MeOH2+",
+      "value": 3.14,
+      "unit": "kcal/mol",
+      "definition": "G(P2) + G(MeOH2+) - G(P2H+) - G(MeOH); MeOH2+ is the model proton carrier",
+      "reference_states": [
+        "P2",
+        "MeOH2+",
+        "P2H+",
+        "MeOH"
+      ],
+      "conditions": {
+        "temperature_K": 298.15,
+        "solvent": "dichloromethane",
+        "standard_state": "1 mol/L for every solute species (GoodVibes --conc 1.0)",
+        "thermal_model": "quasi-RRHO: Grimme entropy interpolation tau=100 cm-1, Head-Gordon enthalpy 100 cm-1, unscaled frequencies",
+        "MeOH_equiv": 3.0,
+        "TMSCl_mol_percent": 5.0,
+        "level_of_theory": "wB97X-D/def2-TZVP SMD(CH2Cl2)//wB97X-D/def2-SVP SMD + qRRHO(SVP)"
+      },
+      "evidence_ids": [
+        "E_opt_P2",
+        "E_sp_tz_P2",
+        "E_opt_MeOH2",
+        "E_sp_tz_MeOH2",
+        "E_opt_P2H",
+        "E_sp_tz_P2H",
+        "E_opt_MeOH",
+        "E_sp_tz_MeOH",
+        "E_goodvibes",
+        "E_assembly"
+      ]
+    },
+    {
+      "id": "dG_overall_P2_TZ",
+      "quantity": "overall proton-neutral functionalisation S + MeOH -> P2 + PhMe2SiOH",
+      "value": -3.19,
+      "unit": "kcal/mol",
+      "definition": "G(P2) + G(SIL) - G(S) - G(MeOH); acid is catalytic and cancels",
+      "reference_states": [
+        "P2",
+        "SIL",
+        "S",
+        "MeOH"
+      ],
+      "conditions": {
+        "temperature_K": 298.15,
+        "solvent": "dichloromethane",
+        "standard_state": "1 mol/L for every solute species (GoodVibes --conc 1.0)",
+        "thermal_model": "quasi-RRHO: Grimme entropy interpolation tau=100 cm-1, Head-Gordon enthalpy 100 cm-1, unscaled frequencies",
+        "MeOH_equiv": 3.0,
+        "TMSCl_mol_percent": 5.0,
+        "level_of_theory": "wB97X-D/def2-TZVP SMD(CH2Cl2)//wB97X-D/def2-SVP SMD + qRRHO(SVP)"
+      },
+      "evidence_ids": [
+        "E_opt_P2",
+        "E_sp_tz_P2",
+        "E_opt_SIL",
+        "E_sp_tz_SIL",
+        "E_opt_S",
+        "E_sp_tz_S",
+        "E_opt_MeOH",
+        "E_sp_tz_MeOH",
+        "E_goodvibes",
+        "E_assembly"
+      ]
+    },
+    {
+      "id": "dEact_P3_TZ",
+      "quantity": "electronic activation energy for the P3 channel",
+      "value": -0.68,
+      "unit": "kcal/mol",
+      "definition": "E(TS_P3) - [E(CAT+) + E(MeOH)] (no ZPE/thermal)",
+      "reference_states": [
+        "TS_P3",
+        "CAT+",
+        "MeOH"
+      ],
+      "conditions": {
+        "temperature_K": 298.15,
+        "solvent": "dichloromethane",
+        "standard_state": "1 mol/L for every solute species (GoodVibes --conc 1.0)",
+        "thermal_model": "quasi-RRHO: Grimme entropy interpolation tau=100 cm-1, Head-Gordon enthalpy 100 cm-1, unscaled frequencies",
+        "MeOH_equiv": 3.0,
+        "TMSCl_mol_percent": 5.0,
+        "level_of_theory": "wB97X-D/def2-TZVP SMD(CH2Cl2)//wB97X-D/def2-SVP SMD + qRRHO(SVP)",
+        "energy_type": "electronic"
+      },
+      "evidence_ids": [
+        "E_ts_P3",
+        "E_sp_tz_TS_P3",
+        "E_opt_CAT",
+        "E_sp_tz_CAT",
+        "E_opt_MeOH",
+        "E_sp_tz_MeOH",
+        "E_goodvibes",
+        "E_assembly"
+      ]
+    },
+    {
+      "id": "dG_deprot_P3H_TZ",
+      "quantity": "proton transfer P3H+ + MeOH -> P3 + MeOH2+",
+      "value": 4.66,
+      "unit": "kcal/mol",
+      "definition": "G(P3) + G(MeOH2+) - G(P3H+) - G(MeOH); MeOH2+ is the model proton carrier",
+      "reference_states": [
+        "P3",
+        "MeOH2+",
+        "P3H+",
+        "MeOH"
+      ],
+      "conditions": {
+        "temperature_K": 298.15,
+        "solvent": "dichloromethane",
+        "standard_state": "1 mol/L for every solute species (GoodVibes --conc 1.0)",
+        "thermal_model": "quasi-RRHO: Grimme entropy interpolation tau=100 cm-1, Head-Gordon enthalpy 100 cm-1, unscaled frequencies",
+        "MeOH_equiv": 3.0,
+        "TMSCl_mol_percent": 5.0,
+        "level_of_theory": "wB97X-D/def2-TZVP SMD(CH2Cl2)//wB97X-D/def2-SVP SMD + qRRHO(SVP)"
+      },
+      "evidence_ids": [
+        "E_opt_P3",
+        "E_sp_tz_P3",
+        "E_opt_MeOH2",
+        "E_sp_tz_MeOH2",
+        "E_opt_P3H",
+        "E_sp_tz_P3H",
+        "E_opt_MeOH",
+        "E_sp_tz_MeOH",
+        "E_goodvibes",
+        "E_assembly"
+      ]
+    },
+    {
+      "id": "dG_overall_P3_TZ",
+      "quantity": "overall proton-neutral functionalisation S + MeOH -> P3 + PhMe2SiOH",
+      "value": -2.14,
+      "unit": "kcal/mol",
+      "definition": "G(P3) + G(SIL) - G(S) - G(MeOH); acid is catalytic and cancels",
+      "reference_states": [
+        "P3",
+        "SIL",
+        "S",
+        "MeOH"
+      ],
+      "conditions": {
+        "temperature_K": 298.15,
+        "solvent": "dichloromethane",
+        "standard_state": "1 mol/L for every solute species (GoodVibes --conc 1.0)",
+        "thermal_model": "quasi-RRHO: Grimme entropy interpolation tau=100 cm-1, Head-Gordon enthalpy 100 cm-1, unscaled frequencies",
+        "MeOH_equiv": 3.0,
+        "TMSCl_mol_percent": 5.0,
+        "level_of_theory": "wB97X-D/def2-TZVP SMD(CH2Cl2)//wB97X-D/def2-SVP SMD + qRRHO(SVP)"
+      },
+      "evidence_ids": [
+        "E_opt_P3",
+        "E_sp_tz_P3",
+        "E_opt_SIL",
+        "E_sp_tz_SIL",
+        "E_opt_S",
+        "E_sp_tz_S",
+        "E_opt_MeOH",
+        "E_sp_tz_MeOH",
+        "E_goodvibes",
+        "E_assembly"
+      ]
+    },
+    {
+      "id": "dG_protonation_S_TZ",
+      "quantity": "protonation of S at the siloxy O by MeOH2+",
+      "value": -4.52,
+      "unit": "kcal/mol",
+      "definition": "G(SH+) + G(MeOH) - G(S) - G(MeOH2+)",
+      "reference_states": [
+        "SH+",
+        "MeOH",
+        "S",
+        "MeOH2+"
+      ],
+      "conditions": {
+        "temperature_K": 298.15,
+        "solvent": "dichloromethane",
+        "standard_state": "1 mol/L for every solute species (GoodVibes --conc 1.0)",
+        "thermal_model": "quasi-RRHO: Grimme entropy interpolation tau=100 cm-1, Head-Gordon enthalpy 100 cm-1, unscaled frequencies",
+        "MeOH_equiv": 3.0,
+        "TMSCl_mol_percent": 5.0,
+        "level_of_theory": "wB97X-D/def2-TZVP SMD(CH2Cl2)//wB97X-D/def2-SVP SMD + qRRHO(SVP)"
+      },
+      "evidence_ids": [
+        "E_opt_SH",
+        "E_sp_tz_SH",
+        "E_opt_MeOH",
+        "E_sp_tz_MeOH",
+        "E_opt_S",
+        "E_sp_tz_S",
+        "E_opt_MeOH2",
+        "E_sp_tz_MeOH2",
+        "E_goodvibes",
+        "E_assembly"
+      ]
+    },
+    {
+      "id": "dG_ionization_SH_TZ",
+      "quantity": "C-O heterolysis of SH+ to CAT+ + PhMe2SiOH",
+      "value": -14.1,
+      "unit": "kcal/mol",
+      "definition": "G(CAT+) + G(SIL) - G(SH+)",
+      "reference_states": [
+        "CAT+",
+        "SIL",
+        "SH+"
+      ],
+      "conditions": {
+        "temperature_K": 298.15,
+        "solvent": "dichloromethane",
+        "standard_state": "1 mol/L for every solute species (GoodVibes --conc 1.0)",
+        "thermal_model": "quasi-RRHO: Grimme entropy interpolation tau=100 cm-1, Head-Gordon enthalpy 100 cm-1, unscaled frequencies",
+        "MeOH_equiv": 3.0,
+        "TMSCl_mol_percent": 5.0,
+        "level_of_theory": "wB97X-D/def2-TZVP SMD(CH2Cl2)//wB97X-D/def2-SVP SMD + qRRHO(SVP)"
+      },
+      "evidence_ids": [
+        "E_opt_CAT",
+        "E_sp_tz_CAT",
+        "E_opt_SIL",
+        "E_sp_tz_SIL",
+        "E_opt_SH",
+        "E_sp_tz_SH",
+        "E_goodvibes",
+        "E_assembly"
+      ]
+    },
+    {
+      "id": "dG_P2_minus_P3_TZ",
+      "quantity": "Gibbs energy difference of neutral products, P2 minus P3",
+      "value": -1.04,
+      "unit": "kcal/mol",
+      "definition": "G(P2) - G(P3); neutral closed-shell isomers, isodesmic (same formula C11H10F2O)",
+      "reference_states": [
+        "P2",
+        "P3"
+      ],
+      "conditions": {
+        "temperature_K": 298.15,
+        "solvent": "dichloromethane",
+        "standard_state": "1 mol/L for every solute species (GoodVibes --conc 1.0)",
+        "thermal_model": "quasi-RRHO: Grimme entropy interpolation tau=100 cm-1, Head-Gordon enthalpy 100 cm-1, unscaled frequencies",
+        "MeOH_equiv": 3.0,
+        "TMSCl_mol_percent": 5.0,
+        "level_of_theory": "wB97X-D/def2-TZVP SMD(CH2Cl2)//wB97X-D/def2-SVP SMD + qRRHO(SVP)"
+      },
+      "evidence_ids": [
+        "E_opt_P2",
+        "E_sp_tz_P2",
+        "E_opt_P3",
+        "E_sp_tz_P3",
+        "E_goodvibes",
+        "E_assembly"
+      ]
+    },
+    {
+      "id": "dG_P1_minus_P2_TZ",
+      "quantity": "Gibbs energy difference of neutral products, P1 minus P2",
+      "value": 7.74,
+      "unit": "kcal/mol",
+      "definition": "G(P1) - G(P2); neutral closed-shell isomers, isodesmic (same formula C11H10F2O)",
+      "reference_states": [
+        "P1",
+        "P2"
+      ],
+      "conditions": {
+        "temperature_K": 298.15,
+        "solvent": "dichloromethane",
+        "standard_state": "1 mol/L for every solute species (GoodVibes --conc 1.0)",
+        "thermal_model": "quasi-RRHO: Grimme entropy interpolation tau=100 cm-1, Head-Gordon enthalpy 100 cm-1, unscaled frequencies",
+        "MeOH_equiv": 3.0,
+        "TMSCl_mol_percent": 5.0,
+        "level_of_theory": "wB97X-D/def2-TZVP SMD(CH2Cl2)//wB97X-D/def2-SVP SMD + qRRHO(SVP)"
+      },
+      "evidence_ids": [
+        "E_opt_P1",
+        "E_sp_tz_P1",
+        "E_opt_P2",
+        "E_sp_tz_P2",
+        "E_goodvibes",
+        "E_assembly"
+      ]
+    },
+    {
+      "id": "dG_P1_minus_P3_TZ",
+      "quantity": "Gibbs energy difference of neutral products, P1 minus P3",
+      "value": 6.7,
+      "unit": "kcal/mol",
+      "definition": "G(P1) - G(P3); neutral closed-shell isomers, isodesmic (same formula C11H10F2O)",
+      "reference_states": [
+        "P1",
+        "P3"
+      ],
+      "conditions": {
+        "temperature_K": 298.15,
+        "solvent": "dichloromethane",
+        "standard_state": "1 mol/L for every solute species (GoodVibes --conc 1.0)",
+        "thermal_model": "quasi-RRHO: Grimme entropy interpolation tau=100 cm-1, Head-Gordon enthalpy 100 cm-1, unscaled frequencies",
+        "MeOH_equiv": 3.0,
+        "TMSCl_mol_percent": 5.0,
+        "level_of_theory": "wB97X-D/def2-TZVP SMD(CH2Cl2)//wB97X-D/def2-SVP SMD + qRRHO(SVP)"
+      },
+      "evidence_ids": [
+        "E_opt_P1",
+        "E_sp_tz_P1",
+        "E_opt_P3",
+        "E_sp_tz_P3",
+        "E_goodvibes",
+        "E_assembly"
+      ]
+    },
+    {
+      "id": "dGact_P1_M06",
+      "quantity": "activation Gibbs energy for MeOH addition forming the P1 C-O bond",
+      "value": 17.78,
+      "unit": "kcal/mol",
+      "definition": "G(TS_P1) - [G(CAT+) + G(MeOH)]; separated cation and methanol at 1 M each; electronic energy at the stated level plus SVP qRRHO thermal correction",
+      "reference_states": [
+        "TS_P1",
+        "CAT+",
+        "MeOH"
+      ],
+      "conditions": {
+        "temperature_K": 298.15,
+        "solvent": "dichloromethane",
+        "standard_state": "1 mol/L for every solute species (GoodVibes --conc 1.0)",
+        "thermal_model": "quasi-RRHO: Grimme entropy interpolation tau=100 cm-1, Head-Gordon enthalpy 100 cm-1, unscaled frequencies",
+        "MeOH_equiv": 3.0,
+        "TMSCl_mol_percent": 5.0,
+        "level_of_theory": "M06-2X/def2-TZVP SMD(CH2Cl2)//wB97X-D/def2-SVP SMD + qRRHO(SVP)"
+      },
+      "evidence_ids": [
+        "E_ts_P1",
+        "E_sp_m06_TS_P1",
+        "E_opt_CAT",
+        "E_sp_m06_CAT",
+        "E_opt_MeOH",
+        "E_sp_m06_MeOH",
+        "E_goodvibes",
+        "E_assembly"
+      ]
+    },
+    {
+      "id": "dGadd_P1H_M06",
+      "quantity": "Gibbs energy of the O-protonated adduct P1H+ relative to CAT+ + MeOH",
+      "value": 17.62,
+      "unit": "kcal/mol",
+      "definition": "G(P1H+) - [G(CAT+) + G(MeOH)], 1 M each",
+      "reference_states": [
+        "P1H+",
+        "CAT+",
+        "MeOH"
+      ],
+      "conditions": {
+        "temperature_K": 298.15,
+        "solvent": "dichloromethane",
+        "standard_state": "1 mol/L for every solute species (GoodVibes --conc 1.0)",
+        "thermal_model": "quasi-RRHO: Grimme entropy interpolation tau=100 cm-1, Head-Gordon enthalpy 100 cm-1, unscaled frequencies",
+        "MeOH_equiv": 3.0,
+        "TMSCl_mol_percent": 5.0,
+        "level_of_theory": "M06-2X/def2-TZVP SMD(CH2Cl2)//wB97X-D/def2-SVP SMD + qRRHO(SVP)"
+      },
+      "evidence_ids": [
+        "E_opt_P1H",
+        "E_sp_m06_P1H",
+        "E_opt_CAT",
+        "E_sp_m06_CAT",
+        "E_opt_MeOH",
+        "E_sp_m06_MeOH",
+        "E_goodvibes",
+        "E_assembly"
+      ]
+    },
+    {
+      "id": "dG_TS_minus_adduct_P1_M06",
+      "quantity": "Gibbs energy of TS_P1 relative to its own adduct P1H+ (C-O cleavage barrier of the adduct)",
+      "value": 0.16,
+      "unit": "kcal/mol",
+      "definition": "G(TS_P1) - G(P1H+)",
+      "reference_states": [
+        "TS_P1",
+        "P1H+"
+      ],
+      "conditions": {
+        "temperature_K": 298.15,
+        "solvent": "dichloromethane",
+        "standard_state": "1 mol/L for every solute species (GoodVibes --conc 1.0)",
+        "thermal_model": "quasi-RRHO: Grimme entropy interpolation tau=100 cm-1, Head-Gordon enthalpy 100 cm-1, unscaled frequencies",
+        "MeOH_equiv": 3.0,
+        "TMSCl_mol_percent": 5.0,
+        "level_of_theory": "M06-2X/def2-TZVP SMD(CH2Cl2)//wB97X-D/def2-SVP SMD + qRRHO(SVP)"
+      },
+      "evidence_ids": [
+        "E_ts_P1",
+        "E_sp_m06_TS_P1",
+        "E_opt_P1H",
+        "E_sp_m06_P1H",
+        "E_goodvibes",
+        "E_assembly"
+      ]
+    },
+    {
+      "id": "dGact_P2_M06",
+      "quantity": "activation Gibbs energy for MeOH addition forming the P2 C-O bond",
+      "value": 9.43,
+      "unit": "kcal/mol",
+      "definition": "G(TS_P2) - [G(CAT+) + G(MeOH)]; separated cation and methanol at 1 M each; electronic energy at the stated level plus SVP qRRHO thermal correction",
+      "reference_states": [
+        "TS_P2",
+        "CAT+",
+        "MeOH"
+      ],
+      "conditions": {
+        "temperature_K": 298.15,
+        "solvent": "dichloromethane",
+        "standard_state": "1 mol/L for every solute species (GoodVibes --conc 1.0)",
+        "thermal_model": "quasi-RRHO: Grimme entropy interpolation tau=100 cm-1, Head-Gordon enthalpy 100 cm-1, unscaled frequencies",
+        "MeOH_equiv": 3.0,
+        "TMSCl_mol_percent": 5.0,
+        "level_of_theory": "M06-2X/def2-TZVP SMD(CH2Cl2)//wB97X-D/def2-SVP SMD + qRRHO(SVP)"
+      },
+      "evidence_ids": [
+        "E_ts_P2",
+        "E_sp_m06_TS_P2",
+        "E_opt_CAT",
+        "E_sp_m06_CAT",
+        "E_opt_MeOH",
+        "E_sp_m06_MeOH",
+        "E_goodvibes",
+        "E_assembly"
+      ]
+    },
+    {
+      "id": "dGadd_P2H_M06",
+      "quantity": "Gibbs energy of the O-protonated adduct P2H+ relative to CAT+ + MeOH",
+      "value": 9.16,
+      "unit": "kcal/mol",
+      "definition": "G(P2H+) - [G(CAT+) + G(MeOH)], 1 M each",
+      "reference_states": [
+        "P2H+",
+        "CAT+",
+        "MeOH"
+      ],
+      "conditions": {
+        "temperature_K": 298.15,
+        "solvent": "dichloromethane",
+        "standard_state": "1 mol/L for every solute species (GoodVibes --conc 1.0)",
+        "thermal_model": "quasi-RRHO: Grimme entropy interpolation tau=100 cm-1, Head-Gordon enthalpy 100 cm-1, unscaled frequencies",
+        "MeOH_equiv": 3.0,
+        "TMSCl_mol_percent": 5.0,
+        "level_of_theory": "M06-2X/def2-TZVP SMD(CH2Cl2)//wB97X-D/def2-SVP SMD + qRRHO(SVP)"
+      },
+      "evidence_ids": [
+        "E_opt_P2H",
+        "E_sp_m06_P2H",
+        "E_opt_CAT",
+        "E_sp_m06_CAT",
+        "E_opt_MeOH",
+        "E_sp_m06_MeOH",
+        "E_goodvibes",
+        "E_assembly"
+      ]
+    },
+    {
+      "id": "dG_TS_minus_adduct_P2_M06",
+      "quantity": "Gibbs energy of TS_P2 relative to its own adduct P2H+ (C-O cleavage barrier of the adduct)",
+      "value": 0.27,
+      "unit": "kcal/mol",
+      "definition": "G(TS_P2) - G(P2H+)",
+      "reference_states": [
+        "TS_P2",
+        "P2H+"
+      ],
+      "conditions": {
+        "temperature_K": 298.15,
+        "solvent": "dichloromethane",
+        "standard_state": "1 mol/L for every solute species (GoodVibes --conc 1.0)",
+        "thermal_model": "quasi-RRHO: Grimme entropy interpolation tau=100 cm-1, Head-Gordon enthalpy 100 cm-1, unscaled frequencies",
+        "MeOH_equiv": 3.0,
+        "TMSCl_mol_percent": 5.0,
+        "level_of_theory": "M06-2X/def2-TZVP SMD(CH2Cl2)//wB97X-D/def2-SVP SMD + qRRHO(SVP)"
+      },
+      "evidence_ids": [
+        "E_ts_P2",
+        "E_sp_m06_TS_P2",
+        "E_opt_P2H",
+        "E_sp_m06_P2H",
+        "E_goodvibes",
+        "E_assembly"
+      ]
+    },
+    {
+      "id": "dGact_P3_M06",
+      "quantity": "activation Gibbs energy for MeOH addition forming the P3 C-O bond",
+      "value": 9.93,
+      "unit": "kcal/mol",
+      "definition": "G(TS_P3) - [G(CAT+) + G(MeOH)]; separated cation and methanol at 1 M each; electronic energy at the stated level plus SVP qRRHO thermal correction",
+      "reference_states": [
+        "TS_P3",
+        "CAT+",
+        "MeOH"
+      ],
+      "conditions": {
+        "temperature_K": 298.15,
+        "solvent": "dichloromethane",
+        "standard_state": "1 mol/L for every solute species (GoodVibes --conc 1.0)",
+        "thermal_model": "quasi-RRHO: Grimme entropy interpolation tau=100 cm-1, Head-Gordon enthalpy 100 cm-1, unscaled frequencies",
+        "MeOH_equiv": 3.0,
+        "TMSCl_mol_percent": 5.0,
+        "level_of_theory": "M06-2X/def2-TZVP SMD(CH2Cl2)//wB97X-D/def2-SVP SMD + qRRHO(SVP)"
+      },
+      "evidence_ids": [
+        "E_ts_P3",
+        "E_sp_m06_TS_P3",
+        "E_opt_CAT",
+        "E_sp_m06_CAT",
+        "E_opt_MeOH",
+        "E_sp_m06_MeOH",
+        "E_goodvibes",
+        "E_assembly"
+      ]
+    },
+    {
+      "id": "dGadd_P3H_M06",
+      "quantity": "Gibbs energy of the O-protonated adduct P3H+ relative to CAT+ + MeOH",
+      "value": 9.95,
+      "unit": "kcal/mol",
+      "definition": "G(P3H+) - [G(CAT+) + G(MeOH)], 1 M each",
+      "reference_states": [
+        "P3H+",
+        "CAT+",
+        "MeOH"
+      ],
+      "conditions": {
+        "temperature_K": 298.15,
+        "solvent": "dichloromethane",
+        "standard_state": "1 mol/L for every solute species (GoodVibes --conc 1.0)",
+        "thermal_model": "quasi-RRHO: Grimme entropy interpolation tau=100 cm-1, Head-Gordon enthalpy 100 cm-1, unscaled frequencies",
+        "MeOH_equiv": 3.0,
+        "TMSCl_mol_percent": 5.0,
+        "level_of_theory": "M06-2X/def2-TZVP SMD(CH2Cl2)//wB97X-D/def2-SVP SMD + qRRHO(SVP)"
+      },
+      "evidence_ids": [
+        "E_opt_P3H",
+        "E_sp_m06_P3H",
+        "E_opt_CAT",
+        "E_sp_m06_CAT",
+        "E_opt_MeOH",
+        "E_sp_m06_MeOH",
+        "E_goodvibes",
+        "E_assembly"
+      ]
+    },
+    {
+      "id": "dG_TS_minus_adduct_P3_M06",
+      "quantity": "Gibbs energy of TS_P3 relative to its own adduct P3H+ (C-O cleavage barrier of the adduct)",
+      "value": -0.03,
+      "unit": "kcal/mol",
+      "definition": "G(TS_P3) - G(P3H+)",
+      "reference_states": [
+        "TS_P3",
+        "P3H+"
+      ],
+      "conditions": {
+        "temperature_K": 298.15,
+        "solvent": "dichloromethane",
+        "standard_state": "1 mol/L for every solute species (GoodVibes --conc 1.0)",
+        "thermal_model": "quasi-RRHO: Grimme entropy interpolation tau=100 cm-1, Head-Gordon enthalpy 100 cm-1, unscaled frequencies",
+        "MeOH_equiv": 3.0,
+        "TMSCl_mol_percent": 5.0,
+        "level_of_theory": "M06-2X/def2-TZVP SMD(CH2Cl2)//wB97X-D/def2-SVP SMD + qRRHO(SVP)"
+      },
+      "evidence_ids": [
+        "E_ts_P3",
+        "E_sp_m06_TS_P3",
+        "E_opt_P3H",
+        "E_sp_m06_P3H",
+        "E_goodvibes",
+        "E_assembly"
+      ]
+    },
+    {
+      "id": "ddGact_P2_minus_P3_M06",
+      "quantity": "activation Gibbs energy difference, P2 channel minus P3 channel",
+      "value": -0.5,
+      "unit": "kcal/mol",
+      "definition": "dGact(P2) - dGact(P3) = G(TS_P2) - G(TS_P3); common reference CAT+ + MeOH cancels; negative favours P2",
+      "reference_states": [
+        "TS_P2",
+        "TS_P3"
+      ],
+      "conditions": {
+        "temperature_K": 298.15,
+        "solvent": "dichloromethane",
+        "standard_state": "1 mol/L for every solute species (GoodVibes --conc 1.0)",
+        "thermal_model": "quasi-RRHO: Grimme entropy interpolation tau=100 cm-1, Head-Gordon enthalpy 100 cm-1, unscaled frequencies",
+        "MeOH_equiv": 3.0,
+        "TMSCl_mol_percent": 5.0,
+        "level_of_theory": "M06-2X/def2-TZVP SMD(CH2Cl2)//wB97X-D/def2-SVP SMD + qRRHO(SVP)"
+      },
+      "evidence_ids": [
+        "E_ts_P2",
+        "E_sp_m06_TS_P2",
+        "E_ts_P3",
+        "E_sp_m06_TS_P3",
+        "E_goodvibes",
+        "E_assembly"
+      ]
+    },
+    {
+      "id": "ddGact_P2_minus_P1_M06",
+      "quantity": "activation Gibbs energy difference, P2 channel minus P1 channel",
+      "value": -8.35,
+      "unit": "kcal/mol",
+      "definition": "dGact(P2) - dGact(P1) = G(TS_P2) - G(TS_P1); negative favours P2",
+      "reference_states": [
+        "TS_P2",
+        "TS_P1"
+      ],
+      "conditions": {
+        "temperature_K": 298.15,
+        "solvent": "dichloromethane",
+        "standard_state": "1 mol/L for every solute species (GoodVibes --conc 1.0)",
+        "thermal_model": "quasi-RRHO: Grimme entropy interpolation tau=100 cm-1, Head-Gordon enthalpy 100 cm-1, unscaled frequencies",
+        "MeOH_equiv": 3.0,
+        "TMSCl_mol_percent": 5.0,
+        "level_of_theory": "M06-2X/def2-TZVP SMD(CH2Cl2)//wB97X-D/def2-SVP SMD + qRRHO(SVP)"
+      },
+      "evidence_ids": [
+        "E_ts_P2",
+        "E_sp_m06_TS_P2",
+        "E_ts_P1",
+        "E_sp_m06_TS_P1",
+        "E_goodvibes",
+        "E_assembly"
+      ]
+    },
+    {
+      "id": "ddEact_P2_minus_P3_M06",
+      "quantity": "electronic-energy activation difference, P2 minus P3 (no thermal correction)",
+      "value": -0.66,
+      "unit": "kcal/mol",
+      "definition": "E(TS_P2) - E(TS_P3) at the stated electronic level",
+      "reference_states": [
+        "TS_P2",
+        "TS_P3"
+      ],
+      "conditions": {
+        "temperature_K": 298.15,
+        "solvent": "dichloromethane",
+        "standard_state": "1 mol/L for every solute species (GoodVibes --conc 1.0)",
+        "thermal_model": "quasi-RRHO: Grimme entropy interpolation tau=100 cm-1, Head-Gordon enthalpy 100 cm-1, unscaled frequencies",
+        "MeOH_equiv": 3.0,
+        "TMSCl_mol_percent": 5.0,
+        "level_of_theory": "M06-2X/def2-TZVP SMD(CH2Cl2)//wB97X-D/def2-SVP SMD + qRRHO(SVP)",
+        "energy_type": "electronic"
+      },
+      "evidence_ids": [
+        "E_ts_P2",
+        "E_sp_m06_TS_P2",
+        "E_ts_P3",
+        "E_sp_m06_TS_P3",
+        "E_goodvibes",
+        "E_assembly"
+      ]
+    },
+    {
+      "id": "ddEact_P2_minus_P1_M06",
+      "quantity": "electronic-energy activation difference, P2 minus P1 (no thermal correction)",
+      "value": -8.11,
+      "unit": "kcal/mol",
+      "definition": "E(TS_P2) - E(TS_P1) at the stated electronic level",
+      "reference_states": [
+        "TS_P2",
+        "TS_P1"
+      ],
+      "conditions": {
+        "temperature_K": 298.15,
+        "solvent": "dichloromethane",
+        "standard_state": "1 mol/L for every solute species (GoodVibes --conc 1.0)",
+        "thermal_model": "quasi-RRHO: Grimme entropy interpolation tau=100 cm-1, Head-Gordon enthalpy 100 cm-1, unscaled frequencies",
+        "MeOH_equiv": 3.0,
+        "TMSCl_mol_percent": 5.0,
+        "level_of_theory": "M06-2X/def2-TZVP SMD(CH2Cl2)//wB97X-D/def2-SVP SMD + qRRHO(SVP)",
+        "energy_type": "electronic"
+      },
+      "evidence_ids": [
+        "E_ts_P2",
+        "E_sp_m06_TS_P2",
+        "E_ts_P1",
+        "E_sp_m06_TS_P1",
+        "E_goodvibes",
+        "E_assembly"
+      ]
+    },
+    {
+      "id": "dEact_P1_M06",
+      "quantity": "electronic activation energy for the P1 channel",
+      "value": 6.02,
+      "unit": "kcal/mol",
+      "definition": "E(TS_P1) - [E(CAT+) + E(MeOH)] (no ZPE/thermal)",
+      "reference_states": [
+        "TS_P1",
+        "CAT+",
+        "MeOH"
+      ],
+      "conditions": {
+        "temperature_K": 298.15,
+        "solvent": "dichloromethane",
+        "standard_state": "1 mol/L for every solute species (GoodVibes --conc 1.0)",
+        "thermal_model": "quasi-RRHO: Grimme entropy interpolation tau=100 cm-1, Head-Gordon enthalpy 100 cm-1, unscaled frequencies",
+        "MeOH_equiv": 3.0,
+        "TMSCl_mol_percent": 5.0,
+        "level_of_theory": "M06-2X/def2-TZVP SMD(CH2Cl2)//wB97X-D/def2-SVP SMD + qRRHO(SVP)",
+        "energy_type": "electronic"
+      },
+      "evidence_ids": [
+        "E_ts_P1",
+        "E_sp_m06_TS_P1",
+        "E_opt_CAT",
+        "E_sp_m06_CAT",
+        "E_opt_MeOH",
+        "E_sp_m06_MeOH",
+        "E_goodvibes",
+        "E_assembly"
+      ]
+    },
+    {
+      "id": "dG_deprot_P1H_M06",
+      "quantity": "proton transfer P1H+ + MeOH -> P1 + MeOH2+",
+      "value": 2.15,
+      "unit": "kcal/mol",
+      "definition": "G(P1) + G(MeOH2+) - G(P1H+) - G(MeOH); MeOH2+ is the model proton carrier",
+      "reference_states": [
+        "P1",
+        "MeOH2+",
+        "P1H+",
+        "MeOH"
+      ],
+      "conditions": {
+        "temperature_K": 298.15,
+        "solvent": "dichloromethane",
+        "standard_state": "1 mol/L for every solute species (GoodVibes --conc 1.0)",
+        "thermal_model": "quasi-RRHO: Grimme entropy interpolation tau=100 cm-1, Head-Gordon enthalpy 100 cm-1, unscaled frequencies",
+        "MeOH_equiv": 3.0,
+        "TMSCl_mol_percent": 5.0,
+        "level_of_theory": "M06-2X/def2-TZVP SMD(CH2Cl2)//wB97X-D/def2-SVP SMD + qRRHO(SVP)"
+      },
+      "evidence_ids": [
+        "E_opt_P1",
+        "E_sp_m06_P1",
+        "E_opt_MeOH2",
+        "E_sp_m06_MeOH2",
+        "E_opt_P1H",
+        "E_sp_m06_P1H",
+        "E_opt_MeOH",
+        "E_sp_m06_MeOH",
+        "E_goodvibes",
+        "E_assembly"
+      ]
+    },
+    {
+      "id": "dG_overall_P1_M06",
+      "quantity": "overall proton-neutral functionalisation S + MeOH -> P1 + PhMe2SiOH",
+      "value": 3.64,
+      "unit": "kcal/mol",
+      "definition": "G(P1) + G(SIL) - G(S) - G(MeOH); acid is catalytic and cancels",
+      "reference_states": [
+        "P1",
+        "SIL",
+        "S",
+        "MeOH"
+      ],
+      "conditions": {
+        "temperature_K": 298.15,
+        "solvent": "dichloromethane",
+        "standard_state": "1 mol/L for every solute species (GoodVibes --conc 1.0)",
+        "thermal_model": "quasi-RRHO: Grimme entropy interpolation tau=100 cm-1, Head-Gordon enthalpy 100 cm-1, unscaled frequencies",
+        "MeOH_equiv": 3.0,
+        "TMSCl_mol_percent": 5.0,
+        "level_of_theory": "M06-2X/def2-TZVP SMD(CH2Cl2)//wB97X-D/def2-SVP SMD + qRRHO(SVP)"
+      },
+      "evidence_ids": [
+        "E_opt_P1",
+        "E_sp_m06_P1",
+        "E_opt_SIL",
+        "E_sp_m06_SIL",
+        "E_opt_S",
+        "E_sp_m06_S",
+        "E_opt_MeOH",
+        "E_sp_m06_MeOH",
+        "E_goodvibes",
+        "E_assembly"
+      ]
+    },
+    {
+      "id": "dEact_P2_M06",
+      "quantity": "electronic activation energy for the P2 channel",
+      "value": -2.09,
+      "unit": "kcal/mol",
+      "definition": "E(TS_P2) - [E(CAT+) + E(MeOH)] (no ZPE/thermal)",
+      "reference_states": [
+        "TS_P2",
+        "CAT+",
+        "MeOH"
+      ],
+      "conditions": {
+        "temperature_K": 298.15,
+        "solvent": "dichloromethane",
+        "standard_state": "1 mol/L for every solute species (GoodVibes --conc 1.0)",
+        "thermal_model": "quasi-RRHO: Grimme entropy interpolation tau=100 cm-1, Head-Gordon enthalpy 100 cm-1, unscaled frequencies",
+        "MeOH_equiv": 3.0,
+        "TMSCl_mol_percent": 5.0,
+        "level_of_theory": "M06-2X/def2-TZVP SMD(CH2Cl2)//wB97X-D/def2-SVP SMD + qRRHO(SVP)",
+        "energy_type": "electronic"
+      },
+      "evidence_ids": [
+        "E_ts_P2",
+        "E_sp_m06_TS_P2",
+        "E_opt_CAT",
+        "E_sp_m06_CAT",
+        "E_opt_MeOH",
+        "E_sp_m06_MeOH",
+        "E_goodvibes",
+        "E_assembly"
+      ]
+    },
+    {
+      "id": "dG_deprot_P2H_M06",
+      "quantity": "proton transfer P2H+ + MeOH -> P2 + MeOH2+",
+      "value": 2.3,
+      "unit": "kcal/mol",
+      "definition": "G(P2) + G(MeOH2+) - G(P2H+) - G(MeOH); MeOH2+ is the model proton carrier",
+      "reference_states": [
+        "P2",
+        "MeOH2+",
+        "P2H+",
+        "MeOH"
+      ],
+      "conditions": {
+        "temperature_K": 298.15,
+        "solvent": "dichloromethane",
+        "standard_state": "1 mol/L for every solute species (GoodVibes --conc 1.0)",
+        "thermal_model": "quasi-RRHO: Grimme entropy interpolation tau=100 cm-1, Head-Gordon enthalpy 100 cm-1, unscaled frequencies",
+        "MeOH_equiv": 3.0,
+        "TMSCl_mol_percent": 5.0,
+        "level_of_theory": "M06-2X/def2-TZVP SMD(CH2Cl2)//wB97X-D/def2-SVP SMD + qRRHO(SVP)"
+      },
+      "evidence_ids": [
+        "E_opt_P2",
+        "E_sp_m06_P2",
+        "E_opt_MeOH2",
+        "E_sp_m06_MeOH2",
+        "E_opt_P2H",
+        "E_sp_m06_P2H",
+        "E_opt_MeOH",
+        "E_sp_m06_MeOH",
+        "E_goodvibes",
+        "E_assembly"
+      ]
+    },
+    {
+      "id": "dG_overall_P2_M06",
+      "quantity": "overall proton-neutral functionalisation S + MeOH -> P2 + PhMe2SiOH",
+      "value": -4.67,
+      "unit": "kcal/mol",
+      "definition": "G(P2) + G(SIL) - G(S) - G(MeOH); acid is catalytic and cancels",
+      "reference_states": [
+        "P2",
+        "SIL",
+        "S",
+        "MeOH"
+      ],
+      "conditions": {
+        "temperature_K": 298.15,
+        "solvent": "dichloromethane",
+        "standard_state": "1 mol/L for every solute species (GoodVibes --conc 1.0)",
+        "thermal_model": "quasi-RRHO: Grimme entropy interpolation tau=100 cm-1, Head-Gordon enthalpy 100 cm-1, unscaled frequencies",
+        "MeOH_equiv": 3.0,
+        "TMSCl_mol_percent": 5.0,
+        "level_of_theory": "M06-2X/def2-TZVP SMD(CH2Cl2)//wB97X-D/def2-SVP SMD + qRRHO(SVP)"
+      },
+      "evidence_ids": [
+        "E_opt_P2",
+        "E_sp_m06_P2",
+        "E_opt_SIL",
+        "E_sp_m06_SIL",
+        "E_opt_S",
+        "E_sp_m06_S",
+        "E_opt_MeOH",
+        "E_sp_m06_MeOH",
+        "E_goodvibes",
+        "E_assembly"
+      ]
+    },
+    {
+      "id": "dEact_P3_M06",
+      "quantity": "electronic activation energy for the P3 channel",
+      "value": -1.43,
+      "unit": "kcal/mol",
+      "definition": "E(TS_P3) - [E(CAT+) + E(MeOH)] (no ZPE/thermal)",
+      "reference_states": [
+        "TS_P3",
+        "CAT+",
+        "MeOH"
+      ],
+      "conditions": {
+        "temperature_K": 298.15,
+        "solvent": "dichloromethane",
+        "standard_state": "1 mol/L for every solute species (GoodVibes --conc 1.0)",
+        "thermal_model": "quasi-RRHO: Grimme entropy interpolation tau=100 cm-1, Head-Gordon enthalpy 100 cm-1, unscaled frequencies",
+        "MeOH_equiv": 3.0,
+        "TMSCl_mol_percent": 5.0,
+        "level_of_theory": "M06-2X/def2-TZVP SMD(CH2Cl2)//wB97X-D/def2-SVP SMD + qRRHO(SVP)",
+        "energy_type": "electronic"
+      },
+      "evidence_ids": [
+        "E_ts_P3",
+        "E_sp_m06_TS_P3",
+        "E_opt_CAT",
+        "E_sp_m06_CAT",
+        "E_opt_MeOH",
+        "E_sp_m06_MeOH",
+        "E_goodvibes",
+        "E_assembly"
+      ]
+    },
+    {
+      "id": "dG_deprot_P3H_M06",
+      "quantity": "proton transfer P3H+ + MeOH -> P3 + MeOH2+",
+      "value": 4.09,
+      "unit": "kcal/mol",
+      "definition": "G(P3) + G(MeOH2+) - G(P3H+) - G(MeOH); MeOH2+ is the model proton carrier",
+      "reference_states": [
+        "P3",
+        "MeOH2+",
+        "P3H+",
+        "MeOH"
+      ],
+      "conditions": {
+        "temperature_K": 298.15,
+        "solvent": "dichloromethane",
+        "standard_state": "1 mol/L for every solute species (GoodVibes --conc 1.0)",
+        "thermal_model": "quasi-RRHO: Grimme entropy interpolation tau=100 cm-1, Head-Gordon enthalpy 100 cm-1, unscaled frequencies",
+        "MeOH_equiv": 3.0,
+        "TMSCl_mol_percent": 5.0,
+        "level_of_theory": "M06-2X/def2-TZVP SMD(CH2Cl2)//wB97X-D/def2-SVP SMD + qRRHO(SVP)"
+      },
+      "evidence_ids": [
+        "E_opt_P3",
+        "E_sp_m06_P3",
+        "E_opt_MeOH2",
+        "E_sp_m06_MeOH2",
+        "E_opt_P3H",
+        "E_sp_m06_P3H",
+        "E_opt_MeOH",
+        "E_sp_m06_MeOH",
+        "E_goodvibes",
+        "E_assembly"
+      ]
+    },
+    {
+      "id": "dG_overall_P3_M06",
+      "quantity": "overall proton-neutral functionalisation S + MeOH -> P3 + PhMe2SiOH",
+      "value": -2.08,
+      "unit": "kcal/mol",
+      "definition": "G(P3) + G(SIL) - G(S) - G(MeOH); acid is catalytic and cancels",
+      "reference_states": [
+        "P3",
+        "SIL",
+        "S",
+        "MeOH"
+      ],
+      "conditions": {
+        "temperature_K": 298.15,
+        "solvent": "dichloromethane",
+        "standard_state": "1 mol/L for every solute species (GoodVibes --conc 1.0)",
+        "thermal_model": "quasi-RRHO: Grimme entropy interpolation tau=100 cm-1, Head-Gordon enthalpy 100 cm-1, unscaled frequencies",
+        "MeOH_equiv": 3.0,
+        "TMSCl_mol_percent": 5.0,
+        "level_of_theory": "M06-2X/def2-TZVP SMD(CH2Cl2)//wB97X-D/def2-SVP SMD + qRRHO(SVP)"
+      },
+      "evidence_ids": [
+        "E_opt_P3",
+        "E_sp_m06_P3",
+        "E_opt_SIL",
+        "E_sp_m06_SIL",
+        "E_opt_S",
+        "E_sp_m06_S",
+        "E_opt_MeOH",
+        "E_sp_m06_MeOH",
+        "E_goodvibes",
+        "E_assembly"
+      ]
+    },
+    {
+      "id": "dG_protonation_S_M06",
+      "quantity": "protonation of S at the siloxy O by MeOH2+",
+      "value": -2.72,
+      "unit": "kcal/mol",
+      "definition": "G(SH+) + G(MeOH) - G(S) - G(MeOH2+)",
+      "reference_states": [
+        "SH+",
+        "MeOH",
+        "S",
+        "MeOH2+"
+      ],
+      "conditions": {
+        "temperature_K": 298.15,
+        "solvent": "dichloromethane",
+        "standard_state": "1 mol/L for every solute species (GoodVibes --conc 1.0)",
+        "thermal_model": "quasi-RRHO: Grimme entropy interpolation tau=100 cm-1, Head-Gordon enthalpy 100 cm-1, unscaled frequencies",
+        "MeOH_equiv": 3.0,
+        "TMSCl_mol_percent": 5.0,
+        "level_of_theory": "M06-2X/def2-TZVP SMD(CH2Cl2)//wB97X-D/def2-SVP SMD + qRRHO(SVP)"
+      },
+      "evidence_ids": [
+        "E_opt_SH",
+        "E_sp_m06_SH",
+        "E_opt_MeOH",
+        "E_sp_m06_MeOH",
+        "E_opt_S",
+        "E_sp_m06_S",
+        "E_opt_MeOH2",
+        "E_sp_m06_MeOH2",
+        "E_goodvibes",
+        "E_assembly"
+      ]
+    },
+    {
+      "id": "dG_ionization_SH_M06",
+      "quantity": "C-O heterolysis of SH+ to CAT+ + PhMe2SiOH",
+      "value": -13.41,
+      "unit": "kcal/mol",
+      "definition": "G(CAT+) + G(SIL) - G(SH+)",
+      "reference_states": [
+        "CAT+",
+        "SIL",
+        "SH+"
+      ],
+      "conditions": {
+        "temperature_K": 298.15,
+        "solvent": "dichloromethane",
+        "standard_state": "1 mol/L for every solute species (GoodVibes --conc 1.0)",
+        "thermal_model": "quasi-RRHO: Grimme entropy interpolation tau=100 cm-1, Head-Gordon enthalpy 100 cm-1, unscaled frequencies",
+        "MeOH_equiv": 3.0,
+        "TMSCl_mol_percent": 5.0,
+        "level_of_theory": "M06-2X/def2-TZVP SMD(CH2Cl2)//wB97X-D/def2-SVP SMD + qRRHO(SVP)"
+      },
+      "evidence_ids": [
+        "E_opt_CAT",
+        "E_sp_m06_CAT",
+        "E_opt_SIL",
+        "E_sp_m06_SIL",
+        "E_opt_SH",
+        "E_sp_m06_SH",
+        "E_goodvibes",
+        "E_assembly"
+      ]
+    },
+    {
+      "id": "dG_P2_minus_P3_M06",
+      "quantity": "Gibbs energy difference of neutral products, P2 minus P3",
+      "value": -2.59,
+      "unit": "kcal/mol",
+      "definition": "G(P2) - G(P3); neutral closed-shell isomers, isodesmic (same formula C11H10F2O)",
+      "reference_states": [
+        "P2",
+        "P3"
+      ],
+      "conditions": {
+        "temperature_K": 298.15,
+        "solvent": "dichloromethane",
+        "standard_state": "1 mol/L for every solute species (GoodVibes --conc 1.0)",
+        "thermal_model": "quasi-RRHO: Grimme entropy interpolation tau=100 cm-1, Head-Gordon enthalpy 100 cm-1, unscaled frequencies",
+        "MeOH_equiv": 3.0,
+        "TMSCl_mol_percent": 5.0,
+        "level_of_theory": "M06-2X/def2-TZVP SMD(CH2Cl2)//wB97X-D/def2-SVP SMD + qRRHO(SVP)"
+      },
+      "evidence_ids": [
+        "E_opt_P2",
+        "E_sp_m06_P2",
+        "E_opt_P3",
+        "E_sp_m06_P3",
+        "E_goodvibes",
+        "E_assembly"
+      ]
+    },
+    {
+      "id": "dG_P1_minus_P2_M06",
+      "quantity": "Gibbs energy difference of neutral products, P1 minus P2",
+      "value": 8.32,
+      "unit": "kcal/mol",
+      "definition": "G(P1) - G(P2); neutral closed-shell isomers, isodesmic (same formula C11H10F2O)",
+      "reference_states": [
+        "P1",
+        "P2"
+      ],
+      "conditions": {
+        "temperature_K": 298.15,
+        "solvent": "dichloromethane",
+        "standard_state": "1 mol/L for every solute species (GoodVibes --conc 1.0)",
+        "thermal_model": "quasi-RRHO: Grimme entropy interpolation tau=100 cm-1, Head-Gordon enthalpy 100 cm-1, unscaled frequencies",
+        "MeOH_equiv": 3.0,
+        "TMSCl_mol_percent": 5.0,
+        "level_of_theory": "M06-2X/def2-TZVP SMD(CH2Cl2)//wB97X-D/def2-SVP SMD + qRRHO(SVP)"
+      },
+      "evidence_ids": [
+        "E_opt_P1",
+        "E_sp_m06_P1",
+        "E_opt_P2",
+        "E_sp_m06_P2",
+        "E_goodvibes",
+        "E_assembly"
+      ]
+    },
+    {
+      "id": "dG_P1_minus_P3_M06",
+      "quantity": "Gibbs energy difference of neutral products, P1 minus P3",
+      "value": 5.73,
+      "unit": "kcal/mol",
+      "definition": "G(P1) - G(P3); neutral closed-shell isomers, isodesmic (same formula C11H10F2O)",
+      "reference_states": [
+        "P1",
+        "P3"
+      ],
+      "conditions": {
+        "temperature_K": 298.15,
+        "solvent": "dichloromethane",
+        "standard_state": "1 mol/L for every solute species (GoodVibes --conc 1.0)",
+        "thermal_model": "quasi-RRHO: Grimme entropy interpolation tau=100 cm-1, Head-Gordon enthalpy 100 cm-1, unscaled frequencies",
+        "MeOH_equiv": 3.0,
+        "TMSCl_mol_percent": 5.0,
+        "level_of_theory": "M06-2X/def2-TZVP SMD(CH2Cl2)//wB97X-D/def2-SVP SMD + qRRHO(SVP)"
+      },
+      "evidence_ids": [
+        "E_opt_P1",
+        "E_sp_m06_P1",
+        "E_opt_P3",
+        "E_sp_m06_P3",
+        "E_goodvibes",
+        "E_assembly"
+      ]
+    },
+    {
+      "id": "dGact_P1_SVP",
+      "quantity": "activation Gibbs energy for MeOH addition forming the P1 C-O bond",
+      "value": 12.02,
+      "unit": "kcal/mol",
+      "definition": "G(TS_P1) - [G(CAT+) + G(MeOH)]; separated cation and methanol at 1 M each; electronic energy at the stated level plus SVP qRRHO thermal correction",
+      "reference_states": [
+        "TS_P1",
+        "CAT+",
+        "MeOH"
+      ],
+      "conditions": {
+        "temperature_K": 298.15,
+        "solvent": "dichloromethane",
+        "standard_state": "1 mol/L for every solute species (GoodVibes --conc 1.0)",
+        "thermal_model": "quasi-RRHO: Grimme entropy interpolation tau=100 cm-1, Head-Gordon enthalpy 100 cm-1, unscaled frequencies",
+        "MeOH_equiv": 3.0,
+        "TMSCl_mol_percent": 5.0,
+        "level_of_theory": "wB97X-D/def2-SVP SMD(CH2Cl2) + qRRHO"
+      },
+      "evidence_ids": [
+        "E_ts_P1",
+        "E_opt_CAT",
+        "E_opt_MeOH",
+        "E_goodvibes",
+        "E_assembly"
+      ]
+    },
+    {
+      "id": "dGadd_P1H_SVP",
+      "quantity": "Gibbs energy of the O-protonated adduct P1H+ relative to CAT+ + MeOH",
+      "value": 11.97,
+      "unit": "kcal/mol",
+      "definition": "G(P1H+) - [G(CAT+) + G(MeOH)], 1 M each",
+      "reference_states": [
+        "P1H+",
+        "CAT+",
+        "MeOH"
+      ],
+      "conditions": {
+        "temperature_K": 298.15,
+        "solvent": "dichloromethane",
+        "standard_state": "1 mol/L for every solute species (GoodVibes --conc 1.0)",
+        "thermal_model": "quasi-RRHO: Grimme entropy interpolation tau=100 cm-1, Head-Gordon enthalpy 100 cm-1, unscaled frequencies",
+        "MeOH_equiv": 3.0,
+        "TMSCl_mol_percent": 5.0,
+        "level_of_theory": "wB97X-D/def2-SVP SMD(CH2Cl2) + qRRHO"
+      },
+      "evidence_ids": [
+        "E_opt_P1H",
+        "E_opt_CAT",
+        "E_opt_MeOH",
+        "E_goodvibes",
+        "E_assembly"
+      ]
+    },
+    {
+      "id": "dG_TS_minus_adduct_P1_SVP",
+      "quantity": "Gibbs energy of TS_P1 relative to its own adduct P1H+ (C-O cleavage barrier of the adduct)",
+      "value": 0.06,
+      "unit": "kcal/mol",
+      "definition": "G(TS_P1) - G(P1H+)",
+      "reference_states": [
+        "TS_P1",
+        "P1H+"
+      ],
+      "conditions": {
+        "temperature_K": 298.15,
+        "solvent": "dichloromethane",
+        "standard_state": "1 mol/L for every solute species (GoodVibes --conc 1.0)",
+        "thermal_model": "quasi-RRHO: Grimme entropy interpolation tau=100 cm-1, Head-Gordon enthalpy 100 cm-1, unscaled frequencies",
+        "MeOH_equiv": 3.0,
+        "TMSCl_mol_percent": 5.0,
+        "level_of_theory": "wB97X-D/def2-SVP SMD(CH2Cl2) + qRRHO"
+      },
+      "evidence_ids": [
+        "E_ts_P1",
+        "E_opt_P1H",
+        "E_goodvibes",
+        "E_assembly"
+      ]
+    },
+    {
+      "id": "dGact_P2_SVP",
+      "quantity": "activation Gibbs energy for MeOH addition forming the P2 C-O bond",
+      "value": 4.57,
+      "unit": "kcal/mol",
+      "definition": "G(TS_P2) - [G(CAT+) + G(MeOH)]; separated cation and methanol at 1 M each; electronic energy at the stated level plus SVP qRRHO thermal correction",
+      "reference_states": [
+        "TS_P2",
+        "CAT+",
+        "MeOH"
+      ],
+      "conditions": {
+        "temperature_K": 298.15,
+        "solvent": "dichloromethane",
+        "standard_state": "1 mol/L for every solute species (GoodVibes --conc 1.0)",
+        "thermal_model": "quasi-RRHO: Grimme entropy interpolation tau=100 cm-1, Head-Gordon enthalpy 100 cm-1, unscaled frequencies",
+        "MeOH_equiv": 3.0,
+        "TMSCl_mol_percent": 5.0,
+        "level_of_theory": "wB97X-D/def2-SVP SMD(CH2Cl2) + qRRHO"
+      },
+      "evidence_ids": [
+        "E_ts_P2",
+        "E_opt_CAT",
+        "E_opt_MeOH",
+        "E_goodvibes",
+        "E_assembly"
+      ]
+    },
+    {
+      "id": "dGadd_P2H_SVP",
+      "quantity": "Gibbs energy of the O-protonated adduct P2H+ relative to CAT+ + MeOH",
+      "value": 4.33,
+      "unit": "kcal/mol",
+      "definition": "G(P2H+) - [G(CAT+) + G(MeOH)], 1 M each",
+      "reference_states": [
+        "P2H+",
+        "CAT+",
+        "MeOH"
+      ],
+      "conditions": {
+        "temperature_K": 298.15,
+        "solvent": "dichloromethane",
+        "standard_state": "1 mol/L for every solute species (GoodVibes --conc 1.0)",
+        "thermal_model": "quasi-RRHO: Grimme entropy interpolation tau=100 cm-1, Head-Gordon enthalpy 100 cm-1, unscaled frequencies",
+        "MeOH_equiv": 3.0,
+        "TMSCl_mol_percent": 5.0,
+        "level_of_theory": "wB97X-D/def2-SVP SMD(CH2Cl2) + qRRHO"
+      },
+      "evidence_ids": [
+        "E_opt_P2H",
+        "E_opt_CAT",
+        "E_opt_MeOH",
+        "E_goodvibes",
+        "E_assembly"
+      ]
+    },
+    {
+      "id": "dG_TS_minus_adduct_P2_SVP",
+      "quantity": "Gibbs energy of TS_P2 relative to its own adduct P2H+ (C-O cleavage barrier of the adduct)",
+      "value": 0.24,
+      "unit": "kcal/mol",
+      "definition": "G(TS_P2) - G(P2H+)",
+      "reference_states": [
+        "TS_P2",
+        "P2H+"
+      ],
+      "conditions": {
+        "temperature_K": 298.15,
+        "solvent": "dichloromethane",
+        "standard_state": "1 mol/L for every solute species (GoodVibes --conc 1.0)",
+        "thermal_model": "quasi-RRHO: Grimme entropy interpolation tau=100 cm-1, Head-Gordon enthalpy 100 cm-1, unscaled frequencies",
+        "MeOH_equiv": 3.0,
+        "TMSCl_mol_percent": 5.0,
+        "level_of_theory": "wB97X-D/def2-SVP SMD(CH2Cl2) + qRRHO"
+      },
+      "evidence_ids": [
+        "E_ts_P2",
+        "E_opt_P2H",
+        "E_goodvibes",
+        "E_assembly"
+      ]
+    },
+    {
+      "id": "dGact_P3_SVP",
+      "quantity": "activation Gibbs energy for MeOH addition forming the P3 C-O bond",
+      "value": 5.44,
+      "unit": "kcal/mol",
+      "definition": "G(TS_P3) - [G(CAT+) + G(MeOH)]; separated cation and methanol at 1 M each; electronic energy at the stated level plus SVP qRRHO thermal correction",
+      "reference_states": [
+        "TS_P3",
+        "CAT+",
+        "MeOH"
+      ],
+      "conditions": {
+        "temperature_K": 298.15,
+        "solvent": "dichloromethane",
+        "standard_state": "1 mol/L for every solute species (GoodVibes --conc 1.0)",
+        "thermal_model": "quasi-RRHO: Grimme entropy interpolation tau=100 cm-1, Head-Gordon enthalpy 100 cm-1, unscaled frequencies",
+        "MeOH_equiv": 3.0,
+        "TMSCl_mol_percent": 5.0,
+        "level_of_theory": "wB97X-D/def2-SVP SMD(CH2Cl2) + qRRHO"
+      },
+      "evidence_ids": [
+        "E_ts_P3",
+        "E_opt_CAT",
+        "E_opt_MeOH",
+        "E_goodvibes",
+        "E_assembly"
+      ]
+    },
+    {
+      "id": "dGadd_P3H_SVP",
+      "quantity": "Gibbs energy of the O-protonated adduct P3H+ relative to CAT+ + MeOH",
+      "value": 5.35,
+      "unit": "kcal/mol",
+      "definition": "G(P3H+) - [G(CAT+) + G(MeOH)], 1 M each",
+      "reference_states": [
+        "P3H+",
+        "CAT+",
+        "MeOH"
+      ],
+      "conditions": {
+        "temperature_K": 298.15,
+        "solvent": "dichloromethane",
+        "standard_state": "1 mol/L for every solute species (GoodVibes --conc 1.0)",
+        "thermal_model": "quasi-RRHO: Grimme entropy interpolation tau=100 cm-1, Head-Gordon enthalpy 100 cm-1, unscaled frequencies",
+        "MeOH_equiv": 3.0,
+        "TMSCl_mol_percent": 5.0,
+        "level_of_theory": "wB97X-D/def2-SVP SMD(CH2Cl2) + qRRHO"
+      },
+      "evidence_ids": [
+        "E_opt_P3H",
+        "E_opt_CAT",
+        "E_opt_MeOH",
+        "E_goodvibes",
+        "E_assembly"
+      ]
+    },
+    {
+      "id": "dG_TS_minus_adduct_P3_SVP",
+      "quantity": "Gibbs energy of TS_P3 relative to its own adduct P3H+ (C-O cleavage barrier of the adduct)",
+      "value": 0.09,
+      "unit": "kcal/mol",
+      "definition": "G(TS_P3) - G(P3H+)",
+      "reference_states": [
+        "TS_P3",
+        "P3H+"
+      ],
+      "conditions": {
+        "temperature_K": 298.15,
+        "solvent": "dichloromethane",
+        "standard_state": "1 mol/L for every solute species (GoodVibes --conc 1.0)",
+        "thermal_model": "quasi-RRHO: Grimme entropy interpolation tau=100 cm-1, Head-Gordon enthalpy 100 cm-1, unscaled frequencies",
+        "MeOH_equiv": 3.0,
+        "TMSCl_mol_percent": 5.0,
+        "level_of_theory": "wB97X-D/def2-SVP SMD(CH2Cl2) + qRRHO"
+      },
+      "evidence_ids": [
+        "E_ts_P3",
+        "E_opt_P3H",
+        "E_goodvibes",
+        "E_assembly"
+      ]
+    },
+    {
+      "id": "ddGact_P2_minus_P3_SVP",
+      "quantity": "activation Gibbs energy difference, P2 channel minus P3 channel",
+      "value": -0.87,
+      "unit": "kcal/mol",
+      "definition": "dGact(P2) - dGact(P3) = G(TS_P2) - G(TS_P3); common reference CAT+ + MeOH cancels; negative favours P2",
+      "reference_states": [
+        "TS_P2",
+        "TS_P3"
+      ],
+      "conditions": {
+        "temperature_K": 298.15,
+        "solvent": "dichloromethane",
+        "standard_state": "1 mol/L for every solute species (GoodVibes --conc 1.0)",
+        "thermal_model": "quasi-RRHO: Grimme entropy interpolation tau=100 cm-1, Head-Gordon enthalpy 100 cm-1, unscaled frequencies",
+        "MeOH_equiv": 3.0,
+        "TMSCl_mol_percent": 5.0,
+        "level_of_theory": "wB97X-D/def2-SVP SMD(CH2Cl2) + qRRHO"
+      },
+      "evidence_ids": [
+        "E_ts_P2",
+        "E_ts_P3",
+        "E_goodvibes",
+        "E_assembly"
+      ]
+    },
+    {
+      "id": "ddGact_P2_minus_P1_SVP",
+      "quantity": "activation Gibbs energy difference, P2 channel minus P1 channel",
+      "value": -7.45,
+      "unit": "kcal/mol",
+      "definition": "dGact(P2) - dGact(P1) = G(TS_P2) - G(TS_P1); negative favours P2",
+      "reference_states": [
+        "TS_P2",
+        "TS_P1"
+      ],
+      "conditions": {
+        "temperature_K": 298.15,
+        "solvent": "dichloromethane",
+        "standard_state": "1 mol/L for every solute species (GoodVibes --conc 1.0)",
+        "thermal_model": "quasi-RRHO: Grimme entropy interpolation tau=100 cm-1, Head-Gordon enthalpy 100 cm-1, unscaled frequencies",
+        "MeOH_equiv": 3.0,
+        "TMSCl_mol_percent": 5.0,
+        "level_of_theory": "wB97X-D/def2-SVP SMD(CH2Cl2) + qRRHO"
+      },
+      "evidence_ids": [
+        "E_ts_P2",
+        "E_ts_P1",
+        "E_goodvibes",
+        "E_assembly"
+      ]
+    },
+    {
+      "id": "ddEact_P2_minus_P3_SVP",
+      "quantity": "electronic-energy activation difference, P2 minus P3 (no thermal correction)",
+      "value": -1.03,
+      "unit": "kcal/mol",
+      "definition": "E(TS_P2) - E(TS_P3) at the stated electronic level",
+      "reference_states": [
+        "TS_P2",
+        "TS_P3"
+      ],
+      "conditions": {
+        "temperature_K": 298.15,
+        "solvent": "dichloromethane",
+        "standard_state": "1 mol/L for every solute species (GoodVibes --conc 1.0)",
+        "thermal_model": "quasi-RRHO: Grimme entropy interpolation tau=100 cm-1, Head-Gordon enthalpy 100 cm-1, unscaled frequencies",
+        "MeOH_equiv": 3.0,
+        "TMSCl_mol_percent": 5.0,
+        "level_of_theory": "wB97X-D/def2-SVP SMD(CH2Cl2) + qRRHO",
+        "energy_type": "electronic"
+      },
+      "evidence_ids": [
+        "E_ts_P2",
+        "E_ts_P3",
+        "E_goodvibes",
+        "E_assembly"
+      ]
+    },
+    {
+      "id": "ddEact_P2_minus_P1_SVP",
+      "quantity": "electronic-energy activation difference, P2 minus P1 (no thermal correction)",
+      "value": -7.21,
+      "unit": "kcal/mol",
+      "definition": "E(TS_P2) - E(TS_P1) at the stated electronic level",
+      "reference_states": [
+        "TS_P2",
+        "TS_P1"
+      ],
+      "conditions": {
+        "temperature_K": 298.15,
+        "solvent": "dichloromethane",
+        "standard_state": "1 mol/L for every solute species (GoodVibes --conc 1.0)",
+        "thermal_model": "quasi-RRHO: Grimme entropy interpolation tau=100 cm-1, Head-Gordon enthalpy 100 cm-1, unscaled frequencies",
+        "MeOH_equiv": 3.0,
+        "TMSCl_mol_percent": 5.0,
+        "level_of_theory": "wB97X-D/def2-SVP SMD(CH2Cl2) + qRRHO",
+        "energy_type": "electronic"
+      },
+      "evidence_ids": [
+        "E_ts_P2",
+        "E_ts_P1",
+        "E_goodvibes",
+        "E_assembly"
+      ]
+    },
+    {
+      "id": "dEact_P1_SVP",
+      "quantity": "electronic activation energy for the P1 channel",
+      "value": 0.26,
+      "unit": "kcal/mol",
+      "definition": "E(TS_P1) - [E(CAT+) + E(MeOH)] (no ZPE/thermal)",
+      "reference_states": [
+        "TS_P1",
+        "CAT+",
+        "MeOH"
+      ],
+      "conditions": {
+        "temperature_K": 298.15,
+        "solvent": "dichloromethane",
+        "standard_state": "1 mol/L for every solute species (GoodVibes --conc 1.0)",
+        "thermal_model": "quasi-RRHO: Grimme entropy interpolation tau=100 cm-1, Head-Gordon enthalpy 100 cm-1, unscaled frequencies",
+        "MeOH_equiv": 3.0,
+        "TMSCl_mol_percent": 5.0,
+        "level_of_theory": "wB97X-D/def2-SVP SMD(CH2Cl2) + qRRHO",
+        "energy_type": "electronic"
+      },
+      "evidence_ids": [
+        "E_ts_P1",
+        "E_opt_CAT",
+        "E_opt_MeOH",
+        "E_goodvibes",
+        "E_assembly"
+      ]
+    },
+    {
+      "id": "dG_deprot_P1H_SVP",
+      "quantity": "proton transfer P1H+ + MeOH -> P1 + MeOH2+",
+      "value": 0.97,
+      "unit": "kcal/mol",
+      "definition": "G(P1) + G(MeOH2+) - G(P1H+) - G(MeOH); MeOH2+ is the model proton carrier",
+      "reference_states": [
+        "P1",
+        "MeOH2+",
+        "P1H+",
+        "MeOH"
+      ],
+      "conditions": {
+        "temperature_K": 298.15,
+        "solvent": "dichloromethane",
+        "standard_state": "1 mol/L for every solute species (GoodVibes --conc 1.0)",
+        "thermal_model": "quasi-RRHO: Grimme entropy interpolation tau=100 cm-1, Head-Gordon enthalpy 100 cm-1, unscaled frequencies",
+        "MeOH_equiv": 3.0,
+        "TMSCl_mol_percent": 5.0,
+        "level_of_theory": "wB97X-D/def2-SVP SMD(CH2Cl2) + qRRHO"
+      },
+      "evidence_ids": [
+        "E_opt_P1",
+        "E_opt_MeOH2",
+        "E_opt_P1H",
+        "E_opt_MeOH",
+        "E_goodvibes",
+        "E_assembly"
+      ]
+    },
+    {
+      "id": "dG_overall_P1_SVP",
+      "quantity": "overall proton-neutral functionalisation S + MeOH -> P1 + PhMe2SiOH",
+      "value": 4.34,
+      "unit": "kcal/mol",
+      "definition": "G(P1) + G(SIL) - G(S) - G(MeOH); acid is catalytic and cancels",
+      "reference_states": [
+        "P1",
+        "SIL",
+        "S",
+        "MeOH"
+      ],
+      "conditions": {
+        "temperature_K": 298.15,
+        "solvent": "dichloromethane",
+        "standard_state": "1 mol/L for every solute species (GoodVibes --conc 1.0)",
+        "thermal_model": "quasi-RRHO: Grimme entropy interpolation tau=100 cm-1, Head-Gordon enthalpy 100 cm-1, unscaled frequencies",
+        "MeOH_equiv": 3.0,
+        "TMSCl_mol_percent": 5.0,
+        "level_of_theory": "wB97X-D/def2-SVP SMD(CH2Cl2) + qRRHO"
+      },
+      "evidence_ids": [
+        "E_opt_P1",
+        "E_opt_SIL",
+        "E_opt_S",
+        "E_opt_MeOH",
+        "E_goodvibes",
+        "E_assembly"
+      ]
+    },
+    {
+      "id": "dEact_P2_SVP",
+      "quantity": "electronic activation energy for the P2 channel",
+      "value": -6.95,
+      "unit": "kcal/mol",
+      "definition": "E(TS_P2) - [E(CAT+) + E(MeOH)] (no ZPE/thermal)",
+      "reference_states": [
+        "TS_P2",
+        "CAT+",
+        "MeOH"
+      ],
+      "conditions": {
+        "temperature_K": 298.15,
+        "solvent": "dichloromethane",
+        "standard_state": "1 mol/L for every solute species (GoodVibes --conc 1.0)",
+        "thermal_model": "quasi-RRHO: Grimme entropy interpolation tau=100 cm-1, Head-Gordon enthalpy 100 cm-1, unscaled frequencies",
+        "MeOH_equiv": 3.0,
+        "TMSCl_mol_percent": 5.0,
+        "level_of_theory": "wB97X-D/def2-SVP SMD(CH2Cl2) + qRRHO",
+        "energy_type": "electronic"
+      },
+      "evidence_ids": [
+        "E_ts_P2",
+        "E_opt_CAT",
+        "E_opt_MeOH",
+        "E_goodvibes",
+        "E_assembly"
+      ]
+    },
+    {
+      "id": "dG_deprot_P2H_SVP",
+      "quantity": "proton transfer P2H+ + MeOH -> P2 + MeOH2+",
+      "value": 1.17,
+      "unit": "kcal/mol",
+      "definition": "G(P2) + G(MeOH2+) - G(P2H+) - G(MeOH); MeOH2+ is the model proton carrier",
+      "reference_states": [
+        "P2",
+        "MeOH2+",
+        "P2H+",
+        "MeOH"
+      ],
+      "conditions": {
+        "temperature_K": 298.15,
+        "solvent": "dichloromethane",
+        "standard_state": "1 mol/L for every solute species (GoodVibes --conc 1.0)",
+        "thermal_model": "quasi-RRHO: Grimme entropy interpolation tau=100 cm-1, Head-Gordon enthalpy 100 cm-1, unscaled frequencies",
+        "MeOH_equiv": 3.0,
+        "TMSCl_mol_percent": 5.0,
+        "level_of_theory": "wB97X-D/def2-SVP SMD(CH2Cl2) + qRRHO"
+      },
+      "evidence_ids": [
+        "E_opt_P2",
+        "E_opt_MeOH2",
+        "E_opt_P2H",
+        "E_opt_MeOH",
+        "E_goodvibes",
+        "E_assembly"
+      ]
+    },
+    {
+      "id": "dG_overall_P2_SVP",
+      "quantity": "overall proton-neutral functionalisation S + MeOH -> P2 + PhMe2SiOH",
+      "value": -3.09,
+      "unit": "kcal/mol",
+      "definition": "G(P2) + G(SIL) - G(S) - G(MeOH); acid is catalytic and cancels",
+      "reference_states": [
+        "P2",
+        "SIL",
+        "S",
+        "MeOH"
+      ],
+      "conditions": {
+        "temperature_K": 298.15,
+        "solvent": "dichloromethane",
+        "standard_state": "1 mol/L for every solute species (GoodVibes --conc 1.0)",
+        "thermal_model": "quasi-RRHO: Grimme entropy interpolation tau=100 cm-1, Head-Gordon enthalpy 100 cm-1, unscaled frequencies",
+        "MeOH_equiv": 3.0,
+        "TMSCl_mol_percent": 5.0,
+        "level_of_theory": "wB97X-D/def2-SVP SMD(CH2Cl2) + qRRHO"
+      },
+      "evidence_ids": [
+        "E_opt_P2",
+        "E_opt_SIL",
+        "E_opt_S",
+        "E_opt_MeOH",
+        "E_goodvibes",
+        "E_assembly"
+      ]
+    },
+    {
+      "id": "dEact_P3_SVP",
+      "quantity": "electronic activation energy for the P3 channel",
+      "value": -5.91,
+      "unit": "kcal/mol",
+      "definition": "E(TS_P3) - [E(CAT+) + E(MeOH)] (no ZPE/thermal)",
+      "reference_states": [
+        "TS_P3",
+        "CAT+",
+        "MeOH"
+      ],
+      "conditions": {
+        "temperature_K": 298.15,
+        "solvent": "dichloromethane",
+        "standard_state": "1 mol/L for every solute species (GoodVibes --conc 1.0)",
+        "thermal_model": "quasi-RRHO: Grimme entropy interpolation tau=100 cm-1, Head-Gordon enthalpy 100 cm-1, unscaled frequencies",
+        "MeOH_equiv": 3.0,
+        "TMSCl_mol_percent": 5.0,
+        "level_of_theory": "wB97X-D/def2-SVP SMD(CH2Cl2) + qRRHO",
+        "energy_type": "electronic"
+      },
+      "evidence_ids": [
+        "E_ts_P3",
+        "E_opt_CAT",
+        "E_opt_MeOH",
+        "E_goodvibes",
+        "E_assembly"
+      ]
+    },
+    {
+      "id": "dG_deprot_P3H_SVP",
+      "quantity": "proton transfer P3H+ + MeOH -> P3 + MeOH2+",
+      "value": 2.79,
+      "unit": "kcal/mol",
+      "definition": "G(P3) + G(MeOH2+) - G(P3H+) - G(MeOH); MeOH2+ is the model proton carrier",
+      "reference_states": [
+        "P3",
+        "MeOH2+",
+        "P3H+",
+        "MeOH"
+      ],
+      "conditions": {
+        "temperature_K": 298.15,
+        "solvent": "dichloromethane",
+        "standard_state": "1 mol/L for every solute species (GoodVibes --conc 1.0)",
+        "thermal_model": "quasi-RRHO: Grimme entropy interpolation tau=100 cm-1, Head-Gordon enthalpy 100 cm-1, unscaled frequencies",
+        "MeOH_equiv": 3.0,
+        "TMSCl_mol_percent": 5.0,
+        "level_of_theory": "wB97X-D/def2-SVP SMD(CH2Cl2) + qRRHO"
+      },
+      "evidence_ids": [
+        "E_opt_P3",
+        "E_opt_MeOH2",
+        "E_opt_P3H",
+        "E_opt_MeOH",
+        "E_goodvibes",
+        "E_assembly"
+      ]
+    },
+    {
+      "id": "dG_overall_P3_SVP",
+      "quantity": "overall proton-neutral functionalisation S + MeOH -> P3 + PhMe2SiOH",
+      "value": -0.46,
+      "unit": "kcal/mol",
+      "definition": "G(P3) + G(SIL) - G(S) - G(MeOH); acid is catalytic and cancels",
+      "reference_states": [
+        "P3",
+        "SIL",
+        "S",
+        "MeOH"
+      ],
+      "conditions": {
+        "temperature_K": 298.15,
+        "solvent": "dichloromethane",
+        "standard_state": "1 mol/L for every solute species (GoodVibes --conc 1.0)",
+        "thermal_model": "quasi-RRHO: Grimme entropy interpolation tau=100 cm-1, Head-Gordon enthalpy 100 cm-1, unscaled frequencies",
+        "MeOH_equiv": 3.0,
+        "TMSCl_mol_percent": 5.0,
+        "level_of_theory": "wB97X-D/def2-SVP SMD(CH2Cl2) + qRRHO"
+      },
+      "evidence_ids": [
+        "E_opt_P3",
+        "E_opt_SIL",
+        "E_opt_S",
+        "E_opt_MeOH",
+        "E_goodvibes",
+        "E_assembly"
+      ]
+    },
+    {
+      "id": "dG_protonation_S_SVP",
+      "quantity": "protonation of S at the siloxy O by MeOH2+",
+      "value": -4.5,
+      "unit": "kcal/mol",
+      "definition": "G(SH+) + G(MeOH) - G(S) - G(MeOH2+)",
+      "reference_states": [
+        "SH+",
+        "MeOH",
+        "S",
+        "MeOH2+"
+      ],
+      "conditions": {
+        "temperature_K": 298.15,
+        "solvent": "dichloromethane",
+        "standard_state": "1 mol/L for every solute species (GoodVibes --conc 1.0)",
+        "thermal_model": "quasi-RRHO: Grimme entropy interpolation tau=100 cm-1, Head-Gordon enthalpy 100 cm-1, unscaled frequencies",
+        "MeOH_equiv": 3.0,
+        "TMSCl_mol_percent": 5.0,
+        "level_of_theory": "wB97X-D/def2-SVP SMD(CH2Cl2) + qRRHO"
+      },
+      "evidence_ids": [
+        "E_opt_SH",
+        "E_opt_MeOH",
+        "E_opt_S",
+        "E_opt_MeOH2",
+        "E_goodvibes",
+        "E_assembly"
+      ]
+    },
+    {
+      "id": "dG_ionization_SH_SVP",
+      "quantity": "C-O heterolysis of SH+ to CAT+ + PhMe2SiOH",
+      "value": -4.09,
+      "unit": "kcal/mol",
+      "definition": "G(CAT+) + G(SIL) - G(SH+)",
+      "reference_states": [
+        "CAT+",
+        "SIL",
+        "SH+"
+      ],
+      "conditions": {
+        "temperature_K": 298.15,
+        "solvent": "dichloromethane",
+        "standard_state": "1 mol/L for every solute species (GoodVibes --conc 1.0)",
+        "thermal_model": "quasi-RRHO: Grimme entropy interpolation tau=100 cm-1, Head-Gordon enthalpy 100 cm-1, unscaled frequencies",
+        "MeOH_equiv": 3.0,
+        "TMSCl_mol_percent": 5.0,
+        "level_of_theory": "wB97X-D/def2-SVP SMD(CH2Cl2) + qRRHO"
+      },
+      "evidence_ids": [
+        "E_opt_CAT",
+        "E_opt_SIL",
+        "E_opt_SH",
+        "E_goodvibes",
+        "E_assembly"
+      ]
+    },
+    {
+      "id": "dG_P2_minus_P3_SVP",
+      "quantity": "Gibbs energy difference of neutral products, P2 minus P3",
+      "value": -2.63,
+      "unit": "kcal/mol",
+      "definition": "G(P2) - G(P3); neutral closed-shell isomers, isodesmic (same formula C11H10F2O)",
+      "reference_states": [
+        "P2",
+        "P3"
+      ],
+      "conditions": {
+        "temperature_K": 298.15,
+        "solvent": "dichloromethane",
+        "standard_state": "1 mol/L for every solute species (GoodVibes --conc 1.0)",
+        "thermal_model": "quasi-RRHO: Grimme entropy interpolation tau=100 cm-1, Head-Gordon enthalpy 100 cm-1, unscaled frequencies",
+        "MeOH_equiv": 3.0,
+        "TMSCl_mol_percent": 5.0,
+        "level_of_theory": "wB97X-D/def2-SVP SMD(CH2Cl2) + qRRHO"
+      },
+      "evidence_ids": [
+        "E_opt_P2",
+        "E_opt_P3",
+        "E_goodvibes",
+        "E_assembly"
+      ]
+    },
+    {
+      "id": "dG_P1_minus_P2_SVP",
+      "quantity": "Gibbs energy difference of neutral products, P1 minus P2",
+      "value": 7.43,
+      "unit": "kcal/mol",
+      "definition": "G(P1) - G(P2); neutral closed-shell isomers, isodesmic (same formula C11H10F2O)",
+      "reference_states": [
+        "P1",
+        "P2"
+      ],
+      "conditions": {
+        "temperature_K": 298.15,
+        "solvent": "dichloromethane",
+        "standard_state": "1 mol/L for every solute species (GoodVibes --conc 1.0)",
+        "thermal_model": "quasi-RRHO: Grimme entropy interpolation tau=100 cm-1, Head-Gordon enthalpy 100 cm-1, unscaled frequencies",
+        "MeOH_equiv": 3.0,
+        "TMSCl_mol_percent": 5.0,
+        "level_of_theory": "wB97X-D/def2-SVP SMD(CH2Cl2) + qRRHO"
+      },
+      "evidence_ids": [
+        "E_opt_P1",
+        "E_opt_P2",
+        "E_goodvibes",
+        "E_assembly"
+      ]
+    },
+    {
+      "id": "dG_P1_minus_P3_SVP",
+      "quantity": "Gibbs energy difference of neutral products, P1 minus P3",
+      "value": 4.8,
+      "unit": "kcal/mol",
+      "definition": "G(P1) - G(P3); neutral closed-shell isomers, isodesmic (same formula C11H10F2O)",
+      "reference_states": [
+        "P1",
+        "P3"
+      ],
+      "conditions": {
+        "temperature_K": 298.15,
+        "solvent": "dichloromethane",
+        "standard_state": "1 mol/L for every solute species (GoodVibes --conc 1.0)",
+        "thermal_model": "quasi-RRHO: Grimme entropy interpolation tau=100 cm-1, Head-Gordon enthalpy 100 cm-1, unscaled frequencies",
+        "MeOH_equiv": 3.0,
+        "TMSCl_mol_percent": 5.0,
+        "level_of_theory": "wB97X-D/def2-SVP SMD(CH2Cl2) + qRRHO"
+      },
+      "evidence_ids": [
+        "E_opt_P1",
+        "E_opt_P3",
+        "E_goodvibes",
+        "E_assembly"
+      ]
+    },
+    {
+      "id": "dG_P2_minus_P3_DLPNO",
+      "quantity": "Gibbs energy difference of neutral products, P2 minus P3 (best estimate)",
+      "value": -2.31,
+      "unit": "kcal/mol",
+      "definition": "G(P2) - G(P3) with G = E[DLPNO-CCSD(T)] + G_qh(SVP) - E(SVP)",
+      "reference_states": [
+        "P2",
+        "P3"
+      ],
+      "conditions": {
+        "temperature_K": 298.15,
+        "solvent": "dichloromethane",
+        "standard_state": "1 mol/L for every solute species (GoodVibes --conc 1.0)",
+        "thermal_model": "quasi-RRHO: Grimme entropy interpolation tau=100 cm-1, Head-Gordon enthalpy 100 cm-1, unscaled frequencies",
+        "MeOH_equiv": 3.0,
+        "TMSCl_mol_percent": 5.0,
+        "level_of_theory": "DLPNO-CCSD(T)/def2-TZVP CPCM(CH2Cl2)//wB97X-D/def2-SVP SMD + qRRHO(SVP)"
+      },
+      "evidence_ids": [
+        "E_opt_P2",
+        "E_dlpno_P2",
+        "E_opt_P3",
+        "E_dlpno_P3",
+        "E_goodvibes",
+        "E_assembly"
+      ]
+    },
+    {
+      "id": "dE_P2_minus_P3_DLPNO",
+      "quantity": "DLPNO-CCSD(T) electronic energy difference, P2 minus P3",
+      "value": -2.73,
+      "unit": "kcal/mol",
+      "definition": "E(P2) - E(P3) at DLPNO-CCSD(T)/def2-TZVP CPCM",
+      "reference_states": [
+        "P2",
+        "P3"
+      ],
+      "conditions": {
+        "temperature_K": 298.15,
+        "solvent": "dichloromethane",
+        "standard_state": "1 mol/L for every solute species (GoodVibes --conc 1.0)",
+        "thermal_model": "quasi-RRHO: Grimme entropy interpolation tau=100 cm-1, Head-Gordon enthalpy 100 cm-1, unscaled frequencies",
+        "MeOH_equiv": 3.0,
+        "TMSCl_mol_percent": 5.0,
+        "level_of_theory": "DLPNO-CCSD(T)/def2-TZVP CPCM(CH2Cl2)//wB97X-D/def2-SVP SMD + qRRHO(SVP)",
+        "energy_type": "electronic"
+      },
+      "evidence_ids": [
+        "E_dlpno_P2",
+        "E_dlpno_P3"
+      ]
+    },
+    {
+      "id": "dG_P1_minus_P2_DLPNO",
+      "quantity": "Gibbs energy difference of neutral products, P1 minus P2 (best estimate)",
+      "value": 7.42,
+      "unit": "kcal/mol",
+      "definition": "G(P1) - G(P2) with G = E[DLPNO-CCSD(T)] + G_qh(SVP) - E(SVP)",
+      "reference_states": [
+        "P1",
+        "P2"
+      ],
+      "conditions": {
+        "temperature_K": 298.15,
+        "solvent": "dichloromethane",
+        "standard_state": "1 mol/L for every solute species (GoodVibes --conc 1.0)",
+        "thermal_model": "quasi-RRHO: Grimme entropy interpolation tau=100 cm-1, Head-Gordon enthalpy 100 cm-1, unscaled frequencies",
+        "MeOH_equiv": 3.0,
+        "TMSCl_mol_percent": 5.0,
+        "level_of_theory": "DLPNO-CCSD(T)/def2-TZVP CPCM(CH2Cl2)//wB97X-D/def2-SVP SMD + qRRHO(SVP)"
+      },
+      "evidence_ids": [
+        "E_opt_P1",
+        "E_dlpno_P1",
+        "E_opt_P2",
+        "E_dlpno_P2",
+        "E_goodvibes",
+        "E_assembly"
+      ]
+    },
+    {
+      "id": "dE_P1_minus_P2_DLPNO",
+      "quantity": "DLPNO-CCSD(T) electronic energy difference, P1 minus P2",
+      "value": 7.32,
+      "unit": "kcal/mol",
+      "definition": "E(P1) - E(P2) at DLPNO-CCSD(T)/def2-TZVP CPCM",
+      "reference_states": [
+        "P1",
+        "P2"
+      ],
+      "conditions": {
+        "temperature_K": 298.15,
+        "solvent": "dichloromethane",
+        "standard_state": "1 mol/L for every solute species (GoodVibes --conc 1.0)",
+        "thermal_model": "quasi-RRHO: Grimme entropy interpolation tau=100 cm-1, Head-Gordon enthalpy 100 cm-1, unscaled frequencies",
+        "MeOH_equiv": 3.0,
+        "TMSCl_mol_percent": 5.0,
+        "level_of_theory": "DLPNO-CCSD(T)/def2-TZVP CPCM(CH2Cl2)//wB97X-D/def2-SVP SMD + qRRHO(SVP)",
+        "energy_type": "electronic"
+      },
+      "evidence_ids": [
+        "E_dlpno_P1",
+        "E_dlpno_P2"
+      ]
+    },
+    {
+      "id": "dG_P1_minus_P3_DLPNO",
+      "quantity": "Gibbs energy difference of neutral products, P1 minus P3 (best estimate)",
+      "value": 5.11,
+      "unit": "kcal/mol",
+      "definition": "G(P1) - G(P3) with G = E[DLPNO-CCSD(T)] + G_qh(SVP) - E(SVP)",
+      "reference_states": [
+        "P1",
+        "P3"
+      ],
+      "conditions": {
+        "temperature_K": 298.15,
+        "solvent": "dichloromethane",
+        "standard_state": "1 mol/L for every solute species (GoodVibes --conc 1.0)",
+        "thermal_model": "quasi-RRHO: Grimme entropy interpolation tau=100 cm-1, Head-Gordon enthalpy 100 cm-1, unscaled frequencies",
+        "MeOH_equiv": 3.0,
+        "TMSCl_mol_percent": 5.0,
+        "level_of_theory": "DLPNO-CCSD(T)/def2-TZVP CPCM(CH2Cl2)//wB97X-D/def2-SVP SMD + qRRHO(SVP)"
+      },
+      "evidence_ids": [
+        "E_opt_P1",
+        "E_dlpno_P1",
+        "E_opt_P3",
+        "E_dlpno_P3",
+        "E_goodvibes",
+        "E_assembly"
+      ]
+    },
+    {
+      "id": "dE_P1_minus_P3_DLPNO",
+      "quantity": "DLPNO-CCSD(T) electronic energy difference, P1 minus P3",
+      "value": 4.59,
+      "unit": "kcal/mol",
+      "definition": "E(P1) - E(P3) at DLPNO-CCSD(T)/def2-TZVP CPCM",
+      "reference_states": [
+        "P1",
+        "P3"
+      ],
+      "conditions": {
+        "temperature_K": 298.15,
+        "solvent": "dichloromethane",
+        "standard_state": "1 mol/L for every solute species (GoodVibes --conc 1.0)",
+        "thermal_model": "quasi-RRHO: Grimme entropy interpolation tau=100 cm-1, Head-Gordon enthalpy 100 cm-1, unscaled frequencies",
+        "MeOH_equiv": 3.0,
+        "TMSCl_mol_percent": 5.0,
+        "level_of_theory": "DLPNO-CCSD(T)/def2-TZVP CPCM(CH2Cl2)//wB97X-D/def2-SVP SMD + qRRHO(SVP)",
+        "energy_type": "electronic"
+      },
+      "evidence_ids": [
+        "E_dlpno_P1",
+        "E_dlpno_P3"
+      ]
+    },
+    {
+      "id": "irc_dE_complex_side_P1",
+      "quantity": "IRC electronic descent from TS_P1 toward the CAT+...MeOH encounter complex",
+      "value": 5.74,
+      "unit": "kcal/mol",
+      "definition": "E(TS_P1) - E(last IRC point, C-O = 2.62 A); lower bound to the forward electronic barrier from the (unoptimized) complex",
+      "reference_states": [
+        "TS_P1"
+      ],
+      "conditions": {
+        "temperature_K": 298.15,
+        "solvent": "dichloromethane",
+        "standard_state": "1 mol/L for every solute species (GoodVibes --conc 1.0)",
+        "thermal_model": "quasi-RRHO: Grimme entropy interpolation tau=100 cm-1, Head-Gordon enthalpy 100 cm-1, unscaled frequencies",
+        "MeOH_equiv": 3.0,
+        "TMSCl_mol_percent": 5.0,
+        "level_of_theory": "wB97X-D/def2-SVP SMD(CH2Cl2) + qRRHO",
+        "energy_type": "electronic"
+      },
+      "evidence_ids": [
+        "E_irc_P1_a"
+      ]
+    },
+    {
+      "id": "irc_dE_adduct_side_P1",
+      "quantity": "IRC electronic descent from TS_P1 toward P1H+",
+      "value": 0.97,
+      "unit": "kcal/mol",
+      "definition": "E(TS_P1) - E(last IRC point, C-O = 1.574 A)",
+      "reference_states": [
+        "TS_P1",
+        "P1H+"
+      ],
+      "conditions": {
+        "temperature_K": 298.15,
+        "solvent": "dichloromethane",
+        "standard_state": "1 mol/L for every solute species (GoodVibes --conc 1.0)",
+        "thermal_model": "quasi-RRHO: Grimme entropy interpolation tau=100 cm-1, Head-Gordon enthalpy 100 cm-1, unscaled frequencies",
+        "MeOH_equiv": 3.0,
+        "TMSCl_mol_percent": 5.0,
+        "level_of_theory": "wB97X-D/def2-SVP SMD(CH2Cl2) + qRRHO",
+        "energy_type": "electronic"
+      },
+      "evidence_ids": [
+        "E_irc_P1_b"
+      ]
+    },
+    {
+      "id": "imag_freq_TS_P1",
+      "quantity": "imaginary frequency of TS_P1",
+      "value": -261.2,
+      "unit": "cm-1",
+      "definition": "single imaginary normal mode (C-O stretch with MeOH approach), wB97X-D/def2-SVP SMD",
+      "reference_states": [
+        "TS_P1"
+      ],
+      "conditions": {
+        "temperature_K": 298.15,
+        "solvent": "dichloromethane",
+        "standard_state": "1 mol/L for every solute species (GoodVibes --conc 1.0)",
+        "thermal_model": "quasi-RRHO: Grimme entropy interpolation tau=100 cm-1, Head-Gordon enthalpy 100 cm-1, unscaled frequencies",
+        "MeOH_equiv": 3.0,
+        "TMSCl_mol_percent": 5.0,
+        "level_of_theory": "wB97X-D/def2-SVP SMD(CH2Cl2) + qRRHO"
+      },
+      "evidence_ids": [
+        "E_ts_P1"
+      ]
+    },
+    {
+      "id": "r_CO_TS_P1",
+      "quantity": "forming C(ring)-O distance in TS_P1",
+      "value": 1.84,
+      "unit": "angstrom",
+      "definition": "distance between methanol O and the attacked ring carbon",
+      "reference_states": [
+        "TS_P1"
+      ],
+      "conditions": {
+        "temperature_K": 298.15,
+        "solvent": "dichloromethane",
+        "standard_state": "1 mol/L for every solute species (GoodVibes --conc 1.0)",
+        "thermal_model": "quasi-RRHO: Grimme entropy interpolation tau=100 cm-1, Head-Gordon enthalpy 100 cm-1, unscaled frequencies",
+        "MeOH_equiv": 3.0,
+        "TMSCl_mol_percent": 5.0,
+        "level_of_theory": "wB97X-D/def2-SVP SMD(CH2Cl2) + qRRHO"
+      },
+      "evidence_ids": [
+        "E_ts_P1",
+        "E_connectivity"
+      ]
+    },
+    {
+      "id": "irc_dE_complex_side_P2",
+      "quantity": "IRC electronic descent from TS_P2 toward the CAT+...MeOH encounter complex",
+      "value": 2.04,
+      "unit": "kcal/mol",
+      "definition": "E(TS_P2) - E(last IRC point, C-O = 2.4128 A); lower bound to the forward electronic barrier from the (unoptimized) complex",
+      "reference_states": [
+        "TS_P2"
+      ],
+      "conditions": {
+        "temperature_K": 298.15,
+        "solvent": "dichloromethane",
+        "standard_state": "1 mol/L for every solute species (GoodVibes --conc 1.0)",
+        "thermal_model": "quasi-RRHO: Grimme entropy interpolation tau=100 cm-1, Head-Gordon enthalpy 100 cm-1, unscaled frequencies",
+        "MeOH_equiv": 3.0,
+        "TMSCl_mol_percent": 5.0,
+        "level_of_theory": "wB97X-D/def2-SVP SMD(CH2Cl2) + qRRHO",
+        "energy_type": "electronic"
+      },
+      "evidence_ids": [
+        "E_irc_P2_a"
+      ]
+    },
+    {
+      "id": "irc_dE_adduct_side_P2",
+      "quantity": "IRC electronic descent from TS_P2 toward P2H+",
+      "value": 1.29,
+      "unit": "kcal/mol",
+      "definition": "E(TS_P2) - E(last IRC point, C-O = 1.554 A)",
+      "reference_states": [
+        "TS_P2",
+        "P2H+"
+      ],
+      "conditions": {
+        "temperature_K": 298.15,
+        "solvent": "dichloromethane",
+        "standard_state": "1 mol/L for every solute species (GoodVibes --conc 1.0)",
+        "thermal_model": "quasi-RRHO: Grimme entropy interpolation tau=100 cm-1, Head-Gordon enthalpy 100 cm-1, unscaled frequencies",
+        "MeOH_equiv": 3.0,
+        "TMSCl_mol_percent": 5.0,
+        "level_of_theory": "wB97X-D/def2-SVP SMD(CH2Cl2) + qRRHO",
+        "energy_type": "electronic"
+      },
+      "evidence_ids": [
+        "E_irc_P2_b"
+      ]
+    },
+    {
+      "id": "imag_freq_TS_P2",
+      "quantity": "imaginary frequency of TS_P2",
+      "value": -212.86,
+      "unit": "cm-1",
+      "definition": "single imaginary normal mode (C-O stretch with MeOH approach), wB97X-D/def2-SVP SMD",
+      "reference_states": [
+        "TS_P2"
+      ],
+      "conditions": {
+        "temperature_K": 298.15,
+        "solvent": "dichloromethane",
+        "standard_state": "1 mol/L for every solute species (GoodVibes --conc 1.0)",
+        "thermal_model": "quasi-RRHO: Grimme entropy interpolation tau=100 cm-1, Head-Gordon enthalpy 100 cm-1, unscaled frequencies",
+        "MeOH_equiv": 3.0,
+        "TMSCl_mol_percent": 5.0,
+        "level_of_theory": "wB97X-D/def2-SVP SMD(CH2Cl2) + qRRHO"
+      },
+      "evidence_ids": [
+        "E_ts_P2"
+      ]
+    },
+    {
+      "id": "r_CO_TS_P2",
+      "quantity": "forming C(ring)-O distance in TS_P2",
+      "value": 1.85,
+      "unit": "angstrom",
+      "definition": "distance between methanol O and the attacked ring carbon",
+      "reference_states": [
+        "TS_P2"
+      ],
+      "conditions": {
+        "temperature_K": 298.15,
+        "solvent": "dichloromethane",
+        "standard_state": "1 mol/L for every solute species (GoodVibes --conc 1.0)",
+        "thermal_model": "quasi-RRHO: Grimme entropy interpolation tau=100 cm-1, Head-Gordon enthalpy 100 cm-1, unscaled frequencies",
+        "MeOH_equiv": 3.0,
+        "TMSCl_mol_percent": 5.0,
+        "level_of_theory": "wB97X-D/def2-SVP SMD(CH2Cl2) + qRRHO"
+      },
+      "evidence_ids": [
+        "E_ts_P2",
+        "E_connectivity"
+      ]
+    },
+    {
+      "id": "irc_dE_complex_side_P3",
+      "quantity": "IRC electronic descent from TS_P3 toward the CAT+...MeOH encounter complex",
+      "value": 1.68,
+      "unit": "kcal/mol",
+      "definition": "E(TS_P3) - E(last IRC point, C-O = 2.5132 A); lower bound to the forward electronic barrier from the (unoptimized) complex",
+      "reference_states": [
+        "TS_P3"
+      ],
+      "conditions": {
+        "temperature_K": 298.15,
+        "solvent": "dichloromethane",
+        "standard_state": "1 mol/L for every solute species (GoodVibes --conc 1.0)",
+        "thermal_model": "quasi-RRHO: Grimme entropy interpolation tau=100 cm-1, Head-Gordon enthalpy 100 cm-1, unscaled frequencies",
+        "MeOH_equiv": 3.0,
+        "TMSCl_mol_percent": 5.0,
+        "level_of_theory": "wB97X-D/def2-SVP SMD(CH2Cl2) + qRRHO",
+        "energy_type": "electronic"
+      },
+      "evidence_ids": [
+        "E_irc_P3_b"
+      ]
+    },
+    {
+      "id": "irc_dE_adduct_side_P3",
+      "quantity": "IRC electronic descent from TS_P3 toward P3H+",
+      "value": 1.79,
+      "unit": "kcal/mol",
+      "definition": "E(TS_P3) - E(last IRC point, C-O = 1.5672 A)",
+      "reference_states": [
+        "TS_P3",
+        "P3H+"
+      ],
+      "conditions": {
+        "temperature_K": 298.15,
+        "solvent": "dichloromethane",
+        "standard_state": "1 mol/L for every solute species (GoodVibes --conc 1.0)",
+        "thermal_model": "quasi-RRHO: Grimme entropy interpolation tau=100 cm-1, Head-Gordon enthalpy 100 cm-1, unscaled frequencies",
+        "MeOH_equiv": 3.0,
+        "TMSCl_mol_percent": 5.0,
+        "level_of_theory": "wB97X-D/def2-SVP SMD(CH2Cl2) + qRRHO",
+        "energy_type": "electronic"
+      },
+      "evidence_ids": [
+        "E_irc_P3_a"
+      ]
+    },
+    {
+      "id": "imag_freq_TS_P3",
+      "quantity": "imaginary frequency of TS_P3",
+      "value": -244.96,
+      "unit": "cm-1",
+      "definition": "single imaginary normal mode (C-O stretch with MeOH approach), wB97X-D/def2-SVP SMD",
+      "reference_states": [
+        "TS_P3"
+      ],
+      "conditions": {
+        "temperature_K": 298.15,
+        "solvent": "dichloromethane",
+        "standard_state": "1 mol/L for every solute species (GoodVibes --conc 1.0)",
+        "thermal_model": "quasi-RRHO: Grimme entropy interpolation tau=100 cm-1, Head-Gordon enthalpy 100 cm-1, unscaled frequencies",
+        "MeOH_equiv": 3.0,
+        "TMSCl_mol_percent": 5.0,
+        "level_of_theory": "wB97X-D/def2-SVP SMD(CH2Cl2) + qRRHO"
+      },
+      "evidence_ids": [
+        "E_ts_P3"
+      ]
+    },
+    {
+      "id": "r_CO_TS_P3",
+      "quantity": "forming C(ring)-O distance in TS_P3",
+      "value": 1.93,
+      "unit": "angstrom",
+      "definition": "distance between methanol O and the attacked ring carbon",
+      "reference_states": [
+        "TS_P3"
+      ],
+      "conditions": {
+        "temperature_K": 298.15,
+        "solvent": "dichloromethane",
+        "standard_state": "1 mol/L for every solute species (GoodVibes --conc 1.0)",
+        "thermal_model": "quasi-RRHO: Grimme entropy interpolation tau=100 cm-1, Head-Gordon enthalpy 100 cm-1, unscaled frequencies",
+        "MeOH_equiv": 3.0,
+        "TMSCl_mol_percent": 5.0,
+        "level_of_theory": "wB97X-D/def2-SVP SMD(CH2Cl2) + qRRHO"
+      },
+      "evidence_ids": [
+        "E_ts_P3",
+        "E_connectivity"
+      ]
+    },
+    {
+      "id": "SH_scan_max_dE",
+      "quantity": "maximum relative electronic energy along the relaxed C5-O4 stretch of SH+",
+      "value": 4.38,
+      "unit": "kcal/mol",
+      "definition": "E(scan point) - E(SH+ minimum) at C5-O4 = 1.899 A; relaxed scan, not an optimized TS",
+      "reference_states": [
+        "SH+"
+      ],
+      "conditions": {
+        "temperature_K": 298.15,
+        "solvent": "dichloromethane",
+        "standard_state": "1 mol/L for every solute species (GoodVibes --conc 1.0)",
+        "thermal_model": "quasi-RRHO: Grimme entropy interpolation tau=100 cm-1, Head-Gordon enthalpy 100 cm-1, unscaled frequencies",
+        "MeOH_equiv": 3.0,
+        "TMSCl_mol_percent": 5.0,
+        "level_of_theory": "wB97X-D/def2-SVP SMD(CH2Cl2) + qRRHO",
+        "energy_type": "electronic"
+      },
+      "evidence_ids": [
+        "E_scan_SH"
+      ]
+    }
+  ],
+  "claims": [
+    {
+      "id": "C1_common_cation",
+      "text": "All three products can be explained by capture of one common cyclopropenium ion CAT+ (formed from S by siloxy-O protonation and C-O heterolysis) by methanol at its three different ring carbons: attack at the Ph-bearing carbon gives P1H+, at the CHF2-bearing carbon P2H+, and at the ring C-H carbon P3H+; deprotonation gives P1, P2, P3. For each C-O connectivity a first-order saddle point (one imaginary mode, -261, -213, -245 cm-1) was located and IRC-connected on one side to the O-protonated adduct (C-O 1.55-1.57 A) and on the other to a CAT+...MeOH encounter geometry (C-O 2.4-2.6 A).",
+      "metric_ids": [
+        "imag_freq_TS_P1",
+        "imag_freq_TS_P2",
+        "imag_freq_TS_P3",
+        "r_CO_TS_P1",
+        "r_CO_TS_P2",
+        "r_CO_TS_P3",
+        "irc_dE_complex_side_P1",
+        "irc_dE_complex_side_P2",
+        "irc_dE_complex_side_P3",
+        "irc_dE_adduct_side_P1",
+        "irc_dE_adduct_side_P2",
+        "irc_dE_adduct_side_P3",
+        "dG_protonation_S_TZ",
+        "dG_ionization_SH_TZ",
+        "SH_scan_max_dE"
+      ],
+      "evidence_ids": [
+        "E_ts_P1",
+        "E_ts_P2",
+        "E_ts_P3",
+        "E_irc_P1_a",
+        "E_irc_P1_b",
+        "E_irc_P2_a",
+        "E_irc_P2_b",
+        "E_irc_P3_a",
+        "E_irc_P3_b",
+        "E_connectivity",
+        "E_scan_SH",
+        "E_opt_SH",
+        "E_opt_CAT"
+      ],
+      "limitations": [
+        "Counter-ion (chloride) and the actual acid (HCl / silyl species) are not modelled",
+        "The SH+ heterolysis was characterised only by a partial relaxed scan (electronic maximum +4.4 kcal/mol at C-O 1.90 A), not by an optimised TS",
+        "The pathway is the computed hypothesis; alternatives (e.g. SN2'-type attack on SH+ without free CAT+) were not computed"
+      ]
+    },
+    {
+      "id": "C2_formation_competition",
+      "text": "Formation channels P2 and P3 are kinetically near-degenerate while P1 is clearly disfavoured. Relative to separated CAT+ + MeOH (1 M), dGact = 11.6 (P2), 10.7 (P3), 18.7 (P1) kcal/mol at wB97X-D/def2-TZVP. The P2-minus-P3 activation difference is +0.96 (wB97X-D/TZVP), -0.50 (M06-2X/TZVP) and -0.87 kcal/mol (wB97X-D/SVP): its sign is method-dependent and its magnitude below 1 kcal/mol, so the P2/P3 formation preference is not resolved. The P2-minus-P1 difference is -7.1, -8.4 and -7.5 kcal/mol at the three levels: attack at the Ph-bearing carbon is consistently disfavoured by about 7-8 kcal/mol.",
+      "metric_ids": [
+        "dGact_P1_TZ",
+        "dGact_P2_TZ",
+        "dGact_P3_TZ",
+        "dGact_P1_M06",
+        "dGact_P2_M06",
+        "dGact_P3_M06",
+        "dGact_P1_SVP",
+        "dGact_P2_SVP",
+        "dGact_P3_SVP",
+        "ddGact_P2_minus_P3_TZ",
+        "ddGact_P2_minus_P3_M06",
+        "ddGact_P2_minus_P3_SVP",
+        "ddGact_P2_minus_P1_TZ",
+        "ddGact_P2_minus_P1_M06",
+        "ddGact_P2_minus_P1_SVP",
+        "ddEact_P2_minus_P3_TZ",
+        "ddEact_P2_minus_P1_TZ"
+      ],
+      "evidence_ids": [
+        "E_ts_P1",
+        "E_ts_P2",
+        "E_ts_P3",
+        "E_sp_tz_TS_P1",
+        "E_sp_tz_TS_P2",
+        "E_sp_tz_TS_P3",
+        "E_sp_m06_TS_P1",
+        "E_sp_m06_TS_P2",
+        "E_sp_m06_TS_P3",
+        "E_goodvibes",
+        "E_assembly"
+      ],
+      "limitations": [
+        "Single TS conformer per channel",
+        "Differences below ~1 kcal/mol are within the DFT/solvation uncertainty",
+        "No DLPNO-CCSD(T) refinement of the cationic TSs"
+      ]
+    },
+    {
+      "id": "C3_activation_nature",
+      "text": "The C-O bond-forming steps have essentially no intrinsic barrier: on the SVP electronic surface each TS lies only 0.9-1.3 kcal/mol above its O-protonated adduct and 1.7-2.0 (P2, P3) or 5.7 (P1) kcal/mol above the last IRC point on the encounter side; with TZ single points plus thermal corrections G(TS) - G(XH+) becomes -0.7 to -1.1 kcal/mol (TS below adduct), i.e. on the free-energy surface the addition is effectively barrierless with respect to the adduct. The computed activation free energies relative to free CAT+ + MeOH are therefore dominated by the bimolecular association (translational/rotational entropy) and by the stability of the adduct, and the channel ordering mirrors the adduct ordering (P1H+ 19.6, P2H+ 12.3, P3H+ 11.8 kcal/mol at TZ).",
+      "metric_ids": [
+        "dG_TS_minus_adduct_P1_TZ",
+        "dG_TS_minus_adduct_P2_TZ",
+        "dG_TS_minus_adduct_P3_TZ",
+        "dG_TS_minus_adduct_P1_SVP",
+        "dG_TS_minus_adduct_P2_SVP",
+        "dG_TS_minus_adduct_P3_SVP",
+        "irc_dE_complex_side_P1",
+        "irc_dE_complex_side_P2",
+        "irc_dE_complex_side_P3",
+        "irc_dE_adduct_side_P1",
+        "irc_dE_adduct_side_P2",
+        "irc_dE_adduct_side_P3",
+        "dGadd_P1H_TZ",
+        "dGadd_P2H_TZ",
+        "dGadd_P3H_TZ",
+        "dEact_P1_TZ",
+        "dEact_P2_TZ",
+        "dEact_P3_TZ"
+      ],
+      "evidence_ids": [
+        "E_irc_P1_a",
+        "E_irc_P1_b",
+        "E_irc_P2_a",
+        "E_irc_P2_b",
+        "E_irc_P3_a",
+        "E_irc_P3_b",
+        "E_ts_P1",
+        "E_ts_P2",
+        "E_ts_P3",
+        "E_assembly"
+      ],
+      "limitations": [
+        "'Barrierless' refers to the free-energy profile relative to the adduct at the TZ//SVP level with SVP thermal corrections; a small electronic saddle exists on the SVP surface",
+        "Encounter complexes not optimised, so the forward electronic barrier from the complex is a lower bound",
+        "Positive dG of the adducts relative to CAT+ + MeOH reflects the 1 M standard state; at 3 equiv MeOH and with counter-ion pairing the association is expected to be less unfavourable (not computed)"
+      ]
+    },
+    {
+      "id": "C4_product_stability",
+      "text": "Neutral-product Gibbs energies (best estimate DLPNO-CCSD(T)//SVP + qRRHO, 298.15 K, 1 M, CH2Cl2) order P2 < P3 < P1: G(P2) - G(P3) = -2.3, G(P1) - G(P2) = +7.4 and G(P1) - G(P3) = +5.1 kcal/mol. The ordering is the same at wB97X-D/TZVP (-1.0, +7.7, +6.7), M06-2X/TZVP (-2.6, +8.3, +5.7) and wB97X-D/SVP (-2.6, +7.4, +4.8); the P2/P3 gap is the method-sensitive quantity (1.0-2.6 kcal/mol). These are neutral, isomeric (C11H10F2O) quantities and are kept separate from the charged formation states.",
+      "metric_ids": [
+        "dG_P2_minus_P3_DLPNO",
+        "dG_P1_minus_P2_DLPNO",
+        "dG_P1_minus_P3_DLPNO",
+        "dE_P2_minus_P3_DLPNO",
+        "dE_P1_minus_P2_DLPNO",
+        "dE_P1_minus_P3_DLPNO",
+        "dG_P2_minus_P3_TZ",
+        "dG_P1_minus_P2_TZ",
+        "dG_P1_minus_P3_TZ",
+        "dG_P2_minus_P3_M06",
+        "dG_P1_minus_P2_M06",
+        "dG_P1_minus_P3_M06",
+        "dG_P2_minus_P3_SVP",
+        "dG_P1_minus_P2_SVP",
+        "dG_P1_minus_P3_SVP"
+      ],
+      "evidence_ids": [
+        "E_opt_P1",
+        "E_opt_P2",
+        "E_opt_P3",
+        "E_dlpno_P1",
+        "E_dlpno_P2",
+        "E_dlpno_P3",
+        "E_sp_tz_P1",
+        "E_sp_tz_P2",
+        "E_sp_tz_P3",
+        "E_sp_m06_P1",
+        "E_sp_m06_P2",
+        "E_sp_m06_P3",
+        "E_goodvibes",
+        "E_connectivity"
+      ],
+      "limitations": [
+        "Lowest conformer only; conformer audit shows alternative conformers within 0.1-1.5 kcal/mol",
+        "Thermal corrections at SVP level"
+      ]
+    },
+    {
+      "id": "C5_overall_thermodynamics",
+      "text": "With the acid cancelling, the overall functionalisation S + MeOH -> X + PhMe2SiOH is exergonic for P2 (-3.2 kcal/mol, wB97X-D/TZVP; -4.7 M06-2X) and P3 (-2.1; -2.1) but endergonic for P1 (+4.6; +3.6). The cationic steps leading to CAT+ are downhill in this model (S + MeOH2+ -> SH+ + MeOH -4.5; SH+ -> CAT+ + PhMe2SiOH -14.1 kcal/mol at TZ).",
+      "metric_ids": [
+        "dG_overall_P1_TZ",
+        "dG_overall_P2_TZ",
+        "dG_overall_P3_TZ",
+        "dG_overall_P1_M06",
+        "dG_overall_P2_M06",
+        "dG_overall_P3_M06",
+        "dG_protonation_S_TZ",
+        "dG_ionization_SH_TZ",
+        "dG_ionization_SH_M06",
+        "dG_ionization_SH_SVP"
+      ],
+      "evidence_ids": [
+        "E_opt_S",
+        "E_opt_SH",
+        "E_opt_SIL",
+        "E_opt_CAT",
+        "E_sp_tz_S",
+        "E_sp_tz_SH",
+        "E_sp_tz_SIL",
+        "E_sp_tz_CAT",
+        "E_assembly"
+      ],
+      "limitations": [
+        "Silanol fate (e.g. condensation to disiloxane or silylation of MeOH/HCl) not modelled",
+        "Ionisation energetics depend strongly on the basis set (SVP -4.1 vs TZ -14.1 kcal/mol for SH+ heterolysis)"
+      ]
+    },
+    {
+      "id": "C6_kinetics_vs_thermodynamics",
+      "text": "Formation preference and product stability agree in disfavouring P1 (higher TS by 7-8 kcal/mol, least stable product by 5-8 kcal/mol, endergonic overall). For P2 versus P3 they do not fully coincide: the formation channels are near-degenerate (|ddGact| <= 1 kcal/mol, sign method-dependent) while the neutral products favour P2 by 1.0-2.6 kcal/mol. Because every computed step linking the products to CAT+ (protonation, heterolysis of XH+ with G(TS) - G(XH+) <= ~0.3 kcal/mol) is low-barrier in this model, any acid-mediated re-ionisation would redistribute isomers in the direction P3 -> P2 and P1 -> P2/P3, i.e. toward the thermodynamically preferred P2. This is a thermodynamic direction only; exchange rates, time courses and equilibrium ratios were not computed.",
+      "metric_ids": [
+        "ddGact_P2_minus_P3_TZ",
+        "ddGact_P2_minus_P3_M06",
+        "ddGact_P2_minus_P1_TZ",
+        "dG_P2_minus_P3_DLPNO",
+        "dG_P1_minus_P2_DLPNO",
+        "dG_P1_minus_P3_DLPNO",
+        "dG_TS_minus_adduct_P2_TZ",
+        "dG_TS_minus_adduct_P3_TZ",
+        "dG_deprot_P1H_TZ",
+        "dG_deprot_P2H_TZ",
+        "dG_deprot_P3H_TZ",
+        "dG_overall_P1_TZ",
+        "dG_overall_P2_TZ",
+        "dG_overall_P3_TZ"
+      ],
+      "evidence_ids": [
+        "E_assembly",
+        "E_goodvibes",
+        "E_dlpno_P1",
+        "E_dlpno_P2",
+        "E_dlpno_P3",
+        "E_ts_P2",
+        "E_ts_P3"
+      ],
+      "limitations": [
+        "Re-ionisation of neutral products requires protonation by the acid whose activity is unspecified; the MeOH2+ proton-carrier model makes the deprotonation steps +3.1 to +4.7 kcal/mol uphill and is not a quantitative acidity model",
+        "No kinetic simulation; whether redistribution occurs within the 5 min reaction time cannot be stated"
+      ]
+    },
+    {
+      "id": "C7_method_sensitivity",
+      "text": "Near-degenerate and method-sensitive results: (i) TS_P2 vs TS_P3 (ddGact +0.96 / -0.50 / -0.87 kcal/mol at wB97X-D/TZVP, M06-2X/TZVP, wB97X-D/SVP); (ii) P2H+ vs P3H+ adducts (P3H+ lower by 0.5 kcal/mol at wB97X-D/TZVP, higher by 0.8 at M06-2X); (iii) P2/P3 neutral gap 1.0-2.6 kcal/mol. The ordering P2 < P3 << P1 of neutral products and the 7-8 kcal/mol penalty of the P1 channel are robust across all levels.",
+      "metric_ids": [
+        "ddGact_P2_minus_P3_TZ",
+        "ddGact_P2_minus_P3_M06",
+        "ddGact_P2_minus_P3_SVP",
+        "dGadd_P2H_TZ",
+        "dGadd_P3H_TZ",
+        "dGadd_P2H_M06",
+        "dGadd_P3H_M06",
+        "dG_P2_minus_P3_TZ",
+        "dG_P2_minus_P3_M06",
+        "dG_P2_minus_P3_DLPNO",
+        "ddGact_P2_minus_P1_TZ",
+        "ddGact_P2_minus_P1_M06"
+      ],
+      "evidence_ids": [
+        "E_assembly",
+        "E_sp_tz_TS_P2",
+        "E_sp_tz_TS_P3",
+        "E_sp_m06_TS_P2",
+        "E_sp_m06_TS_P3",
+        "E_dlpno_P2",
+        "E_dlpno_P3"
+      ],
+      "limitations": [
+        "No coupled-cluster check of the cationic species"
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "id": "E_opt_P1",
+      "native_input": "code/g16_opt/P1_c06_optfreq.com",
+      "native_output": "outputs/execution_jobs/job_cd6ea41e114f4ee288f33f34625547f0/stdout.log",
+      "geometry_files": [
+        "report/geometries/P1_c06.xyz"
+      ],
+      "calculation_type": "geometry_optimization+frequency",
+      "settings": {
+        "route": "#p opt=(maxcycles=200) freq wb97xd/def2svp scrf=(smd,solvent=dichloromethane) int=ultrafine",
+        "charge": 0,
+        "conformer": "P1_c06",
+        "software": "Gaussian 16 C.01",
+        "job_id": "job_cd6ea41e114f4ee288f33f34625547f0"
+      },
+      "validation": {
+        "normal_termination_count": 2,
+        "error_termination": false,
+        "stationary_point_found": true,
+        "n_imaginary_frequencies": 0,
+        "lowest_frequencies_cm-1": [
+          15.3264,
+          37.8775,
+          83.1449
+        ],
+        "final_scf_energy_hartree": -699.281921973,
+        "connectivity_matches_intended_graph": true,
+        "MeO_attached_ring_carbon_substituent": "Ph",
+        "C_ring_O_distance_A": 1.393
+      }
+    },
+    {
+      "id": "E_opt_P2",
+      "native_input": "code/g16_opt/P2_c04_optfreq.com",
+      "native_output": "outputs/execution_jobs/job_0cceb157f2ec4f8d9b59df9867ffa1e9/stdout.log",
+      "geometry_files": [
+        "report/geometries/P2_c04.xyz"
+      ],
+      "calculation_type": "geometry_optimization+frequency",
+      "settings": {
+        "route": "#p opt=(maxcycles=200) freq wb97xd/def2svp scrf=(smd,solvent=dichloromethane) int=ultrafine",
+        "charge": 0,
+        "conformer": "P2_c04",
+        "software": "Gaussian 16 C.01",
+        "job_id": "job_0cceb157f2ec4f8d9b59df9867ffa1e9"
+      },
+      "validation": {
+        "normal_termination_count": 2,
+        "error_termination": false,
+        "stationary_point_found": true,
+        "n_imaginary_frequencies": 0,
+        "lowest_frequencies_cm-1": [
+          35.1483,
+          55.2554,
+          61.1903
+        ],
+        "final_scf_energy_hartree": -699.293605214,
+        "connectivity_matches_intended_graph": true,
+        "MeO_attached_ring_carbon_substituent": "CHF2",
+        "C_ring_O_distance_A": 1.398
+      }
+    },
+    {
+      "id": "E_opt_P3",
+      "native_input": "code/g16_opt/P3_c02_optfreq.com",
+      "native_output": "outputs/execution_jobs/job_7fbfa4e24b3040e5acda467768ae7171/stdout.log",
+      "geometry_files": [
+        "report/geometries/P3_c02.xyz"
+      ],
+      "calculation_type": "geometry_optimization+frequency",
+      "settings": {
+        "route": "#p opt=(maxcycles=200) freq wb97xd/def2svp scrf=(smd,solvent=dichloromethane) int=ultrafine",
+        "charge": 0,
+        "conformer": "P3_c02",
+        "software": "Gaussian 16 C.01",
+        "job_id": "job_7fbfa4e24b3040e5acda467768ae7171"
+      },
+      "validation": {
+        "normal_termination_count": 2,
+        "error_termination": false,
+        "stationary_point_found": true,
+        "n_imaginary_frequencies": 0,
+        "lowest_frequencies_cm-1": [
+          20.9677,
+          37.2538,
+          57.4592
+        ],
+        "final_scf_energy_hartree": -699.288744689,
+        "connectivity_matches_intended_graph": true,
+        "MeO_attached_ring_carbon_substituent": "H",
+        "C_ring_O_distance_A": 1.391
+      }
+    },
+    {
+      "id": "E_opt_P1H",
+      "native_input": "code/g16_opt/P1H_c04_optfreq.com",
+      "native_output": "outputs/execution_jobs/job_4127f81e3ad24c15a3c0f681f542d426/stdout.log",
+      "geometry_files": [
+        "report/geometries/P1H_c04.xyz"
+      ],
+      "calculation_type": "geometry_optimization+frequency",
+      "settings": {
+        "route": "#p opt=(maxcycles=200) freq wb97xd/def2svp scrf=(smd,solvent=dichloromethane) int=ultrafine",
+        "charge": 1,
+        "conformer": "P1H_c04",
+        "software": "Gaussian 16 C.01",
+        "job_id": "job_4127f81e3ad24c15a3c0f681f542d426"
+      },
+      "validation": {
+        "normal_termination_count": 2,
+        "error_termination": false,
+        "stationary_point_found": true,
+        "n_imaginary_frequencies": 0,
+        "lowest_frequencies_cm-1": [
+          32.5108,
+          48.542,
+          70.6615
+        ],
+        "final_scf_energy_hartree": -699.690886273,
+        "connectivity_matches_intended_graph": true,
+        "MeO_attached_ring_carbon_substituent": "Ph",
+        "C_ring_O_distance_A": 1.576
+      }
+    },
+    {
+      "id": "E_opt_P2H",
+      "native_input": "code/g16_opt/P2H_c02_optfreq.com",
+      "native_output": "outputs/execution_jobs/job_5540dc2ec5b44c44bb3e973a16905422/stdout.log",
+      "geometry_files": [
+        "report/geometries/P2H_c02.xyz"
+      ],
+      "calculation_type": "geometry_optimization+frequency",
+      "settings": {
+        "route": "#p opt=(maxcycles=200) freq wb97xd/def2svp scrf=(smd,solvent=dichloromethane) int=ultrafine",
+        "charge": 1,
+        "conformer": "P2H_c02",
+        "software": "Gaussian 16 C.01",
+        "job_id": "job_5540dc2ec5b44c44bb3e973a16905422"
+      },
+      "validation": {
+        "normal_termination_count": 2,
+        "error_termination": false,
+        "stationary_point_found": true,
+        "n_imaginary_frequencies": 0,
+        "lowest_frequencies_cm-1": [
+          48.2002,
+          55.7864,
+          74.7956
+        ],
+        "final_scf_energy_hartree": -699.70303333,
+        "connectivity_matches_intended_graph": true,
+        "MeO_attached_ring_carbon_substituent": "CHF2",
+        "C_ring_O_distance_A": 1.557
+      }
+    },
+    {
+      "id": "E_opt_P3H",
+      "native_input": "code/g16_opt/P3H_c06_optfreq.com",
+      "native_output": "outputs/execution_jobs/job_e0c5737685a349d5a8d6262a8678cf09/stdout.log",
+      "geometry_files": [
+        "report/geometries/P3H_c06.xyz"
+      ],
+      "calculation_type": "geometry_optimization+frequency",
+      "settings": {
+        "route": "#p opt=(maxcycles=200) freq wb97xd/def2svp scrf=(smd,solvent=dichloromethane) int=ultrafine",
+        "charge": 1,
+        "conformer": "P3H_c06",
+        "software": "Gaussian 16 C.01",
+        "job_id": "job_e0c5737685a349d5a8d6262a8678cf09"
+      },
+      "validation": {
+        "normal_termination_count": 2,
+        "error_termination": false,
+        "stationary_point_found": true,
+        "n_imaginary_frequencies": 0,
+        "lowest_frequencies_cm-1": [
+          38.8637,
+          39.7806,
+          60.7968
+        ],
+        "final_scf_energy_hartree": -699.701225295,
+        "connectivity_matches_intended_graph": true,
+        "MeO_attached_ring_carbon_substituent": "H",
+        "C_ring_O_distance_A": 1.533
+      }
+    },
+    {
+      "id": "E_opt_CAT",
+      "native_input": "code/g16_opt/CAT_c00_optfreq.com",
+      "native_output": "outputs/execution_jobs/job_f283801088d7422187d730d866023bc9/stdout.log",
+      "geometry_files": [
+        "report/geometries/CAT_c00.xyz"
+      ],
+      "calculation_type": "geometry_optimization+frequency",
+      "settings": {
+        "route": "#p opt=(maxcycles=200) freq wb97xd/def2svp scrf=(smd,solvent=dichloromethane) int=ultrafine",
+        "charge": 1,
+        "conformer": "CAT_c00",
+        "software": "Gaussian 16 C.01",
+        "job_id": "job_f283801088d7422187d730d866023bc9"
+      },
+      "validation": {
+        "normal_termination_count": 2,
+        "error_termination": false,
+        "stationary_point_found": true,
+        "n_imaginary_frequencies": 0,
+        "lowest_frequencies_cm-1": [
+          43.7125,
+          55.546,
+          77.7095
+        ],
+        "final_scf_energy_hartree": -584.089199441,
+        "connectivity_matches_intended_graph": true
+      }
+    },
+    {
+      "id": "E_opt_MeOH",
+      "native_input": "code/g16_opt/MeOH_c00_optfreq.com",
+      "native_output": "outputs/execution_jobs/job_6a85f5cdbc1d4ee595fa1fdbfc8d1398/stdout.log",
+      "geometry_files": [
+        "report/geometries/MeOH_c00.xyz"
+      ],
+      "calculation_type": "geometry_optimization+frequency",
+      "settings": {
+        "route": "#p opt=(maxcycles=200) freq wb97xd/def2svp scrf=(smd,solvent=dichloromethane) int=ultrafine",
+        "charge": 0,
+        "software": "Gaussian 16 C.01",
+        "job_id": "job_6a85f5cdbc1d4ee595fa1fdbfc8d1398"
+      },
+      "validation": {
+        "normal_termination_count": 2,
+        "error_termination": false,
+        "stationary_point_found": true,
+        "n_imaginary_frequencies": 0,
+        "lowest_frequencies_cm-1": [
+          336.5254,
+          1075.5002,
+          1108.0992
+        ],
+        "final_scf_energy_hartree": -115.600685402,
+        "connectivity_matches_intended_graph": true
+      }
+    },
+    {
+      "id": "E_opt_MeOH2",
+      "native_input": "code/g16_opt/MeOH2_c00_optfreq.com",
+      "native_output": "outputs/execution_jobs/job_bcb48e6d4e9741619da1ed1a1096d49f/stdout.log",
+      "geometry_files": [
+        "report/geometries/MeOH2_c00.xyz"
+      ],
+      "calculation_type": "geometry_optimization+frequency",
+      "settings": {
+        "route": "#p opt=(maxcycles=200) freq wb97xd/def2svp scrf=(smd,solvent=dichloromethane) int=ultrafine",
+        "charge": 1,
+        "software": "Gaussian 16 C.01",
+        "job_id": "job_bcb48e6d4e9741619da1ed1a1096d49f"
+      },
+      "validation": {
+        "normal_termination_count": 2,
+        "error_termination": false,
+        "stationary_point_found": true,
+        "n_imaginary_frequencies": 0,
+        "lowest_frequencies_cm-1": [
+          293.5522,
+          748.9327,
+          909.9056
+        ],
+        "final_scf_energy_hartree": -116.008401573,
+        "connectivity_matches_intended_graph": true
+      }
+    },
+    {
+      "id": "E_opt_S",
+      "native_input": "code/g16_opt/S_c00_optfreq.com",
+      "native_output": "outputs/execution_jobs/job_5bd433d1865747aa99c7252a21284601/stdout.log",
+      "geometry_files": [
+        "report/geometries/S_c00.xyz"
+      ],
+      "calculation_type": "geometry_optimization+frequency",
+      "settings": {
+        "route": "#p opt=(maxcycles=200) freq wb97xd/def2svp scrf=(smd,solvent=dichloromethane) int=ultrafine",
+        "charge": 0,
+        "conformer": "S_c00",
+        "software": "Gaussian 16 C.01",
+        "job_id": "job_5bd433d1865747aa99c7252a21284601"
+      },
+      "validation": {
+        "normal_termination_count": 2,
+        "error_termination": false,
+        "stationary_point_found": true,
+        "n_imaginary_frequencies": 0,
+        "lowest_frequencies_cm-1": [
+          17.1328,
+          28.4825,
+          32.6178
+        ],
+        "final_scf_energy_hartree": -1260.07743007,
+        "connectivity_matches_intended_graph": true
+      }
+    },
+    {
+      "id": "E_opt_SH",
+      "native_input": "code/g16_opt/SH_c00_optfreq.com",
+      "native_output": "outputs/execution_jobs/job_bb432a30533248be8ada5a9c2c7fd97a/stdout.log",
+      "geometry_files": [
+        "report/geometries/SH_c00.xyz"
+      ],
+      "calculation_type": "geometry_optimization+frequency",
+      "settings": {
+        "route": "#p opt=(maxcycles=200) freq wb97xd/def2svp scrf=(smd,solvent=dichloromethane) int=ultrafine",
+        "charge": 1,
+        "conformer": "SH_c00",
+        "software": "Gaussian 16 C.01",
+        "job_id": "job_bb432a30533248be8ada5a9c2c7fd97a"
+      },
+      "validation": {
+        "normal_termination_count": 2,
+        "error_termination": false,
+        "stationary_point_found": true,
+        "n_imaginary_frequencies": 0,
+        "lowest_frequencies_cm-1": [
+          23.8532,
+          35.3735,
+          41.5094
+        ],
+        "final_scf_energy_hartree": -1260.49279342,
+        "connectivity_matches_intended_graph": true
+      }
+    },
+    {
+      "id": "E_opt_SIL",
+      "native_input": "code/g16_opt/SIL_c00_optfreq.com",
+      "native_output": "outputs/execution_jobs/job_5058234645f247ed8e8cc2e63f65a2a8/stdout.log",
+      "geometry_files": [
+        "report/geometries/SIL_c00.xyz"
+      ],
+      "calculation_type": "geometry_optimization+frequency",
+      "settings": {
+        "route": "#p opt=(maxcycles=200) freq wb97xd/def2svp scrf=(smd,solvent=dichloromethane) int=ultrafine",
+        "charge": 0,
+        "conformer": "SIL_c00",
+        "software": "Gaussian 16 C.01",
+        "job_id": "job_5058234645f247ed8e8cc2e63f65a2a8"
+      },
+      "validation": {
+        "normal_termination_count": 2,
+        "error_termination": false,
+        "stationary_point_found": true,
+        "n_imaginary_frequencies": 0,
+        "lowest_frequencies_cm-1": [
+          27.7739,
+          86.4759,
+          125.1291
+        ],
+        "final_scf_energy_hartree": -676.38609159,
+        "connectivity_matches_intended_graph": true
+      }
+    },
+    {
+      "id": "E_ts_P1",
+      "native_input": "code/ts/TS_P1.com",
+      "native_output": "outputs/execution_jobs/job_d96c260421b54fc79bb253dc0e6ba832/stdout.log",
+      "geometry_files": [
+        "report/geometries/TS_P1.xyz"
+      ],
+      "calculation_type": "transition_state_optimization+frequency",
+      "settings": {
+        "route": "#p opt=(ts,calcfc,noeigentest,maxcycles=100) freq wb97xd/def2svp scrf=(smd,solvent=dichloromethane) int=ultrafine",
+        "charge": 1,
+        "software": "Gaussian 16 C.01",
+        "job_id": "job_d96c260421b54fc79bb253dc0e6ba832"
+      },
+      "validation": {
+        "normal_termination_count": 2,
+        "error_termination": false,
+        "stationary_point_found": true,
+        "n_imaginary_frequencies": 1,
+        "lowest_frequencies_cm-1": [
+          -261.1975,
+          19.0614,
+          45.0164
+        ],
+        "final_scf_energy_hartree": -699.689462749,
+        "connectivity_matches_intended_graph": true,
+        "MeO_attached_ring_carbon_substituent": "Ph",
+        "C_ring_O_distance_A": 1.837
+      }
+    },
+    {
+      "id": "E_ts_P2",
+      "native_input": "code/ts/TS_P2.com",
+      "native_output": "outputs/execution_jobs/job_1c8888ba04ec4376863819fe4138e13e/stdout.log",
+      "geometry_files": [
+        "report/geometries/TS_P2.xyz"
+      ],
+      "calculation_type": "transition_state_optimization+frequency",
+      "settings": {
+        "route": "#p opt=(ts,calcfc,noeigentest,maxcycles=100) freq wb97xd/def2svp scrf=(smd,solvent=dichloromethane) int=ultrafine",
+        "charge": 1,
+        "software": "Gaussian 16 C.01",
+        "job_id": "job_1c8888ba04ec4376863819fe4138e13e"
+      },
+      "validation": {
+        "normal_termination_count": 2,
+        "error_termination": false,
+        "stationary_point_found": true,
+        "n_imaginary_frequencies": 1,
+        "lowest_frequencies_cm-1": [
+          -212.8582,
+          50.2022,
+          56.4431
+        ],
+        "final_scf_energy_hartree": -699.700952449,
+        "connectivity_matches_intended_graph": true,
+        "MeO_attached_ring_carbon_substituent": "CHF2",
+        "C_ring_O_distance_A": 1.854
+      }
+    },
+    {
+      "id": "E_ts_P3",
+      "native_input": "code/ts/TSg_P3_1p90.com",
+      "native_output": "outputs/execution_jobs/job_0bfc1fe148b64a86b3e1c8add2ff7fe9/stdout.log",
+      "geometry_files": [
+        "report/geometries/TS_P3.xyz"
+      ],
+      "calculation_type": "transition_state_optimization+frequency",
+      "settings": {
+        "route": "#p opt=(ts,calcfc,noeigentest,maxcycles=100) freq wb97xd/def2svp scrf=(smd,solvent=dichloromethane) int=ultrafine",
+        "charge": 1,
+        "guess": "P3H+ with MeOH translated to C-O 1.90 A",
+        "software": "Gaussian 16 C.01",
+        "job_id": "job_0bfc1fe148b64a86b3e1c8add2ff7fe9"
+      },
+      "validation": {
+        "normal_termination_count": 2,
+        "error_termination": false,
+        "stationary_point_found": true,
+        "n_imaginary_frequencies": 1,
+        "lowest_frequencies_cm-1": [
+          -244.964,
+          33.5955,
+          49.0594
+        ],
+        "final_scf_energy_hartree": -699.6993109,
+        "connectivity_matches_intended_graph": true,
+        "MeO_attached_ring_carbon_substituent": "H",
+        "C_ring_O_distance_A": 1.93
+      }
+    },
+    {
+      "id": "E_irc_P1_a",
+      "native_input": "code/irc/IRC_P1.com",
+      "native_output": "outputs/execution_jobs/job_dbbf3f45967c47468a52d3d67b9e4bbb/stdout.log",
+      "calculation_type": "intrinsic_reaction_coordinate",
+      "settings": {
+        "route": "irc=(calcfc,maxpoints=40,stepsize=8[,forward|reverse,lqa]) wb97xd/def2svp scrf=(smd,solvent=dichloromethane) int=ultrafine",
+        "charge": 1,
+        "software": "Gaussian 16 C.01",
+        "job_id": "job_dbbf3f45967c47468a52d3d67b9e4bbb"
+      },
+      "validation": {
+        "normal_termination_count": 0,
+        "error_termination": true,
+        "final_scf_energy_hartree": -699.698800775,
+        "n_points": 24,
+        "endpoint_C_O_A": 2.62,
+        "endpoint_dE_kcal_vs_TS": -5.744,
+        "monotonic_descent_from_TS": true,
+        "note": "first branch completed; second branch stopped in l123 (corrector) and was rerun as E_irc_P1_b"
+      }
+    },
+    {
+      "id": "E_irc_P1_b",
+      "native_input": "code/irc/IRC_P1_rev.com",
+      "native_output": "outputs/execution_jobs/job_434b5933490b4e37958dbd769e92ec04/stdout.log",
+      "calculation_type": "intrinsic_reaction_coordinate",
+      "settings": {
+        "route": "irc=(calcfc,maxpoints=40,stepsize=8[,forward|reverse,lqa]) wb97xd/def2svp scrf=(smd,solvent=dichloromethane) int=ultrafine",
+        "charge": 1,
+        "software": "Gaussian 16 C.01",
+        "job_id": "job_434b5933490b4e37958dbd769e92ec04"
+      },
+      "validation": {
+        "normal_termination_count": 1,
+        "error_termination": false,
+        "final_scf_energy_hartree": -699.69100993,
+        "n_points": 26,
+        "endpoint_C_O_A": 1.574,
+        "endpoint_dE_kcal_vs_TS": -0.971,
+        "monotonic_descent_from_TS": true,
+        "note": "reverse branch, LQA integrator"
+      }
+    },
+    {
+      "id": "E_irc_P2_a",
+      "native_input": "code/irc/IRC_P2.com",
+      "native_output": "outputs/execution_jobs/job_ccc3944a8ebd493a8b331ba9c50f79f3/stdout.log",
+      "calculation_type": "intrinsic_reaction_coordinate",
+      "settings": {
+        "route": "irc=(calcfc,maxpoints=40,stepsize=8[,forward|reverse,lqa]) wb97xd/def2svp scrf=(smd,solvent=dichloromethane) int=ultrafine",
+        "charge": 1,
+        "software": "Gaussian 16 C.01",
+        "job_id": "job_ccc3944a8ebd493a8b331ba9c50f79f3"
+      },
+      "validation": {
+        "normal_termination_count": 0,
+        "error_termination": true,
+        "final_scf_energy_hartree": -699.704253926,
+        "n_points": 19,
+        "endpoint_C_O_A": 2.4128,
+        "endpoint_dE_kcal_vs_TS": -2.04,
+        "monotonic_descent_from_TS": true,
+        "note": "first branch completed; second branch stopped in l123 and was rerun as E_irc_P2_b"
+      }
+    },
+    {
+      "id": "E_irc_P2_b",
+      "native_input": "code/irc/IRC_P2_rev.com",
+      "native_output": "outputs/execution_jobs/job_4c8f423c8de343bc80192bf6e9327b3e/stdout.log",
+      "calculation_type": "intrinsic_reaction_coordinate",
+      "settings": {
+        "route": "irc=(calcfc,maxpoints=40,stepsize=8[,forward|reverse,lqa]) wb97xd/def2svp scrf=(smd,solvent=dichloromethane) int=ultrafine",
+        "charge": 1,
+        "software": "Gaussian 16 C.01",
+        "job_id": "job_4c8f423c8de343bc80192bf6e9327b3e"
+      },
+      "validation": {
+        "normal_termination_count": 1,
+        "error_termination": false,
+        "final_scf_energy_hartree": -699.703002642,
+        "n_points": 41,
+        "endpoint_C_O_A": 1.554,
+        "endpoint_dE_kcal_vs_TS": -1.287,
+        "monotonic_descent_from_TS": true,
+        "note": "reverse branch, LQA integrator"
+      }
+    },
+    {
+      "id": "E_irc_P3_a",
+      "native_input": "code/irc/IRC_P3_fwd.com",
+      "native_output": "outputs/execution_jobs/job_800b0c0b46fe4291a3098748119bf9f6/stdout.log",
+      "calculation_type": "intrinsic_reaction_coordinate",
+      "settings": {
+        "route": "irc=(calcfc,maxpoints=40,stepsize=8[,forward|reverse,lqa]) wb97xd/def2svp scrf=(smd,solvent=dichloromethane) int=ultrafine",
+        "charge": 1,
+        "software": "Gaussian 16 C.01",
+        "job_id": "job_800b0c0b46fe4291a3098748119bf9f6"
+      },
+      "validation": {
+        "normal_termination_count": 1,
+        "error_termination": false,
+        "final_scf_energy_hartree": -699.702157728,
+        "n_points": 41,
+        "endpoint_C_O_A": 1.5672,
+        "endpoint_dE_kcal_vs_TS": -1.786,
+        "monotonic_descent_from_TS": true,
+        "note": "forward branch, LQA integrator"
+      }
+    },
+    {
+      "id": "E_irc_P3_b",
+      "native_input": "code/irc/IRC_P3_rev.com",
+      "native_output": "outputs/execution_jobs/job_64e983ca349a4ce6af4c05a8fe6d7038/stdout.log",
+      "calculation_type": "intrinsic_reaction_coordinate",
+      "settings": {
+        "route": "irc=(calcfc,maxpoints=40,stepsize=8[,forward|reverse,lqa]) wb97xd/def2svp scrf=(smd,solvent=dichloromethane) int=ultrafine",
+        "charge": 1,
+        "software": "Gaussian 16 C.01",
+        "job_id": "job_64e983ca349a4ce6af4c05a8fe6d7038"
+      },
+      "validation": {
+        "normal_termination_count": 1,
+        "error_termination": false,
+        "final_scf_energy_hartree": -699.701986937,
+        "n_points": 41,
+        "endpoint_C_O_A": 2.5132,
+        "endpoint_dE_kcal_vs_TS": -1.679,
+        "monotonic_descent_from_TS": true,
+        "note": "reverse branch, LQA integrator"
+      }
+    },
+    {
+      "id": "E_sp_tz_P1",
+      "native_input": "code/sp/sp_wb97xdTZ_P1.com",
+      "native_output": "outputs/execution_jobs/job_20378217f5834636b5c175a0291987e8/stdout.log",
+      "calculation_type": "single_point",
+      "settings": {
+        "route": "#p wb97xd/def2tzvp scrf=(smd,solvent=dichloromethane) int=ultrafine scf=(tight)",
+        "geometry": "wB97X-D/def2-SVP/SMD optimized (same conformer as frequency job)",
+        "software": "Gaussian 16 C.01",
+        "job_id": "job_20378217f5834636b5c175a0291987e8"
+      },
+      "validation": {
+        "normal_termination_count": 1,
+        "error_termination": false,
+        "final_scf_energy_hartree": -700.060030352
+      }
+    },
+    {
+      "id": "E_sp_tz_P2",
+      "native_input": "code/sp/sp_wb97xdTZ_P2.com",
+      "native_output": "outputs/execution_jobs/job_899ae2ac8de14e47aed24cdbb01f2369/stdout.log",
+      "calculation_type": "single_point",
+      "settings": {
+        "route": "#p wb97xd/def2tzvp scrf=(smd,solvent=dichloromethane) int=ultrafine scf=(tight)",
+        "geometry": "wB97X-D/def2-SVP/SMD optimized (same conformer as frequency job)",
+        "software": "Gaussian 16 C.01",
+        "job_id": "job_899ae2ac8de14e47aed24cdbb01f2369"
+      },
+      "validation": {
+        "normal_termination_count": 1,
+        "error_termination": false,
+        "final_scf_energy_hartree": -700.072208712
+      }
+    },
+    {
+      "id": "E_sp_tz_P3",
+      "native_input": "code/sp/sp_wb97xdTZ_P3.com",
+      "native_output": "outputs/execution_jobs/job_db0dc3b5878845df8d7c6f2f2d263d2d/stdout.log",
+      "calculation_type": "single_point",
+      "settings": {
+        "route": "#p wb97xd/def2tzvp scrf=(smd,solvent=dichloromethane) int=ultrafine scf=(tight)",
+        "geometry": "wB97X-D/def2-SVP/SMD optimized (same conformer as frequency job)",
+        "software": "Gaussian 16 C.01",
+        "job_id": "job_db0dc3b5878845df8d7c6f2f2d263d2d"
+      },
+      "validation": {
+        "normal_termination_count": 1,
+        "error_termination": false,
+        "final_scf_energy_hartree": -700.069877526
+      }
+    },
+    {
+      "id": "E_sp_tz_P1H",
+      "native_input": "code/sp/sp_wb97xdTZ_P1H.com",
+      "native_output": "outputs/execution_jobs/job_3448b2e3bc1f4a5f9a97b0b70fd24782/stdout.log",
+      "calculation_type": "single_point",
+      "settings": {
+        "route": "#p wb97xd/def2tzvp scrf=(smd,solvent=dichloromethane) int=ultrafine scf=(tight)",
+        "geometry": "wB97X-D/def2-SVP/SMD optimized (same conformer as frequency job)",
+        "software": "Gaussian 16 C.01",
+        "job_id": "job_3448b2e3bc1f4a5f9a97b0b70fd24782"
+      },
+      "validation": {
+        "normal_termination_count": 1,
+        "error_termination": false,
+        "final_scf_energy_hartree": -700.469029529
+      }
+    },
+    {
+      "id": "E_sp_tz_P2H",
+      "native_input": "code/sp/sp_wb97xdTZ_P2H.com",
+      "native_output": "outputs/execution_jobs/job_8455a54b29994ac1a58f3e2f81ba1f6a/stdout.log",
+      "calculation_type": "single_point",
+      "settings": {
+        "route": "#p wb97xd/def2tzvp scrf=(smd,solvent=dichloromethane) int=ultrafine scf=(tight)",
+        "geometry": "wB97X-D/def2-SVP/SMD optimized (same conformer as frequency job)",
+        "software": "Gaussian 16 C.01",
+        "job_id": "job_8455a54b29994ac1a58f3e2f81ba1f6a"
+      },
+      "validation": {
+        "normal_termination_count": 1,
+        "error_termination": false,
+        "final_scf_energy_hartree": -700.48067364
+      }
+    },
+    {
+      "id": "E_sp_tz_P3H",
+      "native_input": "code/sp/sp_wb97xdTZ_P3H.com",
+      "native_output": "outputs/execution_jobs/job_324fa38dfb8140efb011ad9ee9fd5ef8/stdout.log",
+      "calculation_type": "single_point",
+      "settings": {
+        "route": "#p wb97xd/def2tzvp scrf=(smd,solvent=dichloromethane) int=ultrafine scf=(tight)",
+        "geometry": "wB97X-D/def2-SVP/SMD optimized (same conformer as frequency job)",
+        "software": "Gaussian 16 C.01",
+        "job_id": "job_324fa38dfb8140efb011ad9ee9fd5ef8"
+      },
+      "validation": {
+        "normal_termination_count": 1,
+        "error_termination": false,
+        "final_scf_energy_hartree": -700.481244448
+      }
+    },
+    {
+      "id": "E_sp_tz_CAT",
+      "native_input": "code/sp/sp_wb97xdTZ_CAT.com",
+      "native_output": "outputs/execution_jobs/job_90430ef32c2e4fd88663d302f8673d5e/stdout.log",
+      "calculation_type": "single_point",
+      "settings": {
+        "route": "#p wb97xd/def2tzvp scrf=(smd,solvent=dichloromethane) int=ultrafine scf=(tight)",
+        "geometry": "wB97X-D/def2-SVP/SMD optimized (same conformer as frequency job)",
+        "software": "Gaussian 16 C.01",
+        "job_id": "job_90430ef32c2e4fd88663d302f8673d5e"
+      },
+      "validation": {
+        "normal_termination_count": 1,
+        "error_termination": false,
+        "final_scf_energy_hartree": -584.740512405
+      }
+    },
+    {
+      "id": "E_sp_tz_MeOH",
+      "native_input": "code/sp/sp_wb97xdTZ_MeOH.com",
+      "native_output": "outputs/execution_jobs/job_08677da1b98f4d9a9e5438f18e6a3a3a/stdout.log",
+      "calculation_type": "single_point",
+      "settings": {
+        "route": "#p wb97xd/def2tzvp scrf=(smd,solvent=dichloromethane) int=ultrafine scf=(tight)",
+        "geometry": "wB97X-D/def2-SVP/SMD optimized (same conformer as frequency job)",
+        "software": "Gaussian 16 C.01",
+        "job_id": "job_08677da1b98f4d9a9e5438f18e6a3a3a"
+      },
+      "validation": {
+        "normal_termination_count": 1,
+        "error_termination": false,
+        "final_scf_energy_hartree": -115.739704913
+      }
+    },
+    {
+      "id": "E_sp_tz_MeOH2",
+      "native_input": "code/sp/sp_wb97xdTZ_MeOH2.com",
+      "native_output": "outputs/execution_jobs/job_39a0f4c45e854b5cab6a63ef772dd07d/stdout.log",
+      "calculation_type": "single_point",
+      "settings": {
+        "route": "#p wb97xd/def2tzvp scrf=(smd,solvent=dichloromethane) int=ultrafine scf=(tight)",
+        "geometry": "wB97X-D/def2-SVP/SMD optimized (same conformer as frequency job)",
+        "software": "Gaussian 16 C.01",
+        "job_id": "job_39a0f4c45e854b5cab6a63ef772dd07d"
+      },
+      "validation": {
+        "normal_termination_count": 1,
+        "error_termination": false,
+        "final_scf_energy_hartree": -116.143320726
+      }
+    },
+    {
+      "id": "E_sp_tz_S",
+      "native_input": "code/sp/sp_wb97xdTZ_S.com",
+      "native_output": "outputs/execution_jobs/job_28148172e8da4f0dbecc707285bb6530/stdout.log",
+      "calculation_type": "single_point",
+      "settings": {
+        "route": "#p wb97xd/def2tzvp scrf=(smd,solvent=dichloromethane) int=ultrafine scf=(tight)",
+        "geometry": "wB97X-D/def2-SVP/SMD optimized (same conformer as frequency job)",
+        "software": "Gaussian 16 C.01",
+        "job_id": "job_28148172e8da4f0dbecc707285bb6530"
+      },
+      "validation": {
+        "normal_termination_count": 1,
+        "error_termination": false,
+        "final_scf_energy_hartree": -1261.24721239
+      }
+    },
+    {
+      "id": "E_sp_tz_SH",
+      "native_input": "code/sp/sp_wb97xdTZ_SH.com",
+      "native_output": "outputs/execution_jobs/job_0ba2cb9de6da40b483c0258a1bade8a7/stdout.log",
+      "calculation_type": "single_point",
+      "settings": {
+        "route": "#p wb97xd/def2tzvp scrf=(smd,solvent=dichloromethane) int=ultrafine scf=(tight)",
+        "geometry": "wB97X-D/def2-SVP/SMD optimized (same conformer as frequency job)",
+        "software": "Gaussian 16 C.01",
+        "job_id": "job_0ba2cb9de6da40b483c0258a1bade8a7"
+      },
+      "validation": {
+        "normal_termination_count": 1,
+        "error_termination": false,
+        "final_scf_energy_hartree": -1261.65850425
+      }
+    },
+    {
+      "id": "E_sp_tz_SIL",
+      "native_input": "code/sp/sp_wb97xdTZ_SIL.com",
+      "native_output": "outputs/execution_jobs/job_e8f10968125d46ae85532ffdc1543a86/stdout.log",
+      "calculation_type": "single_point",
+      "settings": {
+        "route": "#p wb97xd/def2tzvp scrf=(smd,solvent=dichloromethane) int=ultrafine scf=(tight)",
+        "geometry": "wB97X-D/def2-SVP/SMD optimized (same conformer as frequency job)",
+        "software": "Gaussian 16 C.01",
+        "job_id": "job_e8f10968125d46ae85532ffdc1543a86"
+      },
+      "validation": {
+        "normal_termination_count": 1,
+        "error_termination": false,
+        "final_scf_energy_hartree": -676.916437585
+      }
+    },
+    {
+      "id": "E_sp_tz_TS_P1",
+      "native_input": "code/sp/sp_wb97xdTZ_TS_P1.com",
+      "native_output": "outputs/execution_jobs/job_77be2a171df94684b7f70ba56942318c/stdout.log",
+      "calculation_type": "single_point",
+      "settings": {
+        "route": "#p wb97xd/def2tzvp scrf=(smd,solvent=dichloromethane) int=ultrafine scf=(tight)",
+        "geometry": "wB97X-D/def2-SVP/SMD optimized (same conformer as frequency job)",
+        "software": "Gaussian 16 C.01",
+        "job_id": "job_77be2a171df94684b7f70ba56942318c"
+      },
+      "validation": {
+        "normal_termination_count": 1,
+        "error_termination": false,
+        "final_scf_energy_hartree": -700.469145916
+      }
+    },
+    {
+      "id": "E_sp_tz_TS_P2",
+      "native_input": "code/sp/sp_wb97xdTZ_TS_P2.com",
+      "native_output": "outputs/execution_jobs/job_72e1e0d4787c480684544ac435b63d47/stdout.log",
+      "calculation_type": "single_point",
+      "settings": {
+        "route": "#p wb97xd/def2tzvp scrf=(smd,solvent=dichloromethane) int=ultrafine scf=(tight)",
+        "geometry": "wB97X-D/def2-SVP/SMD optimized (same conformer as frequency job)",
+        "software": "Gaussian 16 C.01",
+        "job_id": "job_72e1e0d4787c480684544ac435b63d47"
+      },
+      "validation": {
+        "normal_termination_count": 1,
+        "error_termination": false,
+        "final_scf_energy_hartree": -700.480024111
+      }
+    },
+    {
+      "id": "E_sp_tz_TS_P3",
+      "native_input": "code/sp/sp_wb97xdTZ_TS_P3.com",
+      "native_output": "outputs/execution_jobs/job_0dbd2f8652af45278216404820f4460d/stdout.log",
+      "calculation_type": "single_point",
+      "settings": {
+        "route": "#p wb97xd/def2tzvp scrf=(smd,solvent=dichloromethane) int=ultrafine scf=(tight)",
+        "geometry": "wB97X-D/def2-SVP/SMD optimized (same conformer as frequency job)",
+        "software": "Gaussian 16 C.01",
+        "job_id": "job_0dbd2f8652af45278216404820f4460d"
+      },
+      "validation": {
+        "normal_termination_count": 1,
+        "error_termination": false,
+        "final_scf_energy_hartree": -700.48129641
+      }
+    },
+    {
+      "id": "E_sp_m06_P1",
+      "native_input": "code/sp/sp_m062xTZ_P1.com",
+      "native_output": "outputs/execution_jobs/job_c4cd2603c243465f87f9210f2112260b/stdout.log",
+      "calculation_type": "single_point",
+      "settings": {
+        "route": "#p m062x/def2tzvp scrf=(smd,solvent=dichloromethane) int=ultrafine scf=(tight)",
+        "geometry": "wB97X-D/def2-SVP/SMD optimized (same conformer as frequency job)",
+        "software": "Gaussian 16 C.01",
+        "job_id": "job_c4cd2603c243465f87f9210f2112260b"
+      },
+      "validation": {
+        "normal_termination_count": 1,
+        "error_termination": false,
+        "final_scf_energy_hartree": -700.016740927
+      }
+    },
+    {
+      "id": "E_sp_m06_P2",
+      "native_input": "code/sp/sp_m062xTZ_P2.com",
+      "native_output": "outputs/execution_jobs/job_51817f5fd4fd4bac99ddd27ab61798e1/stdout.log",
+      "calculation_type": "single_point",
+      "settings": {
+        "route": "#p m062x/def2tzvp scrf=(smd,solvent=dichloromethane) int=ultrafine scf=(tight)",
+        "geometry": "wB97X-D/def2-SVP/SMD optimized (same conformer as frequency job)",
+        "software": "Gaussian 16 C.01",
+        "job_id": "job_51817f5fd4fd4bac99ddd27ab61798e1"
+      },
+      "validation": {
+        "normal_termination_count": 1,
+        "error_termination": false,
+        "final_scf_energy_hartree": -700.029830685
+      }
+    },
+    {
+      "id": "E_sp_m06_P3",
+      "native_input": "code/sp/sp_m062xTZ_P3.com",
+      "native_output": "outputs/execution_jobs/job_bc0dbb4c308c421e8d998d1785b28e77/stdout.log",
+      "calculation_type": "single_point",
+      "settings": {
+        "route": "#p m062x/def2tzvp scrf=(smd,solvent=dichloromethane) int=ultrafine scf=(tight)",
+        "geometry": "wB97X-D/def2-SVP/SMD optimized (same conformer as frequency job)",
+        "software": "Gaussian 16 C.01",
+        "job_id": "job_bc0dbb4c308c421e8d998d1785b28e77"
+      },
+      "validation": {
+        "normal_termination_count": 1,
+        "error_termination": false,
+        "final_scf_energy_hartree": -700.025032683
+      }
+    },
+    {
+      "id": "E_sp_m06_P1H",
+      "native_input": "code/sp/sp_m062xTZ_P1H.com",
+      "native_output": "outputs/execution_jobs/job_0db7226b540648ddb8f0114fd6d64cd3/stdout.log",
+      "calculation_type": "single_point",
+      "settings": {
+        "route": "#p m062x/def2tzvp scrf=(smd,solvent=dichloromethane) int=ultrafine scf=(tight)",
+        "geometry": "wB97X-D/def2-SVP/SMD optimized (same conformer as frequency job)",
+        "software": "Gaussian 16 C.01",
+        "job_id": "job_0db7226b540648ddb8f0114fd6d64cd3"
+      },
+      "validation": {
+        "normal_termination_count": 1,
+        "error_termination": false,
+        "final_scf_energy_hartree": -700.418568975
+      }
+    },
+    {
+      "id": "E_sp_m06_P2H",
+      "native_input": "code/sp/sp_m062xTZ_P2H.com",
+      "native_output": "outputs/execution_jobs/job_38190be2fdd54c60b97b4f250f154b89/stdout.log",
+      "calculation_type": "single_point",
+      "settings": {
+        "route": "#p m062x/def2tzvp scrf=(smd,solvent=dichloromethane) int=ultrafine scf=(tight)",
+        "geometry": "wB97X-D/def2-SVP/SMD optimized (same conformer as frequency job)",
+        "software": "Gaussian 16 C.01",
+        "job_id": "job_38190be2fdd54c60b97b4f250f154b89"
+      },
+      "validation": {
+        "normal_termination_count": 1,
+        "error_termination": false,
+        "final_scf_energy_hartree": -700.432036848
+      }
+    },
+    {
+      "id": "E_sp_m06_P3H",
+      "native_input": "code/sp/sp_m062xTZ_P3H.com",
+      "native_output": "outputs/execution_jobs/job_4aad3a52338945b383bff81d92db18fb/stdout.log",
+      "calculation_type": "single_point",
+      "settings": {
+        "route": "#p m062x/def2tzvp scrf=(smd,solvent=dichloromethane) int=ultrafine scf=(tight)",
+        "geometry": "wB97X-D/def2-SVP/SMD optimized (same conformer as frequency job)",
+        "software": "Gaussian 16 C.01",
+        "job_id": "job_4aad3a52338945b383bff81d92db18fb"
+      },
+      "validation": {
+        "normal_termination_count": 1,
+        "error_termination": false,
+        "final_scf_energy_hartree": -700.430580042
+      }
+    },
+    {
+      "id": "E_sp_m06_CAT",
+      "native_input": "code/sp/sp_m062xTZ_CAT.com",
+      "native_output": "outputs/execution_jobs/job_e5d95ef4a20d4899adb74cdbd1ecba54/stdout.log",
+      "calculation_type": "single_point",
+      "settings": {
+        "route": "#p m062x/def2tzvp scrf=(smd,solvent=dichloromethane) int=ultrafine scf=(tight)",
+        "geometry": "wB97X-D/def2-SVP/SMD optimized (same conformer as frequency job)",
+        "software": "Gaussian 16 C.01",
+        "job_id": "job_e5d95ef4a20d4899adb74cdbd1ecba54"
+      },
+      "validation": {
+        "normal_termination_count": 1,
+        "error_termination": false,
+        "final_scf_energy_hartree": -584.706601841
+      }
+    },
+    {
+      "id": "E_sp_m06_MeOH",
+      "native_input": "code/sp/sp_m062xTZ_MeOH.com",
+      "native_output": "outputs/execution_jobs/job_148c82f471d844198092d361420ae236/stdout.log",
+      "calculation_type": "single_point",
+      "settings": {
+        "route": "#p m062x/def2tzvp scrf=(smd,solvent=dichloromethane) int=ultrafine scf=(tight)",
+        "geometry": "wB97X-D/def2-SVP/SMD optimized (same conformer as frequency job)",
+        "software": "Gaussian 16 C.01",
+        "job_id": "job_148c82f471d844198092d361420ae236"
+      },
+      "validation": {
+        "normal_termination_count": 1,
+        "error_termination": false,
+        "final_scf_energy_hartree": -115.71997722
+      }
+    },
+    {
+      "id": "E_sp_m06_MeOH2",
+      "native_input": "code/sp/sp_m062xTZ_MeOH2.com",
+      "native_output": "outputs/execution_jobs/job_de44c8afc6804cba900d11adaa084132/stdout.log",
+      "calculation_type": "single_point",
+      "settings": {
+        "route": "#p m062x/def2tzvp scrf=(smd,solvent=dichloromethane) int=ultrafine scf=(tight)",
+        "geometry": "wB97X-D/def2-SVP/SMD optimized (same conformer as frequency job)",
+        "software": "Gaussian 16 C.01",
+        "job_id": "job_de44c8afc6804cba900d11adaa084132"
+      },
+      "validation": {
+        "normal_termination_count": 1,
+        "error_termination": false,
+        "final_scf_energy_hartree": -116.11868017
+      }
+    },
+    {
+      "id": "E_sp_m06_S",
+      "native_input": "code/sp/sp_m062xTZ_S.com",
+      "native_output": "outputs/execution_jobs/job_f7ab9ed10bf94007b27018c8b882052c/stdout.log",
+      "calculation_type": "single_point",
+      "settings": {
+        "route": "#p m062x/def2tzvp scrf=(smd,solvent=dichloromethane) int=ultrafine scf=(tight)",
+        "geometry": "wB97X-D/def2-SVP/SMD optimized (same conformer as frequency job)",
+        "software": "Gaussian 16 C.01",
+        "job_id": "job_f7ab9ed10bf94007b27018c8b882052c"
+      },
+      "validation": {
+        "normal_termination_count": 1,
+        "error_termination": false,
+        "final_scf_energy_hartree": -1261.16213087
+      }
+    },
+    {
+      "id": "E_sp_m06_SH",
+      "native_input": "code/sp/sp_m062xTZ_SH.com",
+      "native_output": "outputs/execution_jobs/job_000f1c892ff74ff0aa388489a31c5855/stdout.log",
+      "calculation_type": "single_point",
+      "settings": {
+        "route": "#p m062x/def2tzvp scrf=(smd,solvent=dichloromethane) int=ultrafine scf=(tight)",
+        "geometry": "wB97X-D/def2-SVP/SMD optimized (same conformer as frequency job)",
+        "software": "Gaussian 16 C.01",
+        "job_id": "job_000f1c892ff74ff0aa388489a31c5855"
+      },
+      "validation": {
+        "normal_termination_count": 1,
+        "error_termination": false,
+        "final_scf_energy_hartree": -1261.5656411
+      }
+    },
+    {
+      "id": "E_sp_m06_SIL",
+      "native_input": "code/sp/sp_m062xTZ_SIL.com",
+      "native_output": "outputs/execution_jobs/job_44da9d32219f4931a76343b80c107be2/stdout.log",
+      "calculation_type": "single_point",
+      "settings": {
+        "route": "#p m062x/def2tzvp scrf=(smd,solvent=dichloromethane) int=ultrafine scf=(tight)",
+        "geometry": "wB97X-D/def2-SVP/SMD optimized (same conformer as frequency job)",
+        "software": "Gaussian 16 C.01",
+        "job_id": "job_44da9d32219f4931a76343b80c107be2"
+      },
+      "validation": {
+        "normal_termination_count": 1,
+        "error_termination": false,
+        "final_scf_energy_hartree": -676.856377836
+      }
+    },
+    {
+      "id": "E_sp_m06_TS_P1",
+      "native_input": "code/sp/sp_m062xTZ_TS_P1.com",
+      "native_output": "outputs/execution_jobs/job_3b8a14a5cfd64468a193062ac56bab0a/stdout.log",
+      "calculation_type": "single_point",
+      "settings": {
+        "route": "#p m062x/def2tzvp scrf=(smd,solvent=dichloromethane) int=ultrafine scf=(tight)",
+        "geometry": "wB97X-D/def2-SVP/SMD optimized (same conformer as frequency job)",
+        "software": "Gaussian 16 C.01",
+        "job_id": "job_3b8a14a5cfd64468a193062ac56bab0a"
+      },
+      "validation": {
+        "normal_termination_count": 1,
+        "error_termination": false,
+        "final_scf_energy_hartree": -700.416978562
+      }
+    },
+    {
+      "id": "E_sp_m06_TS_P2",
+      "native_input": "code/sp/sp_m062xTZ_TS_P2.com",
+      "native_output": "outputs/execution_jobs/job_3c91746a7bb64a40a0a191cd823cac7e/stdout.log",
+      "calculation_type": "single_point",
+      "settings": {
+        "route": "#p m062x/def2tzvp scrf=(smd,solvent=dichloromethane) int=ultrafine scf=(tight)",
+        "geometry": "wB97X-D/def2-SVP/SMD optimized (same conformer as frequency job)",
+        "software": "Gaussian 16 C.01",
+        "job_id": "job_3c91746a7bb64a40a0a191cd823cac7e"
+      },
+      "validation": {
+        "normal_termination_count": 1,
+        "error_termination": false,
+        "final_scf_energy_hartree": -700.42990371
+      }
+    },
+    {
+      "id": "E_sp_m06_TS_P3",
+      "native_input": "code/sp/sp_m062xTZ_TS_P3.com",
+      "native_output": "outputs/execution_jobs/job_d70fe5080d274b6b98a17d46eb5354b4/stdout.log",
+      "calculation_type": "single_point",
+      "settings": {
+        "route": "#p m062x/def2tzvp scrf=(smd,solvent=dichloromethane) int=ultrafine scf=(tight)",
+        "geometry": "wB97X-D/def2-SVP/SMD optimized (same conformer as frequency job)",
+        "software": "Gaussian 16 C.01",
+        "job_id": "job_d70fe5080d274b6b98a17d46eb5354b4"
+      },
+      "validation": {
+        "normal_termination_count": 1,
+        "error_termination": false,
+        "final_scf_energy_hartree": -700.428855457
+      }
+    },
+    {
+      "id": "E_dlpno_P1",
+      "native_input": "code/sp/sp_dlpno2_P1.inp",
+      "native_output": "outputs/execution_jobs/job_e8bdb3f11b454a6cbb6200a28965369f/stdout.log",
+      "calculation_type": "single_point",
+      "settings": {
+        "keywords": "! DLPNO-CCSD(T) def2-TZVP def2-TZVP/C TightSCF TightPNO CPCM(CH2Cl2)",
+        "software": "ORCA 6.1.1",
+        "geometry": "P1 wB97X-D/def2-SVP/SMD",
+        "job_id": "job_e8bdb3f11b454a6cbb6200a28965369f"
+      },
+      "validation": {
+        "normal_termination": true,
+        "T1_diagnostic": 0.010719658,
+        "E_CCSD(T)_hartree": -698.883616514
+      }
+    },
+    {
+      "id": "E_dlpno_P2",
+      "native_input": "code/sp/sp_dlpno2_P2.inp",
+      "native_output": "outputs/execution_jobs/job_c7dcdc8c868f4e9080c7cc80ce28441e/stdout.log",
+      "calculation_type": "single_point",
+      "settings": {
+        "keywords": "! DLPNO-CCSD(T) def2-TZVP def2-TZVP/C TightSCF TightPNO CPCM(CH2Cl2)",
+        "software": "ORCA 6.1.1",
+        "geometry": "P2 wB97X-D/def2-SVP/SMD",
+        "job_id": "job_c7dcdc8c868f4e9080c7cc80ce28441e"
+      },
+      "validation": {
+        "normal_termination": true,
+        "T1_diagnostic": 0.010641999,
+        "E_CCSD(T)_hartree": -698.895282095
+      }
+    },
+    {
+      "id": "E_dlpno_P3",
+      "native_input": "code/sp/sp_dlpno2_P3.inp",
+      "native_output": "outputs/execution_jobs/job_c8534a070cef4e3886938b7cec3dc77d/stdout.log",
+      "calculation_type": "single_point",
+      "settings": {
+        "keywords": "! DLPNO-CCSD(T) def2-TZVP def2-TZVP/C TightSCF TightPNO CPCM(CH2Cl2)",
+        "software": "ORCA 6.1.1",
+        "geometry": "P3 wB97X-D/def2-SVP/SMD",
+        "job_id": "job_c8534a070cef4e3886938b7cec3dc77d"
+      },
+      "validation": {
+        "normal_termination": true,
+        "T1_diagnostic": 0.010688329,
+        "E_CCSD(T)_hartree": -698.890936358
+      }
+    },
+    {
+      "id": "E_scan_SH",
+      "native_input": "code/rscans/rscan_SH_CO.com",
+      "native_output": "outputs/execution_jobs/job_0f969e3cee944d4e96e41c8e89d6ad48/stdout.log",
+      "calculation_type": "relaxed_scan",
+      "settings": {
+        "route": "#p opt=(modredundant,maxcycles=60) wb97xd/def2svp scrf=(smd,solvent=dichloromethane) int=ultrafine",
+        "scan": "B 4 5 S 15 0.10 (C5-O4 of SH+)",
+        "charge": 1,
+        "software": "Gaussian 16 C.01",
+        "job_id": "job_0f969e3cee944d4e96e41c8e89d6ad48"
+      },
+      "validation": {
+        "normal_termination_count": 0,
+        "error_termination": false,
+        "stationary_point_found": true,
+        "final_scf_energy_hartree": -1260.48686365,
+        "converged_scan_points": 6,
+        "points_C5_O4_A_dE_kcal": [
+          [
+            1.499,
+            0.0
+          ],
+          [
+            1.599,
+            0.97
+          ],
+          [
+            1.699,
+            2.56
+          ],
+          [
+            1.799,
+            3.83
+          ],
+          [
+            1.899,
+            4.38
+          ],
+          [
+            1.999,
+            4.26
+          ]
+        ],
+        "note": "job cancelled by the agent after 6 of 16 points, once the energy had passed a maximum"
+      }
+    },
+    {
+      "id": "E_goodvibes",
+      "native_input": "code/goodvibes_command.txt",
+      "native_output": "outputs/execution_jobs/job_c2c21028c1254c7d9d938d1036c54cd7/GoodVibes_output.dat",
+      "calculation_type": "thermochemistry",
+      "settings": {
+        "software": "GoodVibes 4.3.0",
+        "arguments": "--temp 298.15 --conc 1.0 --qs grimme --qh --fs 100 --fh 100 -v 1.0",
+        "structured_output": "outputs/execution_jobs/job_c2c21028c1254c7d9d938d1036c54cd7/result.json",
+        "job_id": "job_c2c21028c1254c7d9d938d1036c54cd7"
+      },
+      "validation": {
+        "species_processed": 34,
+        "imaginary_modes_only_in_TS": true
+      }
+    },
+    {
+      "id": "E_assembly",
+      "native_input": "code/assemble_metrics.py",
+      "native_output": "outputs/assembled_metrics_v2.json",
+      "calculation_type": "derived_thermochemistry",
+      "settings": {
+        "definition": "G(level) = E(level; SVP geometry) + [G_qh(SVP) - E(SVP)], same conformer",
+        "derived_tables": "outputs/final_tables.json (code/final_tables.py)"
+      },
+      "validation": {
+        "conformer_used_is_lowest_qhG_in_family": true
+      }
+    },
+    {
+      "id": "E_connectivity",
+      "native_input": "code/check_connectivity.py",
+      "native_output": "outputs/connectivity_check_v2.json",
+      "calculation_type": "chemical_assignment_check",
+      "settings": {
+        "method": "distance-based bond perception (1.25 x covalent radii) vs SMILES graph isomorphism (RDKit)"
+      },
+      "validation": {
+        "all_graphs_match": true
+      }
+    },
+    {
+      "id": "E_fail_TSP3_1p80",
+      "native_input": "code/ts/TSg_P3_1p80.com",
+      "native_output": "outputs/execution_jobs/job_95a5e506b31e48efa40f285738e49c62/stdout.log",
+      "calculation_type": "transition_state_optimization",
+      "settings": {
+        "software": "Gaussian 16 C.01",
+        "job_id": "job_95a5e506b31e48efa40f285738e49c62"
+      },
+      "validation": {
+        "normal_termination_count": 0,
+        "error_termination": true,
+        "final_scf_energy_hartree": -699.701216048,
+        "outcome": "Number of steps exceeded (100); not used"
+      }
+    },
+    {
+      "id": "E_fail_TSP3_2p00",
+      "native_input": "code/ts/TSg_P3_2p00.com",
+      "native_output": "outputs/execution_jobs/job_d7dc7333ab0b40358b20013a61ab710a/stdout.log",
+      "calculation_type": "transition_state_optimization",
+      "settings": {
+        "software": "Gaussian 16 C.01",
+        "job_id": "job_d7dc7333ab0b40358b20013a61ab710a"
+      },
+      "validation": {
+        "normal_termination_count": 0,
+        "error_termination": true,
+        "final_scf_energy_hartree": -699.699275056,
+        "outcome": "Number of steps exceeded (100); not used"
+      }
+    },
+    {
+      "id": "E_fail_P1H_c06",
+      "native_input": "code/g16_opt/P1H_c06_optfreq.com",
+      "native_output": "outputs/execution_jobs/job_1c522e124b90450e891302a39edf1446/stdout.log",
+      "calculation_type": "geometry_optimization",
+      "settings": {
+        "software": "Gaussian 16 C.01",
+        "job_id": "job_1c522e124b90450e891302a39edf1446"
+      },
+      "validation": {
+        "normal_termination_count": 0,
+        "error_termination": true,
+        "final_scf_energy_hartree": -699.689216807,
+        "outcome": "optimization not converged; conformer excluded"
+      }
+    }
+  ],
+  "unresolved": [
+    "Sign of the P2-versus-P3 formation preference: |G(TS_P2) - G(TS_P3)| <= 1 kcal/mol with method-dependent sign; would require DLPNO-CCSD(T) single points on the TSs/adducts and TS conformer sampling.",
+    "Rates, time course and equilibrium ratio of any P1/P2/P3 interconversion were not computed; only the thermodynamic direction (toward P2) is supported.",
+    "Explicit acid model (HCl, chloride ion pairing, TMS-derived species) not computed; MeOH2+ in implicit CH2Cl2 is the proton carrier, which affects absolute protonation/deprotonation energies.",
+    "SH+ C-O heterolysis: relaxed scan job (job_0f969e3cee944d4e96e41c8e89d6ad48) was cancelled after 6 of 16 points once the energy passed a maximum (+4.38 kcal/mol at 1.90 A); no optimised TS or IRC for this step.",
+    "CAT+...MeOH encounter complexes were not optimised (only IRC end points); forward electronic barriers from the complex are lower bounds.",
+    "Failed/abandoned attempts retained: forward C...O addition scans (segmentation fault / non-convergence), reverse scans of P3H+ (stalled near 1.66 A), TS guesses for P3 at 1.80 and 2.00 A (step limit), P1_c02 (SCF oscillation, cancelled), P1H_c06 (not converged), first DLPNO jobs (memory limit, rerun with %maxcore 2500).",
+    "Conformational sampling limited to a few RDKit/MMFF conformers per species re-optimised by DFT; TS conformers not sampled."
+  ]
+}

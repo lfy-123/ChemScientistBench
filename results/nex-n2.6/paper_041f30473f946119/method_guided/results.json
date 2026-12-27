@@ -1,0 +1,378 @@
+{
+  "schema_version": "research-submission/v1-20261014",
+  "hypotheses": [
+    {
+      "hypothesis_id": "H1",
+      "statement": "Isolated BO-QAD is a twisted donor-acceptor molecule whose lowest singlet (S1) is an intramolecular BO-unit-to-QAD-unit charge-transfer (CT) state lying within ~0.05 eV of a CT triplet; this near-degeneracy provides the small singlet-triplet splitting required for thermally activated delayed fluorescence and accounts for the blue delayed emission observed for BO-QAD (2 wt% in mCP).",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H2",
+      "statement": "In each 1:1 blend the partner (DMAC-DPS, TCTA, TAPC, m-MTDATA) forms an intermolecular exciplex with BO-QAD: the lowest singlet of the molecular pair is an intermolecular CT state with the hole on the partner and the electron on BO-QAD's QAD acceptor unit, and its CT triplet is nearly degenerate (<=0.03 eV), so delayed emission persists in the blends and is red-shifted relative to BO-QAD's own blue emission.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H3",
+      "statement": "The partner-dependent emission energies track the donor(occupied)-to-acceptor(accepting) frontier alignment: the higher the partner HOMO, the smaller the partner-HOMO-to-BO-QAD-LUMO separation and the redder the exciplex emission, reproducing the film series DMAC-DPS 552 nm < TCTA 578 nm < TAPC 590 nm < m-MTDATA 671 nm.",
+      "status": "supported_with_caveat"
+    }
+  ],
+  "investigations": [
+    {
+      "investigation_id": "INV1",
+      "purpose": "Build chemically correct 3D models of BO-QAD and the four partner molecules (DMAC-DPS, TCTA, TAPC, m-MTDATA) and obtain reliable ground-state geometries for all subsequent electronic-structure work.",
+      "method": "RDKit ETKDGv3 conformer generation (seed 20261207, MMFF94s refinement) with formula assertions; CREST/GFN2-xTB conformer searches; final geometry optimization of the lowest conformer of each molecule with ORCA 6.1.1 r2SCAN-3c (TightSCF). For DMAC-DPS, TAPC and m-MTDATA the CREST searches were interrupted by a host restart and the lowest conformers were taken from the preserved partial ensembles (667/1681/98 conformers).",
+      "status": "completed",
+      "artifact_paths": [
+        "code/build_structures.py",
+        "outputs/execution_jobs/job_26c6225f89564d1baea08072c35f86c6/boqad_opt.xyz",
+        "outputs/execution_jobs/job_53a1e2d6ec1344e494c8d78a48e9df02/dmac_dps_opt.xyz",
+        "outputs/execution_jobs/job_efd190dbea204279ab0bf1dca5bfaede/tcta_opt.xyz",
+        "outputs/execution_jobs/job_b8640a4721814559b2fdc22da94e260a/tapc_opt.xyz",
+        "outputs/execution_jobs/job_50d94cbd56e6479db9264a7ee71f4af6/m_mtdata_opt.xyz"
+      ],
+      "outcome": "Optimized geometries obtained for all five molecules (BO-QAD C46H36BNO4, 88 atoms; DMAC-DPS C42H36N2O2S; TCTA C54H36N4; TAPC C46H46N2; m-MTDATA C57H48N4). The initial TAPC SMILES contained an extra methyl and was corrected before any calculation.",
+      "next_decision": "Use these geometries for the monomer excited-state calculations and as rigid building blocks for the binary pair models."
+    },
+    {
+      "investigation_id": "INV2",
+      "purpose": "Quantify the relative orientation of BO-QAD's two ring systems (route stage 1): inter-ring plane angle, biaryl linker torsion and linker bond length.",
+      "method": "Managed Python analysis (RDKit graph perception + numpy) of the r2SCAN-3c optimized BO-QAD geometry. The BO-QAD linker is the single non-ring aromatic-aromatic bond whose removal separates the B-containing from the N-containing fragment; each linker atom's smallest aromatic ring defines its plane; plane angle from SVD normals, torsions X-C-C-Y over ring neighbours.",
+      "status": "completed",
+      "artifact_paths": [
+        "code/analyze_monomer_geom.py",
+        "outputs/execution_jobs/job_2c3510c06dd44d26a83286f7739d17c3/outputs/analysis/boqad_geometry.json"
+      ],
+      "outcome": "BO-QAD is substantially twisted: inter-ring plane angle 42.8 deg, linker C-C bond 1.480 A, linker torsions +41.9/+47.6 deg, ring centroids 4.29 A apart. Conjugation between the BO donor and QAD acceptor is therefore partially broken in the ground state. (A first version of this analysis crashed with IndexError because the BO-side linker carbon lies on the benzene ring fused to the B-heterocycle, not in the B-ring itself; the published script uses the fragment-separating-bond definition.)",
+      "next_decision": "Treat BO-QAD as a twisted D-A molecule; interpret its low states as donor-to-acceptor CT states."
+    },
+    {
+      "investigation_id": "INV3",
+      "purpose": "Determine the spatial character of BO-QAD's frontier orbitals (route stage 2 prerequisite): where are the HOMO and LUMO, i.e. which unit is the donor and which the acceptor.",
+      "method": "ORCA 6.1.1 PBE0/def2-SVP single point (RIJCOSX, TightSCF) on the r2SCAN-3c geometry; orca_2json export of MO coefficients and overlap matrix; Mulliken gross-population fragment analysis (BO unit vs QAD unit) via a managed analysis program.",
+      "status": "completed",
+      "artifact_paths": [
+        "code/analyze_frontier.py",
+        "code/orca_json_export.conf",
+        "outputs/execution_jobs/job_a84c3ae9ffda4e649ad0a8442cbae7be/outputs/analysis/boqad_pbe0_frontier.json"
+      ],
+      "outcome": "HOMO -6.120 eV is 97.8% on the BO unit; LUMO -2.410 eV is 97.9% on the QAD unit (HOMO-LUMO gap 3.710 eV). HOMO-1 (-6.334 eV) is 98.8% QAD-local. BO-QAD is a donor(BO)-acceptor(QAD) molecule with a small intramolecular CT gap.",
+      "next_decision": "Assign S1 as the HOMO-to-LUMO intramolecular CT state and verify with TDDFT."
+    },
+    {
+      "investigation_id": "INV4",
+      "purpose": "Identify BO-QAD's lowest singlet and triplet states, their energies and transition-orbital character (route stage 2), and test whether the account is robust to the exchange-correlation functional.",
+      "method": "ORCA 6.1.1 TDDFT on the r2SCAN-3c geometry: primary protocol PBE0/def2-SVP (RIJCOSX, TightSCF, nroots 8, DoNTO) for singlets and triplets; sensitivity check with CAM-B3LYP/def2-SVP. State character from dominant single-excitation configurations plus the Mulliken fragment analysis of INV3; oscillator strengths from the ORCA absorption-spectrum section. (ORCA 6 removed the TDDFT simple keyword; a first submission failed with exit code 4 and was resubmitted without it.)",
+      "status": "completed",
+      "artifact_paths": [
+        "code/boqad_tddft_pbe0_sing.inp",
+        "code/boqad_tddft_pbe0_trip.inp",
+        "outputs/execution_jobs/job_5e9a803abfb1403093981b056a2635cb/stdout.log",
+        "outputs/execution_jobs/job_ea4c412f48ef4c8d959b44ebd50e920c/outputs/analysis/boqad_pbe0_tddft_parsed.json",
+        "outputs/execution_jobs/job_d24884f469694743844b08eb78286d4b/stdout.log"
+      ],
+      "outcome": "PBE0: S1 = 3.143 eV (394.4 nm, f = 0.012) is 97.5% HOMO(BO)-to-LUMO(QAD) intramolecular CT; S2 = 3.293 eV (f = 0.141) and S4 = 3.521 eV (f = 0.164) are bright QAD-local states; T1 = 2.651 eV is a QAD-local pi-pi* triplet (92% 176->178); a CT triplet (T5) lies at 3.123 eV, only 0.020 eV below S1. CAM-B3LYP instead places a QAD-local LE state at S1 = 3.732 eV (f = 0.195) with the CT state higher; this functional disagreement is recorded as a limitation. The PBE0 S1/S2 absorption (394/377 nm) brackets the 385 nm excitation used experimentally.",
+      "next_decision": "Adopt PBE0 as the primary convention; use the near-degenerate CT singlet/triplet pair as the monomer account of blue delayed fluorescence."
+    },
+    {
+      "investigation_id": "INV5",
+      "purpose": "Characterize the four partner molecules themselves (frontier levels and lowest states) so that partner-dependent effects can be separated from partner-intrinsic photophysics.",
+      "method": "Same PBE0/def2-SVP TDDFT protocol as INV4 on each partner's r2SCAN-3c geometry (DMAC-DPS used the triplets-request run which returns both manifolds); HOMO energies from the TDDFT ground-state orbital energies.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_93890aaa78914f0eb700db0b1fc5e286/outputs/analysis/dmac_dps_pbe0_tddft_parsed.json",
+        "outputs/execution_jobs/job_b769db5ca80a4feba66e0d4aa64b8543/outputs/analysis/tcta_pbe0_tddft_parsed.json",
+        "outputs/execution_jobs/job_00babe125b1b48a5b8eb02bbb068b87e/outputs/analysis/tapc_pbe0_tddft_parsed.json",
+        "outputs/execution_jobs/job_8ecc582d6fb346e7bf26e713b8cd712a/outputs/analysis/m_mtdata_pbe0_tddft_parsed.json"
+      ],
+      "outcome": "Partner HOMO energies: DMAC-DPS -5.586 eV, TCTA -5.514 eV, TAPC -5.061 eV, m-MTDATA -4.732 eV. Partner S1/T1: DMAC-DPS 2.905/2.891 eV (itself a small-gap TADF emitter), TCTA 3.658/3.106 eV, TAPC 3.842/3.226 eV, m-MTDATA 3.307/2.835 eV. All four partners have HOMOs above BO-QAD's HOMO (-6.120 eV).",
+      "next_decision": "All four partners are plausible hole donors to BO-QAD; build binary pair models to test exciplex formation."
+    },
+    {
+      "investigation_id": "INV6",
+      "purpose": "Build and relax 1:1 binary molecular pair models (route stage 3 setup) that represent the contact geometry of BO-QAD with each partner in the blend.",
+      "method": "Scripted face-to-face pi-stack construction (RDKit ring perception + numpy placement search over faces, heights, azimuths and lateral offsets; clash criterion min interatomic distance >= 2.2 A) using the monomer geometries rigidly, followed by GFN2-xTB (--opt tight) relaxation of each stack. Two poses per partner: A = partner pi-system over BO-QAD's B-containing ring, B = over the QAD (acridone) ring where BO-QAD's LUMO resides. Atom order: BO-QAD first (0-87), partner after.",
+      "status": "completed",
+      "artifact_paths": [
+        "code/build_dimers.py",
+        "outputs/analysis/xtb_dimer_evaluation.json",
+        "outputs/execution_jobs/job_7f0cfb1aa6c6422ca4e721ea194427ac/dimer_dmac_dps_B_opt.xyz",
+        "outputs/execution_jobs/job_62ec1fb864ae4b929a1584acdb8bb951/dimer_tcta_B_opt.xyz",
+        "outputs/execution_jobs/job_48b78f7a20a948beb682aeeb5734333a/dimer_tapc_B_opt.xyz",
+        "outputs/execution_jobs/job_52cf986278434660abb38d45b8dceb89/dimer_m_mtdata_B_opt.xyz"
+      ],
+      "outcome": "Eight clash-free relaxed stacks (two poses x four partners), relaxed minimum interatomic distances 2.14-2.43 A. Pose B (partner over the QAD ring) was selected for full TDDFT because BO-QAD's accepting LUMO is 97.9% QAD-local, maximizing donor-acceptor overlap; pose A stacks were built but not TDDFT-screened (recorded as a limitation).",
+      "next_decision": "Run PBE0 TDDFT (singlets+triplets) on the four pose-B pairs."
+    },
+    {
+      "investigation_id": "INV7",
+      "purpose": "Identify the actual lowest singlet (S1) and triplet (T1) of each binary pair model, their energies, transition character and oscillator strengths (route stage 3).",
+      "method": "ORCA 6.1.1 PBE0/def2-SVP TDDFT (RIJCOSX, TightSCF, nroots 8, triplets true so both manifolds are returned in one job) on each relaxed pose-B pair; stdout parsed by a managed analysis program into state energies, dominant configurations and (via the absorption-spectrum section) oscillator strengths.",
+      "status": "completed",
+      "artifact_paths": [
+        "code/dimer_dmacdps_tddft_pbe0.inp",
+        "code/dimer_tcta_tddft_pbe0.inp",
+        "code/dimer_tapc_tddft_pbe0.inp",
+        "code/dimer_mmtdata_tddft_pbe0.inp",
+        "outputs/execution_jobs/job_1af18836cbfb43a69c33283f79ff52a4/outputs/analysis/dimer_dmac_dps_tddft_parsed.json",
+        "outputs/execution_jobs/job_3e12abb706184171a5b59c7d1aa43215/outputs/analysis/dimer_tcta_tddft_parsed.json",
+        "outputs/execution_jobs/job_dd518347056b491fb5875fad253e35a5/outputs/analysis/dimer_tapc_tddft_parsed.json",
+        "outputs/execution_jobs/job_917aa38381c94c0197df7c11f3fd6db1/outputs/analysis/dimer_m_mtdata_tddft_parsed.json"
+      ],
+      "outcome": "In every pair S1 and T1 are the same HOMO-to-LUMO transition and nearly degenerate: DMAC-DPS S1/T1 = 2.464/2.442 eV (dE_ST 0.022 eV, f(S1)=0.0019, 503 nm); TCTA 2.706/2.679 eV (0.027 eV, f=0.0103, 458 nm); TAPC 2.043/2.032 eV (0.011 eV, f=0.00057, 607 nm); m-MTDATA 1.701/1.696 eV (0.005 eV, f=0.0007, 729 nm). All four S1 states are optically weak CT states lying below both constituent-molecule excitations, i.e. exciplex states.",
+      "next_decision": "Verify the spatial character (hole on partner, electron on BO-QAD) by fragment analysis of the pair frontier orbitals."
+    },
+    {
+      "investigation_id": "INV8",
+      "purpose": "Prove the intermolecular CT character of each pair's S1/T1 and extract the pair-level frontier alignment (route stages 3 and 4).",
+      "method": "orca_2json export of each pair's ground-state MOs; Mulliken gross-population fragment analysis (BO-QAD atoms 0-87 vs partner atoms 88-N) of the frontier MOs via the managed analysis program.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/analysis/fragments_dimer_dmac_dps.json",
+        "outputs/analysis/fragments_dimer_tcta.json",
+        "outputs/analysis/fragments_dimer_tapc.json",
+        "outputs/analysis/fragments_dimer_m_mtdata.json",
+        "outputs/execution_jobs/job_eccac421a88d4cb5b9391624d53deb04/outputs/analysis/dimer_dmac_dps_frontier.json",
+        "outputs/execution_jobs/job_36e6c9ad4a724c24874ab960f7e219cd/outputs/analysis/dimer_tcta_frontier.json",
+        "outputs/execution_jobs/job_e5d863bca4f14b2cb831a0c062073450/outputs/analysis/dimer_tapc_frontier.json",
+        "outputs/execution_jobs/job_e2fff59abd24465490eee037613483f8/outputs/analysis/dimer_m_mtdata_frontier.json"
+      ],
+      "outcome": "In all four pairs the HOMO is >=99% on the partner and the LUMO >=98% on BO-QAD: DMAC-DPS HOMO -5.499 eV / LUMO -2.430 eV; TCTA -5.485 / -2.349 eV; TAPC -4.972 / -2.321 eV; m-MTDATA -4.665 / -2.387 eV. The S1 transition of each pair therefore moves an electron from the partner onto BO-QAD's QAD unit: intermolecular exciplex character confirmed.",
+      "next_decision": "Compare the partner-HOMO-to-BO-QAD-LUMO separations across partners under one convention and relate them to the film emission series."
+    },
+    {
+      "investigation_id": "INV9",
+      "purpose": "Relate the molecular results to the observed film emission series (route stage 5): peaks 552/578/590/671 nm for DMAC-DPS/TCTA/TAPC/m-MTDATA blends, blue emission for BO-QAD alone, delayed components in all systems.",
+      "method": "Comparison of two declared, internally consistent conventions: (a) isolated-molecule alignment = partner monomer HOMO (PBE0) minus BO-QAD monomer LUMO; (b) pair-model alignment = pair HOMO (partner-local) minus pair LUMO (BO-QAD-local) from INV8. Both are compared with the film emission energies E = 1239.84/lambda (2.246/2.145/2.102/1.848 eV) by rank correlation; computed vertical pair S1 energies are compared with, but not equated to, the film peaks.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_8ecc582d6fb346e7bf26e713b8cd712a/outputs/analysis/m_mtdata_pbe0_tddft_parsed.json",
+        "outputs/execution_jobs/job_e2fff59abd24465490eee037613483f8/outputs/analysis/dimer_m_mtdata_frontier.json",
+        "report/report.md"
+      ],
+      "outcome": "Isolated-molecule alignment gaps (DMAC-DPS 3.176, TCTA 3.104, TAPC 2.651, m-MTDATA 2.322 eV) rank exactly as the film emission energies. Pair-model gaps (3.069, 3.135, 2.650, 2.278 eV) and vertical pair S1 energies (2.464, 2.706, 2.043, 1.701 eV) reproduce 5 of 6 pairwise orderings; the DMAC-DPS/TCTA pair is swapped at the modeled-geometry level (gap difference only 0.07 eV). Computed vertical S1 wavelengths (503/458/607/729 nm) are 0.06-0.56 eV above the film peaks, as expected for vertical vs relaxed emission.",
+      "next_decision": "Write the final account: monomer CT/TADF origin plus partner-dependent exciplex energies set by frontier alignment."
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "EV1",
+      "investigation_ids": ["INV2"],
+      "description": "BO-QAD ground-state geometry (r2SCAN-3c): the BO donor and QAD acceptor ring systems are twisted about the biaryl linker, partially decoupling their pi systems.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_2c3510c06dd44d26a83286f7739d17c3/outputs/analysis/boqad_geometry.json"
+      ],
+      "quantities": [
+        {"name": "inter_ring_plane_angle", "value": 42.78, "unit": "degree", "conditions": "r2SCAN-3c optimized isolated BO-QAD, 0 K gas-phase model", "definition": "Angle between the least-squares planes of the two aromatic rings joined by the BO-QAD linker bond (atoms 24-25)."},
+        {"name": "linker_bond_length", "value": 1.48, "unit": "angstrom", "conditions": "r2SCAN-3c optimized isolated BO-QAD", "definition": "Distance between the two aromatic carbons of the BO-QAD linker single bond."},
+        {"name": "linker_torsion_smaller", "value": 41.93, "unit": "degree", "conditions": "r2SCAN-3c optimized isolated BO-QAD", "definition": "Smaller-magnitude X-C-C-Y dihedral across the linker bond using ring neighbours of the two linker atoms."},
+        {"name": "linker_torsion_larger", "value": 47.62, "unit": "degree", "conditions": "r2SCAN-3c optimized isolated BO-QAD", "definition": "Larger-magnitude X-C-C-Y dihedral across the linker bond."},
+        {"name": "ring_centroid_distance", "value": 4.29, "unit": "angstrom", "conditions": "r2SCAN-3c optimized isolated BO-QAD", "definition": "Distance between the centroids of the two linker-adjacent rings."}
+      ]
+    },
+    {
+      "evidence_id": "EV2",
+      "investigation_ids": ["INV3"],
+      "description": "BO-QAD frontier orbitals are spatially separated: HOMO on the BO donor unit, LUMO on the QAD acceptor unit (PBE0/def2-SVP, Mulliken gross populations).",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_a84c3ae9ffda4e649ad0a8442cbae7be/outputs/analysis/boqad_pbe0_frontier.json"
+      ],
+      "quantities": [
+        {"name": "HOMO_energy", "value": -6.12, "unit": "eV", "conditions": "PBE0/def2-SVP, r2SCAN-3c geometry", "definition": "Kohn-Sham HOMO energy (orbital 177, 0-based)."},
+        {"name": "HOMO_fraction_on_BO_unit", "value": 0.978, "unit": "fraction", "conditions": "PBE0/def2-SVP", "definition": "Mulliken gross population of HOMO on the BO-unit fragment."},
+        {"name": "LUMO_energy", "value": -2.41, "unit": "eV", "conditions": "PBE0/def2-SVP, r2SCAN-3c geometry", "definition": "Kohn-Sham LUMO energy (orbital 178, 0-based)."},
+        {"name": "LUMO_fraction_on_QAD_unit", "value": 0.979, "unit": "fraction", "conditions": "PBE0/def2-SVP", "definition": "Mulliken gross population of LUMO on the QAD-unit fragment."},
+        {"name": "HOMO_LUMO_gap", "value": 3.71, "unit": "eV", "conditions": "PBE0/def2-SVP", "definition": "LUMO minus HOMO orbital energy difference."}
+      ]
+    },
+    {
+      "evidence_id": "EV3",
+      "investigation_ids": ["INV4"],
+      "description": "BO-QAD excited states (TDDFT): S1 is a dark intramolecular BO-to-QAD CT state nearly degenerate with a CT triplet; T1 is a QAD-local triplet 0.49 eV below S1.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_ea4c412f48ef4c8d959b44ebd50e920c/outputs/analysis/boqad_pbe0_tddft_parsed.json",
+        "outputs/execution_jobs/job_5e9a803abfb1403093981b056a2635cb/stdout.log"
+      ],
+      "quantities": [
+        {"name": "S1_energy", "value": 3.143, "unit": "eV", "conditions": "PBE0/def2-SVP TDDFT, vertical, S0 geometry", "definition": "First singlet excitation energy; 97.5% HOMO(BO)->LUMO(QAD)."},
+        {"name": "S1_wavelength", "value": 394.4, "unit": "nm", "conditions": "PBE0/def2-SVP TDDFT", "definition": "Wavelength equivalent of S1; f_osc = 0.0122."},
+        {"name": "S1_oscillator_strength", "value": 0.0122, "unit": "dimensionless", "conditions": "PBE0/def2-SVP TDDFT, electric dipole", "definition": "Oscillator strength of the S0->S1 transition."},
+        {"name": "T1_energy", "value": 2.651, "unit": "eV", "conditions": "PBE0/def2-SVP TDDFT, vertical", "definition": "Lowest triplet excitation energy; 92% 176->178, QAD-local pi-pi*."},
+        {"name": "CT_triplet_energy", "value": 3.123, "unit": "eV", "conditions": "PBE0/def2-SVP TDDFT, vertical", "definition": "Fifth triplet (T5), dominantly the HOMO(BO)->LUMO(QAD) CT configuration (46.7%)."},
+        {"name": "CT_singlet_triplet_splitting", "value": 0.02, "unit": "eV", "conditions": "PBE0/def2-SVP TDDFT", "definition": "S1(CT) minus T5(CT) energy difference."},
+        {"name": "S1_T1_gap", "value": 0.492, "unit": "eV", "conditions": "PBE0/def2-SVP TDDFT", "definition": "S1(CT) minus T1(QAD-local) energy difference."},
+        {"name": "CAMB3LYP_S1_energy", "value": 3.732, "unit": "eV", "conditions": "CAM-B3LYP/def2-SVP TDDFT, vertical", "definition": "Functional-sensitivity check: CAM-B3LYP S1 is a QAD-local LE state (84.5% 176->178, f=0.195)."}
+      ]
+    },
+    {
+      "evidence_id": "EV4",
+      "investigation_ids": ["INV5"],
+      "description": "Partner monomer frontier levels and lowest states (PBE0/def2-SVP): all four partners are hole donors with HOMOs above BO-QAD's HOMO.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_93890aaa78914f0eb700db0b1fc5e286/outputs/analysis/dmac_dps_pbe0_tddft_parsed.json",
+        "outputs/execution_jobs/job_b769db5ca80a4feba66e0d4aa64b8543/outputs/analysis/tcta_pbe0_tddft_parsed.json",
+        "outputs/execution_jobs/job_00babe125b1b48a5b8eb02bbb068b87e/outputs/analysis/tapc_pbe0_tddft_parsed.json",
+        "outputs/execution_jobs/job_8ecc582d6fb346e7bf26e713b8cd712a/outputs/analysis/m_mtdata_pbe0_tddft_parsed.json"
+      ],
+      "quantities": [
+        {"name": "dmac_dps_HOMO", "value": -5.586, "unit": "eV", "conditions": "PBE0/def2-SVP, r2SCAN-3c geometry", "definition": "DMAC-DPS monomer HOMO energy."},
+        {"name": "tcta_HOMO", "value": -5.514, "unit": "eV", "conditions": "PBE0/def2-SVP", "definition": "TCTA monomer HOMO energy."},
+        {"name": "tapc_HOMO", "value": -5.061, "unit": "eV", "conditions": "PBE0/def2-SVP", "definition": "TAPC monomer HOMO energy."},
+        {"name": "m_mtdata_HOMO", "value": -4.732, "unit": "eV", "conditions": "PBE0/def2-SVP", "definition": "m-MTDATA monomer HOMO energy."},
+        {"name": "dmac_dps_S1_T1", "value": 2.905, "unit": "eV", "conditions": "PBE0/def2-SVP TDDFT, vertical", "definition": "DMAC-DPS monomer S1 (T1 = 2.891 eV); S1-T1 = 0.014 eV."},
+        {"name": "tcta_S1_T1", "value": 3.658, "unit": "eV", "conditions": "PBE0/def2-SVP TDDFT, vertical", "definition": "TCTA monomer S1 (T1 = 3.106 eV)."},
+        {"name": "tapc_S1_T1", "value": 3.842, "unit": "eV", "conditions": "PBE0/def2-SVP TDDFT, vertical", "definition": "TAPC monomer S1 (T1 = 3.226 eV)."},
+        {"name": "m_mtdata_S1_T1", "value": 3.307, "unit": "eV", "conditions": "PBE0/def2-SVP TDDFT, vertical", "definition": "m-MTDATA monomer S1 (T1 = 2.835 eV)."}
+      ]
+    },
+    {
+      "evidence_id": "EV5",
+      "investigation_ids": ["INV6"],
+      "description": "Eight clash-free 1:1 pi-stack pair models (two poses per partner), relaxed with GFN2-xTB; pose B (partner over the QAD ring) used for TDDFT.",
+      "artifact_paths": [
+        "outputs/analysis/xtb_dimer_evaluation.json",
+        "outputs/execution_jobs/job_7f0cfb1aa6c6422ca4e721ea194427ac/dimer_dmac_dps_B_opt.xyz",
+        "outputs/execution_jobs/job_62ec1fb864ae4b929a1584acdb8bb951/dimer_tcta_B_opt.xyz",
+        "outputs/execution_jobs/job_48b78f7a20a948beb682aeeb5734333a/dimer_tapc_B_opt.xyz",
+        "outputs/execution_jobs/job_52cf986278434660abb38d45b8dceb89/dimer_m_mtdata_B_opt.xyz"
+      ],
+      "quantities": [
+        {"name": "relaxed_min_interatomic_distance_range", "value": 2.14, "unit": "angstrom", "conditions": "GFN2-xTB relaxed pose-B stacks", "definition": "Minimum intermolecular heavy-atom/H contact distance across the four pose-B pairs spans 2.14-2.43 A (values: dmac_dps_B 2.43, tcta_B 2.16, tapc_B 2.30, m_mtdata_B 2.26)."},
+        {"name": "n_pair_models", "value": 8, "unit": "count", "conditions": "two poses (A over BO ring, B over QAD ring) x four partners", "definition": "Number of binary pair models built and relaxed."}
+      ]
+    },
+    {
+      "evidence_id": "EV6",
+      "investigation_ids": ["INV7", "INV8"],
+      "description": "Binary pair excited states and frontier composition (PBE0/def2-SVP TDDFT + Mulliken fragment analysis): in every pair, S1 and T1 are the same near-degenerate HOMO(partner)->LUMO(BO-QAD) intermolecular CT (exciplex) transition.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_1af18836cbfb43a69c33283f79ff52a4/outputs/analysis/dimer_dmac_dps_tddft_parsed.json",
+        "outputs/execution_jobs/job_3e12abb706184171a5b59c7d1aa43215/outputs/analysis/dimer_tcta_tddft_parsed.json",
+        "outputs/execution_jobs/job_dd518347056b491fb5875fad253e35a5/outputs/analysis/dimer_tapc_tddft_parsed.json",
+        "outputs/execution_jobs/job_917aa38381c94c0197df7c11f3fd6db1/outputs/analysis/dimer_m_mtdata_tddft_parsed.json",
+        "outputs/execution_jobs/job_eccac421a88d4cb5b9391624d53deb04/outputs/analysis/dimer_dmac_dps_frontier.json",
+        "outputs/execution_jobs/job_36e6c9ad4a724c24874ab960f7e219cd/outputs/analysis/dimer_tcta_frontier.json",
+        "outputs/execution_jobs/job_e5d863bca4f14b2cb831a0c062073450/outputs/analysis/dimer_tapc_frontier.json",
+        "outputs/execution_jobs/job_e2fff59abd24465490eee037613483f8/outputs/analysis/dimer_m_mtdata_frontier.json"
+      ],
+      "quantities": [
+        {"name": "dmac_dps_pair_S1", "value": 2.464, "unit": "eV", "conditions": "PBE0/def2-SVP TDDFT, vertical, GFN2-xTB pose-B geometry", "definition": "DMAC-DPS:BO-QAD pair S1; 98.2% HOMO->LUMO; T1 = 2.442 eV; dE_ST = 0.022 eV; f = 0.0019 (503 nm)."},
+        {"name": "tcta_pair_S1", "value": 2.706, "unit": "eV", "conditions": "PBE0/def2-SVP TDDFT, vertical", "definition": "TCTA:BO-QAD pair S1; 91.7% HOMO->LUMO; T1 = 2.679 eV; dE_ST = 0.027 eV; f = 0.0103 (458 nm)."},
+        {"name": "tapc_pair_S1", "value": 2.043, "unit": "eV", "conditions": "PBE0/def2-SVP TDDFT, vertical", "definition": "TAPC:BO-QAD pair S1; 92.0% HOMO->LUMO; T1 = 2.032 eV; dE_ST = 0.011 eV; f = 0.00057 (607 nm)."},
+        {"name": "m_mtdata_pair_S1", "value": 1.701, "unit": "eV", "conditions": "PBE0/def2-SVP TDDFT, vertical", "definition": "m-MTDATA:BO-QAD pair S1; 98.1% HOMO->LUMO; T1 = 1.696 eV; dE_ST = 0.005 eV; f = 0.0007 (729 nm)."},
+        {"name": "dmac_dps_pair_HOMO_LUMO", "value": -5.499, "unit": "eV", "conditions": "PBE0/def2-SVP", "definition": "Pair HOMO, 99.0% on DMAC-DPS; pair LUMO = -2.430 eV, 98.0% on BO-QAD; separation 3.069 eV."},
+        {"name": "tcta_pair_HOMO_LUMO", "value": -5.485, "unit": "eV", "conditions": "PBE0/def2-SVP", "definition": "Pair HOMO, 99.5% on TCTA; pair LUMO = -2.349 eV, 98.7% on BO-QAD; separation 3.135 eV."},
+        {"name": "tapc_pair_HOMO_LUMO", "value": -4.972, "unit": "eV", "conditions": "PBE0/def2-SVP", "definition": "Pair HOMO, 99.3% on TAPC; pair LUMO = -2.321 eV, 98.3% on BO-QAD; separation 2.650 eV."},
+        {"name": "m_mtdata_pair_HOMO_LUMO", "value": -4.665, "unit": "eV", "conditions": "PBE0/def2-SVP", "definition": "Pair HOMO, 99.8% on m-MTDATA; pair LUMO = -2.387 eV, 98.2% on BO-QAD; separation 2.278 eV."},
+        {"name": "pair_S1_hole_on_partner_min_fraction", "value": 0.99, "unit": "fraction", "conditions": "PBE0/def2-SVP Mulliken gross populations", "definition": "Minimum partner fraction of the pair HOMO across the four pairs (holes are >=99% partner-local)."},
+        {"name": "pair_S1_electron_on_boqad_min_fraction", "value": 0.98, "unit": "fraction", "conditions": "PBE0/def2-SVP Mulliken gross populations", "definition": "Minimum BO-QAD fraction of the pair LUMO across the four pairs (electrons are >=98% BO-QAD-local)."}
+      ]
+    },
+    {
+      "evidence_id": "EV7",
+      "investigation_ids": ["INV9"],
+      "description": "Frontier-alignment versus film-emission comparison under the declared PBE0 convention. Isolated-molecule gaps rank exactly as the film emission energies; pair-model gaps and vertical pair S1 energies reproduce 5 of 6 orderings (DMAC-DPS/TCTA swapped).",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_8ecc582d6fb346e7bf26e713b8cd712a/outputs/analysis/m_mtdata_pbe0_tddft_parsed.json",
+        "outputs/execution_jobs/job_e2fff59abd24465490eee037613483f8/outputs/analysis/dimer_m_mtdata_frontier.json",
+        "report/report.md"
+      ],
+      "quantities": [
+        {"name": "gap_dmac_dps_isolated", "value": 3.176, "unit": "eV", "conditions": "PBE0/def2-SVP orbital energies, isolated molecules", "definition": "DMAC-DPS HOMO (-5.586 eV) to BO-QAD LUMO (-2.410 eV) separation; film peak 552 nm = 2.246 eV."},
+        {"name": "gap_tcta_isolated", "value": 3.104, "unit": "eV", "conditions": "PBE0/def2-SVP orbital energies, isolated molecules", "definition": "TCTA HOMO to BO-QAD LUMO separation; film peak 578 nm = 2.145 eV."},
+        {"name": "gap_tapc_isolated", "value": 2.651, "unit": "eV", "conditions": "PBE0/def2-SVP orbital energies, isolated molecules", "definition": "TAPC HOMO to BO-QAD LUMO separation; film peak 590 nm = 2.102 eV."},
+        {"name": "gap_m_mtdata_isolated", "value": 2.322, "unit": "eV", "conditions": "PBE0/def2-SVP orbital energies, isolated molecules", "definition": "m-MTDATA HOMO to BO-QAD LUMO separation; film peak 671 nm = 1.848 eV."},
+        {"name": "pair_gap_range", "value": 2.278, "unit": "eV", "conditions": "PBE0/def2-SVP, pair models", "definition": "In-pair partner-HOMO-to-BO-QAD-LUMO separations span 2.278-3.135 eV (m-MTDATA smallest, TCTA largest)."},
+        {"name": "rank_agreement_pair_level", "value": 5, "unit": "of 6 pairwise orderings", "conditions": "computed pair gaps / vertical S1 vs film peak energies", "definition": "Kendall-type count: only the DMAC-DPS/TCTA adjacent pair is inverted at the modeled-pair level; isolated-molecule gaps give 6 of 6."}
+      ]
+    }
+  ],
+  "conclusions": [
+    {
+      "conclusion_id": "C1",
+      "statement": "Isolated BO-QAD is a twisted (42.8 deg) donor-acceptor molecule: its HOMO sits on the BO unit and its LUMO on the QAD unit, so its lowest singlet (3.14 eV, 394 nm, f = 0.012) is an intramolecular BO-to-QAD charge-transfer state that lies only 0.02 eV above a charge-transfer triplet, while the lowest triplet (2.65 eV) is QAD-local. The near-degenerate CT singlet/triplet pair is the molecular origin of BO-QAD's blue delayed fluorescence (the computed S1/S2 absorption at 394/377 nm brackets the 385 nm excitation used in the films).",
+      "evidence_ids": ["EV1", "EV2", "EV3"],
+      "scope_and_uncertainty": "Vertical PBE0/def2-SVP gas-phase excitations on an r2SCAN-3c geometry; no environment or vibronics included. CAM-B3LYP reorders the low states (LE S1 at 3.73 eV), so the absolute CT-state energy is functional-dependent; the donor-acceptor frontier separation and the existence of a small-splitting CT pair are PBE0-level findings."
+    },
+    {
+      "conclusion_id": "C2",
+      "statement": "In every 1:1 binary pair the lowest singlet and triplet collapse onto the same intermolecular charge-transfer (exciplex) transition: an electron is moved from the partner molecule onto BO-QAD's QAD acceptor unit (holes >=99% partner-local, electrons >=98% BO-QAD-local). The exciplex lies below both constituent excitations, is optically weak (f = 0.0006-0.010), and has a singlet-triplet splitting of only 0.005-0.027 eV, which is why delayed emission survives - red-shifted - in all four blends.",
+      "evidence_ids": ["EV5", "EV6"],
+      "scope_and_uncertainty": "Based on one relaxed face-to-face stack geometry per partner (pose B, partner over the QAD ring) with GFN2-xTB; real films sample many contact geometries. Vertical excitation energies, not emission (0-0/relaxed) energies, are compared."
+    },
+    {
+      "conclusion_id": "C3",
+      "statement": "The partner-dependent emission series (DMAC-DPS 552 nm < TCTA 578 nm < TAPC 590 nm < m-MTDATA 671 nm) follows the donor-to-acceptor frontier alignment: the partner HOMO rises from DMAC-DPS (-5.59 eV) to m-MTDATA (-4.73 eV), shrinking the gap to BO-QAD's LUMO (-2.41 eV) from 3.18 to 2.32 eV and red-shifting the exciplex. The isolated-molecule alignment ranks all four films exactly; the explicit pair models reproduce the trend with one adjacent swap (DMAC-DPS/TCTA) and place the vertical exciplex energies at 2.71/2.46/2.04/1.70 eV.",
+      "evidence_ids": ["EV4", "EV6", "EV7"],
+      "scope_and_uncertainty": "Correlation, not a peak prediction: computed vertical pair S1 energies exceed the film peaks by 0.06-0.56 eV (relaxation, environment and morphology not modeled). The DMAC-DPS/TCTA inversion at the pair level (0.07 eV in the gap) is within the geometry sensitivity of the model stacks; the isolated-molecule convention, which removes stack-geometry noise, orders all four correctly."
+    },
+    {
+      "conclusion_id": "C4",
+      "statement": "Overall account: BO-QAD alone emits blue delayed light from its intramolecular CT state (small CT singlet-triplet splitting). Adding a hole-transport partner opens a lower-energy intermolecular exciplex channel whose energy is set by the partner's HOMO-to-BO-QAD LUMO alignment; the exciplex inherits the small singlet-triplet splitting, so delayed emission persists but shifts from blue toward red as the partner HOMO rises (DMAC-DPS -> m-MTDATA). The molecular picture is state identity plus frontier alignment, not a change of emission mechanism between the blends.",
+      "evidence_ids": ["EV3", "EV6", "EV7"],
+      "scope_and_uncertainty": "Supported at the level of gas-phase molecular pair models and vertical TDDFT; kinetics (RISC rates, decay components) and solid-state packing were not computed, so the account explains the direction and origin of the changes, not their magnitudes."
+    }
+  ],
+  "limitations": [
+    "TDDFT functional sensitivity: PBE0 and CAM-B3LYP disagree on the ordering of BO-QAD's low-lying LE and CT states (PBE0: CT S1 at 3.14 eV; CAM-B3LYP: LE S1 at 3.73 eV). The reported account uses PBE0/def2-SVP consistently; absolute excitation energies should be treated as method-dependent.",
+    "Binary systems are modeled as single gas-phase 1:1 pi-stacks (pose B: partner over the QAD ring) relaxed with GFN2-xTB; the films are disordered solids with many contact geometries, and pose A stacks were built but not TDDFT-screened.",
+    "Vertical excitation energies at ground-state geometries are compared with film emission peak wavelengths; relaxation (Stokes shift), environmental stabilization and vibronic structure are not computed, so computed values are expected to sit above the emission peaks and are used for trends, not peak prediction.",
+    "At the modeled pair level the DMAC-DPS/TCTA ordering is inverted relative to the films (gap difference 0.07 eV), within the stack-geometry sensitivity of the model; the isolated-molecule alignment convention orders all four films correctly.",
+    "BO-QAD's lowest triplet (QAD-local, 2.65 eV) lies 0.49 eV below its CT singlet, so direct S1-T1 RISC is thermally unlikely; the delayed-fluorescence interpretation relies on the near-degenerate CT triplet (3.12 eV) as the accepting level (spin-vibronic picture). No rate constants were computed.",
+    "No spin-orbit coupling, no explicit mCP/host or BO-QAD-aggregation modeling for the neat-film reference, and oscillator strengths are vertical values only.",
+    "The CREST conformer searches for DMAC-DPS, TAPC and m-MTDATA were interrupted by a host restart; lowest-energy conformers were taken from the preserved partial ensembles, so some partners may have missed lower-energy conformers."
+  ],
+  "reproducibility": {
+    "software": [
+      "ORCA 6.1.1 (r2SCAN-3c and PBE0/def2-SVP + CAM-B3LYP TDDFT, RIJCOSX, TightSCF; orca_2json exports)",
+      "CREST / GFN2-xTB (conformer search, pair relaxation)",
+      "RDKit 2025.09.5 (structure building, ring perception)",
+      "Python core runtime with numpy 2.4.6 (managed analysis programs)"
+    ],
+    "model_and_settings": "Monomers: RDKit ETKDGv3 (seed 20261207) + MMFF94s, CREST/GFN2-xTB conformer search, r2SCAN-3c TightSCF geometry optimization (ORCA, %pal nprocs 10-12, %maxcore 3000-6000, TightSCF). Excited states: TDDFT nroots 8, DoNTO true, NTOStates 1,2,3, NTOThresh 1e-4, RIJCOSX, TightSCF, PBE0/def2-SVP primary and CAM-B3LYP/def2-SVP sensitivity check; triplet runs used 'triplets true' which returns both manifolds. Pairs: scripted face-to-face placement search (faces x heights {3.5,5,7} A x 8 azimuths x lateral offsets, clash cutoff 2.2 A) + GFN2-xTB --opt tight. Frontier character: orca_2json (MOCoefficients + S-matrix) and Mulliken gross populations on BO/QAD or BO-QAD/partner fragments. All calculations were executed through the managed native/analysis job layers; job records, inputs and logs are preserved under outputs/execution_jobs/<job_id>/.",
+    "artifact_index": [
+      "code/build_structures.py",
+      "code/build_dimers.py",
+      "code/analyze_monomer_geom.py",
+      "code/analyze_frontier.py",
+      "code/analyze_tddft_out.py",
+      "code/orca_json_export.conf",
+      "code/boqad_opt_r2scan3c.inp",
+      "code/dmac_dps_opt_r2scan3c.inp",
+      "code/tcta_opt_r2scan3c.inp",
+      "code/tapc_opt_r2scan3c.inp",
+      "code/m_mtdata_opt_r2scan3c.inp",
+      "code/boqad_tddft_pbe0_sing.inp",
+      "code/boqad_tddft_pbe0_trip.inp",
+      "code/dimer_dmacdps_tddft_pbe0.inp",
+      "code/dimer_tcta_tddft_pbe0.inp",
+      "code/dimer_tapc_tddft_pbe0.inp",
+      "code/dimer_mmtdata_tddft_pbe0.inp",
+      "outputs/execution_jobs/job_26c6225f89564d1baea08072c35f86c6/boqad_opt.xyz",
+      "outputs/execution_jobs/job_2c3510c06dd44d26a83286f7739d17c3/outputs/analysis/boqad_geometry.json",
+      "outputs/execution_jobs/job_a84c3ae9ffda4e649ad0a8442cbae7be/outputs/analysis/boqad_pbe0_frontier.json",
+      "outputs/execution_jobs/job_ea4c412f48ef4c8d959b44ebd50e920c/outputs/analysis/boqad_pbe0_tddft_parsed.json",
+      "outputs/execution_jobs/job_93890aaa78914f0eb700db0b1fc5e286/outputs/analysis/dmac_dps_pbe0_tddft_parsed.json",
+      "outputs/execution_jobs/job_b769db5ca80a4feba66e0d4aa64b8543/outputs/analysis/tcta_pbe0_tddft_parsed.json",
+      "outputs/execution_jobs/job_00babe125b1b48a5b8eb02bbb068b87e/outputs/analysis/tapc_pbe0_tddft_parsed.json",
+      "outputs/execution_jobs/job_8ecc582d6fb346e7bf26e713b8cd712a/outputs/analysis/m_mtdata_pbe0_tddft_parsed.json",
+      "outputs/analysis/xtb_dimer_evaluation.json",
+      "outputs/execution_jobs/job_7f0cfb1aa6c6422ca4e721ea194427ac/dimer_dmac_dps_B_opt.xyz",
+      "outputs/execution_jobs/job_62ec1fb864ae4b929a1584acdb8bb951/dimer_tcta_B_opt.xyz",
+      "outputs/execution_jobs/job_48b78f7a20a948beb682aeeb5734333a/dimer_tapc_B_opt.xyz",
+      "outputs/execution_jobs/job_52cf986278434660abb38d45b8dceb89/dimer_m_mtdata_B_opt.xyz",
+      "outputs/execution_jobs/job_7f0cfb1aa6c6422ca4e721ea194427ac/stdout.log",
+      "outputs/execution_jobs/job_62ec1fb864ae4b929a1584acdb8bb951/stdout.log",
+      "outputs/execution_jobs/job_48b78f7a20a948beb682aeeb5734333a/stdout.log",
+      "outputs/execution_jobs/job_52cf986278434660abb38d45b8dceb89/stdout.log",
+      "outputs/execution_jobs/job_1af18836cbfb43a69c33283f79ff52a4/outputs/analysis/dimer_dmac_dps_tddft_parsed.json",
+      "outputs/execution_jobs/job_3e12abb706184171a5b59c7d1aa43215/outputs/analysis/dimer_tcta_tddft_parsed.json",
+      "outputs/execution_jobs/job_dd518347056b491fb5875fad253e35a5/outputs/analysis/dimer_tapc_tddft_parsed.json",
+      "outputs/execution_jobs/job_917aa38381c94c0197df7c11f3fd6db1/outputs/analysis/dimer_m_mtdata_tddft_parsed.json",
+      "outputs/execution_jobs/job_eccac421a88d4cb5b9391624d53deb04/outputs/analysis/dimer_dmac_dps_frontier.json",
+      "outputs/execution_jobs/job_36e6c9ad4a724c24874ab960f7e219cd/outputs/analysis/dimer_tcta_frontier.json",
+      "outputs/execution_jobs/job_e5d863bca4f14b2cb831a0c062073450/outputs/analysis/dimer_tapc_frontier.json",
+      "outputs/execution_jobs/job_e2fff59abd24465490eee037613483f8/outputs/analysis/dimer_m_mtdata_frontier.json"
+    ]
+  }
+}

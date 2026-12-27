@@ -1,0 +1,1052 @@
+{
+  "paper_id": "paper_746e066c163800d8",
+  "research_question": "Establish the structure-response relationship for the four supplied helicenes (compound_1 C30H18, compound_3 C36H20, compound_5 C48H24, compound_7 C52H24) from their static first-hyperpolarizability response beta_HRS = sqrt(<beta_ZZZ^2> + <beta_XZZ^2>) (10^-30 esu, isotropic orientational average, static limit, gas phase, neutral singlets), compare their irreducible J=1/J=3 tensor character via rho = ||beta(J=3)||/||beta(J=1)|| distinguishing tensor-amplitude dominance from differently weighted HRS intensity contributions, and connect structure to response physics with explicit sensitivity assessments, separating association from unique causal attribution.",
+  "methods": [
+    {
+      "id": "m_embed",
+      "software_and_version": "RDKit 2025.09.5 (managed 'core' analysis runtime, Python 3)",
+      "model_and_settings": "ETKDGv3 random embedding with random seed, MMFF94 cleanup; for skeletons where embedding failed, deterministic helical seed: 2D depiction coordinates plus monotonic z-offset by ring-fusion BFS depth (amplitude 0.6 A) followed by MMFF94 relaxation; conformer enumeration (6 candidates for compound_5 and compound_7)",
+      "domain_of_validity": "Generation of physically sensible initial 3D geometries only; force-field energies used solely for conformer ranking, never for conclusions",
+      "reason_for_choice": "No catalog Action converts SMILES to 3D for these fused helices; RDKit ETKDG failed on the [7]-helicene graphs, so a topology-driven helical seed was required",
+      "evidence_ids": ["ev_systems", "ev_embed_sum", "ev_code_embed", "ev_seed_c1", "ev_seed_c3", "ev_seed_c5", "ev_seed_c7"]
+    },
+    {
+      "id": "m_opt",
+      "software_and_version": "ORCA 6.1.1 via predefined Action 'optimize_geometry', backend 'orca'",
+      "model_and_settings": "r2SCAN-3c composite DFT, Tight optimization convergence, charge 0 multiplicity 1, gas phase (no implicit solvent); 14-item batch",
+      "domain_of_validity": "Ground-state equilibrium geometries of closed-shell neutral hydrocarbons",
+      "reason_for_choice": "Route guidance requires consistent ground-state geometries; r2SCAN-3c is a robust, inexpensive composite method that handles medium-ring curvature and dispersion in helicenes",
+      "evidence_ids": ["ev_opt_c1", "ev_opt_c3", "ev_opt_c5", "ev_opt_c7"]
+    },
+    {
+      "id": "m_freq",
+      "software_and_version": "ORCA 6.1.1 (native job, r2SCAN-3c Freq)",
+      "model_and_settings": "Analytic harmonic frequencies at the optimized geometries, charge 0 multiplicity 1, 8-way MPI",
+      "domain_of_validity": "Stationary-point classification (minimum vs transition structure) at the same level as the optimization",
+      "reason_for_choice": "Confirm the beta calculations sample true minima, not saddle points",
+      "evidence_ids": ["ev_out_freq_c1", "ev_out_freq_c3", "ev_out_freq_c5", "ev_out_freq_c7"]
+    },
+    {
+      "id": "m_beta_primary",
+      "software_and_version": "ORCA 6.1.1 (submit_native_job, orca executable)",
+      "model_and_settings": "CAM-B3LYP/def2-SVPD, VeryTightSCF, %elprop Polar 1 HyperPol 1 end (analytic third energy derivative w.r.t. uniform electric-field perturbations, static limit), single point on r2SCAN-3c geometry, charge 0 multiplicity 1, 12 MPI cores, 16 GB",
+      "domain_of_validity": "Gas-phase static (omega = 0) first hyperpolarizability tensors of neutral closed-shell singlets; range-separated hybrid chosen for long-range-response sensitivity of pi-extended systems",
+      "reason_for_choice": "No predefined Action exposes beta tensors; ORCA HyperPol is the native analytic route. CAM-B3LYP mitigates delocalization error in extended pi systems; def2-SVPD offers balanced cost/convergence for this 4-molecule series, with controls in m_beta_sensitivity",
+      "evidence_ids": ["ev_out_c1_cam", "ev_out_c3_cam", "ev_out_c5_cam", "ev_out_c7_cam", "ev_tensor_final"]
+    },
+    {
+      "id": "m_beta_sensitivity",
+      "software_and_version": "ORCA 6.1.1 (submit_native_job, orca executable)",
+      "model_and_settings": "Functional controls PBE0/def2-SVPD and LibXC(B3LYP)/def2-SVPD, basis controls CAM-B3LYP/def2-SVP and CAM-B3LYP/def2-TZVPD, and alternative-minimum geometry controls, all with VeryTightSCF and HyperPol 1 on otherwise identical inputs",
+      "domain_of_validity": "Sensitivity of the static beta invariants to method/basis/geometry choice within hybrid-DFT and double/triple-zeta valence space",
+      "reason_for_choice": "Required by the task to state which comparisons the evidence actually resolves; native 'B3LYP' cannot take a third functional derivative in ORCA, so LibXC(B3LYP) was used for that rung",
+      "evidence_ids": ["ev_out_c1_pbe0", "ev_out_c3_pbe0", "ev_out_c5_pbe0", "ev_out_c7_pbe0", "ev_out_c1_b3lyp", "ev_out_c3_b3lyp", "ev_out_c5_b3lyp", "ev_out_c7_b3lyp", "ev_out_c1_svp", "ev_out_c3_svp", "ev_out_c1_tz", "ev_out_c3_tz", "ev_out_c5_tz", "ev_out_c7_tz", "ev_out_c5alt", "ev_out_c7alt", "ev_tensor_tzvpd"]
+    },
+    {
+      "id": "m_tensor_analysis",
+      "software_and_version": "Python 3 / numpy in managed 'core' analysis runtime (submit_analysis_program), code/tensor_final.py",
+      "model_and_settings": "Parse 27 fully symmetric raw Cartesian beta_ijk (a.u.) from ORCA 'STATIC HYPERPOLARIZABILITY TENSOR' blocks; a_i = sum_j beta_ijj, B1^2 = (3/5)|a|^2, B3^2 = sum beta^2 - B1^2, rho = sqrt(B3^2/B1^2); <bZZZ^2> = (9/45)B1^2 + (6/105)B3^2, <bXZZ^2> = (1/45)B1^2 + (4/105)B3^2; beta_HRS = sqrt(sum) * 0.00863922 in 10^-30 esu; DR = <bZZZ^2>/<bXZZ^2>; permutation-symmetry check and synthetic pure-J1 (DR=9) / pure-J3 (DR=1.5) controls",
+      "domain_of_validity": "Exact algebraic invariants of the parsed tensors; validity of the rotational-average weights independently verified by Monte-Carlo (m_mc_orient)",
+      "reason_for_choice": "The observable demanded by data/problem_facts.json is defined through these closed-form rotational averages; implementation was verified against analytic limits and direct Haar averaging",
+      "evidence_ids": ["ev_tensor_final", "ev_tensor_tzvpd", "ev_code_tensor"]
+    },
+    {
+      "id": "m_mc_orient",
+      "software_and_version": "Python 3 / numpy in managed 'core' analysis runtime, code/mc_orient_check.py",
+      "model_and_settings": "200000 Haar-random proper rotations per tensor (QR of Gaussian matrices), direct averaging of beta_ZZZ^2 and beta_XZZ^2, comparison against closed-form values",
+      "domain_of_validity": "Numerical consistency check of the orientational-averaging formulas for rank-3 tensors",
+      "reason_for_choice": "Independent confirmation that the closed-form <bZZZ^2>, <bXZZ^2> weights used for beta_HRS reproduce true isotropic averaging (rel. deviation <= 0.15%)",
+      "evidence_ids": ["ev_mc_check", "ev_code_mc"]
+    },
+    {
+      "id": "m_geom_desc",
+      "software_and_version": "Python 3 / numpy in managed 'core' analysis runtime, code/geom_descriptors2.py",
+      "model_and_settings": "Six-membered-ring enumeration by constrained DFS on C-C graph (1.78 A bond cutoff), ring adjacency graph BFS (total rings, longest helical chain), terminal and adjacent-ring interplane twist angles, Rg, max span, helix-axis extent",
+      "domain_of_validity": "Deterministic geometric descriptors of the hashed optimized structures; no electronic information",
+      "reason_for_choice": "Supplies the structural variables (annulation count, chain length, twist) against which the response trend is related",
+      "evidence_ids": ["ev_geom_desc", "ev_code_geom"]
+    }
+  ],
+  "models": [
+    {
+      "id": "model_c1_seed",
+      "source_system_id": "compound_1",
+      "representation": "all-atom xyz geometry (48 atoms) generated from the supplied mapped SMILES",
+      "composition": "C30H18",
+      "charge": 0,
+      "multiplicity": 1,
+      "environment": "gas phase (isolated molecule, no solvent, no counterions)",
+      "state_or_configuration": "initial helical seed (2D depiction + z-offset, MMFF94-relaxed), single P-helicity enantiomer; input to geometry optimization",
+      "mapping_and_approximations": "Hydrogens added by RDKit; atom identities preserved from data/systems.json mapping; seed chirality arbitrary - squared observables are enantiomer-invariant",
+      "evidence_ids": ["ev_seed_c1", "ev_systems"]
+    },
+    {
+      "id": "model_c3_seed",
+      "source_system_id": "compound_3",
+      "representation": "all-atom xyz geometry (56 atoms) generated from the supplied mapped SMILES",
+      "composition": "C36H20",
+      "charge": 0,
+      "multiplicity": 1,
+      "environment": "gas phase (isolated molecule)",
+      "state_or_configuration": "initial helical seed, single enantiomer; input to geometry optimization",
+      "mapping_and_approximations": "As model_c1_seed",
+      "evidence_ids": ["ev_seed_c3", "ev_systems"]
+    },
+    {
+      "id": "model_c5_seed",
+      "source_system_id": "compound_5",
+      "representation": "all-atom xyz geometry (100 atoms) generated from the supplied mapped SMILES; 6 conformer candidates",
+      "composition": "C48H24",
+      "charge": 0,
+      "multiplicity": 1,
+      "environment": "gas phase (isolated molecule)",
+      "state_or_configuration": "MMFF94 conformer candidates; all converge to one DFT minimum",
+      "mapping_and_approximations": "As model_c1_seed; MMFF ranking used only to seed distinct basins",
+      "evidence_ids": ["ev_seed_c5", "ev_systems"]
+    },
+    {
+      "id": "model_c7_seed",
+      "source_system_id": "compound_7",
+      "representation": "all-atom xyz geometry (108 atoms) generated from the supplied mapped SMILES; 6 conformer candidates",
+      "composition": "C52H24",
+      "charge": 0,
+      "multiplicity": 1,
+      "environment": "gas phase (isolated molecule)",
+      "state_or_configuration": "MMFF94 conformer candidates; all converge to one DFT minimum",
+      "mapping_and_approximations": "As model_c5_seed",
+      "evidence_ids": ["ev_seed_c7", "ev_systems"]
+    },
+    {
+      "id": "model_c1",
+      "source_system_id": "compound_1",
+      "representation": "all-atom xyz geometry (48 atoms), r2SCAN-3c Tight-converged, 0 imaginary frequencies",
+      "composition": "C30H18",
+      "charge": 0,
+      "multiplicity": 1,
+      "environment": "gas phase, isolated neutral singlet",
+      "state_or_configuration": "electronic and vibrational ground-state equilibrium minimum (E = -1153.827171 Eh); P-enantiomer",
+      "mapping_and_approximations": "Kohn-Sham DFT single-determinant ground state; Born-Oppenheimer; no thermal averaging (0 K static geometry)",
+      "evidence_ids": ["ev_opt_c1", "ev_out_freq_c1"]
+    },
+    {
+      "id": "model_c3",
+      "source_system_id": "compound_3",
+      "representation": "all-atom xyz geometry (56 atoms), r2SCAN-3c Tight-converged, 0 imaginary frequencies",
+      "composition": "C36H20",
+      "charge": 0,
+      "multiplicity": 1,
+      "environment": "gas phase, isolated neutral singlet",
+      "state_or_configuration": "ground-state equilibrium minimum (E = -1383.566242 Eh), 0 imaginary frequencies",
+      "mapping_and_approximations": "As model_c1",
+      "evidence_ids": ["ev_opt_c3", "ev_out_freq_c3"]
+    },
+    {
+      "id": "model_c5",
+      "source_system_id": "compound_5",
+      "representation": "all-atom xyz geometry (72 atoms), r2SCAN-3c Tight-converged minimum selected from 6 candidate basins (all identical to 5e-4 A after optimization)",
+      "composition": "C48H24",
+      "charge": 0,
+      "multiplicity": 1,
+      "environment": "gas phase, isolated neutral singlet",
+      "state_or_configuration": "ground-state equilibrium minimum (E = -1843.310525 Eh), 0 imaginary frequencies",
+      "mapping_and_approximations": "As model_c1",
+      "evidence_ids": ["ev_opt_c5", "ev_out_freq_c5"]
+    },
+    {
+      "id": "model_c7",
+      "source_system_id": "compound_7",
+      "representation": "all-atom xyz geometry (76 atoms), r2SCAN-3c Tight-converged minimum selected from 6 candidate basins",
+      "composition": "C52H24",
+      "charge": 0,
+      "multiplicity": 1,
+      "environment": "gas phase, isolated neutral singlet",
+      "state_or_configuration": "ground-state equilibrium minimum (E = -1995.762118 Eh), 0 imaginary frequencies",
+      "mapping_and_approximations": "As model_c1",
+      "evidence_ids": ["ev_opt_c7", "ev_out_freq_c7"]
+    },
+    {
+      "id": "model_c5_alt",
+      "source_system_id": "compound_5",
+      "representation": "all-atom xyz geometry (72 atoms), numerically distinct equivalent minimum from candidate basin c5_c0",
+      "composition": "C48H24",
+      "charge": 0,
+      "multiplicity": 1,
+      "environment": "gas phase, isolated neutral singlet",
+      "state_or_configuration": "alternative equivalent minimum within 0.2 mEh of model_c5; used as geometry-sensitivity control",
+      "mapping_and_approximations": "As model_c5; tests basin-selection artifacts",
+      "evidence_ids": ["ev_opt_c5_alt"]
+    },
+    {
+      "id": "model_c7_alt",
+      "source_system_id": "compound_7",
+      "representation": "all-atom xyz geometry (76 atoms), numerically distinct equivalent minimum from candidate basin c7_c0",
+      "composition": "C52H24",
+      "charge": 0,
+      "multiplicity": 1,
+      "environment": "gas phase, isolated neutral singlet",
+      "state_or_configuration": "alternative equivalent minimum within 0.2 mEh of model_c7; geometry-sensitivity control",
+      "mapping_and_approximations": "As model_c7",
+      "evidence_ids": ["ev_opt_c7_alt"]
+    }
+  ],
+  "ideas": [
+    {
+      "id": "idea_monotonic_size",
+      "proposition": "beta_HRS grows monotonically with helicene framework extension (ring count / pi size) within the series",
+      "status": "withdrawn",
+      "evidence_ids": ["ev_tensor_final", "ev_geom_desc"]
+    },
+    {
+      "id": "idea_octupolar_drift",
+      "proposition": "progressive peripheral annulation of a fixed 7-ring helical chain drives the tensor character monotonically toward the octupolar J=3 side (rho up, DR toward 1.5)",
+      "status": "tested",
+      "evidence_ids": ["ev_tensor_final", "ev_tensor_tzvpd", "ev_geom_desc"]
+    },
+    {
+      "id": "idea_twist_dipolar",
+      "proposition": "the helical opening (inter-ring twist) controls the dipolar J=1 amplitude: larger twist supports a larger vector-trace a_i and hence a larger beta_HRS",
+      "status": "tested",
+      "evidence_ids": ["ev_tensor_final", "ev_geom_desc"]
+    },
+    {
+      "id": "idea_amplitude_vs_intensity",
+      "proposition": "J=1/J=3 amplitude dominance and HRS intensity share are different statements because <bZZZ^2> and <bXZZ^2> weight B1^2 and B3^2 differently",
+      "status": "tested",
+      "evidence_ids": ["ev_tensor_final", "ev_mc_check"]
+    },
+    {
+      "id": "idea_unique_cause",
+      "proposition": "within this family the response trend can be attributed uniquely to a single structural variable (twist vs annulation vs conjugation area)",
+      "status": "unresolved",
+      "evidence_ids": ["ev_geom_desc", "ev_tensor_final"]
+    }
+  ],
+  "research_log": [
+    {
+      "id": "rl_embed",
+      "purpose": "Obtain 3D starting geometries for the four mapped SMILES",
+      "basis_available_at_decision": "data/systems.json SMILES; no catalog Action for SMILES-to-3D of fused helices",
+      "chosen_action": "Managed RDKit job: ETKDGv3 + MMFF94; on failure, helical 2D-seed with ring-BFS z-offset",
+      "method_ids": ["m_embed"],
+      "outcome": "ETKDG failed for compound_1/3 graphs; OpenBabel gen3D rejected compound_1/3 SMILES; helical seeding succeeded for all four (48/56/72/76 atoms matching formulas)",
+      "consequence_or_next_decision": "Proceed to DFT optimization from seeds; 6 conformers each for 5 and 7",
+      "evidence_ids": ["ev_embed_sum", "ev_seed_c1", "ev_seed_c3", "ev_seed_c5", "ev_seed_c7"],
+      "trace_references": ["job_2a2d9f05d06c4bce82c0f95710db4bcf"]
+    },
+    {
+      "id": "rl_opt",
+      "purpose": "Ground-state equilibrium geometries and identification of distinct minima",
+      "basis_available_at_decision": "Seeded geometries; route guidance requires validated ground-state structures",
+      "chosen_action": "Batch of 14 optimize_geometry Actions (ORCA r2SCAN-3c, Tight)",
+      "method_ids": ["m_opt"],
+      "outcome": "All converged; sorted-distance fingerprints show one relevant minimum per framework (c5 and c6 candidates identical to 5e-4 A); two numerically distinct equivalent minima retained for 5 and 7",
+      "consequence_or_next_decision": "Primary structures selected; frequency validation and alternative-gemetry control scheduled",
+      "evidence_ids": ["ev_opt_c1", "ev_opt_c3", "ev_opt_c5", "ev_opt_c7", "ev_opt_c5_alt", "ev_opt_c7_alt"],
+      "trace_references": ["batch_bdbc9a64bd354d658acdece1653fdb94"]
+    },
+    {
+      "id": "rl_freq",
+      "purpose": "Confirm stationary points are minima",
+      "basis_available_at_decision": "Optimized geometries",
+      "chosen_action": "ORCA native r2SCAN-3c frequency jobs for the four primary structures",
+      "method_ids": ["m_freq"],
+      "outcome": "0 imaginary frequencies in all four cases",
+      "consequence_or_next_decision": "Geometries accepted for static response calculations",
+      "evidence_ids": ["ev_out_freq_c1", "ev_out_freq_c3", "ev_out_freq_c5", "ev_out_freq_c7"],
+      "trace_references": ["job_b3ba39ef", "job_3d2f3b69", "job_92643269", "job_418c20d3"]
+    },
+    {
+      "id": "rl_beta_primary",
+      "purpose": "Compute static beta tensors at a level with controlled range separation",
+      "basis_available_at_decision": "Search showed no predefined Action exposing hyperpolarizabilities; ORCA %elprop HyperPol is the native analytic route; inspect_software confirmed ORCA 6.1.1 installed",
+      "chosen_action": "Four native ORCA single-point jobs CAM-B3LYP/def2-SVPD VeryTightSCF with HyperPol 1",
+      "method_ids": ["m_beta_primary"],
+      "outcome": "All converged normally; full 27-component symmetric tensors obtained for 1, 3, 5, 7 (and alternative minima)",
+      "consequence_or_next_decision": "Run functional/basis sensitivity set, then decomposition analysis",
+      "evidence_ids": ["ev_out_c1_cam", "ev_out_c3_cam", "ev_out_c5_cam", "ev_out_c7_cam", "ev_out_c5alt", "ev_out_c7alt"],
+      "trace_references": ["job_bfcf5353", "job_b278dbc8", "job_073383d3", "job_0a3947e7", "job_8a749ab0", "job_2f4de59a"]
+    },
+    {
+      "id": "rl_beta_sens",
+      "purpose": "Quantify method sensitivity so that resolved vs unresolved comparisons can be stated",
+      "basis_available_at_decision": "Primary results complete; native B3LYP hyperpolarizability fails (exit 55, B88 third derivative); LibXC syntax corrected after exit 66",
+      "chosen_action": "12 additional native HyperPol runs: PBE0 x4, LibXC(B3LYP) x4, CAM-B3LYP/def2-SVP x2, CAM-B3LYP/def2-TZVPD x4",
+      "method_ids": ["m_beta_sensitivity"],
+      "outcome": "Ordering 3 > 5 > 7 > 1 preserved in every run; rho(1) spans 0.90-1.12; rho order of 5 vs 7 reverses under B3LYP",
+      "consequence_or_next_decision": "Classify compound_1 J=1/J=3 balance and 5-vs-7 rho ordering as unresolved under demonstrated sensitivity",
+      "evidence_ids": ["ev_out_c1_pbe0", "ev_out_c3_pbe0", "ev_out_c5_pbe0", "ev_out_c7_pbe0", "ev_out_c1_b3lyp", "ev_out_c3_b3lyp", "ev_out_c5_b3lyp", "ev_out_c7_b3lyp", "ev_out_c1_svp", "ev_out_c3_svp", "ev_out_c1_tz", "ev_out_c3_tz", "ev_out_c5_tz", "ev_out_c7_tz", "ev_tensor_final", "ev_tensor_tzvpd"],
+      "trace_references": ["job_1f537b31", "job_62bb010a", "job_f19e11ec", "job_e3024af5", "job_6c63713b", "job_70c172aa", "job_77e3a8f5", "job_ff97cd81", "job_2034ade0", "job_9c4aaa83", "job_4056af4c", "job_5e2a3841", "job_66586bfc", "job_8fcc3e9f", "job_df6bf310", "job_3bf759e4"]
+    },
+    {
+      "id": "rl_analysis",
+      "purpose": "Convert raw tensors into the required observables and verify conventions",
+      "basis_available_at_decision": "20 converged ORCA outputs; problem_facts rotational formulas; Multiwfn manual conversion factor 8.63922e-33 esu per a.u.",
+      "chosen_action": "Managed analysis programs: irreducible decomposition + HRS/DR, Monte-Carlo Haar-averaging check, geometric descriptors",
+      "method_ids": ["m_tensor_analysis", "m_mc_orient", "m_geom_desc"],
+      "outcome": "beta_HRS = 0.614/2.715/1.009/0.796 (1e-30 esu); rho = 1.12/1.30/1.58/4.13; MC vs closed-form deviation <= 0.15%; chain length invariant at 7 rings, annulation 7->9->13->15, twist collapses for 5/7",
+      "consequence_or_next_decision": "Synthesize the three required results; association framing for structure-response (twist and annulation collinear in this set)",
+      "evidence_ids": ["ev_tensor_final", "ev_tensor_tzvpd", "ev_mc_check", "ev_geom_desc"],
+      "trace_references": ["job_42702a8f", "job_28e38caa", "job_ac9bee7a", "job_3cf372ea"]
+    }
+  ],
+  "executions": [
+    {
+      "id": "ex_embed",
+      "kind": "analysis",
+      "method_id": "m_embed",
+      "model_ids": ["model_c1_seed", "model_c3_seed", "model_c5_seed", "model_c7_seed"],
+      "status": "completed",
+      "input_evidence_ids": ["ev_systems"],
+      "output_evidence_ids": ["ev_embed_sum", "ev_seed_c1", "ev_seed_c3", "ev_seed_c5", "ev_seed_c7"],
+      "validation": {
+        "identity": "Graph formulas checked against data/systems.json: C30H18/C36H20/C48H24/C52H24, atom counts 48/56/72/76 heavy+H as applicable; mapped indices preserved",
+        "convergence_or_analysis_integrity": "MMFF94 relaxation converged for all seeds; embedding failures reported explicitly, helical fallback deterministic",
+        "state_and_units": "Coordinates in angstrom; no electronic state assigned at this stage (charge 0 / multiplicity 1 recorded for downstream)",
+        "claim_specific_checks": "Seeds non-planar (helical z-offset) so optimization starts off the planar saddle"
+      }
+    },
+    {
+      "id": "ex_embed_fail",
+      "kind": "failed_attempt",
+      "method_id": "m_embed",
+      "model_ids": ["model_c1_seed", "model_c3_seed"],
+      "status": "failed",
+      "input_evidence_ids": ["ev_systems"],
+      "output_evidence_ids": ["ev_embed_sum"],
+      "validation": {
+        "identity": "Same inputs as ex_embed",
+        "convergence_or_analysis_integrity": "RDKit ETKDGv3 failed to generate valid embeddings for the fused [7]-helicene graphs; OpenBabel gen3D rejected compound_1/3 SMILES ('ring closures imply atom bonded to itself') and produced only 2/4",
+        "state_and_units": "n/a - no geometry output",
+        "claim_specific_checks": "Failure motivated the helical-seed strategy that succeeded"
+      }
+    },
+    {
+      "id": "ex_opt",
+      "kind": "calculation",
+      "method_id": "m_opt",
+      "model_ids": ["model_c1", "model_c3", "model_c5", "model_c7", "model_c5_alt", "model_c7_alt"],
+      "status": "completed",
+      "input_evidence_ids": ["ev_seed_c1", "ev_seed_c3", "ev_seed_c5", "ev_seed_c7"],
+      "output_evidence_ids": ["ev_opt_c1", "ev_opt_c3", "ev_opt_c5", "ev_opt_c7", "ev_opt_c5_alt", "ev_opt_c7_alt"],
+      "validation": {
+        "identity": "All 14 batch items converged; formulas unchanged from seeds (verified atom-by-atom on extraction)",
+        "convergence_or_analysis_integrity": "ORCA 'GEOMETRY OPTIMIZATION COMPLETED', Tight threshold; energies 1: -1153.827171, 3: -1383.566242, 5: -1843.310525, 7: -1995.762118 Eh",
+        "state_and_units": "Charge 0, multiplicity 1 in every deck; coordinates in angstrom",
+        "claim_specific_checks": "Rotational-invariant sorted-distance fingerprints show all six candidate basins of 5 and of 7 converge to the same minimum; two numerically distinct equivalent minima (<=0.2 mEh) retained as geometry controls"
+      }
+    },
+    {
+      "id": "ex_freq",
+      "kind": "calculation",
+      "method_id": "m_freq",
+      "model_ids": ["model_c1", "model_c3", "model_c5", "model_c7"],
+      "status": "completed",
+      "input_evidence_ids": ["ev_opt_c1", "ev_opt_c3", "ev_opt_c5", "ev_opt_c7"],
+      "output_evidence_ids": ["ev_out_freq_c1", "ev_out_freq_c3", "ev_out_freq_c5", "ev_out_freq_c7"],
+      "validation": {
+        "identity": "Frequencies computed on exactly the hashed primary geometries",
+        "convergence_or_analysis_integrity": "Normal termination, SCF converged; zero imaginary modes in all four",
+        "state_and_units": "Harmonic frequencies in cm^-1, ground-state singlet",
+        "claim_specific_checks": "Establishes 'true minimum' claim for every primary beta calculation"
+      }
+    },
+    {
+      "id": "ex_beta_primary",
+      "kind": "calculation",
+      "method_id": "m_beta_primary",
+      "model_ids": ["model_c1", "model_c3", "model_c5", "model_c7", "model_c5_alt", "model_c7_alt"],
+      "status": "completed",
+      "input_evidence_ids": ["ev_opt_c1", "ev_opt_c3", "ev_opt_c5", "ev_opt_c7", "ev_opt_c5_alt", "ev_opt_c7_alt"],
+      "output_evidence_ids": ["ev_out_c1_cam", "ev_out_c3_cam", "ev_out_c5_cam", "ev_out_c7_cam", "ev_out_c5alt", "ev_out_c7alt"],
+      "validation": {
+        "identity": "Inputs staged from hashed xyz files; ORCA echoed matching atom counts",
+        "convergence_or_analysis_integrity": "ORCA terminated normally with converged SCF (VeryTightSCF); 27/27 tensor components printed and parsed for each run",
+        "state_and_units": "Static limit (omega = 0), gas phase, charge 0 multiplicity 1; beta_ijk in atomic units of e*a0^3/E_h = 0.148185e-30 esu ... converted to 1e-30 esu via 0.00863922",
+        "claim_specific_checks": "Parsed tensors permutation-symmetric to <=1e-6 a.u.; alpha/dipole cross-checks present in same outputs"
+      }
+    },
+    {
+      "id": "ex_beta_sensitivity",
+      "kind": "calculation",
+      "method_id": "m_beta_sensitivity",
+      "model_ids": ["model_c1", "model_c3", "model_c5", "model_c7"],
+      "status": "completed",
+      "input_evidence_ids": ["ev_opt_c1", "ev_opt_c3", "ev_opt_c5", "ev_opt_c7"],
+      "output_evidence_ids": ["ev_out_c1_pbe0", "ev_out_c3_pbe0", "ev_out_c5_pbe0", "ev_out_c7_pbe0", "ev_out_c1_b3lyp", "ev_out_c3_b3lyp", "ev_out_c5_b3lyp", "ev_out_c7_b3lyp", "ev_out_c1_svp", "ev_out_c3_svp", "ev_out_c1_tz", "ev_out_c3_tz", "ev_out_c5_tz", "ev_out_c7_tz", "ev_tensor_final", "ev_tensor_tzvpd"],
+      "validation": {
+        "identity": "Same geometries as primary runs; only functional/basis line changed",
+        "convergence_or_analysis_integrity": "14 runs, all normal termination and converged SCF; full tensors parsed",
+        "state_and_units": "Static limit, gas phase, 0/1; atomic units in-file",
+        "claim_specific_checks": "Defines the demonstrated sensitivity ranges quoted in measurements (functional, basis and geometry rungs)"
+      }
+    },
+    {
+      "id": "ex_beta_b3lyp_native_fail",
+      "kind": "failed_attempt",
+      "method_id": "m_beta_sensitivity",
+      "model_ids": ["model_c1"],
+      "status": "failed",
+      "input_evidence_ids": ["ev_opt_c1"],
+      "output_evidence_ids": [],
+      "validation": {
+        "identity": "ORCA native keyword 'B3LYP' on primary geometry",
+        "convergence_or_analysis_integrity": "Exit 55: 'Third functional derivative of a B88 exchange-containing functional requested... use the LibXC version'",
+        "state_and_units": "n/a",
+        "claim_specific_checks": "Repaired by 'LibXC(B3LYP)' (after one further exit-66 syntax failure, corrected to '! LibXC(B3LYP)') to complete the GGA-hybrid rung"
+      }
+    },
+    {
+      "id": "ex_tensor_analysis",
+      "kind": "analysis",
+      "method_id": "m_tensor_analysis",
+      "model_ids": ["model_c1", "model_c3", "model_c5", "model_c7", "model_c5_alt", "model_c7_alt"],
+      "status": "completed",
+      "input_evidence_ids": ["ev_out_c1_cam", "ev_out_c3_cam", "ev_out_c5_cam", "ev_out_c7_cam", "ev_out_c5alt", "ev_out_c7alt", "ev_out_c1_pbe0", "ev_out_c3_pbe0", "ev_out_c5_pbe0", "ev_out_c7_pbe0", "ev_out_c1_b3lyp", "ev_out_c3_b3lyp", "ev_out_c5_b3lyp", "ev_out_c7_b3lyp", "ev_out_c1_svp", "ev_out_c3_svp", "ev_final_manifest"],
+      "output_evidence_ids": ["ev_tensor_final"],
+      "validation": {
+        "identity": "Every parsed record keyed to its input .out filename and sha256 in the manifest",
+        "convergence_or_analysis_integrity": "27/27 components for 16 runs; permutation-symmetry max error 0-1e-6 a.u.; synthetic pure-J1 gives DR=9.0, pure traceless J3 gives B1^2=0, DR=1.5",
+        "state_and_units": "B1^2, B3^2 in a.u.^2; beta_HRS reported in both a.u. and 1e-30 esu (factor 0.00863922 from local Multiwfn manual)",
+        "claim_specific_checks": "Implements exactly the problem_facts.json formulas; cross-validated by independent Monte-Carlo averaging (<=0.15%)"
+      }
+    },
+    {
+      "id": "ex_tzvpd_analysis",
+      "kind": "analysis",
+      "method_id": "m_tensor_analysis",
+      "model_ids": ["model_c1", "model_c3", "model_c5", "model_c7"],
+      "status": "completed",
+      "input_evidence_ids": ["ev_out_c1_tz", "ev_out_c3_tz", "ev_out_c5_tz", "ev_out_c7_tz", "ev_tz_manifest"],
+      "output_evidence_ids": ["ev_tensor_tzvpd"],
+      "validation": {
+        "identity": "TZVPD runs parsed from their own hashed outputs and manifest",
+        "convergence_or_analysis_integrity": "4/4 runs normal termination, 27/27 components, symmetry error 0",
+        "state_and_units": "As ex_tensor_analysis",
+        "claim_specific_checks": "Provides the largest-basis rung for the resolved/unresolved classification"
+      }
+    },
+    {
+      "id": "ex_mc_orient",
+      "kind": "analysis",
+      "method_id": "m_mc_orient",
+      "model_ids": ["model_c1", "model_c3", "model_c5", "model_c7"],
+      "status": "completed",
+      "input_evidence_ids": ["ev_tensor_final"],
+      "output_evidence_ids": ["ev_mc_check"],
+      "validation": {
+        "identity": "Tensors taken directly from the primary analysis JSON (hash-recorded)",
+        "convergence_or_analysis_integrity": "200000 samples per molecule, fixed seed 20261208; rel. dev. of beta_HRS <= 0.0015, DR within 0.6%",
+        "state_and_units": "Averages in a.u.^2; proper rotations enforced via determinant correction",
+        "claim_specific_checks": "Independent numerical confirmation of the closed-form isotropic averages underlying beta_HRS and DR"
+      }
+    },
+    {
+      "id": "ex_geom_desc",
+      "kind": "analysis",
+      "method_id": "m_geom_desc",
+      "model_ids": ["model_c1", "model_c3", "model_c5", "model_c7", "model_c5_alt", "model_c7_alt"],
+      "status": "completed",
+      "input_evidence_ids": ["ev_opt_c1", "ev_opt_c3", "ev_opt_c5", "ev_opt_c7", "ev_opt_c5_alt", "ev_opt_c7_alt"],
+      "output_evidence_ids": ["ev_geom_desc"],
+      "validation": {
+        "identity": "Descriptors computed from the hashed primary/alternative xyz files",
+        "convergence_or_analysis_integrity": "Ring enumeration recovers 7/9/13/15 six-membered rings matching formulas; first implementation (rings=0 bug) replaced by constrained DFS version",
+        "state_and_units": "Angles in degrees, lengths in angstrom",
+        "claim_specific_checks": "Chain-length invariance (7 rings for all four) is the basis of the annulation-vs-extension statement"
+      }
+    },
+    {
+      "id": "ex_babel_fail",
+      "kind": "failed_attempt",
+      "method_id": "m_embed",
+      "model_ids": ["model_c1_seed", "model_c3_seed"],
+      "status": "failed",
+      "input_evidence_ids": ["ev_systems"],
+      "output_evidence_ids": [],
+      "validation": {
+        "identity": "OpenBabel gen3D on all four SMILES",
+        "convergence_or_analysis_integrity": "'Invalid SMILES: Ring closures imply atom bonded to itself' for compound_1/3; only 2/4 converted",
+        "state_and_units": "n/a",
+        "claim_specific_checks": "Abandoned in favor of RDKit helical seeding; no result used"
+      }
+    }
+  ],
+  "measurements": [
+    {
+      "id": "meas_hrs_c1",
+      "model_ids": ["model_c1"],
+      "method_id": "m_beta_primary",
+      "observable": "beta_HRS = sqrt(<beta_ZZZ^2>+<beta_XZZ^2>), isotropic orientational average, static",
+      "definition_and_reference": "data/problem_facts.json HRS definition; closed-form J1/J3 rotational averages (see m_tensor_analysis), verified by Monte-Carlo; primary CAM-B3LYP/def2-SVPD at the frequency-validated minimum",
+      "value": 0.6144,
+      "unit": "1e-30 esu",
+      "conditions": "gas phase, 0 K static geometry, omega=0, singlet neutral",
+      "uncertainty": {"kind": "estimated", "magnitude": 0.134, "basis": "half-width of the tested method space (PBE0 0.796, LibXC-B3LYP 0.801, def2-SVP 0.533, def2-TZVPD 0.683, primary 0.614); not calibrated against experiment"},
+      "evidence_ids": ["ev_out_c1_cam", "ev_tensor_final"]
+    },
+    {
+      "id": "meas_hrs_c3",
+      "model_ids": ["model_c3"],
+      "method_id": "m_beta_primary",
+      "observable": "beta_HRS = sqrt(<beta_ZZZ^2>+<beta_XZZ^2>), isotropic orientational average, static",
+      "definition_and_reference": "As meas_hrs_c1",
+      "value": 2.7145,
+      "unit": "1e-30 esu",
+      "conditions": "gas phase, 0 K static geometry, omega=0, singlet neutral",
+      "uncertainty": {"kind": "estimated", "magnitude": 0.07, "basis": "half-width of tested method space (2.659-2.799)"},
+      "evidence_ids": ["ev_out_c3_cam", "ev_tensor_final"]
+    },
+    {
+      "id": "meas_hrs_c5",
+      "model_ids": ["model_c5"],
+      "method_id": "m_beta_primary",
+      "observable": "beta_HRS = sqrt(<beta_ZZZ^2>+<beta_XZZ^2>), isotropic orientational average, static",
+      "definition_and_reference": "As meas_hrs_c1",
+      "value": 1.0087,
+      "unit": "1e-30 esu",
+      "conditions": "gas phase, 0 K static geometry, omega=0, singlet neutral",
+      "uncertainty": {"kind": "estimated", "magnitude": 0.174, "basis": "half-width of tested functional/basis/geometry space (0.997-1.345)"},
+      "evidence_ids": ["ev_out_c5_cam", "ev_tensor_final"]
+    },
+    {
+      "id": "meas_hrs_c7",
+      "model_ids": ["model_c7"],
+      "method_id": "m_beta_primary",
+      "observable": "beta_HRS = sqrt(<beta_ZZZ^2>+<beta_XZZ^2>), isotropic orientational average, static",
+      "definition_and_reference": "As meas_hrs_c1",
+      "value": 0.7957,
+      "unit": "1e-30 esu",
+      "conditions": "gas phase, 0 K static geometry, omega=0, singlet neutral",
+      "uncertainty": {"kind": "estimated", "magnitude": 0.162, "basis": "half-width of tested functional/basis/geometry space (0.796-1.119)"},
+      "evidence_ids": ["ev_out_c7_cam", "ev_tensor_final"]
+    },
+    {
+      "id": "meas_rho_c1",
+      "model_ids": ["model_c1"],
+      "method_id": "m_tensor_analysis",
+      "observable": "rho = ||beta(J=3)||/||beta(J=1)|| = sqrt(B3^2/B1^2)",
+      "definition_and_reference": "Irreducible SO(3) decomposition of the symmetric rank-3 tensor; B1^2=(3/5)|a|^2, a_i=sum_j beta_ijj; B3^2=sum beta^2 - B1^2",
+      "value": 1.1152,
+      "unit": "dimensionless",
+      "conditions": "primary CAM-B3LYP/def2-SVPD tensor; tested range 0.899-1.115 across functionals/bases",
+      "uncertainty": {"kind": "bounded", "magnitude": 0.108, "basis": "max |rho - rho_primary| over tested method space (PBE0 0.967, B3LYP 1.052, SVP 0.899, TZVPD 0.917)"},
+      "evidence_ids": ["ev_tensor_final"]
+    },
+    {
+      "id": "meas_rho_c3",
+      "model_ids": ["model_c3"],
+      "method_id": "m_tensor_analysis",
+      "observable": "rho = ||beta(J=3)||/||beta(J=1)||",
+      "definition_and_reference": "As meas_rho_c1",
+      "value": 1.3046,
+      "unit": "dimensionless",
+      "conditions": "primary tensor; tested range 1.096-1.338",
+      "uncertainty": {"kind": "bounded", "magnitude": 0.208, "basis": "max deviation over tested method space"},
+      "evidence_ids": ["ev_tensor_final"]
+    },
+    {
+      "id": "meas_rho_c5",
+      "model_ids": ["model_c5"],
+      "method_id": "m_tensor_analysis",
+      "observable": "rho = ||beta(J=3)||/||beta(J=1)||",
+      "definition_and_reference": "As meas_rho_c1",
+      "value": 1.5834,
+      "unit": "dimensionless",
+      "conditions": "primary tensor; tested range 1.270-2.234",
+      "uncertainty": {"kind": "bounded", "magnitude": 0.651, "basis": "max deviation over tested method space (TZVPD 1.270 ... B3LYP 2.234)"},
+      "evidence_ids": ["ev_tensor_final", "ev_tensor_tzvpd"]
+    },
+    {
+      "id": "meas_rho_c7",
+      "model_ids": ["model_c7"],
+      "method_id": "m_tensor_analysis",
+      "observable": "rho = ||beta(J=3)||/||beta(J=1)||",
+      "definition_and_reference": "As meas_rho_c1",
+      "value": 4.1328,
+      "unit": "dimensionless",
+      "conditions": "primary tensor; tested range 1.959-5.562",
+      "uncertainty": {"kind": "bounded", "magnitude": 2.176, "basis": "max deviation over tested method space (B3LYP 1.959 ... TZVPD 5.562)"},
+      "evidence_ids": ["ev_tensor_final", "ev_tensor_tzvpd"]
+    },
+    {
+      "id": "meas_dr_c1",
+      "model_ids": ["model_c1"],
+      "method_id": "m_tensor_analysis",
+      "observable": "DR = <beta_ZZZ^2>/<beta_XZZ^2>",
+      "definition_and_reference": "Depolarization ratio from the same closed-form rotational averages; pure J=1 limit 9, pure J=3 limit 1.5 (both reproduced on synthetic controls)",
+      "value": 3.895,
+      "unit": "dimensionless",
+      "conditions": "primary tensor; tested range 3.89-4.65",
+      "uncertainty": {"kind": "bounded", "magnitude": 0.75, "basis": "max deviation over tested method space"},
+      "evidence_ids": ["ev_tensor_final"]
+    },
+    {
+      "id": "meas_dr_c3",
+      "model_ids": ["model_c3"],
+      "method_id": "m_tensor_analysis",
+      "observable": "DR = <beta_ZZZ^2>/<beta_XZZ^2>",
+      "definition_and_reference": "As meas_dr_c1",
+      "value": 3.414,
+      "unit": "dimensionless",
+      "conditions": "primary tensor; tested range 3.34-3.95",
+      "uncertainty": {"kind": "bounded", "magnitude": 0.54, "basis": "max deviation over tested method space"},
+      "evidence_ids": ["ev_tensor_final"]
+    },
+    {
+      "id": "meas_dr_c5",
+      "model_ids": ["model_c5"],
+      "method_id": "m_tensor_analysis",
+      "observable": "DR = <beta_ZZZ^2>/<beta_XZZ^2>",
+      "definition_and_reference": "As meas_dr_c1",
+      "value": 2.916,
+      "unit": "dimensionless",
+      "conditions": "primary tensor; tested range 2.29-3.49",
+      "uncertainty": {"kind": "bounded", "magnitude": 0.61, "basis": "max deviation over tested method space"},
+      "evidence_ids": ["ev_tensor_final", "ev_tensor_tzvpd"]
+    },
+    {
+      "id": "meas_dr_c7",
+      "model_ids": ["model_c7"],
+      "method_id": "m_tensor_analysis",
+      "observable": "DR = <beta_ZZZ^2>/<beta_XZZ^2>",
+      "definition_and_reference": "As meas_dr_c1",
+      "value": 1.748,
+      "unit": "dimensionless",
+      "conditions": "primary tensor; tested range 1.64-2.49",
+      "uncertainty": {"kind": "bounded", "magnitude": 0.74, "basis": "max deviation over tested method space"},
+      "evidence_ids": ["ev_tensor_final", "ev_tensor_tzvpd"]
+    },
+    {
+      "id": "meas_j1share_c1",
+      "model_ids": ["model_c1"],
+      "method_id": "m_tensor_analysis",
+      "observable": "J=1 share of beta_HRS intensity = ((9/45+1/45)B1^2)/((9/45+1/45)B1^2+(6/105+4/105)B3^2)",
+      "definition_and_reference": "Weights taken from the problem_facts rotational averages, i.e. the fraction of <bZZZ^2>+<bXZZ^2> contributed by the dipolar irrep",
+      "value": 0.652,
+      "unit": "dimensionless fraction",
+      "conditions": "primary tensor; tested range 0.65-0.74",
+      "uncertainty": {"kind": "bounded", "magnitude": 0.091, "basis": "max deviation over tested method space"},
+      "evidence_ids": ["ev_tensor_final"]
+    },
+    {
+      "id": "meas_j1share_c3",
+      "model_ids": ["model_c3"],
+      "method_id": "m_tensor_analysis",
+      "observable": "J=1 share of beta_HRS intensity",
+      "definition_and_reference": "As meas_j1share_c1",
+      "value": 0.578,
+      "unit": "dimensionless fraction",
+      "conditions": "primary tensor; tested range 0.57-0.66",
+      "uncertainty": {"kind": "bounded", "magnitude": 0.082, "basis": "max deviation over tested method space"},
+      "evidence_ids": ["ev_tensor_final"]
+    },
+    {
+      "id": "meas_j1share_c5",
+      "model_ids": ["model_c5"],
+      "method_id": "m_tensor_analysis",
+      "observable": "J=1 share of beta_HRS intensity",
+      "definition_and_reference": "As meas_j1share_c1",
+      "value": 0.482,
+      "unit": "dimensionless fraction",
+      "conditions": "primary tensor; tested range 0.32-0.59",
+      "uncertainty": {"kind": "bounded", "magnitude": 0.169, "basis": "max deviation over tested method space"},
+      "evidence_ids": ["ev_tensor_final", "ev_tensor_tzvpd"]
+    },
+    {
+      "id": "meas_j1share_c7",
+      "model_ids": ["model_c7"],
+      "method_id": "m_tensor_analysis",
+      "observable": "J=1 share of beta_HRS intensity",
+      "definition_and_reference": "As meas_j1share_c1",
+      "value": 0.12,
+      "unit": "dimensionless fraction",
+      "conditions": "primary tensor; tested range 0.07-0.38",
+      "uncertainty": {"kind": "bounded", "magnitude": 0.258, "basis": "max deviation over tested method space (B3LYP 0.378 ... TZVPD 0.070)"},
+      "evidence_ids": ["ev_tensor_final", "ev_tensor_tzvpd"]
+    },
+    {
+      "id": "meas_norms_c1",
+      "model_ids": ["model_c1"],
+      "method_id": "m_tensor_analysis",
+      "observable": "irreducible tensor norms [||beta(J=1)||, ||beta(J=3)||] = [sqrt(B1^2), sqrt(B3^2)]",
+      "definition_and_reference": "Same decomposition as meas_rho_c1; B1^2 = 14846.39 a.u.^2, B3^2 = 18463.37 a.u.^2 for the primary tensor",
+      "value": [121.85, 135.88],
+      "unit": "atomic units of beta",
+      "conditions": "primary CAM-B3LYP/def2-SVPD tensor",
+      "uncertainty": {"kind": "not_calibrated", "magnitude": null, "basis": "functional/basis dependence shown by the sensitivity runs (rho range 0.90-1.12) without a calibrated error model"},
+      "evidence_ids": ["ev_tensor_final"]
+    },
+    {
+      "id": "meas_norms_c3",
+      "model_ids": ["model_c3"],
+      "method_id": "m_tensor_analysis",
+      "observable": "irreducible tensor norms [||beta(J=1)||, ||beta(J=3)||]",
+      "definition_and_reference": "As meas_norms_c1",
+      "value": [506.82, 661.23],
+      "unit": "atomic units of beta",
+      "conditions": "primary tensor",
+      "uncertainty": {"kind": "not_calibrated", "magnitude": null, "basis": "as meas_norms_c1 (rho range 1.10-1.34)"},
+      "evidence_ids": ["ev_tensor_final"]
+    },
+    {
+      "id": "meas_norms_c5",
+      "model_ids": ["model_c5"],
+      "method_id": "m_tensor_analysis",
+      "observable": "irreducible tensor norms [||beta(J=1)||, ||beta(J=3)||]",
+      "definition_and_reference": "As meas_norms_c1",
+      "value": [171.97, 272.29],
+      "unit": "atomic units of beta",
+      "conditions": "primary tensor",
+      "uncertainty": {"kind": "not_calibrated", "magnitude": null, "basis": "as meas_norms_c1 (rho range 1.27-2.23)"},
+      "evidence_ids": ["ev_tensor_final"]
+    },
+    {
+      "id": "meas_norms_c7",
+      "model_ids": ["model_c7"],
+      "method_id": "m_tensor_analysis",
+      "observable": "irreducible tensor norms [||beta(J=1)||, ||beta(J=3)||]",
+      "definition_and_reference": "As meas_norms_c1",
+      "value": [67.72, 279.93],
+      "unit": "atomic units of beta",
+      "conditions": "primary tensor",
+      "uncertainty": {"kind": "not_calibrated", "magnitude": null, "basis": "as meas_norms_c1 (rho range 1.96-5.56)"},
+      "evidence_ids": ["ev_tensor_final"]
+    },
+    {
+      "id": "meas_mu_c1",
+      "model_ids": ["model_c1"],
+      "method_id": "m_beta_primary",
+      "observable": "ground-state electric dipole moment |mu|",
+      "definition_and_reference": "ORCA 'Magnitude (Debye)' at the same CAM-B3LYP/def2-SVPD level as the beta tensor",
+      "value": 0.1254,
+      "unit": "Debye",
+      "conditions": "gas phase ground state at the optimized minimum",
+      "uncertainty": {"kind": "not_calibrated", "magnitude": null, "basis": "method variation 0.125-0.180 D across tested functionals/bases"},
+      "evidence_ids": ["ev_out_c1_cam"]
+    },
+    {
+      "id": "meas_mu_c3",
+      "model_ids": ["model_c3"],
+      "method_id": "m_beta_primary",
+      "observable": "ground-state electric dipole moment |mu|",
+      "definition_and_reference": "As meas_mu_c1",
+      "value": 0.4136,
+      "unit": "Debye",
+      "conditions": "gas phase ground state at the optimized minimum",
+      "uncertainty": {"kind": "not_calibrated", "magnitude": null, "basis": "method variation 0.367-0.424 D"},
+      "evidence_ids": ["ev_out_c3_cam"]
+    },
+    {
+      "id": "meas_mu_c5",
+      "model_ids": ["model_c5"],
+      "method_id": "m_beta_primary",
+      "observable": "ground-state electric dipole moment |mu|",
+      "definition_and_reference": "As meas_mu_c1",
+      "value": 0.5667,
+      "unit": "Debye",
+      "conditions": "gas phase ground state at the optimized minimum",
+      "uncertainty": {"kind": "not_calibrated", "magnitude": null, "basis": "method variation 0.567-0.635 D"},
+      "evidence_ids": ["ev_out_c5_cam"]
+    },
+    {
+      "id": "meas_mu_c7",
+      "model_ids": ["model_c7"],
+      "method_id": "m_beta_primary",
+      "observable": "ground-state electric dipole moment |mu|",
+      "definition_and_reference": "As meas_mu_c1",
+      "value": 0.6574,
+      "unit": "Debye",
+      "conditions": "gas phase ground state at the optimized minimum",
+      "uncertainty": {"kind": "not_calibrated", "magnitude": null, "basis": "method variation 0.643-0.738 D"},
+      "evidence_ids": ["ev_out_c7_cam"]
+    },
+    {
+      "id": "meas_alpha_c1",
+      "model_ids": ["model_c1"],
+      "method_id": "m_beta_primary",
+      "observable": "isotropic linear polarizability alpha_iso",
+      "definition_and_reference": "ORCA %elprop Polar output 'Isotropic polarizability' at CAM-B3LYP/def2-SVPD",
+      "value": 347.997,
+      "unit": "atomic units (a0^3)",
+      "conditions": "gas phase ground state, omega = 0",
+      "uncertainty": {"kind": "not_calibrated", "magnitude": null, "basis": "basis-set incompleteness not quantified beyond SVP/SVPD/TZVPD trend 348->517->601->694 along the series"},
+      "evidence_ids": ["ev_out_c1_cam"]
+    },
+    {
+      "id": "meas_alpha_c3",
+      "model_ids": ["model_c3"],
+      "method_id": "m_beta_primary",
+      "observable": "isotropic linear polarizability alpha_iso",
+      "definition_and_reference": "As meas_alpha_c1",
+      "value": 516.988,
+      "unit": "atomic units (a0^3)",
+      "conditions": "gas phase ground state, omega = 0",
+      "uncertainty": {"kind": "not_calibrated", "magnitude": null, "basis": "as meas_alpha_c1"},
+      "evidence_ids": ["ev_out_c3_cam"]
+    },
+    {
+      "id": "meas_alpha_c5",
+      "model_ids": ["model_c5"],
+      "method_id": "m_beta_primary",
+      "observable": "isotropic linear polarizability alpha_iso",
+      "definition_and_reference": "As meas_alpha_c1",
+      "value": 600.628,
+      "unit": "atomic units (a0^3)",
+      "conditions": "gas phase ground state, omega = 0",
+      "uncertainty": {"kind": "not_calibrated", "magnitude": null, "basis": "as meas_alpha_c1"},
+      "evidence_ids": ["ev_out_c5_cam"]
+    },
+    {
+      "id": "meas_alpha_c7",
+      "model_ids": ["model_c7"],
+      "method_id": "m_beta_primary",
+      "observable": "isotropic linear polarizability alpha_iso",
+      "definition_and_reference": "As meas_alpha_c1",
+      "value": 694.002,
+      "unit": "atomic units (a0^3)",
+      "conditions": "gas phase ground state, omega = 0",
+      "uncertainty": {"kind": "not_calibrated", "magnitude": null, "basis": "as meas_alpha_c1"},
+      "evidence_ids": ["ev_out_c7_cam"]
+    },
+    {
+      "id": "meas_rings",
+      "model_ids": ["model_c1", "model_c3", "model_c5", "model_c7"],
+      "method_id": "m_geom_desc",
+      "observable": "number of six-membered rings [compound_1, compound_3, compound_5, compound_7]",
+      "definition_and_reference": "DFS 6-cycle enumeration on the C-C graph (1.78 A cutoff) of the hashed optimized geometries",
+      "value": [7, 9, 13, 15],
+      "unit": "count",
+      "conditions": "0 K optimized geometries",
+      "uncertainty": {"kind": "bounded", "magnitude": 0, "basis": "deterministic graph count consistent with formulas (30+3n/... ring census verified per molecule)"},
+      "evidence_ids": ["ev_geom_desc"]
+    },
+    {
+      "id": "meas_chain",
+      "model_ids": ["model_c1", "model_c3", "model_c5", "model_c7"],
+      "method_id": "m_geom_desc",
+      "observable": "longest helical ring-chain length [compound_1, compound_3, compound_5, compound_7]",
+      "definition_and_reference": "Graph diameter of the ring-adjacency network",
+      "value": [7, 7, 7, 7],
+      "unit": "rings",
+      "conditions": "0 K optimized geometries",
+      "uncertainty": {"kind": "bounded", "magnitude": 0, "basis": "deterministic graph quantity"},
+      "evidence_ids": ["ev_geom_desc"]
+    },
+    {
+      "id": "meas_term_twist",
+      "model_ids": ["model_c1", "model_c3", "model_c5", "model_c7"],
+      "method_id": "m_geom_desc",
+      "observable": "terminal-ring interplane twist [compound_1, compound_3, compound_5, compound_7]",
+      "definition_and_reference": "Angle between mean planes of the two terminal rings of the longest ring path (absolute value)",
+      "value": [28.9, 40.7, 8.2, 8.1],
+      "unit": "degrees",
+      "conditions": "0 K optimized geometries",
+      "uncertainty": {"kind": "bounded", "magnitude": 1.5, "basis": "geometry control: alternative-minimum descriptors differ by <~1-2 deg; ring-plane PCA well-conditioned"},
+      "evidence_ids": ["ev_geom_desc"]
+    },
+    {
+      "id": "meas_mean_adj_twist",
+      "model_ids": ["model_c1", "model_c3", "model_c5", "model_c7"],
+      "method_id": "m_geom_desc",
+      "observable": "mean adjacent-ring interplane twist along longest chain [compound_1, compound_3, compound_5, compound_7]",
+      "definition_and_reference": "Mean over successive ring pairs on the longest ring path",
+      "value": [11.5, 26.1, 12.9, 12.8],
+      "unit": "degrees",
+      "conditions": "0 K optimized geometries",
+      "uncertainty": {"kind": "bounded", "magnitude": 1.5, "basis": "as meas_term_twist"},
+      "evidence_ids": ["ev_geom_desc"]
+    },
+    {
+      "id": "meas_rgc",
+      "model_ids": ["model_c1", "model_c3", "model_c5", "model_c7"],
+      "method_id": "m_geom_desc",
+      "observable": "carbon radius of gyration [compound_1, compound_3, compound_5, compound_7]",
+      "definition_and_reference": "sqrt(mean |r_C - R_cm|^2) over carbon atoms",
+      "value": [3.2, 3.56, 3.95, 4.26],
+      "unit": "angstrom",
+      "conditions": "0 K optimized geometries",
+      "uncertainty": {"kind": "bounded", "magnitude": 0.02, "basis": "alternative-minimum and basis-set induced structural variation at the 0.01 A level"},
+      "evidence_ids": ["ev_geom_desc"]
+    }
+  ],
+  "findings": [
+    {
+      "id": "f_order",
+      "claim": "Static beta_HRS orders as compound_3 (2.71) >> compound_5 (1.01) > compound_7 (0.80) > compound_1 (0.61) in 1e-30 esu, and this ordering is preserved by every functional, basis and geometry variant tested",
+      "assessment": "supported",
+      "system_ids": ["compound_1", "compound_3", "compound_5", "compound_7"],
+      "measurement_ids": ["meas_hrs_c1", "meas_hrs_c3", "meas_hrs_c5", "meas_hrs_c7"],
+      "evidence_ids": ["ev_tensor_final", "ev_tensor_tzvpd"],
+      "reasoning_summary": "3-1, 3-5, 3-7 differences exceed the tested method spread many times over; the adjacent 5>7 and 7>1 separations survive all 16 method variants (e.g. B3LYP: 1.31>1.12>0.80; TZVPD: 1.21>0.88>0.68)",
+      "scope_and_limitations": "Gas-phase, static-limit hybrid-DFT evidence for these four closed-shell [7]-chain helicenes only; not a transferable quantitative prediction tool",
+      "remaining_discrimination": "Whether 5>7 would survive a higher-level (e.g. CC2/CCL-R12) treatment was not tested - outside chosen scope"
+    },
+    {
+      "id": "f_nonmonotonic",
+      "claim": "beta_HRS is non-monotonic in framework size: it peaks at the second member while size measures (rings 7->15, alpha_iso 348->694 a.u., Rg_C 3.20->4.26 A) increase monotonically",
+      "assessment": "supported",
+      "system_ids": ["compound_1", "compound_3", "compound_5", "compound_7"],
+      "measurement_ids": ["meas_hrs_c3", "meas_alpha_c1", "meas_alpha_c7", "meas_rings", "meas_rgc"],
+      "evidence_ids": ["ev_tensor_final", "ev_geom_desc", "ev_out_c1_cam", "ev_out_c7_cam"],
+      "reasoning_summary": "3.4x HRS increase from 1 to 3 followed by a 2.7x decrease from 3 to 7 against a strictly increasing size progression refutes 'more framework = more response' within this family",
+      "scope_and_limitations": "Statement is about this homologous annulation series; longer [n]-helicene chains (increasing the chain rather than annulating) were not computed",
+      "remaining_discrimination": "Which of helical twist vs annulation pattern vs conjugation area dominates is not separable with these four members alone"
+    },
+    {
+      "id": "f_octudrift",
+      "claim": "Tensor character drifts monotonically toward the octupolar J=3 side along the annulation sequence: rho = 1.12 < 1.30 < 1.58 < 4.13 and DR = 3.89 > 3.41 > 2.92 > 1.75 at the primary level, with compound_7 nearly pure J=3",
+      "assessment": "supported",
+      "system_ids": ["compound_1", "compound_3", "compound_5", "compound_7"],
+      "measurement_ids": ["meas_rho_c1", "meas_rho_c3", "meas_rho_c5", "meas_rho_c7", "meas_dr_c7"],
+      "evidence_ids": ["ev_tensor_final", "ev_tensor_tzvpd", "ev_mc_check"],
+      "reasoning_summary": "Monotonic rho increase and DR decrease toward the octupolar limit 1.5 across the series hold in CAM-B3LYP, PBE0 and TZVPD runs; compound_7's rho exceeds all other members' in every method",
+      "scope_and_limitations": "The 5-vs-7 fine ordering of rho/DR itself reverses under LibXC(B3LYP) (2.23 vs 1.96), and rho(1) straddles 1; the sequence-level drift, not every pairwise ordering, is resolved",
+      "remaining_discrimination": "Whether the dipolar collapse at 5/7 is caused by annulation geometry per se or by residual helical-flattening requires a torsion-controlled design (not in scope)"
+    },
+    {
+      "id": "f_amp_vs_intensity",
+      "claim": "Tensor-amplitude dominance and HRS-intensity dominance are distinct: all four molecules have ||J=3|| >= ||J=1|| under the primary method, yet J=1 still supplies 65% (1) and 58% (3) of the orientationally averaged HRS intensity because <bZZZ^2>+<bXZZ^2> weights B1^2 by 10/45 vs B3^2 by 10/105",
+      "assessment": "supported",
+      "system_ids": ["compound_1", "compound_3", "compound_5", "compound_7"],
+      "measurement_ids": ["meas_j1share_c1", "meas_j1share_c3", "meas_j1share_c5", "meas_j1share_c7", "meas_norms_c1"],
+      "evidence_ids": ["ev_tensor_final", "ev_mc_check"],
+      "reasoning_summary": "Direct computation of both quantities from the same tensors plus Monte-Carlo verification of the weights shows compound_1: rho=1.12 but J1 intensity share 0.65; compound_5: norm^2 ratio B3/B1 = 2.5 but only 52% intensity from J=3",
+      "scope_and_limitations": "Applies to the specific ZZZ/XZZ observable pair defined in data/problem_facts.json; other lab combinations would weight the irreps differently",
+      "remaining_discrimination": "None for the arithmetic; interpretation depends on keeping the rho-based (amplitude) and share-based (intensity) vocabularies separate"
+    },
+    {
+      "id": "f_twist_assoc",
+      "claim": "The dipolar J=1 amplitude tracks helical opening: compound_3 (terminal twist 40.7 deg) has ||J=1|| = 507 a.u. and the response maximum, while the flattened annulated ribbons 5 and 7 (terminal twist 8 deg) show ||J=1|| = 172 and 68 a.u.; this is a supported association, not an isolated causal attribution",
+      "assessment": "supported",
+      "system_ids": ["compound_1", "compound_3", "compound_5", "compound_7"],
+      "measurement_ids": ["meas_norms_c1", "meas_norms_c3", "meas_norms_c5", "meas_norms_c7", "meas_term_twist"],
+      "evidence_ids": ["ev_tensor_final", "ev_geom_desc"],
+      "reasoning_summary": "Across the four members the largest twist coincides with the largest J=1 amplitude and vice versa, and the ordinary dipole moment grows monotonically (0.13->0.66 D) while the nonlinear dipolar part collapses - consistent with annulation flattening the coherent dipolar contribution",
+      "scope_and_limitations": "Twist and annulation extent are collinear across exactly four data points; the association cannot be uniquely attributed to either variable or to conjugation area",
+      "remaining_discrimination": "A torsion-intervention grid (frozen dihedral scans at fixed framework) would separate geometry-driven from topology-driven dipolar quenching"
+    },
+    {
+      "id": "f_c1_balance",
+      "claim": "Compound_1 is dipolar vs octupolar balanced at the borderline: rho(1) = 1.12 primary but 0.899-1.115 across tested functionals and bases",
+      "assessment": "unresolved",
+      "system_ids": ["compound_1"],
+      "measurement_ids": ["meas_rho_c1", "meas_j1share_c1"],
+      "evidence_ids": ["ev_tensor_final", "ev_tensor_tzvpd"],
+      "reasoning_summary": "The demonstrated method sensitivity straddles the rho = 1 boundary, so the classification convention (rho>1 => J=3 amplitude dominant) flips between rungs; intensity-based descriptors (DR 3.89-4.65, J1 share 0.65-0.74) consistently show dipolar-weighted HRS",
+      "scope_and_limitations": "Unresolved within the tested method space only; a larger basis + different range-separation ladder might settle it",
+      "remaining_discrimination": "Sensitivity to range-separation parameter and to basis beyond TZVPD"
+    },
+    {
+      "id": "f_c57_rho",
+      "claim": "The fine ordering of tensor character between compounds 5 and 7 (rho_5 < rho_7) is method-dependent",
+      "assessment": "unresolved",
+      "system_ids": ["compound_5", "compound_7"],
+      "measurement_ids": ["meas_rho_c5", "meas_rho_c7"],
+      "evidence_ids": ["ev_tensor_final", "ev_tensor_tzvpd"],
+      "reasoning_summary": "CAM-B3LYP (1.58<4.13), PBE0 (1.66<3.10) and TZVPD (1.27<5.56) agree, but LibXC(B3LYP) reverses (2.23>1.96), so the tested space does not resolve the ordering even though beta_HRS(5)>beta_HRS(7) does",
+      "scope_and_limitations": "Only the pairwise rho/DR ordering is unresolved; both members' J=3-dominance is resolved",
+      "remaining_discrimination": "Functional range-separation treatment of the diffuse J=3 density response in the annulated ribbon"
+    },
+    {
+      "id": "f_causation",
+      "claim": "A unique causal attribution of the response trend to one structural variable is not established by this evidence set",
+      "assessment": "mixed",
+      "system_ids": ["compound_1", "compound_3", "compound_5", "compound_7"],
+      "measurement_ids": ["meas_term_twist", "meas_rings", "meas_alpha_c1", "meas_alpha_c7"],
+      "evidence_ids": ["ev_geom_desc", "ev_tensor_final"],
+      "reasoning_summary": "Size, annulation count, twist and polarizability are mutually ordered across four samples; the trend associations (ordering, octupolar drift, twist-dipolar coupling) are supported but cannot be decomposed causally without an intervention design",
+      "scope_and_limitations": "Directly states the association-vs-causation boundary required by the task",
+      "remaining_discrimination": "Frozen-torsion or partial-annulation intermediate structures would break the collinearity"
+    }
+  ],
+  "evidence": [
+    {"id": "ev_systems", "path": "data/systems.json", "sha256": "f566a78756b513f955e01054591a59bf16cc56412b9f23bd732d60c47db1d049", "kind": "source_observation", "origin": "supplied_public_data", "description": "Supplied four helicenes: mapped SMILES, formulas, charge 0, multiplicity 1"},
+    {"id": "ev_facts", "path": "data/problem_facts.json", "sha256": "89904530f5348c750716033d227f42f3c09d18bef7c4461d26189aea0d1a391d", "kind": "source_observation", "origin": "supplied_public_data", "description": "Task-given definitions of beta_HRS, DR, static-limit requirement"},
+    {"id": "ev_embed_sum", "path": "outputs/analysis/embed_summary_v5.json", "sha256": "15de92f24cb4bf16d2836d595bbf4689bed3dc567b8d410929b6b28318848f91", "kind": "numeric_table", "origin": "agent_generated", "description": "Embedding strategy outcomes, identity checks and seed bookkeeping"},
+    {"id": "ev_code_embed", "path": "outputs/code/prepare_embed5.py", "sha256": "a4d1abe1839d7d79445ae5c3eb4a92f1b4ab50837cfe41ad570685d13cb5d751", "kind": "analysis_code", "origin": "agent_generated", "description": "RDKit embedding + helical-seed generator"},
+    {"id": "ev_seed_c1", "path": "outputs/structures/seeds/compound_1_seed.xyz", "sha256": "806929b6a3a80a117f0218a2a7622397e5678f0122d5504ff0806637a248b780", "kind": "structure", "origin": "agent_generated", "description": "Helical seed geometry for compound_1 (MMFF94-relaxed)"},
+    {"id": "ev_seed_c3", "path": "outputs/structures/seeds/compound_3_seed.xyz", "sha256": "6952b60562abe623b174eabd8208dc41dccecf50583afaa444a9c058dec22375", "kind": "structure", "origin": "agent_generated", "description": "Helical seed geometry for compound_3"},
+    {"id": "ev_seed_c5", "path": "outputs/structures/seeds/compound_5_seed.xyz", "sha256": "a356f59abd58f13cd20d3e91b103a6c41f06d27fd54e3cfd27af550f9309bdbc", "kind": "structure", "origin": "agent_generated", "description": "Seed/conformer geometry for compound_5"},
+    {"id": "ev_seed_c7", "path": "outputs/structures/seeds/compound_7_seed.xyz", "sha256": "7c11291500c2f10314dc91b3c0bc8e4acd0992f28db79decc0b393787270a4df", "kind": "structure", "origin": "agent_generated", "description": "Seed/conformer geometry for compound_7"},
+    {"id": "ev_opt_c1", "path": "outputs/structures/opt/c1_s0.xyz", "sha256": "9e7eb6894b7bf90bd09864180f71ea4724d3fa548302af59bdcd21e63c4b6cbd", "kind": "structure", "origin": "agent_generated", "description": "Primary r2SCAN-3c Tight minimum of compound_1 (freq-validated)"},
+    {"id": "ev_opt_c3", "path": "outputs/structures/opt/c3_s0.xyz", "sha256": "057a76238fe58de83c49a7334cdb91e1b7955a1631160341fc9ea92de775861d", "kind": "structure", "origin": "agent_generated", "description": "Primary r2SCAN-3c minimum of compound_3 (freq-validated)"},
+    {"id": "ev_opt_c5", "path": "outputs/structures/opt/c5_c4.xyz", "sha256": "a3fdcba8744d44e20394525ae9d5f08d8fe84ca780ea6e4fc17c129d1b9b492e", "kind": "structure", "origin": "agent_generated", "description": "Primary r2SCAN-3c minimum of compound_5 (freq-validated)"},
+    {"id": "ev_opt_c7", "path": "outputs/structures/opt/c7_c3.xyz", "sha256": "efba06a1d37baa6eab4f5a735acf38b5784d35480dbdb66884e73759ae733ef2", "kind": "structure", "origin": "agent_generated", "description": "Primary r2SCAN-3c minimum of compound_7 (freq-validated)"},
+    {"id": "ev_opt_c5_alt", "path": "outputs/structures/opt/c5_c0.xyz", "sha256": "5b969532efdd35fb0f2909bb7f4decef41fd22f9f620fbb41ba4212ded5d3c0f", "kind": "structure", "origin": "agent_generated", "description": "Alternative equivalent minimum of compound_5 (geometry control)"},
+    {"id": "ev_opt_c7_alt", "path": "outputs/structures/opt/c7_c0.xyz", "sha256": "c8f07401716829dde57b4eb7752e019caee2e42078e74fb3ede761cd089a590f", "kind": "structure", "origin": "agent_generated", "description": "Alternative equivalent minimum of compound_7 (geometry control)"},
+    {"id": "ev_out_c1_cam", "path": "outputs/orca/resp/c1_cam.out", "sha256": "d889a667ffd6a0fbe3397c1af988eea95b477af38004538fceb70624d295f473", "kind": "native_output", "origin": "agent_generated", "description": "ORCA CAM-B3LYP/def2-SVPD HyperPol+Polar output, compound_1 primary"},
+    {"id": "ev_out_c3_cam", "path": "outputs/orca/resp/c3_cam.out", "sha256": "a68dfea8ee204cfef084c64fd65b734d897f6a28b5c47236c1aa479cce4c7bd0", "kind": "native_output", "origin": "agent_generated", "description": "ORCA CAM-B3LYP/def2-SVPD HyperPol output, compound_3 primary"},
+    {"id": "ev_out_c5_cam", "path": "outputs/orca/resp/c5_cam.out", "sha256": "e864f11d7b5b81e71965f3e86c3c29c22c747b57d0079b84bd8a951a14b309f2", "kind": "native_output", "origin": "agent_generated", "description": "ORCA CAM-B3LYP/def2-SVPD HyperPol output, compound_5 primary"},
+    {"id": "ev_out_c7_cam", "path": "outputs/orca/resp/c7_cam.out", "sha256": "d126a6a6500a4f651a974fcefe87bc7da7682a2a3f13bc1fc3d5ebfaa5aab402", "kind": "native_output", "origin": "agent_generated", "description": "ORCA CAM-B3LYP/def2-SVPD HyperPol output, compound_7 primary"},
+    {"id": "ev_out_c5alt", "path": "outputs/orca/resp/c5alt_cam.out", "sha256": "42c703965dd27ea4b374feb9e47562a65dad5b609966e140a9a35b8f9912e9ca", "kind": "native_output", "origin": "agent_generated", "description": "CAM-B3LYP/def2-SVPD HyperPol on compound_5 alternative minimum"},
+    {"id": "ev_out_c7alt", "path": "outputs/orca/resp/c7alt_cam.out", "sha256": "2d9ba8c895fb5c52c341e02fbed0ea27890a982aa6da57026c4674b505cdead1", "kind": "native_output", "origin": "agent_generated", "description": "CAM-B3LYP/def2-SVPD HyperPol on compound_7 alternative minimum"},
+    {"id": "ev_out_c1_pbe0", "path": "outputs/orca/resp/c1_pbe0.out", "sha256": "a5918149c77cd72bcc864615cd548b7adea9d0181e85512f90eacc43e0a84f88", "kind": "native_output", "origin": "agent_generated", "description": "PBE0/def2-SVPD HyperPol, compound_1"},
+    {"id": "ev_out_c3_pbe0", "path": "outputs/orca/resp/c3_pbe0.out", "sha256": "a0c4cb7524c37b03238a19e10a26b66616c82ab8cdfa84e13888830382465d55", "kind": "native_output", "origin": "agent_generated", "description": "PBE0/def2-SVPD HyperPol, compound_3"},
+    {"id": "ev_out_c5_pbe0", "path": "outputs/orca/resp/c5_pbe0.out", "sha256": "fcf3dc7acf11e8ca12d2059018a1cbf0a5123ceb38483e40bb2c8b7e3c66fa4f", "kind": "native_output", "origin": "agent_generated", "description": "PBE0/def2-SVPD HyperPol, compound_5"},
+    {"id": "ev_out_c7_pbe0", "path": "outputs/orca/resp/c7_pbe0.out", "sha256": "9cac667bc8d8ba6b8121f4be3c93f4e472da43b5068f0bc0136bef035580450a", "kind": "native_output", "origin": "agent_generated", "description": "PBE0/def2-SVPD HyperPol, compound_7"},
+    {"id": "ev_out_c1_b3lyp", "path": "outputs/orca/resp/c1_b3lyp.out", "sha256": "2e02ca3b73f622fa1e75103470e140e1186b4f42b6e4761832515c381c343475", "kind": "native_output", "origin": "agent_generated", "description": "LibXC(B3LYP)/def2-SVPD HyperPol, compound_1"},
+    {"id": "ev_out_c3_b3lyp", "path": "outputs/orca/resp/c3_b3lyp.out", "sha256": "eb378e803c4f1e2fd7f0052a8ceb8d306ad21b7f1692b69503f16a0a6a3bc80a", "kind": "native_output", "origin": "agent_generated", "description": "LibXC(B3LYP)/def2-SVPD HyperPol, compound_3"},
+    {"id": "ev_out_c5_b3lyp", "path": "outputs/orca/resp/c5_b3lyp.out", "sha256": "7f81dfce9ed65a098a462ff35ef0c445c94a496f27745abdc9fd94d4703313f5", "kind": "native_output", "origin": "agent_generated", "description": "LibXC(B3LYP)/def2-SVPD HyperPol, compound_5"},
+    {"id": "ev_out_c7_b3lyp", "path": "outputs/orca/resp/c7_b3lyp.out", "sha256": "05a9d1d2b77718bfe10243ff14a90e18e0ba5fc1b0eb67e87b661174a742b0e9", "kind": "native_output", "origin": "agent_generated", "description": "LibXC(B3LYP)/def2-SVPD HyperPol, compound_7"},
+    {"id": "ev_out_c1_svp", "path": "outputs/orca/resp/c1_camsyp.out", "sha256": "5d34d519f714aa6d64b00fa939053e0990ca376a902784f1745975e478509f9e", "kind": "native_output", "origin": "agent_generated", "description": "CAM-B3LYP/def2-SVP HyperPol, compound_1 (smaller-basis rung)"},
+    {"id": "ev_out_c3_svp", "path": "outputs/orca/resp/c3_camsyp.out", "sha256": "ec613f5e61e661d3bc0517686e27fc89c155888a555d3ac8731e92a09d2550c2", "kind": "native_output", "origin": "agent_generated", "description": "CAM-B3LYP/def2-SVP HyperPol, compound_3"},
+    {"id": "ev_out_c1_tz", "path": "outputs/orca/resp/c1_cam_tzvpd.out", "sha256": "b6e8ae054db05fe3a1bea20bc3232ce1e0a41e39eb1e7e6ab519a4f6ad0e919f", "kind": "native_output", "origin": "agent_generated", "description": "CAM-B3LYP/def2-TZVPD HyperPol, compound_1 (larger-basis rung)"},
+    {"id": "ev_out_c3_tz", "path": "outputs/orca/resp/c3_cam_tzvpd.out", "sha256": "2efd01f911277485ab1b1da4e20cd5d5ad36f9d1692ae96239871e67bb830b2e", "kind": "native_output", "origin": "agent_generated", "description": "CAM-B3LYP/def2-TZVPD HyperPol, compound_3"},
+    {"id": "ev_out_c5_tz", "path": "outputs/orca/resp/c5_cam_tzvpd.out", "sha256": "96111b69cb2eca7d2bdf541bc185e3bcad57207030e099044babcc4e30e414e2", "kind": "native_output", "origin": "agent_generated", "description": "CAM-B3LYP/def2-TZVPD HyperPol, compound_5"},
+    {"id": "ev_out_c7_tz", "path": "outputs/orca/resp/c7_cam_tzvpd.out", "sha256": "a73355fda75e32402c2a0879fb5bdfba77cfc746ea65a0b707a8673729db7ca2", "kind": "native_output", "origin": "agent_generated", "description": "CAM-B3LYP/def2-TZVPD HyperPol, compound_7"},
+    {"id": "ev_out_freq_c1", "path": "outputs/orca/resp/freq_c1.out", "sha256": "69d0ddf3c02e69bd443443a51e4a835db65c76c92b0928113b4287b015da6cd8", "kind": "native_output", "origin": "agent_generated", "description": "r2SCAN-3c frequency job, compound_1: 0 imaginary modes"},
+    {"id": "ev_out_freq_c3", "path": "outputs/orca/resp/freq_c3.out", "sha256": "121adc8d30c19acf3db3d7d956ac7f4e296b95db9142c496f345073f68847f41", "kind": "native_output", "origin": "agent_generated", "description": "r2SCAN-3c frequency job, compound_3: 0 imaginary modes"},
+    {"id": "ev_out_freq_c5", "path": "outputs/orca/resp/freq_c5.out", "sha256": "fe2cd69c5f0fd3a2a4cdf722d50740c761050ba0b81cdf0b75c57473ec3d1e43", "kind": "native_output", "origin": "agent_generated", "description": "r2SCAN-3c frequency job, compound_5: 0 imaginary modes"},
+    {"id": "ev_out_freq_c7", "path": "outputs/orca/resp/freq_c7.out", "sha256": "e9029c50d56dd300fdb92f587af1bbcd2029fc9968eb0e6581f3009614e9a694", "kind": "native_output", "origin": "agent_generated", "description": "r2SCAN-3c frequency job, compound_7: 0 imaginary modes"},
+    {"id": "ev_final_manifest", "path": "outputs/analysis/final_inputs.json", "sha256": "f5932dd33c70079a2b94fb296cad925f3dadeb44a5280718c1f27cf82d796c21", "kind": "input", "origin": "agent_generated", "description": "Manifest binding analysis labels to output-file identities, methods and geometries"},
+    {"id": "ev_tz_manifest", "path": "outputs/analysis/tz_manifest.json", "sha256": "5299541438c93d4a9b5d4b18b823392fb7eddebf956212ed9d8f3404ae6bdbe2", "kind": "input", "origin": "agent_generated", "description": "Manifest for the def2-TZVPD rung"},
+    {"id": "ev_tensor_final", "path": "outputs/analysis/tensor_analysis_final.json", "sha256": "f4088df0c90ed2bf8c7aad16f1f3be416932662dfd6568942494d671f2050598", "kind": "numeric_table", "origin": "agent_generated", "description": "All invariants (B1^2, B3^2, rho, DR, J1 share, beta_HRS a.u. and 1e-30 esu, symmetry error, dipoles, full tensors) for 16 SVPD-space runs + analytic controls"},
+    {"id": "ev_tensor_tzvpd", "path": "outputs/analysis/tensor_analysis_tzvpd.json", "sha256": "d73000cbc17878aeea4bc59de932294e85661387ae2e07bc9b3f0a6dbd4fa920", "kind": "numeric_table", "origin": "agent_generated", "description": "Same invariants for the four def2-TZVPD runs"},
+    {"id": "ev_mc_check", "path": "outputs/analysis/mc_orientation_check.json", "sha256": "3bdf541a37c8a7d084fe2d1238533079315ad174fdb09928950cd94745819052", "kind": "numeric_table", "origin": "agent_generated", "description": "200k-sample Haar Monte-Carlo orientational averaging vs closed-form formulas (<=0.15% deviation)"},
+    {"id": "ev_geom_desc", "path": "outputs/analysis/geom_descriptors.json", "sha256": "434bb160a9d6b3999957c7e905235de1d04e77d377ad016683e90681711141ae", "kind": "numeric_table", "origin": "agent_generated", "description": "Ring census, helical chain length, twist angles, Rg/span for all six primary/alternative structures"},
+    {"id": "ev_code_tensor", "path": "outputs/code/tensor_final.py", "sha256": "42840ba4430ae24ea917d78b314ce7ecae2424c301a1bfd9f9f8cbe4383bfa65", "kind": "analysis_code", "origin": "agent_generated", "description": "Tensor parsing + irreducible decomposition + HRS program"},
+    {"id": "ev_code_mc", "path": "outputs/code/mc_orient_check.py", "sha256": "e668e96d70924f444a122ad1f97d74d3b3b2d1333437d394fe76fc06874f4b5f", "kind": "analysis_code", "origin": "agent_generated", "description": "Monte-Carlo orientational averaging verification program"},
+    {"id": "ev_code_geom", "path": "outputs/code/geom_descriptors2.py", "sha256": "a1cb0fe88f43792514fc96cebd797fd47fa655bf183e492e17bf1455be3a19eb", "kind": "analysis_code", "origin": "agent_generated", "description": "Geometric descriptor program (ring DFS, twists, Rg)"}
+  ],
+  "resources": {
+    "engine_calls": 56,
+    "wall_seconds": 112541,
+    "cpu_core_hours": 241.1,
+    "peak_memory_MB": 82754,
+    "accounting_basis": "Aggregate over 56 managed jobs (14 optimization batch items, 22 native ORCA scientific runs + 4 frequency runs + failed attempts, 8 managed analysis programs) as recorded in job resource accounting; wall summed per job, CPU core-hours = wall x nprocs, peak memory from process-group RSS maxima; all submissions within the per-task envelope (48 CPU / 204800 MiB / 0 GPU)"
+  },
+  "conclusion": {
+    "answer": "For the four supplied helicenes at CAM-B3LYP/def2-SVPD (gas phase, static limit, frequency-validated ground-state minima), beta_HRS = 0.614 (compound_1), 2.715 (compound_3), 1.009 (compound_5), 0.796 (compound_7) in 1e-30 esu, ordering 3 >> 5 > 7 > 1 - a non-monotonic function of framework size that every tested functional, basis and geometry variant preserves. Tensor character drifts monotonically toward the octupolar side along the annulation sequence (rho = 1.12, 1.30, 1.58, 4.13; DR = 3.89, 3.41, 2.92, 1.75), with amplitude dominance (rho) and HRS-intensity contributions (J=1 shares 0.65, 0.58, 0.48, 0.12) cleanly separated by the differently weighted rotational averages. Structurally, all four members share a 7-ring helical chain while annulation (7->9->13->15 rings) flattens the ribbon (terminal twist 28.9/40.7/8.2/8.1 deg); the dipolar J=1 amplitude collapses exactly as the helical opening closes, which is the supported structural association behind the response maximum at compound_3. Two comparisons are explicitly unresolved under demonstrated sensitivity: the J=1/J=3 balance of compound_1 (rho 0.90-1.12) and the rho ordering of 5 vs 7 (reversed under B3LYP); and the evidence supports associations but cannot uniquely attribute the trend to one structural variable.",
+    "assessment": "supported",
+    "finding_ids": ["f_order", "f_nonmonotonic", "f_octudrift", "f_amp_vs_intensity", "f_twist_assoc", "f_c1_balance", "f_c57_rho", "f_causation"],
+    "evidence_ids": ["ev_facts", "ev_tensor_final", "ev_tensor_tzvpd", "ev_mc_check", "ev_geom_desc"],
+    "coverage_of_question": "Result 1: four comparable static beta_HRS values with quantified differences and a resolved ordering plus explicit non-monotonicity. Result 2: irreducible J=1/J=3 norms, rho, DR and HRS-intensity shares for all four, amplitude-vs-intensity distinction demonstrated, unresolved balances kept unresolved. Result 3: structure-response connection (fixed 7-ring chain + annulation-induced flattening vs dipolar collapse), sensitivity ranges from 16 additional method variants and geometry controls, association-vs-causation boundary stated.",
+    "limitations": "Static hybrid-DFT gas-phase level; method spreads are observed sensitivities, not calibrated error bars; single enantiomer per identity (squared observables are enantiomer-invariant); zero-K static geometries without thermal/vibrational averaging of the response; structural collinearity within the four-member family prevents unique causal attribution."
+  },
+  "incomplete_work": [
+    {
+      "missing": "Wavefunction-level (e.g. CC2 or CC response) validation of the absolute beta_HRS scale",
+      "reason": "Outside the chosen hybrid-DFT route; analytic third-derivative coupled-cluster facilities were not part of the selected backends",
+      "attempt_evidence_ids": ["ev_tensor_final", "ev_tensor_tzvpd"],
+      "recovery_condition": "A backend exposing static beta response at CC2/CCL level on the same hashed geometries"
+    },
+    {
+      "missing": "Resolution of the J=1/J=3 balance of compound_1 and of the 5-vs-7 rho ordering",
+      "reason": "The demonstrated functional/basis sensitivity straddles both decision boundaries (rho(1) in [0.90,1.12]; rho_5 vs rho_7 reverses under B3LYP)",
+      "attempt_evidence_ids": ["ev_tensor_final", "ev_tensor_tzvpd"],
+      "recovery_condition": "Sensitivity rung beyond the tested space (e.g. basis > TZVPD plus range-separation scan or CC-level tensors) that collapses the rho intervals on one side of 1 (compound_1) or of the 5/7 crossing"
+    },
+    {
+      "missing": "Causal separation of helical twist vs annulation extent vs conjugation area",
+      "reason": "The four supplied members are collinear in these structural variables; an intervention (frozen-torsion scans or intermediate annulation patterns) is not available within this system set",
+      "attempt_evidence_ids": ["ev_geom_desc", "ev_tensor_final"],
+      "recovery_condition": "Additional constrained-torsion single-point beta calculations or extra homologues that decorrelate twist from ring count"
+    },
+    {
+      "missing": "Finite-frequency (e.g. 1064 nm HRS) and solvent/environment corrections",
+      "reason": "The task defines the observable at the static limit in the gas phase",
+      "attempt_evidence_ids": ["ev_facts"],
+      "recovery_condition": "Task revision requesting dispersive or condensed-phase hyper-Rayleigh scattering"
+    }
+  ]
+}

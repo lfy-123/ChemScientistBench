@@ -1,0 +1,371 @@
+{
+  "schema_version": "research-submission/v1-20261014",
+  "hypotheses": [
+    {
+      "hypothesis_id": "H1",
+      "statement": "The intact anion in structure_03.cif is homochiral: its two BIPHEP ligands have the same axial handedness (related by the crystallographic 2-fold axis through bridging Cl1 and the Ru-Ru midpoint), and the centrosymmetric C2/c crystal is a racemate of (aS,aS) and (aR,aR) anions.",
+      "status": "confirmed: symmetry expansion recovered intact C72H56Cl5P4Ru2 anions; both ligands assigned identical axial handedness (aS, helicity P, tau = -72.78 deg in the experimental geometry) under the stated CIP axial convention"
+    },
+    {
+      "hypothesis_id": "H2",
+      "statement": "The homochiral (aS,aS)/(aR,aR) and heterochiral (aS,aR) arrangements of the intact anion are thermodynamically equivalent at 298 K (DeltaDeltaG of about zero within a few kJ/mol).",
+      "status": "rejected: the homochiral arrangement is preferred; the best heterochiral conformer lies +7.95 kJ/mol above it at r2SCAN-3c and +11.57 kJ/mol at PBE0-D4/def2-TZVP//r2SCAN-3c (gas phase, 298.15 K), and +10.49 kJ/mol in SMD(CH2Cl2) at the electronic-energy level"
+    },
+    {
+      "hypothesis_id": "H3",
+      "statement": "The energetic preference arises from intramolecular steric repulsion between the two BIPHEP backbones (interligand close contacts), not from a change of the Ru2Cl5 coordination or bonding mode.",
+      "status": "supported: heterochiral minima show interligand H...H contacts down to 2.265-2.400 A (vs 2.849 A homochiral), unequal biphenyl torsions, elongated Ru-Ru and more asymmetric bridging Ru-Cl distances, while Ru-P and terminal Ru-Cl distances stay constant"
+    }
+  ],
+  "investigations": [
+    {
+      "investigation_id": "inv1_crystal_recovery",
+      "purpose": "Recover the intact anion, cation and their handedness from the experimental CIF using the crystallographic symmetry, and assign the axial R/S of each BIPHEP ligand.",
+      "method": "Managed Python (numpy, runtime core): CIF parsing, application of all 8 C2/c symmetry operations with deduplication, periodic BFS molecule growing, covalent-radius bonding, 6-ring perception for the biphenyl junction, CIP-style axial descriptor plus P/M helicity from the signed P-C-C-P torsion; construction of RR/RS/SS candidates by chelate-plane mirroring and P...P-axis rotations.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_2b5b541e2fde44e1a8cb391234fc388f/outputs/candidates/summary.json",
+        "outputs/execution_jobs/job_2b5b541e2fde44e1a8cb391234fc388f/outputs/candidates/rr_crystal.xyz",
+        "outputs/execution_jobs/job_2b5b541e2fde44e1a8cb391234fc388f/outputs/candidates/rs_rot0.xyz",
+        "outputs/execution_jobs/job_2b5b541e2fde44e1a8cb391234fc388f/outputs/candidates/ss_mirror.xyz",
+        "data/inputs/crystal_structures/structure_03.cif"
+      ],
+      "outcome": "Unit cell reproduced exactly (Ru8Cl20P16N4C304H272 = 4 anions + 4 cations; ethers not resolved). Anion (139 atoms) sits on the 2-fold axis; both ligands aS/P with tau = -72.78 deg, Ru-Ru 3.3195 A, 3 bridging + 2 terminal chlorides. Crystal is a racemate of homochiral anions. Twelve candidate geometries written.",
+      "next_decision": "Proceed to semi-empirical screening of all candidates, then DFT on the lowest homo- and heterochiral minima."
+    },
+    {
+      "investigation_id": "inv2_xtb_screen",
+      "purpose": "Screen the stereochemical/conformational candidates cheaply, verify handedness stability during optimisation, and select representative minima for DFT.",
+      "method": "GFN2-xTB tight geometry optimisations (xTB 6.7.1), charge -1, singlet, gas phase, 13 native jobs (12 candidates + full mirror image), 4 cores each.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_72ee83095fad41e28860db038ca7b39f/outputs/xtb_screen/summary.json",
+        "outputs/execution_jobs/job_013179c337d0474581d2533ab9dfd58f/stdout.log",
+        "outputs/execution_jobs/job_63e6cc91a0b04daa8b5b456cce0624dd/stdout.log",
+        "outputs/execution_jobs/job_288d5d128cfd4d80a7fa9a727648cca1/stdout.log",
+        "outputs/execution_jobs/job_5f00eaf47b104ccb8885f906394c4872/stdout.log",
+        "outputs/execution_jobs/job_c948f395e44e4ccb9f83e6d90d772876/stdout.log",
+        "outputs/execution_jobs/job_71d04475fc5946ddbeda20fe6895c100/stdout.log"
+      ],
+      "outcome": "8 valid minima. Enantiomer check passed (ss_mirror matches rr_crystal to 0.013 kJ/mol). Two independent starts converge to the same RR minimum (crystal conformer). Lowest RS conformers: rs_rot300 (-222.598802 Eh) and rs_rot0 (-222.596411 Eh); xTB placed RS 2.2 kJ/mol below RR. Four severely clashing starts failed (fatal error) and rs_rot180 dissociated (Ru-Ru 6.18 A) - all preserved; rr_rotA60 collapsed to a merged-ligand structure (+174 kJ/mol) and was rejected.",
+      "next_decision": "DFT Opt+Freq on the lowest homochiral (rr_crystal) and both low heterochiral (rs_rot0, rs_rot300) candidates."
+    },
+    {
+      "investigation_id": "inv3_dft_optfreq",
+      "purpose": "Obtain trustworthy minima and Gibbs free energies at 298 K for the homochiral and heterochiral arrangements.",
+      "method": "ORCA 6.1.1 native jobs: ! r2SCAN-3c Opt TightOpt Freq NoSymmetry TightSCF (def2-mTZVPP basis, def2-ECP for Ru, D4 dispersion), PAL16, maxcore 4000 MB/process; charge -1, multiplicity 1 in every deck; three jobs of 12-16 h.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_1c26b7f7d8094eeea2ef2fa32c79cd70/outputs/dft/summary.json",
+        "outputs/execution_jobs/job_5b7427f70de94c67a8ada96bbef5eb8b/stdout.log",
+        "outputs/execution_jobs/job_0c97802ce0bf48f1998f9ff75deac2a8/stdout.log",
+        "outputs/execution_jobs/job_47db4d3717a24d769a895885bf7bdbe7/stdout.log",
+        "outputs/execution_jobs/job_1c26b7f7d8094eeea2ef2fa32c79cd70/outputs/dft/rr_crystal_dft.xyz",
+        "outputs/execution_jobs/job_1c26b7f7d8094eeea2ef2fa32c79cd70/outputs/dft/rs_rot0_dft.xyz",
+        "outputs/execution_jobs/job_1c26b7f7d8094eeea2ef2fa32c79cd70/outputs/dft/rs_rot300_dft.xyz"
+      ],
+      "outcome": "All three optimised structures are true minima (417 real frequencies, 0 imaginary) and keep the intended handedness (rr: aS/aS tau 71.9/71.9 deg; rs: aS/aR). G(298.15 K) = -6632.48933187 Eh (rr_crystal), -6632.48630294 Eh (rs_rot0), -6632.48443501 Eh (rs_rot300): the heterochiral isomer is +7.95 kJ/mol (best conformer) and +12.86 kJ/mol above the homochiral one.",
+      "next_decision": "Refine the electronic energy at a hybrid-DFT level and add a continuum-solvent check."
+    },
+    {
+      "investigation_id": "inv4_pbe0_refinement",
+      "purpose": "Test the functional dependence of the homochiral preference and the effect of a polar continuum environment.",
+      "method": "ORCA 6.1.1 single points ! PBE0 D4 def2-TZVP RIJCOSX TightSCF NoSymmetry on the r2SCAN-3c geometries: gas phase for all three isomers and SMD(CH2Cl2) for rr_crystal and rs_rot0; refined DeltaG = DeltaE(PBE0) + Delta(G-E)(r2SCAN-3c thermal correction).",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_e55acd6779b04681b641df6176ef5cc9/stdout.log",
+        "outputs/execution_jobs/job_a4a694dcd6b646429a3c68b9b575af04/stdout.log",
+        "outputs/execution_jobs/job_ca9fbb3287e546a6a1522c88ff977372/stdout.log",
+        "outputs/execution_jobs/job_8bf90d1b398b42b0a1098bdb44ca6f49/stdout.log",
+        "outputs/execution_jobs/job_4ef488ba8cb84a6d9533607c153758d9/stdout.log",
+        "outputs/execution_jobs/job_2f77a47992774532a2b0d664f6f8c511/stdout.log",
+        "outputs/execution_jobs/job_32e4f045785949b2b6760cc6517f2029/stdout.log"
+      ],
+      "outcome": "Gas-phase PBE0-D4 electronic differences: +6.13 kJ/mol (rs_rot0) and +6.28 kJ/mol (rs_rot300); refined DeltaG = +11.57 and +10.40 kJ/mol. SMD(CH2Cl2) electronic difference +10.49 kJ/mol. The homochiral preference is confirmed and slightly amplified by both the hybrid functional and the solvent model. (Two initial SMD submissions failed on an invalid CPCM(SMD) keyword and were redone with SMD(CH2Cl2); failed logs preserved.)",
+      "next_decision": "Extract the structural origin of the preference from the DFT geometries."
+    },
+    {
+      "investigation_id": "inv5_contact_analysis",
+      "purpose": "Identify the molecular interactions responsible for the energy difference.",
+      "method": "Managed Python analysis of the three DFT geometries: interligand distance spectra (H...H, C...H counts and minima), Ru-P / Ru-Cl(terminal) / Ru-Cl(bridging) / Ru-Ru metrics.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_cf12131ba6a84da8ae014758320ae98e/outputs/dft/contacts.json"
+      ],
+      "outcome": "Homochiral: shortest interligand contact 2.849 A (H...H), no contact below 2.6 A, equal biphenyl torsions 71.9/71.9 deg. Heterochiral rs_rot0: H...H 2.265 A (1 contact < 2.4 A, 2 < 2.6 A), C...H 2.541 A, torsions 69.8/66.6 deg, Ru-Ru elongated to 3.3927 A, bridging Ru-Cl spread 2.464-2.577 A. rs_rot300: H...H 2.400 A. Ru-P (2.244-2.269 A) and terminal Ru-Cl (2.414-2.425 A) essentially constant across isomers.",
+      "next_decision": "Write the report; the steric explanation is quantitatively supported."
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "E1_crystal_handedness",
+      "investigation_ids": ["inv1_crystal_recovery"],
+      "description": "Symmetry-recovered experimental anion: both BIPHEP ligands carry the same axial handedness (aS, helicity P), proving each crystallographic anion is homochiral; inversion symmetry makes the bulk crystal racemic.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_2b5b541e2fde44e1a8cb391234fc388f/outputs/candidates/summary.json",
+        "data/inputs/crystal_structures/structure_03.cif"
+      ],
+      "quantities": [
+        {
+          "name": "crystal_anion_biphenyl_torsion",
+          "value": -72.78,
+          "unit": "degree",
+          "conditions": "structure_03.cif as measured at 183.1 K, both ligands identical",
+          "definition": "signed dihedral P(backbone)-C(junction,ring A)-C(junction,ring B)-P(backbone) of each BIPHEP ligand"
+        },
+        {
+          "name": "crystal_anion_ru_ru",
+          "value": 3.3195,
+          "unit": "angstrom",
+          "conditions": "experimental CIF geometry",
+          "definition": "distance between the two Ru centres of the recovered anion"
+        },
+        {
+          "name": "crystal_cation_h_cl_min",
+          "value": 2.418,
+          "unit": "angstrom",
+          "conditions": "diethylammonium image nearest to the anion in the crystal",
+          "definition": "shortest N-H hydrogen to anion chloride contact (two symmetry-equivalent contacts of 2.418 A; further at 2.797 and 2.839 A; min N...Cl 3.209 A)"
+        }
+      ]
+    },
+    {
+      "evidence_id": "E2_dft_energetics",
+      "investigation_ids": ["inv3_dft_optfreq", "inv4_pbe0_refinement"],
+      "description": "Gibbs free energies (298.15 K) of the homochiral and heterochiral anions at r2SCAN-3c and PBE0-D4/def2-TZVP//r2SCAN-3c (gas phase), plus SMD(CH2Cl2) single-point check; all structures are true minima with the intended axial handedness.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_1c26b7f7d8094eeea2ef2fa32c79cd70/outputs/dft/summary.json",
+        "outputs/execution_jobs/job_5b7427f70de94c67a8ada96bbef5eb8b/stdout.log",
+        "outputs/execution_jobs/job_0c97802ce0bf48f1998f9ff75deac2a8/stdout.log",
+        "outputs/execution_jobs/job_47db4d3717a24d769a895885bf7bdbe7/stdout.log",
+        "outputs/execution_jobs/job_e55acd6779b04681b641df6176ef5cc9/stdout.log",
+        "outputs/execution_jobs/job_a4a694dcd6b646429a3c68b9b575af04/stdout.log",
+        "outputs/execution_jobs/job_ca9fbb3287e546a6a1522c88ff977372/stdout.log",
+        "outputs/execution_jobs/job_8bf90d1b398b42b0a1098bdb44ca6f49/stdout.log",
+        "outputs/execution_jobs/job_4ef488ba8cb84a6d9533607c153758d9/stdout.log"
+      ],
+      "quantities": [
+        {
+          "name": "dG_hetero_rs_rot0_minus_homo_r2scan3c_298K",
+          "value": 7.95,
+          "unit": "kJ/mol",
+          "conditions": "bare anion, gas phase, 298.15 K, 1 atm, quasi-RRHO; G(rs_rot0) = -6632.48630294 Eh, G(rr_crystal) = -6632.48933187 Eh",
+          "definition": "Gibbs free energy of the best heterochiral (aS,aR) stereoisomer minus the homochiral (aS,aS) stereoisomer; positive = homochiral preferred"
+        },
+        {
+          "name": "dG_hetero_rs_rot300_minus_homo_r2scan3c_298K",
+          "value": 12.86,
+          "unit": "kJ/mol",
+          "conditions": "bare anion, gas phase, 298.15 K",
+          "definition": "same as above for the second heterochiral conformer rs_rot300"
+        },
+        {
+          "name": "dG_hetero_rs_rot0_minus_homo_pbe0_refined_298K",
+          "value": 11.57,
+          "unit": "kJ/mol",
+          "conditions": "PBE0-D4/def2-TZVP single points on r2SCAN-3c geometries + r2SCAN-3c thermal corrections; gas phase, 298.15 K",
+          "definition": "DeltaE(PBE0-D4) + Delta(G-E)(r2SCAN-3c) for rs_rot0 relative to rr_crystal"
+        },
+        {
+          "name": "dG_hetero_rs_rot300_minus_homo_pbe0_refined_298K",
+          "value": 10.4,
+          "unit": "kJ/mol",
+          "conditions": "PBE0-D4/def2-TZVP single points on r2SCAN-3c geometries + r2SCAN-3c thermal corrections; gas phase, 298.15 K",
+          "definition": "DeltaE(PBE0-D4) + Delta(G-E)(r2SCAN-3c) for rs_rot300 relative to rr_crystal"
+        },
+        {
+          "name": "dE_hetero_rs_rot0_minus_homo_pbe0_smd_ch2cl2",
+          "value": 10.49,
+          "unit": "kJ/mol",
+          "conditions": "SMD(CH2Cl2) continuum, PBE0-D4/def2-TZVP single points on r2SCAN-3c geometries",
+          "definition": "electronic-energy difference rs_rot0 minus rr_crystal in dichloromethane continuum; positive = homochiral preferred"
+        },
+        {
+          "name": "boltzmann_population_ratio_hetero_over_one_enantiomer_298K",
+          "value": 0.04,
+          "unit": "dimensionless",
+          "conditions": "298.15 K, from the r2SCAN-3c DeltaG of 7.95 kJ/mol (range 0.009-0.040 across the two DFT levels)",
+          "definition": "exp(-DeltaDeltaG/RT) per stereoisomeric species; the ensemble heterochiral mole fraction is p/(2+p) = 0.5-2.0 %"
+        },
+        {
+          "name": "imaginary_frequencies_per_dft_minimum",
+          "value": 0,
+          "unit": "count",
+          "conditions": "r2SCAN-3c analytic frequencies, 417 modes per structure",
+          "definition": "number of frequencies below -1 cm-1 in each optimised stereoisomer (all three are true minima)"
+        }
+      ]
+    },
+    {
+      "evidence_id": "E3_structural_origin",
+      "investigation_ids": ["inv5_contact_analysis", "inv3_dft_optfreq"],
+      "description": "Structural origin of the preference: the heterochiral pairing forces the two BIPHEP backbones into short interligand contacts and torsional distortion, with compensating elongation of Ru-Ru and asymmetric Ru-Cl bridges; metal-ligand bond lengths to P and terminal Cl are unchanged.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_cf12131ba6a84da8ae014758320ae98e/outputs/dft/contacts.json",
+        "outputs/execution_jobs/job_1c26b7f7d8094eeea2ef2fa32c79cd70/outputs/dft/summary.json"
+      ],
+      "quantities": [
+        {
+          "name": "min_interligand_HH_homochiral",
+          "value": 2.849,
+          "unit": "angstrom",
+          "conditions": "r2SCAN-3c optimised (aS,aS) anion",
+          "definition": "shortest H...H distance between the two BIPHEP ligands"
+        },
+        {
+          "name": "min_interligand_HH_heterochiral_rs_rot0",
+          "value": 2.265,
+          "unit": "angstrom",
+          "conditions": "r2SCAN-3c optimised (aS,aR) anion",
+          "definition": "shortest H...H distance between the two BIPHEP ligands (one contact below the 2.4 A H+H van-der-Waals sum; further C...H at 2.541 A)"
+        },
+        {
+          "name": "min_interligand_HH_heterochiral_rs_rot300",
+          "value": 2.4,
+          "unit": "angstrom",
+          "conditions": "r2SCAN-3c optimised (aS,aR) anion",
+          "definition": "shortest H...H distance between the two BIPHEP ligands"
+        },
+        {
+          "name": "ru_ru_homochiral",
+          "value": 3.3635,
+          "unit": "angstrom",
+          "conditions": "r2SCAN-3c optimised (aS,aS) anion",
+          "definition": "Ru...Ru distance"
+        },
+        {
+          "name": "ru_ru_heterochiral_rs_rot0",
+          "value": 3.3927,
+          "unit": "angstrom",
+          "conditions": "r2SCAN-3c optimised (aS,aR) anion",
+          "definition": "Ru...Ru distance (elongated by core strain)"
+        },
+        {
+          "name": "biphenyl_torsion_spread_heterochiral",
+          "value": 59.81,
+          "unit": "degree",
+          "conditions": "r2SCAN-3c optimised (aS,aR) anion rs_rot300 (second value 64.95; rs_rot0: 69.83/66.59)",
+          "definition": "inter-ring dihedral of each BIPHEP backbone; the homochiral form has equal 71.94 deg torsions"
+        }
+      ]
+    },
+    {
+      "evidence_id": "E4_xtb_screen_validation",
+      "investigation_ids": ["inv2_xtb_screen"],
+      "description": "GFN2-xTB screening of 12 candidates plus the mirror image: enantiomer consistency check and conformer discovery; also documents the discarded/rejected starts.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_72ee83095fad41e28860db038ca7b39f/outputs/xtb_screen/summary.json",
+        "outputs/execution_jobs/job_63e6cc91a0b04daa8b5b456cce0624dd/stdout.log",
+        "outputs/execution_jobs/job_1f0daa20cbfb4e48a467a32c049132ae/stdout.log",
+        "outputs/execution_jobs/job_4a405224614644089eebad81afcd439a/stdout.log"
+      ],
+      "quantities": [
+        {
+          "name": "enantiomer_energy_gap_xtb",
+          "value": 0.013,
+          "unit": "kJ/mol",
+          "conditions": "GFN2-xTB, gas phase, charge -1",
+          "definition": "|E(ss_mirror) - E(rr_crystal)| for the (aR,aR) and (aS,aS) enantiomers; numerical validation of the workflow"
+        },
+        {
+          "name": "xtb_energy_of_dissociated_rs_rot180_above_minimum",
+          "value": 388.02,
+          "unit": "kJ/mol",
+          "conditions": "GFN2-xTB optimisation from the mirrored+180 deg start",
+          "definition": "that start dissociated (Ru-Ru 6.18 A, no bridging chlorides) and was excluded from the comparison"
+        }
+      ]
+    }
+  ],
+  "conclusions": [
+    {
+      "conclusion_id": "C1",
+      "statement": "The experimentally observed anion [{RuCl(BIPHEP)}2(mu-Cl)3]- is homochiral: its two BIPHEP ligands have the same axial handedness (both aS/helicity P in the stated convention, tau = -72.78 deg), being related by the crystallographic 2-fold axis through the axial bridging chloride Cl1 and the Ru-Ru midpoint. The centrosymmetric crystal makes the supplied salt a racemate of (aS,aS) and (aR,aR) anions.",
+      "evidence_ids": ["E1_crystal_handedness"],
+      "scope_and_uncertainty": "Exact consequence of the C2/c symmetry of structure_03.cif and the handedness assignment (numpy re-derivation, deduplication tolerance 0.4 A). The absolute aS vs aR label depends on the stated CIP axial convention; the same-handedness relationship of the two ligands does not."
+    },
+    {
+      "conclusion_id": "C2",
+      "statement": "At 298 K the accessible ligand-handedness arrangements of the intact anion are NOT thermodynamically equivalent: the homochiral arrangements (aS,aS)/(aR,aR) are preferred over the heterochiral (meso) arrangement (aS,aR) by DeltaG = +7.95 kJ/mol (r2SCAN-3c, gas phase) and +10.4 to +11.6 kJ/mol (PBE0-D4/def2-TZVP//r2SCAN-3c, gas phase); with SMD(CH2Cl2) the electronic-energy difference is +10.49 kJ/mol. The equilibrium ensemble at 298 K would contain only about 0.5-2 % of the heterochiral isomer (per-species Boltzmann ratio 0.009-0.040, and the two homochiral enantiomers are degenerate).",
+      "evidence_ids": ["E2_dft_energetics", "E4_xtb_screen_validation"],
+      "scope_and_uncertainty": "Bare-anion gas-phase model, ideal-gas 1 atm standard state, ORCA quasi-RRHO thermochemistry (1 cm-1 cutoff); charge -1, singlet. Method spread between the two DFT levels is ~3.6 kJ/mol; conformer sampling covered the P...P-rotation family with two independent RS minima and two identical RR minima confirmed at DFT, but a still-lower heterochiral conformer cannot be absolutely excluded. GFN2-xTB (used only for screening) gives the opposite sign (-2.2 kJ/mol), so no conclusion rests on it."
+    },
+    {
+      "conclusion_id": "C3",
+      "statement": "The preference has a steric molecular origin: in the heterochiral anion the two opposite-handed BIPHEP backbones cannot both avoid each other, producing interligand H...H contacts of 2.265-2.400 A (below the 2.4 A van-der-Waals sum; 2.849 A in the homochiral form) plus C...H contacts at 2.54 A, forcing unequal biphenyl torsions (59.8-69.8 deg vs equal 71.9 deg), elongating Ru-Ru (3.3927 vs 3.3635 A) and making the bridging Ru-Cl distances more asymmetric, while Ru-P and terminal Ru-Cl distances stay constant.",
+      "evidence_ids": ["E3_structural_origin"],
+      "scope_and_uncertainty": "Based on optimised r2SCAN-3c geometries of three stereoisomers; a full energy-decomposition (e.g. dispersion vs Pauli terms) was not performed, so the steric assignment rests on the contact and distortion evidence rather than a separately quantified interaction energy."
+    },
+    {
+      "conclusion_id": "C4",
+      "statement": "Relation to the supplied salt: the crystallographically observed arrangement is the one computation identifies as preferred (homochiral anions), while the bulk salt remains racemic (equal (aS,aS) and (aR,aR) anions related by inversion). The diethylammonium cation contacts the anion through N-H...Cl hydrogen bonds (H...Cl 2.418/2.797/2.839 A; N...Cl 3.209 A) and the crystal solvent (4 ethers) is disordered/unresolved; these environment effects are outside the thermodynamic model, which addresses only the intact anion.",
+      "evidence_ids": ["E1_crystal_handedness", "E2_dft_energetics"],
+      "scope_and_uncertainty": "The cation contacts are geometric facts of the 183 K crystal structure; their energetic effect on the handedness preference was not quantified (counterion quantum calculations out of scope). The SMD(CH2Cl2) check suggests the conclusion is not an artifact of the gas phase."
+    }
+  ],
+  "limitations": [
+    "Thermochemistry refers to the bare molecular anion in the gas phase (ideal gas, 1 atm, 298.15 K, ORCA quasi-RRHO with 1 cm-1 cutoff); the diethylammonium counterion, crystal packing and disordered ether solvent are excluded from the energy comparison (counterion quantum calculations out of scope per the task), so absolute solution populations cannot be claimed.",
+    "Method uncertainty: r2SCAN-3c and PBE0-D4/def2-TZVP differ by ~3.6 kJ/mol in DeltaDeltaG (7.95 vs 11.57 kJ/mol); the sign is robust across both functionals and the SMD(CH2Cl2) check, but the exact magnitude carries an uncertainty of a few kJ/mol.",
+    "Conformer sampling was limited to ligand rotations about the Ru-anchored P...P axes (6 heterochiral + 5 homochiral starts plus the crystal geometry). Four severely clashing starts failed to converge and one heterochiral start dissociated - all preserved in their job directories. Two independent heterochiral minima and two identical homochiral minima were confirmed at DFT, but an even lower heterochiral conformer cannot be absolutely excluded.",
+    "Interconversion (atropisomerisation/ligand-exchange) rates and barriers were not computed (out of scope); the equilibrium interpretation assumes the three arrangements can form and interconvert on the experimental timescale.",
+    "The absolute aR/aS labels depend on the implemented CIP axial convention (stated in the report); all scientific conclusions rest only on relative handedness (same vs opposite), which is convention-independent.",
+    "Low-frequency modes (lowest real frequency 10.7 cm-1) make the harmonic/quasi-RRHO entropic contributions the least certain part of the free-energy difference."
+  ],
+  "reproducibility": {
+    "software": [
+      "ORCA 6.1.1 (native jobs, PAL16, maxcore 4000 MB per process)",
+      "xTB 6.7.1 (GFN2, --opt tight)",
+      "Python (runtime 'core', numpy 2.4.6) managed analysis programs"
+    ],
+    "model_and_settings": "Target: intact [{RuCl(BIPHEP)}2(mu-Cl)3]- anion, formula C72H56Cl5P4Ru2, charge -1, singlet (Ru(II) d6 low spin), declared in every input. Screening: GFN2-xTB gas-phase tight optimisations. Production: ORCA r2SCAN-3c (def2-mTZVPP basis, def2-ECP for Ru, D4 dispersion, gCP) Opt TightOpt Freq NoSymmetry TightSCF; single points PBE0 D4 def2-TZVP RIJCOSX TightSCF NoSymmetry (gas and SMD(CH2Cl2)) on the r2SCAN-3c geometries. Thermochemistry: 298.15 K, 1 atm, ORCA quasi-RRHO (1 cm-1 cutoff). Axial R/S assigned by the stated CIP axial rule (view along the biphenyl junction J1->J2; near-high -> near-low -> far-high clockwise = aR); helicity P/M from the signed P-C-C-P torsion.",
+    "artifact_index": [
+      "data/inputs/crystal_structures/structure_03.cif",
+      "data/inputs/system.json",
+      "code/build_candidates.py",
+      "code/analyze_xtb.py",
+      "code/gen_orca_inputs.py",
+      "code/gen_sp_inputs.py",
+      "code/gen_smd_inputs.py",
+      "code/analyze_dft.py",
+      "code/analyze_contacts.py",
+      "outputs/execution_jobs/job_2b5b541e2fde44e1a8cb391234fc388f/outputs/candidates/summary.json",
+      "outputs/execution_jobs/job_72ee83095fad41e28860db038ca7b39f/outputs/xtb_screen/summary.json",
+      "outputs/execution_jobs/job_1c26b7f7d8094eeea2ef2fa32c79cd70/outputs/dft/summary.json",
+      "outputs/execution_jobs/job_cf12131ba6a84da8ae014758320ae98e/outputs/dft/contacts.json",
+      "outputs/execution_jobs/job_1c26b7f7d8094eeea2ef2fa32c79cd70/outputs/dft/rr_crystal_dft.xyz",
+      "outputs/execution_jobs/job_1c26b7f7d8094eeea2ef2fa32c79cd70/outputs/dft/rs_rot0_dft.xyz",
+      "outputs/execution_jobs/job_1c26b7f7d8094eeea2ef2fa32c79cd70/outputs/dft/rs_rot300_dft.xyz",
+      "outputs/execution_jobs/job_5b7427f70de94c67a8ada96bbef5eb8b/stdout.log",
+      "outputs/execution_jobs/job_0c97802ce0bf48f1998f9ff75deac2a8/stdout.log",
+      "outputs/execution_jobs/job_47db4d3717a24d769a895885bf7bdbe7/stdout.log",
+      "outputs/execution_jobs/job_e55acd6779b04681b641df6176ef5cc9/stdout.log",
+      "outputs/execution_jobs/job_a4a694dcd6b646429a3c68b9b575af04/stdout.log",
+      "outputs/execution_jobs/job_ca9fbb3287e546a6a1522c88ff977372/stdout.log",
+      "outputs/execution_jobs/job_8bf90d1b398b42b0a1098bdb44ca6f49/stdout.log",
+      "outputs/execution_jobs/job_4ef488ba8cb84a6d9533607c153758d9/stdout.log",
+      "outputs/execution_jobs/job_013179c337d0474581d2533ab9dfd58f/stdout.log",
+      "outputs/execution_jobs/job_23ae1e5cd6ad4baf83f61e4a328f1eb9/stdout.log",
+      "outputs/execution_jobs/job_2503eb6754c846b2a1b3a8b7c10ac27d/stdout.log",
+      "outputs/execution_jobs/job_069b61ecda1f488587bb4dcde5621e44/stdout.log",
+      "outputs/execution_jobs/job_4a405224614644089eebad81afcd439a/stdout.log",
+      "outputs/execution_jobs/job_97dc2a07cb9e4c6a86a0e632dc0a896b/stdout.log",
+      "outputs/execution_jobs/job_63e6cc91a0b04daa8b5b456cce0624dd/stdout.log",
+      "outputs/execution_jobs/job_906fa43433d0478bad4db835d19a3e84/stdout.log",
+      "outputs/execution_jobs/job_288d5d128cfd4d80a7fa9a727648cca1/stdout.log",
+      "outputs/execution_jobs/job_5f00eaf47b104ccb8885f906394c4872/stdout.log",
+      "outputs/execution_jobs/job_c948f395e44e4ccb9f83e6d90d772876/stdout.log",
+      "outputs/execution_jobs/job_71d04475fc5946ddbeda20fe6895c100/stdout.log",
+      "outputs/execution_jobs/job_1f0daa20cbfb4e48a467a32c049132ae/stdout.log",
+      "outputs/execution_jobs/job_2f77a47992774532a2b0d664f6f8c511/stdout.log",
+      "outputs/execution_jobs/job_32e4f045785949b2b6760cc6517f2029/stdout.log",
+      "outputs/execution_jobs/job_7fd3a9b0b4c7488bbc195f4f1f6055b1/outputs/dft_inputs/rr_crystal_optfreq.inp",
+      "outputs/execution_jobs/job_7fd3a9b0b4c7488bbc195f4f1f6055b1/outputs/dft_inputs/rs_rot300_optfreq.inp",
+      "outputs/execution_jobs/job_7fd3a9b0b4c7488bbc195f4f1f6055b1/outputs/dft_inputs/rs_rot0_optfreq.inp",
+      "outputs/execution_jobs/job_98c200898e754cd59ee5feeb10a6f9bf/outputs/dft_inputs/rs_rot300_sp.inp",
+      "outputs/execution_jobs/job_98c200898e754cd59ee5feeb10a6f9bf/outputs/dft_inputs/rs_rot0_sp.inp",
+      "outputs/execution_jobs/job_1c26b7f7d8094eeea2ef2fa32c79cd70/outputs/dft_inputs/rr_crystal_sp.inp",
+      "outputs/execution_jobs/job_0aadcbc7f1954dc7a6c6905aa83d1971/outputs/dft_inputs/rr_crystal_sp_smd.inp",
+      "outputs/execution_jobs/job_0aadcbc7f1954dc7a6c6905aa83d1971/outputs/dft_inputs/rs_rot0_sp_smd.inp"
+    ]
+  }
+}

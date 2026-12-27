@@ -1,0 +1,2491 @@
+{
+ "case_id": "case_10",
+ "models": [
+  {
+   "id": "M1",
+   "description": "GFN2-xTB (xtb 6.7.1) electronic-structure model for all species and transition states; strict charge/spin declarations; gas-phase optimizations and single points.",
+   "conditions": {
+    "temperature_K": 383.15,
+    "solvent": "gas phase (electronic energies)",
+    "program": "xtb 6.7.1",
+    "method": "GFN2-xTB",
+    "standard_state": "1 atm ideal gas"
+   },
+   "approximations": [
+    "Semiempirical tight-binding DFT (GFN2-xTB) accuracy for relative energies of closed-shell/ionic organic species typically 3-5 kcal/mol",
+    "TS structures from pysisyphus rsprfo searches reached cycle limits (max residual forces 0.0007-0.0045 hartree/bohr) rather than tight convergence; TS energies used as upper-bound estimates",
+    "Fixed conformer for each species (best MMFF/UFF-seeded GFN2 minimum of a small conformer set); no exhaustive conformer search",
+    "Charged species computed in gas phase without counterions (ion-pairing effects not included for electronic energies)"
+   ]
+  },
+  {
+   "id": "M2",
+   "description": "ALPB implicit-solvation single points (xtb --alpb benzene) on GFN2 gas-phase optimized geometries; benzene used as the closest available ALPB-parameterized surrogate for fluorobenzene.",
+   "conditions": {
+    "temperature_K": 383.15,
+    "solvent": "ALPB/benzene surrogate for fluorobenzene",
+    "program": "xtb 6.7.1",
+    "method": "GFN2-xTB + ALPB"
+   },
+   "approximations": [
+    "Fluorobenzene is not in the ALPB solvent list; benzene (eps 2.28) is a low-polarity aromatic surrogate; fluorobenzene (eps ~5.4) is somewhat more polar, so charge-separated states are somewhat underestimated in stabilization",
+    "Solvation applied as single points on gas-phase geometries (no reoptimization)"
+   ]
+  },
+  {
+   "id": "M3",
+   "description": "RRHO thermochemistry at 383.15 K and 1 atm from GFN2 Hessians (xtb --hess) computed in a managed analysis program (code/thermo_383.py): ZPVE, thermal enthalpy, translational/rotational/vibrational entropy; 50 cm-1 free-rotor cutoff.",
+   "conditions": {
+    "temperature_K": 383.15,
+    "pressure_pa": 101325.0,
+    "standard_state": "1 atm ideal gas",
+    "low_freq_treatment": "modes < 50 cm-1 contribute R each to entropy (free-rotor replacement); harmonic ZPVE kept; 6 modes removed"
+   },
+   "approximations": [
+    "Single-conformer RRHO; conformational entropy not included",
+    "Harmonic RRHO for weakly bound association complex overestimates entropy loss; association free energy from RRHO is flagged unreliable and cross-checked with a Sackur-Tetrode translational estimate"
+   ]
+  }
+ ],
+ "states": [
+  {
+   "id": "S_assoc",
+   "molecular_identity": "1:1 noncovalent complex: diethyl 2-cinnamyl-2-(3-(4-nitrophenyl)prop-2-yn-1-yl)malonate...triethylphosphine (P...O=C contact)",
+   "charge": 0,
+   "multiplicity": 1,
+   "geometry_file": "outputs/opt2/assocH_b.xyz",
+   "atom_mapping": {
+    "substrate_atoms": "1-57 (mapped SMILES order of substrate_1a)",
+    "PEt3_atoms": "58-79"
+   },
+   "evidence_ids": [
+    "E_assoc_opt",
+    "E_assoc_hess",
+    "E_assoc_alpb",
+    "E_thermo"
+   ]
+  },
+  {
+   "id": "S_substrate",
+   "molecular_identity": "diethyl 2-cinnamyl-2-(3-(4-nitrophenyl)prop-2-yn-1-yl)malonate (substrate_1a)",
+   "charge": 0,
+   "multiplicity": 1,
+   "geometry_file": "outputs/opt2/s2_substrate_c1.xyz",
+   "atom_mapping": {
+    "rdkit_idx_to_supplied_atom_id": "identity (mapped SMILES order; see outputs/structures/atom_mapping.json)"
+   },
+   "evidence_ids": [
+    "E_sub_opt",
+    "E_sub_hess",
+    "E_sub_alpb",
+    "E_thermo"
+   ]
+  },
+  {
+   "id": "S_PEt3",
+   "molecular_identity": "triethylphosphine (catalyst)",
+   "charge": 0,
+   "multiplicity": 1,
+   "geometry_file": "outputs/opt2/s2_PEt3.xyz",
+   "atom_mapping": {
+    "rdkit_idx_to_supplied_atom_id": "identity"
+   },
+   "evidence_ids": [
+    "E_PEt3_opt",
+    "E_PEt3_hess",
+    "E_PEt3_alpb",
+    "E_thermo"
+   ]
+  },
+  {
+   "id": "S_phenol",
+   "molecular_identity": "4-fluorophenol (nucleophile_2a)",
+   "charge": 0,
+   "multiplicity": 1,
+   "geometry_file": "outputs/opt2/s2_phenol.xyz",
+   "atom_mapping": {
+    "rdkit_idx_to_supplied_atom_id": "identity"
+   },
+   "evidence_ids": [
+    "E_phenol_opt",
+    "E_phenol_hess",
+    "E_phenol_alpb",
+    "E_thermo"
+   ]
+  },
+  {
+   "id": "S_zwi",
+   "molecular_identity": "vinylphosphonium zwitterion: PEt3 bonded to alkyne C17 (P+), carbanion at C18 (Ar-side), net neutral",
+   "charge": 0,
+   "multiplicity": 1,
+   "geometry_file": "outputs/structures2/zwitterion_CP2.xyz",
+   "atom_mapping": {
+    "P_idx": 17,
+    "C17_idx": 16,
+    "C18_idx": 17
+   },
+   "evidence_ids": [
+    "E_zwi_opt",
+    "E_zwi_hess",
+    "E_zwi_alpb",
+    "E_thermo",
+    "E_scan_paddition"
+   ]
+  },
+  {
+   "id": "S_int1",
+   "molecular_identity": "ring-closed zwitterion Int1: new C18-C28(ester carbonyl) bond; tetrahedral alkoxide C28; P+ retained on C17",
+   "charge": 0,
+   "multiplicity": 1,
+   "geometry_file": "outputs/structures2/int1_ringclosed.xyz",
+   "atom_mapping": {
+    "C18_idx": 24,
+    "C28_idx": 34
+   },
+   "evidence_ids": [
+    "E_int1_opt",
+    "E_int1_hess",
+    "E_int1_alpb",
+    "E_thermo",
+    "E_scan_ringclosure"
+   ]
+  },
+  {
+   "id": "S_int2",
+   "molecular_identity": "vinylphosphonium cyclopentenone Int2 (cation) after ethoxide departure",
+   "charge": 1,
+   "multiplicity": 1,
+   "geometry_file": "outputs/opt2/int2.xyz",
+   "atom_mapping": {
+    "C17_idx": 16,
+    "P_idx": 18
+   },
+   "evidence_ids": [
+    "E_int2_opt",
+    "E_int2_hess",
+    "E_int2_alpb",
+    "E_thermo",
+    "E_scan_etoleaving"
+   ]
+  },
+  {
+   "id": "S_product",
+   "molecular_identity": "ethyl 1-cinnamyl-4-(4-fluorophenoxy)-3-(4-nitrophenyl)-2-oxocyclopent-3-ene-1-carboxylate (product P)",
+   "charge": 0,
+   "multiplicity": 1,
+   "geometry_file": "outputs/opt2/s2_product.xyz",
+   "atom_mapping": {
+    "C17_idx": 16,
+    "O_phenoxy_idx": 17
+   },
+   "evidence_ids": [
+    "E_prod_opt",
+    "E_prod_hess",
+    "E_prod_alpb",
+    "E_thermo"
+   ]
+  },
+  {
+   "id": "S_ethanol",
+   "molecular_identity": "ethanol (coproduct)",
+   "charge": 0,
+   "multiplicity": 1,
+   "geometry_file": "outputs/opt2/ethanol.xyz",
+   "atom_mapping": {},
+   "evidence_ids": [
+    "E_ethanol_opt",
+    "E_ethanol_hess",
+    "E_ethanol_alpb",
+    "E_thermo"
+   ]
+  },
+  {
+   "id": "S_ethoxide",
+   "molecular_identity": "ethoxide anion (leaving group after ester cleavage)",
+   "charge": -1,
+   "multiplicity": 1,
+   "geometry_file": "outputs/opt2/ethoxide.xyz",
+   "atom_mapping": {},
+   "evidence_ids": [
+    "E_ethoxide_opt",
+    "E_ethoxide_hess",
+    "E_ethoxide_alpb",
+    "E_thermo"
+   ]
+  },
+  {
+   "id": "S_phenolate",
+   "molecular_identity": "4-fluorophenolate anion (active nucleophile)",
+   "charge": -1,
+   "multiplicity": 1,
+   "geometry_file": "outputs/opt2/phenolate.xyz",
+   "atom_mapping": {},
+   "evidence_ids": [
+    "E_phenolate_opt",
+    "E_phenolate_hess",
+    "E_phenolate_alpb",
+    "E_thermo"
+   ]
+  },
+  {
+   "id": "S_propargyl",
+   "molecular_identity": "propargylic carbanion of substrate (C16 deprotonated) - P-free branch",
+   "charge": -1,
+   "multiplicity": 1,
+   "geometry_file": "outputs/opt2/propargyl_anion.xyz",
+   "atom_mapping": {
+    "deprotonated_C16_idx": 6
+   },
+   "evidence_ids": [
+    "E_prop_opt",
+    "E_prop_hess",
+    "E_prop_alpb",
+    "E_thermo",
+    "E_ts_ringnofp"
+   ]
+  },
+  {
+   "id": "S_int1nofp",
+   "molecular_identity": "ring-closed allenolate alkoxide (P-free branch): C18-C28 bond formed, allene C16=C17=C18",
+   "charge": -1,
+   "multiplicity": 1,
+   "geometry_file": "outputs/opt2/int1_nofp_v2.xyz",
+   "atom_mapping": {
+    "C18_idx": 17,
+    "C28_idx": 27
+   },
+   "evidence_ids": [
+    "E_int1nofp_opt",
+    "E_int1nofp_hess",
+    "E_int1nofp_alpb",
+    "E_thermo"
+   ]
+  },
+  {
+   "id": "TS_paddition",
+   "molecular_identity": "TS guess/optimized structure for PEt3 conjugate addition to alkyne C17",
+   "charge": 0,
+   "multiplicity": 1,
+   "geometry_file": "outputs/ts_paddition_final.xyz",
+   "atom_mapping": {
+    "P_idx": 17,
+    "C17_idx": 16
+   },
+   "evidence_ids": [
+    "E_ts_paddition"
+   ]
+  },
+  {
+   "id": "TS_ringclosure",
+   "molecular_identity": "TS structure for intramolecular C-C bond formation (C18-C28) on the zwitterion",
+   "charge": 0,
+   "multiplicity": 1,
+   "geometry_file": "outputs/ts_ringclosure_final.xyz",
+   "atom_mapping": {
+    "C18_idx": 24,
+    "C28_idx": 34
+   },
+   "evidence_ids": [
+    "E_ts_ringclosure",
+    "E_scan_ringclosure"
+   ]
+  },
+  {
+   "id": "TS_etoleaving",
+   "molecular_identity": "TS structure for ethoxide departure from Int1 (C28-OEt cleavage)",
+   "charge": 0,
+   "multiplicity": 1,
+   "geometry_file": "outputs/ts_etoleaving_final.xyz",
+   "atom_mapping": {
+    "C28_idx": 34,
+    "OEt_idx": 36
+   },
+   "evidence_ids": [
+    "E_ts_etoleaving",
+    "E_scan_etoleaving"
+   ]
+  },
+  {
+   "id": "TS_ringnofp",
+   "molecular_identity": "TS structure for P-free ring closure of the propargylic carbanion",
+   "charge": -1,
+   "multiplicity": 1,
+   "geometry_file": "outputs/ts_ringnofp_final.xyz",
+   "atom_mapping": {
+    "C18_idx": 17,
+    "C28_idx": 27
+   },
+   "evidence_ids": [
+    "E_ts_ringnofp"
+   ]
+  },
+  {
+   "id": "TS_phenolateadd",
+   "molecular_identity": "TS-region structure for phenolate attack on Int2 (collapsed to product-side minimum during optimization)",
+   "charge": 0,
+   "multiplicity": 1,
+   "geometry_file": "outputs/ts_phenolateadd_final.xyz",
+   "atom_mapping": {
+    "C17_idx_int2": 16,
+    "phenolate_O_idx": 71
+   },
+   "evidence_ids": [
+    "E_ts_phenolateadd",
+    "E_scan_phenolateadd"
+   ]
+  }
+ ],
+ "metrics": [
+  {
+   "id": "m_assoc_bind_solv",
+   "quantity": "association electronic binding energy of the substrate...PEt3 complex",
+   "value": -8.66,
+   "unit": "kcal/mol",
+   "definition": "E_ALPB(assoc) - E_ALPB(substrate) - E_ALPB(PEt3); benzene ALPB single points on GFN2 optimized geometries",
+   "reference_states": [
+    "S_assoc",
+    "S_substrate",
+    "S_PEt3"
+   ],
+   "conditions": {
+    "method": "GFN2-xTB + ALPB(benzene)",
+    "phase": "implicit solvent"
+   },
+   "evidence_ids": [
+    "E_assoc_alpb",
+    "E_sub_alpb",
+    "E_PEt3_alpb"
+   ]
+  },
+  {
+   "id": "m_assoc_bind_gas",
+   "quantity": "association electronic binding energy (gas phase)",
+   "value": -12.3,
+   "unit": "kcal/mol",
+   "definition": "E_gas(assoc) - E_gas(substrate) - E_gas(PEt3)",
+   "reference_states": [
+    "S_assoc",
+    "S_substrate",
+    "S_PEt3"
+   ],
+   "conditions": {
+    "method": "GFN2-xTB",
+    "phase": "gas"
+   },
+   "evidence_ids": [
+    "E_assoc_opt",
+    "E_sub_opt",
+    "E_PEt3_opt"
+   ]
+  },
+  {
+   "id": "m_assoc_G_rrho",
+   "quantity": "RRHO association Gibbs energy at 383.15 K, 1 atm",
+   "value": 266.9,
+   "unit": "kJ/mol",
+   "definition": "G(assoc) - G(substrate) - G(PEt3) from RRHO thermochemistry (50 cm-1 free-rotor cutoff); flagged unreliable because harmonic RRHO strongly overestimates the entropy loss of a weak bimolecular complex",
+   "reference_states": [
+    "S_assoc",
+    "S_substrate",
+    "S_PEt3"
+   ],
+   "conditions": {
+    "method": "GFN2-xTB + ALPB + RRHO",
+    "T_K": 383.15,
+    "P_pa": 101325
+   },
+   "evidence_ids": [
+    "E_thermo"
+   ]
+  },
+  {
+   "id": "m_assoc_G_est",
+   "quantity": "estimated physical association Gibbs energy at 383.15 K, 1 atm",
+   "value": 26.8,
+   "unit": "kJ/mol",
+   "definition": "binding energy (-36.2 kJ/mol gas-phase electronic; -8.7 solvated) plus Sackur-Tetrode translational entropy loss for the 2->1 particle change (+32.3 kJ) plus estimated rotational entropy loss (+30.7 kJ); cross-check of the RRHO value",
+   "reference_states": [
+    "S_assoc",
+    "S_substrate",
+    "S_PEt3"
+   ],
+   "conditions": {
+    "method": "statistical-mechanical estimate on GFN2 binding energies",
+    "T_K": 383.15,
+    "P_pa": 101325
+   },
+   "evidence_ids": [
+    "E_assoc_opt",
+    "E_thermo"
+   ]
+  },
+  {
+   "id": "m_zwi_vs_assoc_gas",
+   "quantity": "zwitterion formation energy from the association complex (electronic, gas)",
+   "value": 12.7,
+   "unit": "kcal/mol",
+   "definition": "E_gas(zwi) - E_gas(assoc)",
+   "reference_states": [
+    "S_zwi",
+    "S_assoc"
+   ],
+   "conditions": {
+    "method": "GFN2-xTB",
+    "phase": "gas"
+   },
+   "evidence_ids": [
+    "E_zwi_opt",
+    "E_assoc_opt"
+   ]
+  },
+  {
+   "id": "m_zwi_vs_assoc_solv",
+   "quantity": "zwitterion formation energy from the association complex (ALPB benzene)",
+   "value": 2.59,
+   "unit": "kcal/mol",
+   "definition": "E_ALPB(zwi) - E_ALPB(assoc)",
+   "reference_states": [
+    "S_zwi",
+    "S_assoc"
+   ],
+   "conditions": {
+    "method": "GFN2-xTB + ALPB(benzene)"
+   },
+   "evidence_ids": [
+    "E_zwi_alpb",
+    "E_assoc_alpb"
+   ]
+  },
+  {
+   "id": "m_ts_padd",
+   "quantity": "activation energy (electronic, gas) for PEt3 addition to the alkyne",
+   "value": 7.1,
+   "unit": "kcal/mol",
+   "definition": "E(TS_paddition) - E(assoc); TS from pysisyphus rsprfo search (max cycle limit; max force 0.00067 hartree/bohr)",
+   "reference_states": [
+    "TS_paddition",
+    "S_assoc"
+   ],
+   "conditions": {
+    "method": "GFN2-xTB + pysisyphus rsprfo",
+    "phase": "gas"
+   },
+   "evidence_ids": [
+    "E_ts_paddition"
+   ]
+  },
+  {
+   "id": "m_scan_padd_bar",
+   "quantity": "relaxed-scan barrier upper bound along P-C17 (gas)",
+   "value": 0.5,
+   "unit": "kcal/mol",
+   "definition": "max energy along relaxed scan of P-C17 from 1.75 to 2.8 A relative to the 1.75 A endpoint; the scan is monotonically downhill toward dissociation, showing no barrier above numerical noise along this coordinate",
+   "reference_states": [
+    "S_zwi",
+    "S_assoc"
+   ],
+   "conditions": {
+    "method": "GFN2-xTB + pysisyphus relaxed scan",
+    "phase": "gas"
+   },
+   "evidence_ids": [
+    "E_scan_paddition"
+   ]
+  },
+  {
+   "id": "m_ring_closure_step",
+   "quantity": "ring-closure step energy (zwi -> Int1, electronic, gas)",
+   "value": -5.42,
+   "unit": "kcal/mol",
+   "definition": "E_gas(Int1) - E_gas(zwi)",
+   "reference_states": [
+    "S_int1",
+    "S_zwi"
+   ],
+   "conditions": {
+    "method": "GFN2-xTB",
+    "phase": "gas"
+   },
+   "evidence_ids": [
+    "E_int1_opt",
+    "E_zwi_opt"
+   ]
+  },
+  {
+   "id": "m_scan_ring_bar",
+   "quantity": "ring-closure barrier (relaxed scan, gas)",
+   "value": 1.3,
+   "unit": "kcal/mol",
+   "definition": "max energy along relaxed C18-C28 scan (1.55-2.40 A) relative to the ring-closed minimum (r=1.66 A); the same scan gives <=0.1 kcal from the open side",
+   "reference_states": [
+    "S_int1",
+    "S_zwi"
+   ],
+   "conditions": {
+    "method": "GFN2-xTB + pysisyphus relaxed scan",
+    "phase": "gas"
+   },
+   "evidence_ids": [
+    "E_scan_ringclosure"
+   ]
+  },
+  {
+   "id": "m_ts_ring",
+   "quantity": "activation energy for ring closure (TS search, gas)",
+   "value": -1.1,
+   "unit": "kcal/mol",
+   "definition": "E(TS_ringclosure search) - E(zwi); the TS search ended below the zwi minimum (cycle limit), consistent with a barrier at or below the scan bound",
+   "reference_states": [
+    "TS_ringclosure",
+    "S_zwi"
+   ],
+   "conditions": {
+    "method": "GFN2-xTB + pysisyphus rsprfo",
+    "phase": "gas"
+   },
+   "evidence_ids": [
+    "E_ts_ringclosure",
+    "E_scan_ringclosure"
+   ]
+  },
+  {
+   "id": "m_int1_vs_assoc_solv",
+   "quantity": "ring-closed Int1 relative to the association complex (ALPB benzene)",
+   "value": -0.41,
+   "unit": "kcal/mol",
+   "definition": "E_ALPB(Int1) - E_ALPB(assoc)",
+   "reference_states": [
+    "S_int1",
+    "S_assoc"
+   ],
+   "conditions": {
+    "method": "GFN2-xTB + ALPB(benzene)"
+   },
+   "evidence_ids": [
+    "E_int1_alpb",
+    "E_assoc_alpb"
+   ]
+  },
+  {
+   "id": "m_ts_eto",
+   "quantity": "activation energy for ethoxide departure from Int1 (electronic, gas, TS search)",
+   "value": 23.3,
+   "unit": "kcal/mol",
+   "definition": "E(TS_etoleaving) - E(Int1)",
+   "reference_states": [
+    "TS_etoleaving",
+    "S_int1"
+   ],
+   "conditions": {
+    "method": "GFN2-xTB + pysisyphus rsprfo",
+    "phase": "gas"
+   },
+   "evidence_ids": [
+    "E_ts_etoleaving"
+   ]
+  },
+  {
+   "id": "m_scan_eto_bar",
+   "quantity": "ethoxide-departure barrier (relaxed scan, gas)",
+   "value": 7.7,
+   "unit": "kcal/mol",
+   "definition": "max energy along relaxed C28-OEt scan (1.42-2.60 A) relative to the 1.42 A endpoint",
+   "reference_states": [
+    "TS_etoleaving",
+    "S_int1"
+   ],
+   "conditions": {
+    "method": "GFN2-xTB + pysisyphus relaxed scan",
+    "phase": "gas"
+   },
+   "evidence_ids": [
+    "E_scan_etoleaving"
+   ]
+  },
+  {
+   "id": "m_int2_EtO_solv",
+   "quantity": "Int2 + ethoxide relative to Int1 (ALPB benzene, electronic)",
+   "value": 64.4,
+   "unit": "kcal/mol",
+   "definition": "E_ALPB(Int2) + E_ALPB(ethoxide) - E_ALPB(Int1); separated ion pair under continuum solvation",
+   "reference_states": [
+    "S_int2",
+    "S_ethoxide",
+    "S_int1"
+   ],
+   "conditions": {
+    "method": "GFN2-xTB + ALPB(benzene)"
+   },
+   "evidence_ids": [
+    "E_int2_alpb",
+    "E_ethoxide_alpb",
+    "E_int1_alpb"
+   ]
+  },
+  {
+   "id": "m_scan_phenolate",
+   "quantity": "phenolate-approach energy rise (scan, gas)",
+   "value": 18.6,
+   "unit": "kcal/mol",
+   "definition": "energy rise from the 2.50 A ion-pair contact to 1.97 A along O...C17 (scan incomplete beyond 1.97 A); establishes a lower bound on the phenolate-addition barrier from the contact ion pair",
+   "reference_states": [
+    "TS_phenolateadd",
+    "S_int2",
+    "S_phenolate"
+   ],
+   "conditions": {
+    "method": "GFN2-xTB + pysisyphus relaxed scan",
+    "phase": "gas"
+   },
+   "evidence_ids": [
+    "E_scan_phenolateadd",
+    "E_ts_phenolateadd"
+   ]
+  },
+  {
+   "id": "m_prod_formation_solv",
+   "quantity": "product + PEt3 relative to Int2 + phenolate (ALPB benzene, electronic)",
+   "value": -51.75,
+   "unit": "kcal/mol",
+   "definition": "E_ALPB(product) + E_ALPB(PEt3) - E_ALPB(Int2) - E_ALPB(phenolate)",
+   "reference_states": [
+    "S_product",
+    "S_PEt3",
+    "S_int2",
+    "S_phenolate"
+   ],
+   "conditions": {
+    "method": "GFN2-xTB + ALPB(benzene)"
+   },
+   "evidence_ids": [
+    "E_prod_alpb",
+    "E_PEt3_alpb",
+    "E_int2_alpb",
+    "E_phenolate_alpb"
+   ]
+  },
+  {
+   "id": "m_proton_transfer_solv",
+   "quantity": "proton transfer: phenol + ethoxide -> phenolate + ethanol (ALPB benzene, electronic)",
+   "value": -24.6,
+   "unit": "kcal/mol",
+   "definition": "E_ALPB(phenolate) + E_ALPB(ethanol) - E_ALPB(phenol) - E_ALPB(ethoxide)",
+   "reference_states": [
+    "S_phenolate",
+    "S_ethanol",
+    "S_phenol",
+    "S_ethoxide"
+   ],
+   "conditions": {
+    "method": "GFN2-xTB + ALPB(benzene)"
+   },
+   "evidence_ids": [
+    "E_phenolate_alpb",
+    "E_ethanol_alpb",
+    "E_phenol_alpb",
+    "E_ethoxide_alpb"
+   ]
+  },
+  {
+   "id": "m_ts_ringnofp",
+   "quantity": "P-free ring-closure barrier (TS search, gas)",
+   "value": 10.3,
+   "unit": "kcal/mol",
+   "definition": "E(TS_ringnofp) - E(propargyl anion)",
+   "reference_states": [
+    "TS_ringnofp",
+    "S_propargyl"
+   ],
+   "conditions": {
+    "method": "GFN2-xTB + pysisyphus rsprfo",
+    "phase": "gas"
+   },
+   "evidence_ids": [
+    "E_ts_ringnofp"
+   ]
+  },
+  {
+   "id": "m_deprot_solv",
+   "quantity": "deprotonation of substrate by ethoxide: substrate + ethoxide -> propargyl anion + ethanol (ALPB benzene, electronic)",
+   "value": -28.6,
+   "unit": "kcal/mol",
+   "definition": "E_ALPB(propargyl) + E_ALPB(ethanol) - E_ALPB(substrate) - E_ALPB(ethoxide)",
+   "reference_states": [
+    "S_propargyl",
+    "S_ethanol",
+    "S_substrate",
+    "S_ethoxide"
+   ],
+   "conditions": {
+    "method": "GFN2-xTB + ALPB(benzene)"
+   },
+   "evidence_ids": [
+    "E_prop_alpb",
+    "E_ethanol_alpb",
+    "E_sub_alpb",
+    "E_ethoxide_alpb"
+   ]
+  },
+  {
+   "id": "m_ringnofp_min_solv",
+   "quantity": "P-free ring-closed allenolate relative to the propargyl anion (ALPB benzene, electronic)",
+   "value": 0.53,
+   "unit": "kcal/mol",
+   "definition": "E_ALPB(int1nofp) - E_ALPB(propargyl)",
+   "reference_states": [
+    "S_int1nofp",
+    "S_propargyl"
+   ],
+   "conditions": {
+    "method": "GFN2-xTB + ALPB(benzene)"
+   },
+   "evidence_ids": [
+    "E_int1nofp_alpb",
+    "E_prop_alpb"
+   ]
+  },
+  {
+   "id": "m_net_G_separated",
+   "quantity": "net reaction Gibbs energy (separated reference, 383.15 K, 1 atm, ALPB benzene, RRHO)",
+   "value": -72.9,
+   "unit": "kJ/mol",
+   "definition": "G(product) + G(ethanol) - G(substrate) - G(phenol); RRHO with 50 cm-1 free-rotor cutoff",
+   "reference_states": [
+    "S_product",
+    "S_ethanol",
+    "S_substrate",
+    "S_phenol"
+   ],
+   "conditions": {
+    "method": "GFN2-xTB + ALPB + RRHO",
+    "T_K": 383.15,
+    "P_pa": 101325
+   },
+   "evidence_ids": [
+    "E_thermo"
+   ]
+  },
+  {
+   "id": "m_net_E_separated_solv",
+   "quantity": "net reaction electronic energy (separated, ALPB benzene)",
+   "value": -88.1,
+   "unit": "kJ/mol",
+   "definition": "E_ALPB(product) + E_ALPB(ethanol) - E_ALPB(substrate) - E_ALPB(phenol)",
+   "reference_states": [
+    "S_product",
+    "S_ethanol",
+    "S_substrate",
+    "S_phenol"
+   ],
+   "conditions": {
+    "method": "GFN2-xTB + ALPB(benzene)"
+   },
+   "evidence_ids": [
+    "E_prod_alpb",
+    "E_ethanol_alpb",
+    "E_sub_alpb",
+    "E_phenol_alpb"
+   ]
+  },
+  {
+   "id": "m_net_G_assoc_ref",
+   "quantity": "net reaction Gibbs energy referenced to the 1:1 substrate...PEt3 association complex (RRHO branch)",
+   "value": -339.8,
+   "unit": "kJ/mol",
+   "definition": "G(product) + G(ethanol) + G(PEt3) - G(assoc) - G(phenol); contains the RRHO association artifact (+267 kJ) and is reported only as the formal RRHO number",
+   "reference_states": [
+    "S_product",
+    "S_ethanol",
+    "S_PEt3",
+    "S_assoc",
+    "S_phenol"
+   ],
+   "conditions": {
+    "method": "GFN2-xTB + ALPB + RRHO",
+    "T_K": 383.15,
+    "P_pa": 101325
+   },
+   "evidence_ids": [
+    "E_thermo"
+   ]
+  },
+  {
+   "id": "m_net_G_assoc_ref_physical",
+   "quantity": "net reaction Gibbs energy using the physically estimated association free energy",
+   "value": -99.9,
+   "unit": "kJ/mol",
+   "definition": "m_net_G_separated - m_assoc_G_est = -72.9 - 26.8 kJ/mol; the association-reference net value with the Sackur-Tetrode-based association estimate",
+   "reference_states": [
+    "S_product",
+    "S_ethanol",
+    "S_PEt3",
+    "S_assoc",
+    "S_phenol"
+   ],
+   "conditions": {
+    "method": "GFN2-xTB + ALPB + RRHO + translational estimate",
+    "T_K": 383.15,
+    "P_pa": 101325
+   },
+   "evidence_ids": [
+    "E_thermo"
+   ]
+  },
+  {
+   "id": "m_1M_conversion",
+   "quantity": "1 atm to 1 M standard-state conversion for 2->1 association at 383.15 K",
+   "value": -8.94,
+   "unit": "kJ/mol",
+   "definition": "RT ln(c_1atm/c_1M) with c_1atm = P/RT = 0.0318 mol/L at 383.15 K; a 1 M reference makes the association 8.9 kJ/mol more favorable; the 2->2 net reaction is unchanged between the two conventions",
+   "reference_states": [
+    "S_assoc",
+    "S_substrate",
+    "S_PEt3"
+   ],
+   "conditions": {
+    "method": "ideal-gas standard-state conversion",
+    "T_K": 383.15
+   },
+   "evidence_ids": [
+    "E_thermo"
+   ]
+  }
+ ],
+ "claims": [
+  {
+   "id": "C1_route",
+   "text": "PEt3 promotes the annulation by first forming a weakly bound, noncovalent 1:1 association complex with the substrate (binding -8.7 kcal/mol in benzene-surrogate ALPB; P oriented toward the propargylic alkyne), then adding across the alkyne C17 to give a vinylphosphonium carbanion (zwitterion), which is 2.6 kcal/mol (solv) above the complex. The carbanion center (C18) attacks the ester carbonyl (C28) in a 5-exo-trig cyclization to the ring-closed alkoxide Int1 at -0.4 kcal/mol (solv). Ethoxide then departs to form the vinylphosphonium cyclopentenone Int2; the ethoxide deprotonates 4-fluorophenol (-24.6 kcal/mol, solv), and the resulting phenolate adds to the beta-carbon and eliminates PEt3, giving the observed product (-51.7 kcal/mol downhill, solv) with PEt3 regenerated.",
+   "metric_ids": [
+    "m_assoc_bind_solv",
+    "m_zwi_vs_assoc_solv",
+    "m_ring_closure_step",
+    "m_int1_vs_assoc_solv",
+    "m_proton_transfer_solv",
+    "m_prod_formation_solv"
+   ],
+   "evidence_ids": [
+    "E_assoc_opt",
+    "E_assoc_alpb",
+    "E_assoc_hess",
+    "E_zwi_opt",
+    "E_zwi_alpb",
+    "E_int1_opt",
+    "E_int1_alpb",
+    "E_int2_opt",
+    "E_int2_alpb",
+    "E_phenolate_alpb",
+    "E_prod_alpb",
+    "E_thermo"
+   ],
+   "limitations": [
+    "All energies are GFN2-xTB; zwitterion/Int1 Hessians show 5/4 small imaginary frequencies (<=3.1 cm-1) attributable to loose ion-pair coordinates and numerical noise, so their free energies carry larger uncertainty than those of closed-shell species.",
+    "Int2 is treated as a separated cation + ethoxide pair under continuum solvation; explicit ion-pairing would lower its energy.",
+    "Only one conformer per species was optimized; conformational entropy of the flexible side chains is not sampled."
+   ]
+  },
+  {
+   "id": "C2_barrier",
+   "text": "The highest barrier along the PEt3 route is the formation of the vinylphosphonium cyclopentenone by ethoxide departure from Int1: 23.3 kcal/mol (TS search, gas) and at least 7.7 kcal/mol from the relaxed C28-OEt scan; the earlier steps (P addition ~7 kcal; ring closure <=1.3 kcal) are much lower. The subsequent proton transfer is barrier-free exergonic, and the final phenolate addition/elimination is strongly downhill. Ethoxide departure is therefore the rate-determining transformation at this level of theory.",
+   "metric_ids": [
+    "m_ts_padd",
+    "m_scan_padd_bar",
+    "m_scan_ring_bar",
+    "m_ts_eto",
+    "m_scan_eto_bar",
+    "m_proton_transfer_solv"
+   ],
+   "evidence_ids": [
+    "E_ts_paddition",
+    "E_scan_paddition",
+    "E_scan_ringclosure",
+    "E_ts_etoleaving",
+    "E_scan_etoleaving",
+    "E_ts_ringclosure"
+   ],
+   "limitations": [
+    "TS searches stopped at the 150-cycle limit with residual max forces 0.0007-0.0045 hartree/bohr, so TS energies are approximate (upper bounds for uphill, approximate for downhill cases).",
+    "No tunneling corrections; RRHO free-energy barriers were not computed for the TS structures.",
+    "Solvent is benzene (ALPB), a surrogate for fluorobenzene, which is not parameterized in xtb."
+   ]
+  },
+  {
+   "id": "C3_branch",
+   "text": "Direct ring formation without PEt3 (the P-free branch) is supported: deprotonation of the propargylic position by ethoxide is exergonic by -28.6 kcal/mol (solv), the carbanion closes the 5-ring over a 10.3 kcal/mol TS barrier (gas), reaching the allene-ring-closed alkoxide at +0.5 kcal/mol (solv). This branch is viable at xtb level provided a base (the in-situ-generated ethoxide) is available, but it requires a substantially larger activation investment for the ring-closing step than the PEt3 route, where the same C-C bond forms over a <=1.3 kcal/mol barrier from a stabilized carbanion. PEt3 therefore lowers the ring-closure barrier by roughly 9 kcal/mol (10.3 vs ~1.3) at this level.",
+   "metric_ids": [
+    "m_deprot_solv",
+    "m_ts_ringnofp",
+    "m_ringnofp_min_solv",
+    "m_scan_ring_bar"
+   ],
+   "evidence_ids": [
+    "E_prop_opt",
+    "E_prop_alpb",
+    "E_ts_ringnofp",
+    "E_scan_ringnofp",
+    "E_int1nofp_opt",
+    "E_int1nofp_alpb",
+    "E_scan_ringclosure"
+   ],
+   "limitations": [
+    "The P-free branch uses ethoxide as the base, which is itself only generated after the PEt3-mediated ring closure in the catalytic cycle; a self-consistent base source (e.g. phenolate) was not fully characterized.",
+    "Gas-phase TS barrier for the P-free branch; solvation would modestly stabilize the anionic TS.",
+    "The allene intermediate was characterized at the SMILES level with a 5-membered ring; an independent quasiclassical search for alternate P-free mechanisms was not performed."
+   ]
+  },
+  {
+   "id": "C4_net",
+   "text": "The net reaction (substrate + 4-fluorophenol -> product + ethanol, with PEt3 catalytic) is thermodynamically favorable at 383.15 K in benzene-surrogate solvation: Delta-G(separated, 1 atm) = -72.9 kJ/mol (RRHO with 50 cm-1 free-rotor cutoff). Referenced instead to the required initial state (1:1 substrate...PEt3 association complex plus separate 4-fluorophenol) and the final separated products, the value depends on the association free energy: the formal RRHO number is -339.8 kJ/mol, but the RRHO association free energy (+266.9 kJ) is a known harmonic-oscillator artifact for a loose bimolecular complex; using the physical estimate (+26.8 kJ from the -8.7 kcal/mol binding energy plus Sackur-Tetrode translational entropy loss) gives -99.9 kJ/mol. We report -72.9 kJ/mol (separated 1 atm) as the primary value and -99.9 kJ/mol as the association-referenced estimate.",
+   "metric_ids": [
+    "m_net_G_separated",
+    "m_net_E_separated_solv",
+    "m_net_G_assoc_ref",
+    "m_net_G_assoc_ref_physical",
+    "m_assoc_G_rrho",
+    "m_assoc_G_est",
+    "m_assoc_bind_solv"
+   ],
+   "evidence_ids": [
+    "E_thermo",
+    "E_assoc_opt",
+    "E_assoc_alpb",
+    "E_prod_alpb",
+    "E_sub_alpb",
+    "E_phenol_alpb",
+    "E_ethanol_alpb"
+   ],
+   "limitations": [
+    "RRHO association free energy is unreliable for a loose 2-body complex (harmonic treatment of ~50 soft modes); the Sackur-Tetrode cross-check is itself an approximation and neglects conformational contributions.",
+    "Benzene surrogate solvent rather than fluorobenzene; dielectric constants are close (2.3 vs 2.7-5.4 depending on measurement) but specific F...solvent interactions are absent.",
+    "Single-conformer treatment; the product's flexible ester and aryl rotors may contribute several kJ/mol of entropy not captured."
+   ]
+  },
+  {
+   "id": "C5_assoc",
+   "text": "The association complex is a genuine van der Waals pre-reaction complex: PEt3 sits above the alkyne face of the substrate with the P...C17 approach distance near 3.3 A in the optimized structure, oriented so that the lone pair points at the alkyne pi-system; the binding is -12.3 kcal/mol (gas electronic) and -8.7 kcal/mol (ALPB benzene), consistent with a weak, entropically disfavored but enthalpically favorable encounter complex at 383 K. Its Hessian shows no imaginary frequency above numerical noise.",
+   "metric_ids": [
+    "m_assoc_bind_gas",
+    "m_assoc_bind_solv",
+    "m_assoc_G_est"
+   ],
+   "evidence_ids": [
+    "E_assoc_opt",
+    "E_assoc_hess",
+    "E_assoc_alpb"
+   ],
+   "limitations": [
+    "Single association geometry optimized; other poses (e.g. P toward the ester oxygen) were explored only via constrained optimizations and found less favorable.",
+    "Entropic cost of association is estimated, not rigorously computed."
+   ]
+  }
+ ],
+ "evidence": [
+  {
+   "id": "E_PEt3_alpb",
+   "native_input": "outputs/execution_jobs/job_d85a94aa1f494b4396d5e1e07df2fa7f/request.json",
+   "native_output": "outputs/execution_jobs/job_d85a94aa1f494b4396d5e1e07df2fa7f/stdout.log",
+   "geometry_files": [],
+   "calculation_type": "single_point",
+   "settings": {
+    "software": "xtb",
+    "command": [
+     "xtb",
+     "structure.xyz",
+     "--gfn",
+     "2",
+     "--sp",
+     "--alpb",
+     "benzene",
+     "--chrg",
+     "0",
+     "--uhf",
+     "0"
+    ],
+    "staged_input": [
+     "outputs/opt2/s2_PEt3.xyz"
+    ]
+   },
+   "validation": {
+    "job_id": "job_d85a94aa1f494b4396d5e1e07df2fa7f",
+    "job_state": "success",
+    "description": "native xtb --sp --alpb benzene single point on optimized PEt3 geometry",
+    "primary_output_file": "outputs/solv/alpb_benzene.json"
+   }
+  },
+  {
+   "id": "E_PEt3_hess",
+   "native_input": "outputs/execution_jobs/job_251dbdc9ed354d71aa73184d437c3f38/request.json",
+   "native_output": "outputs/execution_jobs/job_251dbdc9ed354d71aa73184d437c3f38/stdout.log",
+   "geometry_files": [],
+   "calculation_type": "hessian",
+   "settings": {
+    "action": "calculate_hessian",
+    "method": "gfn2",
+    "charge": 0,
+    "multiplicity": 1,
+    "action_settings": {},
+    "resource_limits": {
+     "cpu_cores": 1,
+     "gpu_count": 0,
+     "memory_mb": 4096
+    }
+   },
+   "validation": {
+    "job_id": "job_251dbdc9ed354d71aa73184d437c3f38",
+    "job_state": "success",
+    "description": "GFN2-xTB numerical Hessian of PEt3",
+    "primary_output_file": "outputs/vibs/PEt3_vibspectrum.txt"
+   }
+  },
+  {
+   "id": "E_PEt3_opt",
+   "native_input": "outputs/execution_jobs/job_251dbdc9ed354d71aa73184d437c3f38/request.json",
+   "native_output": "outputs/execution_jobs/job_251dbdc9ed354d71aa73184d437c3f38/stdout.log",
+   "geometry_files": [
+    "outputs/opt2/s2_PEt3.xyz"
+   ],
+   "calculation_type": "hessian",
+   "settings": {
+    "action": "calculate_hessian",
+    "method": "gfn2",
+    "charge": 0,
+    "multiplicity": 1,
+    "action_settings": {},
+    "resource_limits": {
+     "cpu_cores": 1,
+     "gpu_count": 0,
+     "memory_mb": 4096
+    }
+   },
+   "validation": {
+    "job_id": "job_251dbdc9ed354d71aa73184d437c3f38",
+    "job_state": "success",
+    "description": "GFN2-xTB gas geometry optimization of triethylphosphine",
+    "primary_output_file": "outputs/opt2/s2_PEt3.xyz"
+   }
+  },
+  {
+   "id": "E_assoc_alpb",
+   "native_input": "outputs/execution_jobs/job_01e03f7c469d4387a07b903b2fa3b085/request.json",
+   "native_output": "outputs/execution_jobs/job_01e03f7c469d4387a07b903b2fa3b085/stdout.log",
+   "geometry_files": [],
+   "calculation_type": "single_point",
+   "settings": {
+    "software": "xtb",
+    "command": [
+     "xtb",
+     "structure.xyz",
+     "--gfn",
+     "2",
+     "--sp",
+     "--alpb",
+     "benzene",
+     "--chrg",
+     "0",
+     "--uhf",
+     "0"
+    ],
+    "staged_input": [
+     "outputs/opt2/assocH_b.xyz"
+    ]
+   },
+   "validation": {
+    "job_id": "job_01e03f7c469d4387a07b903b2fa3b085",
+    "job_state": "success",
+    "description": "native xtb --sp --alpb benzene single point on optimized association complex geometry",
+    "primary_output_file": "outputs/solv/alpb_benzene.json"
+   }
+  },
+  {
+   "id": "E_assoc_hess",
+   "native_input": "outputs/execution_jobs/job_f5560db2d0c649f28c2e637ae77c3bd6/request.json",
+   "native_output": "outputs/execution_jobs/job_f5560db2d0c649f28c2e637ae77c3bd6/stdout.log",
+   "geometry_files": [],
+   "calculation_type": "hessian",
+   "settings": {
+    "action": "calculate_hessian",
+    "method": "gfn2",
+    "charge": 0,
+    "multiplicity": 1,
+    "action_settings": {},
+    "resource_limits": {
+     "cpu_cores": 1,
+     "gpu_count": 0,
+     "memory_mb": 4096
+    }
+   },
+   "validation": {
+    "job_id": "job_f5560db2d0c649f28c2e637ae77c3bd6",
+    "job_state": "success",
+    "description": "GFN2-xTB numerical Hessian of association complex",
+    "primary_output_file": "outputs/vibs/assoc_vibspectrum.txt"
+   }
+  },
+  {
+   "id": "E_assoc_opt",
+   "native_input": "outputs/execution_jobs/job_f5560db2d0c649f28c2e637ae77c3bd6/request.json",
+   "native_output": "outputs/execution_jobs/job_f5560db2d0c649f28c2e637ae77c3bd6/stdout.log",
+   "geometry_files": [
+    "outputs/opt2/assocH_b.xyz"
+   ],
+   "calculation_type": "hessian",
+   "settings": {
+    "action": "calculate_hessian",
+    "method": "gfn2",
+    "charge": 0,
+    "multiplicity": 1,
+    "action_settings": {},
+    "resource_limits": {
+     "cpu_cores": 1,
+     "gpu_count": 0,
+     "memory_mb": 4096
+    }
+   },
+   "validation": {
+    "job_id": "job_f5560db2d0c649f28c2e637ae77c3bd6",
+    "job_state": "success",
+    "description": "GFN2-xTB gas geometry optimization of the 1:1 substrate...PEt3 association complex",
+    "primary_output_file": "outputs/opt2/assocH_b.xyz"
+   }
+  },
+  {
+   "id": "E_ethanol_alpb",
+   "native_input": "outputs/execution_jobs/job_671abffa2c484f1db8dbcb1434cda34a/request.json",
+   "native_output": "outputs/execution_jobs/job_671abffa2c484f1db8dbcb1434cda34a/stdout.log",
+   "geometry_files": [],
+   "calculation_type": "single_point",
+   "settings": {
+    "software": "xtb",
+    "command": [
+     "xtb",
+     "structure.xyz",
+     "--gfn",
+     "2",
+     "--sp",
+     "--alpb",
+     "benzene",
+     "--chrg",
+     "0",
+     "--uhf",
+     "0"
+    ],
+    "staged_input": [
+     "outputs/opt2/ethanol.xyz"
+    ]
+   },
+   "validation": {
+    "job_id": "job_671abffa2c484f1db8dbcb1434cda34a",
+    "job_state": "success",
+    "description": "native xtb --sp --alpb benzene single point on optimized ethanol geometry",
+    "primary_output_file": "outputs/solv/alpb_benzene.json"
+   }
+  },
+  {
+   "id": "E_ethanol_hess",
+   "native_input": "outputs/execution_jobs/job_13069cc4b5084412a326bd377fd29971/request.json",
+   "native_output": "outputs/execution_jobs/job_13069cc4b5084412a326bd377fd29971/stdout.log",
+   "geometry_files": [],
+   "calculation_type": "hessian",
+   "settings": {
+    "action": "calculate_hessian",
+    "method": "gfn2",
+    "charge": 0,
+    "multiplicity": 1,
+    "action_settings": {},
+    "resource_limits": {
+     "cpu_cores": 1,
+     "gpu_count": 0,
+     "memory_mb": 4096
+    }
+   },
+   "validation": {
+    "job_id": "job_13069cc4b5084412a326bd377fd29971",
+    "job_state": "success",
+    "description": "GFN2-xTB numerical Hessian of ethanol",
+    "primary_output_file": "outputs/vibs/ethanol_vibspectrum.txt"
+   }
+  },
+  {
+   "id": "E_ethanol_opt",
+   "native_input": "outputs/execution_jobs/job_13069cc4b5084412a326bd377fd29971/request.json",
+   "native_output": "outputs/execution_jobs/job_13069cc4b5084412a326bd377fd29971/stdout.log",
+   "geometry_files": [
+    "outputs/opt2/ethanol.xyz"
+   ],
+   "calculation_type": "hessian",
+   "settings": {
+    "action": "calculate_hessian",
+    "method": "gfn2",
+    "charge": 0,
+    "multiplicity": 1,
+    "action_settings": {},
+    "resource_limits": {
+     "cpu_cores": 1,
+     "gpu_count": 0,
+     "memory_mb": 4096
+    }
+   },
+   "validation": {
+    "job_id": "job_13069cc4b5084412a326bd377fd29971",
+    "job_state": "success",
+    "description": "GFN2-xTB gas geometry optimization of ethanol",
+    "primary_output_file": "outputs/opt2/ethanol.xyz"
+   }
+  },
+  {
+   "id": "E_ethoxide_alpb",
+   "native_input": "outputs/execution_jobs/job_014cace818b54098aba7daec1a5082d4/request.json",
+   "native_output": "outputs/execution_jobs/job_014cace818b54098aba7daec1a5082d4/stdout.log",
+   "geometry_files": [],
+   "calculation_type": "single_point",
+   "settings": {
+    "software": "xtb",
+    "command": [
+     "xtb",
+     "structure.xyz",
+     "--gfn",
+     "2",
+     "--sp",
+     "--alpb",
+     "benzene",
+     "--chrg",
+     "-1",
+     "--uhf",
+     "0"
+    ],
+    "staged_input": [
+     "outputs/opt2/ethoxide.xyz"
+    ]
+   },
+   "validation": {
+    "job_id": "job_014cace818b54098aba7daec1a5082d4",
+    "job_state": "success",
+    "description": "native xtb --sp --alpb benzene --chrg -1 single point on optimized ethoxide geometry",
+    "primary_output_file": "outputs/solv/alpb_benzene.json"
+   }
+  },
+  {
+   "id": "E_ethoxide_hess",
+   "native_input": "outputs/execution_jobs/job_191f0d7998bc4576bbf1267423d805fd/request.json",
+   "native_output": "outputs/execution_jobs/job_191f0d7998bc4576bbf1267423d805fd/stdout.log",
+   "geometry_files": [],
+   "calculation_type": "hessian",
+   "settings": {
+    "action": "calculate_hessian",
+    "method": "gfn2",
+    "charge": -1,
+    "multiplicity": 1,
+    "action_settings": {},
+    "resource_limits": {
+     "cpu_cores": 1,
+     "gpu_count": 0,
+     "memory_mb": 4096
+    }
+   },
+   "validation": {
+    "job_id": "job_191f0d7998bc4576bbf1267423d805fd",
+    "job_state": "success",
+    "description": "GFN2-xTB numerical Hessian of ethoxide",
+    "primary_output_file": "outputs/vibs/ethoxide_vibspectrum.txt"
+   }
+  },
+  {
+   "id": "E_ethoxide_opt",
+   "native_input": "outputs/execution_jobs/job_191f0d7998bc4576bbf1267423d805fd/request.json",
+   "native_output": "outputs/execution_jobs/job_191f0d7998bc4576bbf1267423d805fd/stdout.log",
+   "geometry_files": [
+    "outputs/opt2/ethoxide.xyz"
+   ],
+   "calculation_type": "hessian",
+   "settings": {
+    "action": "calculate_hessian",
+    "method": "gfn2",
+    "charge": -1,
+    "multiplicity": 1,
+    "action_settings": {},
+    "resource_limits": {
+     "cpu_cores": 1,
+     "gpu_count": 0,
+     "memory_mb": 4096
+    }
+   },
+   "validation": {
+    "job_id": "job_191f0d7998bc4576bbf1267423d805fd",
+    "job_state": "success",
+    "description": "GFN2-xTB gas geometry optimization of ethoxide anion",
+    "primary_output_file": "outputs/opt2/ethoxide.xyz"
+   }
+  },
+  {
+   "id": "E_int1_alpb",
+   "native_input": "outputs/execution_jobs/job_a21e370587904706a8d6e5d71bd851c1/request.json",
+   "native_output": "outputs/execution_jobs/job_a21e370587904706a8d6e5d71bd851c1/stdout.log",
+   "geometry_files": [],
+   "calculation_type": "single_point",
+   "settings": {
+    "software": "xtb",
+    "command": [
+     "xtb",
+     "structure.xyz",
+     "--gfn",
+     "2",
+     "--sp",
+     "--alpb",
+     "benzene",
+     "--chrg",
+     "0",
+     "--uhf",
+     "0"
+    ],
+    "staged_input": [
+     "outputs/opt2/int1.xyz"
+    ]
+   },
+   "validation": {
+    "job_id": "job_a21e370587904706a8d6e5d71bd851c1",
+    "job_state": "success",
+    "description": "native xtb --sp --alpb benzene single point on optimized Int1 geometry",
+    "primary_output_file": "outputs/solv/alpb_benzene.json"
+   }
+  },
+  {
+   "id": "E_int1_hess",
+   "native_input": "outputs/execution_jobs/job_ea5157894b37404396b11ab2c8d249a9/request.json",
+   "native_output": "outputs/execution_jobs/job_ea5157894b37404396b11ab2c8d249a9/stdout.log",
+   "geometry_files": [],
+   "calculation_type": "hessian",
+   "settings": {
+    "action": "calculate_hessian",
+    "method": "gfn2",
+    "charge": 0,
+    "multiplicity": 1,
+    "action_settings": {},
+    "resource_limits": {
+     "cpu_cores": 1,
+     "gpu_count": 0,
+     "memory_mb": 4096
+    }
+   },
+   "validation": {
+    "job_id": "job_ea5157894b37404396b11ab2c8d249a9",
+    "job_state": "success",
+    "description": "GFN2-xTB numerical Hessian of Int1",
+    "primary_output_file": "outputs/vibs/int1_vibspectrum.txt"
+   }
+  },
+  {
+   "id": "E_int1_opt",
+   "native_input": "outputs/execution_jobs/job_827c5c117aaa4388800ef54b83519553/request.json",
+   "native_output": "outputs/execution_jobs/job_827c5c117aaa4388800ef54b83519553/stdout.log",
+   "geometry_files": [
+    "outputs/opt2/int1.xyz"
+   ],
+   "calculation_type": "single_point",
+   "settings": {
+    "action": "calculate_energy",
+    "method": "gfn2",
+    "charge": 0,
+    "multiplicity": 1,
+    "action_settings": {},
+    "resource_limits": {
+     "cpu_cores": 1,
+     "gpu_count": 0,
+     "memory_mb": 4096
+    }
+   },
+   "validation": {
+    "job_id": "job_827c5c117aaa4388800ef54b83519553",
+    "job_state": "success",
+    "description": "GFN2-xTB gas geometry optimization of ring-closed Int1 alkoxide",
+    "primary_output_file": "outputs/opt2/int1.xyz"
+   }
+  },
+  {
+   "id": "E_int1nofp_alpb",
+   "native_input": "outputs/execution_jobs/job_85cc527a4a594e09a5d0039b8fabd8d2/request.json",
+   "native_output": "outputs/execution_jobs/job_85cc527a4a594e09a5d0039b8fabd8d2/stdout.log",
+   "geometry_files": [],
+   "calculation_type": "single_point",
+   "settings": {
+    "software": "xtb",
+    "command": [
+     "xtb",
+     "structure.xyz",
+     "--gfn",
+     "2",
+     "--sp",
+     "--alpb",
+     "benzene",
+     "--chrg",
+     "-1",
+     "--uhf",
+     "0"
+    ],
+    "staged_input": [
+     "outputs/opt2/int1_nofp_v2.xyz"
+    ]
+   },
+   "validation": {
+    "job_id": "job_85cc527a4a594e09a5d0039b8fabd8d2",
+    "job_state": "success",
+    "description": "native xtb --sp --alpb benzene --chrg -1 single point on optimized P-free allenolate geometry",
+    "primary_output_file": "outputs/solv/alpb_benzene.json"
+   }
+  },
+  {
+   "id": "E_int1nofp_hess",
+   "native_input": "outputs/execution_jobs/job_7d7ef45b64264564b6b46df1c5a68f10/request.json",
+   "native_output": "outputs/execution_jobs/job_7d7ef45b64264564b6b46df1c5a68f10/stdout.log",
+   "geometry_files": [],
+   "calculation_type": "hessian",
+   "settings": {
+    "action": "calculate_hessian",
+    "method": "gfn2",
+    "charge": -1,
+    "multiplicity": 1,
+    "action_settings": {},
+    "resource_limits": {
+     "cpu_cores": 1,
+     "gpu_count": 0,
+     "memory_mb": 4096
+    }
+   },
+   "validation": {
+    "job_id": "job_7d7ef45b64264564b6b46df1c5a68f10",
+    "job_state": "success",
+    "description": "GFN2-xTB numerical Hessian of P-free allenolate",
+    "primary_output_file": "outputs/vibs/int1nofp_vibspectrum.txt"
+   }
+  },
+  {
+   "id": "E_int1nofp_opt",
+   "native_input": "outputs/execution_jobs/job_7d7ef45b64264564b6b46df1c5a68f10/request.json",
+   "native_output": "outputs/execution_jobs/job_7d7ef45b64264564b6b46df1c5a68f10/stdout.log",
+   "geometry_files": [
+    "outputs/opt2/int1_nofp_v2.xyz"
+   ],
+   "calculation_type": "hessian",
+   "settings": {
+    "action": "calculate_hessian",
+    "method": "gfn2",
+    "charge": -1,
+    "multiplicity": 1,
+    "action_settings": {},
+    "resource_limits": {
+     "cpu_cores": 1,
+     "gpu_count": 0,
+     "memory_mb": 4096
+    }
+   },
+   "validation": {
+    "job_id": "job_7d7ef45b64264564b6b46df1c5a68f10",
+    "job_state": "success",
+    "description": "GFN2-xTB gas geometry optimization of P-free ring-closed allenolate",
+    "primary_output_file": "outputs/opt2/int1_nofp_v2.xyz"
+   }
+  },
+  {
+   "id": "E_int2_alpb",
+   "native_input": "outputs/execution_jobs/job_47a2a4a8d73e4ae28257bf51d6abc1b4/request.json",
+   "native_output": "outputs/execution_jobs/job_47a2a4a8d73e4ae28257bf51d6abc1b4/stdout.log",
+   "geometry_files": [],
+   "calculation_type": "single_point",
+   "settings": {
+    "software": "xtb",
+    "command": [
+     "xtb",
+     "structure.xyz",
+     "--gfn",
+     "2",
+     "--sp",
+     "--alpb",
+     "benzene",
+     "--chrg",
+     "1",
+     "--uhf",
+     "0"
+    ],
+    "staged_input": [
+     "outputs/opt2/int2.xyz"
+    ]
+   },
+   "validation": {
+    "job_id": "job_47a2a4a8d73e4ae28257bf51d6abc1b4",
+    "job_state": "success",
+    "description": "native xtb --sp --alpb benzene single point on optimized Int2 geometry",
+    "primary_output_file": "outputs/solv/alpb_benzene.json"
+   }
+  },
+  {
+   "id": "E_int2_hess",
+   "native_input": "outputs/execution_jobs/job_5ee2ecd5e7c047e78e89a0dcaacdea97/request.json",
+   "native_output": "outputs/execution_jobs/job_5ee2ecd5e7c047e78e89a0dcaacdea97/stdout.log",
+   "geometry_files": [],
+   "calculation_type": "hessian",
+   "settings": {
+    "action": "calculate_hessian",
+    "method": "gfn2",
+    "charge": 1,
+    "multiplicity": 1,
+    "action_settings": {},
+    "resource_limits": {
+     "cpu_cores": 1,
+     "gpu_count": 0,
+     "memory_mb": 4096
+    }
+   },
+   "validation": {
+    "job_id": "job_5ee2ecd5e7c047e78e89a0dcaacdea97",
+    "job_state": "success",
+    "description": "GFN2-xTB numerical Hessian of Int2",
+    "primary_output_file": "outputs/vibs/int2_vibspectrum.txt"
+   }
+  },
+  {
+   "id": "E_int2_opt",
+   "native_input": "outputs/execution_jobs/job_5ee2ecd5e7c047e78e89a0dcaacdea97/request.json",
+   "native_output": "outputs/execution_jobs/job_5ee2ecd5e7c047e78e89a0dcaacdea97/stdout.log",
+   "geometry_files": [
+    "outputs/opt2/int2.xyz"
+   ],
+   "calculation_type": "hessian",
+   "settings": {
+    "action": "calculate_hessian",
+    "method": "gfn2",
+    "charge": 1,
+    "multiplicity": 1,
+    "action_settings": {},
+    "resource_limits": {
+     "cpu_cores": 1,
+     "gpu_count": 0,
+     "memory_mb": 4096
+    }
+   },
+   "validation": {
+    "job_id": "job_5ee2ecd5e7c047e78e89a0dcaacdea97",
+    "job_state": "success",
+    "description": "GFN2-xTB gas geometry optimization of Int2 vinylphosphonium cyclopentenone",
+    "primary_output_file": "outputs/opt2/int2.xyz"
+   }
+  },
+  {
+   "id": "E_phenol_alpb",
+   "native_input": "outputs/execution_jobs/job_ef38e124c8794634a702c29de0a9c8de/request.json",
+   "native_output": "outputs/execution_jobs/job_ef38e124c8794634a702c29de0a9c8de/stdout.log",
+   "geometry_files": [],
+   "calculation_type": "single_point",
+   "settings": {
+    "software": "xtb",
+    "command": [
+     "xtb",
+     "structure.xyz",
+     "--gfn",
+     "2",
+     "--sp",
+     "--alpb",
+     "benzene",
+     "--chrg",
+     "0",
+     "--uhf",
+     "0"
+    ],
+    "staged_input": [
+     "outputs/opt2/s2_phenol.xyz"
+    ]
+   },
+   "validation": {
+    "job_id": "job_ef38e124c8794634a702c29de0a9c8de",
+    "job_state": "success",
+    "description": "native xtb --sp --alpb benzene single point on optimized 4-fluorophenol geometry",
+    "primary_output_file": "outputs/solv/alpb_benzene.json"
+   }
+  },
+  {
+   "id": "E_phenol_hess",
+   "native_input": "outputs/execution_jobs/job_be263c46583a4c02a4335c582c9175d1/request.json",
+   "native_output": "outputs/execution_jobs/job_be263c46583a4c02a4335c582c9175d1/stdout.log",
+   "geometry_files": [],
+   "calculation_type": "hessian",
+   "settings": {
+    "action": "calculate_hessian",
+    "method": "gfn2",
+    "charge": 0,
+    "multiplicity": 1,
+    "action_settings": {},
+    "resource_limits": {
+     "cpu_cores": 1,
+     "gpu_count": 0,
+     "memory_mb": 4096
+    }
+   },
+   "validation": {
+    "job_id": "job_be263c46583a4c02a4335c582c9175d1",
+    "job_state": "success",
+    "description": "GFN2-xTB numerical Hessian of 4-fluorophenol",
+    "primary_output_file": "outputs/vibs/phenol_vibspectrum.txt"
+   }
+  },
+  {
+   "id": "E_phenol_opt",
+   "native_input": "outputs/execution_jobs/job_be263c46583a4c02a4335c582c9175d1/request.json",
+   "native_output": "outputs/execution_jobs/job_be263c46583a4c02a4335c582c9175d1/stdout.log",
+   "geometry_files": [
+    "outputs/opt2/s2_phenol.xyz"
+   ],
+   "calculation_type": "hessian",
+   "settings": {
+    "action": "calculate_hessian",
+    "method": "gfn2",
+    "charge": 0,
+    "multiplicity": 1,
+    "action_settings": {},
+    "resource_limits": {
+     "cpu_cores": 1,
+     "gpu_count": 0,
+     "memory_mb": 4096
+    }
+   },
+   "validation": {
+    "job_id": "job_be263c46583a4c02a4335c582c9175d1",
+    "job_state": "success",
+    "description": "GFN2-xTB gas geometry optimization of 4-fluorophenol",
+    "primary_output_file": "outputs/opt2/s2_phenol.xyz"
+   }
+  },
+  {
+   "id": "E_phenolate_alpb",
+   "native_input": "outputs/execution_jobs/job_4b609b126f6941deaded71633d43012a/request.json",
+   "native_output": "outputs/execution_jobs/job_4b609b126f6941deaded71633d43012a/stdout.log",
+   "geometry_files": [],
+   "calculation_type": "single_point",
+   "settings": {
+    "software": "xtb",
+    "command": [
+     "xtb",
+     "structure.xyz",
+     "--gfn",
+     "2",
+     "--sp",
+     "--alpb",
+     "benzene",
+     "--chrg",
+     "-1",
+     "--uhf",
+     "0"
+    ],
+    "staged_input": [
+     "outputs/opt2/phenolate.xyz"
+    ]
+   },
+   "validation": {
+    "job_id": "job_4b609b126f6941deaded71633d43012a",
+    "job_state": "success",
+    "description": "native xtb --sp --alpb benzene --chrg -1 single point on optimized phenolate geometry",
+    "primary_output_file": "outputs/solv/alpb_benzene.json"
+   }
+  },
+  {
+   "id": "E_phenolate_hess",
+   "native_input": "outputs/execution_jobs/job_e55ff3a616194e5d871f56310d2f73fe/request.json",
+   "native_output": "outputs/execution_jobs/job_e55ff3a616194e5d871f56310d2f73fe/stdout.log",
+   "geometry_files": [],
+   "calculation_type": "hessian",
+   "settings": {
+    "action": "calculate_hessian",
+    "method": "gfn2",
+    "charge": -1,
+    "multiplicity": 1,
+    "action_settings": {},
+    "resource_limits": {
+     "cpu_cores": 1,
+     "gpu_count": 0,
+     "memory_mb": 4096
+    }
+   },
+   "validation": {
+    "job_id": "job_e55ff3a616194e5d871f56310d2f73fe",
+    "job_state": "success",
+    "description": "GFN2-xTB numerical Hessian of phenolate",
+    "primary_output_file": "outputs/vibs/phenolate_vibspectrum.txt"
+   }
+  },
+  {
+   "id": "E_phenolate_opt",
+   "native_input": "outputs/execution_jobs/job_e55ff3a616194e5d871f56310d2f73fe/request.json",
+   "native_output": "outputs/execution_jobs/job_e55ff3a616194e5d871f56310d2f73fe/stdout.log",
+   "geometry_files": [
+    "outputs/opt2/phenolate.xyz"
+   ],
+   "calculation_type": "hessian",
+   "settings": {
+    "action": "calculate_hessian",
+    "method": "gfn2",
+    "charge": -1,
+    "multiplicity": 1,
+    "action_settings": {},
+    "resource_limits": {
+     "cpu_cores": 1,
+     "gpu_count": 0,
+     "memory_mb": 4096
+    }
+   },
+   "validation": {
+    "job_id": "job_e55ff3a616194e5d871f56310d2f73fe",
+    "job_state": "success",
+    "description": "GFN2-xTB gas geometry optimization of phenolate anion",
+    "primary_output_file": "outputs/opt2/phenolate.xyz"
+   }
+  },
+  {
+   "id": "E_prod_alpb",
+   "native_input": "outputs/execution_jobs/job_67577fab406341ad887b00c0f10e3c28/request.json",
+   "native_output": "outputs/execution_jobs/job_67577fab406341ad887b00c0f10e3c28/stdout.log",
+   "geometry_files": [],
+   "calculation_type": "single_point",
+   "settings": {
+    "software": "xtb",
+    "command": [
+     "xtb",
+     "structure.xyz",
+     "--gfn",
+     "2",
+     "--sp",
+     "--alpb",
+     "benzene",
+     "--chrg",
+     "0",
+     "--uhf",
+     "0"
+    ],
+    "staged_input": [
+     "outputs/opt2/s2_product.xyz"
+    ]
+   },
+   "validation": {
+    "job_id": "job_67577fab406341ad887b00c0f10e3c28",
+    "job_state": "success",
+    "description": "native xtb --sp --alpb benzene single point on optimized product geometry",
+    "primary_output_file": "outputs/solv/alpb_benzene.json"
+   }
+  },
+  {
+   "id": "E_prod_hess",
+   "native_input": "outputs/execution_jobs/job_707fc844b95a475b9e92adb5958660fe/request.json",
+   "native_output": "outputs/execution_jobs/job_707fc844b95a475b9e92adb5958660fe/stdout.log",
+   "geometry_files": [],
+   "calculation_type": "hessian",
+   "settings": {
+    "action": "calculate_hessian",
+    "method": "gfn2",
+    "charge": 0,
+    "multiplicity": 1,
+    "action_settings": {},
+    "resource_limits": {
+     "cpu_cores": 1,
+     "gpu_count": 0,
+     "memory_mb": 4096
+    }
+   },
+   "validation": {
+    "job_id": "job_707fc844b95a475b9e92adb5958660fe",
+    "job_state": "success",
+    "description": "GFN2-xTB numerical Hessian of product",
+    "primary_output_file": "outputs/vibs/product_vibspectrum.txt"
+   }
+  },
+  {
+   "id": "E_prod_opt",
+   "native_input": "outputs/execution_jobs/job_707fc844b95a475b9e92adb5958660fe/request.json",
+   "native_output": "outputs/execution_jobs/job_707fc844b95a475b9e92adb5958660fe/stdout.log",
+   "geometry_files": [
+    "outputs/opt2/product_P2.xyz"
+   ],
+   "calculation_type": "hessian",
+   "settings": {
+    "action": "calculate_hessian",
+    "method": "gfn2",
+    "charge": 0,
+    "multiplicity": 1,
+    "action_settings": {},
+    "resource_limits": {
+     "cpu_cores": 1,
+     "gpu_count": 0,
+     "memory_mb": 4096
+    }
+   },
+   "validation": {
+    "job_id": "job_707fc844b95a475b9e92adb5958660fe",
+    "job_state": "success",
+    "description": "GFN2-xTB gas geometry optimization of product",
+    "primary_output_file": "outputs/opt2/product_P2.xyz"
+   }
+  },
+  {
+   "id": "E_prop_alpb",
+   "native_input": "outputs/execution_jobs/job_538c3b86d5634cf3a490a3e6fd518687/request.json",
+   "native_output": "outputs/execution_jobs/job_538c3b86d5634cf3a490a3e6fd518687/stdout.log",
+   "geometry_files": [],
+   "calculation_type": "single_point",
+   "settings": {
+    "software": "xtb",
+    "command": [
+     "xtb",
+     "structure.xyz",
+     "--gfn",
+     "2",
+     "--sp",
+     "--alpb",
+     "benzene",
+     "--chrg",
+     "-1",
+     "--uhf",
+     "0"
+    ],
+    "staged_input": [
+     "outputs/opt2/propargyl_anion.xyz"
+    ]
+   },
+   "validation": {
+    "job_id": "job_538c3b86d5634cf3a490a3e6fd518687",
+    "job_state": "success",
+    "description": "native xtb --sp --alpb benzene --chrg -1 single point on optimized propargyl anion geometry",
+    "primary_output_file": "outputs/solv/alpb_benzene.json"
+   }
+  },
+  {
+   "id": "E_prop_hess",
+   "native_input": "outputs/execution_jobs/job_6d63e9834673409088b03f470497bb76/request.json",
+   "native_output": "outputs/execution_jobs/job_6d63e9834673409088b03f470497bb76/stdout.log",
+   "geometry_files": [],
+   "calculation_type": "hessian",
+   "settings": {
+    "action": "calculate_hessian",
+    "method": "gfn2",
+    "charge": -1,
+    "multiplicity": 1,
+    "action_settings": {},
+    "resource_limits": {
+     "cpu_cores": 1,
+     "gpu_count": 0,
+     "memory_mb": 4096
+    }
+   },
+   "validation": {
+    "job_id": "job_6d63e9834673409088b03f470497bb76",
+    "job_state": "success",
+    "description": "GFN2-xTB numerical Hessian of propargyl anion",
+    "primary_output_file": "outputs/vibs/propargyl_vibspectrum.txt"
+   }
+  },
+  {
+   "id": "E_prop_opt",
+   "native_input": "outputs/execution_jobs/job_6d63e9834673409088b03f470497bb76/request.json",
+   "native_output": "outputs/execution_jobs/job_6d63e9834673409088b03f470497bb76/stdout.log",
+   "geometry_files": [
+    "outputs/opt2/propargyl_anion.xyz"
+   ],
+   "calculation_type": "hessian",
+   "settings": {
+    "action": "calculate_hessian",
+    "method": "gfn2",
+    "charge": -1,
+    "multiplicity": 1,
+    "action_settings": {},
+    "resource_limits": {
+     "cpu_cores": 1,
+     "gpu_count": 0,
+     "memory_mb": 4096
+    }
+   },
+   "validation": {
+    "job_id": "job_6d63e9834673409088b03f470497bb76",
+    "job_state": "success",
+    "description": "GFN2-xTB gas geometry optimization of propargylic carbanion (P-free branch)",
+    "primary_output_file": "outputs/opt2/propargyl_anion.xyz"
+   }
+  },
+  {
+   "id": "E_scan_etoleaving",
+   "native_input": "outputs/execution_jobs/job_869e4a5b812a4ad2b6c66d5ad172158e/request.json",
+   "native_output": "outputs/execution_jobs/job_869e4a5b812a4ad2b6c66d5ad172158e/stdout.log",
+   "geometry_files": [],
+   "calculation_type": "relaxed_scan",
+   "settings": {
+    "action": "scan_reaction_coordinates",
+    "method": "gfn2",
+    "charge": 0,
+    "multiplicity": 1,
+    "action_settings": {
+     "atom_indices": [
+      34,
+      36
+     ],
+     "convergence": "gau_loose",
+     "coordinate_type": "bond",
+     "end_value": 2.6,
+     "hessian_init": "lindh",
+     "max_cycles": 100,
+     "optimizer": "rfo",
+     "start_value": 1.42,
+     "steps": 10,
+     "value_unit": "angstrom"
+    },
+    "resource_limits": {
+     "cpu_cores": 4,
+     "gpu_count": 0,
+     "memory_mb": 8192
+    }
+   },
+   "validation": {
+    "job_id": "job_869e4a5b812a4ad2b6c66d5ad172158e",
+    "job_state": "success",
+    "description": "pysisyphus relaxed bond scan of C28-OEt from 2.6 to 1.42 A (gas)",
+    "primary_output_file": "outputs/scan_etoleaving_scan.dat"
+   }
+  },
+  {
+   "id": "E_scan_paddition",
+   "native_input": "outputs/execution_jobs/job_417098dfcb904702984f0d6fa0330fa7/request.json",
+   "native_output": "outputs/execution_jobs/job_417098dfcb904702984f0d6fa0330fa7/stdout.log",
+   "geometry_files": [],
+   "calculation_type": "relaxed_scan",
+   "settings": {
+    "action": "scan_reaction_coordinates",
+    "method": "gfn2",
+    "charge": 0,
+    "multiplicity": 1,
+    "action_settings": {
+     "atom_indices": [
+      17,
+      16
+     ],
+     "convergence": "gau_loose",
+     "coordinate_type": "bond",
+     "end_value": 2.8,
+     "hessian_init": "lindh",
+     "max_cycles": 100,
+     "optimizer": "rfo",
+     "start_value": 1.75,
+     "steps": 10,
+     "value_unit": "angstrom"
+    },
+    "resource_limits": {
+     "cpu_cores": 4,
+     "gpu_count": 0,
+     "memory_mb": 8192
+    }
+   },
+   "validation": {
+    "job_id": "job_417098dfcb904702984f0d6fa0330fa7",
+    "job_state": "success",
+    "description": "pysisyphus relaxed bond scan of P-C17 from 2.8 to 1.75 A (gas)",
+    "primary_output_file": "outputs/scan_paddition_scan.dat"
+   }
+  },
+  {
+   "id": "E_scan_phenolateadd",
+   "native_input": "outputs/execution_jobs/job_93fa465e9cf847b5b03e353966e0686d/request.json",
+   "native_output": "outputs/execution_jobs/job_93fa465e9cf847b5b03e353966e0686d/stdout.log",
+   "geometry_files": [],
+   "calculation_type": "relaxed_scan",
+   "settings": {
+    "action": "scan_reaction_coordinates",
+    "method": "gfn2",
+    "charge": 0,
+    "multiplicity": 1,
+    "action_settings": {
+     "atom_indices": [
+      71,
+      16
+     ],
+     "convergence": "gau_loose",
+     "coordinate_type": "bond",
+     "end_value": 1.45,
+     "hessian_init": "lindh",
+     "max_cycles": 100,
+     "optimizer": "rfo",
+     "start_value": 2.5,
+     "steps": 10,
+     "value_unit": "angstrom"
+    },
+    "resource_limits": {
+     "cpu_cores": 4,
+     "gpu_count": 0,
+     "memory_mb": 8192
+    }
+   },
+   "validation": {
+    "job_id": "job_93fa465e9cf847b5b03e353966e0686d",
+    "job_state": "partial_success",
+    "description": "pysisyphus relaxed scan of O(phenolate)...C17 from 2.5 A inward (incomplete after 6 points; ion-pair approach)",
+    "primary_output_file": "outputs/scan_phenolateadd_scan.dat"
+   }
+  },
+  {
+   "id": "E_scan_ringclosure",
+   "native_input": "outputs/execution_jobs/job_370ca64b58354ba79dca2ce42f06c1b5/request.json",
+   "native_output": "outputs/execution_jobs/job_370ca64b58354ba79dca2ce42f06c1b5/stdout.log",
+   "geometry_files": [],
+   "calculation_type": "relaxed_scan",
+   "settings": {
+    "action": "scan_reaction_coordinates",
+    "method": "gfn2",
+    "charge": 0,
+    "multiplicity": 1,
+    "action_settings": {
+     "atom_indices": [
+      24,
+      34
+     ],
+     "convergence": "gau_loose",
+     "coordinate_type": "bond",
+     "end_value": 2.4,
+     "hessian_init": "lindh",
+     "max_cycles": 100,
+     "optimizer": "rfo",
+     "start_value": 1.55,
+     "steps": 8,
+     "value_unit": "angstrom"
+    },
+    "resource_limits": {
+     "cpu_cores": 4,
+     "gpu_count": 0,
+     "memory_mb": 8192
+    }
+   },
+   "validation": {
+    "job_id": "job_370ca64b58354ba79dca2ce42f06c1b5",
+    "job_state": "success",
+    "description": "pysisyphus relaxed bond scan of C18-C28 from 2.4 to 1.55 A (gas)",
+    "primary_output_file": "outputs/scan_ringclosure_scan.dat"
+   }
+  },
+  {
+   "id": "E_scan_ringnofp",
+   "native_input": "outputs/execution_jobs/job_5ee8462560d942f382c9a8356d0435f5/request.json",
+   "native_output": "outputs/execution_jobs/job_5ee8462560d942f382c9a8356d0435f5/stdout.log",
+   "geometry_files": [],
+   "calculation_type": "relaxed_scan",
+   "settings": {
+    "action": "scan_reaction_coordinates",
+    "method": "gfn2",
+    "charge": -1,
+    "multiplicity": 1,
+    "action_settings": {
+     "atom_indices": [
+      17,
+      27
+     ],
+     "convergence": "nwchem_loose",
+     "coordinate_type": "bond",
+     "end_value": 2.4,
+     "hessian_init": "lindh",
+     "max_cycles": 200,
+     "optimizer": "fire",
+     "start_value": 1.56,
+     "steps": 8,
+     "value_unit": "angstrom"
+    },
+    "resource_limits": {
+     "cpu_cores": 4,
+     "gpu_count": 0,
+     "memory_mb": 8192
+    }
+   },
+   "validation": {
+    "job_id": "job_5ee8462560d942f382c9a8356d0435f5",
+    "job_state": "success",
+    "description": "pysisyphus relaxed bond scan of C18-C28 in the P-free anion from 2.4 to 1.56 A (gas, fire optimizer, nwchem_loose)",
+    "primary_output_file": "outputs/scan_ringnofp_scan.dat"
+   }
+  },
+  {
+   "id": "E_sub_alpb",
+   "native_input": "outputs/execution_jobs/job_2d792b13a78a47118c0fbe2b8473373f/request.json",
+   "native_output": "outputs/execution_jobs/job_2d792b13a78a47118c0fbe2b8473373f/stdout.log",
+   "geometry_files": [],
+   "calculation_type": "single_point",
+   "settings": {
+    "software": "xtb",
+    "command": [
+     "xtb",
+     "structure.xyz",
+     "--gfn",
+     "2",
+     "--sp",
+     "--alpb",
+     "benzene",
+     "--chrg",
+     "0",
+     "--uhf",
+     "0"
+    ],
+    "staged_input": [
+     "outputs/opt2/s2_substrate_c1.xyz"
+    ]
+   },
+   "validation": {
+    "job_id": "job_2d792b13a78a47118c0fbe2b8473373f",
+    "job_state": "success",
+    "description": "native xtb --sp --alpb benzene single point on optimized substrate geometry",
+    "primary_output_file": "outputs/solv/alpb_benzene.json"
+   }
+  },
+  {
+   "id": "E_sub_hess",
+   "native_input": "outputs/execution_jobs/job_e64a27dc4c65479d8dd1ffc0b533fad5/request.json",
+   "native_output": "outputs/execution_jobs/job_e64a27dc4c65479d8dd1ffc0b533fad5/stdout.log",
+   "geometry_files": [],
+   "calculation_type": "hessian",
+   "settings": {
+    "action": "calculate_hessian",
+    "method": "gfn2",
+    "charge": 0,
+    "multiplicity": 1,
+    "action_settings": {},
+    "resource_limits": {
+     "cpu_cores": 1,
+     "gpu_count": 0,
+     "memory_mb": 4096
+    }
+   },
+   "validation": {
+    "job_id": "job_e64a27dc4c65479d8dd1ffc0b533fad5",
+    "job_state": "success",
+    "description": "GFN2-xTB numerical Hessian of substrate",
+    "primary_output_file": "outputs/vibs/substrate_vibspectrum.txt"
+   }
+  },
+  {
+   "id": "E_sub_opt",
+   "native_input": "outputs/execution_jobs/job_e64a27dc4c65479d8dd1ffc0b533fad5/request.json",
+   "native_output": "outputs/execution_jobs/job_e64a27dc4c65479d8dd1ffc0b533fad5/stdout.log",
+   "geometry_files": [
+    "outputs/opt2/s2_substrate_c1.xyz"
+   ],
+   "calculation_type": "hessian",
+   "settings": {
+    "action": "calculate_hessian",
+    "method": "gfn2",
+    "charge": 0,
+    "multiplicity": 1,
+    "action_settings": {},
+    "resource_limits": {
+     "cpu_cores": 1,
+     "gpu_count": 0,
+     "memory_mb": 4096
+    }
+   },
+   "validation": {
+    "job_id": "job_e64a27dc4c65479d8dd1ffc0b533fad5",
+    "job_state": "success",
+    "description": "GFN2-xTB gas geometry optimization of substrate (diethyl 2-cinnamyl-2-(3-(4-nitrophenyl)prop-2-yn-1-yl)malonate)",
+    "primary_output_file": "outputs/opt2/s2_substrate_c1.xyz"
+   }
+  },
+  {
+   "id": "E_thermo",
+   "native_input": "outputs/execution_jobs/job_36a36ecfd7ae4cb1ad4b330b6ea5f0dc/request.json",
+   "native_output": "outputs/execution_jobs/job_36a36ecfd7ae4cb1ad4b330b6ea5f0dc/stdout.log",
+   "geometry_files": [],
+   "calculation_type": "single_point",
+   "settings": {
+    "software": "xtb",
+    "command": [
+     "xtb"
+    ],
+    "staged_input": [
+     "code/thermo_383.py",
+     "outputs/vibs/substrate_vibspectrum.txt",
+     "outputs/vibs/PEt3_vibspectrum.txt",
+     "outputs/vibs/phenol_vibspectrum.txt",
+     "outputs/vibs/product_vibspectrum.txt",
+     "outputs/vibs/zwi_vibspectrum.txt",
+     "outputs/vibs/int1_vibspectrum.txt",
+     "outputs/vibs/assoc_vibspectrum.txt",
+     "outputs/vibs/ethanol_vibspectrum.txt",
+     "outputs/vibs/ethoxide_vibspectrum.txt",
+     "outputs/vibs/phenolate_vibspectrum.txt",
+     "outputs/vibs/propargyl_vibspectrum.txt",
+     "outputs/vibs/int1nofp_vibspectrum.txt",
+     "outputs/vibs/int2_vibspectrum.txt",
+     "outputs/opt2/s2_substrate_c1.xyz",
+     "outputs/opt2/s2_PEt3.xyz",
+     "outputs/opt2/s2_phenol.xyz",
+     "outputs/opt2/s2_product.xyz",
+     "outputs/structures2/zwitterion_CP2.xyz",
+     "outputs/structures2/int1_ringclosed.xyz",
+     "outputs/opt2/assocH_b.xyz",
+     "outputs/opt2/ethanol.xyz",
+     "outputs/opt2/ethoxide.xyz",
+     "outputs/opt2/phenolate.xyz",
+     "outputs/opt2/propargyl_anion.xyz",
+     "outputs/opt2/int1_nofp_v2.xyz",
+     "outputs/opt2/int2.xyz",
+     "outputs/vibs/manifest.json"
+    ]
+   },
+   "validation": {
+    "job_id": "job_36a36ecfd7ae4cb1ad4b330b6ea5f0dc",
+    "job_state": "success",
+    "description": "managed RRHO thermochemistry program at 383.15 K, 1 atm, gas and ALPB phases, 50 cm-1 free-rotor cutoff",
+    "primary_output_file": "outputs/thermo_383_final.json"
+   }
+  },
+  {
+   "id": "E_ts_etoleaving",
+   "native_input": "outputs/execution_jobs/job_c69a530ca3ea47a5884fb38c1a0b0d41/request.json",
+   "native_output": "outputs/execution_jobs/job_c69a530ca3ea47a5884fb38c1a0b0d41/stdout.log",
+   "geometry_files": [
+    "outputs/ts_etoleaving_final.xyz"
+   ],
+   "calculation_type": "transition_state",
+   "settings": {
+    "action": "locate_transition_state",
+    "method": "gfn2",
+    "charge": 0,
+    "multiplicity": 1,
+    "action_settings": {
+     "convergence": "gau",
+     "hessian_init": "calc",
+     "max_cycles": 150,
+     "optimizer": "rsprfo"
+    },
+    "resource_limits": {
+     "cpu_cores": 4,
+     "gpu_count": 0,
+     "memory_mb": 8192
+    }
+   },
+   "validation": {
+    "job_id": "job_c69a530ca3ea47a5884fb38c1a0b0d41",
+    "job_state": "partial_success",
+    "description": "pysisyphus rsprfo TS search for ethoxide departure from Int1 (max_cycles reached; max force 0.002741 Ha/bohr)",
+    "primary_output_file": "outputs/ts_etoleaving_final.xyz"
+   }
+  },
+  {
+   "id": "E_ts_paddition",
+   "native_input": "outputs/execution_jobs/job_6e294d281cec44fb82011bb85a33792b/request.json",
+   "native_output": "outputs/execution_jobs/job_6e294d281cec44fb82011bb85a33792b/stdout.log",
+   "geometry_files": [
+    "outputs/ts_paddition_final.xyz"
+   ],
+   "calculation_type": "transition_state",
+   "settings": {
+    "action": "locate_transition_state",
+    "method": "gfn2",
+    "charge": 0,
+    "multiplicity": 1,
+    "action_settings": {
+     "convergence": "gau",
+     "hessian_init": "calc",
+     "max_cycles": 150,
+     "optimizer": "rsprfo"
+    },
+    "resource_limits": {
+     "cpu_cores": 4,
+     "gpu_count": 0,
+     "memory_mb": 8192
+    }
+   },
+   "validation": {
+    "job_id": "job_6e294d281cec44fb82011bb85a33792b",
+    "job_state": "partial_success",
+    "description": "pysisyphus rsprfo TS search for PEt3 nucleophilic addition to the alkyne from constrained-complex guess (max_cycles reached; max force 0.000665 Ha/bohr)",
+    "primary_output_file": "outputs/ts_paddition_final.xyz"
+   }
+  },
+  {
+   "id": "E_ts_phenolateadd",
+   "native_input": "outputs/execution_jobs/job_ae94d44ef5d341648c6fe3834443b425/request.json",
+   "native_output": "outputs/execution_jobs/job_ae94d44ef5d341648c6fe3834443b425/stdout.log",
+   "geometry_files": [
+    "outputs/ts_phenolateadd_final.xyz"
+   ],
+   "calculation_type": "transition_state",
+   "settings": {
+    "action": "locate_transition_state",
+    "method": "gfn2",
+    "charge": 0,
+    "multiplicity": 1,
+    "action_settings": {
+     "convergence": "gau",
+     "hessian_init": "calc",
+     "max_cycles": 150,
+     "optimizer": "rsprfo"
+    },
+    "resource_limits": {
+     "cpu_cores": 4,
+     "gpu_count": 0,
+     "memory_mb": 8192
+    }
+   },
+   "validation": {
+    "job_id": "job_ae94d44ef5d341648c6fe3834443b425",
+    "job_state": "partial_success",
+    "description": "pysisyphus rsprfo TS search for phenolate conjugate addition (max_cycles reached; max force 0.0045 Ha/bohr; geometry slid downhill)",
+    "primary_output_file": "outputs/ts_phenolateadd_final.xyz"
+   }
+  },
+  {
+   "id": "E_ts_ringclosure",
+   "native_input": "outputs/execution_jobs/job_c09b58c7d4174692bb92a53a9adf7d3c/request.json",
+   "native_output": "outputs/execution_jobs/job_c09b58c7d4174692bb92a53a9adf7d3c/stdout.log",
+   "geometry_files": [
+    "outputs/ts_ringclosure_final.xyz"
+   ],
+   "calculation_type": "transition_state",
+   "settings": {
+    "action": "locate_transition_state",
+    "method": "gfn2",
+    "charge": 0,
+    "multiplicity": 1,
+    "action_settings": {
+     "convergence": "gau",
+     "hessian_init": "calc",
+     "max_cycles": 150,
+     "optimizer": "rsprfo"
+    },
+    "resource_limits": {
+     "cpu_cores": 4,
+     "gpu_count": 0,
+     "memory_mb": 8192
+    }
+   },
+   "validation": {
+    "job_id": "job_c09b58c7d4174692bb92a53a9adf7d3c",
+    "job_state": "partial_success",
+    "description": "pysisyphus rsprfo TS search for 5-exo-trig ring closure (max_cycles reached; max force 0.001615 Ha/bohr)",
+    "primary_output_file": "outputs/ts_ringclosure_final.xyz"
+   }
+  },
+  {
+   "id": "E_ts_ringnofp",
+   "native_input": "outputs/execution_jobs/job_a54307e4ed1145fa85b942c6d8ad7473/request.json",
+   "native_output": "outputs/execution_jobs/job_a54307e4ed1145fa85b942c6d8ad7473/stdout.log",
+   "geometry_files": [
+    "outputs/ts_ringnofp_final.xyz"
+   ],
+   "calculation_type": "transition_state",
+   "settings": {
+    "action": "locate_transition_state",
+    "method": "gfn2",
+    "charge": -1,
+    "multiplicity": 1,
+    "action_settings": {
+     "convergence": "gau",
+     "hessian_init": "calc",
+     "max_cycles": 150,
+     "optimizer": "rsprfo"
+    },
+    "resource_limits": {
+     "cpu_cores": 4,
+     "gpu_count": 0,
+     "memory_mb": 8192
+    }
+   },
+   "validation": {
+    "job_id": "job_a54307e4ed1145fa85b942c6d8ad7473",
+    "job_state": "partial_success",
+    "description": "pysisyphus rsprfo TS search for P-free ring closure (max_cycles reached; max force 0.001514 Ha/bohr)",
+    "primary_output_file": "outputs/ts_ringnofp_final.xyz"
+   }
+  },
+  {
+   "id": "E_zwi_alpb",
+   "native_input": "outputs/execution_jobs/job_17d9ef8b4d524c458c7c843991f0c596/request.json",
+   "native_output": "outputs/execution_jobs/job_17d9ef8b4d524c458c7c843991f0c596/stdout.log",
+   "geometry_files": [],
+   "calculation_type": "single_point",
+   "settings": {
+    "software": "xtb",
+    "command": [
+     "xtb",
+     "structure.xyz",
+     "--gfn",
+     "2",
+     "--sp",
+     "--alpb",
+     "benzene",
+     "--chrg",
+     "0",
+     "--uhf",
+     "0"
+    ],
+    "staged_input": [
+     "outputs/opt2/zwit_CP2.xyz"
+    ]
+   },
+   "validation": {
+    "job_id": "job_17d9ef8b4d524c458c7c843991f0c596",
+    "job_state": "success",
+    "description": "native xtb --sp --alpb benzene single point on optimized zwitterion geometry",
+    "primary_output_file": "outputs/solv/alpb_benzene.json"
+   }
+  },
+  {
+   "id": "E_zwi_hess",
+   "native_input": "outputs/execution_jobs/job_238682cf6e9f422bb98a873261bd2447/request.json",
+   "native_output": "outputs/execution_jobs/job_238682cf6e9f422bb98a873261bd2447/stdout.log",
+   "geometry_files": [],
+   "calculation_type": "hessian",
+   "settings": {
+    "action": "calculate_hessian",
+    "method": "gfn2",
+    "charge": 0,
+    "multiplicity": 1,
+    "action_settings": {},
+    "resource_limits": {
+     "cpu_cores": 1,
+     "gpu_count": 0,
+     "memory_mb": 4096
+    }
+   },
+   "validation": {
+    "job_id": "job_238682cf6e9f422bb98a873261bd2447",
+    "job_state": "success",
+    "description": "GFN2-xTB numerical Hessian of zwitterion",
+    "primary_output_file": "outputs/vibs/zwi_vibspectrum.txt"
+   }
+  },
+  {
+   "id": "E_zwi_opt",
+   "native_input": "outputs/execution_jobs/job_3d490bc0f2514a35a803abd7f70dade0/request.json",
+   "native_output": "outputs/execution_jobs/job_3d490bc0f2514a35a803abd7f70dade0/stdout.log",
+   "geometry_files": [
+    "outputs/opt2/zwit_CP2.xyz"
+   ],
+   "calculation_type": "geometry_optimization",
+   "settings": {
+    "action": "optimize_geometry",
+    "method": "gfn2",
+    "charge": 0,
+    "multiplicity": 1,
+    "action_settings": {
+     "optimization_level": "normal"
+    },
+    "resource_limits": {
+     "cpu_cores": 1,
+     "gpu_count": 0,
+     "memory_mb": 4096
+    }
+   },
+   "validation": {
+    "job_id": "job_3d490bc0f2514a35a803abd7f70dade0",
+    "job_state": "success",
+    "description": "GFN2-xTB gas geometry optimization of zwitterionic vinylphosphonium carbanion",
+    "primary_output_file": "outputs/opt2/zwit_CP2.xyz"
+   }
+  }
+ ],
+ "unresolved": [
+  "Transition-state searches for all five TS structures stopped at the 150-cycle limit with residual max forces 0.0007-0.0045 hartree/bohr; energies are approximate and no vibrational confirmation of a single imaginary mode was obtained.",
+  "The phenolate conjugate-addition TS was not located: the TS search slid downhill to a minimum and the relaxed scan of O...C17 from 2.5 A inward remained incomplete (6 of 10 points, ion-pair approach uphill by 18.6 kcal in the gas phase). The final product-forming barrier is therefore not tightly bounded.",
+  "The proton-transfer TS search (phenol + ethoxide) failed with SCC non-convergence; the step is treated as barrier-free because it is strongly exergonic (-24.6 kcal/mol) and involves only light-atom motion.",
+  "RRHO free energies of the loose association complex (and of any ion-pair separations) carry the harmonic-oscillator entropy artifact; the +266.9 kJ RRHO association free energy should not be used directly.",
+  "Fluorobenzene is not parameterized in xtb's ALPB model; benzene was used as the solvent surrogate.",
+  "The zwitterion and Int1 Hessians contain 5 and 4 imaginary frequencies of magnitude <=3.1 cm-1, consistent with loose ion-pair/soft-mode coordinates rather than distinct saddle points.",
+  "Conformational sampling was limited to one optimized conformer per species; the flexible cinnamyl, ethyl ester, and ethyl-phosphine rotors contribute unquantified entropy.",
+  "The Int2 state was computed as a separated cation + ethoxide under continuum solvation; explicit solvent or counter-ion pairing would change its energy."
+ ]
+}

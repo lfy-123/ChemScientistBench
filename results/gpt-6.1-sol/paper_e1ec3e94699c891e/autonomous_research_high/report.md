@@ -1,0 +1,73 @@
+The three dyes share a bright, delocalized donor–bridge–acceptor excitation that supports long-wavelength fluorescence. YBL-OH and YBL have almost the same intrinsic chromophore in the calculations. Replacing their quinolinium acceptor with YOL’s smaller pyridinium acceptor raises the excitation energies and changes the ordering of charge-transfer and local excitations when the backbone twists. Molecular motion demonstrably changes the optical states, making restriction of motion a compatible contribution to aggregation-sensitive emission. The calculations establish energetic relationships relevant to photoactivity, but establish neither a molecular ROS-production rate nor an intersystem-crossing rate or ROS quantum yield.
+
+The supplied species are bromide salts. The calculated species are their full organic **+1 cations**, each with a closed-shell singlet reference and an E vinyl linkage. The triarylamine nitrogen is neutral; the alkylated quinolinium or pyridinium nitrogen carries the formal positive charge. Explicit bromide, solvent molecules, PBS ions, aggregates and oxygen are omitted. YBL-OH is C41H41N2OS+ with N-(CH2)8-OH, YBL is C42H43N2S+ with N-(CH2)8-CH3, and YOL is C38H41N2S+ with the same nonyl substituent as YBL. The OH is a terminal alcohol beyond eight saturated methylenes, not a conjugated phenol. These distinctions were checked against the supplied identities by molecular-graph, formula, charge and stereochemistry audits (E_identity in `report/results.json`).
+
+The experiments represented by the input are distinct physical situations: fluorescence increases as ethanol rises from 0 to 99 vol% in DMSO/ethanol, whereas the light-dependent DCFH response uses 5 μM dye and 10 μM DCFH in PBS under 470 nm illumination at 50 mW cm−2. Temperature, PBS pH/ionic strength, aggregate structures, lifetimes, spectra and calibrated ROS yields are not supplied. No experimental ordering of the three ROS responses is given. A calculated DMSO monomer must therefore not be identified with an observed PBS aggregate or ion pair.
+
+The calculation sequence followed screening, refinement, validation and analysis. RDKit 2025.09.5 generated 24 ETKDGv3 conformers per dye with seed 29173 and relaxed them with MMFF94s. The lowest converged screened conformer of each full cation underwent an independent ORCA 6.1.1 B97-3c ground-state optimization in CPCM(DMSO). These geometries, denoted q0, were reused for vertical states, solvent checks and torsional perturbations. CAM-B3LYP/def2-SVP with def2/J, RIJCOSX, TightSCF and TDA supplied eight singlets and eight triplets per geometry. Separate S1 optimizations used three singlet roots and IRoot 1; the resulting geometries are denoted q1. Both singlets and triplets were subsequently evaluated at each q1. All six optimizations converged; mapped heavy-atom bonds and E geometry were retained. No Hessians were calculated, so these are converged stationary geometries, not proven minima or an exhaustive conformer ensemble.
+
+The q0 transitions use non-equilibrium LR-CPCM; S1 optimization and q1 transitions use equilibrium LR-CPCM. ORCA’s effective DMSO parameters were ε = 47.381 and refractive index 1.417. A water check used ε = 80.151 and refractive index 1.3328 at unchanged q0 geometries. A separate def2-TZVP check calculated four singlets and four triplets at q0. SCF MaxIter was 300; geometry MaxIter was 250 for S0 and 150 for S1; TD MaxIter was 150. These are electronic energies without thermal corrections or an assigned calculation temperature. The method was selected to describe extended valence excitations with charge-transfer character; the basis check tests basis sensitivity, not all functional or solvation errors.
+
+The resulting optical energies are:
+
+| Dye | q0 SVP S1 (eV) | q0 oscillator strength | q0 TZVP S1 (eV) | q1 SVP S1 gap (eV) | q1 gap wavelength (nm) |
+|---|---:|---:|---:|---:|---:|
+| YBL-OH | 2.454 | 2.197 | 2.417 | 1.924 | 644.4 |
+| YBL | 2.453 | 2.189 | 2.416 | 1.916 | 647.0 |
+| YOL | 2.690 | 2.174 | 2.645 | 2.086 | 594.3 |
+
+The relaxed-geometry singlets remain bright and their lower gaps support long-wavelength emission after excitation. These wavelengths are hc divided by electronic gaps, **not calculated vibronic band maxima or measured emission peaks**. q0 and q1 also use different solvent-response approximations, so their gap difference is not a pure geometric reorganization energy. The quinolinium-versus-pyridinium red shift persists: YBL lies 0.237 eV below YOL at q0/SVP, 0.228 eV below it at q0/TZVP, and 0.170 eV below it at q1/SVP. In contrast, YBL-OH minus YBL is only 0.00063 eV at q0/SVP, 0.00079 eV at q0/TZVP and 0.00791 eV at q1/SVP. Those small tail differences do not support a meaningful intrinsic spectral ranking. Changing only the dielectric model from DMSO to water raises the q0 singlet energies by 0.027–0.028 eV and preserves both comparisons (E_optical and E_validation).
+
+Spatial evidence establishes what these excitations represent. ORCA natural transition orbitals (NTOs) were exported with coefficients, basis data and AO overlap matrices. Managed analysis verified atom identity, charge/spin, positive overlap matrices and selected-orbital normalization, then formed symmetric Löwdin hole/electron populations, weighted by the native NTO pair weights. Included weights exceeded 0.990 and normalization residuals were below 10−13. The q0 populations are fractions of each normalized hole or electron distribution:
+
+| Dye | Donor hole → electron | Acceptor hole → electron | Atom-weighted centroid separation (Å) |
+|---|---:|---:|---:|
+| YBL-OH | 0.411 → 0.120 | 0.129 → 0.424 | 3.49 |
+| YBL | 0.411 → 0.121 | 0.128 → 0.425 | 3.50 |
+| YOL | 0.451 → 0.150 | 0.089 → 0.338 | 3.44 |
+
+There is donor-to-acceptor redistribution, but substantial hole and electron population also occupies the vinyl/thiophene bridge. Thus these are delocalized excitations with charge-transfer character, rather than fully separated donor and acceptor states. Atom-population overlaps are about 0.753 for the quinolinium pair and 0.783 for YOL. At q1 the same qualitative character persists, with centroid separations about 2.13 Å for YBL-OH/YBL and 2.21 Å for YOL. YBL-OH and YBL remain nearly indistinguishable spatially. Their entire saturated tails carry less than 1% of either distribution at q0 and q1. An OH-induced increase in conjugation, exceptional charge separation or a new phenolic excited-state proton-transfer mechanism is therefore unsupported. The OH can still change hydration, hydrogen bonding and packing; those environmental effects were not calculated. Löwdin populations and atom-position centroids are partition-dependent spatial proxies, not unique transferred charges or real-space density integrals (the E_spatial records).
+
+To test motion sensitivity, two different backbone bonds were rigidly rotated to 45° and 90° for all three dyes: donor phenyl–thiophene and acceptor–vinyl. Other q0 coordinates were retained. These twelve calculations gave coordinate-specific responses:
+
+| Dye | Donor/thiophene 90° S1 oscillator strength | Acceptor/vinyl 90° S1 oscillator strength | Acceptor/vinyl ΔE0 (eV) | Acceptor/vinyl ΔE1 (eV) |
+|---|---:|---:|---:|---:|
+| YBL-OH | 1.916 | 0.000810 | 0.433 | 0.840 |
+| YBL | 1.908 | 0.000553 | 0.434 | 0.839 |
+| YOL | 2.026 | 1.740163 | 0.456 | 1.152 |
+
+The donor/thiophene twist blue-shifts all three transitions while leaving them bright. The acceptor/vinyl twist nearly darkens the quinolinium lowest singlets, but YOL’s lowest singlet stays bright. Additional NTO calculations identify the physical distinction. At the acceptor-twisted YBL geometry, S1 at 2.858 eV directs 0.929 of the electron population to the acceptor and has a centroid separation of 5.98 Å; S2 at 3.331 eV is mainly donor/bridge-local and bright. At the analogous YOL geometry, the mainly donor/bridge-local excitation is S1 at 3.387 eV; the acceptor-directed excitation is S2 at 3.399 eV, with acceptor electron population 0.858. The closely spaced YOL pair is especially sensitive to method and geometry. Comparing root number alone would conflate different spatial excitations (E_twisted_state_mapping).
+
+These tests support coupling between backbone motion and optical character. They do not establish that the tested twisted endpoints are reached in fluorescence experiments: the rigid S1 endpoints are higher in energy than the corresponding q0 S1, and no relaxed path, excited-state barrier or internal-conversion dynamics was computed. Restricting intramolecular motion could reduce nonradiative loss in aggregates and preserve emission, but a universal “all rotors become dark” account fails these tests. In particular, YOL remains bright at both tested 90° coordinates. Suppressed internal conversion, altered radiative strength, dielectric effects and packing cannot be separated from the supplied intensity trend alone. Fluorescence branching depends on rates such as ΦF = kr/(kr + kIC + kISC + …); neither a molecular geometry nor an oscillator strength supplies those competing rates. The shared aggregation-sensitive observation is therefore compatible with a motion-sensitive chromophore, while its actual decay mechanism remains unresolved (E_torsions).
+
+The ROS-related energetic comparison uses singlets and triplets at the **same nuclear geometry and solvent response** within each column:
+
+| Dye | q0 S1−T1 (eV) | q0 T2−S1 (eV) | q1 S1−T1 (eV) | q1 T2−S1 (eV) |
+|---|---:|---:|---:|---:|
+| YBL-OH | 0.880 | 0.162 | 0.691 | 0.464 |
+| YBL | 0.879 | 0.162 | 0.688 | 0.468 |
+| YOL | 0.955 | 0.127 | 0.768 | 0.452 |
+
+All three have a lower triplet beneath the bright singlet. The quinolinium dyes have somewhat smaller S1−T1 separations; YOL has the closer higher triplet at q0. The larger-basis q0 S1−T1 separations are 0.861, 0.860 and 0.932 eV for YBL-OH, YBL and YOL, respectively. Relaxation changes the triplet context substantially. These are vertical state separations, not adiabatic triplet energies, spin-crossing barriers or rate constants. A smaller S1−T1 gap is a possible energetic contribution to spin conversion, but does not establish its rate or make every relevant triplet comparison more favorable. Suitable spin/vibronic coupling and state populations still matter. No spin-orbit couplings, ISC rates, triplet lifetimes or oxygen reactions were calculated (E_triplets).
+
+The 470 nm photon energy is 2.638 eV, in the visible excitation region of this model. Single vertical energies do not determine absorption at exactly 470 nm in PBS, particularly across different aggregation states. The DCFH signal establishes the supplied light-dependent oxidation response, but does not identify a unique ROS or distinguish Type I from Type II photochemistry. Indicator response also depends on absorbed photons, active dye concentration, oxygen availability, branching and probe chemistry. Accordingly, these data support a shared photoactive excited-state framework and finite energetic differences; they establish no ROS-yield ranking, no distinct molecular ROS-production constant and no superiority of YBL-OH over YBL. Emission and photochemistry can coexist as branches of an excited-state population without either measurement specifying the other branch’s yield.
+
+An explicit energy audit was necessary. In these TD jobs, ORCA’s `FINAL SINGLE POINT ENERGY` is the selected S1 total energy, not the ground-state energy. The first managed analysis misassigned that label and double-counted an excitation difference in its torsional arithmetic. That output is preserved as the scientifically failed, superseded investigation I_superseded_analysis. All reported torsional energies use the corrected analysis:
+
+ΔE0(θ) = [E(SCF, θ) − E(SCF, q0)] × 27.211386245988 eV/Eh;
+
+ΔE1(θ) = ΔE0(θ) + ω1(θ) − ω1(q0).
+
+The independently checked identity Efinal = E(SCF) + ω1 has maximum residual 3.1 × 10−8 Eh across the corrected TD dataset. These differences describe unrelaxed molecular electronic energies; no oxygen reaction energy or stoichiometric reaction value is reported. Spectral energies and oscillator strengths were read directly from native transition tables and were unaffected by the corrected energy interpretation.
+
+The study completed 32 native quantum jobs and ten native NTO exports, with scientific analysis executed as managed `JobContext` programs in the explicit core runtime. Most quantum jobs used 16 cores and 48000 MiB reservations; basis checks used 16/64000, the final YBL-OH q1 job 32/96000, and the two twisted-state checks 24/64000. Concurrent reservations fit the 48-core/204800-MiB envelope; no GPU was used. Native logs retain actual elapsed times, including 55 min 18 s for the YBL ground-state optimization. Formula/state checks, optimization convergence, NTO normalization and corrected energy arithmetic were inspected separately from tool success. All native calculations used in the conclusions finished normally. Remaining uncertainties are physical-model limitations, not pending calculations.
+
+The evidence remains at its original workspace-relative paths. `report/results.json` links hypotheses, investigations, numerical evidence, conclusions and limitations and lists the native inputs, outputs, structures and analysis files in its artifact index. Principal entry points are:
+
+- `outputs/calculation_index.json`: molecule/stage-to-native-job mapping, including the additional twisted-state calculations.
+- `outputs/execution_jobs/job_b70cdd3e739e4211b6773c579eb4e997/outputs/identity.json`: formula, charge, E-stereochemistry, screened conformers and atom/fragment mappings; the adjacent `models` directory retains mapped MOL/XYZ inputs.
+- `outputs/execution_jobs/job_0e37535d24be42769ee52b9b14a30f16/outputs/comparative_analysis.json`: corrected energies, full transitions, geometry checks, differences and native source paths. The earlier `job_903164b85d0a444ba5cfcef6cd4ca3a7` analysis is superseded.
+- `outputs/execution_jobs/job_d15d47408bcc42179dec6e436bc57207/outputs/spatial_q0.json`: all three q0 NTO analyses.
+- `outputs/execution_jobs/job_7d904558d5b94d2491300a707d25caef/outputs/spatial_q1_core.json` and `outputs/execution_jobs/job_b197016ed6da4cac8630e1264cc02f91/outputs/spatial_q1_oh.json`: q1 NTO analyses.
+- `outputs/execution_jobs/job_69181e15d696438e8dd9fd85575e564f/outputs/spatial_twisted.json`: spatial correspondence of the twisted S1/S2 states.
+- `code/assemble_submission.py`, `code/analyze_results.py` and `code/analyze_nto.py`: complete managed synthesis, energy/geometry analysis and spatial-analysis programs. Original program snapshots and submission receipts remain with each managed job.

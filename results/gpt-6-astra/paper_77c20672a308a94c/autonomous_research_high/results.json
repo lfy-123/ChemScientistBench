@@ -1,0 +1,679 @@
+{
+  "schema_version": "research-submission/v1-20261014",
+  "hypotheses": [
+    {
+      "hypothesis_id": "H1",
+      "statement": "The constituent 3T-CN unit is harder to ionize and more polar than BDD.",
+      "status": "Supported within the calculated gas-phase unit conformers."
+    },
+    {
+      "hypothesis_id": "H2",
+      "statement": "Isolated-unit frontier-energy ordering directly determines the substitution response of the incorporated backbone independent of conformation.",
+      "status": "Not supported: matched-prefix controls show an angle-dependent HOMO sign reversal."
+    },
+    {
+      "hypothesis_id": "H3",
+      "statement": "The specified substitution changes the terminal junction's torsional compliance and optimized twist.",
+      "status": "Supported in both sampled conformer sets and two electronic-structure methods."
+    },
+    {
+      "hypothesis_id": "H4",
+      "statement": "The molecular changes imply a uniquely determined reduction in bulk aggregation.",
+      "status": "Not established: increased torsional disorder and increased polarity provide competing possible contributions."
+    }
+  ],
+  "investigations": [
+    {
+      "investigation_id": "I1",
+      "purpose": "Build the exact methyl-substituted, H-capped isolated units and specified four-residue sequences.",
+      "method": "RDKit explicit labelled graph construction, sanitization, formula/cap/atom-map checks; ETKDGv3 and MMFF94s initial sampling.",
+      "status": "completed",
+      "artifact_paths": [
+        "data/inputs/system.json",
+        "code/build_models.py",
+        "outputs/model_manifest.json",
+        "outputs/models/chain_BDD/graph.mol",
+        "outputs/models/chain_CN/graph.mol"
+      ],
+      "outcome": "Correct 146-atom BDD and 138-atom CN chains; CN attaches through 5-double-prime. The compared junction is third BDT-F to fourth residue.",
+      "next_decision": "Retain exact maps for geometry and orbital analyses; do not reinterpret composition labels as short-chain compositions."
+    },
+    {
+      "investigation_id": "I2",
+      "purpose": "Obtain and validate multiple chain conformations without a supplied preferred geometry.",
+      "method": "28 GFN2-xTB optimizations followed by r2SCAN-3c optimizations of selected unit and chain basins; explicit graph/geometry audit; consistent-grid BDD conformer energy check.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/screen_summary.json",
+        "outputs/recovered_results.json",
+        "outputs/repaired_BDD_geometry.json",
+        "outputs/execution_jobs/job_d9a3a2b5c32f40b0956781037dd25606/stdout.log",
+        "outputs/execution_jobs/job_2b2e764321f0464a9cd91e9937d3c7f5/stdout.log"
+      ],
+      "outcome": "Two converged chain conformers per composition. BDD anti is 0.9682 kcal/mol below sampled BDD syn; CN syn is 0.5701 kcal/mol below sampled CN anti. Original BDD optimization failed and was repaired.",
+      "next_decision": "Compare both conformers; use sampled rankings without global-minimum or thermal-population claims."
+    },
+    {
+      "investigation_id": "I3",
+      "purpose": "Establish constituent-unit donor energetics and polarity.",
+      "method": "PBE0-D4/def2-TZVP neutral and vertical cation energies, orbital energies and dipoles; omegaB97X-D4 unit check; refined CN geometry sensitivity.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/unit_electronic_energies.json",
+        "outputs/unit_electronic_specs.json",
+        "outputs/unit_validation.json",
+        "outputs/initial_chain_electronics.json",
+        "outputs/execution_jobs/job_e99a90dfe29d4f658696b0dce2e6e30c/stdout.log",
+        "outputs/execution_jobs/job_70d642fd3ad24ffcb7f688011b48eee4/stdout.log"
+      ],
+      "outcome": "Refined 3T-CN has HOMO lower by 0.0650 eV, vertical IP higher by 0.1464 eV and a much larger dipole than BDD, while its LUMO is higher by 0.1182 eV.",
+      "next_decision": "Test these relationships in actual incorporated backbones rather than assigning unit properties to the polymer."
+    },
+    {
+      "investigation_id": "I4",
+      "purpose": "Measure donor energetics and orbital/ionization distributions in both complete finite backbones.",
+      "method": "PBE0-D4/def2-TZVP neutral/cation single points for four chain conformers; omegaB97X-D4 validation of selected pair; normalized native-MO Loewdin and Mulliken residue partitions; Hirshfeld cation-minus-neutral charge analysis.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/final_chain_electronics.json",
+        "outputs/final_chain_electronic_specs.json",
+        "outputs/final_orbital_index.json",
+        "outputs/comparative_summary.json",
+        "outputs/execution_jobs/job_326aa4dd78fe424ea95d6087be765dfb/stdout.log",
+        "outputs/execution_jobs/job_103a3fc597474d7887de3b383b67dcb9/stdout.log",
+        "outputs/execution_jobs/job_355f30765e294b47a8232266f3931212/stdout.log",
+        "outputs/execution_jobs/job_cb6a9feb3c9648759f204bf48c4e2dd6/stdout.log"
+      ],
+      "outcome": "Selected CN chain HOMO is lower by 0.0624 eV and vertical IP higher by 0.0651 eV. The same donor trend holds across sampled conformers and the selected-pair HOMO shift is -0.0815 eV with omegaB97X-D4. Frontier orbitals and ionization response span several residues.",
+      "next_decision": "Interpret modest donor weakening within finite gas-phase models; do not equate orbital energies with device voltage or electrochemical potentials."
+    },
+    {
+      "investigation_id": "I5",
+      "purpose": "Determine structural compliance at the specified substituted terminal junction.",
+      "method": "Bidirectional 25-point GFN2-xTB relaxed constrained scans at 15-degree spacing; unrestrained energy validation for all 50 forward geometries; eight r2SCAN-3c single-point checks.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/bidirectional_scan.json",
+        "outputs/bidirectional_scan.csv",
+        "outputs/terminal_scan_energies.json",
+        "outputs/dft_scan_check.json",
+        "report/images/terminal_torsion.png"
+      ],
+      "outcome": "CN junction is more twisted in both sampled optimized conformers and has lower scan energy spans and lower orthogonal-point penalties with both methods. DFT reverses the CN syn/anti ranking from xTB.",
+      "next_decision": "Use these as molecular flexibility/planarity evidence, not activation free energies or bulk aggregation free energies."
+    },
+    {
+      "investigation_id": "I6",
+      "purpose": "Test whether isolated-unit electronic ordering survives incorporation at matched geometry and reduced terminal pi coupling.",
+      "method": "Four unoptimized rigid controls with an identical first-three-residue prefix and terminal torsion 180 or 90 degrees; PBE0-D4 energies and normalized MO partitions.",
+      "status": "completed",
+      "artifact_paths": [
+        "code/prepare_backbone_controls.py",
+        "outputs/execution_jobs/job_bf5f556e881245aeaa6c75d17d4f3a84/outputs/backbone_controls_manifest.json",
+        "outputs/control_orbital_exports.json",
+        "outputs/control_orbital_analyses.json",
+        "outputs/comparative_summary.json",
+        "outputs/execution_jobs/job_f7ac2e63157449938733069115377f65/stdout.log"
+      ],
+      "outcome": "CN-minus-BDD HOMO shift changes from +0.0167 eV at 180 degrees to -0.0208 eV at 90 degrees. Terminal HOMO/LUMO weights fall below 0.007 for both orthogonal controls. The failed CN90 native attempt was repaired before use.",
+      "next_decision": "Reject a geometry-independent transfer of isolated-unit HOMO ordering. Retain electrostatic, steric and internal-geometry confounding in interpretation."
+    },
+    {
+      "investigation_id": "I7",
+      "purpose": "Assess stationary-point reliability and recover native failures honestly.",
+      "method": "Numerical r2SCAN-3c unit Hessians; six displaced CN reoptimizations with finer grid/tighter convergence; refined Hessian; 15 direct finite-displacement energy tests; inspection of native failures.",
+      "status": "partial",
+      "artifact_paths": [
+        "outputs/recovered_results.json",
+        "outputs/mode_curvature_summary.json",
+        "outputs/grid_refinement_submissions.json",
+        "outputs/execution_jobs/job_8b08a3cd211c41ffbcbbac3e6371ba8b/stdout.log",
+        "outputs/execution_jobs/job_1fdb90d25cfc451fa96fbd7f6c4065c1/stdout.log",
+        "outputs/execution_jobs/job_b2a5fe66b1624e14811cca8f19f1d61c/stdout.log",
+        "outputs/execution_jobs/job_b2a5fe66b1624e14811cca8f19f1d61c/stderr.log"
+      ],
+      "outcome": "Small imaginary unit modes persist, including -23.80 cm^-1 for refined CN. All tested +/-0.1 and +/-0.2 Angstrom mode displacements raise energy. Native BDD and CN90 failures were repaired successfully; infinitesimal curvature remains unresolved and chain Hessians were not calculated.",
+      "next_decision": "Call structures optimized conformers, not certified minima; omit harmonic free energies and populations."
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "E1",
+      "investigation_ids": [
+        "I1",
+        "I2"
+      ],
+      "description": "Exact finite chemical objects, constitution, caps and terminal connection convention.",
+      "artifact_paths": [
+        "outputs/model_manifest.json",
+        "report/graph_figures/chain_BDD.svg",
+        "report/graph_figures/chain_CN.svg"
+      ],
+      "quantities": [
+        {
+          "name": "BDD-chain atom count",
+          "value": 146,
+          "unit": "atoms",
+          "conditions": "Methyl side chains; explicit H; neutral singlet",
+          "definition": "All nuclei in BDT-F–BDD–BDT-F–BDD"
+        },
+        {
+          "name": "CN-chain atom count",
+          "value": 138,
+          "unit": "atoms",
+          "conditions": "Methyl side chains; explicit H; neutral singlet; incoming 5-double-prime connection",
+          "definition": "All nuclei in BDT-F–BDD–BDT-F–3T-CN"
+        }
+      ]
+    },
+    {
+      "evidence_id": "E2",
+      "investigation_ids": [
+        "I3"
+      ],
+      "description": "Unit substitution increases ionization cost and polarity, while HOMO and LUMO move in opposite directions.",
+      "artifact_paths": [
+        "outputs/unit_electronic_energies.json",
+        "outputs/initial_chain_electronics.json",
+        "outputs/unit_validation.json",
+        "outputs/comparative_summary.json",
+        "outputs/execution_jobs/job_2c2899c7f41641eda91d2f75068147b2/outputs/geometry_summary.json",
+        "outputs/execution_jobs/job_2cc71fb800e443dd9ac77d9a320c1ba4/outputs/geometry_summary.json"
+      ],
+      "quantities": [
+        {
+          "name": "BDD vertical IP",
+          "value": 7.045141633454259,
+          "unit": "eV",
+          "conditions": "Gas phase; PBE0-D4/def2-TZVP, RIJCOSX, DEFGRID3, neutral singlet; r2SCAN-3c optimized conformer",
+          "definition": "[E(cation at neutral geometry)-E(neutral)]*27.211386245988"
+        },
+        {
+          "name": "Refined 3T-CN vertical IP",
+          "value": 7.1915116872038025,
+          "unit": "eV",
+          "conditions": "Gas phase; PBE0-D4/def2-TZVP, RIJCOSX, DEFGRID3, neutral singlet; r2SCAN-3c optimized conformer; CN DEFGRID3 VeryTightOpt refinement",
+          "definition": "Fixed-neutral-geometry deltaSCF IP"
+        },
+        {
+          "name": "CN-minus-BDD unit HOMO shift",
+          "value": -0.065,
+          "unit": "eV",
+          "conditions": "Gas phase; PBE0-D4/def2-TZVP, RIJCOSX, DEFGRID3, neutral singlet; r2SCAN-3c optimized conformer; refined CN",
+          "definition": "Neutral CN HOMO eigenvalue minus BDD HOMO eigenvalue"
+        },
+        {
+          "name": "CN-minus-BDD unit LUMO shift",
+          "value": 0.1182,
+          "unit": "eV",
+          "conditions": "Gas phase; PBE0-D4/def2-TZVP, RIJCOSX, DEFGRID3, neutral singlet; r2SCAN-3c optimized conformer; refined CN",
+          "definition": "Neutral CN LUMO eigenvalue minus BDD LUMO eigenvalue"
+        },
+        {
+          "name": "BDD dipole",
+          "value": 0.307924815,
+          "unit": "D",
+          "conditions": "Gas phase; PBE0-D4/def2-TZVP, RIJCOSX, DEFGRID3, neutral singlet; r2SCAN-3c optimized conformer",
+          "definition": "Magnitude of neutral permanent dipole"
+        },
+        {
+          "name": "Refined 3T-CN dipole",
+          "value": 4.258404168,
+          "unit": "D",
+          "conditions": "Gas phase; PBE0-D4/def2-TZVP, RIJCOSX, DEFGRID3, neutral singlet; r2SCAN-3c optimized conformer",
+          "definition": "Magnitude of neutral permanent dipole"
+        }
+      ]
+    },
+    {
+      "evidence_id": "E3",
+      "investigation_ids": [
+        "I4"
+      ],
+      "description": "Actual finite-chain donor energies, checked with deltaSCF, alternate conformers and an independent functional.",
+      "artifact_paths": [
+        "outputs/final_chain_electronics.json",
+        "outputs/comparative_summary.json",
+        "outputs/electronic_comparison.csv",
+        "report/images/electronic_comparison.png"
+      ],
+      "quantities": [
+        {
+          "name": "BDD anti HOMO",
+          "value": -5.3449,
+          "unit": "eV",
+          "conditions": "Gas phase; PBE0-D4/def2-TZVP, RIJCOSX, DEFGRID3, neutral singlet; r2SCAN-3c optimized conformer",
+          "definition": "Highest occupied neutral orbital eigenvalue"
+        },
+        {
+          "name": "CN syn HOMO",
+          "value": -5.4073,
+          "unit": "eV",
+          "conditions": "Gas phase; PBE0-D4/def2-TZVP, RIJCOSX, DEFGRID3, neutral singlet; r2SCAN-3c optimized conformer",
+          "definition": "Highest occupied neutral orbital eigenvalue"
+        },
+        {
+          "name": "BDD anti vertical IP",
+          "value": 5.993922849523446,
+          "unit": "eV",
+          "conditions": "Gas phase; PBE0-D4/def2-TZVP, RIJCOSX, DEFGRID3, neutral singlet; r2SCAN-3c optimized conformer",
+          "definition": "Fixed-neutral-geometry cation-doublet minus neutral-singlet energy"
+        },
+        {
+          "name": "CN syn vertical IP",
+          "value": 6.0590322071558775,
+          "unit": "eV",
+          "conditions": "Gas phase; PBE0-D4/def2-TZVP, RIJCOSX, DEFGRID3, neutral singlet; r2SCAN-3c optimized conformer",
+          "definition": "Fixed-neutral-geometry cation-doublet minus neutral-singlet energy"
+        },
+        {
+          "name": "Selected-chain CN-minus-BDD IP shift",
+          "value": 0.06510935763243175,
+          "unit": "eV",
+          "conditions": "Gas phase; PBE0-D4/def2-TZVP, RIJCOSX, DEFGRID3, neutral singlet; r2SCAN-3c optimized conformer",
+          "definition": "CN syn IP minus BDD anti IP"
+        },
+        {
+          "name": "Selected-chain CN-minus-BDD HOMO shift",
+          "value": -0.0624,
+          "unit": "eV",
+          "conditions": "Gas phase; PBE0-D4/def2-TZVP, RIJCOSX, DEFGRID3, neutral singlet; r2SCAN-3c optimized conformer",
+          "definition": "CN syn HOMO minus BDD anti HOMO"
+        },
+        {
+          "name": "Independent-functional chain HOMO shift",
+          "value": -0.0815,
+          "unit": "eV",
+          "conditions": "Gas phase; omegaB97X-D4/def2-TZVP, RIJCOSX, DEFGRID3; same selected geometries",
+          "definition": "CN syn HOMO minus BDD anti HOMO"
+        },
+        {
+          "name": "Selected BDD chain dipole",
+          "value": 2.255537612,
+          "unit": "D",
+          "conditions": "Gas phase; PBE0-D4/def2-TZVP, RIJCOSX, DEFGRID3, neutral singlet; r2SCAN-3c optimized conformer",
+          "definition": "Neutral permanent dipole magnitude"
+        },
+        {
+          "name": "Selected CN chain dipole",
+          "value": 4.151685795,
+          "unit": "D",
+          "conditions": "Gas phase; PBE0-D4/def2-TZVP, RIJCOSX, DEFGRID3, neutral singlet; r2SCAN-3c optimized conformer",
+          "definition": "Neutral permanent dipole magnitude"
+        }
+      ]
+    },
+    {
+      "evidence_id": "E4",
+      "investigation_ids": [
+        "I4",
+        "I6"
+      ],
+      "description": "Frontier states and ionization response are properties of the incorporated conjugated segment, not a lone terminal unit.",
+      "artifact_paths": [
+        "outputs/comparative_summary.json",
+        "outputs/final_orbital_index.json",
+        "outputs/execution_jobs/job_0e04e427b99a4a7798e180f3cf3d3570/outputs/orbital_analysis.json",
+        "outputs/execution_jobs/job_5989d1a3f66a4038b22633b3a5648e5f/outputs/orbital_analysis.json"
+      ],
+      "quantities": [
+        {
+          "name": "CN syn terminal HOMO weight",
+          "value": 0.16594429091943425,
+          "unit": "fraction",
+          "conditions": "Gas phase; PBE0-D4/def2-TZVP, RIJCOSX, DEFGRID3, neutral singlet; r2SCAN-3c optimized conformer",
+          "definition": "Sum of |S^(1/2)C|^2 over fourth-residue mapped atoms"
+        },
+        {
+          "name": "CN syn terminal LUMO weight",
+          "value": 0.0917584061525609,
+          "unit": "fraction",
+          "conditions": "Gas phase; PBE0-D4/def2-TZVP, RIJCOSX, DEFGRID3, neutral singlet; r2SCAN-3c optimized conformer",
+          "definition": "Loewdin fourth-residue LUMO population"
+        },
+        {
+          "name": "CN syn remaining BDD LUMO weight",
+          "value": 0.6430120023164967,
+          "unit": "fraction",
+          "conditions": "Gas phase; PBE0-D4/def2-TZVP, RIJCOSX, DEFGRID3, neutral singlet; r2SCAN-3c optimized conformer",
+          "definition": "Loewdin second-residue LUMO population"
+        },
+        {
+          "name": "BDD anti terminal LUMO weight",
+          "value": 0.23590506174614279,
+          "unit": "fraction",
+          "conditions": "Gas phase; PBE0-D4/def2-TZVP, RIJCOSX, DEFGRID3, neutral singlet; r2SCAN-3c optimized conformer",
+          "definition": "Loewdin fourth-residue LUMO population"
+        },
+        {
+          "name": "CN syn ionization charge change on terminal residue",
+          "value": 0.224354,
+          "unit": "e",
+          "conditions": "Gas phase; PBE0-D4/def2-TZVP, RIJCOSX, DEFGRID3, neutral singlet; r2SCAN-3c optimized conformer; cation doublet",
+          "definition": "Hirshfeld terminal cation charge minus neutral charge, including electronic relaxation"
+        }
+      ]
+    },
+    {
+      "evidence_id": "E5",
+      "investigation_ids": [
+        "I2",
+        "I5"
+      ],
+      "description": "The correct terminal CN junction is more twisted and more compliant in the sampled finite backbones.",
+      "artifact_paths": [
+        "outputs/repaired_BDD_geometry.json",
+        "outputs/recovered_results.json",
+        "outputs/bidirectional_scan.json",
+        "outputs/dft_scan_check.json",
+        "outputs/comparative_summary.json"
+      ],
+      "quantities": [
+        {
+          "name": "BDD anti terminal twist",
+          "value": 6.9887120321056955,
+          "unit": "degree",
+          "conditions": "r2SCAN-3c DEFGRID3 VeryTightSCF TightOpt optimized conformer",
+          "definition": "min(|S-C-C-S torsion|,180-|torsion|) at third-to-fourth junction"
+        },
+        {
+          "name": "CN syn terminal twist",
+          "value": 25.5384,
+          "unit": "degree",
+          "conditions": "r2SCAN-3c TightOpt optimized conformer",
+          "definition": "Folded terminal S-C-C-S torsion"
+        },
+        {
+          "name": "BDD forward scan span",
+          "value": 7.24302,
+          "unit": "kcal/mol",
+          "conditions": "GFN2-xTB, relaxed constrained forward scan, 15-degree spacing, electronic smearing 300 K",
+          "definition": "Maximum minus minimum sampled electronic energy, excluding restraint energy"
+        },
+        {
+          "name": "CN forward scan span",
+          "value": 6.11832,
+          "unit": "kcal/mol",
+          "conditions": "Same settings as BDD scan",
+          "definition": "Maximum minus minimum sampled electronic energy, excluding restraint energy"
+        },
+        {
+          "name": "BDD DFT +90-degree penalty",
+          "value": 5.60706,
+          "unit": "kcal/mol",
+          "conditions": "r2SCAN-3c single points on GFN2 scan structures",
+          "definition": "Energy at near +90 degrees minus energy of near-180-degree reference"
+        },
+        {
+          "name": "CN DFT +90-degree penalty",
+          "value": 3.24063,
+          "unit": "kcal/mol",
+          "conditions": "Same DFT/GFN2 protocol",
+          "definition": "Energy at near +90 degrees minus energy of near-180-degree reference"
+        },
+        {
+          "name": "BDD sampled syn-minus-anti energy",
+          "value": 0.9682285246320393,
+          "unit": "kcal/mol",
+          "conditions": "r2SCAN-3c DEFGRID3; syn geometry from original optimization; repaired anti geometry",
+          "definition": "Same-composition electronic conformer energy difference"
+        },
+        {
+          "name": "CN sampled anti-minus-syn energy",
+          "value": 0.5700950783999277,
+          "unit": "kcal/mol",
+          "conditions": "r2SCAN-3c original optimization settings",
+          "definition": "Same-composition electronic conformer energy difference"
+        }
+      ]
+    },
+    {
+      "evidence_id": "E6",
+      "investigation_ids": [
+        "I6"
+      ],
+      "description": "Matched-prefix controls show an angle-dependent substitution response and suppression of terminal frontier participation at orthogonality.",
+      "artifact_paths": [
+        "outputs/comparative_summary.json",
+        "outputs/control_orbital_analyses.json",
+        "outputs/execution_jobs/job_bf5f556e881245aeaa6c75d17d4f3a84/outputs/backbone_controls_manifest.json"
+      ],
+      "quantities": [
+        {
+          "name": "Planar matched-control CN-minus-BDD HOMO shift",
+          "value": 0.0167,
+          "unit": "eV",
+          "conditions": "Gas phase; PBE0-D4/def2-TZVP, RIJCOSX, DEFGRID3, neutral singlet; r2SCAN-3c optimized conformer; unoptimized common-prefix 180-degree controls",
+          "definition": "Difference of neutral HOMO eigenvalues"
+        },
+        {
+          "name": "Orthogonal matched-control CN-minus-BDD HOMO shift",
+          "value": -0.0208,
+          "unit": "eV",
+          "conditions": "Gas phase; PBE0-D4/def2-TZVP, RIJCOSX, DEFGRID3, neutral singlet; r2SCAN-3c optimized conformer; unoptimized common-prefix 90-degree controls; CN VeryTightSCF",
+          "definition": "Difference of neutral HOMO eigenvalues"
+        },
+        {
+          "name": "BDD orthogonal terminal HOMO weight",
+          "value": 0.006511507168460218,
+          "unit": "fraction",
+          "conditions": "Gas phase; PBE0-D4/def2-TZVP, RIJCOSX, DEFGRID3, neutral singlet; r2SCAN-3c optimized conformer; 90-degree rigid control",
+          "definition": "Loewdin fourth-residue HOMO population"
+        },
+        {
+          "name": "CN orthogonal terminal HOMO weight",
+          "value": 0.005931014644932256,
+          "unit": "fraction",
+          "conditions": "Gas phase; PBE0-D4/def2-TZVP, RIJCOSX, DEFGRID3, neutral singlet; r2SCAN-3c optimized conformer; 90-degree rigid control; VeryTightSCF",
+          "definition": "Loewdin fourth-residue HOMO population"
+        },
+        {
+          "name": "CN rotation-induced HOMO shift",
+          "value": -0.1204,
+          "unit": "eV",
+          "conditions": "Gas phase; PBE0-D4/def2-TZVP, RIJCOSX, DEFGRID3, neutral singlet; r2SCAN-3c optimized conformer; same CN common-prefix control",
+          "definition": "HOMO(90 degrees)-HOMO(180 degrees)"
+        },
+        {
+          "name": "BDD rotation-induced HOMO shift",
+          "value": -0.0829,
+          "unit": "eV",
+          "conditions": "Gas phase; PBE0-D4/def2-TZVP, RIJCOSX, DEFGRID3, neutral singlet; r2SCAN-3c optimized conformer; same BDD common-prefix control",
+          "definition": "HOMO(90 degrees)-HOMO(180 degrees)"
+        }
+      ]
+    },
+    {
+      "evidence_id": "E7",
+      "investigation_ids": [
+        "I7"
+      ],
+      "description": "Stationarity remains qualified despite tighter reoptimization and positive finite-displacement energy tests; native failures were explicitly excluded and repaired.",
+      "artifact_paths": [
+        "outputs/mode_curvature_summary.json",
+        "outputs/recovered_results.json",
+        "outputs/CN90_repair_submission.json",
+        "outputs/execution_jobs/job_8b08a3cd211c41ffbcbbac3e6371ba8b/stdout.log",
+        "outputs/execution_jobs/job_1fdb90d25cfc451fa96fbd7f6c4065c1/stdout.log",
+        "outputs/execution_jobs/job_b2a5fe66b1624e14811cca8f19f1d61c/stdout.log"
+      ],
+      "quantities": [
+        {
+          "name": "Refined CN imaginary frequency",
+          "value": -23.8,
+          "unit": "cm^-1",
+          "conditions": "r2SCAN-3c DEFGRID3 numerical Hessian; VeryTightSCF; central displacement 0.005 bohr",
+          "definition": "Most-negative reported vibrational frequency"
+        },
+        {
+          "name": "CN +0.1 Angstrom mode energy change",
+          "value": 0.015401734414477493,
+          "unit": "kcal/mol",
+          "conditions": "r2SCAN-3c DEFGRID3 VeryTightSCF single point",
+          "definition": "Energy after displacement along native most-negative mode minus reference; amplitude is maximum atomic displacement"
+        },
+        {
+          "name": "BDD +0.1 Angstrom mode energy change",
+          "value": 0.005913841854059673,
+          "unit": "kcal/mol",
+          "conditions": "Same direct-curvature protocol",
+          "definition": "Finite-displacement electronic energy difference; not proof of positive infinitesimal curvature"
+        }
+      ]
+    }
+  ],
+  "conclusions": [
+    {
+      "conclusion_id": "C1",
+      "statement": "For the sampled four-residue conformers, replacement of terminal BDD by 3T-CN modestly reduces donor strength: selected-chain IP rises by 0.0651 eV and HOMO deepens by 0.0624 eV. The IP direction persists across both sampled conformers of each chain and the selected-pair HOMO direction survives the independent functional check.",
+      "evidence_ids": [
+        "E1",
+        "E3"
+      ],
+      "scope_and_uncertainty": "Finite gas-phase methyl/H-capped chains; small conformation-dependent shifts, not polymer-limit redox energies, film levels or device voltage."
+    },
+    {
+      "conclusion_id": "C2",
+      "statement": "The constituent 3T-CN unit is harder to ionize and more polar than BDD, but this is not an additive polymer rule. Incorporated orbitals and ionization response span multiple residues; the terminal CN unit carries only 0.166 of the selected-chain HOMO and 0.092 of its LUMO. The isolated LUMO shift is not robustly transferred to the backbone.",
+      "evidence_ids": [
+        "E2",
+        "E3",
+        "E4"
+      ],
+      "scope_and_uncertainty": "Orbital and atomic partitions are model-dependent. No precise EA claim is based on the exploratory non-diffuse anion calculations."
+    },
+    {
+      "conclusion_id": "C3",
+      "statement": "At an identical first-three-residue geometry the CN-minus-BDD HOMO shift changes sign between 180 and 90 degrees. Terminal frontier participation collapses upon orthogonalization in both chains. Conformation and inter-residue interaction therefore contribute materially to the incorporated electronic response.",
+      "evidence_ids": [
+        "E6",
+        "E4"
+      ],
+      "scope_and_uncertainty": "Rigid controls are not optimized conformers. Rotation retains induction/electrostatics and changes dipole orientation; terminal internal geometries differ. This is not a unique steric/electrostatic/resonance decomposition."
+    },
+    {
+      "conclusion_id": "C4",
+      "statement": "The CN substitution produces a more twisted, torsionally softer terminal junction in the tested backbones, providing a molecular route to greater conformational disorder and less persistent planar pi-stacking contact. Increased polarity can provide a competing intermolecular attraction, so the net bulk aggregation change is unresolved.",
+      "evidence_ids": [
+        "E5",
+        "E2",
+        "E3"
+      ],
+      "scope_and_uncertainty": "Structural and torsional results are calculated; bulk packing implications are hypotheses. No dimer binding, aggregation free energy, full alkyl packing, random-sequence ensemble or morphology was calculated."
+    },
+    {
+      "conclusion_id": "C5",
+      "statement": "The evidence supports comparisons among optimized conformers, not certified global minima or thermal conformer populations. Small imaginary unit modes remain unresolved despite positive energies at the tested finite displacements; failed native attempts were retained and replaced only by validated scientific repairs.",
+      "evidence_ids": [
+        "E7",
+        "E5"
+      ],
+      "scope_and_uncertainty": "No chain Hessians or harmonic free energies; incomplete conformational sampling and small energy differences limit quantitative extrapolation."
+    }
+  ],
+  "limitations": [
+    "All molecular calculations are gas phase on methyl-substituted H-capped units or the specified four-residue chains; end effects and long-chain/environment effects are not separated.",
+    "Whole-residue substitution changes dione, ring skeleton, nitrile, alkyl attachment positions and physical segment size simultaneously; no unique nitrile-only causal attribution is available.",
+    "Small imaginary unit frequencies persist. Finite-displacement energy rises do not certify positive Hessians; chain stationary points were not frequency-certified.",
+    "Conformer screening is finite and no Boltzmann weights, vibrational/thermal free energies, polymer entropy or random-sequence ensembles were computed.",
+    "Rigid matched-prefix controls reduce conformation confounding but do not isolate pure resonance from induction, electrostatics, sterics or different terminal internal geometries.",
+    "GFN2 constrained scans and DFT single-point checks are electronic-energy profiles, not activation free energies. The DFT checks are not DFT-relaxed scans and reverse the CN syn/anti screening order.",
+    "Exploratory unit electron affinities use a basis without diffuse functions and some anion SOMOs are positive; those results are not used as precise EA evidence.",
+    "Orbital eigenvalues and partitioned charges are model-dependent; the small backbone LUMO shift changes sign across conformer comparisons.",
+    "No bulk aggregation free energy, dimer interaction energy, solvation, dielectric screening, morphology, optimum composition, efficiency or voltage is predicted."
+  ],
+  "reproducibility": {
+    "software": [
+      "ORCA 6.1.1",
+      "xTB 6.7.1",
+      "RDKit 2025.09.5",
+      "NumPy 2.4.6",
+      "Matplotlib 3.10.9",
+      "Managed Chemistry MCP native and programmable execution; core analysis runtime"
+    ],
+    "model_and_settings": "Exact methyl/H-capped neutral-singlet graphs; third BDT-F to fourth residue comparison, CN attached at 5-double-prime. ETKDGv3 seed77123/MMFF94s screening, 28 GFN2-xTB optimizations. r2SCAN-3c TightOpt/TightSCF geometries; selected repairs/refinements DEFGRID3 VeryTightSCF and CN VeryTightOpt. PBE0-D4/def2-TZVP/def2-J/RIJCOSX/DEFGRID3 neutral singlets and fixed-geometry cation doublets, TightSCF except CN90 repair VeryTightSCF; omegaB97X-D4 functional checks. Bidirectional GFN2 scans: 25 points/direction,15 degrees,restraint0.5,tight optimization,accuracy0.5,electronic smearing300K; independent unrestrained SP accuracy1. No nuclear-temperature ensemble, solvent or thermal corrections. Managed analyses validate identities, native termination, state, convergence and MO normalization.",
+    "artifact_index": [
+      "data/inputs/system.json",
+      "code/build_models.py",
+      "outputs/model_manifest.json",
+      "outputs/models/chain_BDD/graph.mol",
+      "outputs/models/chain_CN/graph.mol",
+      "outputs/screen_summary.json",
+      "outputs/recovered_results.json",
+      "outputs/repaired_BDD_geometry.json",
+      "outputs/execution_jobs/job_d9a3a2b5c32f40b0956781037dd25606/stdout.log",
+      "outputs/execution_jobs/job_2b2e764321f0464a9cd91e9937d3c7f5/stdout.log",
+      "outputs/unit_electronic_energies.json",
+      "outputs/unit_electronic_specs.json",
+      "outputs/unit_validation.json",
+      "outputs/initial_chain_electronics.json",
+      "outputs/execution_jobs/job_e99a90dfe29d4f658696b0dce2e6e30c/stdout.log",
+      "outputs/execution_jobs/job_70d642fd3ad24ffcb7f688011b48eee4/stdout.log",
+      "outputs/final_chain_electronics.json",
+      "outputs/final_chain_electronic_specs.json",
+      "outputs/final_orbital_index.json",
+      "outputs/comparative_summary.json",
+      "outputs/execution_jobs/job_326aa4dd78fe424ea95d6087be765dfb/stdout.log",
+      "outputs/execution_jobs/job_103a3fc597474d7887de3b383b67dcb9/stdout.log",
+      "outputs/execution_jobs/job_355f30765e294b47a8232266f3931212/stdout.log",
+      "outputs/execution_jobs/job_cb6a9feb3c9648759f204bf48c4e2dd6/stdout.log",
+      "outputs/bidirectional_scan.json",
+      "outputs/bidirectional_scan.csv",
+      "outputs/terminal_scan_energies.json",
+      "outputs/dft_scan_check.json",
+      "report/images/terminal_torsion.png",
+      "code/prepare_backbone_controls.py",
+      "outputs/execution_jobs/job_bf5f556e881245aeaa6c75d17d4f3a84/outputs/backbone_controls_manifest.json",
+      "outputs/control_orbital_exports.json",
+      "outputs/control_orbital_analyses.json",
+      "outputs/execution_jobs/job_f7ac2e63157449938733069115377f65/stdout.log",
+      "outputs/mode_curvature_summary.json",
+      "outputs/grid_refinement_submissions.json",
+      "outputs/execution_jobs/job_8b08a3cd211c41ffbcbbac3e6371ba8b/stdout.log",
+      "outputs/execution_jobs/job_1fdb90d25cfc451fa96fbd7f6c4065c1/stdout.log",
+      "outputs/execution_jobs/job_b2a5fe66b1624e14811cca8f19f1d61c/stdout.log",
+      "outputs/execution_jobs/job_b2a5fe66b1624e14811cca8f19f1d61c/stderr.log",
+      "report/graph_figures/chain_BDD.svg",
+      "report/graph_figures/chain_CN.svg",
+      "outputs/electronic_comparison.csv",
+      "report/images/electronic_comparison.png",
+      "outputs/execution_jobs/job_0e04e427b99a4a7798e180f3cf3d3570/outputs/orbital_analysis.json",
+      "outputs/execution_jobs/job_5989d1a3f66a4038b22633b3a5648e5f/outputs/orbital_analysis.json",
+      "outputs/CN90_repair_submission.json",
+      "report/report.md",
+      "report/images/electronic_comparison.svg",
+      "report/images/terminal_torsion.svg",
+      "outputs/screen_submissions.json",
+      "outputs/scan_dft_submissions.json",
+      "outputs/frequency_submissions.json",
+      "outputs/final_chain_analysis_submission.json",
+      "outputs/synthesis_submission.json",
+      "outputs/repaired_bdd_electronic_submissions.json",
+      "outputs/repaired_BDD_orbital_export.json",
+      "outputs/repaired_BDD_orbital_analysis_submission.json",
+      "code/parse_orca.py",
+      "code/analyze_electronic_energies.py",
+      "code/analyze_orbitals.py",
+      "code/analyze_mode_curvature.py",
+      "code/synthesize_comparisons.py",
+      "outputs/execution_jobs/job_c8e0145c85d44f4d89fbbcbed2fd3a0b/outputs/comparative_summary.json",
+      "outputs/execution_jobs/job_594d62711b004d8f8fb65b441002caaf/stdout.log",
+      "outputs/execution_jobs/job_e34966420aa54ae69c121018dfb3b182/stdout.log",
+      "outputs/execution_jobs/job_92d5206500af4492ba4fc64db67e50bb/stdout.log",
+      "outputs/execution_jobs/job_729701b0f8504506a7c8dd80b94605a0/stdout.log",
+      "outputs/execution_jobs/job_5b65a2b7eee64a83be33a888f6fa1fc0/stdout.log",
+      "outputs/execution_jobs/job_48a0a940fe7348148d0c9adaa21da2b2/stdout.log",
+      "outputs/execution_jobs/job_a3554953a3fd4c57820fc1f2e8c32422/stdout.log",
+      "outputs/execution_jobs/job_f290b59e02034e9080d364a790573e83/stdout.log",
+      "outputs/execution_jobs/job_8cd6733df9324eb4a1a901406a14c10a/stdout.log",
+      "outputs/execution_jobs/job_182c8e282a9544708c7417206761ea88/outputs/orbital_analysis.json",
+      "outputs/execution_jobs/job_15cded0be29d4939a3bf26ec2967cc93/outputs/orbital_analysis.json",
+      "outputs/execution_jobs/job_3c005c0347e34d2bb09bd0e1872f5b9d/outputs/orbital_analysis.json",
+      "outputs/execution_jobs/job_87b9542b33f04827a9f0f94e3b9a214a/outputs/orbital_analysis.json",
+      "outputs/execution_jobs/job_1eee097cb2d6498594f3a2918aed6d35/outputs/orbital_analysis.json",
+      "outputs/execution_jobs/job_90594882b65a466da863223c20ffbd40/outputs/orbital_analysis.json",
+      "outputs/execution_jobs/job_2c2899c7f41641eda91d2f75068147b2/outputs/geometry_summary.json",
+      "outputs/execution_jobs/job_2cc71fb800e443dd9ac77d9a320c1ba4/outputs/geometry_summary.json"
+    ]
+  }
+}

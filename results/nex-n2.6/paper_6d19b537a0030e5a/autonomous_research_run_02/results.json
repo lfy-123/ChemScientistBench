@@ -1,0 +1,307 @@
+{
+  "schema_version": "research-submission/v1-20261014",
+  "hypotheses": [
+    {
+      "hypothesis_id": "H1",
+      "statement": "C_A hydrogenates phenyl(trimethylsilyl)methanone (PI1) by a Knolker/Casey-type bifunctional iron cycle: CO dissociation from the 18-electron tricarbonyl gives a 16-e species A; eta2-H2 capture at A; bifunctional H2 cleavage across Fe and the cyclopentadienone ketone O to give the Fe-hydride/cyclopentadienol B; concerted hydride (Fe-H) and proton (Cp-OH) transfer to the ketone through a six-membered cyclic transition structure; product release regenerates A.",
+      "status": "supported for the pre-transfer steps by converged DFT structures and energies; the hydride-transfer transition structure itself was not computationally certified"
+    },
+    {
+      "hypothesis_id": "H2",
+      "statement": "Turnover is controlled by the conditional height of the CO-dissociation/hydride-transfer steps, not by H2 cleavage, which is exergonic once H2 is captured.",
+      "status": "partially_supported: CO loss is the largest uphill step (+188.8 kJ/mol electronic; approx. +151 kJ/mol free-energy estimate at 353.15 K) and H2 capture/cleavage are exergonic (-72.2/-71.8 kJ/mol), but the hydride-transfer barrier could not be quantified because the transition-state optimizations failed"
+    },
+    {
+      "hypothesis_id": "H3",
+      "statement": "Enantioselectivity arises from differential steric placement of the trimethylsilyl and phenyl groups of PI1 in the chiral (S,S)-pyrrolidinyl/biphenylsulfonyl pocket of the two diastereomeric hydride-transfer transition structures, and the favored absolute configuration can be read off from the lower-energy rotamer.",
+      "status": "not_established: both transition-state optimizations diverged and the modelled guess geometries place the transferring hydride nearly in the carbonyl plane, so the rotamer-to-enantiomer mapping and the energy ordering are indeterminate from this study"
+    }
+  ],
+  "investigations": [
+    {
+      "investigation_id": "INV-structures",
+      "purpose": "Build the atomically explicit (S,S) catalyst C_A, substrate PI1 and both product enantiomers, and screen catalyst conformations and Fecoordination modes.",
+      "method": "RDKit ETKDG/UFF 3D generation from the ligand SMILES with explicit (S,S) stereocenters; Fe(CO)3 assembly on the cyclopentadienone diene face; GFN2-xTB conformer/coordination screening of 12 starting geometries.",
+      "status": "completed",
+      "artifact_paths": [
+        "code/build_structures.py",
+        "outputs/execution_jobs/job_3966e262430448e8a2e1f317d5f214f5/CA_optfreq.xyz"
+      ],
+      "outcome": "A valid C_A model was obtained (Fe coordinated by the four diene carbons and three CO ligands; ketone O exo). The lowest xTB conformer was carried into DFT.",
+      "next_decision": "Proceed to DFT optimization of all cycle species at the same level."
+    },
+    {
+      "investigation_id": "INV-cycle-opt",
+      "purpose": "Obtain converged geometries and electronic energies for every isolable point of the catalytic cycle: C_A, A (16-e, CO-loss), A...H2 complex, B (Fe-H/Cp-OH), PI1, (R)-PI2, (S)-PI2, H2, CO.",
+      "method": "ORCA 6.1.1, B3LYP-D3BJ/def2-SVP, RIJCOSX, TightSCF, TightOpt, singlet, gas phase, 24 cores / 80 GB per job.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_3966e262430448e8a2e1f317d5f214f5/CA_optfreq.xyz",
+        "outputs/execution_jobs/job_d465b29ed11e4ec1b5da9c43cdf0f7df/A_optfreq.xyz",
+        "outputs/execution_jobs/job_3e8cc8e9da3044999b90dc7fa868bb15/B_optfreq.xyz",
+        "outputs/execution_jobs/job_9246c5b81d284f4c96cba1598c199571/H2complex_opt.xyz",
+        "outputs/execution_jobs/job_48e683a4c8e64225a9a89b1b40c8f6ab/stdout.log",
+        "outputs/execution_jobs/job_95c19deeabfa4afd8c2f373b0fad4906/product_R_optfreq.xyz",
+        "outputs/execution_jobs/job_3e2bcf28eeee4a5280e9aee6a83a5f64/product_S_optfreq.xyz",
+        "outputs/execution_jobs/job_f02702f2585349e2901229fcf6becf0d/stdout.log",
+        "outputs/execution_jobs/job_0320d3ca83aa45cdba116e6132998e19/stdout.log"
+      ],
+      "outcome": "All nine species converged. Key metrics: B has Fe-H 1.491 A and Fe...O(Cp) 3.214 A; the A...H2 complex is eta2-H2 (Fe-H 1.618/1.625 A, H-H 0.856 A) with H2 far from the ketone O (4.4-4.8 A), so cleavage requires migration of H2 into the Fe...O pocket.",
+      "next_decision": "Validate minima by harmonic frequencies; attempt the two hydride-transfer transition structures."
+    },
+    {
+      "investigation_id": "INV-freq",
+      "purpose": "Confirm that C_A, A and B are true minima and obtain harmonic thermochemistry.",
+      "method": "Gaussian 16, B3LYP/def2-SVP with GD3BJ dispersion, Freq NoSymm, SCF=Tight, 16 cores / 80 GB (ORCA analytic DFT Hessian exceeded the memory budget for 95-97 atom systems).",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_c5e3bc5a1b3544c1b7983397769c2150/stdout.log",
+        "outputs/execution_jobs/job_799c4f15782c4fee9a62ede8c7cfeca3/stdout.log",
+        "outputs/execution_jobs/job_2cd3fc408e5449de98df79174a119968/stdout.log"
+      ],
+      "outcome": "Zero imaginary frequencies for C_A, A and B; lowest frequencies 8.2, 11.7 and 16.9 cm-1 respectively (floppy sulfonamide arms). G16 harmonic free energies at 298.15 K: -4469.606005, -4356.313070, -4357.520019 Eh.",
+      "next_decision": "Use frequencies as minimum-validation; do not mix G16 absolute energies with ORCA electronic energies (a ca. 1.5 Eh program-to-program offset was observed)."
+    },
+    {
+      "investigation_id": "INV-ts-ht",
+      "purpose": "Locate the two diastereomeric hydride-transfer transition structures (substrate rotamers A/B) that deliver the two product enantiomers.",
+      "method": "ORCA OptTS (B3LYP-D3BJ/def2-SVP, RIJCOSX, xTB2 initial Hessian) from hand-built bifunctional guesses with the substrate C at 1.45 A from the hydride and the ketone O hydrogen-bonded to the Cp-OH (2.68 A).",
+      "status": "failed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_4bf0783f7c714004876ed3da583f5bbc/ts.xyz",
+        "outputs/execution_jobs/job_4bf0783f7c714004876ed3da583f5bbc/species.xyz",
+        "outputs/execution_jobs/job_5f550db21b794e6ba9dbcb9a46030901/ts.xyz",
+        "outputs/execution_jobs/job_5f550db21b794e6ba9dbcb9a46030901/species.xyz",
+        "outputs/execution_jobs/job_f2dfc3ba6bfa4e8fbbe7ec17d04f0aa9/stdout.log",
+        "code/orca/opt_ts.inp",
+        "code/make_TS_HT.py"
+      ],
+      "outcome": "Both OptTS runs reached the 200-cycle cap without converging and drifted to dissociated, high-lying structures (final energies -5109.867807 and -5109.794826 Eh, i.e. +736 and +928 kJ/mol above separated B + PI1; Fe-H stretched to 3.57/2.63 A, Cp-OH...O=PI1 hydrogen bond broken at 4.60/4.27 A). The H-bonded precomplex reference also failed to converge in 300 cycles. No usable hydride-transfer barrier or rotamer energy difference was obtained; the 191.6 kJ/mol raw difference between the drifted structures is an artifact and was excluded from all conclusions.",
+      "next_decision": "A constrained relaxed scan of the hydride-transfer coordinate (or a NEB/QSH path) from a properly H-bonded precomplex is required; not affordable within the remaining budget."
+    },
+    {
+      "investigation_id": "INV-ts-h2",
+      "purpose": "Locate the H2-cleavage transition structure between the eta2-H2 complex and B.",
+      "method": "Relaxed scan of d(O_ketone, H_beta) (failed on an ORCA input-syntax bug, since fixed), linear interpolation between the DFT H2-complex and B, and a hand-built collinear Fe-H-H-O guess.",
+      "status": "failed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_ae44ddaf858e4711ad86f00a867e3995/outputs/structures/TSH2_guess.xyz",
+        "outputs/execution_jobs/job_ae44ddaf858e4711ad86f00a867e3995/outputs/structures/TSH2_guess_check.json",
+        "code/make_TS_H2_interp.py",
+        "code/make_TS_H2_guess.py",
+        "code/orca/H2cleave_scan.inp"
+      ],
+      "outcome": "Linear interpolation drags both H atoms through the Fe atom (Fe-H 0.98-1.21 A along the path) because the H2 site and the hydride site lie on opposite sides of Fe. The revised hand-built guess (Fe-H 1.49/1.62 A, H-H 1.05 A, H...O 1.98 A, no atom overlap) is a plausible cleavage TS seed, but the OptTS could not be launched within the remaining budget; only the thermodynamics of cleavage (-71.8 kJ/mol) is therefore available.",
+      "next_decision": "Run OptTS from the stored TSH2_guess.xyz, or a 4-5 point relaxed scan of d(O,H_beta)."
+    },
+    {
+      "investigation_id": "INV-analysis",
+      "purpose": "Assemble the energy profile, validate the product stereochemistry, and map each TS rotamer to its product enantiomer.",
+      "method": "Managed Python analysis (NumPy/RDKit) over the staged ORCA/G16 logs and geometries: energy extraction, profile construction, 3D CIP assignment via bond perception + AssignStereochemistryFrom3D, and signed-volume stereochemistry of the incipient products in the TS guesses, calibrated on the two certified product structures.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_df5c7792f8694fb29ee77b8b1880816c/outputs/analysis/final_analysis.json",
+        "outputs/execution_jobs/job_70b0a95f25184ef88d942d0c5d7be173/outputs/analysis/cip_stereo.json",
+        "outputs/execution_jobs/job_8e4b79e27c4f40c99684b35c7eb5345a/outputs/analysis/rotamer_cip.json",
+        "code/make_final_analysis.py",
+        "code/make_cip_stereo.py",
+        "code/make_rotamer_cip.py"
+      ],
+      "outcome": "Product structures certified: product_R.xyz is (R)-PI2 and product_S.xyz is (S)-PI2 (RDKit 3D CIP, priorities OH > SiMe3 > Ph > H). The rotamer-to-enantiomer mapping is indeterminate: the guess geometries place the transferring hydride nearly in the carbonyl plane (signed volumes +0.0002 and +0.017 versus +9.84/-9.76 for the certified R/S products), so the incipient stereochemistry is numerically ill-conditioned. Steric analysis of the two modelled approaches: minimum SiMe3-to-ligand contact 0.82 A (rotamer A) versus 1.42 A (rotamer B); minimum Ph-to-ligand contact 1.74 A (A) versus 1.20 A (B).",
+      "next_decision": "Report the mechanism and thermodynamics as the quantitative result; report selectivity as a qualitative steric model anchored to the experimental 86:14 er."
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "EV-energies",
+      "investigation_ids": ["INV-cycle-opt", "INV-analysis"],
+      "description": "Converged ORCA electronic energies of all cycle species and the derived electronic energy profile (gas phase, singlet).",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_df5c7792f8694fb29ee77b8b1880816c/outputs/analysis/final_analysis.json",
+        "outputs/execution_jobs/job_3966e262430448e8a2e1f317d5f214f5/CA_optfreq.xyz",
+        "outputs/execution_jobs/job_d465b29ed11e4ec1b5da9c43cdf0f7df/A_optfreq.xyz",
+        "outputs/execution_jobs/job_3e8cc8e9da3044999b90dc7fa868bb15/B_optfreq.xyz",
+        "outputs/execution_jobs/job_9246c5b81d284f4c96cba1598c199571/H2complex_opt.xyz"
+      ],
+      "quantities": [
+        {"name": "E_elec_CA", "value": -4468.641861, "unit": "Eh", "conditions": "B3LYP-D3BJ/def2-SVP, gas phase, charge 0, singlet, ORCA 6.1.1", "definition": "total electronic energy of the tricarbonyl precatalyst C_A at its converged minimum"},
+        {"name": "E_elec_A", "value": -4355.396392, "unit": "Eh", "conditions": "B3LYP-D3BJ/def2-SVP, gas phase, charge 0, singlet", "definition": "16-electron dicarbonyl species A after CO loss"},
+        {"name": "E_elec_B", "value": -4356.618539, "unit": "Eh", "conditions": "B3LYP-D3BJ/def2-SVP, gas phase, charge 0, singlet", "definition": "Fe-hydride/cyclopentadienol intermediate B"},
+        {"name": "E_elec_H2complex", "value": -4356.591188, "unit": "Eh", "conditions": "B3LYP-D3BJ/def2-SVP, gas phase, charge 0, singlet", "definition": "eta2-H2 complex of A"},
+        {"name": "E_elec_PI1", "value": -753.529643, "unit": "Eh", "conditions": "B3LYP-D3BJ/def2-SVP, gas phase, charge 0, singlet", "definition": "substrate phenyl(trimethylsilyl)methanone"},
+        {"name": "E_elec_PI2_R", "value": -754.732651, "unit": "Eh", "conditions": "B3LYP-D3BJ/def2-SVP, gas phase, charge 0, singlet", "definition": "(R)-phenyl(trimethylsilyl)methanol"},
+        {"name": "E_elec_PI2_S", "value": -754.728590, "unit": "Eh", "conditions": "B3LYP-D3BJ/def2-SVP, gas phase, charge 0, singlet", "definition": "(S)-phenyl(trimethylsilyl)methanol"},
+        {"name": "E_elec_H2", "value": -1.167312, "unit": "Eh", "conditions": "B3LYP-D3BJ/def2-SVP, gas phase", "definition": "isolated H2"},
+        {"name": "E_elec_CO", "value": -113.173555, "unit": "Eh", "conditions": "B3LYP-D3BJ/def2-SVP, gas phase", "definition": "isolated CO"},
+        {"name": "dE_CO_loss_CA_to_A_plus_CO", "value": 188.81, "unit": "kJ/mol", "conditions": "electronic energies, gas phase", "definition": "E(A) + E(CO) - E(CA); CO dissociation from the 18-e precatalyst"},
+        {"name": "dE_H2_capture_A_plus_H2_to_complex", "value": -72.16, "unit": "kJ/mol", "conditions": "electronic energies, gas phase", "definition": "E(H2complex) - E(A) - E(H2)"},
+        {"name": "dE_H2_cleavage_complex_to_B", "value": -71.81, "unit": "kJ/mol", "conditions": "electronic energies, gas phase", "definition": "E(B) - E(H2complex); bifunctional H2 cleavage"},
+        {"name": "dE_net_CA_H2_to_B_CO", "value": 44.84, "unit": "kJ/mol", "conditions": "electronic energies, gas phase", "definition": "E(B) + E(CO) - E(CA) - E(H2); net cost of generating the hydride from the resting precatalyst"},
+        {"name": "dE_rxn_PI1_H2_to_PI2_R", "value": -93.72, "unit": "kJ/mol", "conditions": "electronic energies, gas phase", "definition": "E(product_R) - E(PI1) - E(H2); catalyst-free hydrogenation reaction energy"},
+        {"name": "dE_rxn_PI1_H2_to_PI2_S", "value": -83.06, "unit": "kJ/mol", "conditions": "electronic energies, gas phase", "definition": "E(product_S) - E(PI1) - E(H2); the 4.06 kJ/mol difference to the R product is conformational, not enantioselective (enantiomers are isoenergetic without the chiral catalyst)"},
+        {"name": "dG_CO_loss_353K_estimate", "value": 151.0, "unit": "kJ/mol", "conditions": "353.15 K, 1 atm standard state, approximate", "definition": "electronic CO-loss energy plus estimated -T*DeltaS (DeltaS approx +108 J/mol/K from the G16 entropy difference S(CA)-S(A) = 90 J/mol/K and S(CO) = 198 J/mol/K); estimate only, no frequency calculation for CO"}
+      ]
+    },
+    {
+      "evidence_id": "EV-freqs",
+      "investigation_ids": ["INV-freq"],
+      "description": "Harmonic frequency validation of the three key catalyst states (Gaussian 16).",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_c5e3bc5a1b3544c1b7983397769c2150/stdout.log",
+        "outputs/execution_jobs/job_799c4f15782c4fee9a62ede8c7cfeca3/stdout.log",
+        "outputs/execution_jobs/job_2cd3fc408e5449de98df79174a119968/stdout.log"
+      ],
+      "quantities": [
+        {"name": "n_imaginary_freq_CA", "value": 0, "unit": "count", "conditions": "B3LYP/def2-SVP GD3BJ, G16, NoSymm", "definition": "number of imaginary harmonic frequencies of C_A (minimum confirmed)"},
+        {"name": "n_imaginary_freq_A", "value": 0, "unit": "count", "conditions": "B3LYP/def2-SVP GD3BJ, G16, NoSymm", "definition": "number of imaginary frequencies of A (minimum confirmed)"},
+        {"name": "n_imaginary_freq_B", "value": 0, "unit": "count", "conditions": "B3LYP/def2-SVP GD3BJ, G16, NoSymm", "definition": "number of imaginary frequencies of B (minimum confirmed)"},
+        {"name": "lowest_freq_CA", "value": 8.2, "unit": "cm^-1", "conditions": "B3LYP/def2-SVP GD3BJ, G16", "definition": "lowest absolute harmonic frequency of C_A (floppy sulfonamide arm mode)"},
+        {"name": "lowest_freq_A", "value": 11.7, "unit": "cm^-1", "conditions": "B3LYP/def2-SVP GD3BJ, G16", "definition": "lowest absolute harmonic frequency of A"},
+        {"name": "lowest_freq_B", "value": 16.9, "unit": "cm^-1", "conditions": "B3LYP/def2-SVP GD3BJ, G16", "definition": "lowest absolute harmonic frequency of B"}
+      ]
+    },
+    {
+      "evidence_id": "EV-ts",
+      "investigation_ids": ["INV-ts-ht", "INV-ts-h2"],
+      "description": "Outcome of all transition-structure searches: both hydride-transfer OptTS runs and the precomplex optimization failed to converge and drifted to dissociated structures; the H2-cleavage TS was not reached.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_4bf0783f7c714004876ed3da583f5bbc/ts.xyz",
+        "outputs/execution_jobs/job_5f550db21b794e6ba9dbcb9a46030901/ts.xyz",
+        "outputs/execution_jobs/job_f2dfc3ba6bfa4e8fbbe7ec17d04f0aa9/stdout.log",
+        "outputs/execution_jobs/job_ae44ddaf858e4711ad86f00a867e3995/outputs/structures/TSH2_guess_check.json"
+      ],
+      "quantities": [
+        {"name": "TS_HT_rotA_cycles", "value": 200, "unit": "cycles", "conditions": "ORCA OptTS, B3LYP-D3BJ/def2-SVP", "definition": "geometry cycles at the cap without convergence"},
+        {"name": "TS_HT_rotB_cycles", "value": 200, "unit": "cycles", "conditions": "ORCA OptTS, B3LYP-D3BJ/def2-SVP", "definition": "geometry cycles at the cap without convergence"},
+        {"name": "TS_HT_rotA_height_vs_B_PI1", "value": 736.12, "unit": "kJ/mol", "conditions": "electronic energies of the drifted final structures", "definition": "E(final rotA) - E(B) - E(PI1); NOT a barrier - the structure dissociated (Fe-H 3.57 A, H-bond 4.60 A)"},
+        {"name": "TS_HT_rotB_height_vs_B_PI1", "value": 927.73, "unit": "kJ/mol", "conditions": "electronic energies of the drifted final structures", "definition": "E(final rotB) - E(B) - E(PI1); NOT a barrier - the structure dissociated (Fe-H 2.63 A, H-bond 4.27 A)"},
+        {"name": "precomplex_rotA_cycles", "value": 300, "unit": "cycles", "conditions": "ORCA TightOpt, B3LYP-D3BJ/def2-SVP", "definition": "H-bonded B...PI1 precomplex optimization hit the cycle cap without converging"},
+        {"name": "TSH2_guess_min_H_contact", "value": 0.72, "unit": "A", "conditions": "hand-built collinear guess", "definition": "shortest H...C1 contact in the first collinear Fe-H-H-O guess (rejected); the revised syn guess has Fe-H 1.49/1.62 A, H-H 1.05 A, H...O 1.98 A and no overlap"}
+      ]
+    },
+    {
+      "evidence_id": "EV-cip",
+      "investigation_ids": ["INV-analysis"],
+      "description": "Explicit product structures and CIP assignments, and the stereochemical content of the TS guesses.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_95c19deeabfa4afd8c2f373b0fad4906/product_R_optfreq.xyz",
+        "outputs/execution_jobs/job_3e2bcf28eeee4a5280e9aee6a83a5f64/product_S_optfreq.xyz",
+        "outputs/execution_jobs/job_70b0a95f25184ef88d942d0c5d7be173/outputs/analysis/cip_stereo.json",
+        "outputs/execution_jobs/job_8e4b79e27c4f40c99684b35c7eb5345a/outputs/analysis/rotamer_cip.json"
+      ],
+      "quantities": [
+        {"name": "CIP_product_R_file", "value": null, "unit": "label", "conditions": "RDKit 3D CIP on the optimized geometry; priorities OH > SiMe3 > Ph > H", "definition": "product_R.xyz is (R)-phenyl(trimethylsilyl)methanol; stereo SMILES [C@@](O)(c1ccccc1)[Si](C)(C)C"},
+        {"name": "CIP_product_S_file", "value": null, "unit": "label", "conditions": "RDKit 3D CIP on the optimized geometry; priorities OH > SiMe3 > Ph > H", "definition": "product_S.xyz is (S)-phenyl(trimethylsilyl)methanol; stereo SMILES [C@](O)(c1ccccc1)[Si](C)(C)C"},
+        {"name": "signed_volume_product_R", "value": 9.837, "unit": "A^3", "conditions": "det([r_O-r_H, r_Si-r_H, r_Ph-r_H]) at the carbinol carbon", "definition": "signed-volume calibration anchor for R"},
+        {"name": "signed_volume_product_S", "value": -9.760, "unit": "A^3", "conditions": "det([r_O-r_H, r_Si-r_H, r_Ph-r_H]) at the carbinol carbon", "definition": "signed-volume calibration anchor for S"},
+        {"name": "signed_volume_rotA_guess", "value": 0.0002, "unit": "A^3", "conditions": "incipient product in the TS guess", "definition": "near-zero: the transferring hydride lies almost in the carbonyl plane, so the rotamer-to-enantiomer mapping is numerically ill-conditioned"},
+        {"name": "signed_volume_rotB_guess", "value": 0.017, "unit": "A^3", "conditions": "incipient product in the TS guess", "definition": "near-zero: same ill-conditioning"},
+        {"name": "min_SiMe3_ligand_contact_rotA", "value": 0.82, "unit": "A", "conditions": "TS guess geometry", "definition": "shortest SiMe3-to-ligand atom distance in rotamer A approach (severe steric clash)"},
+        {"name": "min_SiMe3_ligand_contact_rotB", "value": 1.42, "unit": "A", "conditions": "TS guess geometry", "definition": "shortest SiMe3-to-ligand atom distance in rotamer B approach"},
+        {"name": "min_Ph_ligand_contact_rotA", "value": 1.74, "unit": "A", "conditions": "TS guess geometry", "definition": "shortest phenyl-carbon-to-ligand distance in rotamer A approach"},
+        {"name": "min_Ph_ligand_contact_rotB", "value": 1.20, "unit": "A", "conditions": "TS guess geometry", "definition": "shortest phenyl-carbon-to-ligand distance in rotamer B approach"}
+      ]
+    },
+    {
+      "evidence_id": "EV-er",
+      "investigation_ids": ["INV-analysis"],
+      "description": "Experimental selectivity anchor for C_A from the task inputs (PI4).",
+      "artifact_paths": ["outputs/execution_jobs/job_df5c7792f8694fb29ee77b8b1880816c/outputs/analysis/final_analysis.json"],
+      "quantities": [
+        {"name": "experimental_er_CA", "value": 8614, "unit": "ratio 86:14", "conditions": "C_A, PI1 0.2 mmol, catalyst 2 mol%, TMAO 4 mol%, toluene, H2 30 atm, 80 C (353.15 K), 12 h; yield 87%", "definition": "enantiomeric ratio of the silyl alcohol PI2 (major enantiomer configuration not supplied in the inputs)"},
+        {"name": "ddG_dagger_from_86_14_er", "value": 5.33, "unit": "kJ/mol", "conditions": "353.15 K", "definition": "DeltaDeltaG-dagger = -R*T*ln(14/86) corresponding to the observed enantiomeric ratio"}
+      ]
+    }
+  ],
+  "conclusions": [
+    {
+      "conclusion_id": "CON-mechanism",
+      "statement": "H2 hydrogenates PI1 at C_A through the bifunctional Knolker/Casey sequence: CO dissociation from the 18-electron tricarbonyl (C_A) opens a 16-electron species A; H2 binds side-on at A (eta2-H2, Fe-H 1.62 A, H-H 0.86 A); H2 cleaves across Fe and the cyclopentadienone ketone oxygen to the Fe-hydride/cyclopentadienol B (Fe-H 1.491 A, Cp-O...H formed, Fe...O 3.214 A); B then transfers hydride and proton to the ketone in a concerted bifunctional step and product release regenerates A. The H2 complex and B are well-separated minima and cleavage is strongly exergonic once H2 is captured.",
+      "evidence_ids": ["EV-energies", "EV-freqs"],
+      "scope_and_uncertainty": "Energetics are electronic (0 K potential) gas-phase values at B3LYP-D3BJ/def2-SVP; the cleavage transition structure itself was not located, so the cleavage barrier is unknown (only its thermodynamics). Solvent (toluene) and 353.15 K thermal corrections were not applied to the full profile."
+    },
+    {
+      "conclusion_id": "CON-bottleneck",
+      "statement": "Within the conditional comparison available, turnover is controlled by generation of the active hydride: CO dissociation from C_A is strongly endergonic (+188.8 kJ/mol electronic; approx. +151 kJ/mol free-energy estimate at 353.15 K including the translational entropy of CO), which is why the experimental protocol uses trimethylamine N-oxide as a CO acceptor; H2 capture (-72.2 kJ/mol) and bifunctional cleavage (-71.8 kJ/mol) are exergonic and not rate-limiting. The hydride-transfer barrier - the other candidate bottleneck - could not be quantified because both transition-state optimizations failed, so the definitive turnover-controlling step between CO loss and hydride transfer is not established by this study.",
+      "evidence_ids": ["EV-energies", "EV-ts"],
+      "scope_and_uncertainty": "The CO-loss free energy is an estimate (no frequency calculation for CO); the hydride-transfer TS height is unknown. The comparison is conditional on the computed species and does not include solvent or concentration effects beyond the 30 atm H2 note (H2 approx 1.0 M at 353 K, close to the 1 atm/1 M standard state)."
+    },
+    {
+      "conclusion_id": "CON-products",
+      "statement": "The alcohol-forming step delivers the two enantiomers of PI2, whose explicit structures were optimized and stereochemically certified: product_R.xyz is (R)-phenyl(trimethylsilyl)methanol and product_S.xyz is (S)-phenyl(trimethylsilyl)methanol (CIP priorities OH > SiMe3 > Ph > H). Without the chiral catalyst the two are isoenergetic; the 4.06 kJ/mol difference between the two optimized structures is conformational. The catalyst-free hydrogenation is strongly exergonic (approx. -94 kJ/mol), so the selectivity is set entirely by the diastereomeric hydride-transfer transition structures.",
+      "evidence_ids": ["EV-cip", "EV-energies"],
+      "scope_and_uncertainty": "CIP labels are exact for the computed structures; the conformational energy difference (4.06 kJ/mol) reflects different rotamers of the flexible SiMe3/Ph groups, not an enantiomeric energy difference."
+    },
+    {
+      "conclusion_id": "CON-selectivity",
+      "statement": "The chiral organization of C_A - the two (S)-pyrrolidin-2-yl substituents with their biphenylsulfonamide arms flanking the Cp-OH/Fe-H bifunctional face - forces the approaching acylsilane to place either its SiMe3 group or its phenyl group toward the biphenyl walls. The modelled approaches show that the SiMe3-toward-wall arrangement suffers severe contacts (0.82 A) while the alternative keeps SiMe3 1.42 A from the walls with the phenyl tolerably close (1.20 A), so the less-crowded, SiMe3-outward approach is qualitatively favored. The experimental 86:14 er corresponds to a modest DeltaDeltaG-dagger of 5.33 kJ/mol at 353.15 K, consistent with this steric picture.",
+      "evidence_ids": ["EV-cip", "EV-er", "EV-ts"],
+      "scope_and_uncertainty": "Qualitative: the transition structures did not converge, so no computed DeltaDeltaG-dagger is reported; the steric contacts are from guess geometries, not optimized TSs."
+    },
+    {
+      "conclusion_id": "CON-prediction",
+      "statement": "Predicted favored absolute configuration: the major enantiomer of PI2 is the one formed by the less-crowded, SiMe3-outward hydride-transfer approach (the rotamer-B-type pathway). Its R or S label could not be certified from the present computations because the guess geometries place the transferring hydride almost exactly in the carbonyl plane (signed volumes +0.0002/+0.017 A^3 versus +9.84/-9.76 A^3 for the certified (R)/(S) products), so the face selectivity of the modelled approaches is numerically indeterminate. Assigning the label requires a converged pair of diastereomeric transition structures (recommended: constrained relaxed scan of the hydride-transfer coordinate from a converged H-bonded precomplex, or NEB/QSH between B...PI1 and A...PI2).",
+      "evidence_ids": ["EV-cip", "EV-ts", "EV-er"],
+      "scope_and_uncertainty": "This is an explicit partial result: the steric model predicts which approach wins, but the R/S assignment of that pathway is left open by the failed TS optimizations. No literature configuration was invoked."
+    }
+  ],
+  "limitations": [
+    "The two diastereomeric hydride-transfer transition structures could not be optimized to convergence (200-cycle cap; both drifted to dissociated structures +736/+928 kJ/mol above B + PI1), so no computed enantioselectivity (DeltaDeltaG-dagger) is reported and the 191.6 kJ/mol raw difference between the drifted structures is an artifact excluded from all conclusions.",
+    "The H2-cleavage transition structure was not located: the relaxed scan failed on an ORCA input-syntax bug (found and fixed after the job died), linear-interpolation guesses placed the transferring H inside Fe (0.98-1.21 A), and although a clash-free hand-built guess was prepared, its OptTS was not affordable within the budget; only cleavage thermodynamics (-71.8 kJ/mol) is available.",
+    "All energies are gas-phase B3LYP-D3BJ/def2-SVP electronic energies; the planned def2-TZVP SMD(toluene) single-point upgrades and 353.15 K quasi-harmonic thermochemistry over the full cycle were not completed within the budget.",
+    "A program-to-program energy offset of about 1.5 Eh between ORCA and Gaussian 16 total energies for the same species was observed; ORCA energies and G16 thermochemistry were therefore never combined into one free-energy profile.",
+    "H2 and CO have no frequency calculations and the A...H2 complex has no frequency validation, so entropic contributions are only estimated for the CO-loss step (-T*DeltaS approx -38 kJ/mol at 353.15 K).",
+    "The H-bonded precomplex reference did not converge in 300 cycles, so barriers are referenced to separated B + PI1 only.",
+    "TS guess geometries place the transferring hydride nearly in the carbonyl plane (signed volumes approx 1e-4 to 1e-2 A^3 vs +/-9.8 A^3 for the certified products), making the rotamer-to-enantiomer mapping numerically indeterminate.",
+    "Single conformer per species (lowest xTB conformer); conformational ensembles of the flexible sulfonamide arms and their effect on selectivity were not explored.",
+    "C_B is context only and was not computed, per the task scope."
+  ],
+  "reproducibility": {
+    "software": [
+      "ORCA 6.1.1 (B3LYP-D3BJ, def2-SVP, RIJCOSX, TightSCF/TightOpt/OptTS, xTB2 initial Hessian for TS)",
+      "Gaussian 16 (B3LYP/def2-SVP, EmpiricalDispersion=GD3BJ, Freq NoSymm, SCF=Tight, %mem=80GB, %nprocshared=16)",
+      "xtb (GFN2-xTB conformer and coordination screening)",
+      "RDKit (ETKDGD structure generation, 3D CIP assignment)",
+      "Python 3 + NumPy (managed analysis programs)"
+    ],
+    "model_and_settings": "All DFT: B3LYP-D3BJ/def2-SVP, charge 0, singlet (starting precatalyst state per the author-model boundary), gas phase, ORCA 6.1.1 with RIJCOSX and TightSCF; geometry optimizations TightOpt (max 300 cycles) or OptTS with xTB2 Hessian (max 200 cycles) using 24 cores / 80 GB (maxcore 3000 x 24 ranks) per job; frequencies in Gaussian 16 with 16 cores / 80 GB because the ORCA analytic DFT Hessian exceeded the 200 GB task memory budget even on reduced grids. Reaction temperature for the discussion: 353.15 K (80 C), 30 atm H2 (approx 1.0 M, close to the 1 M standard state). Structures were built with RDKit from the ligand SMILES with explicit (S,S) stereocenters; Fe placed on the diene face with three terminal CO ligands. All input decks are under code/orca/, all structure/analysis generators under code/, and every job's native stdout/geometries are retained under outputs/execution_jobs/.",
+    "artifact_index": [
+      "code/build_structures.py",
+      "code/make_A_and_H2.py",
+      "code/make_B_and_TSH2.py",
+      "code/make_TS_HT.py",
+      "code/make_TS_H2_interp.py",
+      "code/make_TS_H2_guess.py",
+      "code/make_g16_inputs.py",
+      "code/make_final_analysis.py",
+      "code/make_cip_stereo.py",
+      "code/make_rotamer_cip.py",
+      "code/orca/big_opt.inp",
+      "code/orca/opt_ts.inp",
+      "code/orca/sp_tzvp_smd.inp",
+      "code/orca/H2cleave_scan.inp",
+      "outputs/execution_jobs/job_3966e262430448e8a2e1f317d5f214f5/CA_optfreq.xyz",
+      "outputs/execution_jobs/job_d465b29ed11e4ec1b5da9c43cdf0f7df/A_optfreq.xyz",
+      "outputs/execution_jobs/job_3e8cc8e9da3044999b90dc7fa868bb15/B_optfreq.xyz",
+      "outputs/execution_jobs/job_9246c5b81d284f4c96cba1598c199571/H2complex_opt.xyz",
+      "outputs/execution_jobs/job_48e683a4c8e64225a9a89b1b40c8f6ab/stdout.log",
+      "outputs/execution_jobs/job_95c19deeabfa4afd8c2f373b0fad4906/product_R_optfreq.xyz",
+      "outputs/execution_jobs/job_3e2bcf28eeee4a5280e9aee6a83a5f64/product_S_optfreq.xyz",
+      "outputs/execution_jobs/job_f02702f2585349e2901229fcf6becf0d/stdout.log",
+      "outputs/execution_jobs/job_0320d3ca83aa45cdba116e6132998e19/stdout.log",
+      "outputs/execution_jobs/job_f2dfc3ba6bfa4e8fbbe7ec17d04f0aa9/stdout.log",
+      "outputs/execution_jobs/job_4bf0783f7c714004876ed3da583f5bbc/ts.xyz",
+      "outputs/execution_jobs/job_4bf0783f7c714004876ed3da583f5bbc/species.xyz",
+      "outputs/execution_jobs/job_5f550db21b794e6ba9dbcb9a46030901/ts.xyz",
+      "outputs/execution_jobs/job_5f550db21b794e6ba9dbcb9a46030901/species.xyz",
+      "outputs/execution_jobs/job_c5e3bc5a1b3544c1b7983397769c2150/stdout.log",
+      "outputs/execution_jobs/job_799c4f15782c4fee9a62ede8c7cfeca3/stdout.log",
+      "outputs/execution_jobs/job_2cd3fc408e5449de98df79174a119968/stdout.log",
+      "outputs/execution_jobs/job_ae44ddaf858e4711ad86f00a867e3995/outputs/structures/TSH2_guess.xyz",
+      "outputs/execution_jobs/job_ae44ddaf858e4711ad86f00a867e3995/outputs/structures/TSH2_guess_check.json",
+      "outputs/execution_jobs/job_df5c7792f8694fb29ee77b8b1880816c/outputs/analysis/final_analysis.json",
+      "outputs/execution_jobs/job_70b0a95f25184ef88d942d0c5d7be173/outputs/analysis/cip_stereo.json",
+      "outputs/execution_jobs/job_8e4b79e27c4f40c99684b35c7eb5345a/outputs/analysis/rotamer_cip.json"
+    ]
+  }
+}

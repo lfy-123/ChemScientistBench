@@ -1,0 +1,280 @@
+{
+  "schema_version": "research-submission/v1-20261014",
+  "hypotheses": [
+    {
+      "hypothesis_id": "H1_bisulfite_adduct",
+      "statement": "Bisulfite (HSO3-) reacts by nucleophilic addition across the cationic C11=C34-C35=C36 vinylene linker of probe P, forming a charge-balanced zwitterionic adduct (quinolinium +1, sulfonate -1, net 0) that breaks the pi-conjugation between the xanthene/diphenylamino donor and the quinolinium acceptor, blue-shifting and weakening the main visible absorption band.",
+      "status": "supported_with_limits"
+    },
+    {
+      "hypothesis_id": "H2_h2o2_selfimmolative",
+      "statement": "H2O2 oxidizes the aryl B(pin) of probe P to a phenol/phenoxide, which undergoes 1,6-elimination of the self-immolative benzylic linker to release the N-dealkylated neutral quinoline hemicyanine (C42H32N2O), a shorter-conjugation donor-acceptor chromophore whose main absorption band is blue-shifted relative to the parent and dominated by a bright first excited state.",
+      "status": "supported_with_limits"
+    },
+    {
+      "hypothesis_id": "H3_viscosity_conformational",
+      "statement": "The viscosity response of the intact probe arises from conformational gating: the parent contains several low-barrier twisted single bonds (N-phenyl, boronate phenyl, benzyl) whose torsional relaxation in fluid media opens nonradiative decay channels from the charge-transfer excited manifold; the static molecular account is the twisted, multi-minima donor-acceptor geometry with a dark low-lying S1, and any viscosity-dependent kinetics are outside the computed scope.",
+      "status": "static_account_supported"
+    },
+    {
+      "hypothesis_id": "H4_common_framework",
+      "statement": "A common molecular framework (electron-rich xanthene/diphenylamino donor coupled through a conjugated linker to a quinolinium acceptor, with an ancillary boronate reporter) underlies all three responses, but each stimulus modifies a different element (linker saturation vs benzylic unmasking vs conformational dynamics), so the shared explanation covers the electronic relationships and the relative band positions, not a single reaction mechanism.",
+      "status": "supported"
+    }
+  ],
+  "investigations": [
+    {
+      "investigation_id": "INV1_species_construction",
+      "purpose": "Resolve the response connectivity and charge states for the bisulfite and H2O2 responses and build all quantum inputs from the supplied mapped SMILES, preserving the E linker stereochemistry.",
+      "method": "RDKit graph manipulation of data/molecules.json mapped SMILES in a managed analysis job (runtime core); fragment-based construction of bisulfite addition regioisomers (S at C34 or C35, H at the opposite linker carbon, sulfonate O- balancing quinolinium +1), B(pin)->OH oxidation intermediate, and N-dealkylated neutral hemicyanine; bromide counterion omitted as a dissociated-salt approximation.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_0e8c86897b6c4fb4bb0cd38c82512610/outputs/build_summary.json",
+        "outputs/execution_jobs/job_1fb638a93ba24b38b957cf92b87dd038/outputs/build_summary_v2.json",
+        "outputs/execution_jobs/job_6df89893b04d4a95a792659681dd1ef7/outputs/adduct_xyz_summary.json"
+      ],
+      "outcome": "Five species built and verified by formula/charge: P_parent C55H50BN2O3+, P_hso3_a/b C55H51BN2O6S (0), P_h2o2_phenol C49H39N2O2+, P_h2o2_dye C42H32N2O (0), plus HSO3- reference. The bisulfite adduct is the neutral zwitterion (an earlier H50 draft missing the bisulfite proton was rejected on electron-count parity and rebuilt).",
+      "next_decision": "Proceed to xTB geometry optimization of all species, then TDA excited states."
+    },
+    {
+      "investigation_id": "INV2_geometry_optimization",
+      "purpose": "Obtain consistent optimized geometries for parent and all responsive species under identical conditions.",
+      "method": "optimize_geometry Action, xTB backend, GFN2-xTB, normal convergence, vacuum, per-species charge 0/+1/-1, multiplicity 1; batched submission.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/optimized/species_opt_parent.xyz",
+        "outputs/optimized/species_opt_hso3_a.xyz",
+        "outputs/optimized/species_opt_hso3_b.xyz",
+        "outputs/optimized/species_opt_h2o2_phenol.xyz",
+        "outputs/optimized/species_opt_h2o2_dye.xyz",
+        "outputs/optimized/species_opt_hso3_anion.xyz",
+        "outputs/execution_jobs/job_6c5f93c938f9404cadd1f47b1be37cf9/outputs/optimize_geometry/xtb/5e9c9bde9ad4/xtbopt.xyz",
+        "outputs/execution_jobs/job_847658b43a404c339c29c3dda57b6242/outputs/optimize_geometry/xtb/f1fdb0f7adf5/xtbopt.xyz",
+        "outputs/execution_jobs/job_b021918bc7e94fc9ad9a1883fff335d6/outputs/optimize_geometry/xtb/ae7ed6fddfc5/xtbopt.xyz",
+        "outputs/execution_jobs/job_595a02bdc5ae4fb5b66bc408ffc7af4f/outputs/optimize_geometry/xtb/f370339270ae/xtbopt.xyz",
+        "outputs/execution_jobs/job_d3660a84f8f94ac9bc00df93d3bbe4d6/outputs/optimize_geometry/xtb/3abc72225977/xtbopt.xyz"
+      ],
+      "outcome": "All six optimizations converged (gnorm < 7e-4). Energies: P_parent -162.318318, P_hso3_a -178.649009, P_hso3_b -178.655947, P_h2o2_phenol -138.453093, P_h2o2_dye -116.170853, HSO3- -16.180316 Ha. Adduct regioisomer difference: a is 4.35 kcal/mol above b (identical composition, so this comparison is well defined); both keep the neutral zwitterionic charge state.",
+      "next_decision": "Use these geometries for vertical excited-state calculations and torsion analysis."
+    },
+    {
+      "investigation_id": "INV3_vertical_excitations",
+      "purpose": "Determine main absorption bands within 400-750 nm and the lowest-state structure of each species under one identical definition.",
+      "method": "calculate_excited_states Action, PySCF backend, RKS B3LYP/def2-SVP, TDA, 30 singlet states, per-species charge from method_spec, gas-phase vertical excitations at the GFN2-optimized geometries; main band defined as the maximum of a 0.30 eV FWHM Gaussian envelope on a 0.002 eV grid restricted to 1.653-3.100 eV (750-400 nm), identical for all species; 30 states reach 3.9-4.9 eV so coverage through the 400 nm boundary is complete.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_92d5e113dbe74990b8bd75c4cd7c8919/outputs/absorption_comparison.json",
+        "outputs/execution_jobs/job_92d5e113dbe74990b8bd75c4cd7c8919/outputs/absorption_table.csv",
+        "outputs/execution_results/2d2845b3704f458e526a577de59f95d704cccfa16a796e1bfab456e4e1a6bbee.json",
+        "outputs/execution_results/8294cbcd4b21c3546de940f2476a7ce963c1ec9b54266bd2fc0b101c15e39509.json",
+        "outputs/execution_results/0465df287022734fba59d9a07ce21110795308b1c15239fb5066bc481397b726.json",
+        "outputs/execution_results/e25be1642cc32437bb3e27bc6d5342cf99e92944f8535eff6df8473203386194.json",
+        "outputs/execution_results/4e825c2cca409584655034bc1860afb64653d37dcfa91d96ef1659623492db4d.json"
+      ],
+      "outcome": "Main bands (envelope max): P_parent 2.290 eV/541 nm (brightest state S2 542 nm, f=1.126); P_h2o2_phenol 2.312 eV/536 nm (essentially unchanged); P_h2o2_dye 2.606 eV/476 nm with S1 itself bright (f=0.862); P_hso3_a 2.762 eV/449 nm with total visible-window intensity halved (1.00 vs 1.97) and the bright band fragmented (largest state f=0.268 at 661 nm); P_hso3_b 3.100 eV/400 nm at the window edge with total window intensity 0.035. S1 is dark-to-weak in parent (1.256 eV/987 nm, f=0.30), phenol (1.262 eV/983 nm, f=0.30) and adducts (1.47-1.59 eV, 782-843 nm, f=0.14-0.21), but bright in the hemicyanine (2.600 eV/477 nm, f=0.862) - S1 is not the main band in four of five species.",
+      "next_decision": "Analyze the spatial electronic character of frontier orbitals and record parent torsions to connect band changes to structure."
+    },
+    {
+      "investigation_id": "INV4_frontier_spatial_character",
+      "purpose": "Compare where the donor and acceptor electronic character of the lowest and visible-band states resides in parent vs each responsive species.",
+      "method": "B3LYP/def2-SVP RKS SCF in a managed PySCF job (runtime quantum, same functional/basis as INV3); Mulliken partition of HOMO and LUMO onto chemically defined fragments (xanthene core, diphenylamino donor, linker, quinolinium ring, benzyl-boronate/sulfonate/phenol) via mol.aoslice_by_atom(); orbital energies cross-checked against the calculate_orbitals Action artifacts.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_4abeadf2fa8f45b9a6f5ca3d3a11d1f8/outputs/frontier_population.json",
+        "outputs/execution_jobs/job_4abeadf2fa8f45b9a6f5ca3d3a11d1f8/outputs/frontier_table.csv",
+        "outputs/execution_jobs/job_0ea753c524064ecf9d42a5e36ce554f9/_tool_artifacts/objects/art_bb26b5ca2cb441b4bd9a041b80cef642.json",
+        "outputs/execution_jobs/job_901d4e977b23416ab40d6549a930fc23/_tool_artifacts/objects/art_dc16cd5df8fb463585002a43259368b0.json",
+        "outputs/execution_jobs/job_d9409498d5a04aeea9ebda3b50271339/_tool_artifacts/objects/art_b7547799ff3144e2a42bb1cc2b4f1dcb.json",
+        "outputs/execution_jobs/job_61b27092bdca4731b072babccc27c903/_tool_artifacts/objects/art_fcacc52f12b74be7a93a04b4d5fea0c6.json",
+        "outputs/execution_jobs/job_55d10e45761946c482d3962fea68de1b/_tool_artifacts/objects/art_99dfae8ac647432097ba33537105ac31.json"
+      ],
+      "outcome": "Parent: HOMO xanthene 0.60/diphenylamino 0.37; LUMO diphenylamino 0.58 + quinoline 0.13 + B(pin) 0.12 - a mixed donor-acceptor CT manifold. Phenol intermediate: unchanged (HOMO xanthene 0.61, LUMO diphenylamino 0.58). Bisulfite adducts: LUMO relocates onto the diphenylamino/benzyl-boronate side (0.53/0.25) and the quinoline contribution drops to 0.04, with sulfonate holding 0.05-0.07 of the HOMO - the acceptor character leaves the quinolinium ring after saturation. Hemicyanine: clean D-pi-A pair (HOMO diphenylamino 0.53, LUMO quinoline 0.28), gap widens to 2.78 eV. HOMO-LUMO gaps: parent 1.42 eV, phenol 1.43 eV, adduct_a 1.64 eV, adduct_b 1.78 eV, hemicyanine 2.78 eV (orbital gaps; not band positions).",
+      "next_decision": "Record structural (torsional) evidence for the viscosity response and energy bookkeeping for the adduct regioselectivity."
+    },
+    {
+      "investigation_id": "INV5_torsion_conformation",
+      "purpose": "Provide actual structural evidence on conformational freedom and conjugation in the intact probe relevant to the viscosity response, as a static molecular account.",
+      "method": "Geometry analysis of the GFN2-optimized parent in a managed numpy job; dihedrals C18-C15-C4-C3, C15-C4-C3-C2, C4-C3-C2-C1, C36-C35-C34-C11, C11-C34-C35-C36, C44-C41-C40-N39, C40-N39-C36-C37; end-to-end distance C15...C35; bond lengths of the linker.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_b23877f715464d56bdf191d5890143fe/outputs/torsion_analysis.json",
+        "outputs/execution_jobs/job_b23877f715464d56bdf191d5890143fe/outputs/torsion_table.csv"
+      ],
+      "outcome": "The optimized minimum is anisotropic: the central phenyl (177.1 deg) and the vinylene linker (155.2 deg, E geometry retained, C=C 1.458 A) are near-planar and conjugated, while the N-phenyl of the diphenylamino donor (-151.9 deg), the boronate phenyl (-151.1 deg) and the benzyl CH2 torsion (-92.1 deg) are strongly twisted and decouple their rings. End-to-end donor-acceptor separation 17.31 A. This asymmetric distribution of rotatable, low-conjugation bonds is the static structural basis for conformational gating of nonradiative decay; torsional barriers, excited-state surfaces and any viscosity law are outside the computed scope.",
+      "next_decision": "Combine spectra, frontier character and torsions into the final molecular account; record energy bookkeeping for the adduct pair."
+    },
+    {
+      "investigation_id": "INV6_adduct_energy_bookkeeping",
+      "purpose": "Quantify the electronic-energy preference between the two bisulfite-addition regioisomers under the additive model.",
+      "method": "Managed bookkeeping job summing GFN2-xTB optimization energies: [P]+ + HSO3- -> adduct; regioisomer difference DeltaE(a-b) = E(a) - E(b), converted with 627.509474 kcal/mol/Ha.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_ae450abe03d34912a1e66f8672adf611/outputs/adduct_energies.json"
+      ],
+      "outcome": "E(P_hso3_a) - E(P_hso3_b) = +4.35 kcal/mol: the quinolinium-side (C35) sulfonate isomer b is the lower-energy regioisomer in vacuum, but both regioisomers share the same qualitative spectral signature (blue-shifted, weakened visible band), so the optical interpretation does not depend on resolving the regioselectivity. Stoichiometric expressions: [P]+ + HSO3- -> P_hso3_a/b (net 0); [P]+ + H2O2 -> P_h2o2_phenol+ -> P_h2o2_dye(0) + p-quinone-methide-type benzyl fragment + H+ (charge bookkeeping: dye neutral after N-dealkylation).",
+      "next_decision": "Write the final report and results.json."
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "E1_species_identities",
+      "investigation_ids": ["INV1_species_construction"],
+      "description": "Molecular identities, formulas and charge states of the parent probe and all responsive species, from RDKit construction verified against electron parity.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_1fb638a93ba24b38b957cf92b87dd038/outputs/build_summary_v2.json"
+      ],
+      "quantities": [
+        {"name": "parent_dye_charge", "value": 1, "unit": "e", "conditions": "mapped SMILES of data/molecules.json, Br- omitted", "definition": "formal charge of the intact quinolinium dye"},
+        {"name": "bisulfite_adduct_net_charge", "value": 0, "unit": "e", "conditions": "C55H51BN2O6S adduct", "definition": "zwitterion: quinolinium +1 plus sulfonate -1"},
+        {"name": "h2o2_dye_net_charge", "value": 0, "unit": "e", "conditions": "C42H32N2O N-dealkylated product", "definition": "neutral quinoline hemicyanine after 1,6-elimination"}
+      ]
+    },
+    {
+      "evidence_id": "E2_optimization_energies",
+      "investigation_ids": ["INV2_geometry_optimization", "INV6_adduct_energy_bookkeeping"],
+      "description": "GFN2-xTB vacuum optimization energies and the regioisomer energy difference for the bisulfite adducts.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_ae450abe03d34912a1e66f8672adf611/outputs/adduct_energies.json"
+      ],
+      "quantities": [
+        {"name": "E_P_parent", "value": -162.318317941113, "unit": "hartree", "conditions": "GFN2-xTB, vacuum, converged (gnorm 1.8e-4)", "definition": "total electronic energy of the optimized intact probe cation"},
+        {"name": "E_P_hso3_a", "value": -178.649008682735, "unit": "hartree", "conditions": "GFN2-xTB, vacuum, charge 0", "definition": "optimized sulfonate-at-C34 adduct"},
+        {"name": "E_P_hso3_b", "value": -178.655947480083, "unit": "hartree", "conditions": "GFN2-xTB, vacuum, charge 0", "definition": "optimized sulfonate-at-C35 adduct"},
+        {"name": "adduct_regioisomer_difference", "value": 4.354, "unit": "kcal/mol", "conditions": "identical composition C55H51BN2O6S", "definition": "E(a) - E(b); positive means b lower in energy"},
+        {"name": "E_P_h2o2_dye", "value": -116.170852996314, "unit": "hartree", "conditions": "GFN2-xTB, vacuum, charge 0", "definition": "optimized neutral hemicyanine"}
+      ]
+    },
+    {
+      "evidence_id": "E3_main_bands",
+      "investigation_ids": ["INV3_vertical_excitations"],
+      "description": "Main visible-band absorption positions (400-750 nm) under the identical 0.30 eV FWHM envelope definition, with lowest-state and brightest-state data for all five species.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_92d5e113dbe74990b8bd75c4cd7c8919/outputs/absorption_comparison.json",
+        "outputs/execution_jobs/job_92d5e113dbe74990b8bd75c4cd7c8919/outputs/absorption_table.csv"
+      ],
+      "quantities": [
+        {"name": "main_band_parent", "value": 2.290, "unit": "eV", "conditions": "TDA B3LYP/def2-SVP, 30 singlets, gas-phase GFN2 geometry; envelope max in 400-750 nm", "definition": "equivalent 541.4 nm"},
+        {"name": "main_band_hso3_a", "value": 2.762, "unit": "eV", "conditions": "same definition", "definition": "equivalent 448.9 nm; total window oscillator strength 1.002 vs parent 1.965"},
+        {"name": "main_band_hso3_b", "value": 3.100, "unit": "eV", "conditions": "same definition", "definition": "at the 400 nm window edge; total window oscillator strength 0.035"},
+        {"name": "main_band_h2o2_phenol", "value": 2.312, "unit": "eV", "conditions": "same definition", "definition": "equivalent 536.3 nm, essentially unchanged from parent"},
+        {"name": "main_band_h2o2_dye", "value": 2.606, "unit": "eV", "conditions": "same definition", "definition": "equivalent 475.8 nm; S1 itself is the bright band (f=0.862)"},
+        {"name": "S1_parent", "value": 1.256, "unit": "eV", "conditions": "same calculation", "definition": "987 nm, f=0.300; dark low-lying CT state, not the main band"}
+      ]
+    },
+    {
+      "evidence_id": "E4_frontier_character",
+      "investigation_ids": ["INV4_frontier_spatial_character"],
+      "description": "Fragment-resolved Mulliken weights of HOMO and LUMO showing where donor/acceptor character resides in each species.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_4abeadf2fa8f45b9a6f5ca3d3a11d1f8/outputs/frontier_table.csv"
+      ],
+      "quantities": [
+        {"name": "parent_LUMO_diphenylamino_weight", "value": 0.5829, "unit": "dimensionless Mulliken weight", "conditions": "B3LYP/def2-SVP RKS SCF at GFN2 geometry", "definition": "fraction of LUMO Mulliken population on the diphenylamino fragment"},
+        {"name": "adduct_LUMO_quinoline_weight", "value": 0.0377, "unit": "dimensionless Mulliken weight", "conditions": "same method, P_hso3_a", "definition": "quinolinium acceptor character lost after linker saturation (parent 0.1322)"},
+        {"name": "hemicyanine_HOMO_LUMO_gap", "value": 2.780, "unit": "eV", "conditions": "same method, P_h2o2_dye", "definition": "orbital gap of the neutral D-pi-A product (parent 1.42 eV)"},
+        {"name": "hemicyanine_LUMO_quinoline_weight", "value": 0.2814, "unit": "dimensionless Mulliken weight", "conditions": "same method", "definition": "acceptor character restored onto the quinoline ring after N-dealkylation"}
+      ]
+    },
+    {
+      "evidence_id": "E5_parent_torsions",
+      "investigation_ids": ["INV5_torsion_conformation"],
+      "description": "Structural torsion evidence for conformational freedom and conjugation in the intact probe (static account of the viscosity response).",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_b23877f715464d56bdf191d5890143fe/outputs/torsion_table.csv"
+      ],
+      "quantities": [
+        {"name": "donor_N-phenyl_torsion", "value": -151.94, "unit": "degree", "conditions": "GFN2-xTB optimized parent minimum", "definition": "dihedral C18-C15-C4-C3; strongly twisted, decoupled ring"},
+        {"name": "boronate_phenyl_torsion", "value": -151.05, "unit": "degree", "conditions": "same geometry", "definition": "dihedral C44-C41-C40-N39"},
+        {"name": "benzyl_torsion", "value": -92.08, "unit": "degree", "conditions": "same geometry", "definition": "dihedral C40-N39-C36-C37; near-perpendicular"},
+        {"name": "linker_dihedral", "value": 155.21, "unit": "degree", "conditions": "same geometry", "definition": "dihedral C11-C34-C35-C36; E linker near-planar, C34=C35 replaced by 1.458 A single bond only in the adduct"},
+        {"name": "end_to_end_distance", "value": 17.308, "unit": "angstrom", "conditions": "same geometry", "definition": "C15...C35 donor-to-acceptor separation"}
+      ]
+    }
+  ],
+  "conclusions": [
+    {
+      "conclusion_id": "C1_bisulfite_account",
+      "statement": "Bisulfite responds by nucleophilic addition of HSO3- across the cationic vinylene linker of P, giving a charge-balanced zwitterionic adduct (quinolinium +1 / sulfonate -1, net 0; C55H51BN2O6S) in which the xanthene-donor-to-quinolinium-acceptor pi-conjugation is covalently saturated. Computed evidence: the main absorption envelope maximum moves from 541 nm (parent) to 449 nm (adduct a) or the 400 nm window edge (adduct b), the total visible-band oscillator strength drops (1.97 -> 1.00 or 0.04), the LUMO loses its quinolinium character (0.132 -> 0.038 Mulliken weight), and low-lying weak dark states appear at 782-843 nm. This blue-shifted, weakened, fragmented absorption is consistent with the green fluorescence channel turning on: excitation of the adduct no longer feeds the parent's strongly absorbing 541 nm band, and the isolated weak transitions re-partition emission.",
+      "evidence_ids": ["E1_species_identities", "E2_optimization_energies", "E3_main_bands", "E4_frontier_character"],
+      "scope_and_uncertainty": "Vertical gas-phase TDA/B3LYP/def2-SVP at GFN2 geometries; solvent (PBS/DMSO) and the Br- counterion are approximated by omitting them (dissociated salt, implicit continuum not applied). The regioisomer b is 4.35 kcal/mol lower in GFN2 vacuum energy but both regioisomers share the qualitative spectral signature, so the optical interpretation is robust to the unresolved regioselectivity. Individual state characters were assigned from transition dipoles and frontier-orbital populations, not NTOs; fluorescence quantum yields and rates were not computed."
+    },
+    {
+      "conclusion_id": "C2_h2o2_account",
+      "statement": "H2O2 responds through redox unmasking of the same framework: oxidation converts aryl-B(pin) to phenol (an intermediate whose calculated absorption, 536 nm main band and unchanged frontier character, is essentially that of the parent), after which the phenoxide triggers 1,6-elimination of the self-immolative benzylic linker, releasing the neutral quinoline hemicyanine (C42H32N2O). The hemicyanine is a clean donor-pi-acceptor chromophore (HOMO on diphenylamino 0.53, LUMO on quinoline 0.28) whose main band is the bright S1 itself at 476 nm (f=0.862), a blue-shifted but intense band relative to the parent's 541 nm main band, consistent with the orange fluorescence channel.",
+      "evidence_ids": ["E1_species_identities", "E3_main_bands", "E4_frontier_character"],
+      "scope_and_uncertainty": "The phenol-to-elimination sequence is the chemically standard B(pin)-to-phenol self-immolative design; this study computed the endpoint species (phenol intermediate and eliminated dye) with TDA spectra and frontier populations, but did not compute the elimination transition state or rate, so the chemical sequence is a justified mechanism, not a kinetic demonstration."
+    },
+    {
+      "conclusion_id": "C3_viscosity_account",
+      "statement": "The viscosity response is molecular, not chemical: the intact probe possesses a structurally demonstrated asymmetric conformational landscape (donor N-phenyl -152 deg, boronate phenyl -151 deg, benzyl -92 deg in the optimized minimum) coupled to a dark low-lying S1 (987 nm, f=0.30) well separated from the bright S2/main band (542 nm, f=1.13). This twisted intramolecular charge-transfer topology is the standard static precondition for conformationally gated nonradiative decay: in fluid, low-viscosity media, torsional relaxation of the twisted rings opens radiationless channels that suppress emission; immobilizing them restores it. The computed, static part of this account is the geometry and the S1/S2 separation; the viscosity-dependent dynamics themselves are outside the required and computed scope.",
+      "evidence_ids": ["E3_main_bands", "E5_parent_torsions"],
+      "scope_and_uncertainty": "Static single-minimum geometry plus vertical spectrum; no torsional barriers, excited-state surfaces, trajectories, or fluorescence yields were computed, and no viscosity law is fitted. The account explains why the intact probe is the viscosity-sensitive member of the set (the adduct and hemicyanine lack the multi-ring twisted periphery and/or show a bright S1), which is the extent claimed."
+    },
+    {
+      "conclusion_id": "C4_common_explanation_scope",
+      "statement": "A common molecular explanation applies at the level of the shared donor-acceptor architecture: all three responses are modulations of the same xanthene/diphenylamino-donor, conjugated-linker, quinolinium-acceptor photophysical system, and the calculated relationships among the species are systematic (parent 541 nm ~ phenol intermediate 536 nm > hemicyanine 476 nm > adducts 449-400 nm in main-band position; bright-state oscillator strength 1.13/1.08/0.86 vs 0.27/0.03). The explanation does NOT extend to a single reaction mechanism: bisulfite acts by covalent saturation of the conjugated bridge, H2O2 by redox unmasking that shortens the conjugated chromophore, and viscosity by conformational gating with no covalent change. The common framework thus covers the electronic relationships and relative band positions across states and species, while each optical color reflects a different molecular perturbation of that framework.",
+      "evidence_ids": ["E3_main_bands", "E4_frontier_character", "E5_parent_torsions"],
+      "scope_and_uncertainty": "Band positions are vertical gas-phase TDA/B3LYP/def2-SVP values with a fixed envelope definition; solution red shifts, solvent polarity and DMSO/PBS effects are not modeled, so absolute wavelengths would shift in solution while the ordering (parent/phenol > hemicyanine > adducts) is expected to be robust. The spatial-character comparison covers the frontier orbitals and the brightest visible states; NTO analysis of every state was not performed."
+    }
+  ],
+  "limitations": [
+    "All quantum calculations are gas-phase (vacuum); the experimental conditions (pH 7.4 PBS with 50% DMSO, or PBS-glycerol) were approximated by omitting explicit solvent and the Br- counterion (dissociated 1:1 salt). Absolute excitation energies would shift in solution; relative orderings are the supported claim.",
+    "Vertical TDA/B3LYP/def2-SVP excitations at GFN2-xTB geometries: B3LYP typically underestimates CT excitation energies of extended dyes; S1 energies of the parent and adducts (below 1.6 eV) may be lower than experiment. The main-band definition (0.30 eV FWHM envelope max in 400-750 nm) is applied identically to all species, so comparisons are internally consistent.",
+    "Excited-state spatial character is assigned from transition dipoles, fragment Mulliken populations of HOMO/LUMO and state energies; natural transition orbitals were not computed, so state-by-state charge-transfer ratios are not quantified.",
+    "The bisulfite-adduct regioselectivity (b favored by 4.35 kcal/mol at GFN2 vacuum) was not verified with a transition-state search or solvation correction; the optical interpretation does not depend on it.",
+    "The H2O2 response is modeled at its endpoint species (phenol intermediate, eliminated hemicyanine); the oxidation and 1,6-elimination kinetics, and any peroxide adduct intermediates, were not computed.",
+    "The viscosity response is supported only as a static structural/electronic account (twisted rings, dark S1 vs bright main band); no torsional barriers, excited-state surfaces, dynamics, fluorescence yields, or viscosity-law parameters were computed, consistent with the task scope.",
+    "Three TDA jobs required ~3-4.5 h each on 16 cores; the bisulfite-adduct TDA jobs for regioisomers a and b are the most expensive single calculations of this study and both completed converged."
+  ],
+  "reproducibility": {
+    "software": [
+      "RDKit (core runtime) - species construction and validation",
+      "xTB 6.7.1 (GFN2-xTB, optimize_geometry Action) - geometry optimization",
+      "PySCF 2.13.1 (B3LYP/def2-SVP, TDA, calculate_excited_states and calculate_orbitals Actions) - vertical excitations and orbital artifacts",
+      "numpy (quantum runtime) - managed analysis programs: spectrum envelopes, frontier populations, torsion analysis, energy bookkeeping"
+    ],
+    "model_and_settings": "Geometry: GFN2-xTB, normal convergence, vacuum, per-species charge (+1 parent/phenol, 0 adducts/hemicyanine, -1 HSO3-), multiplicity 1. Excited states: TDA, RKS B3LYP/def2-SVP, 30 singlet states, per-species charge declared in method_spec. Main band = maximum of Gaussian broadening (FWHM 0.30 eV) envelope on 0.002 eV grid restricted to 1.6526-3.1003 eV (750-400 nm), identical for all species; 30 states cover 3.9-4.9 eV so the 400 nm boundary is covered. Frontier character: B3LYP/def2-SVP Mulliken fragment populations via aoslice_by_atom with fragment maps from data/molecules.json. Temperature: not applicable (electronic structure only); no thermostat or sampling used.",
+    "artifact_index": [
+      "data/system.json",
+      "data/molecules.json",
+      "outputs/execution_jobs/job_0e8c86897b6c4fb4bb0cd38c82512610/outputs/build_summary.json",
+      "outputs/execution_jobs/job_1fb638a93ba24b38b957cf92b87dd038/outputs/build_summary_v2.json",
+      "outputs/execution_jobs/job_6df89893b04d4a95a792659681dd1ef7/outputs/adduct_xyz_summary.json",
+      "outputs/optimized/species_opt_parent.xyz",
+      "outputs/optimized/species_opt_hso3_a.xyz",
+      "outputs/optimized/species_opt_hso3_b.xyz",
+      "outputs/optimized/species_opt_h2o2_phenol.xyz",
+      "outputs/optimized/species_opt_h2o2_dye.xyz",
+      "outputs/optimized/species_opt_hso3_anion.xyz",
+      "outputs/execution_jobs/job_6c5f93c938f9404cadd1f47b1be37cf9/outputs/optimize_geometry/xtb/5e9c9bde9ad4/xtbopt.xyz",
+      "outputs/execution_jobs/job_847658b43a404c339c29c3dda57b6242/outputs/optimize_geometry/xtb/f1fdb0f7adf5/xtbopt.xyz",
+      "outputs/execution_jobs/job_b021918bc7e94fc9ad9a1883fff335d6/outputs/optimize_geometry/xtb/ae7ed6fddfc5/xtbopt.xyz",
+      "outputs/execution_jobs/job_595a02bdc5ae4fb5b66bc408ffc7af4f/outputs/optimize_geometry/xtb/f370339270ae/xtbopt.xyz",
+      "outputs/execution_jobs/job_d3660a84f8f94ac9bc00df93d3bbe4d6/outputs/optimize_geometry/xtb/3abc72225977/xtbopt.xyz",
+      "outputs/execution_results/2d2845b3704f458e526a577de59f95d704cccfa16a796e1bfab456e4e1a6bbee.json",
+      "outputs/execution_results/8294cbcd4b21c3546de940f2476a7ce963c1ec9b54266bd2fc0b101c15e39509.json",
+      "outputs/execution_results/0465df287022734fba59d9a07ce21110795308b1c15239fb5066bc481397b726.json",
+      "outputs/execution_results/e25be1642cc32437bb3e27bc6d5342cf99e92944f8535eff6df8473203386194.json",
+      "outputs/execution_results/4e825c2cca409584655034bc1860afb64653d37dcfa91d96ef1659623492db4d.json",
+      "outputs/execution_jobs/job_92d5e113dbe74990b8bd75c4cd7c8919/outputs/absorption_comparison.json",
+      "outputs/execution_jobs/job_92d5e113dbe74990b8bd75c4cd7c8919/outputs/absorption_table.csv",
+      "outputs/execution_jobs/job_4abeadf2fa8f45b9a6f5ca3d3a11d1f8/outputs/frontier_population.json",
+      "outputs/execution_jobs/job_4abeadf2fa8f45b9a6f5ca3d3a11d1f8/outputs/frontier_table.csv",
+      "outputs/execution_jobs/job_0ea753c524064ecf9d42a5e36ce554f9/_tool_artifacts/objects/art_bb26b5ca2cb441b4bd9a041b80cef642.json",
+      "outputs/execution_jobs/job_901d4e977b23416ab40d6549a930fc23/_tool_artifacts/objects/art_dc16cd5df8fb463585002a43259368b0.json",
+      "outputs/execution_jobs/job_d9409498d5a04aeea9ebda3b50271339/_tool_artifacts/objects/art_b7547799ff3144e2a42bb1cc2b4f1dcb.json",
+      "outputs/execution_jobs/job_61b27092bdca4731b072babccc27c903/_tool_artifacts/objects/art_fcacc52f12b74be7a93a04b4d5fea0c6.json",
+      "outputs/execution_jobs/job_55d10e45761946c482d3962fea68de1b/_tool_artifacts/objects/art_99dfae8ac647432097ba33537105ac31.json",
+      "outputs/execution_jobs/job_b23877f715464d56bdf191d5890143fe/outputs/torsion_analysis.json",
+      "outputs/execution_jobs/job_b23877f715464d56bdf191d5890143fe/outputs/torsion_table.csv",
+      "outputs/execution_jobs/job_ae450abe03d34912a1e66f8672adf611/outputs/adduct_energies.json",
+      "code/build_species.py",
+      "code/write_adduct_xyz.py",
+      "code/analyze_spectra.py",
+      "code/frontier_population.py",
+      "code/analyze_torsions.py",
+      "code/adduct_energies.py",
+      "research/evidence_summary.md"
+    ]
+  }
+}

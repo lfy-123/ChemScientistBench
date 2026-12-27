@@ -1,0 +1,244 @@
+{
+  "schema_version": "research-submission/v1-20261014",
+  "hypotheses": [
+    {
+      "hypothesis_id": "H1",
+      "statement": "Neutral 5-methoxyflavone is intrinsically a poor emitter because its lowest vertical singlet in a non-protic environment is a dark n-pi* state (carbonyl lone-pair donor) lying below the bright pi-pi* state, so population relaxes to a weakly fluorescent state; in protic/hydrogen-bonding environments the dark n-pi* state is destabilized relative to the bright pi-pi* state, reopening an allowed radiative channel.",
+      "status": "supported_with_qualifications"
+    },
+    {
+      "hypothesis_id": "H2",
+      "statement": "A single explicit water molecule hydrogen-bonded at the chromone carbonyl reproduces the key environmental effect of ethanol/water mixtures: it breaks the near-degeneracy of the vacuum S1 (dark) and S2 (bright) states and makes the bright pi-pi* state the S1 of the hydrated model, while the hydrogen bond survives excited-state relaxation.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H3",
+      "statement": "The acidity-dependent behavior is carried by the carbonyl-O-protonated species: O-protonation lowers the bright pi-pi* excitation energy substantially (red-shifted emission) and strengthens charge-transfer character, providing a molecular basis for the new low-energy emission band that appears only under acidic conditions.",
+      "status": "supported_with_qualifications"
+    },
+    {
+      "hypothesis_id": "H4",
+      "statement": "Structural relaxation on the bright S1 surface alone does not create an emission channel for the bare neutral molecule (no stable bare bright minimum was pursued per route); the environment (water contact, matrix restriction) is required to keep the bright pi-pi* state lowest, which reconciles the contrast between bulk solution (dioxane/THF/MeCN/DMSO vs ethanol/ethylene glycol) and restricted PVA-film conditions.",
+      "status": "partially_supported"
+    }
+  ],
+  "investigations": [
+    {
+      "investigation_id": "I1_model_generation",
+      "purpose": "Build chemically valid 3D starting models for the three route-defined species: bare neutral 5-methoxyflavone, neutral + one water at the chromone carbonyl, and carbonyl-O-protonated + water (charge +1).",
+      "method": "RDKit ETKDGv3 embedding (seed 42) of COc1ccc2oc(-c3ccccc3)cc(=O)c2c1 with UFF pre-relaxation; water placed with its O on the C=O external bisector at 2.0 A with one H rotated toward the carbonyl O; the protonated model was built programmatically from the relaxed neutral kekulized frame by converting C4=O to C4-O(H+) with the proton on the external bisector (no UFF; full sanitize skipped deliberately).",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/structures/5mf_neutral_bare.xyz",
+        "outputs/structures/5mf_neutral_1w.xyz",
+        "outputs/structures/5mf_OHplus_1w.xyz",
+        "outputs/execution_jobs/job_0139463e05b74f43afed8fc2c6e47db2/outputs/model_generation_summary.json"
+      ],
+      "outcome": "Three models generated with correct atom counts (31/34/35), formal charge 0/0/+1, and verified water placement (water O - carbonyl O 2.02 A in the starting hydrate).",
+      "next_decision": "Proceed to B3LYP-D3BJ/def2-SVP ground-state optimizations with explicit charge/multiplicity."
+    },
+    {
+      "investigation_id": "I2_ground_state_optimizations",
+      "purpose": "Establish relaxed ground-state reference geometries under a matched continuum convention (CPCM water) for all three models.",
+      "method": "ORCA 6.1.1 optimize_geometry Action, B3LYP-D3BJ/def2-SVP, CPCM(water), Normal convergence, max 150 steps, 8 cores each. Bare and hydrate at charge 0 multiplicity 1; protonated hydrate at charge 1 multiplicity 1 (143-electron species; an earlier charge-0 request was correctly rejected by the electronic-state preflight and resubmitted as charge +1).",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_results/40d74598626a35846eb89780ee0a94119b4e90f84932d7f0075f9e9b9e5e9f65.json",
+        "outputs/execution_results/b59f330d6a48312b080e5c7efef19703d76302b288685ad8004bbebba5d7d1b7.json",
+        "outputs/execution_results/4c4c20e7ec8de69e7c9db717b83340d216a8c06879e835a72cb2344792ec99d4.json",
+        "outputs/structures/5mf_bare_opt.xyz",
+        "outputs/structures/5mf_hydrate_opt.xyz",
+        "outputs/structures/5mf_OHplus_1w_last.xyz"
+      ],
+      "outcome": "Bare: converged, E = -841.580452 Eh. Hydrate: converged, E = -917.928939 Eh; retained water-carbonyl hydrogen bond (water H to carbonyl O 1.785 A, water O to carbonyl O 2.766 A), C=O 1.2426 A. Protonated hydrate: did not formally converge in 150 steps but reached a proton-shared oxonium-water bridge (C-O 1.299 A, O-H 1.016 A, proton-to-water-O 1.579 A); the last frame was carried forward as the excited-state starting geometry.",
+      "next_decision": "Run vertical TDDFT on the relaxed neutral geometries and the relaxed proton-shared frame; continue the protonated species relaxation on the excited-state surface."
+    },
+    {
+      "investigation_id": "I3_vertical_excitations",
+      "purpose": "Compare the lowest vertical singlet states of the three models, test the dark-n-pi*-versus-bright-pi-pi* ordering hypothesis, and quantify the continuum-water and explicit-water effects on the state ordering and oscillator strengths.",
+      "method": "ORCA calculate_excited_states Action, TDDFT (full linear response), B3LYP/def2-SVP/D3BJ, 8 singlet states. Bare model computed twice (vacuum and CPCM water) on the same optimized geometry; hydrate and protonated models computed with CPCM water. State character assigned by dominant donor-orbital position relative to the HOMO (donor two or more below HOMO = n-pi*; HOMO/HOMO-1 donors = pi-pi*), with orbital energies checked from the ORCA outputs.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_2320d87b32ac4543a94afe14feaa208f/_tool_artifacts/objects/art_710526e0986a4e8699d15c9d3e412895.json",
+        "outputs/execution_jobs/job_b33c15ee4c564035b63473373503e73b/_tool_artifacts/objects/art_d07a277d5f1748ac9bfeb051d1ac0969.json",
+        "outputs/execution_jobs/job_b33eb3b2c2234034ac79082da6845a0a/_tool_artifacts/objects/art_4621912f029b4cfcb5227429862d6729.json",
+        "outputs/execution_jobs/job_1588898315794798811611ed92de68bb/_tool_artifacts/objects/art_8ba1bed782e943928146919821467e68.json",
+        "outputs/execution_jobs/job_f94e4d56c6514335986534ee8f5f6ecd/outputs/character_summary.json"
+      ],
+      "outcome": "Bare vacuum: S1 3.430 eV (361.5 nm) is dark (f = 1.1e-6, n-pi*, donor HOMO-1); the bright pi-pi* state (HOMO donor, f = 0.088) sits 0.28 eV above as S2. CPCM water alone reorders these states (S1 bright pi-pi*, 3.660 eV, f = 0.141; n-pi* S2 3.718 eV, f = 3e-6). The explicit-water hydrate preserves this bright-S1 ordering (S1 3.595 eV, f = 0.143). Protonated hydrate: S1 bright pi-pi* 3.227 eV (384 nm, f = 0.238) - 0.37 eV lower than the neutral hydrate with doubled oscillator strength; n-pi* character moves to S3 (3.865 eV). Ground-state energies from the excited-state jobs: bare vacuum -841.4396 Eh, bare water -841.4459 Eh, hydrate -917.7967 Eh, protonated -918.2566 Eh.",
+      "next_decision": "Follow the bright S1 branch of the hydrated neutral and protonated models through structural relaxation with root following."
+    },
+    {
+      "investigation_id": "I4_s1_relaxed_branches",
+      "purpose": "Follow the bright S1 (pi-pi*) branch of the hydrated neutral and the O-protonated hydrate through structural relaxation, verify state identity during relaxation, and estimate relaxed emission energies.",
+      "method": "Native ORCA 6.1.1 input decks via submit_native_job: TDA S1 gradients with Opt, LIBXC(B3LYP)/def2-SVP, CPCM(water), iroot 1 with followiroot true (ORCA 6 root-following scheme), 8 cores, max 60 geometry steps. (Earlier iterations: the bare TDA simple keyword and TD(NRoots,5) keyword syntax were rejected by the ORCA parser, and native third-derivative D3BJ gradients are unavailable, so the LIBXC functional form was used; the ground-state reference calculations retain B3LYP-D3BJ.) The bare-molecule bright S1 minimum was not pursued, consistent with the route document.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_9ad85f808ab34e78b920688fd5aea35e/stdout.log",
+        "outputs/execution_jobs/job_9ad85f808ab34e78b920688fd5aea35e/es_opt_hydrate.xyz",
+        "outputs/execution_jobs/job_7ece2af671e54710a143a43a38ca765b/stdout.log",
+        "outputs/execution_jobs/job_7ece2af671e54710a143a43a38ca765b/es_opt_protonated.xyz",
+        "outputs/structures/5mf_hydrate_S1opt.xyz",
+        "outputs/structures/5mf_OHplus_1w_S1opt.xyz",
+        "outputs/execution_jobs/job_42ef3bb8f6544cd6bae1d87577621c44/outputs/comparison_table.json"
+      ],
+      "outcome": "Both S1 optimizations converged with stable root identity (followed root remained 1; largest transition-density overlap 0.986/0.985 at the final cycles). Hydrate neutral: relaxed S1 emission estimate 2.987 eV (415 nm), E_tot = -917.736502 Eh; the water-carbonyl hydrogen bond persists (water H to carbonyl O 1.749 A) and C=O lengthens 1.2426 -> 1.2587 A. Protonated: relaxed emission estimate 2.774 eV (447 nm), E_tot = -918.194576 Eh; C-O 1.326 A with O-H 0.999 A and the proton shared toward water (H to water O 1.653 A), i.e. an excited-state-stabilized oxonium-water bridge.",
+      "next_decision": "Integrate vertical and relaxed results with the supplied solution and film observations and write the report."
+    },
+    {
+      "investigation_id": "I5_integration",
+      "purpose": "Integrate the computed species/state/geometry evidence with the four supplied observation blocks and state which molecular account each supports or constrains.",
+      "method": "Static comparison of computed quantities (state orderings, gaps, oscillator strengths, relaxed emission energies, hydrogen-bond metrics) against the observations; no dynamics, spectra simulation, or polymer modeling.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_42ef3bb8f6544cd6bae1d87577621c44/outputs/comparison_table.json",
+        "outputs/execution_jobs/job_f94e4d56c6514335986534ee8f5f6ecd/outputs/character_summary.json",
+        "report/report.md"
+      ],
+      "outcome": "The computed state physics supports: dark-n-pi* quenching in non-protic media; continuum/explicit-water reordering restoring a bright S1; O-protonation red-shifting and brightening the emission; and relaxed-branch stability of the hydrated bright state. These are consistent with the solution observations and provide a molecular basis for the film observations without computing polymer effects.",
+      "next_decision": "No further calculations; report conclusions with stated limitations."
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "E1_vacuum_state_ordering",
+      "investigation_ids": ["I3_vertical_excitations"],
+      "description": "Vertical singlet states of bare neutral 5-methoxyflavone in vacuum: S1 dark n-pi* below the bright pi-pi* S2.",
+      "artifact_paths": ["outputs/execution_jobs/job_2320d87b32ac4543a94afe14feaa208f/_tool_artifacts/objects/art_710526e0986a4e8699d15c9d3e412895.json"],
+      "quantities": [
+        {"name": "S1_vertical_energy_dark_npi", "value": 3.43014, "unit": "eV", "conditions": "TDDFT B3LYP/def2-SVP/D3BJ, vacuum, charge 0, on B3LYP-D3BJ/def2-SVP CPCM-water optimized geometry", "definition": "First vertical singlet excitation energy; dominant donor HOMO-1 (n/pi, dark), f = 1.083e-6"},
+        {"name": "S2_vertical_energy_bright_pipi", "value": 3.705791, "unit": "eV", "conditions": "same calculation", "definition": "Second vertical singlet excitation energy; donor HOMO, f = 0.08799"},
+        {"name": "S1_S2_gap_bare_vacuum", "value": 0.275651, "unit": "eV", "conditions": "same calculation", "definition": "S2 minus S1 vertical excitation energy"}
+      ]
+    },
+    {
+      "evidence_id": "E2_continuum_reordering",
+      "investigation_ids": ["I3_vertical_excitations"],
+      "description": "CPCM water alone reorders the lowest states of the bare molecule: bright pi-pi* becomes S1 and the dark n-pi* moves to S2.",
+      "artifact_paths": ["outputs/execution_jobs/job_b33c15ee4c564035b63473373503e73b/_tool_artifacts/objects/art_d07a277d5f1748ac9bfeb051d1ac0969.json"],
+      "quantities": [
+        {"name": "S1_vertical_energy_bright_pipi_water", "value": 3.659769, "unit": "eV", "conditions": "TDDFT B3LYP/def2-SVP/D3BJ CPCM(water), charge 0", "definition": "First vertical singlet excitation; donor HOMO, f = 0.14142"},
+        {"name": "S2_vertical_energy_dark_npi_water", "value": 3.718025, "unit": "eV", "conditions": "same calculation", "definition": "Second vertical singlet excitation; donor HOMO-2 (n), f = 3.354e-6"}
+      ]
+    },
+    {
+      "evidence_id": "E3_explicit_water_hydrate",
+      "investigation_ids": ["I3_vertical_excitations", "I4_s1_relaxed_branches"],
+      "description": "Neutral hydrate: bright pi-pi* is S1 at the relaxed ground state and remains the followed root through S1 relaxation with the hydrogen bond intact.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_b33eb3b2c2234034ac79082da6845a0a/_tool_artifacts/objects/art_4621912f029b4cfcb5227429862d6729.json",
+        "outputs/structures/5mf_hydrate_S1opt.xyz"
+      ],
+      "quantities": [
+        {"name": "S1_vertical_energy_hydrate", "value": 3.594941, "unit": "eV", "conditions": "TDDFT B3LYP/def2-SVP/D3BJ CPCM(water), charge 0, 34-atom hydrate", "definition": "First vertical singlet excitation; donor HOMO, f = 0.14301"},
+        {"name": "waterH_to_carbonylO_S0", "value": 1.785, "unit": "angstrom", "conditions": "B3LYP-D3BJ/def2-SVP CPCM-water optimized hydrate", "definition": "Distance from water donating H to carbonyl O16 at the ground-state minimum"},
+        {"name": "waterH_to_carbonylO_S1", "value": 1.749, "unit": "angstrom", "conditions": "TDA S1 relaxed hydrate (LIBXC(B3LYP)/def2-SVP CPCM water, followiroot)", "definition": "Same distance at the S1 minimum; hydrogen bond persists"},
+        {"name": "C_O_ground_state_hydrate", "value": 1.2426, "unit": "angstrom", "conditions": "ground-state optimized hydrate", "definition": "Chromone carbonyl C=O bond length"},
+        {"name": "C_O_S1_hydrate", "value": 1.2587, "unit": "angstrom", "conditions": "S1 relaxed hydrate", "definition": "Carbonyl C-O bond length at the S1 minimum"}
+      ]
+    },
+    {
+      "evidence_id": "E4_protonated_species",
+      "investigation_ids": ["I2_ground_state_optimizations", "I3_vertical_excitations", "I4_s1_relaxed_branches"],
+      "description": "O-protonated hydrate: lower and brighter S1, red-shifted relaxed emission, proton-shared oxonium-water bridge stabilized on the excited-state surface.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_1588898315794798811611ed92de68bb/_tool_artifacts/objects/art_8ba1bed782e943928146919821467e68.json",
+        "outputs/structures/5mf_OHplus_1w_last.xyz",
+        "outputs/structures/5mf_OHplus_1w_S1opt.xyz"
+      ],
+      "quantities": [
+        {"name": "S1_vertical_energy_protonated", "value": 3.226994, "unit": "eV", "conditions": "TDDFT B3LYP/def2-SVP/D3BJ CPCM(water), charge +1, on last GS-optimization frame", "definition": "First vertical singlet excitation; donor HOMO, f = 0.23775"},
+        {"name": "S1_vertical_redshift_vs_hydrate", "value": 0.367947, "unit": "eV", "conditions": "comparison of E4 to E3 vertical S1 values", "definition": "Hydrate S1 minus protonated S1 vertical energy"},
+        {"name": "proton_to_waterO_S0_last_frame", "value": 1.579, "unit": "angstrom", "conditions": "last frame of charge+1 ground-state optimization (150 steps, not formally converged)", "definition": "Distance from the carbonyl-bound proton to water O"},
+        {"name": "proton_to_waterO_S1", "value": 1.653, "unit": "angstrom", "conditions": "TDA S1 relaxed protonated hydrate (followiroot, converged)", "definition": "Same distance at the S1 minimum"},
+        {"name": "S1_relaxed_emission_protonated", "value": 2.774, "unit": "eV", "conditions": "TDA S1 optimization final root energy, charge +1", "definition": "S1 energy at the converged S1 minimum (emission estimate 447 nm)"},
+        {"name": "S1_relaxed_emission_hydrate", "value": 2.987, "unit": "eV", "conditions": "TDA S1 optimization final root energy, charge 0", "definition": "S1 energy at the converged S1 minimum (emission estimate 415 nm)"}
+      ]
+    },
+    {
+      "evidence_id": "E5_state_identity_tracking",
+      "investigation_ids": ["I4_s1_relaxed_branches"],
+      "description": "Root identity remained stable along both relaxed branches: the followed root stayed 1 with final transition-density overlaps 0.986 (hydrate) and 0.985 (protonated), and the second-largest overlap ratio stayed near 0.51, indicating no root flip.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_9ad85f808ab34e78b920688fd5aea35e/stdout.log",
+        "outputs/execution_jobs/job_7ece2af671e54710a143a43a38ca765b/stdout.log"
+      ],
+      "quantities": [
+        {"name": "final_overlap_hydrate_branch", "value": 0.986438, "unit": "dimensionless", "conditions": "last FollowIRoot evaluation, hydrate S1 optimization", "definition": "Largest transition-density overlap of the followed root with its reference"},
+        {"name": "final_overlap_protonated_branch", "value": 0.985002, "unit": "dimensionless", "conditions": "last FollowIRoot evaluation, protonated S1 optimization", "definition": "Largest transition-density overlap of the followed root with its reference"}
+      ]
+    }
+  ],
+  "conclusions": [
+    {
+      "conclusion_id": "C1_dark_state_quenching",
+      "statement": "The negligible fluorescence of 5-methoxyflavone in dioxane, THF, MeCN and DMSO is consistent with an intrinsic dark lowest singlet: in vacuum the n-pi* state (donor HOMO-1, f = 1e-6) lies 0.28 eV below the bright pi-pi* state, so rapid internal conversion to the dark state is the expected fate of the excited population; the protic solvents ethanol and ethylene glycol, which can hydrogen-bond to the carbonyl, reverse this ordering and reopen the bright channel, matching the observed appreciable emission only in those solvents.",
+      "evidence_ids": ["E1_vacuum_state_ordering", "E2_continuum_reordering", "E3_explicit_water_hydrate"],
+      "scope_and_uncertainty": "Static TDDFT/TDA-level state ordering at one functional/basis (B3LYP/def2-SVP); continuum and one-water models represent, not reproduce, the solvents. No nonradiative rates were computed, so quenching is inferred from oscillator strengths and state ordering only."
+    },
+    {
+      "conclusion_id": "C2_water_reorders_states",
+      "statement": "Both a dielectric continuum and a single explicitly hydrogen-bonded water molecule destabilize the carbonyl n-pi* state relative to the pi-pi* state, making the bright pi-pi* state S1 (f approximately 0.14); the water-carbonyl hydrogen bond survives excited-state relaxation (1.785 A to 1.749 A), and the relaxed bright branch gives an emission estimate of 2.99 eV (415 nm), close to the observed approximately 420 nm film emission of the neutral species.",
+      "evidence_ids": ["E2_continuum_reordering", "E3_explicit_water_hydrate", "E5_state_identity_tracking"],
+      "scope_and_uncertainty": "Vertical-to-emission comparison carries the usual TDA/B3LYP error (several hundredths to tenths of an eV); the 420 nm assignment rests on the relaxed S1 energy of the hydrate model, not on a simulated spectrum."
+    },
+    {
+      "conclusion_id": "C3_acid_species_redshift",
+      "statement": "Carbonyl-O protonation provides the molecular account of the acidity-dependent behavior: the protonated hydrate has a lower-energy, stronger bright S1 (3.227 eV, f = 0.238 versus 3.595 eV, f = 0.143 neutral) and a converged relaxed emission estimate of 2.77 eV (447 nm), red-shifted from the neutral 2.99 eV (415 nm), with the proton shared between the chromone O and the water (O-H 0.999 A, H...O 1.653 A). This supports assigning the new approximately 500 nm band in acidic PVA films to an O-protonated (or proton-shared) emissive species, and is consistent with the solution observation that emission falls markedly below pH 3.3 while remaining stable from pH 4.5 to 11 (bulk pH does not protonate the neutral molecule, but confined/acidic film precursors can retain local acidic contacts).",
+      "evidence_ids": ["E4_protonated_species", "E5_state_identity_tracking"],
+      "scope_and_uncertainty": "The protonated ground-state optimization did not formally converge (150 steps; last frame used), though the subsequent excited-state optimization with root following did converge; the proton-shared description is a model of the acid environment, not a determined speciation. The 447 nm estimate is shorter than the observed approximately 500 nm band; within the model level this is a qualitative, not quantitative, match."
+    },
+    {
+      "conclusion_id": "C4_solution_vs_film",
+      "statement": "The contrast between solution and film responses is reconciled by environment-dependent state ordering plus species formation rather than by the bare molecule alone: in bulk aprotic solution the dark n-pi* state quenching dominates; in protic solution or water-rich mixtures hydrogen bonding restores the bright S1 (with the observed emission drop at 98% water consistent with dilution/aggregation effects outside this model); in a restricted PVA matrix the neutral molecule keeps a hydrogen-bonded, bright-state environment (approximately 420 nm), while acidic film precursors additionally generate the proton-shared emissive species with its red-shifted approximately 500 nm band; polymer solutions emit at approximately 460 nm, between the two computed relaxed values (415 and 447 nm), consistent with a mixed neutral/proton-shared population in the polymer environment.",
+      "evidence_ids": ["E1_vacuum_state_ordering", "E2_continuum_reordering", "E3_explicit_water_hydrate", "E4_protonated_species"],
+      "scope_and_uncertainty": "No polymer physics, aggregation, or transfer rates were computed (per route scope); the film interpretation links static molecular evidence to observations qualitatively, and the 98%-water emission drop is not explained by any calculation here."
+    }
+  ],
+  "limitations": [
+    "Single methodology: B3LYP/def2-SVP (with D3BJ for ground states, LIBXC(B3LYP) for TDA gradients); no basis-set or functional cross-check, and TDA/TDDFT excitation energies carry model errors of order 0.1-0.3 eV.",
+    "Continuum (CPCM water) plus at most one explicit water molecule is a minimal environment model; bulk solvent compositions, the THF/water series, and PVA matrices are represented only conceptually.",
+    "The charge +1 ground-state optimization reached the 150-step limit without formal convergence; its last frame (proton-shared oxonium-water bridge) was used as the excited-state starting geometry. The subsequent excited-state optimization did converge.",
+    "No vibrational, spectral-shape, rate, dynamics, conical-intersection, or polymer-morphology calculations were performed; all connections to fluorescence intensities are qualitative, based on state ordering and oscillator strengths.",
+    "Emission estimates are TDA S1 energies at the S1 minima (vertical emission), not line shapes; Stokes shifts from absorption are not measured here.",
+    "A stable bare-molecule bright S1 minimum was intentionally not pursued, as allowed by the route document; the bare-molecule conclusion therefore rests on vertical state ordering only.",
+    "Protonation speciation and pKa were not computed; the protonated model is a hypothesis test, not a determined acid-equilibrium result."
+  ],
+  "reproducibility": {
+    "software": [
+      "ORCA 6.1.1 (optimize_geometry and calculate_excited_states Actions; native TDA gradient optimizations)",
+      "RDKit (ETKDGv3 embedding, UFF minimization, model construction)",
+      "Python 3.11 analysis programs (researchchem_job JobContext layer)"
+    ],
+    "model_and_settings": "Neutral 5-methoxyflavone (SMILES COc1ccc2oc(-c3ccccc3)cc(=O)c2c1), neutral + 1 water at the chromone carbonyl (charge 0), and carbonyl-O-protonated + water (charge +1); ground states B3LYP-D3BJ/def2-SVP CPCM(water), Normal convergence, up to 150 steps; vertical excited states TDDFT 8 singlet roots B3LYP/def2-SVP/D3BJ (CPCM water or vacuum); S1 relaxed branches via native TDA gradients LIBXC(B3LYP)/def2-SVP CPCM(water), iroot 1, followiroot true, 8 cores/8192 MB per job; all charges and multiplicities explicit (0/1 and +1/1).",
+    "artifact_index": [
+      "outputs/structures/5mf_neutral_bare.xyz",
+      "outputs/structures/5mf_neutral_1w.xyz",
+      "outputs/structures/5mf_OHplus_1w.xyz",
+      "outputs/execution_jobs/job_0139463e05b74f43afed8fc2c6e47db2/outputs/model_generation_summary.json",
+      "outputs/structures/5mf_bare_opt.xyz",
+      "outputs/structures/5mf_hydrate_opt.xyz",
+      "outputs/structures/5mf_OHplus_1w_last.xyz",
+      "outputs/structures/5mf_hydrate_S1opt.xyz",
+      "outputs/structures/5mf_OHplus_1w_S1opt.xyz",
+      "outputs/execution_results/40d74598626a35846eb89780ee0a94119b4e90f84932d7f0075f9e9b9e5e9f65.json",
+      "outputs/execution_results/b59f330d6a48312b080e5c7efef19703d76302b288685ad8004bbebba5d7d1b7.json",
+      "outputs/execution_results/4c4c20e7ec8de69e7c9db717b83340d216a8c06879e835a72cb2344792ec99d4.json",
+      "outputs/execution_jobs/job_2320d87b32ac4543a94afe14feaa208f/_tool_artifacts/objects/art_710526e0986a4e8699d15c9d3e412895.json",
+      "outputs/execution_jobs/job_b33c15ee4c564035b63473373503e73b/_tool_artifacts/objects/art_d07a277d5f1748ac9bfeb051d1ac0969.json",
+      "outputs/execution_jobs/job_b33eb3b2c2234034ac79082da6845a0a/_tool_artifacts/objects/art_4621912f029b4cfcb5227429862d6729.json",
+      "outputs/execution_jobs/job_1588898315794798811611ed92de68bb/_tool_artifacts/objects/art_8ba1bed782e943928146919821467e68.json",
+      "outputs/execution_jobs/job_f94e4d56c6514335986534ee8f5f6ecd/outputs/character_summary.json",
+      "outputs/execution_jobs/job_9ad85f808ab34e78b920688fd5aea35e/stdout.log",
+      "outputs/execution_jobs/job_9ad85f808ab34e78b920688fd5aea35e/es_opt_hydrate.xyz",
+      "outputs/execution_jobs/job_7ece2af671e54710a143a43a38ca765b/stdout.log",
+      "outputs/execution_jobs/job_7ece2af671e54710a143a43a38ca765b/es_opt_protonated.xyz",
+      "outputs/execution_jobs/job_42ef3bb8f6544cd6bae1d87577621c44/outputs/comparison_table.json",
+      "code/gen_models.py",
+      "code/analyze_states.py",
+      "code/build_table.py",
+      "code/es_opt_hydrate.inp",
+      "code/es_opt_protonated.inp"
+    ]
+  }
+}

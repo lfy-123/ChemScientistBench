@@ -1,0 +1,511 @@
+{
+ "schema_version": "research-submission/v1-20261014",
+ "hypotheses": [
+  {
+   "hypothesis_id": "H1",
+   "statement": "The reaction cascade is: reductive quenching of 4CzIPN* by difluoromethanesulfinate (CHF2SO2-) giving CHF2SO2. which fragments to CF2H radical + SO2; CF2H. adds to the diene terminus to form an allylic radical; SO2 traps the allylic radical at C2 (1,2) or C4 (1,4) giving a sulfonyl radical; reduction by 4CzIPN radical anion gives a sulfinate anion; Na+-assisted intramolecular-ion-pair SNAr on methyl pentafluorobenzoate expels fluoride and forms the polyfluoroaryl sulfone.",
+   "status": "supported; every step computed except the photocatalyst excitation (excluded by scope) and the SNAr saddle (not converged within budget; reaction thermodynamics computed)"
+  },
+  {
+   "hypothesis_id": "H2",
+   "statement": "Butadiene gives only the 1,4-E sulfone because SO2 capture is kinetically non-selective (computed capture barriers nearly degenerate) but reversible, so the allylic-radical/sulfonyl-radical pool equilibrates towards the thermodynamically preferred 1,4-E sulfonyl radical (3.1 kcal/mol below the 1,2 radical) before the irreversible, strongly exergonic (-35 kcal/mol) reduction commits it to product.",
+   "status": "supported"
+  },
+  {
+   "hypothesis_id": "H3",
+   "statement": "The E preference of the butadiene 1,4-product is conformational: the s-trans diene/allyl manifold is lower in free energy at every stage (addition TS by 2.1-2.5 kcal/mol, allyl conformer by 0.3-0.8 kcal/mol, E- vs Z-path capture TS by 1.4-1.7 kcal/mol in the gas phase), and the 15.4 kcal/mol allyl torsion barrier keeps the two manifolds from equilibrating after CF2H addition.",
+   "status": "supported; quantitative E:Z ratio is model-dependent (4:1 to 16:1 bracketing the experimental 10.6:1)"
+  },
+  {
+   "hypothesis_id": "H4",
+   "statement": "For (1E)-1-phenylbuta-1,3-diene the regiochemistry reverses to 1,2 because capture at C2 leaves the unpaired electron delocalized into the benzylic/styrenyl position (Loewdin spin 0.36 at the phenyl-bearing carbon vs 0.30 at C2), and the resulting 1,2 sulfonyl radical is 1.6 kcal/mol more stable than the 1,4 isomer, while 1,4-capture at the phenyl-bearing carbon is sterically disfavored.",
+   "status": "supported by radical thermodynamics and spin densities; the capture transition states themselves could not be converged to proper saddles on the flat PES"
+  }
+ ],
+ "investigations": [
+  {
+   "investigation_id": "inv_geom",
+   "purpose": "Optimized geometries and gas-phase frequencies/thermochemistry for every species in the cascade (reactants, allylic radicals, sulfonyl radicals, sulfinate anions, products, ions, TSs).",
+   "method": "ORCA 6.1.1: omegaB97X-D4/def2-SVPD RIJCOSX def2/J Opt Freq TightSCF, gas phase, correct charge/multiplicity per species; minima verified by zero imaginary frequencies.",
+   "status": "completed",
+   "artifact_paths": [
+    "code/energetics_manifest.json",
+    "outputs/final_numbers.json",
+    "outputs/energetics.json",
+    "outputs/execution_jobs/job_46c470d497054c87967c15cb63603e34/stdout.log",
+    "outputs/execution_jobs/job_fa57c0c8f33d4ec093652e0d91e537d2/stdout.log"
+   ],
+   "outcome": "24 opt+freq jobs converged as minima (23 original + free sulfinate anion CHF2SO2-). G_gas and E_elec for all species collected in outputs/final_numbers.json.",
+   "next_decision": "Use G_gas - E_elec as the thermal correction for solution free energies."
+  },
+  {
+   "investigation_id": "inv_smd",
+   "purpose": "Solution-phase free energies G_solv = E_SP(SMD,TZVPD) + [G_gas(freq) - E_elec(freq)].",
+   "method": "ORCA 6.1.1 single points: omegaB97X-D4/def2-TZVPD TightSCF, SMD(DMSO) for the butadiene system, SMD(DMF) for the phenyl system, on the def2-SVPD optimized geometries.",
+   "status": "completed",
+   "artifact_paths": [
+    "outputs/final_numbers.json",
+    "outputs/derived_energetics.json",
+    "outputs/execution_jobs/job_2540d097cf97485388ff96d68399dfd8/stdout.log"
+   ],
+   "outcome": "G_solv for 21 species (see outputs/final_numbers.json G_solv block).",
+   "next_decision": "Compute stepwise and differential free energies of the cascade."
+  },
+  {
+   "investigation_id": "inv_add_ts",
+   "purpose": "Characterize the CF2H radical addition to butadiene (s-trans and s-cis routes) and to the phenyl diene.",
+   "method": "ORCA 6.1.1 OptTS (Bofill) at omegaB97X-D4/def2-SVPD from adduct-stretched guesses (forming C-C = 2.35 A); IRC in both directions from the converged saddles; SMD single points at the TS geometries.",
+   "status": "completed",
+   "artifact_paths": [
+    "outputs/execution_jobs/job_3bf2c2a1f49a425d92cd27aaf0940711/stdout.log",
+    "outputs/execution_jobs/job_d087ccd8d3734868a725bb4ef3197a19/stdout.log",
+    "outputs/execution_jobs/job_203fb0a83f394f78a280707e896b127c/stdout.log",
+    "outputs/execution_jobs/job_cd61134059334e179cb441403cd22021/stdout.log",
+    "outputs/execution_jobs/job_37aa31e146a142509ba773884b5b8a46/stdout.log",
+    "outputs/add_ts_geoms/ts_add_buta.xyz"
+   ],
+   "outcome": "All three addition TSs converged with exactly one imaginary mode (-284, -261, -267 cm-1); IRC converged in both directions for the two butadiene saddles (backward endpoints are CF2H/diene van der Waals complexes, forward endpoints are the allylic radicals). Barriers ~10.5-13.0 kcal/mol; addition exergonic by ~34 kcal/mol.",
+   "next_decision": "Proceed to SO2 capture selectivity on the allylic radicals."
+  },
+  {
+   "investigation_id": "inv_cap_ts",
+   "purpose": "Compare 1,2 vs 1,4(E) vs 1,4(Z) SO2 capture on the s-trans/s-cis allylic radicals of butadiene.",
+   "method": "ORCA 6.1.1 OptTS from geometric guesses; because several OptTS runs slid off the flat saddles, the best endpoint (largest negative Hessian eigenvalue) of each channel was re-verified with a standalone Freq job and used with SMD single points; IRC runs confirm connectivity.",
+   "status": "completed",
+   "artifact_paths": [
+    "outputs/execution_jobs/job_1baf2270a76444e9b375b82986e57fdf/stdout.log",
+    "outputs/execution_jobs/job_a405c372dd4d46709b9a5728a93ef6e0/stdout.log",
+    "outputs/execution_jobs/job_3868be3c60164f98b0bd283dac44874d/stdout.log",
+    "outputs/execution_jobs/job_fb035e74acca4bdc88de76b77d2fee64/stdout.log",
+    "outputs/execution_jobs/job_3333cf5becb64d36a034a3894546fe4f/stdout.log",
+    "outputs/execution_jobs/job_9008b7dd72e643e1b5c68633356a0c11/stdout.log",
+    "outputs/execution_jobs/job_2524d570cac9451c949e07eeec3b72fc/stdout.log",
+    "outputs/execution_jobs/job_8988e4256e904021b51fbb38eb7e1c24/stdout.log",
+    "outputs/execution_jobs/job_d83d2d8cab3d4931bcbfcf8a00c47a42/stdout.log"
+   ],
+   "outcome": "1,4-E-path and Z-path endpoints are proper first-order saddles (1 imaginary mode, -33 and -30 cm-1); the 1,2 endpoint retains two small imaginary modes (-53, -14 cm-1), i.e. it sits on a very flat plateau and its free energy is an estimate. Capture barriers are early and nearly degenerate: dGact(1,4-E) = 9.9, dGact(1,2) = 9.7 kcal/mol (SMD; 6.8 vs 7.8 gas phase). IRCs converged both directions for all three channels.",
+   "next_decision": "Weigh kinetic barriers against sulfonyl-radical thermodynamics and reversibility."
+  },
+  {
+   "investigation_id": "inv_torsion",
+   "purpose": "Allylic C-C bond torsion profile of the butadiene-derived allylic radical (E/Z interconversion coordinate).",
+   "method": "Relaxed dihedral scan D(C1,C2,C3,C4) = 0-180 deg in 20 deg steps as constrained optimizations (ORCA Scan module crashes in this sandbox), omegaB97X-D4/def2-SVPD gas phase.",
+   "status": "completed",
+   "artifact_paths": [
+    "outputs/scan_points.json",
+    "outputs/execution_jobs/job_0c51c7d624894df9bfabdfbe3894885f/stdout.log"
+   ],
+   "outcome": "Barrier 15.4 kcal/mol near D = 100 deg; s-cis minimum only 0.33 kcal/mol above s-trans (0.8 kcal/mol at the SMD level from separately optimized conformers). Conformers interconvert slowly relative to capture.",
+   "next_decision": "Treat E/Z selectivity as conformational inheritance from the addition step, with capture-step weighting as the alternative model."
+  },
+  {
+   "investigation_id": "inv_spin",
+   "purpose": "Spin-density distribution of the allylic and sulfonyl radicals to locate the radical character that SO2 traps.",
+   "method": "ORCA 6.1.1 single points with %output Print[P_SpinDensity] 1; Loewdin spin populations at omegaB97X-D4/def2-TZVPD SMD.",
+   "status": "completed",
+   "artifact_paths": [
+    "outputs/final_numbers.json",
+    "outputs/execution_jobs/job_312f420ec9f745a68e1677a692308ab7/stdout.log",
+    "outputs/execution_jobs/job_068323565c8d46b39d771794958266f0/stdout.log"
+   ],
+   "outcome": "Butadiene allylic radical: spin 0.39 (C2) and 0.43 (C4), 0.06 on the central carbon - delocalized over both trapping sites. Phenyl allylic radical: 0.30 (C2), 0.36 (benzylic C4), 0.10 leaking into the ring - radical density extends into the styrenyl/benzylic position.",
+   "next_decision": "Use thermodynamics of the capture products plus sterics to explain the phenyl reversal."
+  },
+  {
+   "investigation_id": "inv_redox",
+   "purpose": "Energetics of the two electron-transfer steps: quenching of 4CzIPN by sulfinate and reduction of the sulfonyl radical by 4CzIPN radical anion.",
+   "method": "4CzIPN (92 atoms) is too large for DFT opt+freq within budget: geometries from xTB GFN2 opt+freq, then omegaB97X-D4/def2-TZVPD SMD(DMSO) single points at those geometries; free energies combine xTB thermal corrections with DFT SMD electronic energies (documented level compromise).",
+   "status": "completed",
+   "artifact_paths": [
+    "outputs/execution_jobs/job_1edef82bbce24b54a10a977f53a51097/stdout.log",
+    "outputs/execution_jobs/job_9d766956f3f24b019a13ac8ed3aa0a8a/stdout.log",
+    "outputs/execution_jobs/job_e21715639db44b7c97f774fc96b0cf8a/stdout.log",
+    "outputs/execution_jobs/job_266a4416831549df9431fa301e4805d3/stdout.log",
+    "outputs/final_numbers.json"
+   ],
+   "outcome": "Reduction of the 1,4-E sulfonyl radical by 4CzIPN radical anion: dG = -35.5 kcal/mol (strongly exergonic, irreversible). Ground-state quench dG(PC + CHF2SO2- -> PC.- + CHF2SO2.) = +48.9 kcal/mol; with the 4CzIPN* excited-state energy (literature E00 ~2.3 eV ~ 53 kcal/mol, not computed here) the quench is near thermoneutral, consistent with a photocatalytic requirement.",
+   "next_decision": "Report ET step with the excited-state caveat; proceed to SNAr."
+  },
+  {
+   "investigation_id": "inv_snar",
+   "purpose": "Na+-assisted SNAr of the sulfinate anion on methyl pentafluoroabenzoate (cyclic transition-state model with Na+ bridging sulfinate and carbonyl oxygen).",
+   "method": "ORCA 6.1.1 OptTS, omegaB97X-D4/def2-SVPD, 36-atom model (sulfinate + ester + Na+).",
+   "status": "partial",
+   "artifact_paths": [
+    "outputs/execution_jobs/job_0b65d18fc3194cf6b71c4feea456c056/stdout.log",
+    "outputs/derived_energetics.json"
+   ],
+   "outcome": "The OptTS search ran 108 geometry cycles (~11 h) without reaching a converged saddle; no reliable barrier is reported. The reaction thermodynamics are computed: sulfinate + ester -> sulfone product + fluoride, dG = -6.5 kcal/mol (Na+ spectator); overall cascade from diene + sulfinate + ester: dG = -22.6 kcal/mol.",
+   "next_decision": "Accept the mechanistic assignment of the SNAr step from thermodynamics and literature precedent for activated perfluoroaryl esters; do not claim a computed barrier."
+  },
+  {
+   "investigation_id": "inv_phenyl_ts",
+   "purpose": "Kinetic comparison of 1,2 vs 1,4 SO2 capture on the phenyl-diene allylic radical.",
+   "method": "ORCA 6.1.1 OptTS from geometric guesses, omegaB97X-D4/def2-SVPD; endpoint verification by standalone Freq.",
+   "status": "partial",
+   "artifact_paths": [
+    "outputs/execution_jobs/job_7016222c8bc248ff9b7a3067aed082c2/stdout.log",
+    "outputs/execution_jobs/job_1d10a76fcca44bf88d427f8229c56abd/stdout.log",
+    "outputs/final_numbers.json"
+   ],
+   "outcome": "Both endpoints sit on a very flat PES: the 1,4-phenyl endpoint has 4 imaginary modes (min -82 cm-1) and the 1,2-phenyl endpoint has 2 (-69, -40 cm-1); neither is a valid saddle and no kinetic dG(d_act) is claimed. The endpoint electronic-energy difference (1,2 higher by ~2.4 kcal/mol) is therefore not used; the reversal is established from radical thermodynamics (1,2 radical 1.6 kcal/mol lower) and spin densities instead.",
+   "next_decision": "Report the phenyl reversal as thermodynamically controlled with explicit kinetic caveat."
+  }
+ ],
+ "evidence": [
+  {
+   "evidence_id": "ev_add",
+   "investigation_ids": [
+    "inv_add_ts",
+    "inv_smd"
+   ],
+   "description": "CF2H radical addition to the dienes: barriers and reaction free energies.",
+   "artifact_paths": [
+    "outputs/derived_energetics.json",
+    "outputs/final_numbers.json"
+   ],
+   "quantities": [
+    {
+     "name": "dG_act_addition_butadiene_E_route",
+     "value": 10.5,
+     "unit": "kcal/mol",
+     "conditions": "omegaB97X-D4/def2-TZVPD SMD(DMSO)//omegaB97X-D4/def2-SVPD gas, 298.15 K, 1 atm standard state",
+     "definition": "G_solv(TS_add_buta) - G_solv(CF2H) - G_solv(buta-1,3-diene); gas-phase value 11.09"
+    },
+    {
+     "name": "dG_act_addition_butadiene_Z_route",
+     "value": 12.98,
+     "unit": "kcal/mol",
+     "conditions": "omegaB97X-D4/def2-TZVPD SMD(DMSO)//omegaB97X-D4/def2-SVPD gas, 298.15 K, 1 atm standard state",
+     "definition": "G_solv(TS_add_buta_cis) - G_solv(CF2H) - G_solv(buta-1,3-diene); gas-phase value 13.18"
+    },
+    {
+     "name": "ddG_act_Z_route_minus_E_route",
+     "value": 2.48,
+     "unit": "kcal/mol",
+     "conditions": "omegaB97X-D4/def2-TZVPD SMD(DMSO)//omegaB97X-D4/def2-SVPD gas, 298.15 K, 1 atm standard state",
+     "definition": "difference of the two addition barriers; +2.09 in the gas phase"
+    },
+    {
+     "name": "dG_rxn_addition",
+     "value": -34.24,
+     "unit": "kcal/mol",
+     "conditions": "omegaB97X-D4/def2-TZVPD SMD(DMSO)//omegaB97X-D4/def2-SVPD gas, 298.15 K, 1 atm standard state",
+     "definition": "G_solv(allylic radical i1_buta_t) - G_solv(CF2H) - G_solv(buta-1,3-diene); -34.02 in the gas phase"
+    },
+    {
+     "name": "dG_act_addition_phenyl_diene",
+     "value": 11.8,
+     "unit": "kcal/mol",
+     "conditions": "omegaB97X-D4/def2-SVPD gas phase (SMD value 11.18 mixes DMSO/DMF solvation and is indicative only)",
+     "definition": "G(TS_add_ph) - G(CF2H) - G((1E)-1-phenylbuta-1,3-diene)"
+    }
+   ]
+  },
+  {
+   "evidence_id": "ev_cap",
+   "investigation_ids": [
+    "inv_cap_ts",
+    "inv_smd"
+   ],
+   "description": "SO2 capture on the butadiene allylic radical: 1,2 vs 1,4-E vs 1,4-Z channels.",
+   "artifact_paths": [
+    "outputs/derived_energetics.json",
+    "outputs/final_numbers.json"
+   ],
+   "quantities": [
+    {
+     "name": "dG_act_capture_14E",
+     "value": 9.89,
+     "unit": "kcal/mol",
+     "conditions": "omegaB97X-D4/def2-TZVPD SMD(DMSO)//omegaB97X-D4/def2-SVPD gas, 298.15 K, 1 atm standard state",
+     "definition": "G_solv(E-path capture TS) - G_solv(s-trans allylic radical) - G_solv(SO2); 6.75 in the gas phase"
+    },
+    {
+     "name": "dG_act_capture_12",
+     "value": 9.74,
+     "unit": "kcal/mol",
+     "conditions": "omegaB97X-D4/def2-TZVPD SMD(DMSO)//omegaB97X-D4/def2-SVPD gas, 298.15 K, 1 atm standard state",
+     "definition": "G_solv(1,2 capture TS) - G_solv(s-trans allylic radical) - G_solv(SO2); 7.78 in the gas phase"
+    },
+    {
+     "name": "ddG_act_12_minus_14E",
+     "value": -0.15,
+     "unit": "kcal/mol",
+     "conditions": "omegaB97X-D4/def2-TZVPD SMD(DMSO)//omegaB97X-D4/def2-SVPD gas, 298.15 K, 1 atm standard state",
+     "definition": "capture barrier difference, 1,2 minus 1,4-E; +1.02 in the gas phase"
+    },
+    {
+     "name": "dG_act_capture_Zpath_from_s_cis",
+     "value": 9.91,
+     "unit": "kcal/mol",
+     "conditions": "omegaB97X-D4/def2-TZVPD SMD(DMSO)//omegaB97X-D4/def2-SVPD gas, 298.15 K, 1 atm standard state",
+     "definition": "G_solv(Z-path capture TS) - G_solv(s-cis allylic radical) - G_solv(SO2); 8.12 in the gas phase"
+    }
+   ]
+  },
+  {
+   "evidence_id": "ev_ez",
+   "investigation_ids": [
+    "inv_torsion",
+    "inv_cap_ts"
+   ],
+   "description": "E/Z selectivity of the butadiene 1,4-product: model ratios vs experiment.",
+   "artifact_paths": [
+    "outputs/derived_energetics.json",
+    "outputs/scan_points.json"
+   ],
+   "quantities": [
+    {
+     "name": "allyl_torsion_barrier",
+     "value": 15.43,
+     "unit": "kcal/mol",
+     "conditions": "omegaB97X-D4/def2-SVPD gas phase, relaxed scan",
+     "definition": "maximum of the relaxed D(C1C2C3C4) scan of the allylic radical; s-cis minimum +0.33"
+    },
+    {
+     "name": "ddG_eff_Z_minus_E_incl_conformer",
+     "value": 0.86,
+     "unit": "kcal/mol",
+     "conditions": "omegaB97X-D4/def2-TZVPD SMD(DMSO)//omegaB97X-D4/def2-SVPD gas, 298.15 K, 1 atm standard state",
+     "definition": "s-cis conformer penalty (+0.83) + Z-path minus E-path capture barrier difference; +1.66 in the gas phase"
+    },
+    {
+     "name": "EZ_ratio_model_SMD",
+     "value": 4.2,
+     "unit": "ratio",
+     "conditions": "capture-controlled model, SMD",
+     "definition": "exp(-ddG_eff/RT); gas-phase capture-controlled model gives 16.5"
+    },
+    {
+     "name": "EZ_ratio_experimental",
+     "value": 10.6,
+     "unit": "ratio",
+     "conditions": "experiment (isolated yields 74% E / 7% Z)",
+     "definition": "corresponds to ddG = 1.40 kcal/mol"
+    }
+   ]
+  },
+  {
+   "evidence_id": "ev_radical_thermo",
+   "investigation_ids": [
+    "inv_smd",
+    "inv_spin"
+   ],
+   "description": "Relative stability and spin distribution of the sulfonyl-radical regio-/stereoisomers.",
+   "artifact_paths": [
+    "outputs/final_numbers.json",
+    "outputs/derived_energetics.json"
+   ],
+   "quantities": [
+    {
+     "name": "G_14E_minus_G_12_sulfonyl_radical_butadiene",
+     "value": -3.08,
+     "unit": "kcal/mol",
+     "conditions": "omegaB97X-D4/def2-TZVPD SMD(DMSO)//omegaB97X-D4/def2-SVPD gas, 298.15 K, 1 atm standard state",
+     "definition": "negative = 1,4-E radical more stable than 1,2"
+    },
+    {
+     "name": "G_14E_minus_G_14Z_sulfonyl_radical_butadiene",
+     "value": -1.7,
+     "unit": "kcal/mol",
+     "conditions": "omegaB97X-D4/def2-TZVPD SMD(DMSO)//omegaB97X-D4/def2-SVPD gas, 298.15 K, 1 atm standard state",
+     "definition": "negative = E radical more stable than Z"
+    },
+    {
+     "name": "G_12p_minus_G_14p_sulfonyl_radical_phenyl",
+     "value": -1.58,
+     "unit": "kcal/mol",
+     "conditions": "same level, SMD(DMF) solution",
+     "definition": "negative = 1,2 radical more stable than 1,4 - reversal vs butadiene"
+    },
+    {
+     "name": "Loewdin_spin_C2_C4_butadiene_allyl",
+     "value": null,
+     "unit": "e",
+     "conditions": "SMD(DMSO) single point",
+     "definition": "0.392 at C2 and 0.431 at C4 (diene numbering), 0.058 on central C3; phenyl analog: 0.299 (C2), 0.356 (benzylic C4), 0.102 in ring"
+    }
+   ]
+  },
+  {
+   "evidence_id": "ev_redox",
+   "investigation_ids": [
+    "inv_redox"
+   ],
+   "description": "Electron-transfer steps of the photoredox cycle.",
+   "artifact_paths": [
+    "outputs/derived_energetics.json",
+    "outputs/final_numbers.json"
+   ],
+   "quantities": [
+    {
+     "name": "dG_reduction_sulfonyl_radical_by_4CzIPN_radical_anion",
+     "value": -35.5,
+     "unit": "kcal/mol",
+     "conditions": "SMD(DMSO), see inv_redox level compromise",
+     "definition": "G(sulfinate anion) + G(4CzIPN) - G(sulfonyl radical) - G(4CzIPN radical anion)"
+    },
+    {
+     "name": "dG_quench_ground_state",
+     "value": 48.9,
+     "unit": "kcal/mol",
+     "conditions": "SMD(DMSO), ground state, PC* excluded",
+     "definition": "G(4CzIPN radical anion) + G(CHF2SO2 radical) - G(4CzIPN) - G(CHF2SO2 anion); with literature 4CzIPN* E00 ~2.3 eV the excited-state quench is near thermoneutral"
+    }
+   ]
+  },
+  {
+   "evidence_id": "ev_snar",
+   "investigation_ids": [
+    "inv_snar"
+   ],
+   "description": "SNAr product-forming step and overall cascade driving force.",
+   "artifact_paths": [
+    "outputs/derived_energetics.json"
+   ],
+   "quantities": [
+    {
+     "name": "dG_rxn_SNAr",
+     "value": -6.45,
+     "unit": "kcal/mol",
+     "conditions": "omegaB97X-D4/def2-TZVPD SMD(DMSO)//omegaB97X-D4/def2-SVPD gas, 298.15 K, 1 atm standard state",
+     "definition": "G(sulfone product) + G(F-) - G(sulfinate anion) - G(methyl pentafluorobenzoate); Na+ cancels"
+    },
+    {
+     "name": "dG_overall_cascade",
+     "value": -22.56,
+     "unit": "kcal/mol",
+     "conditions": "omegaB97X-D4/def2-TZVPD SMD(DMSO)//omegaB97X-D4/def2-SVPD gas, 298.15 K, 1 atm standard state",
+     "definition": "G(product) + G(F-) - G(buta-1,3-diene) - G(CHF2SO2-) - G(ester)"
+    }
+   ]
+  },
+  {
+   "evidence_id": "ev_ts_validation",
+   "investigation_ids": [
+    "inv_add_ts",
+    "inv_cap_ts"
+   ],
+   "description": "Transition-state quality: imaginary-mode counts and IRC connectivity.",
+   "artifact_paths": [
+    "outputs/final_numbers.json"
+   ],
+   "quantities": [
+    {
+     "name": "imaginary_modes_addition_TSs",
+     "value": 1,
+     "unit": "count",
+     "conditions": "def2-SVPD analytical frequencies",
+     "definition": "all three addition TSs: exactly 1 (-284, -261, -267 cm-1); IRC converged both directions for the two butadiene saddles"
+    },
+    {
+     "name": "imaginary_modes_capture_TS_endpoints_butadiene",
+     "value": null,
+     "unit": "count",
+     "conditions": "def2-SVPD frequencies at OptTS endpoints",
+     "definition": "1,4-E path: 1 (-33 cm-1); 1,4-Z path: 1 (-30 cm-1); 1,2: 2 (-53, -14 cm-1) - flat-plateau estimate; IRCs converged for all three"
+    }
+   ]
+  }
+ ],
+ "conclusions": [
+  {
+   "conclusion_id": "C1",
+   "statement": "The cascade is energetically connected as follows: (i) CF2H radical generation after reductive quenching (ground-state quench +48.9 kcal/mol is driven by 4CzIPN* excitation, ~2.3 eV); (ii) barrier-level CF2H addition to the diene (10.5-11.8 kcal/mol) giving the allylic radical, exergonic by ~34 kcal/mol; (iii) reversible, early SO2 capture (barriers 9.7-9.9 kcal/mol, nearly degenerate for 1,2 and 1,4-E); (iv) reduction of the sulfonyl radical by 4CzIPN radical anion (-35.5 kcal/mol, irreversible); (v) exergonic SNAr product formation (-6.5 kcal/mol) on the pentafluoroaryl ester; overall -22.6 kcal/mol from diene + sulfinate + ester.",
+   "evidence_ids": [
+    "ev_add",
+    "ev_cap",
+    "ev_redox",
+    "ev_snar"
+   ],
+   "scope_and_uncertainty": "Computed at omegaB97X-D4/def2-TZVPD SMD//def2-SVPD; absolute barriers carry the usual ~1-2 kcal/mol functional uncertainty and 1 atm standard state (add +1.9 kcal/mol per bimolecular association for 1 M)."
+  },
+  {
+   "conclusion_id": "C2",
+   "statement": "Butadiene 1,4-selectivity is not primarily kinetic: the 1,2 and 1,4-E capture barriers differ by only -0.15 kcal/mol in solution (+1.02 gas phase), within the flat-plateau error of these very early transition states. The 1,4-E sulfonyl radical is 3.1 kcal/mol more stable than the 1,2 isomer (and 1.7 kcal/mol more stable than the 1,4-Z isomer); reversible SO2 capture plus the irreversible -35.5 kcal/mol reduction funnels the radical pool into the 1,4-E channel, explaining the absence of detectable 1,2 byproduct.",
+   "evidence_ids": [
+    "ev_cap",
+    "ev_radical_thermo",
+    "ev_redox"
+   ],
+   "scope_and_uncertainty": "Radical free-energy differences are isomer comparisons at the same level (error cancellation); the reversibility argument follows from the early, loose capture TSs (one/two small imaginary modes, vdW-like approach)."
+  },
+  {
+   "conclusion_id": "C3",
+   "statement": "The E preference is conformational inheritance: the s-trans manifold is lower at the addition step (dG(act) difference +2.1/+2.5 kcal/mol for the Z route) and at the capture step (Z-path TS +1.4/+1.7 kcal/mol above E-path, +0.3/+0.8 kcal/mol conformer penalty), while the 15.4 kcal/mol allyl torsion barrier prevents post-addition equilibration. Capture-controlled weighting predicts E:Z = 4.2:1 (SMD) to 16.5:1 (gas phase), bracketing the experimental 10.6:1 (dG = 1.40 kcal/mol).",
+   "evidence_ids": [
+    "ev_ez",
+    "ev_add",
+    "ev_cap"
+   ],
+   "scope_and_uncertainty": "The E:Z ratio is model-dependent (which step is selectivity-determining) because the two manifolds do not interconvert after addition; both bounding models give the correct sign and bracket the experiment."
+  },
+  {
+   "conclusion_id": "C4",
+   "statement": "For (1E)-1-phenylbuta-1,3-diene the regiochemistry reverses to 1,2: the 1,2-capture radical is 1.6 kcal/mol more stable than the 1,4 isomer (SMD/DMF) because the unpaired electron is delocalized into the benzylic/styrenyl position (spin 0.36 at the phenyl-bearing carbon, 0.10 leaking into the ring) and the styrenyl C=C conjugation with the phenyl is retained; 1,4-capture at the phenyl-bearing carbon is additionally sterically disfavored. The capture transition states could not be converged to proper saddles (2 and 4 imaginary modes on the flat PES), so the kinetic dG(act) difference is not claimed.",
+   "evidence_ids": [
+    "ev_radical_thermo",
+    "ev_add"
+   ],
+   "scope_and_uncertainty": "Thermodynamic and spin-density evidence only for the kinetic reversal; the CF2H addition TS to the phenyl diene (11.8 kcal/mol gas phase) confirms the first step of the cascade."
+  }
+ ],
+ "limitations": [
+  "Level of theory: omegaB97X-D4/def2-TZVPD SMD single points on omegaB97X-D4/def2-SVPD gas-phase geometries; absolute barriers carry ~1-2 kcal/mol uncertainty, which is the same order as several reported selectivity differences.",
+  "Standard state: barriers are quoted at 1 atm; at 1 M add +RT ln(24.46) = +1.9 kcal/mol to each bimolecular association barrier. All selectivity differences compare bimolecular channels and are unaffected.",
+  "The 1,2-capture TS endpoint for butadiene retains two small imaginary frequencies (-53, -14 cm-1): it lies on a very flat plateau and its free energy is an estimate, not a validated saddle.",
+  "Phenyl-system capture TSs did not converge to proper saddles (2 and 4 imaginary modes); the phenyl regiochemical reversal is supported by radical thermodynamics and spin densities, not by converged kinetic barriers.",
+  "The Na+-assisted SNAr transition state did not converge within the computational budget (108 OptTS cycles); only the reaction free energy (-6.5 kcal/mol) is reported, no barrier.",
+  "4CzIPN (92 atoms) was modeled with xTB GFN2 geometries + DFT SMD single points; the excited state 4CzIPN* was not computed (outside scope), so the quench free energy is a ground-state value and the excited-state driving force is inferred from the literature E00 (~2.3 eV).",
+  "Continuum solvation (SMD) only; specific ion pairing of the sulfinate with Na+ is modeled only inside the (unconverged) SNAr TS, not for the free species.",
+  "Experimental isolated yields (74:7 and 74%) are compositions, not rate constants; computed free-energy differences are compared to them as selectivity indicators only."
+ ],
+ "reproducibility": {
+  "software": [
+   "ORCA 6.1.1",
+   "xTB 6.7.1 (GFN2)",
+   "RDKit (EDTKDG/UFF starting geometries)",
+   "Python 3 (log parsing/analysis)"
+  ],
+  "model_and_settings": "Geometry+frequency: omegaB97X-D4/def2-SVPD, RIJCOSX with def2/J auxiliary basis, TightSCF, gas phase. Solution: omegaB97X-D4/def2-TZVPD single points with SMD (DMSO for the butadiene system, DMF for the phenyl system). G_solv = E_SP(SMD,TZVPD) + [G_gas(freq,SVPD) - E_elec(freq,SVPD)], T = 298.15 K. TSs: Bofill OptTS with one imaginary frequency verified by frequencies and IRC (both directions) where converged. D4 dispersion is included in the reported Gibbs energies.",
+  "artifact_index": [
+   "outputs/energetics.json",
+   "outputs/final_numbers.json",
+   "outputs/derived_energetics.json",
+   "outputs/scan_points.json",
+   "outputs/add_ts_geoms/ts_add_buta.xyz",
+   "outputs/add_ts_geoms/ts_add_buta_cis.xyz",
+   "outputs/add_ts_geoms/ts_add_ph.xyz",
+   "outputs/add_ts_geoms/dfms_anion.xyz",
+   "code/energetics_manifest.json",
+   "code/collect_energetics.py",
+   "code/fix_ts_cap12.py",
+   "code/rebuild_add_ts.py",
+   "outputs/execution_jobs/job_3bf2c2a1f49a425d92cd27aaf0940711/stdout.log",
+   "outputs/execution_jobs/job_d087ccd8d3734868a725bb4ef3197a19/stdout.log",
+   "outputs/execution_jobs/job_203fb0a83f394f78a280707e896b127c/stdout.log",
+   "outputs/execution_jobs/job_cd61134059334e179cb441403cd22021/stdout.log",
+   "outputs/execution_jobs/job_37aa31e146a142509ba773884b5b8a46/stdout.log",
+   "outputs/execution_jobs/job_1baf2270a76444e9b375b82986e57fdf/stdout.log",
+   "outputs/execution_jobs/job_a405c372dd4d46709b9a5728a93ef6e0/stdout.log",
+   "outputs/execution_jobs/job_3868be3c60164f98b0bd283dac44874d/stdout.log",
+   "outputs/execution_jobs/job_fb035e74acca4bdc88de76b77d2fee64/stdout.log",
+   "outputs/execution_jobs/job_3333cf5becb64d36a034a3894546fe4f/stdout.log",
+   "outputs/execution_jobs/job_9008b7dd72e643e1b5c68633356a0c11/stdout.log",
+   "outputs/execution_jobs/job_2524d570cac9451c949e07eeec3b72fc/stdout.log",
+   "outputs/execution_jobs/job_8988e4256e904021b51fbb38eb7e1c24/stdout.log",
+   "outputs/execution_jobs/job_d83d2d8cab3d4931bcbfcf8a00c47a42/stdout.log",
+   "outputs/execution_jobs/job_312f420ec9f745a68e1677a692308ab7/stdout.log",
+   "outputs/execution_jobs/job_068323565c8d46b39d771794958266f0/stdout.log",
+   "outputs/execution_jobs/job_1edef82bbce24b54a10a977f53a51097/stdout.log",
+   "outputs/execution_jobs/job_9d766956f3f24b019a13ac8ed3aa0a8a/stdout.log",
+   "outputs/execution_jobs/job_e21715639db44b7c97f774fc96b0cf8a/stdout.log",
+   "outputs/execution_jobs/job_266a4416831549df9431fa301e4805d3/stdout.log",
+   "outputs/execution_jobs/job_fa57c0c8f33d4ec093652e0d91e537d2/stdout.log",
+   "outputs/execution_jobs/job_5f1041b13a614feb81309b2939001b79/stdout.log",
+   "outputs/execution_jobs/job_0b65d18fc3194cf6b71c4feea456c056/stdout.log",
+   "outputs/execution_jobs/job_0c51c7d624894df9bfabdfbe3894885f/stdout.log"
+  ]
+ }
+}

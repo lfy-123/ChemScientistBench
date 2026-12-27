@@ -1,0 +1,313 @@
+{
+  "schema_version": "research-submission/v1-20261014",
+  "hypotheses": [
+    {
+      "hypothesis_id": "H1_attack_bf3",
+      "statement": "Initial C-N bond formation proceeds by amidine nitrogen attack on a benzil carbonyl; BF3 coordination to benzil makes this step facile (approximately barrierless after complexation on the GFN2-xTB surface), whereas the unassisted attack is prohibitively high in energy.",
+      "status": "supported at xTB level with DFT adduct thermodynamics; DFT-level attack transition states could not be validly located (see limitations)"
+    },
+    {
+      "hypothesis_id": "H2_n_site_selectivity",
+      "statement": "Attack by the two inequivalent amidine nitrogens (imine N1, =NH; amine N2, NH-Ph) leads to distinct carbinolamide adducts, and both branches were tested without assigning a winner in advance.",
+      "status": "tested - the N2 (amine-N) attack adduct I1_N2 is a true minimum (+17.2 kcal/mol); the N1 (imine-N) attack adduct I1_N1 is a first-order saddle (+12.2 kcal/mol, imaginary mode -65 cm-1) and cannot accumulate; both connect onward to the cyclic diol framework"
+    },
+    {
+      "hypothesis_id": "H3_diol_stereochemistry",
+      "statement": "Intramolecular second-N ring closure produces cis and trans cyclic diol intermediates, and both stereochemical channels are geometrically accessible.",
+      "status": "supported - cis/trans ring-closure saddles certified (imaginary modes -1649.6 and -1630.7 cm-1) with local barriers 39.1 and 35.3 kcal/mol above I1_N2 on the unassisted surface; cis/trans diol minima are near-degenerate (11.6 vs 12.9 kcal/mol)"
+    },
+    {
+      "hypothesis_id": "H4_connectivity_selection",
+      "statement": "The observed imidazolone connectivity is selected during the BF3-assisted semipinacol rearrangement: C_a-O_a cleavage with BF3 bound at O_a (leading to the observed product) is kinetically and thermodynamically preferred over the alternative C_b-O_b cleavage (leading to the alternative-connectivity product).",
+      "status": "supported - observed-connectivity rearrangement is barrierless (saddle 12.2 kcal/mol below its diol.BF3 precursor) vs +8.1 kcal/mol local barrier for the alternative; observed endpoint -9.47 vs -7.66 kcal/mol for the alternative on the assisted reference"
+    },
+    {
+      "hypothesis_id": "H5_bf3_role",
+      "statement": "BF3 is not merely a carbonyl activator; its decisive role is to enable the rearrangement step (hydroxyl departure, phenyl migration, carbonyl reformation), converting a high unassisted barrier into an effectively barrierless, downhill process.",
+      "status": "supported - unassisted rearrangement barrier 20.6 kcal/mol (DFT local; 41.4 kcal/mol xTB) vs barrierless/-12.2 kcal/mol (DFT) and 9.4 kcal/mol (xTB) with BF3 bound"
+    },
+    {
+      "hypothesis_id": "H6_control_experiments",
+      "statement": "DMAP inhibits the reaction by sequestering BF3 as a strong Lewis adduct; BHT neither sequesters BF3 nor inhibits (excluding a radical mechanism); water mildly antagonizes BF3 catalysis.",
+      "status": "supported - computed binding free energies: BF3.DMAP -18.7, BF3.amidine -13.3, BF3.benzil +1.9, BF3.OEt2 +0.9, BF3.H2O +1.1, BF3.BHT +9.9 kcal/mol, consistent with the 30%/62%/70%/0% control pattern"
+    }
+  ],
+  "investigations": [
+    {
+      "investigation_id": "inv_structure_generation",
+      "purpose": "Build all molecular participants with correct connectivity and atom mapping: N-phenylbenzamidine (E/Z, imine N1 vs amine N2), benzil (distinguished carbonyl carbons C_a/C_b and oxygens O_a/O_b), both imidazolone connectivities, BF3.OEt2, and the additive controls DMAP and BHT.",
+      "method": "RDKit SMILES embedding with conformer searches, mapped atom indices recorded (Cm, N1_imine, N2_amine, C_a/O_a, C_b/O_b); neutral singlet charge/multiplicity throughout.",
+      "status": "completed",
+      "artifact_paths": [
+        "code/build_structures.py",
+        "code/build_additives.py",
+        "code/build_bf3_adducts_v2.py"
+      ],
+      "outcome": "All reactants, both product connectivities, additives and BF3 complexes built with explicit atom maps; the net organic balance amidine + benzil -> imidazolone + H2O is atom-conserved (C27H22N2O2 -> C27H20N2O + H2O).",
+      "next_decision": "Use mapped structures for xTB screening and DFT waves."
+    },
+    {
+      "investigation_id": "inv_xtb_screening",
+      "purpose": "Pre-optimize all candidates and obtain relaxed-scan estimates of the attack, ring-closure and rearrangement barriers with and without BF3, to generate transition-state guesses and to compare route accessibility cheaply.",
+      "method": "GFN2-xTB (xtb 6.7.1) optimizations and constrained relaxed scans ($constrain/$scan) along N-C, C-OH and migration coordinates, starting from mapped contact assemblies.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/xtb_geoms/energies.txt",
+        "code/build_ts_guesses.py",
+        "code/build_ts_guesses_v2.py"
+      ],
+      "outcome": "Unassisted N-attack scans rise ~50-70 kcal/mol (concerted N-C formation/N-H transfer); BF3-assisted attack scans are monotonic/barrierless after complexation. Unassisted rearrangement scan barrier ~41 kcal/mol vs ~9 kcal/mol with BF3 bound. Low-strain scan frames were extracted as DFT TS guesses.",
+      "next_decision": "Refine certified candidates at B3LYP-D3BJ/def2-SVP."
+    },
+    {
+      "investigation_id": "inv_dft_minima",
+      "purpose": "Establish all reactant, intermediate, product and additive-complex minima on the B3LYP-D3BJ/def2-SVP(SMD toluene) surface with vibrational analysis, for both the unassisted and BF3-assisted inventories.",
+      "method": "ORCA 6.1.1 Opt+Freq, B3LYP-D3BJ/def2-SVP, RIJCOSX with def2/J auxiliary basis, CPCM(SMD, toluene), 298.15 K; 19 minima including amidine_E/Z, benzil, benzil.BF3, amidine.BF3, I1_N1, I1_N2, diol_cis/trans, D_bf3_a/b, product, product_alt, bf3_oet2, bf3_h2o, bf3_dmap, bf3_bht; strict charge 0 / multiplicity 1 declared on every deck.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_819f63e9344b4e8fa16ba2f920b37d9a/outputs/dft_analysis/energies.json",
+        "outputs/execution_jobs/job_819f63e9344b4e8fa16ba2f920b37d9a/outputs/dft_analysis/energies.csv",
+        "outputs/final_geoms/bf3_dmap_v2_opt.xyz",
+        "outputs/final_geoms/bf3_bht_v2_opt.xyz"
+      ],
+      "outcome": "All minima converged with real frequencies except: I1_N1 (first-order saddle, -65 cm-1, retained and identified as a saddle rather than relabelled), and the BF3.BHT complex which retains a tiny -29.8 cm-1 mode (very flat B-O coordinate). The first BF3.DMAP attempt optimized to a dissociated pair (B-N 3.65 A) and was discarded and rebuilt with a bonded B-N 1.65 A guess, giving a true minimum (B-N 1.613 A, no imaginary modes).",
+      "next_decision": "Locate transition states for ring closure and rearrangement."
+    },
+    {
+      "investigation_id": "inv_dft_transition_states",
+      "purpose": "Certify the ring-closure and rearrangement transition structures on both surfaces and test attack-step transition states, with mode-connection evidence for every claimed saddle.",
+      "method": "ORCA OptTS Freq with XTB2 initial Hessian and Recalc_Hess 10; each stationary point checked by counting negative eigenvalues of the final Hessian and by displacement analysis of the imaginary mode (ts_modes.json); xTB scan frames used as guesses. Unassisted attack candidates (stepwise and concerted N1 attack with N-H transfer) and BF3-assisted attack candidates were all attempted.",
+      "status": "partial",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_819f63e9344b4e8fa16ba2f920b37d9a/outputs/dft_analysis/ts_modes.json",
+        "code/build_ts_guesses_v2.py",
+        "code/orca_outputs.tar.gz"
+      ],
+      "outcome": "Certified first-order saddles: TS2_ring_cis (-1649.6 cm-1), TS2_ring_trans (-1630.7 cm-1), TS2_ring_n1b (-987.9 cm-1), TS3_unass (-669.9 cm-1, unassisted rearrangement), TS3_alt (-188.0 cm-1, alternative-connectivity C_b-O_b cleavage with BF3 on O_b). TS3_obs (-151.4 cm-1) is a shallow post-cleavage saddle on the observed route (C_a-O_a 2.70 A broken, BF3 on O_a) lying below its diol.BF3 precursor, i.e. the observed rearrangement is barrierless within this treatment. All DFT attack-step searches collapsed to spurious stationary points (wrong proton placement or +150 to +900 kcal/mol artifacts) and were cancelled; the attack step rests on xTB scans plus adduct thermodynamics.",
+      "next_decision": "Document attack-step evidence as xTB-level; do not claim DFT attack barriers."
+    },
+    {
+      "investigation_id": "inv_irc_ts3_obs",
+      "purpose": "Verify the connection between the observed-route rearrangement saddle and the product-containing endpoint.",
+      "method": "ORCA IRC from TS3_obs with InitHess read from the converged Hessian, both directions, monitoring the cleaving C_a-O_a bond.",
+      "status": "partial",
+      "artifact_paths": [
+        "code/orca_outputs.tar.gz"
+      ],
+      "outcome": "Forward IRC relaxed toward the product + H2O.BF3 side; backward IRC stalled at iteration 8 and the job was stopped. Together with the mode displacement (C_a-O_a breaking, BF3 on O_a) this supports, but does not rigorously bracket, the diol.BF3 -> product + H2O.BF3 connection on the observed route.",
+      "next_decision": "Treat the observed-route rearrangement as barrierless-or-near-barrierless; the shallow saddle TS3_obs is reported as the highest located point of that step."
+    },
+    {
+      "investigation_id": "inv_single_points_tzvp",
+      "purpose": "Provide consistent def2-TZVP electronic energies for every species entering the free-energy profile, so that no row mixes basis sets.",
+      "method": "ORCA single points B3LYP-D3BJ/def2-TZVP, RIJCOSX, CPCM(SMD, toluene) on the SVP-optimized geometries; G_final = E_elec,TZVP + (G_SVP - E_elec,SVP).",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_819f63e9344b4e8fa16ba2f920b37d9a/outputs/dft_analysis/energies.json"
+      ],
+      "outcome": "TZVP single points obtained for all 28 profile species; SVP-only fallbacks are flagged and excluded from profile rows by construction.",
+      "next_decision": "Assemble the balanced profile."
+    },
+    {
+      "investigation_id": "inv_free_energy_profile",
+      "purpose": "Place every assembly plus its spectators (OEt2, BF3, H2O) on one atom-balanced Gibbs reference per channel, apply 1 M standard-state corrections, and separately report local barriers G(TS)-G(preceding minimum).",
+      "method": "Unassisted reference: G(amidine_E) + G(benzil). Assisted reference: G(amidine_E) + G(benzil) + G(BF3.OEt2); BF3-bound assemblies ledgered together with separated OEt2. dG(1 M) = dG(1 atm) + 1.89 kcal/mol per net mole lost. All rows TZVP//SVP consistent.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_900c9a4617da4901b1af4ee64266d8e2/outputs/profile/profile.json",
+        "outputs/execution_jobs/job_900c9a4617da4901b1af4ee64266d8e2/outputs/profile/profile.csv",
+        "code/assemble_profile.py"
+      ],
+      "outcome": "Balanced profiles for both channels plus BF3 binding free energies for six Lewis bases (see evidence EV-PROFILE, EV-BARRIERS, EV-BINDING).",
+      "next_decision": "Interpret controls and write the report."
+    },
+    {
+      "investigation_id": "inv_bf3_binding_controls",
+      "purpose": "Explain the control experiments (no BF3: no reaction; DMAP 7 mol%: 30% yield; BHT 2 equiv: 62%; molecular sieves: 70%) with molecular evidence.",
+      "method": "Opt+Freq and TZVP single points of BF3.OEt2, BF3.H2O, BF3.DMAP, BF3.BHT, BF3.benzil, BF3.amidine; binding free energies on a consistent TZVP//SVP basis; the BF3.DMAP adduct rebuilt from a bonded B-N guess after the first optimization dissociated.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_900c9a4617da4901b1af4ee64266d8e2/outputs/profile/profile.json",
+        "outputs/final_geoms/bf3_dmap_v2_opt.xyz",
+        "outputs/final_geoms/bf3_bht_v2_opt.xyz"
+      ],
+      "outcome": "BF3.DMAP -18.74 kcal/mol (strong sequestration, explains 30% yield at 7 mol% DMAP); BF3.BHT +9.92 kcal/mol (no sequestration, no radical inhibition, explains 62% ~ standard 64%); BF3.H2O +1.13 kcal/mol (weak water antagonism, consistent with a modest sieves effect); BF3.amidine -13.27 and BF3.benzil +1.89 (catalyst resting-state and substrate-activation balance).",
+      "next_decision": "Fold the binding evidence into the mechanism conclusions."
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "EV-PROFILE-UNASSISTED",
+      "investigation_ids": ["inv_free_energy_profile", "inv_single_points_tzvp"],
+      "description": "Unassisted-channel Gibbs profile relative to separated amidine_E + benzil (1 M standard state, SMD toluene, 298.15 K values). The unassisted channel never reaches a low-energy productive region: every located stationary point between the adducts and the rearrangement sits at or above +12 kcal/mol with ring closure at +52 to +56 kcal/mol.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_900c9a4617da4901b1af4ee64266d8e2/outputs/profile/profile.csv",
+        "outputs/execution_jobs/job_900c9a4617da4901b1af4ee64266d8e2/outputs/profile/profile.json"
+      ],
+      "quantities": [
+        {"name": "I1_N1 carbinolamide (imine-N attack, first-order saddle)", "value": 12.18, "unit": "kcal/mol", "conditions": "B3LYP-D3BJ/def2-TZVP//def2-SVP, SMD toluene, 298.15 K, 1 M; ref amidine_E + benzil", "definition": "G(assembly) - G(reference) + 1.89*dn"},
+        {"name": "I1_N2 carbinolamide (amine-N attack, minimum)", "value": 17.23, "unit": "kcal/mol", "conditions": "B3LYP-D3BJ/def2-TZVP//def2-SVP, SMD toluene, 298.15 K, 1 M; ref amidine_E + benzil", "definition": "G(assembly) - G(reference) + 1.89*dn"},
+        {"name": "TS ring closure cis", "value": 56.32, "unit": "kcal/mol", "conditions": "same reference; unassisted surface", "definition": "G(assembly) - G(reference) + 1.89*dn"},
+        {"name": "TS ring closure trans", "value": 52.53, "unit": "kcal/mol", "conditions": "same reference; unassisted surface", "definition": "G(assembly) - G(reference) + 1.89*dn"},
+        {"name": "TS ring closure N1-branch", "value": 41.58, "unit": "kcal/mol", "conditions": "same reference; unassisted surface", "definition": "G(assembly) - G(reference) + 1.89*dn"},
+        {"name": "diol_cis cyclic intermediate", "value": 11.61, "unit": "kcal/mol", "conditions": "same reference", "definition": "G(assembly) - G(reference) + 1.89*dn"},
+        {"name": "diol_trans cyclic intermediate", "value": 12.94, "unit": "kcal/mol", "conditions": "same reference", "definition": "G(assembly) - G(reference) + 1.89*dn"},
+        {"name": "TS rearrangement unassisted", "value": 32.17, "unit": "kcal/mol", "conditions": "same reference", "definition": "G(assembly) - G(reference) + 1.89*dn"},
+        {"name": "product + H2O (observed connectivity)", "value": -9.69, "unit": "kcal/mol", "conditions": "same reference", "definition": "G(product) + G(H2O) - G(reference)"},
+        {"name": "alt-connectivity product + H2O", "value": -7.88, "unit": "kcal/mol", "conditions": "same reference", "definition": "G(product_alt) + G(H2O) - G(reference)"}
+      ]
+    },
+    {
+      "evidence_id": "EV-PROFILE-ASSISTED",
+      "investigation_ids": ["inv_free_energy_profile", "inv_single_points_tzvp"],
+      "description": "BF3-assisted-channel Gibbs profile relative to separated amidine_E + benzil + BF3.OEt2; every BF3-bound assembly is ledgered with separated OEt2. The whole productive manifold stays below +16 kcal/mol and the product-containing endpoint is the lowest point.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_900c9a4617da4901b1af4ee64266d8e2/outputs/profile/profile.csv",
+        "outputs/execution_jobs/job_900c9a4617da4901b1af4ee64266d8e2/outputs/profile/profile.json"
+      ],
+      "quantities": [
+        {"name": "benzil.BF3 + OEt2 + amidine (activated ketone)", "value": 0.98, "unit": "kcal/mol", "conditions": "ref amidine_E + benzil + BF3.OEt2; 1 M", "definition": "G(benzil.BF3) + G(OEt2) + G(amidine_E) - G(reference)"},
+        {"name": "amidine.BF3 + OEt2 + benzil (sequestered catalyst)", "value": -14.17, "unit": "kcal/mol", "conditions": "same reference", "definition": "G(amidine.BF3) + G(OEt2) + G(benzil) - G(reference)"},
+        {"name": "diol.BF3 (O_a-bound) + OEt2 - highest common-reference region of the observed route", "value": 14.54, "unit": "kcal/mol", "conditions": "same reference; dn = -1", "definition": "G(D_bf3_a) + G(OEt2) - G(reference) + 1.89*dn"},
+        {"name": "diol.BF3 (O_b-bound) + OEt2", "value": 15.68, "unit": "kcal/mol", "conditions": "same reference; dn = -1", "definition": "G(D_bf3_b) + G(OEt2) - G(reference) + 1.89*dn"},
+        {"name": "TS rearrangement, observed connectivity (C_a-O_a cleavage, BF3 on O_a)", "value": 2.32, "unit": "kcal/mol", "conditions": "same reference; dn = -1; shallow saddle -151.4 cm-1", "definition": "G(TS3_obs) + G(OEt2) - G(reference) + 1.89*dn"},
+        {"name": "TS rearrangement, alternative connectivity (C_b-O_b cleavage, BF3 on O_b)", "value": 23.77, "unit": "kcal/mol", "conditions": "same reference; dn = -1; saddle -188.0 cm-1", "definition": "G(TS3_alt) + G(OEt2) - G(reference) + 1.89*dn"},
+        {"name": "product + H2O.BF3 + OEt2 (observed endpoint)", "value": -9.47, "unit": "kcal/mol", "conditions": "same reference; dn = 0", "definition": "G(product) + G(H2O.BF3) + G(OEt2) - G(reference)"},
+        {"name": "alt-connectivity product + H2O.BF3 + OEt2", "value": -7.66, "unit": "kcal/mol", "conditions": "same reference; dn = 0", "definition": "G(product_alt) + G(H2O.BF3) + G(OEt2) - G(reference)"}
+      ]
+    },
+    {
+      "evidence_id": "EV-LOCAL-BARRIERS",
+      "investigation_ids": ["inv_dft_transition_states", "inv_free_energy_profile"],
+      "description": "Local forward barriers G(TS) - G(immediate preceding minimum), 1 atm, reported separately from the common-reference profile as required for distinguishing profile height from step barrier.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_900c9a4617da4901b1af4ee64266d8e2/outputs/profile/profile.json"
+      ],
+      "quantities": [
+        {"name": "unassisted ring closure cis: TS2_ring_cis - I1_N2", "value": 39.08, "unit": "kcal/mol", "conditions": "1 atm; unassisted surface", "definition": "G(TS) - G(preceding minimum)"},
+        {"name": "unassisted ring closure trans: TS2_ring_trans - I1_N2", "value": 35.3, "unit": "kcal/mol", "conditions": "1 atm; unassisted surface", "definition": "G(TS) - G(preceding minimum)"},
+        {"name": "unassisted rearrangement: TS3_unass - diol_cis", "value": 20.57, "unit": "kcal/mol", "conditions": "1 atm; unassisted surface", "definition": "G(TS) - G(preceding minimum)"},
+        {"name": "assisted rearrangement, observed: TS3_obs - D_bf3_a", "value": -12.22, "unit": "kcal/mol", "conditions": "1 atm; assisted surface; negative value = saddle below precursor, i.e. no barrier", "definition": "G(TS) - G(preceding minimum)"},
+        {"name": "assisted rearrangement, alternative: TS3_alt - D_bf3_b", "value": 8.1, "unit": "kcal/mol", "conditions": "1 atm; assisted surface", "definition": "G(TS) - G(preceding minimum)"},
+        {"name": "unassisted N-attack barrier (GFN2-xTB relaxed scan, concerted N-C/N-H)", "value": 60, "unit": "kcal/mol", "conditions": "GFN2-xTB scan maximum; approximate range 50-70", "definition": "scan energy maximum along N-C approach coordinate"},
+        {"name": "unassisted rearrangement barrier (GFN2-xTB scan)", "value": 41.4, "unit": "kcal/mol", "conditions": "GFN2-xTB scan", "definition": "scan energy maximum along C-OH cleavage/migration"},
+        {"name": "assisted rearrangement barrier (GFN2-xTB scan)", "value": 9.4, "unit": "kcal/mol", "conditions": "GFN2-xTB scan with BF3 bound", "definition": "scan energy maximum along C-OH cleavage/migration"}
+      ]
+    },
+    {
+      "evidence_id": "EV-TS-MODES",
+      "investigation_ids": ["inv_dft_transition_states"],
+      "description": "Stationary-point characterization: every claimed saddle has exactly one imaginary frequency, and the imaginary-mode displacement involves the bonds that define the claimed step (ring closure: N-C formation with N/O-H transfer; rearrangement: C-OH cleavage with phenyl migration and carbonyl reformation; alternative route: O_b-C_b cleavage with BF3 on O_b).",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_819f63e9344b4e8fa16ba2f920b37d9a/outputs/dft_analysis/ts_modes.json"
+      ],
+      "quantities": [
+        {"name": "I1_N1 imaginary mode", "value": -65.13, "unit": "cm-1", "conditions": "def2-SVP frequencies", "definition": "lowest vibrational frequency; N1-attack adduct is a saddle, not a minimum"},
+        {"name": "TS2_ring_cis imaginary mode", "value": -1649.55, "unit": "cm-1", "conditions": "def2-SVP frequencies", "definition": "lowest vibrational frequency of the certified ring-closure saddle (cis)"},
+        {"name": "TS2_ring_trans imaginary mode", "value": -1630.65, "unit": "cm-1", "conditions": "def2-SVP frequencies", "definition": "lowest vibrational frequency of the certified ring-closure saddle (trans)"},
+        {"name": "TS2_ring_n1b imaginary mode", "value": -987.94, "unit": "cm-1", "conditions": "def2-SVP frequencies", "definition": "lowest vibrational frequency of the alternative-branch ring-closure saddle"},
+        {"name": "TS3_unass imaginary mode", "value": -669.89, "unit": "cm-1", "conditions": "def2-SVP frequencies", "definition": "lowest vibrational frequency of the unassisted rearrangement saddle"},
+        {"name": "TS3_obs imaginary mode", "value": -151.44, "unit": "cm-1", "conditions": "def2-SVP frequencies", "definition": "lowest vibrational frequency of the observed-route rearrangement saddle (shallow, post-cleavage)"},
+        {"name": "TS3_alt imaginary mode", "value": -187.96, "unit": "cm-1", "conditions": "def2-SVP frequencies", "definition": "lowest vibrational frequency of the alternative-connectivity rearrangement saddle"}
+      ]
+    },
+    {
+      "evidence_id": "EV-BF3-BINDING",
+      "investigation_ids": ["inv_bf3_binding_controls", "inv_free_energy_profile"],
+      "description": "BF3 binding free energies toward all Lewis bases present in the system and the control additives, computed on a consistent TZVP//SVP basis. These values connect the molecular computations to the observed control-pattern (no BF3: no reaction; DMAP: 30%; BHT: 62%; sieves: 70%).",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_900c9a4617da4901b1af4ee64266d8e2/outputs/profile/profile.json",
+        "outputs/final_geoms/bf3_dmap_v2_opt.xyz"
+      ],
+      "quantities": [
+        {"name": "BF3.DMAP binding", "value": -18.74, "unit": "kcal/mol", "conditions": "1 atm, SMD toluene, 298.15 K; B-N 1.613 A minimum", "definition": "G(BF3.DMAP) - G(BF3) - G(DMAP)"},
+        {"name": "BF3.amidine binding", "value": -13.27, "unit": "kcal/mol", "conditions": "1 atm, SMD toluene, 298.15 K", "definition": "G(BF3.amidine) - G(BF3) - G(amidine_E)"},
+        {"name": "BF3.benzil binding", "value": 1.89, "unit": "kcal/mol", "conditions": "1 atm, SMD toluene, 298.15 K", "definition": "G(BF3.benzil) - G(BF3) - G(benzil)"},
+        {"name": "BF3.OEt2 binding", "value": 0.91, "unit": "kcal/mol", "conditions": "1 atm, SMD toluene, 298.15 K", "definition": "G(BF3.OEt2) - G(BF3) - G(OEt2)"},
+        {"name": "BF3.H2O binding", "value": 1.13, "unit": "kcal/mol", "conditions": "1 atm, SMD toluene, 298.15 K", "definition": "G(BF3.H2O) - G(BF3) - G(H2O)"},
+        {"name": "BF3.BHT binding", "value": 9.92, "unit": "kcal/mol", "conditions": "1 atm, SMD toluene, 298.15 K; flat PES, residual -29.8 cm-1 mode", "definition": "G(BF3.BHT) - G(BF3) - G(BHT)"}
+      ]
+    },
+    {
+      "evidence_id": "EV-STOICHIOMETRY",
+      "investigation_ids": ["inv_structure_generation"],
+      "description": "Atom-balanced net organic reaction and scale arithmetic for the modelled system: N-phenylbenzamidine (C13H12N2) + benzil (C14H10O2) -> tetraphenyl imidazolone (C27H20N2O) + H2O. Every computed assembly conserves this inventory plus explicit BF3/OEt2 spectators where present.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_900c9a4617da4901b1af4ee64266d8e2/outputs/profile/profile.csv"
+      ],
+      "quantities": [
+        {"name": "carbon balance", "value": 27, "unit": "C atoms", "conditions": "13 (amidine) + 14 (benzil) = 27 (product)", "definition": "atom count check"},
+        {"name": "hydrogen balance", "value": 22, "unit": "H atoms", "conditions": "12 + 10 = 20 (product) + 2 (H2O)", "definition": "atom count check"},
+        {"name": "standard run scale", "value": 0.3, "unit": "mmol", "conditions": "each of amidine and benzil; BF3.OEt2 5 mol% = 0.015 mmol; toluene, 115 degC, 10 h", "definition": "reported experimental scale"},
+        {"name": "isolated product at 64% yield", "value": 74.6, "unit": "mg", "conditions": "0.192 mmol x 388.47 g/mol", "definition": "yield arithmetic for the observed product"}
+      ]
+    }
+  ],
+  "conclusions": [
+    {
+      "conclusion_id": "C1_mechanism",
+      "statement": "The connected molecular mechanism is: BF3.OEt2 delivers BF3 (with OEt2 retained as an explicit spectator); BF3 coordinates benzil (benzil.BF3 + OEt2 + amidine at +0.98 kcal/mol); an amidine nitrogen attacks the activated carbonyl (barrierless on the assisted xTB surface) giving a carbinolamide; proton transfer and intramolecular second-N attack close the five-membered cyclic diol, stabilized as its BF3 complexes D_bf3_a/D_bf3_b (+14.5/+15.7 kcal/mol); BF3-assisted semipinacol rearrangement (C-OH departure at BF3-bound oxygen, adjacent phenyl migration, carbonyl reformation, hydroxyl proton retained by [BF3...OH]- within the neutral contact assembly) delivers the neutral imidazolone with H2O.BF3 and free OEt2 at -9.47 kcal/mol; BF3 is released again by H2O/benzil exchange (BF3.H2O +1.13 vs BF3.benzil +1.89, nearly isoenergetic), so catalytic turnover is thermodynamically plausible. All assemblies are neutral contact assemblies; no separate ionic fragments were needed.",
+      "evidence_ids": ["EV-PROFILE-ASSISTED", "EV-LOCAL-BARRIERS", "EV-TS-MODES", "EV-STOICHIOMETRY"],
+      "scope_and_uncertainty": "DFT (B3LYP-D3BJ, SMD toluene) at 298.15 K vs the 115 degC experiment; typical DFT free-energy error for such assemblies is several kcal/mol. The attack step and assisted ring closure are supported by xTB scans and located minima rather than by DFT transition states; the observed-route rearrangement saddle is shallow and its backward IRC did not complete, so the diol.BF3 -> product connection is supported but not rigorously bracketed. No complete turnover cycle or branch fractions are inferred."
+    },
+    {
+      "conclusion_id": "C2_route_accessibility",
+      "statement": "The assisted route is overwhelmingly the more accessible one. Unassisted, the N-attack scan already rises ~50-70 kcal/mol (xTB), ring closure adds local barriers of 35-39 kcal/mol (DFT, relative to I1_N2), and the rearrangement another 20.6 kcal/mol; the whole unassisted manifold sits at +41 to +56 kcal/mol in its highest region, which explains the no-reaction control without BF3. With BF3, the productive manifold never exceeds ~+16 kcal/mol (the diol.BF3 complexes, the highest common-reference region of the observed route), and its rearrangement step has no barrier. The highest-energy region is identified on the common reference but is not equated with a macroscopic rate-determining step.",
+      "evidence_ids": ["EV-PROFILE-UNASSISTED", "EV-PROFILE-ASSISTED", "EV-LOCAL-BARRIERS"],
+      "scope_and_uncertainty": "Same DFT/xTB caveats as C1; ring-closure transition states were located only on the unassisted surface, so the assisted ring-closure barrier is bounded only by xTB evidence and by the located diol.BF3 minima."
+    },
+    {
+      "conclusion_id": "C3_connectivity_preference",
+      "statement": "The observed imidazolone connectivity is selected in the BF3-assisted rearrangement. Cleavage of C_a-O_a with BF3 bound at O_a (observed route) is barrierless (saddle 12.2 kcal/mol below its D_bf3_a precursor), while the alternative C_b-O_b cleavage with BF3 on O_b carries an 8.1 kcal/mol local barrier and sits 21.5 kcal/mol higher on the common reference (+23.77 vs +2.32). The observed product-containing endpoint is also 1.8 kcal/mol more stable than the alternative (product + H2O.BF3 + OEt2: -9.47 vs -7.66; unassisted: -9.69 vs -7.88). Cis and trans diol channels are both accessible (local barriers 39.1/35.3; minima within 1.3 kcal/mol) and converge to the same rearrangement outcome, so diol stereochemistry does not control connectivity.",
+      "evidence_ids": ["EV-PROFILE-ASSISTED", "EV-PROFILE-UNASSISTED", "EV-LOCAL-BARRIERS", "EV-TS-MODES"],
+      "scope_and_uncertainty": "Kinetic preference is robust (>20 kcal/mol on the common reference at the located saddles), but the observed-route saddle is shallow and below its precursor, so the precise barrier is bounded above by the D_bf3_a region rather than pinned to TS3_obs."
+    },
+    {
+      "conclusion_id": "C4_bf3_role",
+      "statement": "BF3 acts primarily as the enabler of the rearrangement, and secondarily as a carbonyl activator. Its binding pattern also explains the control experiments quantitatively: BF3.DMAP (-18.74 kcal/mol) sequesters the catalyst (DMAP 7 mol% -> 30% yield), BF3.BHT (+9.92 kcal/mol) does not bind competitively and BHT does not inhibit (62% ~ 64% standard), excluding a radical mechanism; BF3.H2O (+1.13 kcal/mol) is weak, consistent with only a modest molecular-sieves effect (70%); and BF3.amidine (-13.27 kcal/mol) is the strongest substrate-side complex, setting the catalyst resting-state balance against benzil activation (BF3.benzil +1.89 kcal/mol).",
+      "evidence_ids": ["EV-BF3-BINDING", "EV-PROFILE-ASSISTED", "EV-LOCAL-BARRIERS"],
+      "scope_and_uncertainty": "Binding free energies carry the usual DFT/solvation uncertainty (several kcal/mol) and the BF3.BHT stationary point retains a tiny imaginary mode (-29.8 cm-1, flat B-O coordinate); the yield correlations are qualitative explanations of the control pattern, not predictions."
+    }
+  ],
+  "limitations": [
+    "DFT-level transition states for the initial N-attack step (stepwise and concerted, with and without BF3) could not be validly located: all searches collapsed to spurious stationary points (wrong proton placement or energies +150 to +900 kcal/mol above the reactant reference) and were cancelled rather than used. The attack step is therefore supported by GFN2-xTB relaxed scans (~50-70 kcal/mol unassisted vs barrierless assisted) and by the located adduct minima, not by DFT barriers.",
+    "TS3_obs (-151.4 cm-1) is a shallow post-cleavage saddle lying 12.2 kcal/mol below its diol.BF3 precursor; the forward IRC trends to product + H2O.BF3 but the backward IRC stalled, so the observed-route rearrangement is described as barrierless-or-near-barrierless rather than given a precise barrier.",
+    "Ring-closure transition states were located only on the unassisted surface; on the assisted surface the attack/ring-closure region is bracketed by xTB scans and by the located diol.BF3 minima.",
+    "The BF3.BHT complex retains a residual imaginary mode (-29.8 cm-1): the B-O coordination potential is very flat, so its binding free energy (+9.92 kcal/mol) is approximate.",
+    "Thermochemistry is computed at 298.15 K with harmonic-rotor ideal-gas corrections and a 1 M standard-state correction (+1.89 kcal/mol per net mole lost), while the experiment runs at 115 degC in toluene; absolute values shift by a few kcal/mol, rankings are unchanged.",
+    "B3LYP-D3BJ/def2-SVP//def2-TZVP with SMD(toluene) carries typical errors of several kcal/mol for barrier heights and binding free energies of this system size.",
+    "The first BF3.DMAP optimization dissociated (B-N 3.65 A) and was discarded; the reported value comes from a rebuilt bonded guess (B-N 1.613 A, true minimum).",
+    "Branch fractions, yields and a complete catalytic turnover cycle are outside the modelled scope; the profile explains accessibility and connectivity preference only."
+  ],
+  "reproducibility": {
+    "software": [
+      "ORCA 6.1.1 (DFT: B3LYP-D3BJ, RIJCOSX, Opt/OptTS/Freq/IRC/SP)",
+      "xtb 6.7.1 (GFN2-xTB optimizations and constrained relaxed scans)",
+      "RDKit (structure generation, conformer embedding, atom mapping)",
+      "Python 3 / numpy 2.4.6 (analysis scripts in code/, runtime 'core')"
+    ],
+    "model_and_settings": "All DFT: B3LYP-D3BJ/def2-SVP with RIJCOSX and def2/J auxiliary basis, CPCM(SMD, toluene), charge 0 / multiplicity 1 declared on every deck, %pal nprocs 8, %maxcore 3000. Minima: Opt Freq, MaxIter 125. Transition states: OptTS Freq, InHess XTB2, Recalc_Hess 10, MaxIter 200. Single points: def2-TZVP. Final energies G_final = E_elec,TZVP + (G_SVP - E_elec,SVP); 1 M correction dG(1M) = dG(1atm) + 1.89*dn. Unassisted reference: amidine_E + benzil; assisted reference: amidine_E + benzil + BF3.OEt2 with separated OEt2 ledgered alongside every BF3-bound assembly. GFN2-xTB: --gfn 2 --opt with $constrain/$scan control files. ORCA decks generated from code/orca_manifest_wave*.json by code/gen_orca_inputs.py; raw outputs packaged in code/orca_outputs.tar.gz (64 terminated jobs); parsing by code/analyze_dft.py; profile assembly by code/assemble_profile.py.",
+    "artifact_index": [
+      "report/results.json",
+      "report/report.md",
+      "outputs/execution_jobs/job_900c9a4617da4901b1af4ee64266d8e2/outputs/profile/profile.json",
+      "outputs/execution_jobs/job_900c9a4617da4901b1af4ee64266d8e2/outputs/profile/profile.csv",
+      "outputs/execution_jobs/job_819f63e9344b4e8fa16ba2f920b37d9a/outputs/dft_analysis/energies.json",
+      "outputs/execution_jobs/job_819f63e9344b4e8fa16ba2f920b37d9a/outputs/dft_analysis/energies.csv",
+      "outputs/execution_jobs/job_819f63e9344b4e8fa16ba2f920b37d9a/outputs/dft_analysis/ts_modes.json",
+      "code/orca_outputs.tar.gz",
+      "code/assemble_profile.py",
+      "code/analyze_dft.py",
+      "code/build_orca_tarball.py",
+      "code/gen_orca_inputs.py",
+      "code/build_structures.py",
+      "code/build_ts_guesses.py",
+      "code/build_ts_guesses_v2.py",
+      "code/build_additives.py",
+      "code/build_bf3_adducts_v2.py",
+      "outputs/xtb_geoms/energies.txt",
+      "outputs/final_geoms/bf3_dmap_v2_opt.xyz",
+      "outputs/final_geoms/bf3_bht_v2_opt.xyz"
+    ]
+  }
+}

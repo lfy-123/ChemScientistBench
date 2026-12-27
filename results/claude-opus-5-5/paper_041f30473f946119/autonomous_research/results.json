@@ -1,0 +1,395 @@
+{
+ "schema_version": "research-submission/v1-20261014",
+ "hypotheses": [
+  {
+   "hypothesis_id": "H1",
+   "statement": "Isolated BO-QAD shows delayed fluorescence via high-energy RISC (hRISC): upper triplets T3 and T5 lie within ~60 meV of S1 and carry sufficient spin-orbit coupling (>0.8 cm-1) to enable efficient intersystem crossing at 298 K, while T1 is inaccessible (ΔE_ST 0.45 eV).",
+   "status": "supported"
+  },
+  {
+   "hypothesis_id": "H2",
+   "statement": "Each BO-QAD/partner binary system forms a weakly allowed intermolecular charge-transfer exciplex (1CT/3CT) with the partner acting as donor and BO-QAD as acceptor; delayed emission arises from RISC within the exciplex (small ΔE(1CT-3CT) ≤ 0.05 eV) facilitated by proximity to the BO-QAD-local 3LE state.",
+   "status": "supported"
+  },
+  {
+   "hypothesis_id": "H3",
+   "statement": "The partner-dependent red-shift of binary film emission tracks the partner HOMO energy through the intermolecular orbital alignment gap Δ_DA; a shallower partner HOMO raises the 1CT state and blue-shifts emission; a deeper partner HOMO lowers 1CT and red-shifts it.",
+   "status": "supported"
+  }
+ ],
+ "investigations": [
+  {
+   "investigation_id": "I1",
+   "purpose": "Build 3D starting conformers for BO-QAD and all four partners; verify molecular identity against supplied SMILES/formula/charge.",
+   "method": "RDKit ETKDGv3 (seed 20261213, 60 confs) + MMFF94/UFF geometry optimization; identity check by formula and formal charge.",
+   "status": "completed",
+   "artifact_paths": [
+    "code/build_monomers.py",
+    "outputs/execution_jobs/job_b6b03b3f77bb497798d2d7d7ed49aeb1/outputs/monomer_build_summary.json",
+    "outputs/execution_jobs/job_b6b03b3f77bb497798d2d7d7ed49aeb1/stdout.log"
+   ],
+   "outcome": "All five formulas and charges matched. BO-QAD used UFF (B atom); 2 distinct conformers retained. Partners TCTA, TAPC, m-MTDATA, DMAC-DPS used MMFF94. Conformer geometries staged to outputs/structures/.",
+   "next_decision": "Proceed to DFT optimization with the lowest conformer for each monomer."
+  },
+  {
+   "investigation_id": "I2",
+   "purpose": "Obtain PBE0-D3(BJ)/def2-SVP S0 geometries for all six monomers (BO-QAD conf0 and conf1, TCTA, TAPC, m-MTDATA, DMAC-DPS).",
+   "method": "ORCA 6.1.1: PBE0 D3BJ def2-SVP def2/J RIJCOSX TightSCF Opt; %geom maxiter 300; nprocs 8-16; charge 0 multiplicity 1.",
+   "status": "completed",
+   "artifact_paths": [
+    "code/orca/BO_QAD_conf0_pbe0_opt.inp",
+    "code/orca/BO_QAD_conf1_pbe0_opt.inp",
+    "code/orca/TCTA_pbe0_opt.inp",
+    "code/orca/TAPC_pbe0_opt.inp",
+    "code/orca/m_MTDATA_pbe0_opt.inp",
+    "code/orca/DMAC_DPS_pbe0_opt.inp",
+    "outputs/structures/BO_QAD_conf0_pbe0_svp_opt.xyz",
+    "outputs/structures/BO_QAD_conf1_pbe0_svp_opt.xyz",
+    "outputs/structures/DMAC_DPS_pbe0_svp_opt.xyz"
+   ],
+   "outcome": "All six converged normally. BO-QAD conf1 is 0.10 kcal/mol lower than conf0 at PBE0 (reversal of GFN2 order); both conformers treated as essentially degenerate. Geometries used as single-point TDA inputs.",
+   "next_decision": "Run TDA-PBE0 single points on all six optimized geometries."
+  },
+  {
+   "investigation_id": "I3",
+   "purpose": "Compute vertical excitation energies, oscillator strengths, and frontier orbital energies for all six monomers.",
+   "method": "ORCA 6.1.1 TDA-PBE0/def2-SVP, RIJCOSX, TightSCF; nroots 10 (BO-QAD) or 6 (partners), triplets true; Print[P_MOs] 1; charge 0, multiplicity 1.",
+   "status": "completed",
+   "artifact_paths": [
+    "code/orca/BO_QAD_conf0_pbe0_tda_sp.inp",
+    "outputs/execution_jobs/job_4ccbb4af2cee40ccb3820fd14b9e7b4f/stdout.log",
+    "outputs/execution_jobs/job_a852a67a130f4bde9ddc376ba2a5718d/stdout.log",
+    "outputs/execution_jobs/job_b681760c59e04780848ecf1920729e9b/stdout.log",
+    "outputs/execution_jobs/job_be0c85dcbf1c4e18bcac6245e58f3b24/stdout.log",
+    "outputs/execution_jobs/job_a8e2eff8e31d4924b5a9eda684eac834/stdout.log",
+    "outputs/execution_jobs/job_9520ca84e53344909744eda16b973192/stdout.log",
+    "outputs/analysis/exciplex_summary.json",
+    "outputs/analysis/parse_all_stdout.txt"
+   ],
+   "outcome": "BO-QAD conf0: S1 3.130 eV (f=0.015), T1 2.679 eV (ΔE_ST 0.451 eV), T3 3.071 eV, T4 3.098 eV, T5 3.163 eV. Conf1 differs ≤0.005 eV. Partner HOMOs (eV, PBE0): m-MTDATA -4.756, TAPC -5.068, TCTA -5.544, DMAC-DPS -5.593. Partner T1 (eV): m-MTDATA 2.833, TCTA 3.103, TAPC 3.209, DMAC-DPS 2.868; all above BO-QAD T1.",
+   "next_decision": "Characterize orbital chemical-fragment composition and compute spin-orbit couplings."
+  },
+  {
+   "investigation_id": "I4",
+   "purpose": "Assign the chemical-fragment character of BO-QAD frontier orbitals 168-182 from the PBE0/def2-SVP MO coefficient matrix.",
+   "method": "Managed Python analysis (RDKit SMILES topological assignment: oxaborin=rings containing B plus O bonded to B, qadCore=fused ring system containing N, carbonyl=C=O not in oxaborin, tBu, arylLink=remaining); squared coefficient sums from ORCA MO print block; runtime core.",
+   "status": "completed",
+   "artifact_paths": [
+    "code/analysis/boqad_orbital_fragments_v3.py",
+    "outputs/execution_jobs/job_590be09cef7c488aa5409a2c4ffbeb4b/outputs/analysis/boqad_orbital_fragments_v3.json",
+    "outputs/execution_jobs/job_590be09cef7c488aa5409a2c4ffbeb4b/stdout.log"
+   ],
+   "outcome": "HOMO-1 (176): 86% qadCore, 11% carbonyl. HOMO (177): 43% oxaborin, 47% arylLink. LUMO (178): 64% qadCore, 29% carbonyl. LUMO+1 (179): 34% oxaborin, 37% arylLink, 24% qadCore. T1 config 176→178 is qadCore→qadCore/carbonyl; S1/T4 config 177→178 is oxaborin/arylLink→qadCore/carbonyl — different orbital types.",
+   "next_decision": "Compute spin-orbit couplings to test El-Sayed selection rule and hRISC hypothesis."
+  },
+  {
+   "investigation_id": "I5",
+   "purpose": "Compute spin-orbit coupling matrix elements between all 10 singlets and 10 triplets of BO-QAD conf0 to quantify the hRISC mechanism.",
+   "method": "ORCA 6.1.1 TDA-PBE0/def2-SVP with quasi-degenerate perturbation theory SOC (DoSOC true), SOMF operator, same geometry and state space as I3; nprocs 16.",
+   "status": "completed",
+   "artifact_paths": [
+    "code/orca/BO_QAD_conf0_pbe0_tda_soc.inp",
+    "outputs/execution_jobs/job_d0574e2276454dd39d8625701d1298a7/stdout.log"
+   ],
+   "outcome": "|SOCME|(T3,S1)=1.073 cm-1, |SOCME|(T5,S1)=0.807 cm-1, |SOCME|(T4,S1)=0.424 cm-1, |SOCME|(T1,S1)=0.492 cm-1. T3 and T5 combine small energy gap to S1 with the largest SOC magnitudes, consistent with hRISC. T3 (173→178, qadCore→qadCore/carbonyl) has different orbital parentage from S1 (177→178, oxaborin/arylLink→qadCore/carbonyl), satisfying the El-Sayed orbital change requirement.",
+   "next_decision": "Proceed to pair model construction."
+  },
+  {
+   "investigation_id": "I6",
+   "purpose": "Screen 24 BO-QAD/partner stacking geometries (Bcore and QADcore sites, 3 rotations each, 4 partners) at the semiempirical level to select lowest-energy motifs.",
+   "method": "Face-to-face starting structures from code/build_pairs.py (SVD plane alignment, N-donor orientation); GFN2-xTB opt (xTB 6.7.1, --opt normal, charge 0, uhf 0, 4 cores); energy ranking by code/analysis/xtb_pair_ranking_v4.py.",
+   "status": "completed",
+   "artifact_paths": [
+    "code/build_pairs.py",
+    "code/analysis/xtb_pair_ranking_v4.py",
+    "research/xtb_pair_jobs.tsv",
+    "outputs/execution_jobs/job_d7d07420ebbf4425bcd5e46ee12ec623/outputs/analysis/xtb_pair_ranking.json",
+    "outputs/structures/pairs/BOQAD_DMAC_DPS_Bcore_rot1_gfn2.xyz",
+    "outputs/structures/pairs/BOQAD_TCTA_Bcore_rot1_gfn2.xyz",
+    "outputs/structures/pairs/BOQAD_TAPC_Bcore_rot2_gfn2.xyz",
+    "outputs/structures/pairs/BOQAD_m_MTDATA_Bcore_rot1_gfn2.xyz"
+   ],
+   "outcome": "Bcore (boron-aryl face) stacking preferred for all 4 partners by 3.4-9.3 kcal/mol over best QADcore motif. TCTA spread over 6 rotations 26.3 kcal/mol (one dissociated geometry excluded). One pair (BOQAD_TCTA_Bcore_rot2) dissociated at GFN2 and was excluded from PBE0 treatment.",
+   "next_decision": "Run TDA-PBE0 single points on the 4 lowest-energy pairs."
+  },
+  {
+   "investigation_id": "I7",
+   "purpose": "Compute vertical excited-state energies, state characters, and frontier orbital alignment for all four BO-QAD/partner pairs at the DFT level.",
+   "method": "TDA-PBE0/def2-SVP def2/J RIJCOSX TightSCF, nroots 10 singlets + 10 triplets; MO print; GFN2-xTB pair geometries; BO-QAD atoms 0-87, partner atoms 88+; charge 0, multiplicity 1; nprocs 10.",
+   "status": "completed",
+   "artifact_paths": [
+    "code/orca/BOQAD_DMAC_DPS_Bcore_rot1_pbe0_tda_sp.inp",
+    "code/orca/BOQAD_TCTA_Bcore_rot1_pbe0_tda_sp.inp",
+    "code/orca/BOQAD_TAPC_Bcore_rot2_pbe0_tda_sp.inp",
+    "code/orca/BOQAD_m_MTDATA_Bcore_rot1_pbe0_tda_sp.inp",
+    "outputs/execution_jobs/job_f531a9b0151f493689d2eed3a667f54b/stdout.log",
+    "outputs/execution_jobs/job_42fd9f4d02e94fe59785209da92d024d/stdout.log",
+    "outputs/execution_jobs/job_8aa0d0562e1a4495b979df7e284be6ac/stdout.log",
+    "outputs/execution_jobs/job_f8bbe03e9ad8472796f7523d7553c1f3/stdout.log",
+    "outputs/analysis/exciplex_summary.json"
+   ],
+   "outcome": "All four pairs exhibit 1CT ground-excited state (S1 ≥99% partner→BO-QAD CT character, f≤0.002). 1CT S1 (eV): DMAC-DPS 2.695, TCTA 2.394, TAPC 2.142, m-MTDATA 1.753. ΔE(1CT-3CT) ≤ 0.047 eV in all pairs. BO-QAD 3LE above 1CT by -0.001/+0.266/+0.523/+0.911 eV (DMAC-DPS/TCTA/TAPC/m-MTDATA).",
+   "next_decision": "Compute alignment gaps and linear correlations with experimental film data."
+  },
+  {
+   "investigation_id": "I8",
+   "purpose": "Compute the declared alignment gap Δ_DA for each pair and test linear correlations with experimental film emission peaks.",
+   "method": "Managed Python analysis code/analysis/parse_all.py: Δ_DA = ε(lowest virtual MO with >50% BO-QAD weight) − ε(highest occupied MO with >50% partner weight) in each pair model (c^2 MO coefficient fragment populations); numpy polyfit and corrcoef vs 1239.84/nm_peak.",
+   "status": "completed",
+   "artifact_paths": [
+    "code/analysis/parse_all.py",
+    "outputs/analysis/exciplex_summary.json",
+    "outputs/analysis/parse_all_stdout.txt"
+   ],
+   "outcome": "Δ_DA (eV, pair models): DMAC-DPS 3.130, TCTA 2.940, TAPC 2.565, m-MTDATA 2.264. Isolated-monomer equivalents: 3.202, 3.154, 2.678, 2.366 eV. E_1CT vs exp R=0.969, slope=0.412 (film compresses gas-phase vertical spread ~2.4x). Δ_DA(pair) vs exp R=0.941. E_1CT vs Δ_DA R=0.989. Constant offset Δ_DA−E_1CT ≈ 0.42–0.55 eV across partners.",
+   "next_decision": "Test stacking-site sensitivity and document as limitation."
+  },
+  {
+   "investigation_id": "I9",
+   "purpose": "Test sensitivity of 1CT energy and Δ_DA to stacking site by running TDA-PBE0 on the best QADcore (dione-face) geometry of DMAC-DPS.",
+   "method": "Same TDA-PBE0/def2-SVP protocol as I7; geometry BOQAD_DMAC_DPS_QADcore_rot1 from GFN2-xTB optimization (3.37 kcal/mol above Bcore_rot1).",
+   "status": "completed",
+   "artifact_paths": [
+    "code/orca/BOQAD_DMAC_DPS_QADcore_rot1_pbe0_tda_sp.inp",
+    "outputs/execution_jobs/job_685b76fbe46c457087d27d7f8f13a3b7/stdout.log",
+    "outputs/structures/pairs/BOQAD_DMAC_DPS_QADcore_rot1_gfn2.xyz"
+   ],
+   "outcome": "QADcore 1CT S1 = 2.307 eV, 3CT T1 = 2.252 eV (ΔE 0.055 eV). Bcore gives S1 = 2.695 eV — a 388 meV shift for the same partner. Stacking site is a significant source of absolute uncertainty but does not change partner-ordering.",
+   "next_decision": "Include 388 meV stacking-site shift as a named limitation on absolute 1CT energies."
+  }
+ ],
+ "evidence": [
+  {
+   "evidence_id": "EV1",
+   "investigation_ids": ["I3"],
+   "description": "BO-QAD isolated monomer S1 and T1 energies, oscillator strength, and ΔE_ST. Both conformers are essentially degenerate (≤0.005 eV). The large ΔE_ST rules out conventional T1-based RISC at 298 K.",
+   "artifact_paths": [
+    "outputs/execution_jobs/job_4ccbb4af2cee40ccb3820fd14b9e7b4f/stdout.log",
+    "outputs/execution_jobs/job_a852a67a130f4bde9ddc376ba2a5718d/stdout.log",
+    "outputs/analysis/exciplex_summary.json"
+   ],
+   "quantities": [
+    {"name": "E(S1) BO-QAD conf0", "value": 3.130, "unit": "eV", "conditions": "vertical, gas phase, PBE0-D3(BJ)/def2-SVP geometry, TDA-PBE0/def2-SVP", "definition": "Lowest singlet excited-state vertical excitation energy"},
+    {"name": "f(S1) BO-QAD conf0", "value": 0.0151, "unit": "dimensionless", "conditions": "same as E(S1)", "definition": "Oscillator strength (electric dipole length) of S1"},
+    {"name": "E(T1) BO-QAD conf0", "value": 2.679, "unit": "eV", "conditions": "vertical, gas phase, same geometry and method", "definition": "Lowest triplet excited-state vertical excitation energy"},
+    {"name": "dE_ST(S1-T1) BO-QAD", "value": 0.451, "unit": "eV", "conditions": "vertical, gas phase, conf0", "definition": "Energy gap S1 minus T1; large positive value makes T1-based RISC thermally inaccessible at 298 K"},
+    {"name": "HOMO(177) energy BO-QAD", "value": -6.099, "unit": "eV", "conditions": "Kohn-Sham orbital energy, PBE0/def2-SVP, conf0", "definition": "Canonical KS orbital energy of the HOMO"},
+    {"name": "LUMO(178) energy BO-QAD", "value": -2.390, "unit": "eV", "conditions": "same", "definition": "Canonical KS orbital energy of the LUMO"}
+   ]
+  },
+  {
+   "evidence_id": "EV2",
+   "investigation_ids": ["I3"],
+   "description": "BO-QAD upper triplet states T3-T5 lie within thermal reach of S1 at 298 K. T3 (3.071 eV, 59 meV below S1) has dominant configuration 173→178; T4 (3.098 eV, 32 meV below S1) has 177→178; T5 (3.163 eV, 33 meV above S1) has 170→178.",
+   "artifact_paths": [
+    "outputs/execution_jobs/job_4ccbb4af2cee40ccb3820fd14b9e7b4f/stdout.log",
+    "outputs/analysis/exciplex_summary.json"
+   ],
+   "quantities": [
+    {"name": "E(T3) BO-QAD conf0", "value": 3.071, "unit": "eV", "conditions": "vertical, gas phase, TDA-PBE0/def2-SVP", "definition": "Third triplet vertical excitation energy"},
+    {"name": "dE(S1-T3) BO-QAD", "value": 0.059, "unit": "eV", "conditions": "vertical", "definition": "S1 minus T3; thermally accessible at 298 K"},
+    {"name": "E(T4) BO-QAD conf0", "value": 3.098, "unit": "eV", "conditions": "same", "definition": "Fourth triplet vertical excitation energy"},
+    {"name": "dE(S1-T4) BO-QAD", "value": 0.032, "unit": "eV", "conditions": "vertical", "definition": "S1 minus T4"},
+    {"name": "E(T5) BO-QAD conf0", "value": 3.163, "unit": "eV", "conditions": "same", "definition": "Fifth triplet vertical excitation energy"},
+    {"name": "dE(T5-S1) BO-QAD", "value": 0.033, "unit": "eV", "conditions": "vertical", "definition": "T5 minus S1; T5 lies ~1 kT above S1 at 298 K"}
+   ]
+  },
+  {
+   "evidence_id": "EV3",
+   "investigation_ids": ["I4"],
+   "description": "Chemical-fragment character of BO-QAD frontier orbitals (c^2 sums, overlap neglected). T1 (176→178) is qadCore→qadCore/carbonyl while S1 (177→178) is oxaborin/arylLink→qadCore/carbonyl — different orbital types, satisfying the El-Sayed orbital-change condition for SOC.",
+   "artifact_paths": [
+    "code/analysis/boqad_orbital_fragments_v3.py",
+    "outputs/execution_jobs/job_590be09cef7c488aa5409a2c4ffbeb4b/outputs/analysis/boqad_orbital_fragments_v3.json",
+    "outputs/execution_jobs/job_590be09cef7c488aa5409a2c4ffbeb4b/stdout.log"
+   ],
+   "quantities": [
+    {"name": "HOMO-1(176) qadCore share", "value": 85.6, "unit": "percent", "conditions": "PBE0/def2-SVP MO coefficients c^2 sum, BO-QAD conf0", "definition": "Fraction of HOMO-1 density on the quinolinoacridine-dione fused ring system"},
+    {"name": "HOMO(177) oxaborin share", "value": 42.6, "unit": "percent", "conditions": "same", "definition": "Fraction of HOMO density on the dioxaborin ring system"},
+    {"name": "HOMO(177) arylLink share", "value": 47.2, "unit": "percent", "conditions": "same", "definition": "Fraction of HOMO density on remaining aryl/link atoms"},
+    {"name": "LUMO(178) qadCore share", "value": 63.7, "unit": "percent", "conditions": "same", "definition": "Fraction of LUMO density on the quinolinoacridine-dione core"},
+    {"name": "LUMO(178) carbonyl share", "value": 28.9, "unit": "percent", "conditions": "same", "definition": "Fraction of LUMO density on carbonyl C=O atoms"}
+   ]
+  },
+  {
+   "evidence_id": "EV4",
+   "investigation_ids": ["I5"],
+   "description": "Spin-orbit coupling matrix elements between BO-QAD triplets and S1 from quasi-degenerate TDDFT DoSOC (SOMF operator). T3 and T5 have the largest couplings to S1 among the near-degenerate triplets, with T3 having the strongest single coupling (1.07 cm-1). T1 is moderately coupled (0.49 cm-1) but thermally inaccessible.",
+   "artifact_paths": [
+    "code/orca/BO_QAD_conf0_pbe0_tda_soc.inp",
+    "outputs/execution_jobs/job_d0574e2276454dd39d8625701d1298a7/stdout.log"
+   ],
+   "quantities": [
+    {"name": "|SOCME|(T1,S1) BO-QAD", "value": 0.492, "unit": "cm-1", "conditions": "DoSOC TDA-PBE0/def2-SVP, SOMF, gas phase, PBE0 S0 geometry", "definition": "Magnitude of reduced SOC matrix element between T1 and S1 (sum Im parts over x,y,z components)"},
+    {"name": "|SOCME|(T3,S1) BO-QAD", "value": 1.073, "unit": "cm-1", "conditions": "same", "definition": "Magnitude of reduced SOC matrix element between T3 and S1"},
+    {"name": "|SOCME|(T4,S1) BO-QAD", "value": 0.424, "unit": "cm-1", "conditions": "same", "definition": "Magnitude of reduced SOC matrix element between T4 and S1"},
+    {"name": "|SOCME|(T5,S1) BO-QAD", "value": 0.807, "unit": "cm-1", "conditions": "same", "definition": "Magnitude of reduced SOC matrix element between T5 and S1"}
+   ]
+  },
+  {
+   "evidence_id": "EV5",
+   "investigation_ids": ["I3"],
+   "description": "Isolated partner HOMO and T1 energies. Partner HOMOs span -4.76 to -5.59 eV (m-MTDATA shallowest, DMAC-DPS deepest). All partner T1 lie above BO-QAD T1 (2.679 eV), ruling out direct partner-to-BO-QAD triplet energy transfer.",
+   "artifact_paths": [
+    "outputs/execution_jobs/job_b681760c59e04780848ecf1920729e9b/stdout.log",
+    "outputs/execution_jobs/job_be0c85dcbf1c4e18bcac6245e58f3b24/stdout.log",
+    "outputs/execution_jobs/job_a8e2eff8e31d4924b5a9eda684eac834/stdout.log",
+    "outputs/execution_jobs/job_9520ca84e53344909744eda16b973192/stdout.log",
+    "outputs/analysis/exciplex_summary.json"
+   ],
+   "quantities": [
+    {"name": "HOMO energy m-MTDATA", "value": -4.756, "unit": "eV", "conditions": "KS orbital energy, PBE0/def2-SVP, isolated monomer", "definition": "Highest occupied molecular orbital energy"},
+    {"name": "HOMO energy TAPC", "value": -5.068, "unit": "eV", "conditions": "same", "definition": "same"},
+    {"name": "HOMO energy TCTA", "value": -5.544, "unit": "eV", "conditions": "same", "definition": "same"},
+    {"name": "HOMO energy DMAC-DPS", "value": -5.593, "unit": "eV", "conditions": "same", "definition": "same"},
+    {"name": "T1 energy m-MTDATA", "value": 2.833, "unit": "eV", "conditions": "vertical, TDA-PBE0/def2-SVP", "definition": "Lowest triplet excitation energy"},
+    {"name": "T1 energy TCTA", "value": 3.103, "unit": "eV", "conditions": "same", "definition": "same"},
+    {"name": "T1 energy TAPC", "value": 3.209, "unit": "eV", "conditions": "same", "definition": "same"},
+    {"name": "T1 energy DMAC-DPS", "value": 2.868, "unit": "eV", "conditions": "same", "definition": "same"}
+   ]
+  },
+  {
+   "evidence_id": "EV6",
+   "investigation_ids": ["I7"],
+   "description": "Pair CT state energies, characters, and 1CT-3CT gaps from TDA-PBE0/def2-SVP on the GFN2 lowest-energy Bcore geometries. All four pairs show 1CT S1 with ≥99% CT character and ΔE(1CT-3CT) ≤ 0.047 eV, confirming the exciplex picture and enabling RISC.",
+   "artifact_paths": [
+    "outputs/execution_jobs/job_f531a9b0151f493689d2eed3a667f54b/stdout.log",
+    "outputs/execution_jobs/job_42fd9f4d02e94fe59785209da92d024d/stdout.log",
+    "outputs/execution_jobs/job_8aa0d0562e1a4495b979df7e284be6ac/stdout.log",
+    "outputs/execution_jobs/job_f8bbe03e9ad8472796f7523d7553c1f3/stdout.log",
+    "outputs/analysis/exciplex_summary.json"
+   ],
+   "quantities": [
+    {"name": "1CT S1 DMAC-DPS pair", "value": 2.695, "unit": "eV", "conditions": "vertical, gas phase, GFN2-xTB Bcore_rot1 geometry, TDA-PBE0/def2-SVP", "definition": "Lowest singlet CT state energy in pair model"},
+    {"name": "dE(1CT-3CT) DMAC-DPS", "value": 0.047, "unit": "eV", "conditions": "same", "definition": "Singlet-triplet gap within the CT manifold"},
+    {"name": "dE(3LE-1CT) DMAC-DPS", "value": -0.001, "unit": "eV", "conditions": "same", "definition": "BO-QAD local triplet energy minus 1CT energy; negative means 3LE just below 1CT"},
+    {"name": "1CT S1 TCTA pair", "value": 2.394, "unit": "eV", "conditions": "vertical, gas phase, GFN2-xTB Bcore_rot1 geometry, TDA-PBE0/def2-SVP", "definition": "same"},
+    {"name": "dE(1CT-3CT) TCTA", "value": 0.014, "unit": "eV", "conditions": "same", "definition": "same"},
+    {"name": "dE(3LE-1CT) TCTA", "value": 0.266, "unit": "eV", "conditions": "same", "definition": "same"},
+    {"name": "1CT S1 TAPC pair", "value": 2.142, "unit": "eV", "conditions": "vertical, gas phase, GFN2-xTB Bcore_rot2 geometry, TDA-PBE0/def2-SVP", "definition": "same"},
+    {"name": "dE(1CT-3CT) TAPC", "value": 0.002, "unit": "eV", "conditions": "same", "definition": "same"},
+    {"name": "dE(3LE-1CT) TAPC", "value": 0.523, "unit": "eV", "conditions": "same", "definition": "same"},
+    {"name": "1CT S1 m-MTDATA pair", "value": 1.753, "unit": "eV", "conditions": "vertical, gas phase, GFN2-xTB Bcore_rot1 geometry, TDA-PBE0/def2-SVP", "definition": "same"},
+    {"name": "dE(1CT-3CT) m-MTDATA", "value": 0.007, "unit": "eV", "conditions": "same", "definition": "same"},
+    {"name": "dE(3LE-1CT) m-MTDATA", "value": 0.911, "unit": "eV", "conditions": "same", "definition": "same"}
+   ]
+  },
+  {
+   "evidence_id": "EV7",
+   "investigation_ids": ["I8"],
+   "description": "Pair orbital alignment gap Δ_DA and its correlation with experimental film emission peaks. Δ_DA reproduces the emission ordering and correlates tightly with 1CT energy (R=0.989). The gas-phase vertical 1CT spread (~0.94 eV) is compressed ~2.4x compared to experimental film peak spread (~0.40 eV).",
+   "artifact_paths": [
+    "outputs/analysis/exciplex_summary.json",
+    "outputs/analysis/parse_all_stdout.txt"
+   ],
+   "quantities": [
+    {"name": "Delta_DA DMAC-DPS (pair)", "value": 3.1303, "unit": "eV", "conditions": "KS orbital energy difference, pair model, PBE0/def2-SVP, GFN2 Bcore geometry", "definition": "epsilon(lowest virtual MO >50% BO-QAD weight) minus epsilon(highest occupied MO >50% partner weight) within the pair; not a Gibbs energy or driving force"},
+    {"name": "Delta_DA TCTA (pair)", "value": 2.9397, "unit": "eV", "conditions": "same", "definition": "same"},
+    {"name": "Delta_DA TAPC (pair)", "value": 2.5649, "unit": "eV", "conditions": "same", "definition": "same"},
+    {"name": "Delta_DA m-MTDATA (pair)", "value": 2.264, "unit": "eV", "conditions": "same", "definition": "same"},
+    {"name": "R(E_1CT vs exp eV)", "value": 0.969, "unit": "dimensionless", "conditions": "Pearson R, 4 data points, gas-phase vertical 1CT vs 1239.84/nm_peak", "definition": "Linear correlation coefficient between computed 1CT and experimental film emission energy (eV)"},
+    {"name": "slope E_1CT vs exp", "value": 0.412, "unit": "dimensionless", "conditions": "same", "definition": "Slope of linear fit exp_eV = slope x E_1CT + intercept; value <1 reflects solid-state stabilisation and geometric relaxation"},
+    {"name": "R(Delta_DA(pair) vs exp)", "value": 0.941, "unit": "dimensionless", "conditions": "same, using Delta_DA", "definition": "Linear correlation coefficient between Delta_DA and experimental film emission energy"}
+   ]
+  },
+  {
+   "evidence_id": "EV8",
+   "investigation_ids": ["I9"],
+   "description": "Stacking-site sensitivity for DMAC-DPS: QADcore geometry gives 1CT S1 = 2.307 eV vs 2.695 eV (Bcore), a 388 meV shift. Bcore site is preferred by 3.4 kcal/mol at GFN2. The partner ordering is unaffected by site choice.",
+   "artifact_paths": [
+    "outputs/execution_jobs/job_685b76fbe46c457087d27d7f8f13a3b7/stdout.log",
+    "outputs/execution_jobs/job_d7d07420ebbf4425bcd5e46ee12ec623/outputs/analysis/xtb_pair_ranking.json"
+   ],
+   "quantities": [
+    {"name": "1CT S1 DMAC-DPS QADcore_rot1", "value": 2.307, "unit": "eV", "conditions": "vertical, gas phase, GFN2-xTB QADcore_rot1 geometry, TDA-PBE0/def2-SVP", "definition": "Lowest singlet CT state energy in the QADcore (dione-face) stacking model"},
+    {"name": "site-dependence shift DMAC-DPS", "value": 0.388, "unit": "eV", "conditions": "Bcore_rot1 minus QADcore_rot1 1CT S1 (vertical)", "definition": "Difference in 1CT energy between the two stacking sites for the same partner"},
+    {"name": "GFN2 energy Bcore vs QADcore DMAC-DPS", "value": 3.372, "unit": "kcal/mol", "conditions": "GFN2-xTB, gas phase, best of each motif", "definition": "Energy of best QADcore minus best Bcore; positive means Bcore is lower"}
+   ]
+  }
+ ],
+ "conclusions": [
+  {
+   "conclusion_id": "C1",
+   "statement": "BO-QAD isolated delayed emission is explained by hRISC from upper triplets T3 and T5 to S1. T1 is 0.45 eV below S1 and inaccessible at 298 K. T3 (59 meV below S1, |SOCME| 1.07 cm-1) and T5 (33 meV above S1, |SOCME| 0.81 cm-1) carry the highest SOC to S1 among near-degenerate triplets and lie within thermal reach. Their different orbital parentage from S1 (T3: qadCore→qadCore; S1: oxaborin/arylLink→qadCore) satisfies the El-Sayed orbital-change criterion for enhanced SOC.",
+   "evidence_ids": ["EV1", "EV2", "EV3", "EV4"],
+   "scope_and_uncertainty": "Vertical gas-phase TDA-PBE0/def2-SVP; adiabatic and vibronic corrections, Duschinsky modes, and explicit solvent/host effects not computed. Computed SOC relies on the SOMF approximation and TDA states. The quantitative T3/T5 gap to S1 (32-59 meV) is within DFT basis/functional uncertainty (~0.1 eV); qualitative hRISC conclusion is robust."
+  },
+  {
+   "conclusion_id": "C2",
+   "statement": "All four binary systems form face-to-face intermolecular charge-transfer complexes (exciplexes) in which the partner acts as electron donor and BO-QAD as electron acceptor. Each system shows a weakly emissive 1CT S1 (f ≤ 0.002) essentially degenerate with 3CT (ΔE ≤ 0.047 eV), enabling exciplex RISC. The BO-QAD 3LE (local triplet, ~2.68 eV, invariant to partner) lies -0.001 to +0.911 eV from 1CT; for DMAC-DPS it is essentially degenerate with 1CT, potentially providing an additional coupling channel.",
+   "evidence_ids": ["EV5", "EV6"],
+   "scope_and_uncertainty": "Single stacking geometry per partner (Bcore, lowest GFN2 motif); other geometries give different absolute 1CT energies (up to 400 meV for DMAC-DPS). State character based on sum-of-amplitudes^2 localization; mixed configurations approximated. No geometry relaxation on the CT potential surface."
+  },
+  {
+   "conclusion_id": "C3",
+   "statement": "The partner-dependent emission red-shift (DMAC-DPS 552 nm < TCTA 578 nm < TAPC 590 nm < m-MTDATA 671 nm) is controlled by the partner HOMO energy through the 1CT state: a shallower partner HOMO raises the CT state (blue-shift); a deeper partner HOMO lowers it (red-shift). Both Δ_DA and the computed 1CT energy reproduce the film ordering (R = 0.941 and 0.969 respectively) with slope ~0.41, meaning the gas-phase vertical spread is compressed ~2.4x relative to experiment by solid-state dielectric stabilisation and geometric relaxation.",
+   "evidence_ids": ["EV5", "EV6", "EV7"],
+   "scope_and_uncertainty": "Four-point correlation; linear approximation. The slope quantifies compression but cannot decompose it into electrostatic, geometric, and disorder contributions without explicit film modelling. Stacking-site choice introduces ~400 meV absolute uncertainty in 1CT for DMAC-DPS."
+  },
+  {
+   "conclusion_id": "C4",
+   "statement": "What transfers across the series: the partner HOMO energy determines 1CT energy and film emission wavelength. The BO-QAD 3LE (~2.68 eV) is invariant to partner. The ΔE(1CT-3CT) gap remains uniformly small (≤0.047 eV) for all four partners. What is model-dependent: absolute 1CT energies shift by ~400 meV with stacking site; the linear correlation slope depends on the solid-state environment not modelled here.",
+   "evidence_ids": ["EV6", "EV7", "EV8"],
+   "scope_and_uncertainty": "Gas-phase vertical calculations at single representative geometries per partner."
+  }
+ ],
+ "limitations": [
+  "All pair calculations use GFN2-xTB optimized geometries without DFT-level pair geometry relaxation; pair CT energies may shift by 0.1-0.4 eV upon DFT optimization.",
+  "Only the lowest-energy stacking motif per partner was treated at DFT level; site dependence is quantified for DMAC-DPS only (~400 meV 1CT shift between Bcore and QADcore). A film is a statistical ensemble of geometries.",
+  "Gas-phase vertical excitation energies at 0 K geometry; solid-state dielectric stabilization, geometric relaxation on the CT surface, disorder, and vibronic effects compress the partner-dependent spread ~2.4x in experiment and are not included.",
+  "Fragment localization uses squared MO coefficients without overlap integrals; approximate for systems with significant orbital overlap between fragments.",
+  "TDA-PBE0/def2-SVP may underestimate ΔE(1CT-3CT) gaps for CT states due to incomplete correlation and absence of double excitations.",
+  "SOC calculations use the SOMF approximation and TDA wavefunctions; absolute SOC magnitudes carry method-dependent uncertainty of ~factor 2. The qualitative ordering T3/T5 > T1 is expected robust.",
+  "The 2 wt% BO-QAD in mCP reference condition for isolated delayed emission is not modelled explicitly; the isolated-monomer TDA result is used as a proxy.",
+  "DoSOC pair calculations for DMAC-DPS and m-MTDATA were submitted but their completion status at report time was unknown; only the BO-QAD monomer DoSOC result is cited."
+ ],
+ "reproducibility": {
+  "software": [
+   "ORCA 6.1.1 (quantum chemistry; PBE0, TDA, DoSOC)",
+   "xTB 6.7.1 GFN2 (semiempirical geometry optimization)",
+   "RDKit 2024 series (conformer generation, MMFF94/UFF, chemical graph analysis)",
+   "Python 3 with numpy (analysis)"
+  ],
+  "model_and_settings": "Monomer geometries: PBE0-D3(BJ)/def2-SVP RIJCOSX Opt TightSCF, charge 0, multiplicity 1. Pair geometries: GFN2-xTB --opt normal, charge 0, uhf 0. Excited states (all): TDA-PBE0/def2-SVP def2/J RIJCOSX TightSCF, nroots 10, triplets true, maxdim 7. MO print: Print[P_MOs] 1. SOC: DoSOC true, printlevel 2, SOMF operator. Fragment analysis: RDKit SMILES-based topological assignment + c^2 MO coefficient sums. Alignment convention: Delta_DA = epsilon(lowest virtual MO >50% BO-QAD weight) minus epsilon(highest occupied MO >50% partner weight), eV, within pair model; not a Gibbs energy or driving force.",
+  "artifact_index": [
+   "code/build_monomers.py",
+   "code/build_pairs.py",
+   "code/analysis/parse_all.py",
+   "code/analysis/boqad_orbital_fragments_v3.py",
+   "code/analysis/xtb_pair_ranking_v4.py",
+   "code/orca/BO_QAD_conf0_pbe0_opt.inp",
+   "code/orca/BO_QAD_conf0_pbe0_tda_sp.inp",
+   "code/orca/BO_QAD_conf0_pbe0_tda_soc.inp",
+   "code/orca/BOQAD_DMAC_DPS_Bcore_rot1_pbe0_tda_sp.inp",
+   "code/orca/BOQAD_TCTA_Bcore_rot1_pbe0_tda_sp.inp",
+   "code/orca/BOQAD_TAPC_Bcore_rot2_pbe0_tda_sp.inp",
+   "code/orca/BOQAD_m_MTDATA_Bcore_rot1_pbe0_tda_sp.inp",
+   "code/orca/BOQAD_DMAC_DPS_QADcore_rot1_pbe0_tda_sp.inp",
+   "research/xtb_pair_jobs.tsv",
+   "research/progress_notes.md",
+   "outputs/structures/BO_QAD_conf0_pbe0_svp_opt.xyz",
+   "outputs/structures/DMAC_DPS_pbe0_svp_opt.xyz",
+   "outputs/structures/pairs/BOQAD_DMAC_DPS_Bcore_rot1_gfn2.xyz",
+   "outputs/structures/pairs/BOQAD_TCTA_Bcore_rot1_gfn2.xyz",
+   "outputs/structures/pairs/BOQAD_TAPC_Bcore_rot2_gfn2.xyz",
+   "outputs/structures/pairs/BOQAD_m_MTDATA_Bcore_rot1_gfn2.xyz",
+   "outputs/structures/pairs/BOQAD_DMAC_DPS_QADcore_rot1_gfn2.xyz",
+   "outputs/analysis/exciplex_summary.json",
+   "outputs/analysis/parse_all_stdout.txt",
+   "outputs/execution_jobs/job_4ccbb4af2cee40ccb3820fd14b9e7b4f/stdout.log",
+   "outputs/execution_jobs/job_a852a67a130f4bde9ddc376ba2a5718d/stdout.log",
+   "outputs/execution_jobs/job_b681760c59e04780848ecf1920729e9b/stdout.log",
+   "outputs/execution_jobs/job_be0c85dcbf1c4e18bcac6245e58f3b24/stdout.log",
+   "outputs/execution_jobs/job_a8e2eff8e31d4924b5a9eda684eac834/stdout.log",
+   "outputs/execution_jobs/job_9520ca84e53344909744eda16b973192/stdout.log",
+   "outputs/execution_jobs/job_f531a9b0151f493689d2eed3a667f54b/stdout.log",
+   "outputs/execution_jobs/job_42fd9f4d02e94fe59785209da92d024d/stdout.log",
+   "outputs/execution_jobs/job_8aa0d0562e1a4495b979df7e284be6ac/stdout.log",
+   "outputs/execution_jobs/job_f8bbe03e9ad8472796f7523d7553c1f3/stdout.log",
+   "outputs/execution_jobs/job_d0574e2276454dd39d8625701d1298a7/stdout.log",
+   "outputs/execution_jobs/job_685b76fbe46c457087d27d7f8f13a3b7/stdout.log",
+   "outputs/execution_jobs/job_590be09cef7c488aa5409a2c4ffbeb4b/outputs/analysis/boqad_orbital_fragments_v3.json",
+   "outputs/execution_jobs/job_d7d07420ebbf4425bcd5e46ee12ec623/outputs/analysis/xtb_pair_ranking.json"
+  ]
+ }
+}

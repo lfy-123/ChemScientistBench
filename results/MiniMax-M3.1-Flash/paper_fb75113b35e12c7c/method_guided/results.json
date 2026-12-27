@@ -1,0 +1,1323 @@
+{
+  "schema_version": "research-submission/v1-20261014",
+  "hypotheses": [
+    {
+      "hypothesis_id": "H1",
+      "statement": "Methanethiolate adds to PI1 at a single dominant site; the alpha (C2) site of the alpha,beta-unsaturated ester is the preferred site of the initial conjugate addition and the gamma (C4) site is the preferred site of the protonated simple-addition product.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H2",
+      "statement": "Methanethiolate adds to PI2 at a single dominant site; the beta-prime (C21) site of the cyclic enone is the preferred site of the initial conjugate addition, and the gamma (C4) site of the acyclic dienolate arm is the preferred site of the protonated simple-addition product.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H3",
+      "statement": "For PI1 the O-cyclisation routes are thermodynamically uncompetitive with simple protonation of the beta'-enolate, and the anionic 5-exo (O25-C4) seed does not survive unconstrained optimisation as a ring-closed anion.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H4",
+      "statement": "For PI2 the 5-exo (O26-C4) cyclisation is thermodynamically favoured over simple protonation of the beta'-enolate along the dominant beta' addition channel, and the relaxed profile of that route is monotonically downhill, whereas the 5-endo (O26-C2) route is thermodynamically disfavoured and its relaxed profile passes through a pronounced maximum.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H5",
+      "statement": "A second methanethiol addition to PI1 is not thermodynamically competitive: the incremental free energy of every second-addition candidate is positive at the 1 mol/L standard state.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H6",
+      "statement": "The predictions are robust to the level of theory and to the thermochemistry implementation, with two exceptions in which the sign of the comparison is not stable across the three independent sources.",
+      "status": "partially supported"
+    }
+  ],
+  "investigations": [
+    {
+      "investigation_id": "INV1",
+      "purpose": "Build every candidate species (parent substrates, MeS- and MeSH, the five addition anions and their neutral simple products, the two O-cyclisation anions and neutrals per substrate, and the PI1 second-addition candidates) from the supplied mapped graphs, and screen them with GFN2-xTB.",
+      "method": "RDKit graph editing of the mapped SMILES with explicit bond order and proton changes, formula/charge/radical validation, stereoisomer enumeration, ETKDGv3 embedding; 283 GFN2-xTB (xtb 6.7.1) geometry optimisations of the 250 embedded structures with the lowest-energy isomer of each species carried forward.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/species_manifest.json",
+        "outputs/species_validation.json",
+        "outputs/xtb_energies.json",
+        "research/xtb_screening/xtb_screening_raw.tar.gz",
+        "outputs/structures/PI1_add_C21_betap_anion_st0.xyz",
+        "outputs/xtb_geometry_table.csv",
+        "outputs/xtb_geometry_records.json",
+        "research/README.md"
+      ],
+      "outcome": "54 species / 250 embedded structures were built and screened; 54 distinct species were carried to DFT. The supplied 2Z/4E alkene configurations were preserved or explicitly marked as consumed by the transformation that saturates them.",
+      "next_decision": "Refine the lowest-energy isomer of every species with method 1 (geometry optimisation and frequencies) so that free energies, not electronic energies, can be compared."
+    },
+    {
+      "investigation_id": "INV2",
+      "purpose": "Compute method-1 geometries, frequencies and free energies for all 36 species that enter the reaction network.",
+      "method": "method 1: B3LYP-D3(BJ)/def2-TZVP with CPCM chloroform, ORCA 6.1.1, TightSCF/TightOpt/DEFGRID3/Opt/Freq, harmonic RRHO thermochemistry at 298.15 K, G converted from 1 atm to a 1 mol/L standard state; 4 ORCA processes per job, %maxcore 2000 MB each, one species per input file (compound ORCA decks abort with TSharkBasis::InitFromORCABasis).",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/dft_energies.json",
+        "outputs/dft_summary.csv",
+        "research/dft_logs",
+        "research/dft_archive.tar.gz",
+        "outputs/orca_decks/PI1_add_C21_betap_anion_m1.inp",
+        "outputs/execution_jobs"
+      ],
+      "outcome": "36/36 species converged (SCF, optimisation and normal termination all true) with zero imaginary modes, i.e. every computed structure is a genuine minimum on the computed potential-energy surface.",
+      "next_decision": "Assemble the balanced reaction free energies from the method-1 free energies, then verify the connectivity of every optimised structure from its geometry."
+    },
+    {
+      "investigation_id": "INV3",
+      "purpose": "Assemble the balanced reaction free energies for the anionic and the neutral reservoirs and for the cyclisation and second-addition increments, with the 1 atm -> 1 mol/L conversion applied to every species separately.",
+      "method": "dG_anion = G(adduct-) - G(substrate) - G(MeS-); dG_neutral = G(product) - G(substrate) - G(MeSH); dG_cycl = G(cyclic anion) - G(beta'-enolate anion); dG_second = G(bis-adduct) - G(mono-adduct) - G(MeSH); G(1 M) = G(1 atm) + RT ln(C*RT/p*) with RT ln(C*RT/p*) = +1.8943283 kcal/mol per species at 298.15 K.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/dft_reactions.json",
+        "outputs/final_summary.json",
+        "outputs/final_summary.csv"
+      ],
+      "outcome": "32 balanced reactions computed. Anions are referenced to MeS- and neutrals to MeSH; the two reference compositions are never mixed and no bare-proton energy is introduced.",
+      "next_decision": "Test which of the endpoints actually correspond to the intended connectivity, before any selectivity claim is made from endpoint stability."
+    },
+    {
+      "investigation_id": "INV4",
+      "purpose": "Verify the connectivity of every optimised DFT structure from its geometry, and decide whether each ring-closed candidate seed survives the unconstrained optimisation as a ring-closed anion and as a ring-closed neutral product.",
+      "method": "Heavy-atom bond inventory from the converged ORCA geometries using the atom-map numbering (bond present when d < cov(ri)+cov(rj)+0.40 A with cov H 0.31, C 0.76, O 0.66, S 1.05 A), plus measurement of the diagnostic O-C and S-C distances; superposition RMSD by Kabsch/SVD for the pairs that share a bond graph.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/connectivity.json",
+        "outputs/connectivity.csv",
+        "outputs/conformer_comparison.json",
+        "outputs/species_manifest.json"
+      ],
+      "outcome": "PI1 5-endo (O25-C2) stays closed as anion and neutral; PI1 5-exo (O25-C4) opens to the open beta'-enolate graph in the anion (d(O25-C4) = 2.77 A, C=O restored at 1.246 A) and stays closed only in the neutral (d = 1.473 A); both PI2 routes stay closed as anion and neutral (d(O26-C2) = 1.444/1.434 A, d(O26-C4) = 1.604/1.452 A).",
+      "next_decision": "Combine the connectivity verdict with an independent accessibility probe (relaxed scans) and with the thermodynamics, so that a stable endpoint is not mistaken for an accessible route."
+    },
+    {
+      "investigation_id": "INV5",
+      "purpose": "Probe the accessibility of the four candidate ring-closing routes with relaxed one-dimensional internal-coordinate scans of the forming O-C bond.",
+      "method": "pysisyphus relaxed 1-D scan of the O-C distance with the GFN2-xTB/ALPB chloroform calculator, charge -1, multiplicity 1, lbfgs optimiser with Lindh initial Hessian for the PI2 5-exo route; converged points, direction and interval coverage retained for every scan.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/scans.json",
+        "outputs/scans.csv",
+        "outputs/scan_geometry.json",
+        "research/scan_stage.tar.gz",
+        "outputs/execution_jobs"
+      ],
+      "outcome": "Four finite-interval electronic-energy profiles (9 to 16 converged points each). The PI1 5-exo profile rises by only about 10 kcal/mol over the whole scanned interval and its only interior maximum is shallow (2.9 kcal/mol prominence at 6.12 A), so no pronounced barrier maximum is resolved for this route; the PI1 5-endo profile has a shallow interior maximum of 3.7 kcal/mol prominence at 3.57 A; the PI2 5-endo profile has a pronounced interior maximum (58.3 kcal/mol above the open end, 18.3 kcal/mol prominence at 3.90 A) so the closed form lies beyond a maximum; the PI2 5-exo profile decreases monotonically to the closed form over 7.84 -> 2.83 A.",
+      "next_decision": "Read the scans as connectivity and accessibility evidence over a finite interval only, and never as Gibbs free-energy barriers."
+    },
+    {
+      "investigation_id": "INV6",
+      "purpose": "Repeat the informative comparisons at a second level of theory and with an independent thermochemistry implementation, and measure how far each comparison moves.",
+      "method": "method 7: wB97M-V/def2-TZVPD with SMD chloroform, ORCA 6.1.1, DEFGRID3 single point on the converged method-1 geometry, G7 = E7 + (G1 - E1); GoodVibes 4.3.0 independent re-analysis of the same ORCA frequencies (RRHO, 1 mol/L standard state) The matched difference is ddG = (G7_a - G7_b) - (G1_a - G1_b) and the GoodVibes value is compared with the ORCA value of the same reaction.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/m7_comparisons.json",
+        "outputs/goodvibes_reactions.json",
+        "outputs/robustness.json",
+        "outputs/robustness.csv",
+        "research/m7_archive.tar.gz",
+        "outputs/m7_decks/PI1_add_C21_betap_anion.xyz",
+        "research/gv_stage",
+        "outputs/m7_energies.json",
+        "outputs/m7_index.json",
+        "outputs/m7_summary.csv",
+        "outputs/goodvibes_energies.json",
+        "outputs/goodvibes_summary.csv"
+      ],
+      "outcome": "36 method-7 single points completed and 37 GoodVibes thermochemistry analyses completed. Across the 17 informative comparisons the largest deviation between the three sources is 5.36 kcal/mol and 14 of 17 comparisons keep their sign; the three sign-unstable comparisons are PI1_cyclic_C4_gamma_vs_simple_C21_betap, PI2_cyclic_C4_gamma_vs_simple_C4_gamma and PI1_second_PI1_bis_C3.",
+      "next_decision": "Report the three sign-unstable comparisons explicitly and base the selectivity statements on the comparisons whose sign survives all three sources."
+    },
+    {
+      "investigation_id": "INV7",
+      "purpose": "Rank the five candidate addition sites of each substrate at three independent levels and test whether the ordering of the sites is the same at all three levels.",
+      "method": "Relative free energies within each product class computed from method 1, from method 7 and from the GoodVibes re-analysis, with the site ranking compared across the three.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/site_ranking.json",
+        "outputs/site_ranking.csv",
+        "outputs/final_summary.json"
+      ],
+      "outcome": "The lowest site is identical at all three levels for all four (substrate, product class) combinations. The full ordering is identical in all three levels for the PI1 anions and for both neutral product sets, but not for the PI2 anions, where the four non-lowest sites are separated by less than 5 kcal/mol.",
+      "next_decision": "Use the site ranking only to assign the preferred product class, and keep the fine ordering of the non-preferred sites explicitly unresolved."
+    },
+    {
+      "investigation_id": "INV8",
+      "purpose": "Quantify the incremental free energy of a second methanethiol addition to PI1 and its dependence on the methanethiol activity, separately from any rate or observed fraction.",
+      "method": "dG_second = G(bis-adduct) - G(mono-adduct) - G(MeSH) at method 1, repeated at method 7 and with GoodVibes; the concentration dependence obtained from dG(c) = dG(1 M) + RT ln(a_MeSH).",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/dft_reactions.json",
+        "outputs/final_summary.json",
+        "outputs/m7_comparisons.json",
+        "outputs/goodvibes_reactions.json",
+        "outputs/robustness.json"
+      ],
+      "outcome": "All four second-addition increments are positive at the 1 mol/L standard state (+3.61 to +18.91 kcal/mol at method 1). Lowering the methanethiol activity to 0.1 M lowers them by 1.36 kcal/mol and to 0.01 M by 2.72 kcal/mol; none becomes negative.",
+      "next_decision": "State the second-addition conclusion as a thermodynamic statement and explicitly disclaim any kinetic or observed-fraction reading."
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "EV1",
+      "investigation_ids": [
+        "INV1",
+        "INV2",
+        "INV3",
+        "INV7"
+      ],
+      "description": "Preferred initial methanethiolate addition site of PI1. The five addition anions were optimised and characterised at method 1 and their formation free energies are referenced to PI1 + MeS-. The alpha (C2) site is the lowest and the beta-prime (C21) site is within 0.51 kcal/mol of it, so the anionic site preference is resolved only to the level of these two sites.",
+      "artifact_paths": [
+        "outputs/dft_reactions.json",
+        "outputs/final_summary.json",
+        "outputs/dft_energies.json",
+        "outputs/site_ranking.json"
+      ],
+      "quantities": [
+        {
+          "name": "dG_anion_alpha_C2",
+          "value": -2.4178280730193342,
+          "unit": "kcal/mol",
+          "conditions": "method 1: B3LYP-D3(BJ)/def2-TZVP with CPCM chloroform, ORCA 6.1.1, TightSCF/TightOpt/DEFGRID3/Opt/Freq, harmonic RRHO thermochemistry at 298.15 K, G converted from 1 atm to a 1 mol/L standard state",
+          "definition": "G(PI1_add_C2_alpha_anion) - G(PI1) - G(MeS_minus)"
+        },
+        {
+          "name": "dG_anion_beta_prime_C21",
+          "value": -1.9111141728156076,
+          "unit": "kcal/mol",
+          "conditions": "method 1: B3LYP-D3(BJ)/def2-TZVP with CPCM chloroform, ORCA 6.1.1, TightSCF/TightOpt/DEFGRID3/Opt/Freq, harmonic RRHO thermochemistry at 298.15 K, G converted from 1 atm to a 1 mol/L standard state",
+          "definition": "G(PI1_add_C21_betap_anion) - G(PI1) - G(MeS_minus)"
+        },
+        {
+          "name": "dG_anion_delta_C5",
+          "value": 0.041946314378222514,
+          "unit": "kcal/mol",
+          "conditions": "method 1: B3LYP-D3(BJ)/def2-TZVP with CPCM chloroform, ORCA 6.1.1, TightSCF/TightOpt/DEFGRID3/Opt/Freq, harmonic RRHO thermochemistry at 298.15 K, G converted from 1 atm to a 1 mol/L standard state",
+          "definition": "G(PI1_add_C5_delta_anion) - G(PI1) - G(MeS_minus)"
+        },
+        {
+          "name": "dG_anion_gamma_C4",
+          "value": 2.4275177064589784,
+          "unit": "kcal/mol",
+          "conditions": "method 1: B3LYP-D3(BJ)/def2-TZVP with CPCM chloroform, ORCA 6.1.1, TightSCF/TightOpt/DEFGRID3/Opt/Freq, harmonic RRHO thermochemistry at 298.15 K, G converted from 1 atm to a 1 mol/L standard state",
+          "definition": "G(PI1_add_C4_gamma_anion) - G(PI1) - G(MeS_minus)"
+        },
+        {
+          "name": "dG_anion_beta_C3",
+          "value": 18.66246791977804,
+          "unit": "kcal/mol",
+          "conditions": "method 1: B3LYP-D3(BJ)/def2-TZVP with CPCM chloroform, ORCA 6.1.1, TightSCF/TightOpt/DEFGRID3/Opt/Freq, harmonic RRHO thermochemistry at 298.15 K, G converted from 1 atm to a 1 mol/L standard state",
+          "definition": "G(PI1_add_C3_beta_anion) - G(PI1) - G(MeS_minus)"
+        },
+        {
+          "name": "margin_alpha_over_beta_prime",
+          "value": -0.5067139002037266,
+          "unit": "kcal/mol",
+          "conditions": "method 1: B3LYP-D3(BJ)/def2-TZVP with CPCM chloroform, ORCA 6.1.1, TightSCF/TightOpt/DEFGRID3/Opt/Freq, harmonic RRHO thermochemistry at 298.15 K, G converted from 1 atm to a 1 mol/L standard state",
+          "definition": "difference between the lowest and the second-lowest anionic addition free energy of PI1 (negative means alpha is lower)"
+        }
+      ]
+    },
+    {
+      "evidence_id": "EV2",
+      "investigation_ids": [
+        "INV1",
+        "INV2",
+        "INV3",
+        "INV7"
+      ],
+      "description": "Preferred protonated simple-addition product of PI1. The five neutral simple-addition products were optimised and characterised at method 1 and are referenced to PI1 + MeSH. The gamma (C4) product is the lowest by 2.47 kcal/mol over the delta (C5) product and by 4.03 kcal/mol over the alpha (C2) product.",
+      "artifact_paths": [
+        "outputs/dft_reactions.json",
+        "outputs/final_summary.json",
+        "outputs/dft_energies.json",
+        "outputs/site_ranking.json"
+      ],
+      "quantities": [
+        {
+          "name": "dG_neutral_gamma_C4",
+          "value": -2.217790602707673,
+          "unit": "kcal/mol",
+          "conditions": "method 1: B3LYP-D3(BJ)/def2-TZVP with CPCM chloroform, ORCA 6.1.1, TightSCF/TightOpt/DEFGRID3/Opt/Freq, harmonic RRHO thermochemistry at 298.15 K, G converted from 1 atm to a 1 mol/L standard state",
+          "definition": "G(PI1_simple_C4_gamma) - G(PI1) - G(MeSH)"
+        },
+        {
+          "name": "dG_neutral_delta_C5",
+          "value": 0.25464065076333553,
+          "unit": "kcal/mol",
+          "conditions": "method 1: B3LYP-D3(BJ)/def2-TZVP with CPCM chloroform, ORCA 6.1.1, TightSCF/TightOpt/DEFGRID3/Opt/Freq, harmonic RRHO thermochemistry at 298.15 K, G converted from 1 atm to a 1 mol/L standard state",
+          "definition": "G(PI1_simple_C5_delta) - G(PI1) - G(MeSH)"
+        },
+        {
+          "name": "dG_neutral_alpha_C2",
+          "value": 1.8078897515220225,
+          "unit": "kcal/mol",
+          "conditions": "method 1: B3LYP-D3(BJ)/def2-TZVP with CPCM chloroform, ORCA 6.1.1, TightSCF/TightOpt/DEFGRID3/Opt/Freq, harmonic RRHO thermochemistry at 298.15 K, G converted from 1 atm to a 1 mol/L standard state",
+          "definition": "G(PI1_simple_C2_alpha) - G(PI1) - G(MeSH)"
+        },
+        {
+          "name": "dG_neutral_beta_prime_C21",
+          "value": 4.634380675549331,
+          "unit": "kcal/mol",
+          "conditions": "method 1: B3LYP-D3(BJ)/def2-TZVP with CPCM chloroform, ORCA 6.1.1, TightSCF/TightOpt/DEFGRID3/Opt/Freq, harmonic RRHO thermochemistry at 298.15 K, G converted from 1 atm to a 1 mol/L standard state",
+          "definition": "G(PI1_simple_C21_betap) - G(PI1) - G(MeSH)"
+        },
+        {
+          "name": "dG_neutral_beta_C3",
+          "value": 6.041081213621639,
+          "unit": "kcal/mol",
+          "conditions": "method 1: B3LYP-D3(BJ)/def2-TZVP with CPCM chloroform, ORCA 6.1.1, TightSCF/TightOpt/DEFGRID3/Opt/Freq, harmonic RRHO thermochemistry at 298.15 K, G converted from 1 atm to a 1 mol/L standard state",
+          "definition": "G(PI1_simple_C3_beta) - G(PI1) - G(MeSH)"
+        },
+        {
+          "name": "margin_gamma_over_alpha",
+          "value": -4.025680354229696,
+          "unit": "kcal/mol",
+          "conditions": "method 1: B3LYP-D3(BJ)/def2-TZVP with CPCM chloroform, ORCA 6.1.1, TightSCF/TightOpt/DEFGRID3/Opt/Freq, harmonic RRHO thermochemistry at 298.15 K, G converted from 1 atm to a 1 mol/L standard state",
+          "definition": "difference between the lowest and the second-lowest neutral simple-addition free energy of PI1 (negative means gamma is lower)"
+        }
+      ]
+    },
+    {
+      "evidence_id": "EV3",
+      "investigation_ids": [
+        "INV1",
+        "INV2",
+        "INV3",
+        "INV7"
+      ],
+      "description": "Preferred initial methanethiolate addition site of PI2. The beta-prime (C21) addition anion is 3.62 kcal/mol below the next lowest (gamma, C4) and 4.51 kcal/mol below the alpha (C2) anion, so unlike PI1 the PI2 anionic site preference is unambiguous. The four non-preferred sites span only 4.81 kcal/mol and their order is not reproduced at all three levels.",
+      "artifact_paths": [
+        "outputs/dft_reactions.json",
+        "outputs/final_summary.json",
+        "outputs/dft_energies.json",
+        "outputs/site_ranking.json"
+      ],
+      "quantities": [
+        {
+          "name": "dG_anion_beta_prime_C21",
+          "value": -3.0329442350396443,
+          "unit": "kcal/mol",
+          "conditions": "method 1: B3LYP-D3(BJ)/def2-TZVP with CPCM chloroform, ORCA 6.1.1, TightSCF/TightOpt/DEFGRID3/Opt/Freq, harmonic RRHO thermochemistry at 298.15 K, G converted from 1 atm to a 1 mol/L standard state",
+          "definition": "G(PI2_add_C21_betap_anion) - G(PI2) - G(MeS_minus)"
+        },
+        {
+          "name": "dG_anion_gamma_C4",
+          "value": 0.5872018465199951,
+          "unit": "kcal/mol",
+          "conditions": "method 1: B3LYP-D3(BJ)/def2-TZVP with CPCM chloroform, ORCA 6.1.1, TightSCF/TightOpt/DEFGRID3/Opt/Freq, harmonic RRHO thermochemistry at 298.15 K, G converted from 1 atm to a 1 mol/L standard state",
+          "definition": "G(PI2_add_C4_gamma_anion) - G(PI2) - G(MeS_minus)"
+        },
+        {
+          "name": "dG_anion_alpha_C2",
+          "value": 0.7368440308707382,
+          "unit": "kcal/mol",
+          "conditions": "method 1: B3LYP-D3(BJ)/def2-TZVP with CPCM chloroform, ORCA 6.1.1, TightSCF/TightOpt/DEFGRID3/Opt/Freq, harmonic RRHO thermochemistry at 298.15 K, G converted from 1 atm to a 1 mol/L standard state",
+          "definition": "G(PI2_add_C2_alpha_anion) - G(PI2) - G(MeS_minus)"
+        },
+        {
+          "name": "dG_anion_delta_C5",
+          "value": 1.7496756974469845,
+          "unit": "kcal/mol",
+          "conditions": "method 1: B3LYP-D3(BJ)/def2-TZVP with CPCM chloroform, ORCA 6.1.1, TightSCF/TightOpt/DEFGRID3/Opt/Freq, harmonic RRHO thermochemistry at 298.15 K, G converted from 1 atm to a 1 mol/L standard state",
+          "definition": "G(PI2_add_C5_delta_anion) - G(PI2) - G(MeS_minus)"
+        },
+        {
+          "name": "dG_anion_beta_C3",
+          "value": 1.7742113179421823,
+          "unit": "kcal/mol",
+          "conditions": "method 1: B3LYP-D3(BJ)/def2-TZVP with CPCM chloroform, ORCA 6.1.1, TightSCF/TightOpt/DEFGRID3/Opt/Freq, harmonic RRHO thermochemistry at 298.15 K, G converted from 1 atm to a 1 mol/L standard state",
+          "definition": "G(PI2_add_C3_beta_anion) - G(PI2) - G(MeS_minus)"
+        },
+        {
+          "name": "margin_beta_prime_over_gamma",
+          "value": -3.620146081559639,
+          "unit": "kcal/mol",
+          "conditions": "method 1: B3LYP-D3(BJ)/def2-TZVP with CPCM chloroform, ORCA 6.1.1, TightSCF/TightOpt/DEFGRID3/Opt/Freq, harmonic RRHO thermochemistry at 298.15 K, G converted from 1 atm to a 1 mol/L standard state",
+          "definition": "difference between the lowest and the second-lowest anionic addition free energy of PI2 (negative means beta-prime is lower)"
+        },
+        {
+          "name": "spread_of_four_non_preferred_anion_sites",
+          "value": 1.1870094714221873,
+          "unit": "kcal/mol",
+          "conditions": "method 1: B3LYP-D3(BJ)/def2-TZVP with CPCM chloroform, ORCA 6.1.1, TightSCF/TightOpt/DEFGRID3/Opt/Freq, harmonic RRHO thermochemistry at 298.15 K, G converted from 1 atm to a 1 mol/L standard state",
+          "definition": "energy span of the four anionic addition sites of PI2 that are not the preferred beta-prime site"
+        }
+      ]
+    },
+    {
+      "evidence_id": "EV4",
+      "investigation_ids": [
+        "INV1",
+        "INV2",
+        "INV3",
+        "INV7"
+      ],
+      "description": "Preferred protonated simple-addition product of PI2. As for PI1 the gamma (C4) product is the lowest neutral simple-addition product, and the ordering of all five neutral products is identical at method 1, at method 7 and in the GoodVibes re-analysis.",
+      "artifact_paths": [
+        "outputs/dft_reactions.json",
+        "outputs/final_summary.json",
+        "outputs/dft_energies.json",
+        "outputs/site_ranking.json"
+      ],
+      "quantities": [
+        {
+          "name": "dG_neutral_gamma_C4",
+          "value": -2.011496863327077,
+          "unit": "kcal/mol",
+          "conditions": "method 1: B3LYP-D3(BJ)/def2-TZVP with CPCM chloroform, ORCA 6.1.1, TightSCF/TightOpt/DEFGRID3/Opt/Freq, harmonic RRHO thermochemistry at 298.15 K, G converted from 1 atm to a 1 mol/L standard state",
+          "definition": "G(PI2_simple_C4_gamma) - G(PI2) - G(MeSH)"
+        },
+        {
+          "name": "dG_neutral_delta_C5",
+          "value": 1.0922340214259396,
+          "unit": "kcal/mol",
+          "conditions": "method 1: B3LYP-D3(BJ)/def2-TZVP with CPCM chloroform, ORCA 6.1.1, TightSCF/TightOpt/DEFGRID3/Opt/Freq, harmonic RRHO thermochemistry at 298.15 K, G converted from 1 atm to a 1 mol/L standard state",
+          "definition": "G(PI2_simple_C5_delta) - G(PI2) - G(MeSH)"
+        },
+        {
+          "name": "dG_neutral_alpha_C2",
+          "value": 1.6071808460398527,
+          "unit": "kcal/mol",
+          "conditions": "method 1: B3LYP-D3(BJ)/def2-TZVP with CPCM chloroform, ORCA 6.1.1, TightSCF/TightOpt/DEFGRID3/Opt/Freq, harmonic RRHO thermochemistry at 298.15 K, G converted from 1 atm to a 1 mol/L standard state",
+          "definition": "G(PI2_simple_C2_alpha) - G(PI2) - G(MeSH)"
+        },
+        {
+          "name": "dG_neutral_beta_C3",
+          "value": 4.6883966908375765,
+          "unit": "kcal/mol",
+          "conditions": "method 1: B3LYP-D3(BJ)/def2-TZVP with CPCM chloroform, ORCA 6.1.1, TightSCF/TightOpt/DEFGRID3/Opt/Freq, harmonic RRHO thermochemistry at 298.15 K, G converted from 1 atm to a 1 mol/L standard state",
+          "definition": "G(PI2_simple_C3_beta) - G(PI2) - G(MeSH)"
+        },
+        {
+          "name": "dG_neutral_beta_prime_C21",
+          "value": 6.796495943717056,
+          "unit": "kcal/mol",
+          "conditions": "method 1: B3LYP-D3(BJ)/def2-TZVP with CPCM chloroform, ORCA 6.1.1, TightSCF/TightOpt/DEFGRID3/Opt/Freq, harmonic RRHO thermochemistry at 298.15 K, G converted from 1 atm to a 1 mol/L standard state",
+          "definition": "G(PI2_simple_C21_betap) - G(PI2) - G(MeSH)"
+        },
+        {
+          "name": "margin_gamma_over_delta",
+          "value": -3.1037308847530167,
+          "unit": "kcal/mol",
+          "conditions": "method 1: B3LYP-D3(BJ)/def2-TZVP with CPCM chloroform, ORCA 6.1.1, TightSCF/TightOpt/DEFGRID3/Opt/Freq, harmonic RRHO thermochemistry at 298.15 K, G converted from 1 atm to a 1 mol/L standard state",
+          "definition": "difference between the lowest and the second-lowest neutral simple-addition free energy of PI2 (negative means gamma is lower)"
+        }
+      ]
+    },
+    {
+      "evidence_id": "EV5",
+      "investigation_ids": [
+        "INV2",
+        "INV3",
+        "INV4",
+        "INV5"
+      ],
+      "description": "PI1 simple addition versus cyclisation. The 5-endo (O25-C2) cyclisation of the beta'-enolate is endothermic by 17.20 kcal/mol and its anionic seed does survive as a ring-closed anion, so it is a genuine but energetically unfavourable cyclic endpoint. The 5-exo (O25-C4) seed does not survive: its optimised anion has the same heavy-atom bond graph as the open beta'-enolate (heavy-atom RMSD 1.55 A after optimal superposition) and the C=O bond is restored, so the quoted -3.40 kcal/mol is a conformer difference within the open enolate and not a ring-closure free energy. The neutral 5-exo product does exist as a ring-closed minimum but lies 3.82 kcal/mol above the simple beta'-adduct.",
+      "artifact_paths": [
+        "outputs/ring_closure_verdict.json",
+        "outputs/ring_closure_verdict.csv",
+        "outputs/connectivity.json",
+        "outputs/conformer_comparison.json",
+        "outputs/dft_reactions.json",
+        "outputs/final_summary.json"
+      ],
+      "quantities": [
+        {
+          "name": "dG_cyclisation_5endo_O25_C2",
+          "value": 17.204841406692875,
+          "unit": "kcal/mol",
+          "conditions": "method 1: B3LYP-D3(BJ)/def2-TZVP with CPCM chloroform, ORCA 6.1.1, TightSCF/TightOpt/DEFGRID3/Opt/Freq, harmonic RRHO thermochemistry at 298.15 K, G converted from 1 atm to a 1 mol/L standard state",
+          "definition": "G(PI1_cyc_C2_alpha_anion) - G(PI1_add_C21_betap_anion)"
+        },
+        {
+          "name": "dG_cyclisation_5exo_O25_C4",
+          "value": -3.398616411904754,
+          "unit": "kcal/mol",
+          "conditions": "method 1: B3LYP-D3(BJ)/def2-TZVP with CPCM chloroform, ORCA 6.1.1, TightSCF/TightOpt/DEFGRID3/Opt/Freq, harmonic RRHO thermochemistry at 298.15 K, G converted from 1 atm to a 1 mol/L standard state",
+          "definition": "G(PI1_cyc_C4_gamma_anion) - G(PI1_add_C21_betap_anion); the anion has the open bond graph, so this is a conformer difference and not a ring-closure free energy"
+        },
+        {
+          "name": "dG_neutral_cyclic_C2_alpha_vs_simple_C21_betap",
+          "value": 15.719840236255148,
+          "unit": "kcal/mol",
+          "conditions": "method 1: B3LYP-D3(BJ)/def2-TZVP with CPCM chloroform, ORCA 6.1.1, TightSCF/TightOpt/DEFGRID3/Opt/Freq, harmonic RRHO thermochemistry at 298.15 K, G converted from 1 atm to a 1 mol/L standard state",
+          "definition": "G(PI1_cyc_C2_alpha) - G(PI1_simple_C21_betap); both carry SMe at C21"
+        },
+        {
+          "name": "dG_neutral_cyclic_C4_gamma_vs_simple_C21_betap",
+          "value": 3.819581142583677,
+          "unit": "kcal/mol",
+          "conditions": "method 1: B3LYP-D3(BJ)/def2-TZVP with CPCM chloroform, ORCA 6.1.1, TightSCF/TightOpt/DEFGRID3/Opt/Freq, harmonic RRHO thermochemistry at 298.15 K, G converted from 1 atm to a 1 mol/L standard state",
+          "definition": "G(PI1_cyc_C4_gamma) - G(PI1_simple_C21_betap); both carry SMe at C21"
+        },
+        {
+          "name": "dG_neutral_formation_PI1_cyc_C4_gamma",
+          "value": 8.453961818133008,
+          "unit": "kcal/mol",
+          "conditions": "method 1: B3LYP-D3(BJ)/def2-TZVP with CPCM chloroform, ORCA 6.1.1, TightSCF/TightOpt/DEFGRID3/Opt/Freq, harmonic RRHO thermochemistry at 298.15 K, G converted from 1 atm to a 1 mol/L standard state",
+          "definition": "absolute formation free energy of the PI1 neutral cyclic gamma product: G(PI1_cyc_C4_gamma) - G(PI1) - G(MeSH)"
+        },
+        {
+          "name": "dG_neutral_formation_PI1_simple_C4_gamma",
+          "value": -2.217790602707673,
+          "unit": "kcal/mol",
+          "conditions": "method 1: B3LYP-D3(BJ)/def2-TZVP with CPCM chloroform, ORCA 6.1.1, TightSCF/TightOpt/DEFGRID3/Opt/Freq, harmonic RRHO thermochemistry at 298.15 K, G converted from 1 atm to a 1 mol/L standard state",
+          "definition": "absolute formation free energy of the PI1 neutral simple gamma product: G(PI1_simple_C4_gamma) - G(PI1) - G(MeSH)"
+        },
+        {
+          "name": "dO25_C4_in_optimised_anion",
+          "value": 2.7721,
+          "unit": "angstrom",
+          "conditions": "method 1: B3LYP-D3(BJ)/def2-TZVP with CPCM chloroform, ORCA 6.1.1, TightSCF/TightOpt/DEFGRID3/Opt/Freq, harmonic RRHO thermochemistry at 298.15 K, G converted from 1 atm to a 1 mol/L standard state",
+          "definition": "O25-C4 distance in the optimised PI1 5-exo anion; a covalent O-C distance is about 1.44 A, so the bond is absent"
+        },
+        {
+          "name": "dO25_C4_in_optimised_neutral",
+          "value": 1.473,
+          "unit": "angstrom",
+          "conditions": "method 1: B3LYP-D3(BJ)/def2-TZVP with CPCM chloroform, ORCA 6.1.1, TightSCF/TightOpt/DEFGRID3/Opt/Freq, harmonic RRHO thermochemistry at 298.15 K, G converted from 1 atm to a 1 mol/L standard state",
+          "definition": "O25-C4 distance in the optimised PI1 5-exo neutral product; the ring is closed"
+        },
+        {
+          "name": "heavy_atom_rmsd_anion_vs_open_enolate",
+          "value": 1.5473,
+          "unit": "angstrom",
+          "conditions": "method 1: B3LYP-D3(BJ)/def2-TZVP with CPCM chloroform, ORCA 6.1.1, TightSCF/TightOpt/DEFGRID3/Opt/Freq, harmonic RRHO thermochemistry at 298.15 K, G converted from 1 atm to a 1 mol/L standard state",
+          "definition": "Kabsch/SVD heavy-atom RMSD between the optimised PI1 5-exo anion and the optimised open beta'-enolate anion, which share the same heavy-atom bond graph"
+        }
+      ]
+    },
+    {
+      "evidence_id": "EV6",
+      "investigation_ids": [
+        "INV2",
+        "INV3",
+        "INV4",
+        "INV5"
+      ],
+      "description": "PI2 simple addition versus cyclisation. Both PI2 cyclisation anions survive the unconstrained optimisation as genuine ring-closed structures, so both are real endpoints. The 5-exo (O26-C4) anion lies 9.07 kcal/mol above the open beta'-enolate but the corresponding neutral 5-exo product lies 7.56 kcal/mol BELOW the simple beta'-adduct, so the cyclic product is the thermodynamically preferred neutral product of PI2. The 5-endo (O26-C2) route is endothermic both as an anion (+9.78) and as a neutral (+4.60 kcal/mol versus the simple beta'-adduct) and is the less favoured cyclic connectivity.",
+      "artifact_paths": [
+        "outputs/ring_closure_verdict.json",
+        "outputs/ring_closure_verdict.csv",
+        "outputs/connectivity.json",
+        "outputs/dft_reactions.json",
+        "outputs/final_summary.json"
+      ],
+      "quantities": [
+        {
+          "name": "dG_cyclisation_5exo_O26_C4",
+          "value": 9.069174800359836,
+          "unit": "kcal/mol",
+          "conditions": "method 1: B3LYP-D3(BJ)/def2-TZVP with CPCM chloroform, ORCA 6.1.1, TightSCF/TightOpt/DEFGRID3/Opt/Freq, harmonic RRHO thermochemistry at 298.15 K, G converted from 1 atm to a 1 mol/L standard state",
+          "definition": "G(PI2_cyc_C4_gamma_anion) - G(PI2_add_C21_betap_anion)"
+        },
+        {
+          "name": "dG_cyclisation_5endo_O26_C2",
+          "value": 9.783644537393846,
+          "unit": "kcal/mol",
+          "conditions": "method 1: B3LYP-D3(BJ)/def2-TZVP with CPCM chloroform, ORCA 6.1.1, TightSCF/TightOpt/DEFGRID3/Opt/Freq, harmonic RRHO thermochemistry at 298.15 K, G converted from 1 atm to a 1 mol/L standard state",
+          "definition": "G(PI2_cyc_C2_alpha_anion) - G(PI2_add_C21_betap_anion)"
+        },
+        {
+          "name": "dG_neutral_cyclic_C4_gamma_vs_simple_C21_betap",
+          "value": -7.562681430436206,
+          "unit": "kcal/mol",
+          "conditions": "method 1: B3LYP-D3(BJ)/def2-TZVP with CPCM chloroform, ORCA 6.1.1, TightSCF/TightOpt/DEFGRID3/Opt/Freq, harmonic RRHO thermochemistry at 298.15 K, G converted from 1 atm to a 1 mol/L standard state",
+          "definition": "G(PI2_cyc_C4_gamma) - G(PI2_simple_C21_betap); both carry SMe at C21"
+        },
+        {
+          "name": "dG_neutral_cyclic_C2_alpha_vs_simple_C21_betap",
+          "value": 4.59816352257708,
+          "unit": "kcal/mol",
+          "conditions": "method 1: B3LYP-D3(BJ)/def2-TZVP with CPCM chloroform, ORCA 6.1.1, TightSCF/TightOpt/DEFGRID3/Opt/Freq, harmonic RRHO thermochemistry at 298.15 K, G converted from 1 atm to a 1 mol/L standard state",
+          "definition": "G(PI2_cyc_C2_alpha) - G(PI2_simple_C21_betap); both carry SMe at C21"
+        },
+        {
+          "name": "dG_neutral_cyclic_C4_gamma_vs_simple_C4_gamma",
+          "value": 1.245311376607927,
+          "unit": "kcal/mol",
+          "conditions": "method 1: B3LYP-D3(BJ)/def2-TZVP with CPCM chloroform, ORCA 6.1.1, TightSCF/TightOpt/DEFGRID3/Opt/Freq, harmonic RRHO thermochemistry at 298.15 K, G converted from 1 atm to a 1 mol/L standard state",
+          "definition": "G(PI2_cyc_C4_gamma) - G(PI2_simple_C4_gamma); the two alternatives that carry SMe on the same carbon"
+        },
+        {
+          "name": "dG_neutral_formation_PI2_cyc_C4_gamma",
+          "value": -0.7661854867191504,
+          "unit": "kcal/mol",
+          "conditions": "method 1: B3LYP-D3(BJ)/def2-TZVP with CPCM chloroform, ORCA 6.1.1, TightSCF/TightOpt/DEFGRID3/Opt/Freq, harmonic RRHO thermochemistry at 298.15 K, G converted from 1 atm to a 1 mol/L standard state",
+          "definition": "absolute formation free energy of the PI2 neutral cyclic gamma product: G(PI2_cyc_C4_gamma) - G(PI2) - G(MeSH)"
+        },
+        {
+          "name": "dG_neutral_formation_PI2_simple_C4_gamma",
+          "value": -2.011496863327077,
+          "unit": "kcal/mol",
+          "conditions": "method 1: B3LYP-D3(BJ)/def2-TZVP with CPCM chloroform, ORCA 6.1.1, TightSCF/TightOpt/DEFGRID3/Opt/Freq, harmonic RRHO thermochemistry at 298.15 K, G converted from 1 atm to a 1 mol/L standard state",
+          "definition": "absolute formation free energy of the PI2 neutral simple gamma product: G(PI2_simple_C4_gamma) - G(PI2) - G(MeSH)"
+        },
+        {
+          "name": "dG_neutral_cyclic_C2_alpha_vs_simple_C2_alpha",
+          "value": 9.787478620254284,
+          "unit": "kcal/mol",
+          "conditions": "method 1: B3LYP-D3(BJ)/def2-TZVP with CPCM chloroform, ORCA 6.1.1, TightSCF/TightOpt/DEFGRID3/Opt/Freq, harmonic RRHO thermochemistry at 298.15 K, G converted from 1 atm to a 1 mol/L standard state",
+          "definition": "G(PI2_cyc_C2_alpha) - G(PI2_simple_C2_alpha)"
+        },
+        {
+          "name": "dO26_C4_in_optimised_anion",
+          "value": 1.6038,
+          "unit": "angstrom",
+          "conditions": "method 1: B3LYP-D3(BJ)/def2-TZVP with CPCM chloroform, ORCA 6.1.1, TightSCF/TightOpt/DEFGRID3/Opt/Freq, harmonic RRHO thermochemistry at 298.15 K, G converted from 1 atm to a 1 mol/L standard state",
+          "definition": "O26-C4 distance in the optimised PI2 5-exo anion; the ring is closed"
+        },
+        {
+          "name": "dO26_C2_in_optimised_anion",
+          "value": 1.4443,
+          "unit": "angstrom",
+          "conditions": "method 1: B3LYP-D3(BJ)/def2-TZVP with CPCM chloroform, ORCA 6.1.1, TightSCF/TightOpt/DEFGRID3/Opt/Freq, harmonic RRHO thermochemistry at 298.15 K, G converted from 1 atm to a 1 mol/L standard state",
+          "definition": "O26-C2 distance in the optimised PI2 5-endo anion; the ring is closed"
+        }
+      ]
+    },
+    {
+      "evidence_id": "EV7",
+      "investigation_ids": [
+        "INV5",
+        "INV4"
+      ],
+      "description": "Accessibility of the four ring-closing routes from the relaxed scans. The scans are finite-interval electronic-energy profiles, not Gibbs barriers. The PI2 5-exo profile is monotonically downhill from 7.84 A to 2.83 A and its final point has the new O26-C4 bond present (1.50 A), so this route is directly accessible from the beta'-enolate. The PI2 5-endo profile has a pronounced interior maximum 58.3 kcal/mol above the open end (18.3 kcal/mol prominence) at 3.90 A, so the closed form lies beyond a maximum on this coordinate. The PI1 5-exo profile rises by only about 10 kcal/mol over the whole 8.31 -> 2.83 A interval and its only interior maximum is shallow (2.9 kcal/mol prominence at 6.12 A), so no pronounced barrier maximum is resolved for that route; the PI1 5-endo profile has a shallow interior maximum of 3.7 kcal/mol prominence at 3.57 A.",
+      "artifact_paths": [
+        "outputs/scans.json",
+        "outputs/scans.csv",
+        "outputs/scan_geometry.json",
+        "research/scan_stage.tar.gz",
+        "outputs/final_summary.json"
+      ],
+      "quantities": [
+        {
+          "name": "scan_PI1_exo_O25_C4_interior_maximum_rise_above_open_end",
+          "value": 9.703797100545469,
+          "unit": "kcal/mol",
+          "conditions": "GFN2-xTB/ALPB chloroform electronic energy, charge -1, multiplicity 1; not a Gibbs free-energy barrier",
+          "definition": "for PI1 5-exo O25-C4: energy of the highest interior point of the relaxed scan relative to the open (long O-C) end of the profile"
+        },
+        {
+          "name": "scan_PI1_exo_O25_C4_closed_end_relative_energy",
+          "value": -2.3166757903209727,
+          "unit": "kcal/mol",
+          "conditions": "GFN2-xTB/ALPB chloroform electronic energy",
+          "definition": "for PI1 5-exo O25-C4: energy of the final (ring-closed) scan point relative to the open end of the profile"
+        },
+        {
+          "name": "scan_PI1_endo_O25_C2_interior_maximum_rise_above_open_end",
+          "value": 18.106816766384206,
+          "unit": "kcal/mol",
+          "conditions": "GFN2-xTB/ALPB chloroform electronic energy, charge -1, multiplicity 1; not a Gibbs free-energy barrier",
+          "definition": "for PI1 5-endo O25-C2: energy of the highest interior point of the relaxed scan relative to the open (long O-C) end of the profile"
+        },
+        {
+          "name": "scan_PI1_endo_O25_C2_closed_end_relative_energy",
+          "value": -4.276330222248401,
+          "unit": "kcal/mol",
+          "conditions": "GFN2-xTB/ALPB chloroform electronic energy",
+          "definition": "for PI1 5-endo O25-C2: energy of the final (ring-closed) scan point relative to the open end of the profile"
+        },
+        {
+          "name": "scan_PI2_endo_O26_C2_interior_maximum_rise_above_open_end",
+          "value": 58.26786759020784,
+          "unit": "kcal/mol",
+          "conditions": "GFN2-xTB/ALPB chloroform electronic energy, charge -1, multiplicity 1; not a Gibbs free-energy barrier",
+          "definition": "for PI2 5-endo O26-C2: energy of the highest interior point of the relaxed scan relative to the open (long O-C) end of the profile"
+        },
+        {
+          "name": "scan_PI2_endo_O26_C2_closed_end_relative_energy",
+          "value": -21.681743762195243,
+          "unit": "kcal/mol",
+          "conditions": "GFN2-xTB/ALPB chloroform electronic energy",
+          "definition": "for PI2 5-endo O26-C2: energy of the final (ring-closed) scan point relative to the open end of the profile"
+        },
+        {
+          "name": "scan_PI2_exo_O26_C4_interior_maximum_rise_above_open_end",
+          "value": null,
+          "unit": "kcal/mol",
+          "conditions": "GFN2-xTB/ALPB chloroform electronic energy, charge -1, multiplicity 1; not a Gibbs free-energy barrier",
+          "definition": "for PI2 5-exo O26-C4: energy of the highest interior point of the relaxed scan relative to the open (long O-C) end of the profile"
+        },
+        {
+          "name": "scan_PI2_exo_O26_C4_closed_end_relative_energy",
+          "value": -44.66266066211903,
+          "unit": "kcal/mol",
+          "conditions": "GFN2-xTB/ALPB chloroform electronic energy",
+          "definition": "for PI2 5-exo O26-C4: energy of the final (ring-closed) scan point relative to the open end of the profile"
+        },
+        {
+          "name": "scan_PI2_exo_O26_C4_closed_end_bond_distance",
+          "value": 1.5,
+          "unit": "angstrom",
+          "conditions": "final point of the PI2 5-exo relaxed scan",
+          "definition": "O26-C4 distance in the final scan point; the new bond is present"
+        },
+        {
+          "name": "scan_PI2_exo_O26_C4_monotonic_downhill",
+          "value": 1,
+          "unit": "boolean",
+          "conditions": "GFN2-xTB/ALPB relaxed scan over 7.84 -> 2.83 A",
+          "definition": "1 if the profile decreases monotonically to the ring-closed end, 0 otherwise"
+        }
+      ]
+    },
+    {
+      "evidence_id": "EV8",
+      "investigation_ids": [
+        "INV1",
+        "INV2",
+        "INV3",
+        "INV6",
+        "INV8"
+      ],
+      "description": "Incremental free energy of a second methanethiol addition to PI1. All four second-addition candidates are endothermic at the 1 mol/L standard state, the least so by +3.61 kcal/mol (second MeS at C3 of the beta'-mono-adduct). Lowering the methanethiol activity to 0.1 M or 0.01 M lowers the increments by 1.36 or 2.72 kcal/mol respectively, so none becomes thermodynamically favourable over the tested range. This is a thermodynamic statement only: it says nothing about the rate of a second addition or about the fraction of any experimental mixture.",
+      "artifact_paths": [
+        "outputs/dft_reactions.json",
+        "outputs/final_summary.json",
+        "outputs/m7_comparisons.json",
+        "outputs/goodvibes_reactions.json",
+        "outputs/robustness.json"
+      ],
+      "quantities": [
+        {
+          "name": "dG_second_bis_C3_from_beta_prime",
+          "value": 3.6097581056620403,
+          "unit": "kcal/mol",
+          "conditions": "method 1: B3LYP-D3(BJ)/def2-TZVP with CPCM chloroform, ORCA 6.1.1, TightSCF/TightOpt/DEFGRID3/Opt/Freq, harmonic RRHO thermochemistry at 298.15 K, G converted from 1 atm to a 1 mol/L standard state",
+          "definition": "G(PI1_bis_C3) - G(PI1_simple_C21_betap) - G(MeSH)"
+        },
+        {
+          "name": "dG_second_bis_C4_C21_from_gamma",
+          "value": 4.490687280738011,
+          "unit": "kcal/mol",
+          "conditions": "method 1: B3LYP-D3(BJ)/def2-TZVP with CPCM chloroform, ORCA 6.1.1, TightSCF/TightOpt/DEFGRID3/Opt/Freq, harmonic RRHO thermochemistry at 298.15 K, G converted from 1 atm to a 1 mol/L standard state",
+          "definition": "G(PI1_bis_C4_C21) - G(PI1_simple_C4_gamma) - G(MeSH)"
+        },
+        {
+          "name": "dG_second_bis_C24_from_beta_prime",
+          "value": 14.137227273031252,
+          "unit": "kcal/mol",
+          "conditions": "method 1: B3LYP-D3(BJ)/def2-TZVP with CPCM chloroform, ORCA 6.1.1, TightSCF/TightOpt/DEFGRID3/Opt/Freq, harmonic RRHO thermochemistry at 298.15 K, G converted from 1 atm to a 1 mol/L standard state",
+          "definition": "G(PI1_bis_C24) - G(PI1_simple_C21_betap) - G(MeSH)"
+        },
+        {
+          "name": "dG_second_bis_C4_C24_from_gamma",
+          "value": 18.91340895834309,
+          "unit": "kcal/mol",
+          "conditions": "method 1: B3LYP-D3(BJ)/def2-TZVP with CPCM chloroform, ORCA 6.1.1, TightSCF/TightOpt/DEFGRID3/Opt/Freq, harmonic RRHO thermochemistry at 298.15 K, G converted from 1 atm to a 1 mol/L standard state",
+          "definition": "G(PI1_bis_C4_C24) - G(PI1_simple_C4_gamma) - G(MeSH)"
+        },
+        {
+          "name": "dG_second_bis_C3_at_0.1M_MeSH",
+          "value": 2.2455112015372296,
+          "unit": "kcal/mol",
+          "conditions": "method 1: B3LYP-D3(BJ)/def2-TZVP with CPCM chloroform, ORCA 6.1.1, TightSCF/TightOpt/DEFGRID3/Opt/Freq, harmonic RRHO thermochemistry at 298.15 K, G converted from 1 atm to a 1 mol/L standard state; methanethiol activity 0.1 mol/L",
+          "definition": "dG_second shifted by RT ln(a_MeSH) from the 1 mol/L value"
+        },
+        {
+          "name": "dG_second_bis_C3_at_0.01M_MeSH",
+          "value": 0.881264297412419,
+          "unit": "kcal/mol",
+          "conditions": "method 1: B3LYP-D3(BJ)/def2-TZVP with CPCM chloroform, ORCA 6.1.1, TightSCF/TightOpt/DEFGRID3/Opt/Freq, harmonic RRHO thermochemistry at 298.15 K, G converted from 1 atm to a 1 mol/L standard state; methanethiol activity 0.01 mol/L",
+          "definition": "dG_second shifted by RT ln(a_MeSH) from the 1 mol/L value"
+        },
+        {
+          "name": "K_equilibrium_bis_C3_from_beta_prime",
+          "value": 0.0022595852741235586,
+          "unit": "dimensionless",
+          "conditions": "method 1: B3LYP-D3(BJ)/def2-TZVP with CPCM chloroform, ORCA 6.1.1, TightSCF/TightOpt/DEFGRID3/Opt/Freq, harmonic RRHO thermochemistry at 298.15 K, G converted from 1 atm to a 1 mol/L standard state; 1 mol/L standard state",
+          "definition": "exp(-dG_second/RT) for the mono-adduct + MeSH -> bis-adduct step"
+        }
+      ]
+    },
+    {
+      "evidence_id": "EV9",
+      "investigation_ids": [
+        "INV6",
+        "INV2",
+        "INV1"
+      ],
+      "description": "Quantitative sensitivity of every informative comparison. The 17 informative comparisons were evaluated at method 1, at method 7 and with the independent GoodVibes thermochemistry. The largest deviation between the three sources over all comparisons is 5.36 kcal/mol and the mean absolute method-1 vs method-7 shift is about 2.7 kcal/mol. Fourteen of the 17 comparisons keep their sign at all three sources. The two comparisons whose sign is not stable are PI1_cyclic_C4_gamma_vs_simple_C21_betap (method 1 +3.82, method 7 -0.76, GoodVibes +3.75) and PI2_cyclic_C4_gamma_vs_simple_C4_gamma (method 1 +1.25, method 7 -1.05, GoodVibes +1.54). The PI1_second_PI1_bis_C3 increment also loses its sign between method 1 (+3.61) and method 7 (-0.84).",
+      "artifact_paths": [
+        "outputs/robustness.json",
+        "outputs/robustness.csv",
+        "outputs/m7_comparisons.json",
+        "outputs/goodvibes_reactions.json"
+      ],
+      "quantities": [
+        {
+          "name": "n_informative_comparisons",
+          "value": 17,
+          "unit": "count",
+          "conditions": "three independent sources",
+          "definition": "number of matched comparisons assessed"
+        },
+        {
+          "name": "n_comparisons_sign_stable",
+          "value": 14,
+          "unit": "count",
+          "conditions": "three independent sources",
+          "definition": "comparisons whose sign is the same at method 1, method 7 and in the GoodVibes re-analysis"
+        },
+        {
+          "name": "max_abs_deviation_overall",
+          "value": 5.360174800359836,
+          "unit": "kcal/mol",
+          "conditions": "three independent sources",
+          "definition": "largest absolute difference between any two of the three sources, over all 17 comparisons"
+        },
+        {
+          "name": "PI1_cyclic_C4_gamma_vs_simple_C21_betap_method7",
+          "value": -0.758,
+          "unit": "kcal/mol",
+          "conditions": "method 7: wB97M-V/def2-TZVPD with SMD chloroform, ORCA 6.1.1, DEFGRID3 single point on the converged method-1 geometry, G7 = E7 + (G1 - E1)",
+          "definition": "method-7 value of the PI1 neutral cyclic-gamma versus simple beta-prime comparison"
+        },
+        {
+          "name": "PI2_cyclic_C4_gamma_vs_simple_C4_gamma_method7",
+          "value": -1.045,
+          "unit": "kcal/mol",
+          "conditions": "method 7: wB97M-V/def2-TZVPD with SMD chloroform, ORCA 6.1.1, DEFGRID3 single point on the converged method-1 geometry, G7 = E7 + (G1 - E1)",
+          "definition": "method-7 value of the PI2 neutral cyclic-gamma versus simple gamma comparison"
+        },
+        {
+          "name": "delta_PI1_neutral_beta-prime_method7_minus_method1",
+          "value": 3.2986193244506685,
+          "unit": "kcal/mol",
+          "conditions": "method 7: wB97M-V/def2-TZVPD with SMD chloroform, ORCA 6.1.1, DEFGRID3 single point on the converged method-1 geometry, G7 = E7 + (G1 - E1) compared with method 1: B3LYP-D3(BJ)/def2-TZVP with CPCM chloroform, ORCA 6.1.1, TightSCF/TightOpt/DEFGRID3/Opt/Freq, harmonic RRHO thermochemistry at 298.15 K, G converted from 1 atm to a 1 mol/L standard state",
+          "definition": "ddG of the matched difference between the two levels of theory: (G7_a - G7_b) - (G1_a - G1_b)"
+        },
+        {
+          "name": "delta_PI1_neutral_beta-prime_goodvibes_minus_method1",
+          "value": -0.6033806755493316,
+          "unit": "kcal/mol",
+          "conditions": "GoodVibes 4.3.0 independent re-analysis of the same ORCA frequencies (RRHO, 1 mol/L standard state) compared with method 1: B3LYP-D3(BJ)/def2-TZVP with CPCM chloroform, ORCA 6.1.1, TightSCF/TightOpt/DEFGRID3/Opt/Freq, harmonic RRHO thermochemistry at 298.15 K, G converted from 1 atm to a 1 mol/L standard state",
+          "definition": "difference between the reaction free energy from the independent GoodVibes thermochemistry and the ORCA value of the same reaction"
+        },
+        {
+          "name": "delta_PI1_cyclic_C4_gamma_vs_simple_C4_gamma_method7_minus_method1",
+          "value": -3.495752420840681,
+          "unit": "kcal/mol",
+          "conditions": "method 7: wB97M-V/def2-TZVPD with SMD chloroform, ORCA 6.1.1, DEFGRID3 single point on the converged method-1 geometry, G7 = E7 + (G1 - E1) compared with method 1: B3LYP-D3(BJ)/def2-TZVP with CPCM chloroform, ORCA 6.1.1, TightSCF/TightOpt/DEFGRID3/Opt/Freq, harmonic RRHO thermochemistry at 298.15 K, G converted from 1 atm to a 1 mol/L standard state",
+          "definition": "ddG of the matched difference between the two levels of theory: (G7_a - G7_b) - (G1_a - G1_b)"
+        },
+        {
+          "name": "delta_PI1_cyclic_C4_gamma_vs_simple_C4_gamma_goodvibes_minus_method1",
+          "value": -0.0807524208406818,
+          "unit": "kcal/mol",
+          "conditions": "GoodVibes 4.3.0 independent re-analysis of the same ORCA frequencies (RRHO, 1 mol/L standard state) compared with method 1: B3LYP-D3(BJ)/def2-TZVP with CPCM chloroform, ORCA 6.1.1, TightSCF/TightOpt/DEFGRID3/Opt/Freq, harmonic RRHO thermochemistry at 298.15 K, G converted from 1 atm to a 1 mol/L standard state",
+          "definition": "difference between the reaction free energy from the independent GoodVibes thermochemistry and the ORCA value of the same reaction"
+        },
+        {
+          "name": "delta_PI1_cyclic_C2_alpha_vs_simple_C2_alpha_method7_minus_method1",
+          "value": -4.011331160282456,
+          "unit": "kcal/mol",
+          "conditions": "method 7: wB97M-V/def2-TZVPD with SMD chloroform, ORCA 6.1.1, DEFGRID3 single point on the converged method-1 geometry, G7 = E7 + (G1 - E1) compared with method 1: B3LYP-D3(BJ)/def2-TZVP with CPCM chloroform, ORCA 6.1.1, TightSCF/TightOpt/DEFGRID3/Opt/Freq, harmonic RRHO thermochemistry at 298.15 K, G converted from 1 atm to a 1 mol/L standard state",
+          "definition": "ddG of the matched difference between the two levels of theory: (G7_a - G7_b) - (G1_a - G1_b)"
+        },
+        {
+          "name": "delta_PI1_cyclic_C2_alpha_vs_simple_C2_alpha_goodvibes_minus_method1",
+          "value": -0.43533116028245544,
+          "unit": "kcal/mol",
+          "conditions": "GoodVibes 4.3.0 independent re-analysis of the same ORCA frequencies (RRHO, 1 mol/L standard state) compared with method 1: B3LYP-D3(BJ)/def2-TZVP with CPCM chloroform, ORCA 6.1.1, TightSCF/TightOpt/DEFGRID3/Opt/Freq, harmonic RRHO thermochemistry at 298.15 K, G converted from 1 atm to a 1 mol/L standard state",
+          "definition": "difference between the reaction free energy from the independent GoodVibes thermochemistry and the ORCA value of the same reaction"
+        },
+        {
+          "name": "delta_PI1_cyclic_C4_gamma_vs_simple_C21_betap_method7_minus_method1",
+          "value": -4.577581142583677,
+          "unit": "kcal/mol",
+          "conditions": "method 7: wB97M-V/def2-TZVPD with SMD chloroform, ORCA 6.1.1, DEFGRID3 single point on the converged method-1 geometry, G7 = E7 + (G1 - E1) compared with method 1: B3LYP-D3(BJ)/def2-TZVP with CPCM chloroform, ORCA 6.1.1, TightSCF/TightOpt/DEFGRID3/Opt/Freq, harmonic RRHO thermochemistry at 298.15 K, G converted from 1 atm to a 1 mol/L standard state",
+          "definition": "ddG of the matched difference between the two levels of theory: (G7_a - G7_b) - (G1_a - G1_b)"
+        },
+        {
+          "name": "delta_PI1_cyclic_C4_gamma_vs_simple_C21_betap_goodvibes_minus_method1",
+          "value": -0.06858114258367731,
+          "unit": "kcal/mol",
+          "conditions": "GoodVibes 4.3.0 independent re-analysis of the same ORCA frequencies (RRHO, 1 mol/L standard state) compared with method 1: B3LYP-D3(BJ)/def2-TZVP with CPCM chloroform, ORCA 6.1.1, TightSCF/TightOpt/DEFGRID3/Opt/Freq, harmonic RRHO thermochemistry at 298.15 K, G converted from 1 atm to a 1 mol/L standard state",
+          "definition": "difference between the reaction free energy from the independent GoodVibes thermochemistry and the ORCA value of the same reaction"
+        },
+        {
+          "name": "delta_PI1_cycl_C4_gamma_method7_minus_method1",
+          "value": 1.9096164119047538,
+          "unit": "kcal/mol",
+          "conditions": "method 7: wB97M-V/def2-TZVPD with SMD chloroform, ORCA 6.1.1, DEFGRID3 single point on the converged method-1 geometry, G7 = E7 + (G1 - E1) compared with method 1: B3LYP-D3(BJ)/def2-TZVP with CPCM chloroform, ORCA 6.1.1, TightSCF/TightOpt/DEFGRID3/Opt/Freq, harmonic RRHO thermochemistry at 298.15 K, G converted from 1 atm to a 1 mol/L standard state",
+          "definition": "ddG of the matched difference between the two levels of theory: (G7_a - G7_b) - (G1_a - G1_b)"
+        },
+        {
+          "name": "delta_PI1_cycl_C4_gamma_goodvibes_minus_method1",
+          "value": 0.10761641190475402,
+          "unit": "kcal/mol",
+          "conditions": "GoodVibes 4.3.0 independent re-analysis of the same ORCA frequencies (RRHO, 1 mol/L standard state) compared with method 1: B3LYP-D3(BJ)/def2-TZVP with CPCM chloroform, ORCA 6.1.1, TightSCF/TightOpt/DEFGRID3/Opt/Freq, harmonic RRHO thermochemistry at 298.15 K, G converted from 1 atm to a 1 mol/L standard state",
+          "definition": "difference between the reaction free energy from the independent GoodVibes thermochemistry and the ORCA value of the same reaction"
+        },
+        {
+          "name": "delta_PI1_cycl_C2_alpha_method7_minus_method1",
+          "value": -4.319841406692875,
+          "unit": "kcal/mol",
+          "conditions": "method 7: wB97M-V/def2-TZVPD with SMD chloroform, ORCA 6.1.1, DEFGRID3 single point on the converged method-1 geometry, G7 = E7 + (G1 - E1) compared with method 1: B3LYP-D3(BJ)/def2-TZVP with CPCM chloroform, ORCA 6.1.1, TightSCF/TightOpt/DEFGRID3/Opt/Freq, harmonic RRHO thermochemistry at 298.15 K, G converted from 1 atm to a 1 mol/L standard state",
+          "definition": "ddG of the matched difference between the two levels of theory: (G7_a - G7_b) - (G1_a - G1_b)"
+        },
+        {
+          "name": "delta_PI1_cycl_C2_alpha_goodvibes_minus_method1",
+          "value": 0.2171585933071256,
+          "unit": "kcal/mol",
+          "conditions": "GoodVibes 4.3.0 independent re-analysis of the same ORCA frequencies (RRHO, 1 mol/L standard state) compared with method 1: B3LYP-D3(BJ)/def2-TZVP with CPCM chloroform, ORCA 6.1.1, TightSCF/TightOpt/DEFGRID3/Opt/Freq, harmonic RRHO thermochemistry at 298.15 K, G converted from 1 atm to a 1 mol/L standard state",
+          "definition": "difference between the reaction free energy from the independent GoodVibes thermochemistry and the ORCA value of the same reaction"
+        },
+        {
+          "name": "delta_PI1_second_PI1_bis_C4_C21_method7_minus_method1",
+          "value": -3.004687280738011,
+          "unit": "kcal/mol",
+          "conditions": "method 7: wB97M-V/def2-TZVPD with SMD chloroform, ORCA 6.1.1, DEFGRID3 single point on the converged method-1 geometry, G7 = E7 + (G1 - E1) compared with method 1: B3LYP-D3(BJ)/def2-TZVP with CPCM chloroform, ORCA 6.1.1, TightSCF/TightOpt/DEFGRID3/Opt/Freq, harmonic RRHO thermochemistry at 298.15 K, G converted from 1 atm to a 1 mol/L standard state",
+          "definition": "ddG of the matched difference between the two levels of theory: (G7_a - G7_b) - (G1_a - G1_b)"
+        },
+        {
+          "name": "delta_PI1_second_PI1_bis_C4_C21_goodvibes_minus_method1",
+          "value": -0.09868728073801059,
+          "unit": "kcal/mol",
+          "conditions": "GoodVibes 4.3.0 independent re-analysis of the same ORCA frequencies (RRHO, 1 mol/L standard state) compared with method 1: B3LYP-D3(BJ)/def2-TZVP with CPCM chloroform, ORCA 6.1.1, TightSCF/TightOpt/DEFGRID3/Opt/Freq, harmonic RRHO thermochemistry at 298.15 K, G converted from 1 atm to a 1 mol/L standard state",
+          "definition": "difference between the reaction free energy from the independent GoodVibes thermochemistry and the ORCA value of the same reaction"
+        },
+        {
+          "name": "delta_PI1_second_PI1_bis_C3_method7_minus_method1",
+          "value": -4.44775810566204,
+          "unit": "kcal/mol",
+          "conditions": "method 7: wB97M-V/def2-TZVPD with SMD chloroform, ORCA 6.1.1, DEFGRID3 single point on the converged method-1 geometry, G7 = E7 + (G1 - E1) compared with method 1: B3LYP-D3(BJ)/def2-TZVP with CPCM chloroform, ORCA 6.1.1, TightSCF/TightOpt/DEFGRID3/Opt/Freq, harmonic RRHO thermochemistry at 298.15 K, G converted from 1 atm to a 1 mol/L standard state",
+          "definition": "ddG of the matched difference between the two levels of theory: (G7_a - G7_b) - (G1_a - G1_b)"
+        },
+        {
+          "name": "delta_PI1_second_PI1_bis_C3_goodvibes_minus_method1",
+          "value": -0.23875810566204025,
+          "unit": "kcal/mol",
+          "conditions": "GoodVibes 4.3.0 independent re-analysis of the same ORCA frequencies (RRHO, 1 mol/L standard state) compared with method 1: B3LYP-D3(BJ)/def2-TZVP with CPCM chloroform, ORCA 6.1.1, TightSCF/TightOpt/DEFGRID3/Opt/Freq, harmonic RRHO thermochemistry at 298.15 K, G converted from 1 atm to a 1 mol/L standard state",
+          "definition": "difference between the reaction free energy from the independent GoodVibes thermochemistry and the ORCA value of the same reaction"
+        },
+        {
+          "name": "delta_PI1_second_PI1_bis_C4_C24_method7_minus_method1",
+          "value": -3.156408958343091,
+          "unit": "kcal/mol",
+          "conditions": "method 7: wB97M-V/def2-TZVPD with SMD chloroform, ORCA 6.1.1, DEFGRID3 single point on the converged method-1 geometry, G7 = E7 + (G1 - E1) compared with method 1: B3LYP-D3(BJ)/def2-TZVP with CPCM chloroform, ORCA 6.1.1, TightSCF/TightOpt/DEFGRID3/Opt/Freq, harmonic RRHO thermochemistry at 298.15 K, G converted from 1 atm to a 1 mol/L standard state",
+          "definition": "ddG of the matched difference between the two levels of theory: (G7_a - G7_b) - (G1_a - G1_b)"
+        },
+        {
+          "name": "delta_PI1_second_PI1_bis_C4_C24_goodvibes_minus_method1",
+          "value": -0.04640895834308978,
+          "unit": "kcal/mol",
+          "conditions": "GoodVibes 4.3.0 independent re-analysis of the same ORCA frequencies (RRHO, 1 mol/L standard state) compared with method 1: B3LYP-D3(BJ)/def2-TZVP with CPCM chloroform, ORCA 6.1.1, TightSCF/TightOpt/DEFGRID3/Opt/Freq, harmonic RRHO thermochemistry at 298.15 K, G converted from 1 atm to a 1 mol/L standard state",
+          "definition": "difference between the reaction free energy from the independent GoodVibes thermochemistry and the ORCA value of the same reaction"
+        },
+        {
+          "name": "delta_PI1_second_PI1_bis_C24_method7_minus_method1",
+          "value": -2.7252272730312512,
+          "unit": "kcal/mol",
+          "conditions": "method 7: wB97M-V/def2-TZVPD with SMD chloroform, ORCA 6.1.1, DEFGRID3 single point on the converged method-1 geometry, G7 = E7 + (G1 - E1) compared with method 1: B3LYP-D3(BJ)/def2-TZVP with CPCM chloroform, ORCA 6.1.1, TightSCF/TightOpt/DEFGRID3/Opt/Freq, harmonic RRHO thermochemistry at 298.15 K, G converted from 1 atm to a 1 mol/L standard state",
+          "definition": "ddG of the matched difference between the two levels of theory: (G7_a - G7_b) - (G1_a - G1_b)"
+        },
+        {
+          "name": "delta_PI1_second_PI1_bis_C24_goodvibes_minus_method1",
+          "value": -0.42922727303125185,
+          "unit": "kcal/mol",
+          "conditions": "GoodVibes 4.3.0 independent re-analysis of the same ORCA frequencies (RRHO, 1 mol/L standard state) compared with method 1: B3LYP-D3(BJ)/def2-TZVP with CPCM chloroform, ORCA 6.1.1, TightSCF/TightOpt/DEFGRID3/Opt/Freq, harmonic RRHO thermochemistry at 298.15 K, G converted from 1 atm to a 1 mol/L standard state",
+          "definition": "difference between the reaction free energy from the independent GoodVibes thermochemistry and the ORCA value of the same reaction"
+        },
+        {
+          "name": "delta_PI2_cyclic_C4_gamma_vs_simple_C4_gamma_method7_minus_method1",
+          "value": -2.290311376607927,
+          "unit": "kcal/mol",
+          "conditions": "method 7: wB97M-V/def2-TZVPD with SMD chloroform, ORCA 6.1.1, DEFGRID3 single point on the converged method-1 geometry, G7 = E7 + (G1 - E1) compared with method 1: B3LYP-D3(BJ)/def2-TZVP with CPCM chloroform, ORCA 6.1.1, TightSCF/TightOpt/DEFGRID3/Opt/Freq, harmonic RRHO thermochemistry at 298.15 K, G converted from 1 atm to a 1 mol/L standard state",
+          "definition": "ddG of the matched difference between the two levels of theory: (G7_a - G7_b) - (G1_a - G1_b)"
+        },
+        {
+          "name": "delta_PI2_cyclic_C4_gamma_vs_simple_C4_gamma_goodvibes_minus_method1",
+          "value": 0.29668862339207314,
+          "unit": "kcal/mol",
+          "conditions": "GoodVibes 4.3.0 independent re-analysis of the same ORCA frequencies (RRHO, 1 mol/L standard state) compared with method 1: B3LYP-D3(BJ)/def2-TZVP with CPCM chloroform, ORCA 6.1.1, TightSCF/TightOpt/DEFGRID3/Opt/Freq, harmonic RRHO thermochemistry at 298.15 K, G converted from 1 atm to a 1 mol/L standard state",
+          "definition": "difference between the reaction free energy from the independent GoodVibes thermochemistry and the ORCA value of the same reaction"
+        },
+        {
+          "name": "delta_PI2_cyclic_C2_alpha_vs_simple_C2_alpha_method7_minus_method1",
+          "value": -3.065478620254283,
+          "unit": "kcal/mol",
+          "conditions": "method 7: wB97M-V/def2-TZVPD with SMD chloroform, ORCA 6.1.1, DEFGRID3 single point on the converged method-1 geometry, G7 = E7 + (G1 - E1) compared with method 1: B3LYP-D3(BJ)/def2-TZVP with CPCM chloroform, ORCA 6.1.1, TightSCF/TightOpt/DEFGRID3/Opt/Freq, harmonic RRHO thermochemistry at 298.15 K, G converted from 1 atm to a 1 mol/L standard state",
+          "definition": "ddG of the matched difference between the two levels of theory: (G7_a - G7_b) - (G1_a - G1_b)"
+        },
+        {
+          "name": "delta_PI2_cyclic_C2_alpha_vs_simple_C2_alpha_goodvibes_minus_method1",
+          "value": 0.6535213797457171,
+          "unit": "kcal/mol",
+          "conditions": "GoodVibes 4.3.0 independent re-analysis of the same ORCA frequencies (RRHO, 1 mol/L standard state) compared with method 1: B3LYP-D3(BJ)/def2-TZVP with CPCM chloroform, ORCA 6.1.1, TightSCF/TightOpt/DEFGRID3/Opt/Freq, harmonic RRHO thermochemistry at 298.15 K, G converted from 1 atm to a 1 mol/L standard state",
+          "definition": "difference between the reaction free energy from the independent GoodVibes thermochemistry and the ORCA value of the same reaction"
+        },
+        {
+          "name": "delta_PI2_cyclic_C4_gamma_vs_simple_C21_betap_method7_minus_method1",
+          "value": -2.472318569563794,
+          "unit": "kcal/mol",
+          "conditions": "method 7: wB97M-V/def2-TZVPD with SMD chloroform, ORCA 6.1.1, DEFGRID3 single point on the converged method-1 geometry, G7 = E7 + (G1 - E1) compared with method 1: B3LYP-D3(BJ)/def2-TZVP with CPCM chloroform, ORCA 6.1.1, TightSCF/TightOpt/DEFGRID3/Opt/Freq, harmonic RRHO thermochemistry at 298.15 K, G converted from 1 atm to a 1 mol/L standard state",
+          "definition": "ddG of the matched difference between the two levels of theory: (G7_a - G7_b) - (G1_a - G1_b)"
+        },
+        {
+          "name": "delta_PI2_cyclic_C4_gamma_vs_simple_C21_betap_goodvibes_minus_method1",
+          "value": 0.20968143043620646,
+          "unit": "kcal/mol",
+          "conditions": "GoodVibes 4.3.0 independent re-analysis of the same ORCA frequencies (RRHO, 1 mol/L standard state) compared with method 1: B3LYP-D3(BJ)/def2-TZVP with CPCM chloroform, ORCA 6.1.1, TightSCF/TightOpt/DEFGRID3/Opt/Freq, harmonic RRHO thermochemistry at 298.15 K, G converted from 1 atm to a 1 mol/L standard state",
+          "definition": "difference between the reaction free energy from the independent GoodVibes thermochemistry and the ORCA value of the same reaction"
+        },
+        {
+          "name": "delta_PI2_cyclic_C2_alpha_vs_simple_C21_betap_method7_minus_method1",
+          "value": -4.17716352257708,
+          "unit": "kcal/mol",
+          "conditions": "method 7: wB97M-V/def2-TZVPD with SMD chloroform, ORCA 6.1.1, DEFGRID3 single point on the converged method-1 geometry, G7 = E7 + (G1 - E1) compared with method 1: B3LYP-D3(BJ)/def2-TZVP with CPCM chloroform, ORCA 6.1.1, TightSCF/TightOpt/DEFGRID3/Opt/Freq, harmonic RRHO thermochemistry at 298.15 K, G converted from 1 atm to a 1 mol/L standard state",
+          "definition": "ddG of the matched difference between the two levels of theory: (G7_a - G7_b) - (G1_a - G1_b)"
+        },
+        {
+          "name": "delta_PI2_cyclic_C2_alpha_vs_simple_C21_betap_goodvibes_minus_method1",
+          "value": -0.28316352257707944,
+          "unit": "kcal/mol",
+          "conditions": "GoodVibes 4.3.0 independent re-analysis of the same ORCA frequencies (RRHO, 1 mol/L standard state) compared with method 1: B3LYP-D3(BJ)/def2-TZVP with CPCM chloroform, ORCA 6.1.1, TightSCF/TightOpt/DEFGRID3/Opt/Freq, harmonic RRHO thermochemistry at 298.15 K, G converted from 1 atm to a 1 mol/L standard state",
+          "definition": "difference between the reaction free energy from the independent GoodVibes thermochemistry and the ORCA value of the same reaction"
+        },
+        {
+          "name": "delta_PI2_neutral_beta-prime_method7_minus_method1",
+          "value": 2.1935040562829444,
+          "unit": "kcal/mol",
+          "conditions": "method 7: wB97M-V/def2-TZVPD with SMD chloroform, ORCA 6.1.1, DEFGRID3 single point on the converged method-1 geometry, G7 = E7 + (G1 - E1) compared with method 1: B3LYP-D3(BJ)/def2-TZVP with CPCM chloroform, ORCA 6.1.1, TightSCF/TightOpt/DEFGRID3/Opt/Freq, harmonic RRHO thermochemistry at 298.15 K, G converted from 1 atm to a 1 mol/L standard state",
+          "definition": "ddG of the matched difference between the two levels of theory: (G7_a - G7_b) - (G1_a - G1_b)"
+        },
+        {
+          "name": "delta_PI2_neutral_beta-prime_goodvibes_minus_method1",
+          "value": -0.22849594371705617,
+          "unit": "kcal/mol",
+          "conditions": "GoodVibes 4.3.0 independent re-analysis of the same ORCA frequencies (RRHO, 1 mol/L standard state) compared with method 1: B3LYP-D3(BJ)/def2-TZVP with CPCM chloroform, ORCA 6.1.1, TightSCF/TightOpt/DEFGRID3/Opt/Freq, harmonic RRHO thermochemistry at 298.15 K, G converted from 1 atm to a 1 mol/L standard state",
+          "definition": "difference between the reaction free energy from the independent GoodVibes thermochemistry and the ORCA value of the same reaction"
+        },
+        {
+          "name": "delta_PI2_cycl_C4_gamma_method7_minus_method1",
+          "value": -5.360174800359836,
+          "unit": "kcal/mol",
+          "conditions": "method 7: wB97M-V/def2-TZVPD with SMD chloroform, ORCA 6.1.1, DEFGRID3 single point on the converged method-1 geometry, G7 = E7 + (G1 - E1) compared with method 1: B3LYP-D3(BJ)/def2-TZVP with CPCM chloroform, ORCA 6.1.1, TightSCF/TightOpt/DEFGRID3/Opt/Freq, harmonic RRHO thermochemistry at 298.15 K, G converted from 1 atm to a 1 mol/L standard state",
+          "definition": "ddG of the matched difference between the two levels of theory: (G7_a - G7_b) - (G1_a - G1_b)"
+        },
+        {
+          "name": "delta_PI2_cycl_C4_gamma_goodvibes_minus_method1",
+          "value": 0.6408251996401653,
+          "unit": "kcal/mol",
+          "conditions": "GoodVibes 4.3.0 independent re-analysis of the same ORCA frequencies (RRHO, 1 mol/L standard state) compared with method 1: B3LYP-D3(BJ)/def2-TZVP with CPCM chloroform, ORCA 6.1.1, TightSCF/TightOpt/DEFGRID3/Opt/Freq, harmonic RRHO thermochemistry at 298.15 K, G converted from 1 atm to a 1 mol/L standard state",
+          "definition": "difference between the reaction free energy from the independent GoodVibes thermochemistry and the ORCA value of the same reaction"
+        },
+        {
+          "name": "delta_PI2_cycl_C2_alpha_method7_minus_method1",
+          "value": -5.182644537393846,
+          "unit": "kcal/mol",
+          "conditions": "method 7: wB97M-V/def2-TZVPD with SMD chloroform, ORCA 6.1.1, DEFGRID3 single point on the converged method-1 geometry, G7 = E7 + (G1 - E1) compared with method 1: B3LYP-D3(BJ)/def2-TZVP with CPCM chloroform, ORCA 6.1.1, TightSCF/TightOpt/DEFGRID3/Opt/Freq, harmonic RRHO thermochemistry at 298.15 K, G converted from 1 atm to a 1 mol/L standard state",
+          "definition": "ddG of the matched difference between the two levels of theory: (G7_a - G7_b) - (G1_a - G1_b)"
+        },
+        {
+          "name": "delta_PI2_cycl_C2_alpha_goodvibes_minus_method1",
+          "value": 0.23235546260615436,
+          "unit": "kcal/mol",
+          "conditions": "GoodVibes 4.3.0 independent re-analysis of the same ORCA frequencies (RRHO, 1 mol/L standard state) compared with method 1: B3LYP-D3(BJ)/def2-TZVP with CPCM chloroform, ORCA 6.1.1, TightSCF/TightOpt/DEFGRID3/Opt/Freq, harmonic RRHO thermochemistry at 298.15 K, G converted from 1 atm to a 1 mol/L standard state",
+          "definition": "difference between the reaction free energy from the independent GoodVibes thermochemistry and the ORCA value of the same reaction"
+        }
+      ]
+    },
+    {
+      "evidence_id": "EV10",
+      "investigation_ids": [
+        "INV2",
+        "INV3"
+      ],
+      "description": "Conditional equilibrium estimate of the neutral product mixture, and the absolute neutral product ranking. Distributing the seven neutral products of each substrate over their method-1 formation free energies (all referenced to substrate + MeSH) gives, for PI1, 98.4 % simple gamma (C4, SMe on C4), 1.5 % simple delta (C5) and 0.11 % simple alpha (C2), with the simple beta'-adduct and both cyclic products below 0.01 % each. For PI2 the distribution is 88.5 % simple gamma (C4), 10.8 % cyclic gamma (O26-C4, SMe on C21), 0.47 % simple delta, 0.20 % simple alpha and everything else below 0.01 %: the two lowest PI2 neutral products, simple gamma (-2.011 kcal/mol) and cyclic gamma (-0.766 kcal/mol), are separated by only 1.245 kcal/mol. These are conditional equilibrium estimates at a 1 mol/L standard state; they are not predicted experimental product distributions and they assume that the computed minima are the only populated species and that the reaction is under thermodynamic control.",
+      "artifact_paths": [
+        "outputs/final_summary.json",
+        "outputs/final_summary.csv",
+        "outputs/dft_reactions.json"
+      ],
+      "quantities": [
+        {
+          "name": "equilibrium_share_PI1_PI1_simple_C2_alpha",
+          "value": 0.0011016221163927273,
+          "unit": "fraction",
+          "conditions": "method 1: B3LYP-D3(BJ)/def2-TZVP with CPCM chloroform, ORCA 6.1.1, TightSCF/TightOpt/DEFGRID3/Opt/Freq, harmonic RRHO thermochemistry at 298.15 K, G converted from 1 atm to a 1 mol/L standard state; Boltzmann distribution over the seven neutral products of the substrate at 298.15 K, 1 mol/L standard state",
+          "definition": "conditional equilibrium share of this neutral product among the seven neutral products of PI1; a conditional equilibrium estimate, not an observed distribution"
+        },
+        {
+          "name": "equilibrium_share_PI1_PI1_simple_C3_beta",
+          "value": 8.691235625893023e-07,
+          "unit": "fraction",
+          "conditions": "method 1: B3LYP-D3(BJ)/def2-TZVP with CPCM chloroform, ORCA 6.1.1, TightSCF/TightOpt/DEFGRID3/Opt/Freq, harmonic RRHO thermochemistry at 298.15 K, G converted from 1 atm to a 1 mol/L standard state; Boltzmann distribution over the seven neutral products of the substrate at 298.15 K, 1 mol/L standard state",
+          "definition": "conditional equilibrium share of this neutral product among the seven neutral products of PI1; a conditional equilibrium estimate, not an observed distribution"
+        },
+        {
+          "name": "equilibrium_share_PI1_PI1_simple_C4_gamma",
+          "value": 0.9837325887087115,
+          "unit": "fraction",
+          "conditions": "method 1: B3LYP-D3(BJ)/def2-TZVP with CPCM chloroform, ORCA 6.1.1, TightSCF/TightOpt/DEFGRID3/Opt/Freq, harmonic RRHO thermochemistry at 298.15 K, G converted from 1 atm to a 1 mol/L standard state; Boltzmann distribution over the seven neutral products of the substrate at 298.15 K, 1 mol/L standard state",
+          "definition": "conditional equilibrium share of this neutral product among the seven neutral products of PI1; a conditional equilibrium estimate, not an observed distribution"
+        },
+        {
+          "name": "equilibrium_share_PI1_PI1_simple_C5_delta",
+          "value": 0.015155568398376573,
+          "unit": "fraction",
+          "conditions": "method 1: B3LYP-D3(BJ)/def2-TZVP with CPCM chloroform, ORCA 6.1.1, TightSCF/TightOpt/DEFGRID3/Opt/Freq, harmonic RRHO thermochemistry at 298.15 K, G converted from 1 atm to a 1 mol/L standard state; Boltzmann distribution over the seven neutral products of the substrate at 298.15 K, 1 mol/L standard state",
+          "definition": "conditional equilibrium share of this neutral product among the seven neutral products of PI1; a conditional equilibrium estimate, not an observed distribution"
+        },
+        {
+          "name": "equilibrium_share_PI1_PI1_simple_C21_betap",
+          "value": 9.33684730159852e-06,
+          "unit": "fraction",
+          "conditions": "method 1: B3LYP-D3(BJ)/def2-TZVP with CPCM chloroform, ORCA 6.1.1, TightSCF/TightOpt/DEFGRID3/Opt/Freq, harmonic RRHO thermochemistry at 298.15 K, G converted from 1 atm to a 1 mol/L standard state; Boltzmann distribution over the seven neutral products of the substrate at 298.15 K, 1 mol/L standard state",
+          "definition": "conditional equilibrium share of this neutral product among the seven neutral products of PI1; a conditional equilibrium estimate, not an observed distribution"
+        },
+        {
+          "name": "equilibrium_share_PI1_PI1_cyc_C2_alpha",
+          "value": 2.802053879451843e-17,
+          "unit": "fraction",
+          "conditions": "method 1: B3LYP-D3(BJ)/def2-TZVP with CPCM chloroform, ORCA 6.1.1, TightSCF/TightOpt/DEFGRID3/Opt/Freq, harmonic RRHO thermochemistry at 298.15 K, G converted from 1 atm to a 1 mol/L standard state; Boltzmann distribution over the seven neutral products of the substrate at 298.15 K, 1 mol/L standard state",
+          "definition": "conditional equilibrium share of this neutral product among the seven neutral products of PI1; a conditional equilibrium estimate, not an observed distribution"
+        },
+        {
+          "name": "equilibrium_share_PI1_PI1_cyc_C4_gamma",
+          "value": 1.480565503678635e-08,
+          "unit": "fraction",
+          "conditions": "method 1: B3LYP-D3(BJ)/def2-TZVP with CPCM chloroform, ORCA 6.1.1, TightSCF/TightOpt/DEFGRID3/Opt/Freq, harmonic RRHO thermochemistry at 298.15 K, G converted from 1 atm to a 1 mol/L standard state; Boltzmann distribution over the seven neutral products of the substrate at 298.15 K, 1 mol/L standard state",
+          "definition": "conditional equilibrium share of this neutral product among the seven neutral products of PI1; a conditional equilibrium estimate, not an observed distribution"
+        },
+        {
+          "name": "equilibrium_share_PI2_PI2_simple_C2_alpha",
+          "value": 0.001970142968362641,
+          "unit": "fraction",
+          "conditions": "method 1: B3LYP-D3(BJ)/def2-TZVP with CPCM chloroform, ORCA 6.1.1, TightSCF/TightOpt/DEFGRID3/Opt/Freq, harmonic RRHO thermochemistry at 298.15 K, G converted from 1 atm to a 1 mol/L standard state; Boltzmann distribution over the seven neutral products of the substrate at 298.15 K, 1 mol/L standard state",
+          "definition": "conditional equilibrium share of this neutral product among the seven neutral products of PI2; a conditional equilibrium estimate, not an observed distribution"
+        },
+        {
+          "name": "equilibrium_share_PI2_PI2_simple_C3_beta",
+          "value": 1.0863022407477616e-05,
+          "unit": "fraction",
+          "conditions": "method 1: B3LYP-D3(BJ)/def2-TZVP with CPCM chloroform, ORCA 6.1.1, TightSCF/TightOpt/DEFGRID3/Opt/Freq, harmonic RRHO thermochemistry at 298.15 K, G converted from 1 atm to a 1 mol/L standard state; Boltzmann distribution over the seven neutral products of the substrate at 298.15 K, 1 mol/L standard state",
+          "definition": "conditional equilibrium share of this neutral product among the seven neutral products of PI2; a conditional equilibrium estimate, not an observed distribution"
+        },
+        {
+          "name": "equilibrium_share_PI2_PI2_simple_C4_gamma",
+          "value": 0.885130126265787,
+          "unit": "fraction",
+          "conditions": "method 1: B3LYP-D3(BJ)/def2-TZVP with CPCM chloroform, ORCA 6.1.1, TightSCF/TightOpt/DEFGRID3/Opt/Freq, harmonic RRHO thermochemistry at 298.15 K, G converted from 1 atm to a 1 mol/L standard state; Boltzmann distribution over the seven neutral products of the substrate at 298.15 K, 1 mol/L standard state",
+          "definition": "conditional equilibrium share of this neutral product among the seven neutral products of PI2; a conditional equilibrium estimate, not an observed distribution"
+        },
+        {
+          "name": "equilibrium_share_PI2_PI2_simple_C5_delta",
+          "value": 0.004698469531515537,
+          "unit": "fraction",
+          "conditions": "method 1: B3LYP-D3(BJ)/def2-TZVP with CPCM chloroform, ORCA 6.1.1, TightSCF/TightOpt/DEFGRID3/Opt/Freq, harmonic RRHO thermochemistry at 298.15 K, G converted from 1 atm to a 1 mol/L standard state; Boltzmann distribution over the seven neutral products of the substrate at 298.15 K, 1 mol/L standard state",
+          "definition": "conditional equilibrium share of this neutral product among the seven neutral products of PI2; a conditional equilibrium estimate, not an observed distribution"
+        },
+        {
+          "name": "equilibrium_share_PI2_PI2_simple_C21_betap",
+          "value": 3.095302343258401e-07,
+          "unit": "fraction",
+          "conditions": "method 1: B3LYP-D3(BJ)/def2-TZVP with CPCM chloroform, ORCA 6.1.1, TightSCF/TightOpt/DEFGRID3/Opt/Freq, harmonic RRHO thermochemistry at 298.15 K, G converted from 1 atm to a 1 mol/L standard state; Boltzmann distribution over the seven neutral products of the substrate at 298.15 K, 1 mol/L standard state",
+          "definition": "conditional equilibrium share of this neutral product among the seven neutral products of PI2; a conditional equilibrium estimate, not an observed distribution"
+        },
+        {
+          "name": "equilibrium_share_PI2_PI2_cyc_C2_alpha",
+          "value": 1.3189415690637356e-10,
+          "unit": "fraction",
+          "conditions": "method 1: B3LYP-D3(BJ)/def2-TZVP with CPCM chloroform, ORCA 6.1.1, TightSCF/TightOpt/DEFGRID3/Opt/Freq, harmonic RRHO thermochemistry at 298.15 K, G converted from 1 atm to a 1 mol/L standard state; Boltzmann distribution over the seven neutral products of the substrate at 298.15 K, 1 mol/L standard state",
+          "definition": "conditional equilibrium share of this neutral product among the seven neutral products of PI2; a conditional equilibrium estimate, not an observed distribution"
+        },
+        {
+          "name": "equilibrium_share_PI2_PI2_cyc_C4_gamma",
+          "value": 0.10819008854979899,
+          "unit": "fraction",
+          "conditions": "method 1: B3LYP-D3(BJ)/def2-TZVP with CPCM chloroform, ORCA 6.1.1, TightSCF/TightOpt/DEFGRID3/Opt/Freq, harmonic RRHO thermochemistry at 298.15 K, G converted from 1 atm to a 1 mol/L standard state; Boltzmann distribution over the seven neutral products of the substrate at 298.15 K, 1 mol/L standard state",
+          "definition": "conditional equilibrium share of this neutral product among the seven neutral products of PI2; a conditional equilibrium estimate, not an observed distribution"
+        }
+      ]
+    },
+    {
+      "evidence_id": "EV11",
+      "investigation_ids": [
+        "INV1",
+        "INV2"
+      ],
+      "description": "Electronic-state and structure bookkeeping. Every species was built with an explicit charge, radical count and proton count and was validated before any calculation; every ORCA input declared the charge and multiplicity explicitly (neutral substrates and protonated products charge 0, methanethiolate and every anionic intermediate charge -1, all closed-shell singlets). All 36 method-1 structures terminated normally with zero imaginary modes and all 36 method-7 single points produced a final energy.",
+      "artifact_paths": [
+        "outputs/species_validation.json",
+        "outputs/species_manifest.json",
+        "outputs/dft_energies.json",
+        "outputs/orca_decks/PI1_add_C21_betap_anion_m1.inp",
+        "outputs/m7_decks/PI1_add_C21_betap_anion.xyz"
+      ],
+      "quantities": [
+        {
+          "name": "n_species_with_method1_results",
+          "value": 36,
+          "unit": "count",
+          "conditions": "ORCA 6.1.1 method 1, opt+freq",
+          "definition": "species for which a converged method-1 optimisation and frequency analysis with zero imaginary modes was obtained"
+        },
+        {
+          "name": "n_imaginary_modes_total",
+          "value": 0,
+          "unit": "count",
+          "conditions": "method 1: B3LYP-D3(BJ)/def2-TZVP with CPCM chloroform, ORCA 6.1.1, TightSCF/TightOpt/DEFGRID3/Opt/Freq, harmonic RRHO thermochemistry at 298.15 K, G converted from 1 atm to a 1 mol/L standard state",
+          "definition": "sum of the imaginary-mode counts over all 36 optimised species"
+        },
+        {
+          "name": "n_embedded_structures_screened",
+          "value": 250,
+          "unit": "count",
+          "conditions": "GFN2-xTB/xtb 6.7.1 geometry optimisation",
+          "definition": "number of stereoisomer-embedded structures carried through the GFN2-xTB pre-screen"
+        },
+        {
+          "name": "n_xtb_jobs",
+          "value": 283,
+          "unit": "count",
+          "conditions": "GFN2-xTB/xtb 6.7.1",
+          "definition": "number of individual GFN2-xTB optimisation jobs of this run"
+        }
+      ]
+    }
+  ],
+  "conclusions": [
+    {
+      "conclusion_id": "C1",
+      "statement": "For PI1 the preferred initial methanethiolate addition is at the alpha carbon C2 of the alpha,beta-unsaturated ester (dG_anion = -2.42 kcal/mol), but this preference is weak: the beta-prime carbon C21 of the cyclic enone gives an anion only 0.51 kcal/mol higher. After protonation the preferred simple product is the gamma adduct at C4 (dG_neutral = -2.22 kcal/mol), 2.47 kcal/mol below the delta adduct at C5 and 4.03 kcal/mol below the alpha adduct at C2. The PI1 monoaddition product is therefore assigned as the gamma (C4) simple-addition product, with the alpha (C2) anion as the competing anionic site that is resolved only to within 0.5 kcal/mol.",
+      "evidence_ids": [
+        "EV1",
+        "EV2",
+        "EV10",
+        "EV11"
+      ],
+      "scope_and_uncertainty": "Method 1 free energies (B3LYP-D3BJ/def2-TZVP, CPCM chloroform, RRHO at 298.15 K, 1 mol/L standard state) referenced to PI1 + MeS- (anions) and PI1 + MeSH (neutrals). The lowest site is identical at method 1, method 7 and in the GoodVibes re-analysis, and the full anion ordering is identical at all three levels; the two leading anion sites are separated by less than the 5.4 kcal/mol maximum method-1/method-7 shift, so the PI1 anionic site preference is not resolved beyond alpha versus beta-prime. No measured product distribution was available."
+    },
+    {
+      "conclusion_id": "C2",
+      "statement": "For PI2 the preferred initial methanethiolate addition is unambiguously at the beta-prime carbon C21 of the cyclic enone (dG_anion = -3.03 kcal/mol, 3.62 kcal/mol below the next lowest site), and the preferred protonated simple product is again the gamma adduct at C4 (dG_neutral = -2.01 kcal/mol). The PI2 monoaddition therefore proceeds through the beta'-enolate, which is exactly the intermediate from which both candidate ring closures are defined.",
+      "evidence_ids": [
+        "EV3",
+        "EV4",
+        "EV10",
+        "EV11"
+      ],
+      "scope_and_uncertainty": "Same level of theory and reservoirs as C1. The identity of the lowest anion site is reproduced at all three levels, but the ordering of the four remaining PI2 anion sites (spread 4.81 kcal/mol) is not, so those sites are reported as unresolved among themselves."
+    },
+    {
+      "conclusion_id": "C3",
+      "statement": "Simple addition wins for PI1 and the cyclic route loses. The 5-endo (O25-C2) closure of the beta'-enolate is a genuine ring-closed anion but costs +17.20 kcal/mol, and the corresponding neutral cyclic product lies +15.72 kcal/mol above the simple beta'-adduct and +18.55 kcal/mol above the simple alpha adduct. The 5-exo (O25-C4) anion does not exist as a ring-closed minimum at all: it optimises to the open beta'-enolate bond graph (O25-C4 = 2.77 A, C=O restored at 1.246 A), so the apparently favourable -3.40 kcal/mol is a conformer difference and not a ring-closure free energy. The neutral 5-exo product does exist and lies +3.82 kcal/mol above the simple beta'-adduct. A stable endpoint therefore does not imply an accessible or competitive route for PI1.",
+      "evidence_ids": [
+        "EV5",
+        "EV7",
+        "EV9",
+        "EV10"
+      ],
+      "scope_and_uncertainty": "The connectivity verdicts come from the converged method-1 geometries, not from the labels of the seeds. The scans are GFN2-xTB/ALPB electronic-energy profiles over a finite interval and are not Gibbs barriers; the PI1 5-exo scan rises by only about 10 kcal/mol over the whole interval and its only interior maximum is shallow (2.9 kcal/mol prominence), so it resolves no pronounced maximum. The PI1 neutral 5-exo versus simple beta'-comparison is one of the two sign-unstable comparisons (+3.82 at method 1, -0.76 at method 7), so the statement that the PI1 cyclic gamma product is disfavoured rests on method 1 and GoodVibes, not on method 7. The conclusion is about thermodynamics and connectivity, not about a rate."
+    },
+    {
+      "conclusion_id": "C4",
+      "statement": "The PI1/PI2 contrast is not an artefact of the substrate labels: the two substrates differ in ring size, so the two mapped O-cyclisations are not the same transformation in the two cases (for PI1 both closures run across the five-membered enone ring; for PI2 the 5-endo closure O26-C2 closes a five-membered ring and the 5-exo closure O26-C4 closes a six-membered ring). For PI2 the balance between simple addition and cyclisation is reversed relative to PI1: along the dominant beta' addition channel the 5-exo (O26-C4) closure of the beta'-enolate is the favoured outcome. The neutral cyclic gamma product lies 7.56 kcal/mol below the simple beta'-adduct, the comparison keeps its sign at all three sources (-7.56, -10.04, -7.35 kcal/mol), and the relaxed profile of the ring-closing coordinate decreases monotonically from 7.84 A to 2.83 A with the new bond present in the final point, so the route is both thermodynamically favoured and directly accessible. The competing 5-endo (O26-C2) cyclic connectivity is a real ring-closed anion but is endothermic (+9.78 kcal/mol), its neutral product lies 4.60 kcal/mol above the simple beta'-adduct, and its relaxed profile passes through a pronounced maximum, so it is both the less stable and the less accessible of the two PI2 cyclic connectivities. One qualification is essential: the absolute lowest neutral product of PI2 is not the cyclic gamma product but the simple gamma adduct with SMe on C4 (-2.011 versus -0.766 kcal/mol), a difference of 1.245 kcal/mol that is smaller than the 5.36 kcal/mol spread between the computational sources and whose sign is not stable across them; the two products arise from different initial addition channels, so the statement that PI2 cyclises is a statement about the beta' channel, not about the lowest-energy neutral PI2 structure.",
+      "evidence_ids": [
+        "EV6",
+        "EV7",
+        "EV9",
+        "EV10"
+      ],
+      "scope_and_uncertainty": "Same level of theory and reservoirs as C1. The comparison PI2 cyclic gamma versus simple beta-prime keeps its sign at all three sources, but the like-for-like comparison against the simple gamma adduct (where the sulfur sits on the ring-closing carbon) is sign-unstable (+1.25 at method 1, -1.05 at method 7, +1.54 GoodVibes), so the absolute ranking of the two lowest PI2 neutral products is not resolved by this work. The comparison between the two PI2 cyclic connectivities is likewise not sign-stable across sources (-12.16 at method 1 versus -10.46 at method 7 for cyclic gamma versus cyclic alpha), so the rank of the two cyclic connectivities rests on a few kcal/mol. The PI2 5-endo scan shows a large interior maximum (58.3 kcal/mol above the open end, 18.3 kcal/mol prominence), which is an electronic-energy statement over a finite interval and not a Gibbs barrier."
+    },
+    {
+      "conclusion_id": "C5",
+      "statement": "A second methanethiol addition to PI1 is not thermodynamically competitive. At the 1 mol/L standard state all four second-addition candidates are endothermic: +3.61 kcal/mol for a second MeS at C3 of the beta'-mono-adduct, +4.49 kcal/mol for a second MeS at C21 of the gamma mono-adduct, +14.14 kcal/mol for a second MeS at the ketone carbon C24 of the beta'-mono-adduct and +18.91 kcal/mol for a second MeS at C24 of the gamma mono-adduct. The corresponding equilibrium constants at 1 mol/L are 2.3e-3, 5.1e-4, 4.3e-11 and 1.4e-14. Lowering the methanethiol activity to 0.1 or 0.01 mol/L lowers the increments by only 1.36 or 2.72 kcal/mol and does not make any of them favourable.",
+      "evidence_ids": [
+        "EV8",
+        "EV9"
+      ],
+      "scope_and_uncertainty": "This is a thermodynamic competitiveness statement computed from free energies. It is not a rate, not an observed fraction and not a prediction of an experimental product distribution; a kinetically trapped bis-adduct remains possible. The +3.61 kcal/mol increment is the least robust number in the set: it is +3.61 at method 1 and +3.37 with GoodVibes but -0.84 at method 7, so its sign is not stable across levels of theory, whereas the three much larger increments keep a positive sign everywhere."
+    },
+    {
+      "conclusion_id": "C6",
+      "statement": "The predictions are reliable at the level of the product classes and unreliable at the level of the finer site orderings and of two of the cyclic-versus-simple comparisons (and of the smallest second-addition increment). Across 17 informative comparisons evaluated at method 1, at method 7 and with an independent GoodVibes thermochemistry, the largest deviation between sources is 5.36 kcal/mol, 14 comparisons keep their sign, and the three comparisons that change sign are the PI1 cyclic gamma versus simple beta-prime comparison, the PI2 cyclic gamma versus simple gamma comparison and the PI1 second-addition increment of +3.61 kcal/mol. The conclusions that survive every source are: PI2 adds at beta-prime and protonates to the simple gamma product; PI1 protonates to the simple gamma product; PI2 closes to the cyclic gamma (O26-C4) product while PI1 does not close competitively; and a second addition to PI1 is not thermodynamically competitive.",
+      "evidence_ids": [
+        "EV9",
+        "EV1",
+        "EV2",
+        "EV3",
+        "EV4",
+        "EV6",
+        "EV8"
+      ],
+      "scope_and_uncertainty": "The sensitivity analysis varies the level of theory (B3LYP-D3BJ/def2-TZVP vs wB97M-V/def2-TZVPD) and the thermochemistry implementation (ORCA RRHO vs GoodVibes 4.3.0) but not the solvent model, the functional family of the dispersion correction, the standard state, the conformational sampling of the cyclic transition region, or the treatment of anionic species in solution. The GFN2-xTB conformer spread inside a single species reaches 13.9 kcal/mol for the PI2 cyclic products, which is a reminder that the single-isomer-per-species protocol is the dominant uncontrolled approximation."
+    }
+  ],
+  "limitations": [
+    "No measured product distribution was supplied. Every selectivity number in this report is a computed free energy (or a conditional equilibrium estimate derived from one), not an experimental observation, and the conclusions are predictions.",
+    "The relaxed scans are GFN2-xTB/ALPB chloroform electronic-energy profiles over a finite interval. They are used as connectivity and accessibility evidence only; they are not Gibbs free-energy barriers and a finite scan cannot rule out an unresolved narrow maximum.",
+    "No transition state was located or confirmed. No saddle point with a single relevant imaginary mode was computed, so the accessibility claims rest on relaxed profiles and on the behaviour of ring-closed seeds under unconstrained optimisation, not on validated transition states.",
+    "Endpoint stability was not used as a substitute for formation selectivity. For PI1 the neutral 5-exo product is a genuine minimum but is disfavoured; for PI2 the 5-endo anion is a genuine minimum but is disfavoured and lies beyond a maximum on the ring-closing coordinate.",
+    "Only one conformer per species was carried to DFT. The GFN2-xTB conformer spread within a species reaches 13.9 kcal/mol (PI2 cyclic products), so an alternative conformer could change the finer orderings reported here.",
+    "RRHO thermochemistry without quasi-harmonic or anharmonic corrections was used throughout; low-frequency modes were not treated specially. Anions in solution are additionally subject to the known inadequacy of continuum solvation for diffuse charge, which is not corrected here.",
+    "The anionic and the neutral networks are referenced to different reservoirs (MeS- and MeSH) and no bare-proton energy is used, so the anionic and the neutral free energies are not directly comparable with one another and no protonation free energy is reported.",
+    "The PI1 5-exo anionic 'cyclisation energy' is not a ring-closure free energy: the optimised anion has the open beta'-enolate bond graph, so that number is a conformer difference within the open enolate and is reported as such.",
+    "The thermodynamic-control assumption behind the equilibrium shares is not established experimentally; the shares are conditional estimates.",
+    "Method-7 energies are single points on the method-1 geometries, so they test the electronic-energy level only and not the geometry or the thermal correction."
+  ],
+  "reproducibility": {
+    "software": [
+      "ORCA 6.1.1 (geometry optimisation and frequencies, method 1; single points, method 7)",
+      "xtb 6.7.1 (GFN2-xTB geometry optimisation pre-screen, 283 jobs)",
+      "CREST (GFN2-xTB/ALPB chloroform conformer generation, pilot run on PI1)",
+      "pysisyphus (relaxed 1-D internal-coordinate reaction-coordinate scans with the GFN2-xTB/ALPB calculator)",
+      "GoodVibes 4.3.0 (independent RRHO thermochemistry at 1 mol/L)",
+      "RDKit (graph construction, stereoisomer enumeration, ETKDGv3 embedding)",
+      "Python 3 with numpy 2.4.6 (analysis programs in code/, run as managed programmable analysis jobs)"
+    ],
+    "model_and_settings": "Electronic states: all species closed-shell singlets; neutral substrates, MeSH and every protonated product charge 0; MeS- and every addition or cyclisation anion charge -1; charge and multiplicity declared explicitly in every ORCA input and in every action method_spec. Solvent chloroform, T = 298.15 K, 1 mol/L standard state obtained from the 1 atm RRHO thermochemistry with G(1 M) = G(1 atm) + RT ln(C*RT/p*) = +1.8943283 kcal/mol per species (R = 0.0019872041 kcal/mol/K), applied per species so that a 2->1 association and a 1->1 isomerisation carry different net corrections. Method 1: B3LYP-D3(BJ)/def2-TZVP with CPCM chloroform, ORCA 6.1.1, TightSCF, TightOpt, DEFGRID3, Opt, Freq, %pal nprocs 4, %maxcore 2000 MB per process, one species per input file; 36 species, all converged with zero imaginary modes. Method 7: wB97M-V/def2-TZVPD with SMD chloroform, DEFGRID3, TightSCF, single point on the converged method-1 geometry (no D3/D3BJ, which would conflict with the nonlocal correlation of wB97M-V), %pal nprocs 4, %maxcore 2000 MB; G7 = E7 + (G1 - E1). GoodVibes 4.3.0 re-analysis of the same ORCA frequencies with standard_state = solution_1mol_l. Pre-screen: 283 GFN2-xTB (xtb 6.7.1) optimisations of 250 RDKit-embedded stereoisomer structures over 54 species; the lowest-energy isomer of each species was carried to DFT. Scans: pysisyphus relaxed 1-D internal-coordinate scan of the forming O-C bond with the GFN2-xTB/ALPB chloroform calculator, charge -1, multiplicity 1, lbfgs optimiser with Lindh initial Hessian for the PI2 5-exo route; electronic energies only. Balanced reaction arithmetic: dG_anion = G(adduct-) - G(substrate) - G(MeS-); dG_neutral = G(product) - G(substrate) - G(MeSH); dG_cycl = G(cyclic anion) - G(beta'-enolate anion); dG_second = G(bis-adduct) - G(mono-adduct) - G(MeSH). Resource use: 507 job directories, 1087.5 h user CPU in total (1084.3 h in the ORCA native jobs, 3.1 h in the predefined-action jobs), 50.7 h system CPU, peak resident set 64.3 GB; the 95 successful ORCA jobs consumed 271.0 h of wall time in total (median 3.29 h, maximum 7.86 h per job) on 4 processes each.",
+    "artifact_index": [
+      "research/README.md",
+      "outputs/species_manifest.json",
+      "outputs/species_validation.json",
+      "outputs/xtb_energies.json",
+      "outputs/xtb_geometry_table.csv",
+      "outputs/xtb_geometry_records.json",
+      "outputs/dft_energies.json",
+      "outputs/dft_reactions.json",
+      "outputs/dft_summary.csv",
+      "outputs/connectivity.json",
+      "outputs/connectivity.csv",
+      "outputs/ring_closure_verdict.json",
+      "outputs/ring_closure_verdict.csv",
+      "outputs/scans.json",
+      "outputs/scans.csv",
+      "outputs/scan_geometry.json",
+      "outputs/m7_comparisons.json",
+      "outputs/m7_energies.json",
+      "outputs/m7_index.json",
+      "outputs/m7_summary.csv",
+      "outputs/goodvibes_reactions.json",
+      "outputs/goodvibes_energies.json",
+      "outputs/goodvibes_summary.csv",
+      "outputs/robustness.json",
+      "outputs/robustness.csv",
+      "outputs/site_ranking.json",
+      "outputs/site_ranking.csv",
+      "outputs/final_summary.json",
+      "outputs/final_summary.csv",
+      "outputs/conformer_comparison.json",
+      "outputs/execution_jobs",
+      "research/dft_logs",
+      "research/dft_archive.tar.gz",
+      "research/m7_archive.tar.gz",
+      "research/xtb_screening/xtb_screening_raw.tar.gz",
+      "research/gv_stage",
+      "research/scan_stage.tar.gz",
+      "outputs/orca_decks/PI1_add_C21_betap_anion_m1.inp",
+      "outputs/m7_decks/PI1_add_C21_betap_anion.xyz",
+      "outputs/structures/PI1_add_C21_betap_anion_st0.xyz"
+    ]
+  }
+}

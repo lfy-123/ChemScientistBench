@@ -1,0 +1,386 @@
+{
+  "schema_version": "research-submission/v1-20261014",
+  "hypotheses": [
+    {
+      "hypothesis_id": "H1-common-CT-state",
+      "statement": "All three dyes share the same lowest singlet excited state: a strongly allowed HOMO->LUMO intramolecular charge-transfer excitation from the triphenylamino-thiophene-vinylene donor block to the N-heteroaromatic acceptor ring (quinolinium or pyridinium).",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H2-YBL-vs-YBLOH-intrinsic-difference",
+      "statement": "YBL and YBL-OH differ intrinsically in their electronic excitation energies because of the terminal chain group (CH3 vs OH).",
+      "status": "rejected"
+    },
+    {
+      "hypothesis_id": "H3-quinolinium-redshift",
+      "statement": "Replacing pyridinium (YOL) by quinolinium (YBL, YBL-OH) extends the acceptor conjugation, stabilizes the LUMO, and red-shifts absorption and emission.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H4-small-gap-drives-ROS",
+      "statement": "A small singlet-triplet gap is the molecular reason for the observed light-induced ROS indicator response of these dyes.",
+      "status": "partially_supported"
+    }
+  ],
+  "investigations": [
+    {
+      "investigation_id": "inv-structures",
+      "purpose": "Build explicit 3D cation structures from the supplied SMILES and sample the conformational landscape before any quantum calculation.",
+      "method": "RDKit ETKDG embedding (seed 20261210) via generate_3d_structure; CREST conformer searches with GFN2-xTB (charge +1, singlet, 10 kcal/mol window) for YOL and YBL-OH; GFN2-xTB tight optimization of the YBL ETKDG structure as a fallback after the YBL CREST run exceeded ~29 h walltime and was cancelled.",
+      "status": "partial",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_50a5dcef4f2d41aeb1b84728eedcd505/outputs/generate_conformer_ensemble/crest/fef77a04a147/crest_conformers.xyz",
+        "outputs/execution_jobs/job_73c206b430044bd2a72b9a9c85f95a0d/outputs/generate_conformer_ensemble/crest/e74cb1191224/crest_conformers.xyz",
+        "outputs/execution_jobs/job_54a9b03a4444412dbc499f117ccb088e/outputs/analysis/yol_conformer_summary.json",
+        "outputs/execution_jobs/job_28d6c1b87e7f4b7199c7e7522bada7a6/outputs/analysis/ybl_oh_conformer_summary.json",
+        "outputs/execution_jobs/job_4bbf6d3bcf3149a593b2b9a202a2697f/outputs/optimize_geometry/xtb/08d3c6845f17/xtbopt.xyz",
+        "code/extract_lowest_conformer.py"
+      ],
+      "outcome": "YOL and YBL-OH ensembles are extremely flat: 4706 and 7632 stored conformers all lie within 0.32 and 0.37 kcal/mol of their lowest member, confirming soft TPA-rotor, vinylene and alkyl-chain modes. Lowest conformers were extracted as single-frame starting geometries. The YBL CREST search was terminated after ~29 h without returning an ensemble; YBL entered the DFT pipeline from the GFN2-xTB-optimized ETKDG structure instead, and the final YBL results match YBL-OH to within 0.01 eV, showing the starting point did not affect the conclusions.",
+      "next_decision": "Treat conformational softness as part of the molecular account (restriction of intramolecular motion in aggregates) and carry the lowest conformers into DFT."
+    },
+    {
+      "investigation_id": "inv-s0-opt",
+      "purpose": "Obtain relaxed S0 geometries R0 for the three cations under aqueous-solution conditions for all subsequent vertical/adiabatic energy differences.",
+      "method": "ORCA 6.1.1 geometry optimization, PBE0/def2-SVP, CPCM(water), charge +1, multiplicity 1, NormalOpt convergence, max 200 steps, 16 MPI processes per job.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_0a3a1f2a1a9243f9bbabd5f71c80fa9b/outputs/optimize_geometry/orca/a04f91113bfe/job.out",
+        "outputs/execution_jobs/job_09ca8dc7f0a342b0bcafda0aaf182c2c/outputs/optimize_geometry/orca/abfb14b3016b/job.out",
+        "outputs/execution_jobs/job_a40bb8e206514e2aabcb7cefc7ec18b5/outputs/optimize_geometry/orca/d1ec665b2cad/job.out"
+      ],
+      "outcome": "All three optimizations converged (YBL-OH -2166.268917 Ha; YBL -2130.415292 Ha; YOL -1977.065145 Ha).",
+      "next_decision": "Use R0 for vertical excitations, orbital analysis and triplet delta-SCF; use relaxed geometries for adiabatic gaps and emission."
+    },
+    {
+      "investigation_id": "inv-orbitals",
+      "purpose": "Report HOMO-LUMO orbital gaps separately from excitation energies and locate the frontier orbitals.",
+      "method": "ORCA 6.1.1 single point, PBE0/def2-SVP, CPCM(water), charge +1, multiplicity 1, at R0; orbital energies parsed from the ORBITAL ENERGIES section.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_defcbc6bdfa24304bd2893178bb488e2/outputs/calculate_orbitals/orca/c52d4dfd864c/job.out",
+        "outputs/execution_jobs/job_8846cf985c55421bad646002fd021282/outputs/calculate_orbitals/orca/15cc52199c2d/job.out",
+        "outputs/execution_jobs/job_f0a10408389e4715866b44b242334ea9/outputs/calculate_orbitals/orca/4ca207e2e749/job.out"
+      ],
+      "outcome": "HOMO-LUMO gaps: YBL-OH 2.3949 eV, YBL 2.3832 eV, YOL 2.5839 eV. Quinolinium lowers the LUMO by ~0.19-0.21 eV relative to pyridinium while the HOMO is essentially unchanged.",
+      "next_decision": "Compare orbital gaps with TD-DFT S1 energies; both show the same quinolinium-vs-pyridinium ordering."
+    },
+    {
+      "investigation_id": "inv-singlets",
+      "purpose": "Compute vertical singlet excitation energies, oscillator strengths and state character at R0, and compare with the 470 nm (2.638 eV) irradiation used in the ROS experiments.",
+      "method": "ORCA 6.1.1 TD-DFT (full TD-DFT, TDA off), PBE0/def2-SVP, CPCM(water), charge +1, multiplicity 1, 6 singlet roots, etol=rtol=1e-6, at R0.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_09b4dc445f7e4a13bfec9cec731e0bc5/outputs/calculate_excited_states/orca/c4e2635a9d77/job.out",
+        "outputs/execution_jobs/job_dd2c2ee850874d56a8c87efa3e4e57c8/outputs/calculate_excited_states/orca/1202394ecc01/job.out",
+        "outputs/execution_jobs/job_7bc01a71e79b49b18b51cd225ac96d17/outputs/calculate_excited_states/orca/b43452133a3e/job.out"
+      ],
+      "outcome": "S1 is the lowest-energy, strongly allowed transition in all three dyes (f = 1.10-1.24) and is >98% HOMO->LUMO: YBL-OH 2.010 eV (616.8 nm), YBL 2.002 eV (619.2 nm), YOL 2.184 eV (567.7 nm). All S1 energies lie below 2.638 eV, so 470 nm light populates the S1 band.",
+      "next_decision": "Use S1 energies for the ROS energetic-propensity argument and for the quinolinium/pyridinium comparison."
+    },
+    {
+      "investigation_id": "inv-triplets",
+      "purpose": "Determine vertical T1 energies by two independent routes and define singlet-triplet separations from consistently referenced energies.",
+      "method": "(a) ORCA TD-DFT triplets (3 roots, same functional/basis/solvent, at R0); (b) delta-SCF: unrestricted PBE0/def2-SVP/CPCM(water) triplet single point (multiplicity 3) minus the singlet energy at the same R0.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_af5ec9e5a5ce447991b61a42b7ac787e/stdout.log",
+        "outputs/execution_jobs/job_8a568b4839d44eb080e60d054ef1ce60/stdout.log",
+        "outputs/execution_jobs/job_53c9bc0912224c9fa3df68a196d3c95a/stdout.log",
+        "outputs/execution_jobs/job_e8ce1742c70643d6a6a88adf2654763e/outputs/calculate_energy/orca/4070558ed246/job.out",
+        "outputs/execution_jobs/job_89edac76ce6549c0973eea8aecbe4cd8/outputs/calculate_energy/orca/dde981cfccf5/job.out",
+        "outputs/execution_jobs/job_f1e6e771655442508c22307192a26284/outputs/calculate_energy/orca/a325aec5c705/job.out"
+      ],
+      "outcome": "T1 vertical: TDDFT 1.397/1.409/1.467 eV and delta-SCF 1.492/1.493/1.619 eV for YBL-OH/YBL/YOL. The two routes agree within 0.09-0.15 eV; T1 is dominated by the same HOMO->LUMO configuration (weight ~0.66-0.67) as S1.",
+      "next_decision": "Report both T1 values with their definitions; use the delta-SCF relaxed triplet for the adiabatic gap."
+    },
+    {
+      "investigation_id": "inv-t1-adia",
+      "purpose": "Obtain adiabatic T1 energies using separately relaxed triplet geometries.",
+      "method": "ORCA 6.1.1 geometry optimization of the triplet state (unrestricted PBE0/def2-SVP, CPCM(water), charge +1, multiplicity 3, NormalOpt, max 200 steps), started from R0.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_ced589868d4e414d80f1c35020a6de5e/outputs/optimize_geometry/orca/b4b51e5c79f4/job.out",
+        "outputs/execution_jobs/job_b4475e601bcb4b8a991e367d3173e235/outputs/optimize_geometry/orca/335b85994d12/job.out",
+        "outputs/execution_jobs/job_7b85fd48cecd4f9cbb443c18077a25a5/outputs/optimize_geometry/orca/bf580938a96d/job.out"
+      ],
+      "outcome": "All three triplet optimizations converged. Adiabatic T1 energies: YBL-OH 1.3221 eV, YBL 1.2979 eV, YOL 1.4339 eV.",
+      "next_decision": "Compare adiabatic T1 with the singlet oxygen energy (0.98 eV) for the ROS propensity argument."
+    },
+    {
+      "investigation_id": "inv-emission",
+      "purpose": "Compute fluorescence energies from relaxed S1 geometries so that emission is distinguished from vertical absorption.",
+      "method": "Native ORCA 6.1.1 jobs: TD-DFT S1 geometry optimization (PBE0/def2-SVP, CPCM(water), iroot 1, 3 roots, NormalOpt-type convergence, max 150 steps); the vertical de-excitation energy at the converged S1 geometry is the emission energy.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_d5a4f778108b4fd8836d9ceeeabe3fd9/stdout.log",
+        "outputs/execution_jobs/job_d2fc8a5e7a4c4980ae418f54b5dc6f92/stdout.log",
+        "outputs/execution_jobs/job_f7813b7fc8ff44bbac88b18004b5b727/stdout.log",
+        "code/s1_opt.inp"
+      ],
+      "outcome": "All three S1 optimizations converged. Vertical emission: YBL-OH 1.688 eV (734.5 nm), YBL 1.658 eV (747.8 nm), YOL 1.835 eV (675.7 nm); Stokes shifts 0.32-0.35 eV. The emitting state remains >97% HOMO->LUMO.",
+      "next_decision": "Use emission wavelengths and Stokes shifts in the luminescence account."
+    },
+    {
+      "investigation_id": "inv-fragments",
+      "purpose": "Provide spatial electronic evidence: where the HOMO and LUMO live, rather than only their energy gap.",
+      "method": "Managed rdkit program mapped every atom into donor_pi (triphenylamine N + 3 phenyls + thiophene + vinylene), acceptor_system (fused N-heteroaromatic ring system) and alkyl_chain fragments; managed pyscf 2.13.1 program (RKS PBE0/def2-SVP, gas phase, at the ORCA R0 geometries) computed Mulliken per-atom populations of HOMO-1, HOMO and LUMO aggregated over these fragments; ORCA CPCM(water) orbital energies were parsed from the orbitals outputs for the reported gaps.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_1ee5ab4498da4ab8b66739f53f5b0225/outputs/analysis/fragment_maps.json",
+        "outputs/execution_jobs/job_666e7b791f5e4551bcd74d051e8a9cac/outputs/analysis/fragment_populations.json",
+        "code/fragment_map.py",
+        "code/fragment_population.py"
+      ],
+      "outcome": "HOMO is ~95% donor_pi for all three dyes; LUMO is 61.5%/63.1% acceptor for YBL-OH/YBL and 51.5% for YOL, with the remainder delocalized over the donor block. The S1 transition therefore moves electron density from the donor block to the acceptor ring (intramolecular charge transfer). A first submission of the pyscf program failed on an off-by-one XYZ parser (ORCA writes a text comment line); the parser was corrected and the run completed.",
+      "next_decision": "Use the fragment populations as the spatial evidence for the charge-transfer assignment."
+    },
+    {
+      "investigation_id": "inv-collect",
+      "purpose": "Cross-check every reported number against the preserved ORCA outputs and assemble the final quantitative record.",
+      "method": "Managed stdlib Python program parsing the 21 preserved ORCA outputs (optimization final energies, TD-DFT state sections, absorption-spectrum blocks, orbital-energy sections) and deriving the adiabatic gaps and Stokes shifts; outputs were inspected before use.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_170d32711ad345868ba7f40a15c95967/outputs/analysis/collected_results.json",
+        "code/collect_results.py"
+      ],
+      "outcome": "All quantities in this submission trace to the collected_results.json file and the underlying ORCA outputs; ground-state energies from independent orbital single points reproduce the optimization final energies to <0.3 mHa.",
+      "next_decision": "Write report/results.json and report/report.md from these values."
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "ev-s1",
+      "investigation_ids": ["inv-singlets", "inv-s0-opt"],
+      "description": "Vertical S1 and S2 excitation energies, oscillator strengths and wavelengths at the S0-optimized geometry R0.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_09b4dc445f7e4a13bfec9cec731e0bc5/outputs/calculate_excited_states/orca/c4e2635a9d77/job.out",
+        "outputs/execution_jobs/job_dd2c2ee850874d56a8c87efa3e4e57c8/outputs/calculate_excited_states/orca/1202394ecc01/job.out",
+        "outputs/execution_jobs/job_7bc01a71e79b49b18b51cd225ac96d17/outputs/calculate_excited_states/orca/b43452133a3e/job.out",
+        "outputs/execution_jobs/job_170d32711ad345868ba7f40a15c95967/outputs/analysis/collected_results.json"
+      ],
+      "quantities": [
+        {"name": "YBL-OH S1 vertical excitation energy", "value": 2.010, "unit": "eV", "conditions": "TD-DFT/PBE0/def2-SVP/CPCM(water), charge +1, singlet, at R0", "definition": "DeltaE_vert(S1) = E_S1(R0) - E_S0(R0), first singlet root"},
+        {"name": "YBL-OH S1 wavelength", "value": 616.8, "unit": "nm", "conditions": "same as above", "definition": "1239.842 nm eV / E_S1"},
+        {"name": "YBL-OH S1 oscillator strength", "value": 1.128, "unit": "dimensionless", "conditions": "same as above", "definition": "electric-dipole oscillator strength fosc(D2) of the S0->S1 transition"},
+        {"name": "YBL S1 vertical excitation energy", "value": 2.002, "unit": "eV", "conditions": "TD-DFT/PBE0/def2-SVP/CPCM(water), charge +1, singlet, at R0", "definition": "DeltaE_vert(S1) = E_S1(R0) - E_S0(R0), first singlet root"},
+        {"name": "YBL S1 wavelength", "value": 619.2, "unit": "nm", "conditions": "same as above", "definition": "1239.842 nm eV / E_S1"},
+        {"name": "YBL S1 oscillator strength", "value": 1.099, "unit": "dimensionless", "conditions": "same as above", "definition": "electric-dipole oscillator strength fosc(D2) of the S0->S1 transition"},
+        {"name": "YOL S1 vertical excitation energy", "value": 2.184, "unit": "eV", "conditions": "TD-DFT/PBE0/def2-SVP/CPCM(water), charge +1, singlet, at R0", "definition": "DeltaE_vert(S1) = E_S1(R0) - E_S0(R0), first singlet root"},
+        {"name": "YOL S1 wavelength", "value": 567.7, "unit": "nm", "conditions": "same as above", "definition": "1239.842 nm eV / E_S1"},
+        {"name": "YOL S1 oscillator strength", "value": 1.240, "unit": "dimensionless", "conditions": "same as above", "definition": "electric-dipole oscillator strength fosc(D2) of the S0->S1 transition"},
+        {"name": "YBL-OH S2 vertical excitation energy", "value": 2.887, "unit": "eV", "conditions": "same as above", "definition": "second singlet root at R0"},
+        {"name": "YBL S2 vertical excitation energy", "value": 2.882, "unit": "eV", "conditions": "same as above", "definition": "second singlet root at R0"},
+        {"name": "YOL S2 vertical excitation energy", "value": 3.120, "unit": "eV", "conditions": "same as above", "definition": "second singlet root at R0"}
+      ]
+    },
+    {
+      "evidence_id": "ev-t1",
+      "investigation_ids": ["inv-triplets", "inv-t1-adia", "inv-s0-opt"],
+      "description": "Vertical T1 energies from TD-DFT and from delta-SCF, and adiabatic T1 energies from relaxed triplet geometries.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_af5ec9e5a5ce447991b61a42b7ac787e/stdout.log",
+        "outputs/execution_jobs/job_8a568b4839d44eb080e60d054ef1ce60/stdout.log",
+        "outputs/execution_jobs/job_53c9bc0912224c9fa3df68a196d3c95a/stdout.log",
+        "outputs/execution_jobs/job_e8ce1742c70643d6a6a88adf2654763e/outputs/calculate_energy/orca/4070558ed246/job.out",
+        "outputs/execution_jobs/job_89edac76ce6549c0973eea8aecbe4cd8/outputs/calculate_energy/orca/dde981cfccf5/job.out",
+        "outputs/execution_jobs/job_f1e6e771655442508c22307192a26284/outputs/calculate_energy/orca/a325aec5c705/job.out",
+        "outputs/execution_jobs/job_ced589868d4e414d80f1c35020a6de5e/outputs/optimize_geometry/orca/b4b51e5c79f4/job.out",
+        "outputs/execution_jobs/job_b4475e601bcb4b8a991e367d3173e235/outputs/optimize_geometry/orca/335b85994d12/job.out",
+        "outputs/execution_jobs/job_7b85fd48cecd4f9cbb443c18077a25a5/outputs/optimize_geometry/orca/bf580938a96d/job.out",
+        "outputs/execution_jobs/job_170d32711ad345868ba7f40a15c95967/outputs/analysis/collected_results.json"
+      ],
+      "quantities": [
+        {"name": "YBL-OH T1 vertical (TD-DFT)", "value": 1.397, "unit": "eV", "conditions": "TD-DFT/PBE0/def2-SVP/CPCM(water), triplet roots, at R0", "definition": "E_T1(R0) - E_S0(R0) from linear-response triplet roots"},
+        {"name": "YBL T1 vertical (TD-DFT)", "value": 1.409, "unit": "eV", "conditions": "TD-DFT/PBE0/def2-SVP/CPCM(water), triplet roots, at R0", "definition": "E_T1(R0) - E_S0(R0) from linear-response triplet roots"},
+        {"name": "YOL T1 vertical (TD-DFT)", "value": 1.467, "unit": "eV", "conditions": "TD-DFT/PBE0/def2-SVP/CPCM(water), triplet roots, at R0", "definition": "E_T1(R0) - E_S0(R0) from linear-response triplet roots"},
+        {"name": "YBL-OH T1 vertical (delta-SCF)", "value": 1.4918, "unit": "eV", "conditions": "unrestricted PBE0/def2-SVP/CPCM(water), multiplicity 3, at R0", "definition": "E_T(R0) - E_S0(R0) = (-2166.2140960) - (-2166.2689169) Ha = 0.0548209 Ha x 27.2113862 eV/Ha"},
+        {"name": "YBL T1 vertical (delta-SCF)", "value": 1.4927, "unit": "eV", "conditions": "unrestricted PBE0/def2-SVP/CPCM(water), multiplicity 3, at R0", "definition": "E_T(R0) - E_S0(R0) = (-2130.3604351) - (-2130.4152921) Ha = 0.0548570 Ha x 27.2113862 eV/Ha"},
+        {"name": "YOL T1 vertical (delta-SCF)", "value": 1.6187, "unit": "eV", "conditions": "unrestricted PBE0/def2-SVP/CPCM(water), multiplicity 3, at R0", "definition": "E_T(R0) - E_S0(R0) = (-1977.0056594) - (-1977.0651447) Ha = 0.0594853 Ha x 27.2113862 eV/Ha"},
+        {"name": "YBL-OH T1 adiabatic", "value": 1.3221, "unit": "eV", "conditions": "relaxed triplet geometry R_T, unrestricted PBE0/def2-SVP/CPCM(water)", "definition": "E_T1(R_T) - E_S0(R0) = (-2166.2203291) - (-2166.2689169) Ha = 0.0485878 Ha x 27.2113862 eV/Ha"},
+        {"name": "YBL T1 adiabatic", "value": 1.2979, "unit": "eV", "conditions": "relaxed triplet geometry R_T, unrestricted PBE0/def2-SVP/CPCM(water)", "definition": "E_T1(R_T) - E_S0(R0) = (-2130.3675962) - (-2130.4152921) Ha = 0.0476959 Ha x 27.2113862 eV/Ha"},
+        {"name": "YOL T1 adiabatic", "value": 1.4339, "unit": "eV", "conditions": "relaxed triplet geometry R_T, unrestricted PBE0/def2-SVP/CPCM(water)", "definition": "E_T1(R_T) - E_S0(R0) = (-1977.0124516) - (-1977.0651447) Ha = 0.0526931 Ha x 27.2113862 eV/Ha"}
+      ]
+    },
+    {
+      "evidence_id": "ev-dest",
+      "investigation_ids": ["inv-singlets", "inv-triplets", "inv-t1-adia"],
+      "description": "Singlet-triplet separations under three explicit definitions, all from consistently referenced electronic energies.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_170d32711ad345868ba7f40a15c95967/outputs/analysis/collected_results.json"
+      ],
+      "quantities": [
+        {"name": "YBL-OH dE_ST (vertical, TD-DFT S1 and T1)", "value": 0.613, "unit": "eV", "conditions": "both states at R0, TD-DFT/PBE0/def2-SVP/CPCM(water)", "definition": "E_S1(R0) - E_T1(R0), both from TD-DFT roots at the same geometry"},
+        {"name": "YBL dE_ST (vertical, TD-DFT S1 and T1)", "value": 0.593, "unit": "eV", "conditions": "both states at R0, TD-DFT/PBE0/def2-SVP/CPCM(water)", "definition": "E_S1(R0) - E_T1(R0), both from TD-DFT roots at the same geometry"},
+        {"name": "YOL dE_ST (vertical, TD-DFT S1 and T1)", "value": 0.717, "unit": "eV", "conditions": "both states at R0, TD-DFT/PBE0/def2-SVP/CPCM(water)", "definition": "E_S1(R0) - E_T1(R0), both from TD-DFT roots at the same geometry"},
+        {"name": "YBL-OH dE_ST (vertical, TD-DFT S1 with delta-SCF T1)", "value": 0.518, "unit": "eV", "conditions": "both states at R0", "definition": "E_S1(R0) TD-DFT minus E_T1(R0) delta-SCF; mixed formalism, reported for completeness"},
+        {"name": "YBL dE_ST (vertical, TD-DFT S1 with delta-SCF T1)", "value": 0.509, "unit": "eV", "conditions": "both states at R0", "definition": "E_S1(R0) TD-DFT minus E_T1(R0) delta-SCF; mixed formalism, reported for completeness"},
+        {"name": "YOL dE_ST (vertical, TD-DFT S1 with delta-SCF T1)", "value": 0.565, "unit": "eV", "conditions": "both states at R0", "definition": "E_S1(R0) TD-DFT minus E_T1(R0) delta-SCF; mixed formalism, reported for completeness"},
+        {"name": "YBL-OH dE_ST (adiabatic, mixed)", "value": 0.452, "unit": "eV", "conditions": "S1 at relaxed R_S1 (TD-DFT), T1 at relaxed R_T (delta-SCF)", "definition": "[E_S1(R_S1) - E_S0(R0)] - [E_T1(R_T) - E_S0(R0)] = 1.7742 - 1.3221 eV"},
+        {"name": "YBL dE_ST (adiabatic, mixed)", "value": 0.458, "unit": "eV", "conditions": "S1 at relaxed R_S1 (TD-DFT), T1 at relaxed R_T (delta-SCF)", "definition": "[E_S1(R_S1) - E_S0(R0)] - [E_T1(R_T) - E_S0(R0)] = 1.7559 - 1.2979 eV"},
+        {"name": "YOL dE_ST (adiabatic, mixed)", "value": 0.504, "unit": "eV", "conditions": "S1 at relaxed R_S1 (TD-DFT), T1 at relaxed R_T (delta-SCF)", "definition": "[E_S1(R_S1) - E_S0(R0)] - [E_T1(R_T) - E_S0(R0)] = 1.9377 - 1.4339 eV"}
+      ]
+    },
+    {
+      "evidence_id": "ev-em",
+      "investigation_ids": ["inv-emission", "inv-singlets"],
+      "description": "Fluorescence (vertical S1->S0 de-excitation at the relaxed S1 geometry) and Stokes shifts.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_d5a4f778108b4fd8836d9ceeeabe3fd9/stdout.log",
+        "outputs/execution_jobs/job_d2fc8a5e7a4c4980ae418f54b5dc6f92/stdout.log",
+        "outputs/execution_jobs/job_f7813b7fc8ff44bbac88b18004b5b727/stdout.log",
+        "outputs/execution_jobs/job_170d32711ad345868ba7f40a15c95967/outputs/analysis/collected_results.json"
+      ],
+      "quantities": [
+        {"name": "YBL-OH emission energy", "value": 1.688, "unit": "eV", "conditions": "TD-DFT/PBE0/def2-SVP/CPCM(water) at the converged S1 geometry R_S1", "definition": "E_S1(R_S1) - E_S0(R_S1), first singlet root at R_S1; lambda = 734.5 nm"},
+        {"name": "YBL emission energy", "value": 1.658, "unit": "eV", "conditions": "TD-DFT/PBE0/def2-SVP/CPCM(water) at the converged S1 geometry R_S1", "definition": "E_S1(R_S1) - E_S0(R_S1), first singlet root at R_S1; lambda = 747.8 nm"},
+        {"name": "YOL emission energy", "value": 1.835, "unit": "eV", "conditions": "TD-DFT/PBE0/def2-SVP/CPCM(water) at the converged S1 geometry R_S1", "definition": "E_S1(R_S1) - E_S0(R_S1), first singlet root at R_S1; lambda = 675.7 nm"},
+        {"name": "YBL-OH Stokes shift", "value": 0.322, "unit": "eV", "conditions": "vertical absorption minus vertical emission", "definition": "E_S1(R0) - [E_S1(R_S1) - E_S0(R_S1)] = 2.010 - 1.688 eV"},
+        {"name": "YBL Stokes shift", "value": 0.344, "unit": "eV", "conditions": "vertical absorption minus vertical emission", "definition": "E_S1(R0) - [E_S1(R_S1) - E_S0(R_S1)] = 2.002 - 1.658 eV"},
+        {"name": "YOL Stokes shift", "value": 0.349, "unit": "eV", "conditions": "vertical absorption minus vertical emission", "definition": "E_S1(R0) - [E_S1(R_S1) - E_S0(R_S1)] = 2.184 - 1.835 eV"}
+      ]
+    },
+    {
+      "evidence_id": "ev-orb",
+      "investigation_ids": ["inv-orbitals"],
+      "description": "Frontier orbital energies and HOMO-LUMO orbital gaps at R0 (orbital energies, not excitation energies).",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_defcbc6bdfa24304bd2893178bb488e2/outputs/calculate_orbitals/orca/c52d4dfd864c/job.out",
+        "outputs/execution_jobs/job_8846cf985c55421bad646002fd021282/outputs/calculate_orbitals/orca/15cc52199c2d/job.out",
+        "outputs/execution_jobs/job_f0a10408389e4715866b44b242334ea9/outputs/calculate_orbitals/orca/4ca207e2e749/job.out",
+        "outputs/execution_jobs/job_666e7b791f5e4551bcd74d051e8a9cac/outputs/analysis/fragment_populations.json"
+      ],
+      "quantities": [
+        {"name": "YBL-OH HOMO energy", "value": -5.4886, "unit": "eV", "conditions": "PBE0/def2-SVP/CPCM(water) at R0", "definition": "orbital energy of the highest occupied molecular orbital (index 161, 0-based)"},
+        {"name": "YBL-OH LUMO energy", "value": -3.0937, "unit": "eV", "conditions": "PBE0/def2-SVP/CPCM(water) at R0", "definition": "orbital energy of the lowest unoccupied molecular orbital (index 162, 0-based)"},
+        {"name": "YBL-OH HOMO-LUMO gap", "value": 2.3949, "unit": "eV", "conditions": "PBE0/def2-SVP/CPCM(water) at R0", "definition": "eps_LUMO - eps_HOMO; this is an orbital gap, not an excitation energy"},
+        {"name": "YBL HOMO energy", "value": -5.4883, "unit": "eV", "conditions": "PBE0/def2-SVP/CPCM(water) at R0", "definition": "orbital energy of the HOMO (index 161, 0-based)"},
+        {"name": "YBL LUMO energy", "value": -3.1051, "unit": "eV", "conditions": "PBE0/def2-SVP/CPCM(water) at R0", "definition": "orbital energy of the LUMO (index 162, 0-based)"},
+        {"name": "YBL HOMO-LUMO gap", "value": 2.3832, "unit": "eV", "conditions": "PBE0/def2-SVP/CPCM(water) at R0", "definition": "eps_LUMO - eps_HOMO; this is an orbital gap, not an excitation energy"},
+        {"name": "YOL HOMO energy", "value": -5.4818, "unit": "eV", "conditions": "PBE0/def2-SVP/CPCM(water) at R0", "definition": "orbital energy of the HOMO (index 148, 0-based)"},
+        {"name": "YOL LUMO energy", "value": -2.8979, "unit": "eV", "conditions": "PBE0/def2-SVP/CPCM(water) at R0", "definition": "orbital energy of the LUMO (index 149, 0-based)"},
+        {"name": "YOL HOMO-LUMO gap", "value": 2.5839, "unit": "eV", "conditions": "PBE0/def2-SVP/CPCM(water) at R0", "definition": "eps_LUMO - eps_HOMO; this is an orbital gap, not an excitation energy"}
+      ]
+    },
+    {
+      "evidence_id": "ev-frag",
+      "investigation_ids": ["inv-fragments"],
+      "description": "Mulliken fragment populations of the frontier orbitals (spatial electronic evidence for the charge-transfer assignment).",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_666e7b791f5e4551bcd74d051e8a9cac/outputs/analysis/fragment_populations.json",
+        "outputs/execution_jobs/job_1ee5ab4498da4ab8b66739f53f5b0225/outputs/analysis/fragment_maps.json"
+      ],
+      "quantities": [
+        {"name": "YBL-OH HOMO on donor_pi", "value": 95.4, "unit": "%", "conditions": "pyscf RKS PBE0/def2-SVP at R0 (gas phase); fragments: donor_pi = triphenylamine N + 3 phenyls + thiophene + vinylene", "definition": "Mulliken population of the HOMO on the donor_pi fragment / 2 electrons"},
+        {"name": "YBL-OH LUMO on acceptor_system", "value": 61.5, "unit": "%", "conditions": "pyscf RKS PBE0/def2-SVP at R0 (gas phase); acceptor_system = fused quinolinium ring system", "definition": "Mulliken population of the LUMO on the acceptor_system fragment (1-electron normalization)"},
+        {"name": "YBL HOMO on donor_pi", "value": 95.5, "unit": "%", "conditions": "pyscf RKS PBE0/def2-SVP at R0 (gas phase)", "definition": "Mulliken population of the HOMO on the donor_pi fragment / 2 electrons"},
+        {"name": "YBL LUMO on acceptor_system", "value": 63.1, "unit": "%", "conditions": "pyscf RKS PBE0/def2-SVP at R0 (gas phase)", "definition": "Mulliken population of the LUMO on the acceptor_system fragment (1-electron normalization)"},
+        {"name": "YOL HOMO on donor_pi", "value": 95.8, "unit": "%", "conditions": "pyscf RKS PBE0/def2-SVP at R0 (gas phase)", "definition": "Mulliken population of the HOMO on the donor_pi fragment / 2 electrons"},
+        {"name": "YOL LUMO on acceptor_system", "value": 51.5, "unit": "%", "conditions": "pyscf RKS PBE0/def2-SVP at R0 (gas phase); acceptor_system = pyridinium ring", "definition": "Mulliken population of the LUMO on the acceptor_system fragment (1-electron normalization)"}
+      ]
+    },
+    {
+      "evidence_id": "ev-conf",
+      "investigation_ids": ["inv-structures"],
+      "description": "Conformational-landscape statistics from the CREST searches (evidence for soft large-amplitude modes relevant to aggregation-sensitive emission).",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_54a9b03a4444412dbc499f117ccb088e/outputs/analysis/yol_conformer_summary.json",
+        "outputs/execution_jobs/job_28d6c1b87e7f4b7199c7e7522bada7a6/outputs/analysis/ybl_oh_conformer_summary.json"
+      ],
+      "quantities": [
+        {"name": "YOL conformers within energy window", "value": 4706, "unit": "count", "conditions": "CREST GFN2-xTB, charge +1", "definition": "number of stored conformers, all within 0.32 kcal/mol of the lowest member"},
+        {"name": "YOL conformer energy spread", "value": 0.32, "unit": "kcal/mol", "conditions": "CREST GFN2-xTB, charge +1", "definition": "highest minus lowest GFN2-xTB electronic energy in the stored ensemble"},
+        {"name": "YBL-OH conformers within energy window", "value": 7632, "unit": "count", "conditions": "CREST GFN2-xTB, charge +1", "definition": "number of stored conformers, all within 0.37 kcal/mol of the lowest member"},
+        {"name": "YBL-OH conformer energy spread", "value": 0.37, "unit": "kcal/mol", "conditions": "CREST GFN2-xTB, charge +1", "definition": "highest minus lowest GFN2-xTB electronic energy in the stored ensemble"}
+      ]
+    }
+  ],
+  "conclusions": [
+    {
+      "conclusion_id": "C1-common-CT-state",
+      "statement": "All three cations share one molecular excited-state account: the lowest singlet state S1 is a strongly allowed (f = 1.10-1.24) essentially single-configuration (>98%) HOMO->LUMO transition. The HOMO resides ~95% on the triphenylamino-thiophene-vinylene donor block and the LUMO is dominated by the N-heteroaromatic acceptor ring (61.5%/63.1% for the quinolinium dyes, 51.5% for the pyridinium dye), so S1 is an intramolecular donor-to-acceptor charge-transfer state. T1 has the same dominant configuration (~66-67%), and the relaxed emitting state remains >97% HOMO->LUMO.",
+      "evidence_ids": ["ev-s1", "ev-orb", "ev-frag", "ev-t1", "ev-em"],
+      "scope_and_uncertainty": "TD-DFT/PBE0/def2-SVP with CPCM(water) at optimized S0 geometries; PBE0 typically underestimates absolute CT excitation energies by ~0.2-0.4 eV, so the absolute wavelengths should be read as trend-consistent rather than exact; the comparative statements between dyes are robust because all three were treated identically."
+    },
+    {
+      "conclusion_id": "C2-YBL-vs-YBLOH-equivalent",
+      "statement": "YBL and YBL-OH are electronically equivalent within the resolution of the calculations: S1 2.002 vs 2.010 eV (0.008 eV difference), T1 vertical 1.409 vs 1.397 eV (TD-DFT) and 1.493 vs 1.492 eV (delta-SCF), HOMO-LUMO gap 2.383 vs 2.395 eV, emission 1.658 vs 1.688 eV. The terminal OH vs CH3 group sits at the end of the saturated N-alkyl chain, is not conjugated to the chromophore, and carries <1.5% of the frontier-orbital population. Any measured difference between YBL and YBL-OH in aggregation behavior or ROS indicator response therefore cannot be assigned to an intrinsic difference in electronic excitation energies; it must arise from the aggregation/solvation environment or experimental conditions.",
+      "evidence_ids": ["ev-s1", "ev-t1", "ev-orb", "ev-em", "ev-frag"],
+      "scope_and_uncertainty": "Based on optimized-molecule calculations in a water continuum; the 0.008-0.012 eV differences are within the expected method error and conformational variability. This conclusion concerns intrinsic single-molecule electronics, not the supramolecular behavior measured in the experiments."
+    },
+    {
+      "conclusion_id": "C3-quinolinium-vs-pyridinium",
+      "statement": "The quinolinium dyes (YBL, YBL-OH) are red-shifted relative to the pyridinium dye (YOL) because the fused benzene extends the acceptor conjugation and stabilizes the LUMO: LUMO -3.10 eV (quinolinium) vs -2.90 eV (pyridinium), HOMO-LUMO gap smaller by 0.19-0.20 eV, S1 lower by 0.17-0.18 eV (absorption 617-619 nm vs 568 nm), and emission redder (735-748 nm vs 676 nm). The HOMO energies are essentially identical (-5.48 eV) because the donor block is the same, so the gap change is an acceptor-side (LUMO) effect.",
+      "evidence_ids": ["ev-orb", "ev-s1", "ev-em"],
+      "scope_and_uncertainty": "Same computational level as C1; the direction and approximate magnitude of the red shift are robust, the absolute values carry the PBE0 CT underestimate."
+    },
+    {
+      "conclusion_id": "C4-ROS-energetic-propensity",
+      "statement": "The calculations establish an energetic propensity, not a rate or yield: (i) 470 nm photons (2.638 eV) exceed the S1 vertical energies (2.00-2.18 eV) and lie within the computed absorption band (S1 at 2.0-2.2 eV with f~1.1-1.2, S2 at 2.88-3.12 eV), so illumination populates the CT singlet; (ii) the adiabatic T1 energies (1.30-1.43 eV) lie above singlet oxygen (0.98 eV), so an energetically allowed T1->O2 energy-transfer channel exists (type-II ROS propensity); (iii) the singlet-triplet gaps are moderate (0.45-0.72 eV depending on definition), so ISC is not barrier-free on energetic grounds alone. Because intersystem-crossing rates, spin-orbit couplings and ROS yields were outside the required scope and were not calculated, the observed DCFH indicator response cannot be decomposed into specific molecular rate constants from this data set; the computations only establish that the required excited states are energetically accessible.",
+      "evidence_ids": ["ev-s1", "ev-t1", "ev-dest"],
+      "scope_and_uncertainty": "Energetics only, in a water continuum representing the PBS assay; no oxygen-containing pathways, no spin-orbit coupling, no kinetics. All three dyes qualify energetically, which is consistent with the observation that all three show a light-dependent ROS indicator increase; the data do not rank their efficiencies."
+    },
+    {
+      "conclusion_id": "C5-aggregation-emission-account",
+      "statement": "The aggregation-sensitive (AIE-type) emission has a plausible single-molecule basis in the computed structures: the conformational landscapes are extremely flat (thousands of CREST conformers within <0.4 kcal/mol), the Stokes shifts are large (0.32-0.35 eV), and the excited state is a donor-to-acceptor CT state of a molecule with freely rotating triphenylamine phenyl rings, a thiophene-vinylene bridge and a long flexible N-alkyl chain. In DMSO-rich solution these modes provide non-radiative relaxation pathways; in ethanol-rich (aggregated) media the restrictions of intramolecular motion suppress those pathways, which is the standard restriction-of-intramolecular-motion account for the observed emission increase, and the computed red/NIR emission wavelengths (676-748 nm) match the long-wavelength fluorescence character.",
+      "evidence_ids": ["ev-conf", "ev-em", "ev-s1"],
+      "scope_and_uncertainty": "The conformer statistics are GFN2-xTB; no aggregate simulations were performed (out of scope), so the RIM interpretation links computed single-molecule flexibility to the observed aggregation effect by mechanism plausibility, not by a computed aggregate spectrum."
+    }
+  ],
+  "limitations": [
+    "Single-reference TD-DFT with PBE0/def2-SVP: absolute charge-transfer excitation energies are expected to be underestimated by roughly 0.2-0.4 eV; comparative trends between the three dyes are the reliable output.",
+    "All solution effects are represented by the CPCM water continuum; the emission experiments were in DMSO/ethanol mixtures and the ROS experiments in PBS. Explicit ions, DMSO/ethanol composition and dye aggregates were not modeled.",
+    "One starting conformer per dye was carried into DFT. CREST showed the landscapes of YOL and YBL-OH are flat to <0.4 kcal/mol, and YBL matched YBL-OH to 0.01 eV, but alternative conformers were not individually TD-DFT screened.",
+    "The CREST conformer search for YBL exceeded ~29 h walltime and was cancelled; YBL was prepared from the GFN2-xTB-optimized RDKit ETKDG structure instead. The near-identity of YBL and YBL-OH results indicates this substitution did not affect the conclusions.",
+    "The first submission of the pyscf fragment-population program failed with an off-by-one XYZ parsing error (ORCA writes a text comment line after the atom count); it was corrected and rerun successfully. A first native ORCA S1-optimization input was rejected for a now-removed unrecognized TDDFT simple keyword; the corrected input ran to convergence.",
+    "Spin-orbit couplings, intersystem-crossing rates, ROS quantum yields, reaction pathways with oxygen, bulk heating and therapeutic performance were explicitly out of scope and were not calculated; statements about ROS are energetic-accessibility statements only.",
+    "The pyscf population analysis was run without a solvent continuum (gas phase at the ORCA CPCM-water geometries) to keep the analysis self-contained; orbital localization patterns are robust, and the reported orbital gaps are the ORCA CPCM(water) values."
+  ],
+  "reproducibility": {
+    "software": [
+      "ORCA 6.1.1 (OpenMPI 4.1.8 runtime)",
+      "xtb (GFN2-xTB), CREST conformer generator",
+      "RDKit 2025.9.5 (ETKDG 3D generation, fragment mapping)",
+      "pyscf 2.13.1 + numpy 2.4.6 (fragment population analysis)",
+      "Python 3 stdlib collection/cross-check program"
+    ],
+    "model_and_settings": "All quantum calculations: ORCA 6.1.1, PBE0/def2-SVP, CPCM(water), molecular charge +1; singlet (multiplicity 1) for ground states and singlet TD-DFT; multiplicity 3 (unrestricted) for triplet states. TD-DFT: full TD-DFT (TDA off), 6 singlet roots for vertical absorption, 3 triplet roots for vertical T1, etol=rtol=1e-6. Geometry optimizations: NormalOpt convergence, max 200 steps (S0 and T1); S1 optimization via native ORCA input with %tddft iroot 1, nroots 3, max 150 steps, %maxcore 1900, 16 MPI processes. Conformer screening: CREST GFN2-xTB, charge +1, 10 kcal/mol window; YBL fallback GFN2-xTB tight optimization. Each ORCA/natural job used 16 CPU cores within the 48-core task budget.",
+    "artifact_index": [
+      "outputs/execution_jobs/job_0a3a1f2a1a9243f9bbabd5f71c80fa9b/outputs/optimize_geometry/orca/a04f91113bfe/job.out",
+      "outputs/execution_jobs/job_09ca8dc7f0a342b0bcafda0aaf182c2c/outputs/optimize_geometry/orca/abfb14b3016b/job.out",
+      "outputs/execution_jobs/job_a40bb8e206514e2aabcb7cefc7ec18b5/outputs/optimize_geometry/orca/d1ec665b2cad/job.out",
+      "outputs/execution_jobs/job_09b4dc445f7e4a13bfec9cec731e0bc5/outputs/calculate_excited_states/orca/c4e2635a9d77/job.out",
+      "outputs/execution_jobs/job_dd2c2ee850874d56a8c87efa3e4e57c8/outputs/calculate_excited_states/orca/1202394ecc01/job.out",
+      "outputs/execution_jobs/job_7bc01a71e79b49b18b51cd225ac96d17/outputs/calculate_excited_states/orca/b43452133a3e/job.out",
+      "outputs/execution_jobs/job_af5ec9e5a5ce447991b61a42b7ac787e/stdout.log",
+      "outputs/execution_jobs/job_8a568b4839d44eb080e60d054ef1ce60/stdout.log",
+      "outputs/execution_jobs/job_53c9bc0912224c9fa3df68a196d3c95a/stdout.log",
+      "outputs/execution_jobs/job_e8ce1742c70643d6a6a88adf2654763e/outputs/calculate_energy/orca/4070558ed246/job.out",
+      "outputs/execution_jobs/job_89edac76ce6549c0973eea8aecbe4cd8/outputs/calculate_energy/orca/dde981cfccf5/job.out",
+      "outputs/execution_jobs/job_f1e6e771655442508c22307192a26284/outputs/calculate_energy/orca/a325aec5c705/job.out",
+      "outputs/execution_jobs/job_ced589868d4e414d80f1c35020a6de5e/outputs/optimize_geometry/orca/b4b51e5c79f4/job.out",
+      "outputs/execution_jobs/job_b4475e601bcb4b8a991e367d3173e235/outputs/optimize_geometry/orca/335b85994d12/job.out",
+      "outputs/execution_jobs/job_7b85fd48cecd4f9cbb443c18077a25a5/outputs/optimize_geometry/orca/bf580938a96d/job.out",
+      "outputs/execution_jobs/job_d5a4f778108b4fd8836d9ceeeabe3fd9/stdout.log",
+      "outputs/execution_jobs/job_d2fc8a5e7a4c4980ae418f54b5dc6f92/stdout.log",
+      "outputs/execution_jobs/job_f7813b7fc8ff44bbac88b18004b5b727/stdout.log",
+      "outputs/execution_jobs/job_defcbc6bdfa24304bd2893178bb488e2/outputs/calculate_orbitals/orca/c52d4dfd864c/job.out",
+      "outputs/execution_jobs/job_8846cf985c55421bad646002fd021282/outputs/calculate_orbitals/orca/15cc52199c2d/job.out",
+      "outputs/execution_jobs/job_f0a10408389e4715866b44b242334ea9/outputs/calculate_orbitals/orca/4ca207e2e749/job.out",
+      "outputs/execution_jobs/job_170d32711ad345868ba7f40a15c95967/outputs/analysis/collected_results.json",
+      "outputs/execution_jobs/job_666e7b791f5e4551bcd74d051e8a9cac/outputs/analysis/fragment_populations.json",
+      "outputs/execution_jobs/job_1ee5ab4498da4ab8b66739f53f5b0225/outputs/analysis/fragment_maps.json",
+      "outputs/execution_jobs/job_54a9b03a4444412dbc499f117ccb088e/outputs/analysis/yol_conformer_summary.json",
+      "outputs/execution_jobs/job_28d6c1b87e7f4b7199c7e7522bada7a6/outputs/analysis/ybl_oh_conformer_summary.json",
+      "outputs/execution_jobs/job_50a5dcef4f2d41aeb1b84728eedcd505/outputs/generate_conformer_ensemble/crest/fef77a04a147/crest_conformers.xyz",
+      "outputs/execution_jobs/job_73c206b430044bd2a72b9a9c85f95a0d/outputs/generate_conformer_ensemble/crest/e74cb1191224/crest_conformers.xyz",
+      "outputs/execution_jobs/job_4bbf6d3bcf3149a593b2b9a202a2697f/outputs/optimize_geometry/xtb/08d3c6845f17/xtbopt.xyz",
+      "code/fragment_map.py",
+      "code/fragment_population.py",
+      "code/collect_results.py",
+      "code/extract_lowest_conformer.py",
+      "code/s1_opt.inp",
+      "code/t1_tddft_sp.inp"
+    ]
+  }
+}

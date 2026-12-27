@@ -1,0 +1,255 @@
+{
+  "schema_version": "research-submission/v1-20261014",
+  "hypotheses": [
+    {
+      "hypothesis_id": "H1",
+      "statement": "In both cages the frontier orbitals localize the excited donor electron hole on the donor ligand (P or T) and the accepting orbital on the fluorenone bridge F, so ligand-to-ligand charge separation D*->F is the electronically connected pathway.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H2",
+      "statement": "The one-electron-reduced +3 cage has an F-centered ground state; reduction localized on a Pd node corresponds to a high-lying diabatic state separated from the ligand-centered manifold.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H3",
+      "statement": "Metal-centered charge separation (D*->Pd) is thermodynamically implausible in both cages: using E_red,Pd,eff = E_red,F(exp) - Delta-E_state, every computed state-gap estimate leaves D*->Pd strongly endergonic.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H4",
+      "statement": "Both cages accommodate the cis-[Pd2(L)2(F)2]4+ lantern topology with intact PdN4 nodes; the donor walls are conformationally flexible and the GFN2-xTB minimum is an extended helical arrangement rather than the compact folded lantern.",
+      "status": "supported"
+    }
+  ],
+  "investigations": [
+    {
+      "investigation_id": "inv_ligand_build",
+      "purpose": "Build the three ligands from the supplied SMILES identities with explicit hydrogens and verify their formulas and metal-binding sites.",
+      "method": "RDKit 2025.09.5: SMILES parsing, formula check, ETKDG conformer embedding, MMFF94s optimization (free/folded/mid N...N constrained conformers).",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_bf555520369544eb90e85127824cc909/outputs/ligands/ligand_summary.json"
+      ],
+      "outcome": "P = C27H17N3S, T = C47H39N3O, F = C23H14N2O confirmed; each ligand has exactly two pyridyl N donors.",
+      "next_decision": "Use the folded/mid conformers as building blocks for cage assembly."
+    },
+    {
+      "investigation_id": "inv_cage_assembly_xtb",
+      "purpose": "Assemble cis-[Pd2(L)2(F)2]4+ lanterns, de-clash them, and optimize neutral and one-electron-reduced cages to test structural accommodation.",
+      "method": "Rigid-body twist-scan placement + numpy de-clash pre-relaxation, then GFN2-xTB (xtb 6.7.1) geometry optimization with ALPB solvation (acetonitrile for C_P, DMSO for C_T); +3 states with --chrg 3 --uhf 1.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_6193d964805b4d7fb9fab79a3ef9f686/xtbopt.xyz",
+        "outputs/execution_jobs/job_909867b372ea457baa7eb9c2fddfe279/xtbopt.xyz",
+        "outputs/execution_jobs/job_c2cd968804f04d3c970ed487e568e7d7/inputs/cage_CP_xtbopt.xyz",
+        "outputs/execution_jobs/job_c2cd968804f04d3c970ed487e568e7d7/inputs/cage_CP_red_xtbopt.xyz",
+        "outputs/execution_jobs/job_e6186d14748e486cbca853e73555358b/outputs/ct_neutral_geom_check.json",
+        "outputs/execution_jobs/job_bc23001871834e3883a515e6bed32131/outputs/ct_red3_geom_check.json"
+      ],
+      "outcome": "All optimized cages keep 8 intact Pd-N bonds (1.99-2.01 A). The compact folded lantern (Pd...Pd 8.4 A) is not a minimum: ligands unfold to an extended helix with Pd...Pd 14.31-14.39 A. C=O bonds lengthen on reduction (C_T: 1.207/1.210 -> 1.221/1.228 A), consistent with F-centered reduction.",
+      "next_decision": "Use the optimized geometries for DFT single points."
+    },
+    {
+      "investigation_id": "inv_dft_single_points",
+      "purpose": "Obtain converged DFT wavefunctions and energies for the +4 cages and their F-centered +3 reduced states.",
+      "method": "ORCA 6.1.1: PBE0-D4/def2-SVP (def2-ECP on Pd), SMD(acetonitrile) for C_P and SMD(DMSO) for C_T, TightSCF, charge +4 singlet (neutral) and charge +3 doublet UKS (reduced).",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_8f76f660961e4454b552e9a095d508e1/stdout.log",
+        "outputs/execution_jobs/job_0f5b5a52cc7346828ddc2884c24e8d4d/stdout.log",
+        "outputs/execution_jobs/job_75de4bdb96564422b888f80837499ec4/stdout.log",
+        "outputs/execution_jobs/job_2a0568cc77d348b0924afea8217a781d/stdout.log"
+      ],
+      "outcome": "All four SCF calculations converged normally. Energies (Eh): C_P +4 = -5588.888987, C_P +3(F) = -5589.009518, C_T +4 = -6491.527545, C_T +3(F) = -6491.646160.",
+      "next_decision": "Export wavefunctions for orbital character analysis."
+    },
+    {
+      "investigation_id": "inv_orbital_character",
+      "purpose": "Assign the donor/acceptor/metal character of the frontier orbitals and locate the lowest Pd-centered virtual orbital.",
+      "method": "orca_2json export (MO coefficients + overlap), then fragment-resolved Mulliken gross populations per MO (managed analysis program code/analyze_orbitals.py).",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_f66a896bb9b84ea482c4d26401355a64/outputs/cp_orbital_analysis.json",
+        "outputs/execution_jobs/job_7cff684b63f046b4ac800baf80056992/outputs/cp_redf_orbital_analysis.json",
+        "outputs/execution_jobs/job_73066d50a3d540cf9adc5ce11d500fb2/outputs/ct_redf_orbital_analysis.json"
+      ],
+      "outcome": "C_P neutral: HOMO/HOMO-1 are 99.9% donor (P ligands); LUMO/LUMO+1 are F pi* (87%/87%); the lowest Pd-centered virtual is MO 438 (LUMO+32, 93% Pd). Reduced references: SOMO is F pi* (C_P 89% F1; C_T 87% F1); lowest Pd-centered alpha virtual is LUMO+31 (C_P, 94.5% Pd) and LUMO+39 (C_T, 85% Pd). Orbital gaps SOMO->Pd: 4.24 eV (C_P), 4.19 eV (C_T).",
+      "next_decision": "Use these orbitals to target the Pd-centered state with DeltaSCF and TDDFT."
+    },
+    {
+      "investigation_id": "inv_deltascf_palladium",
+      "purpose": "Compute the vertical energy of the diabatic Pd-centered reduced state (SOMO emptied, Pd virtual occupied) at the F-centered reduced geometry.",
+      "method": "ORCA 6.1.1 DeltaSCF from the converged F-centered +3 reference (MOINP), AlphaConf 0,(0 x j),1 targeting the Pd-centered virtual; two protocols tried: FreezeAndRelease SOSCF (converged to an energy plateau) and default MOM/IMOM (failed to converge in 399 cycles).",
+      "status": "partial",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_8634fa32410c4e65b986aabf7efdc723/stdout.log",
+        "outputs/execution_jobs/job_dfec2b06a6a341b7adb7aa2d5f0bfda2/stdout.log",
+        "outputs/execution_jobs/job_83f7f0549689454182cc78686d824e2a/outputs/cp_deltapd_orbital_analysis.json"
+      ],
+      "outcome": "C_P only. The FreezeAndRelease run plateaued at E = -5588.5544 Eh (energy stable to ~1e-5 Eh over the last ~150 iterations; density not fully converged, so the value is an upper bound). The resulting state's SOMO is 67% Pd1 + 25% donor, confirming a Pd-centered reduced state. Delta-E_state = 12.39 eV vs the F-centered state. The MOM protocol oscillated and was discarded.",
+      "next_decision": "Treat 12.39 eV as an upper bound and cross-check the state gap with TDDFT and orbital gaps."
+    },
+    {
+      "investigation_id": "inv_tddft_spectra",
+      "purpose": "Cross-check the state gap: compute the vertical excitation spectrum of the F-centered +3 cages and test whether any low-lying state is Pd-centered.",
+      "method": "ORCA 6.1.1 TDA-TDDFT, PBE0-D4/def2-SVP, SMD(acetonitrile)/SMD(DMSO), 40 roots, on the reduced-cage geometries.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_dcaa2e6346e0490b93d0c28553e19f29/stdout.log",
+        "outputs/execution_jobs/job_6157f20cb73a46c69913a1682a539076/stdout.log"
+      ],
+      "outcome": "All 40 lowest doublet excitations are ligand-centered (SOMO into F/donor pi* orbitals), up to 2.85 eV (C_P) and 2.77 eV (C_T). No state with SOMO->Pd character appears in the window, so the Pd-centered charge-transfer state lies above these floors.",
+      "next_decision": "Combine orbital gap, DeltaSCF upper bound and TDDFT floor as the state-gap range."
+    },
+    {
+      "investigation_id": "inv_thermo_assembly",
+      "purpose": "Assemble the four channel free energies and their sensitivity to the supplied E_00 envelopes and to the state-gap method.",
+      "method": "Managed analysis program code/assemble_results.py: Rehm-Willer balance Delta-G = E_ox - E_red - E_00 - E_C with E_C = 0.04 eV; Pd channel referenced as E_red,Pd,eff = E_red,F(exp) - Delta-E_state.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_5b93693149b2404d8394f810a745193c/outputs/final_thermo.json"
+      ],
+      "outcome": "D*->F: -0.707 eV (C_P), -1.090 eV (C_T), both exergonic and robust to the E_00 envelopes (+/-0.12 eV or less). D*->Pd: +2.14 to +11.68 eV (C_P) and +1.68 to +3.10 eV (C_T), endergonic under every estimate.",
+      "next_decision": "Write the report and submit."
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "ev_structure",
+      "investigation_ids": ["inv_cage_assembly_xtb"],
+      "description": "Structural accommodation of the lantern cages and of the reduced state (GFN2-xTB/ALPB optima).",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_6193d964805b4d7fb9fab79a3ef9f686/xtbopt.xyz",
+        "outputs/execution_jobs/job_909867b372ea457baa7eb9c2fddfe279/xtbopt.xyz",
+        "outputs/execution_jobs/job_bc23001871834e3883a515e6bed32131/outputs/ct_red3_geom_check.json"
+      ],
+      "quantities": [
+        {"name": "Pd-N bonds (count, all optimized cages)", "value": 8, "unit": "count", "conditions": "GFN2-xTB/ALPB optima, neutral +4 and reduced +3 cages", "definition": "Pd-N contacts below 3.0 A; all lengths 1.991-2.000 A"},
+        {"name": "Pd-Pd separation, C_T neutral", "value": 14.387, "unit": "angstrom", "conditions": "GFN2-xTB/ALPB, DMSO, +4 cage", "definition": "Distance between the two Pd nodes in the optimized extended helix"},
+        {"name": "Pd-Pd separation, C_P neutral", "value": 14.311, "unit": "angstrom", "conditions": "GFN2-xTB/ALPB, acetonitrile, +4 cage", "definition": "Distance between the two Pd nodes in the optimized extended helix"},
+        {"name": "C=O length change on reduction, C_T", "value": 0.016, "unit": "angstrom", "conditions": "GFN2-xTB/ALPB, DMSO, +4 -> +3", "definition": "Mean carbonyl C=O elongation (1.2085 -> 1.2245 A), marker of F-centered reduction"}
+      ]
+    },
+    {
+      "evidence_id": "ev_frontier_character",
+      "investigation_ids": ["inv_orbital_character"],
+      "description": "Fragment-resolved Mulliken populations of the frontier orbitals (PBE0-D4/def2-SVP/SMD).",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_f66a896bb9b84ea482c4d26401355a64/outputs/cp_orbital_analysis.json",
+        "outputs/execution_jobs/job_7cff684b63f046b4ac800baf80056992/outputs/cp_redf_orbital_analysis.json",
+        "outputs/execution_jobs/job_73066d50a3d540cf9adc5ce11d500fb2/outputs/ct_redf_orbital_analysis.json"
+      ],
+      "quantities": [
+        {"name": "HOMO donor character, C_P neutral", "value": 0.999, "unit": "fraction", "conditions": "PBE0-D4/def2-SVP/SMD(MeCN), +4 cage", "definition": "Mulliken gross population of HOMO on the two P donor ligands (0.9987 + 0.0008)"},
+        {"name": "LUMO F character, C_P neutral", "value": 0.998, "unit": "fraction", "conditions": "PBE0-D4/def2-SVP/SMD(MeCN), +4 cage", "definition": "Mulliken gross population of LUMO on the two F ligands (0.8693 + 0.1288)"},
+        {"name": "SOMO F character, C_P reduced", "value": 0.999, "unit": "fraction", "conditions": "PBE0-D4/def2-SVP/SMD(MeCN), +3 doublet", "definition": "Alpha SOMO population on the two F ligands (0.8905 + 0.1083)"},
+        {"name": "Lowest Pd-centered virtual orbital index, C_P", "value": 438, "unit": "MO index (LUMO+32)", "conditions": "PBE0-D4/def2-SVP/SMD(MeCN), +4 cage", "definition": "First virtual MO with >0.40 Pd population (93.4% Pd)"},
+        {"name": "Lowest Pd-centered virtual orbital index, C_T", "value": 580, "unit": "MO index (LUMO+39)", "conditions": "PBE0-D4/def2-SVP/SMD(DMSO), +3 doublet reference", "definition": "First virtual alpha MO with >0.40 Pd population (85.0% Pd)"}
+      ]
+    },
+    {
+      "evidence_id": "ev_state_gap",
+      "investigation_ids": ["inv_orbital_character", "inv_deltascf_palladium", "inv_tddft_spectra"],
+      "description": "Computed vertical F-centered -> Pd-centered state gaps of the reduced cages.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_7cff684b63f046b4ac800baf80056992/outputs/cp_redf_orbital_analysis.json",
+        "outputs/execution_jobs/job_73066d50a3d540cf9adc5ce11d500fb2/outputs/ct_redf_orbital_analysis.json",
+        "outputs/execution_jobs/job_8634fa32410c4e65b986aabf7efdc723/stdout.log",
+        "outputs/execution_jobs/job_dcaa2e6346e0490b93d0c28553e19f29/stdout.log",
+        "outputs/execution_jobs/job_6157f20cb73a46c69913a1682a539076/stdout.log"
+      ],
+      "quantities": [
+        {"name": "Delta-E_state, C_P (orbital gap)", "value": 4.24, "unit": "eV", "conditions": "PBE0-D4/def2-SVP/SMD(MeCN), +3 reference", "definition": "eps(Pd virtual 438) - eps(SOMO 406) = 0.61 - (-3.63) eV"},
+        {"name": "Delta-E_state, C_P (DeltaSCF diabatic, upper bound)", "value": 12.39, "unit": "eV", "conditions": "PBE0-D4/def2-SVP/SMD(MeCN), fixed-occupation DeltaSCF at the F-centered +3 geometry", "definition": "E(Pd-centered diabatic state) - E(F-centered state) = -5588.5544 - (-5589.0095) Eh; density not fully converged"},
+        {"name": "Delta-E_state, C_P (TDDFT window floor)", "value": 2.85, "unit": "eV", "conditions": "TDA-TDDFT PBE0-D4/def2-SVP/SMD(MeCN), 40 roots", "definition": "Highest computed excitation energy; all 40 states are ligand-centered, the Pd state lies above"},
+        {"name": "Delta-E_state, C_T (orbital gap)", "value": 4.19, "unit": "eV", "conditions": "PBE0-D4/def2-SVP/SMD(DMSO), +3 reference", "definition": "eps(Pd virtual 580) - eps(SOMO 540) = 0.61 - (-3.58) eV"},
+        {"name": "Delta-E_state, C_T (TDDFT window floor)", "value": 2.77, "unit": "eV", "conditions": "TDA-TDDFT PBE0-D4/def2-SVP/SMD(DMSO), 40 roots", "definition": "Highest computed excitation energy; all 40 states are ligand-centered, the Pd state lies above"}
+      ]
+    },
+    {
+      "evidence_id": "ev_channel_thermodynamics",
+      "investigation_ids": ["inv_thermo_assembly"],
+      "description": "Rehm-Weller channel free energies with E_C = 0.04 eV, using the supplied experimental references and the computed Pd reduction references.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_5b93693149b2404d8394f810a745193c/outputs/final_thermo.json"
+      ],
+      "quantities": [
+        {"name": "Delta-G(D*->F), C_P", "value": -0.707, "unit": "eV", "conditions": "acetonitrile; E_ox = +0.47 V, E_red = -1.60 V, E_00 = 2.737 eV, E_C = 0.04 eV", "definition": "E_ox - E_red - E_00 - E_C; range [-0.825, -0.651] eV over the E_00 digitization envelope 2.681-2.855 eV"},
+        {"name": "Delta-G(D*->F), C_T", "value": -1.090, "unit": "eV", "conditions": "DMSO; E_ox = +0.34 V, E_red = -1.49 V, E_00 = 2.880 eV, E_C = 0.04 eV", "definition": "E_ox - E_red - E_00 - E_C; range [-1.100, -1.079] eV over the E_00 digitization envelope 2.869-2.890 eV"},
+        {"name": "Delta-G(D*->Pd), C_P (orbital-gap reference)", "value": 3.533, "unit": "eV", "conditions": "E_red,Pd,eff = -5.84 V vs Fc from Delta-E_state = 4.24 eV", "definition": "Delta-E_state + Delta-G(D*->F); range +2.143 to +11.683 eV over the three state-gap estimates"},
+        {"name": "Delta-G(D*->Pd), C_T (orbital-gap reference)", "value": 3.100, "unit": "eV", "conditions": "E_red,Pd,eff = -5.68 V vs Fc from Delta-E_state = 4.19 eV", "definition": "Delta-E_state + Delta-G(D*->F); range +1.680 to +3.100 eV over the two state-gap estimates"},
+        {"name": "E_red,Pd,eff, C_P", "value": -5.84, "unit": "V vs Fc/Fc+", "conditions": "Computed effective Pd reduction reference (orbital-gap state gap); range -4.45 to -13.99 V over the three estimates", "definition": "E_red,F(exp) - Delta-E_state = -1.60 V - 4.24 eV"},
+        {"name": "E_red,Pd,eff, C_T", "value": -5.68, "unit": "V vs Fc/Fc+", "conditions": "Computed effective Pd reduction reference (orbital-gap state gap); range -4.26 to -5.68 V over the two estimates", "definition": "E_red,F(exp) - Delta-E_state = -1.49 V - 4.19 eV"}
+      ]
+    }
+  ],
+  "conclusions": [
+    {
+      "conclusion_id": "C1",
+      "statement": "The fluorenone bridge F is the energetically plausible charge-separation destination in both cages: D*->F is exergonic by 0.707 eV in C_P and 1.090 eV in C_T, and remains exergonic across the entire supplied E_00 digitization envelopes.",
+      "evidence_ids": ["ev_channel_thermodynamics", "ev_frontier_character"],
+      "scope_and_uncertainty": "Thermodynamic statement only (Rehm-Weller balance with the supplied half-wave potentials and E_00). It says nothing about rates, branching fractions or lifetimes. The C_P optical/electrochemical inputs refer to the N-hexyl analogue while the computational model is N-methyl."
+    },
+    {
+      "conclusion_id": "C2",
+      "statement": "Metal-centered charge separation (D*->Pd) is thermodynamically implausible in both cages. The computed effective Pd reduction references are E_red,Pd,eff = -5.84 V (C_P) and -5.68 V (C_T) vs Fc/Fc+ from the orbital-gap state gaps, making D*->Pd endergonic by +3.53 eV (C_P) and +3.10 eV (C_T). Under the most conservative estimate (TDDFT window floors) it is still endergonic by +2.14 eV (C_P) and +1.68 eV (C_T), and the fixed-occupation DeltaSCF diabatic state pushes the C_P value to +11.68 eV.",
+      "evidence_ids": ["ev_state_gap", "ev_channel_thermodynamics"],
+      "scope_and_uncertainty": "The state gap is vertical, evaluated at the F-centered reduced geometry; the Pd-centered state is a high-lying diabatic state whose DeltaSCF density did not fully converge (upper bound). All three estimates agree qualitatively: even the smallest leaves D*->Pd endergonic by >= 1.7 eV. The experimental E_red anchors the F-centered reduction; the Pd reference is computed relative to it, as required."
+    },
+    {
+      "conclusion_id": "C3",
+      "statement": "Both cages accommodate the cis-[Pd2(L)2(F)2]4+ lantern topology with intact four-coordinate PdN4 nodes. The donor walls are conformationally flexible: the compact folded lantern (Pd...Pd ~8.4 A) relaxes to an extended helical arrangement (Pd...Pd ~14.3-14.4 A) with all eight Pd-N bonds intact at 1.99-2.01 A. Reduction localizes on F (C=O elongation of ~0.016 A), not on Pd.",
+      "evidence_ids": ["ev_structure"],
+      "scope_and_uncertainty": "GFN2-xTB/ALPB minima; the extended helix is the converged minimum from folded starting geometries, not a proof of global minimality. Counterions and crystal solvent are not modeled."
+    },
+    {
+      "conclusion_id": "C4",
+      "statement": "Ground-state electronic structure supports the same assignment: the HOMO/HOMO-1 of C_P sit on the donor ligands (>99%) and the LUMO/LUMO+1 on the F bridges (>99%), while the first Pd-centered orbital lies 32 MOs above the LUMO; the reduced cages have an F-centered SOMO. The Pd nodes are therefore electronically spectators for the reduction chemistry.",
+      "evidence_ids": ["ev_frontier_character"],
+      "scope_and_uncertainty": "PBE0-D4/def2-SVP with SMD; Mulliken populations are basis-set dependent; populations are reported to three decimals as character assignments, not as observables."
+    }
+  ],
+  "limitations": [
+    "Kinetics are out of scope: no electron-transfer rates, branching fractions, recombination lifetimes or assembly kinetics were computed; the conclusions are thermodynamic and electronic-structure statements only.",
+    "The optical P sample and the C_P electrochemistry concern the N-hexyl analogue, while the computational P ligand is N-methyl; this identity mismatch is inherited from the supplied inputs.",
+    "Free-ligand optical data (E_00) are applied to the intact cages and two solvents are combined (MeCN electrochemistry/optics for C_P, DMSO for C_T); these are the supplied approximations and the E_00 digitization envelopes are sensitivity ranges, not experimental confidence intervals.",
+    "The Pd-centered state gap is vertical, evaluated at the F-centered reduced geometry; no adiabatic Pd-centered relaxation was computed because the DeltaSCF state is a high-lying saddle point that did not fully converge.",
+    "The DeltaSCF diabatic energy (12.39 eV) is an upper bound: the energy plateau was stable to ~1e-5 Eh but the density convergence criteria were not met (MaxDP ~5e-2 after 325 SOSCF iterations); the MOM-based DeltaSCF failed to converge entirely.",
+    "TDDFT with PBE0 underestimates charge-transfer excitation energies; the 40-root spectra therefore provide only a lower-bound floor (2.85/2.77 eV) for the Pd-centered state, not its energy.",
+    "Single-determinant treatment (UKS/DeltaSCF) with a double-zeta basis (def2-SVP) and SMD implicit solvation; no counterions, explicit solvent or vibronic contributions to E_00 are modeled.",
+    "Mulliken populations are used for orbital character assignment; they are method- and basis-dependent and are not experimental observables."
+  ],
+  "reproducibility": {
+    "software": [
+      "xtb 6.7.1 (GFN2-xTB, ALPB solvation)",
+      "ORCA 6.1.1 (PBE0-D4/def2-SVP, SMD, TightSCF, DeltaSCF, TDA-TDDFT, orca_2json)",
+      "RDKit 2025.09.5 (ligand building, MMFF94s)",
+      "numpy (de-clash pre-relaxation, Mulliken population analysis)"
+    ],
+    "model_and_settings": "Cages built from the supplied SMILES; cis-[Pd2(L)2(F)2]4+ assembled with each ligand bridging both Pd nodes through pyridyl N (PdN4 nodes, cis donor pairs). GFN2-xTB/ALPB optimizations: neutral +4 (singlet) and reduced +3 (doublet, --uhf 1) in the respective solvent. DFT: PBE0-D4/def2-SVP with def2-ECP on Pd, SMD(acetonitrile) for C_P and SMD(DMSO) for C_T, TightSCF, maxcore 3000, 24 cores. Reduced states: charge +3, doublet UKS, F-centered ground state. Pd-centered diabatic state: DeltaSCF FreezeAndRelease with MOINP from the F-centered reference and AlphaConf 0,(0 x j),1 (j = 31 for C_P). TDDFT: TDA, 40 roots on the reduced geometry. State gap referencing: E_red,Pd,eff = E_red,F(exp) - Delta-E_state; Delta-G(D*->A) = E_ox(D) - E_red(A) - E_00(D) - E_C with E_C = 0.04 eV.",
+    "artifact_index": [
+      "outputs/execution_jobs/job_c2cd968804f04d3c970ed487e568e7d7/outputs/orca/orca_CP_neutral.inp",
+      "outputs/execution_jobs/job_c2cd968804f04d3c970ed487e568e7d7/outputs/orca/orca_CP_redF.inp",
+      "outputs/execution_jobs/job_3b8f224077e0449c82230c97007a7311/outputs/orca/orca_CT_neutral.inp",
+      "outputs/execution_jobs/job_3b8f224077e0449c82230c97007a7311/outputs/orca/orca_CT_redF.inp",
+      "outputs/execution_jobs/job_8f76f660961e4454b552e9a095d508e1/stdout.log",
+      "outputs/execution_jobs/job_0f5b5a52cc7346828ddc2884c24e8d4d/stdout.log",
+      "outputs/execution_jobs/job_75de4bdb96564422b888f80837499ec4/stdout.log",
+      "outputs/execution_jobs/job_2a0568cc77d348b0924afea8217a781d/stdout.log",
+      "outputs/execution_jobs/job_6193d964805b4d7fb9fab79a3ef9f686/xtbopt.xyz",
+      "outputs/execution_jobs/job_909867b372ea457baa7eb9c2fddfe279/xtbopt.xyz",
+      "outputs/execution_jobs/job_c2cd968804f04d3c970ed487e568e7d7/inputs/cage_CP_xtbopt.xyz",
+      "outputs/execution_jobs/job_c2cd968804f04d3c970ed487e568e7d7/inputs/cage_CP_red_xtbopt.xyz",
+      "outputs/execution_jobs/job_f66a896bb9b84ea482c4d26401355a64/outputs/cp_orbital_analysis.json",
+      "outputs/execution_jobs/job_7cff684b63f046b4ac800baf80056992/outputs/cp_redf_orbital_analysis.json",
+      "outputs/execution_jobs/job_73066d50a3d540cf9adc5ce11d500fb2/outputs/ct_redf_orbital_analysis.json",
+      "outputs/execution_jobs/job_8634fa32410c4e65b986aabf7efdc723/stdout.log",
+      "outputs/execution_jobs/job_83f7f0549689454182cc78686d824e2a/outputs/cp_deltapd_orbital_analysis.json",
+      "outputs/execution_jobs/job_dcaa2e6346e0490b93d0c28553e19f29/stdout.log",
+      "outputs/execution_jobs/job_6157f20cb73a46c69913a1682a539076/stdout.log",
+      "outputs/execution_jobs/job_5b93693149b2404d8394f810a745193c/outputs/final_thermo.json",
+      "outputs/research_notes.md"
+    ]
+  }
+}

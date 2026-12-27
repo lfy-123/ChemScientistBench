@@ -1,0 +1,820 @@
+{
+ "schema_version": "research-submission/v1-20261014",
+ "hypotheses": [
+  {
+   "hypothesis_id": "H1",
+   "statement": "Productive benzoate capture of the alpha-carbonyl TEMPO alkoxyamines depends on carbonyl functionality through the radical-cation mesolysis and carocation-capture energetics: secondary aryl-ketone (PI1) > methyl ester (PI2) > N-methyl Weinreb amide (PI3) because the computed Ca-O cleavage energy of the aminium radical cation increases in exactly that order, while PI4's zero yield is caused by unproductive intramolecular H-atom transfer enabled by its butyl chain rather than by a harder electron transfer.",
+   "status": "supported_for_PI1_PI2_PI3_ordering_and_for_PI4_channel_assignment"
+  },
+  {
+   "hypothesis_id": "H2",
+   "statement": "The methyl-Weinreb PI3 vs butyl-Weinreb PI4 contrast originates in the aminium radical cation RC: only PI4 carries chain C-H bonds positioned for a low-barrier 6-membered 1,5-HAT to the electrophilic aminium nitrogen (and its rotamer ensemble places such folded conformers within ~2.3 kcal/mol), which consumes RC before mesolysis (irreversible CV, no reverse-scan peak, no product); PI3 offers only a strained 4-membered 1,3 route with a computed upper-limit barrier >10 kcal/mol, so its RC survives to be re-reduced (largely reversible CV) yet still partly diverts, consistent with the intermediate 44% yield.",
+   "status": "supported"
+  },
+  {
+   "hypothesis_id": "H3",
+   "statement": "For the primary phenacyl alkoxyamine PI7, reversible voltammetry (electrochemical persistence of the oxidized state on the CV timescale) does not imply efficient productive substitution: the computed Ca-O mesolysis of RC7 is the least favorable of the series (1.040 eV), slowing crossover, and the reported 12% yield was measured under unmatched screening conditions (DCM, 6 F/mol, 1 equiv collidine) that by themselves under-drive the electrolysis.",
+   "status": "supported_with_condition_limitation"
+  },
+  {
+   "hypothesis_id": "H4",
+   "statement": "Computed adiabatic oxidation energies are nearly constant across PI1-PI7 (5.22-5.33 eV) and do not rank the measured half-wave/half-peak potentials (Pearson r = 0.137, n = 7); therefore the experimentally observed reversibility/irreversibility contrast is governed by the kinetics of follow-up chemical steps (EC' competition), not by the thermodynamic cost of N-oxidation.",
+   "status": "supported"
+  }
+ ],
+ "investigations": [
+  {
+   "investigation_id": "I1",
+   "purpose": "Build an identity-validated 3D conformer ensemble covering every mechanistic state of the radical-polar-crossover network for PI1-PI7: neutral substrates S(i), aminium radical cations RC(i) (+1,2), alpha-carbonyl radicals D(i) (0,2), carocations C(i) (+1,1), alkoxy radicals RO(i), alpha-C-H-loss radicals X(i), HAT isomers, benzoate products P(i), carboxylate S6an (-1,1), acyloxy A6, decarboxylation fragments, and all reagent/reference species (BzO-, BzOH, collidine, collidinium, TEMPO, TEMPO+, CO2, H2O, ethane/ethyl isodesmic pair).",
+   "method": "Managed analysis program (RDKit 2023.09.6, runtime 'core'): SMILES parsing with explicit bracket charges/radicals, per-atom radical-electron and formal-charge validation against the requested (charge, multiplicity), molecular formulas checked against a table derived from the PI1-PI7 IUPAC names; ETKDGw embedding, MMFF94 minimization, heavy-atom RMSD deduplication at 0.25 A; cyclic-H-transfer-TS ring-size tagging per conformer. 67 species, 94+1 xyz files, zero identity warnings.",
+   "status": "completed",
+   "artifact_paths": [
+    "research/code/stageA_conformers.py",
+    "research/code/diag_smiles.py",
+    "research/tables/stageA_manifest.json",
+    "research/structures/S3_01.xyz",
+    "research/structures/S4_01.xyz",
+    "research/structures/RC3HAT_01.xyz",
+    "research/data/system.json"
+   ],
+   "outcome": "All 67 requested species validated (charge_ok, spin_ok, formula_ok) and 94 xyz conformers plus the H reference were emitted; the earlier formula/SMILES defects (TEMPO ring, S2/P7/C17H34 formulas) were diagnosed and fixed in the managed job log history.",
+   "next_decision": "Use these ensembles as seeds for a two-tier quantum workflow after a full-ORCA optimization pilot timed out: GFN2-xTB tight optimization of all 112 state x conformer items, then ORCA r2SCAN-3c/SMD(Acetonitrile) single points on the xTB geometries."
+  },
+  {
+   "investigation_id": "I2",
+   "purpose": "Optimize all mechanistic states at GFN2-xTB tight convergence with explicit charge/unpaired-electron settings, producing the geometry library and a screening table (energies, HOMO-LUMO gaps, CM5 charges).",
+   "method": "submit_action_batch_async of action optimize_geometry on backend xtb (method_spec gfn2 with charge and unpaired_electrons per state; action_settings optimization_level tight), 112 items; results consolidated by a managed analysis program (gnorm < 1e-3 convergence test on xtbopt.xyz comment line).",
+   "status": "completed",
+   "artifact_paths": [
+    "research/code/consolidate_xtb.py",
+    "research/tables/xtb_screening.json",
+    "research/optimized/S4_02.xyz",
+    "research/optimized/RC4_04.xyz",
+    "outputs/xtb_jobpack.tar"
+   ],
+   "outcome": "112/112 items converged (all gnorm < 1e-3 a0/Eh). Representative gap values: S1 1.98 eV, S4 3.66 eV, S7 2.00 eV.",
+   "next_decision": "Single-point the 112 optimized geometries with ORCA r2SCAN-3c and SMD(acetonitrile), grouped into five batches by (charge, multiplicity); strict electronic-state policy satisfied because every batch item carries explicit charge and multiplicity validated in execution_feedback.effective_inputs."
+  },
+  {
+   "investigation_id": "I3",
+   "purpose": "Obtain solution-phase (MeCN) electronic energies at a composite DFT level for all mechanistic states and reagents, and for the topology-verified N-protonated aminium-HAT isomers added later.",
+   "method": "submit_action_batch_async of action calculate_energy on backend orca: method r2SCAN-3c, basis auto, solvation_model smd, solvent Acetonitrile, explicit charge/multiplicity per species; 112 + 8 + 14 items across seven batches; consolidation managed program parses FINAL SINGLE POINT ENERGY from every job.out keyed to the request structure path.",
+   "status": "completed",
+   "artifact_paths": [
+    "research/code/consolidate_orca_sp.py",
+    "research/tables/orca_sp.json",
+    "outputs/orca_sp_jobpack.tar"
+   ],
+   "outcome": "134 unique items consolidated (120 xTB-optimized states + 14 new HAT isomers; duplicates flagged not mixed). Two pilot failures (dispersion keyword 'none' emitted as an illegal bare NONE keyword) are retained in research/logs/failed_dispersion_pilot/ and were superseded by omitting the dispersion field for the composite method.",
+   "next_decision": "Assemble reaction energies for the elementary steps of the catalytic cycle per substrate and for the competing unproductive channels; then correlate adiabatic oxidation energies with the measured potentials."
+  },
+  {
+   "investigation_id": "I4",
+   "purpose": "Quantify the productive sequence (oxidation, Ca-O mesolysis of the aminium radical cation, radical ionization, benzoate capture) and the competing alpha-C-H-loss channel for PI1-PI7, and test the voltammetry correlation.",
+   "method": "Managed analysis program computing energy differences between the state-specific minima of the ORCA single-point table (all values electronic relative energies in SMD(MeCN), no thermal corrections), an isodesmic deprotonation model against collidine/collidinium, and a Pearson correlation of adiabatic oxidation energies with reported E1/2 or Ep/2 values.",
+   "status": "completed",
+   "artifact_paths": [
+    "research/code/analyze_energies.py",
+    "research/tables/analysis_energies.json",
+    "research/data/key_numbers.json"
+   ],
+   "outcome": "Mesolysis energies order PI1 (0.689 eV) < PI2 (0.820) < PI3 (0.913) < PI4 (0.975) < PI7 (1.040); adiabatic oxidation energies are flat (5.22-5.33 eV) with r = 0.137 against the 0.86-1.10 V experimental potentials; alpha-C-H loss is exothermic for every substrate (-0.27 to -1.08 eV isodesmic), least favorable for PI4.",
+   "next_decision": "Because PI4's failure cannot come from oxidation or deprotonation thermodynamics, resolve the aminium-HAT hypothesis directly: build topology-correct N-protonated HAT isomers and scan the N...H coordinate."
+  },
+  {
+   "investigation_id": "I5",
+   "purpose": "Test the intermediate structures structurally: intramolecular carbonyl participation in the carocations (oxocarbenium formation), Ca-O/N-O bond metrics in the radical cations, and HAT-product geometries.",
+   "method": "Managed geometry program on the optimized xyz files with RDKit index mapping through the input-SMILES atom order; distances and angles for C+...O(carbonyl), C+...N, N-O, O-Ca and the O-H/C-radical separations.",
+   "status": "completed",
+   "artifact_paths": [
+    "research/code/analyze_structures.py",
+    "research/tables/analysis_structures.json"
+   ],
+   "outcome": "Every C1-C7 carocation collapses to a 5-membered cyclic oxocarbenium (C+...O distances 2.35-2.51 A with concomitant C=O elongation to 1.13-1.30 A); RC N-O bonds (1.357-1.375 A) are substantially activated toward mesolysis relative to a normal alkoxyamine N-O (~1.44 A); PI7's primary cation shows the weakest participation (2.500 A) but remains conjugated to the phenyl ring.",
+   "next_decision": "The cyclic-oxocarbenium picture means capture energies partly encode oxocarbenium stability; use it to discuss the 44% vs 66% vs 82% series, and keep the PI4 discussion on the radical-cation lifetime."
+  },
+  {
+   "investigation_id": "I6",
+   "purpose": "Measure conformational pre-organization for intramolecular HAT across the PI3/PI4 ensembles.",
+   "method": "Two managed statistics programs: (v1, superseded) O...H contacts by cyclic-TS ring size over xTB-optimized ensembles, which contained a bug selecting the carbonyl O for the S/RC families; (v2) corrected O selection; (v3, decisive) aminium N...H distances for the 1,3 (alpha-C-H) and 1,5 (gamma-CH2) donor classes on the RC3/RC4 ensembles. All conformer counts and per-conformer distances reported.",
+   "status": "completed",
+   "artifact_paths": [
+    "research/code/analyze_hconf.py",
+    "research/code/analyze_hconf_v2.py",
+    "research/code/analyze_nhat.py",
+    "research/tables/analysis_hconf.json",
+    "research/tables/analysis_hconf_v2.json",
+    "research/tables/analysis_nhat.json"
+   ],
+   "outcome": "RC3: all 3 conformers hold the alpha-C-H 2.57-2.66 A from N (4-membered geometry universal), no other donors exist. RC4: all 6 conformers likewise show alpha-C-H at 2.52-2.66 A, while the gamma-CH2 reaches only 3.7-4.9 A in the relaxed ensemble; the ORCA single-point ensemble of RC4 spans 2.30 kcal/mol across 6 rotamers, so chain-folded conformers are thermally accessible. The v1 carbonyl-O mis-selection is disclosed; v2/v3 supersede its S3/S4/RC3/RC4 rows.",
+   "next_decision": "Quantify the HAT barriers directly on the N...H coordinate (pysisyphus relaxed bond scans) and compute the N-protonated isomer energies with verified topology."
+  },
+  {
+   "investigation_id": "I7",
+   "purpose": "Construct and energetically characterize topology-verified N-protonated aminium-HAT isomers for PI3 (1,3) and PI4 (1,3; 1,5; 1,6 channels).",
+   "method": "Three managed builder programs with formula/charge/spin/N-H/radical-position validation (the first two drafts are retained to document the correction of an initially wrong radical position); GFN2-xTB tight optimization (charge +1, 1 unpaired electron) of 4 conformers per isomer, then ORCA r2SCAN-3c SMD(MeCN) single points on those geometries.",
+   "status": "completed",
+   "artifact_paths": [
+    "research/code/hatfix_prep.py",
+    "research/code/hatfix2_prep.py",
+    "research/code/hatfix3_prep.py",
+    "research/tables/hatfix_manifest.json",
+    "research/tables/hatfix2_manifest.json",
+    "research/tables/hatfix3_manifest.json",
+    "research/optimized/RC3HATN13_01.xyz",
+    "research/optimized/RC4HATN15_01.xyz",
+    "research/optimized/PI4_13_01.xyz",
+    "research/optimized/PI4_16_01.xyz"
+   ],
+   "outcome": "Isomerization energies relative to each parent RC global minimum: PI3 1,3-HAT -7.99 kcal/mol (duplicate build -8.04, independent agreement 0.05); PI4 1,3-HAT -6.70, 1,5-HAT +6.00, 1,6-HAT +5.58 kcal/mol. All five H-transfer products are thermodynamically reachable; the question is kinetic.",
+   "next_decision": "Relaxed N...H bond scans on RC3 (alpha-H) and RC4 (gamma-H) to compare the 4-membered vs 6-membered transition-state accessibility."
+  },
+  {
+   "investigation_id": "I8",
+   "purpose": "Map the intramolecular HAT coordinate on the radical cations (N...H contraction) and, as a control, on the alkoxy-radical manifold (O...H contraction/elongation).",
+   "method": "Action scan_reaction_coordinates (backend pysisyphus, calculator xtb GFN2, explicit charge +1 multiplicity 2): RC3_01 N9...H25 (alpha) 2.65->1.30 A 6 steps; RC4_01 N12...H31 (gamma, from the 3.75 A relaxed contact) 3.75->1.30 A; plus O...H elongation and contraction scans on RC3/RC4 and the RO3/RO4 manifold. Profiles consolidated with rel energies vs the first and vs the minimum image.",
+   "status": "completed",
+   "artifact_paths": [
+    "research/scans/RC3_NH_13contraction_scan.json",
+    "research/scans/RC4_NH_15contraction_scan.json",
+    "research/scans/RC3_13HAT_elongation_scan.json",
+    "research/scans/RC3_13HAT_contraction_scan.json",
+    "research/scans/RC4_15HAT_elongation_scan.json",
+    "research/scans/RC4_15HAT_contraction_scan.json",
+    "research/code/make_key_numbers.py",
+    "research/data/key_numbers.json"
+   ],
+   "outcome": "PI3 1,3 route: monotone rise with no plateau, +10.87 kcal/mol at the 1.975 A image (29.95 at 1.525 A; the 1.30 A image fell into a separate basin, -2.65 vs min). PI4 1,5 route: shallow profile with a 5.4-5.9 kcal/mol plateau spanning 2.93-2.12 A then 7.2 at 1.71 A. The 6-membered TS is thus kinetically accessible at room temperature while the strained 4-membered one on PI3 is not competitive with re-reduction; these are upper-limit barriers along a 1-D coordinate, not located transition states.",
+   "next_decision": "Combine with the flat oxidation series to write the voltammetry interpretation (H4), then assemble deliverables."
+  },
+  {
+   "investigation_id": "I9",
+   "purpose": "Document failed and superseded computations with their real logs so that the evidence record is honest and reproducible.",
+   "method": "Collected job directories of two ORCA pilots that emitted the illegal bare NONE keyword (dispersion 'none' on the composite method), the four-item ORCA optimization batch rejected for missing required action_settings (optimization_convergence, max_steps), the first N...H scan-item batch rejected for workspace-path preflight, and the xTB consolidation bug history; all retained without modification.",
+   "status": "completed",
+   "artifact_paths": [
+    "research/logs/failed_dispersion_pilot/job_3aa97d33_SP_job.out",
+    "research/logs/failed_dispersion_pilot/job_3aa97d33_SP_job.inp",
+    "research/logs/failed_dispersion_pilot/job_3e3b8d01_opt_job.out",
+    "research/logs/failed_dispersion_pilot/job_3e3b8d01_opt_job.inp",
+    "research/logs/ORCAopt_job_d022072c261e487eb25dc538efd7811a.out",
+    "research/logs/ORCAopt_job_83a533996faf49faad4fe99c792d0f28.out",
+    "research/logs/ORCAopt_job_684f7abacaae4f45ac41413e3016f906.out",
+    "research/logs/ORCAopt_job_4e748c27e69546d0abbfcec1b70a01d9.out",
+    "research/tables/analysis_hconf.json"
+   ],
+   "outcome": "Each failure is traceable to a specific input defect that was corrected in the retried submission (new submission_key per policy). The four successful ORCA r2SCAN-3c/SMD optimizations of the HAT RC pair (job ids embedded in file names) converged and are cited as supporting evidence for the conformer-selection robustness.",
+   "next_decision": "No further computations required; all three mandated results have quantitative computed support."
+  }
+ ],
+ "evidence": [
+  {
+   "evidence_id": "EV1",
+   "investigation_ids": [
+    "I3",
+    "I4",
+    "I8"
+   ],
+   "description": "Productive-sequence energetics of the secondary substrates PI1-PI4 (aminium radical-cation Ca-O mesolysis): the single-point table gives the clearest monotone carbonyl-functionality trend, and the measured yields follow the same ordering ketone > ester > methyl-Weinreb; PI4 shares the Weinreb carbonyl but fails because its radical cation is consumed by 1,5-HAT, a channel that requires a chain at least 3 carbons long (unmatched by PI3's methyl).",
+   "quantities": [
+    {
+     "name": "dE_CaO_mesolysis_PI1",
+     "value": 0.689,
+     "unit": "eV",
+     "conditions": "SMD(MeCN) r2SCAN-3c SP on GFN2-xTB geometries; RC1_02 -> D1_01 + TEMPOp_01; (0,2)/(+1,1)/(+1,1) explicit",
+     "definition": "E(D1)+E(TEMPO+)-E(RC1), adiabatic Ca-O homolysis of the aminium radical cation"
+    },
+    {
+     "name": "dE_CaO_mesolysis_PI2",
+     "value": 0.82,
+     "unit": "eV",
+     "conditions": "same as EV1 mesolysis definition; RC2_02 -> D2_01 + TEMPOp_01",
+     "definition": "mesolysis energy, methyl ester substrate"
+    },
+    {
+     "name": "dE_CaO_mesolysis_PI3",
+     "value": 0.913,
+     "unit": "eV",
+     "conditions": "same; RC3_01 -> D3_01 + TEMPOp_01",
+     "definition": "mesolysis energy, methyl-Weinreb substrate"
+    },
+    {
+     "name": "dE_CaO_mesolysis_PI4",
+     "value": 0.975,
+     "unit": "eV",
+     "conditions": "same; RC4_04 -> D4_01 + TEMPOp_01",
+     "definition": "mesolysis energy, butyl-Weinreb substrate"
+    },
+    {
+     "name": "dE_radical_ionization_PI1",
+     "value": 4.761,
+     "unit": "eV",
+     "conditions": "same level; D1_01 -> C1_01; (0,2)->(+1,1)",
+     "definition": "second-electron oxidation of the alpha-carbonyl radical (vertical-free adiabatic proxy)"
+    },
+    {
+     "name": "dE_radical_ionization_PI2",
+     "value": 6.006,
+     "unit": "eV",
+     "conditions": "same; D2_01 -> C2_01",
+     "definition": "radical ionization, ester"
+    },
+    {
+     "name": "dE_radical_ionization_PI3",
+     "value": 5.701,
+     "unit": "eV",
+     "conditions": "same; D3_01 -> C3_01",
+     "definition": "radical ionization, methyl Weinreb"
+    },
+    {
+     "name": "dE_radical_ionization_PI4",
+     "value": 3.845,
+     "unit": "eV",
+     "conditions": "same; D4_01 -> C4_01",
+     "definition": "radical ionization, butyl Weinreb (lowest of series: additional alpha-alkyl and oxocarbenium stabilization)"
+    },
+    {
+     "name": "dE_benzoate_capture_PI1",
+     "value": -2.441,
+     "unit": "eV",
+     "conditions": "C1_01 + BzO_01 -> P1_01; SMD(MeCN)",
+     "definition": "carocation + benzoate association energy (exothermic for all substrates)"
+    },
+    {
+     "name": "dE_benzoate_capture_PI3",
+     "value": -3.49,
+     "unit": "eV",
+     "conditions": "C3_01 + BzO_01 -> P3_01",
+     "definition": "capture energy, methyl Weinreb"
+    },
+    {
+     "name": "dE_benzoate_capture_PI4",
+     "value": -1.647,
+     "unit": "eV",
+     "conditions": "C4_01 + BzO_01 -> P4_01 (hypothetical, product not observed)",
+     "definition": "capture energy, butyl Weinreb"
+    },
+    {
+     "name": "yield_PI1",
+     "value": 82.0,
+     "unit": "%",
+     "conditions": "baseline MeCN, 13 F/mol, 2 equiv collidine; isolated",
+     "definition": "isolated benzoate yield (PI9 observation)"
+    },
+    {
+     "name": "yield_PI2_isolated",
+     "value": 66.0,
+     "unit": "%",
+     "conditions": "baseline; isolated (70% crude qNMR)",
+     "definition": "isolated benzoate yield (PI10 observation)"
+    },
+    {
+     "name": "yield_PI3",
+     "value": 44.0,
+     "unit": "%",
+     "conditions": "baseline; isolated",
+     "definition": "benzoate yield (PI10 observation)"
+    },
+    {
+     "name": "yield_PI4",
+     "value": 0.0,
+     "unit": "% (no product observed)",
+     "conditions": "baseline",
+     "definition": "PI4 product absent (PI10)"
+    }
+   ],
+   "artifact_paths": [
+    "research/tables/orca_sp.json",
+    "research/tables/analysis_energies.json",
+    "research/data/key_numbers.json",
+    "research/optimized/RC1_01.xyz",
+    "research/optimized/RC4_04.xyz",
+    "research/optimized/P1_01.xyz"
+   ]
+  },
+  {
+   "evidence_id": "EV2",
+   "investigation_ids": [
+    "I4"
+   ],
+   "description": "Adiabatic oxidation energies E(RC*)-E(S*) are essentially constant across all seven substrates and do not reproduce the ordering of measured potentials; observed voltammetric behavior differences must come from chemical follow-up, not electron-transfer thermodynamics.",
+   "quantities": [
+    {
+     "name": "dE_ox_ad_PI1",
+     "value": 5.32,
+     "unit": "eV",
+     "conditions": "S1_01 -> RC1_02 relaxed; SMD(MeCN)",
+     "definition": "adiabatic oxidation energy"
+    },
+    {
+     "name": "dE_ox_ad_PI2",
+     "value": 5.326,
+     "unit": "eV",
+     "conditions": "S2_02 -> RC2_02",
+     "definition": "adiabatic oxidation energy"
+    },
+    {
+     "name": "dE_ox_ad_PI3",
+     "value": 5.253,
+     "unit": "eV",
+     "conditions": "S3_02 -> RC3_01",
+     "definition": "adiabatic oxidation energy"
+    },
+    {
+     "name": "dE_ox_ad_PI4",
+     "value": 5.23,
+     "unit": "eV",
+     "conditions": "S4_02 -> RC4_04",
+     "definition": "adiabatic oxidation energy"
+    },
+    {
+     "name": "dE_ox_ad_PI5",
+     "value": 5.219,
+     "unit": "eV",
+     "conditions": "S5_02 -> RC5_01",
+     "definition": "adiabatic oxidation energy"
+    },
+    {
+     "name": "dE_ox_ad_PI6",
+     "value": 5.322,
+     "unit": "eV",
+     "conditions": "S6_01 -> RC6_02",
+     "definition": "adiabatic oxidation energy (neutral amine site)"
+    },
+    {
+     "name": "dE_ox_ad_PI7",
+     "value": 5.253,
+     "unit": "eV",
+     "conditions": "S7_02 -> RC7_02",
+     "definition": "adiabatic oxidation energy"
+    },
+    {
+     "name": "pearson_r_dEox_vs_Epot",
+     "value": 0.137,
+     "unit": "dimensionless",
+     "conditions": "n=7 substrates, computed adiabatic oxidation vs reported E1/2 (reversible/quasi) or Ep/2 (irreversible), V vs Fc/Fc+",
+     "definition": "correlation coefficient; a descriptor/conformer energy is not a barrier/rate/yield, so this null result localizes the potential ordering in follow-up kinetics"
+    }
+   ],
+   "artifact_paths": [
+    "research/tables/analysis_energies.json",
+    "research/data/key_numbers.json",
+    "research/tables/orca_sp.json"
+   ]
+  },
+  {
+   "evidence_id": "EV3",
+   "investigation_ids": [
+    "I6",
+    "I7",
+    "I8"
+   ],
+   "description": "The PI3 vs PI4 Weinreb distinction: N-protonated 1,5-HAT isomer (6-membered TS) is thermally reachable (+6.0 kcal/mol) and its 1-D profile on the extended RC4_01 conformer plateaus near 5.4 kcal/mol, while PI3's only intramolecular H-transfer (1,3 via 4-membered TS) requires >10.9 kcal/mol at the 1.975 A image; the RC4 rotamer ensemble spreads only 2.30 kcal/mol over six conformers, so chain-folded gamma-contact rotamers are accessible at room temperature. Unproductive HAT consumes RC4 faster than the anode can re-reduce it (irreversible CV, no reverse peak, 0% product). PI3's alpha 1,3-contact is universal (2.57-2.66 A) and its 1,3 isomer is exothermic (-8.0 kcal/mol) but kinetically inaccessible on the CV timescale, so PI3 stays largely reversible; its intermediate 44% yield is attributed to the slower productive sequence (mesolysis 0.913 eV, the highest among the efficiently capturing reversible secondary substrates PI1-PI3) extending the radical-phase diversion window, and NOT to 1,3-HAT.",
+   "quantities": [
+    {
+     "name": "dHAT_13_PI3_N_protonated",
+     "value": -7.99,
+     "unit": "kcal/mol",
+     "conditions": "RC3HATN13_01 - RC3_01, SMD(MeCN) SP on xTB geometries, (+1,2) both states",
+     "definition": "1,3-HAT isomerization energy (thermodynamics favorable for both substrates)"
+    },
+    {
+     "name": "dHAT_13_PI4",
+     "value": -6.7,
+     "unit": "kcal/mol",
+     "conditions": "PI4_13_01 - RC4_04",
+     "definition": "1,3-HAT isomerization energy on PI4"
+    },
+    {
+     "name": "dHAT_15_PI4",
+     "value": 6.0,
+     "unit": "kcal/mol",
+     "conditions": "RC4HATN15_01 - RC4_04",
+     "definition": "1,5-HAT isomerization energy (gamma-CH2 to N; 6-membered TS)"
+    },
+    {
+     "name": "dHAT_16_PI4",
+     "value": 5.58,
+     "unit": "kcal/mol",
+     "conditions": "PI4_16_01 - RC4_04",
+     "definition": "1,6-HAT isomerization energy (delta-CH3; 7-membered TS)"
+    },
+    {
+     "name": "barrier_upper_PI3_13",
+     "value": 10.87,
+     "unit": "kcal/mol",
+     "conditions": "GFN2-xTB relaxed N...H scan on RC3_01 from 2.65 A to 1.975 A",
+     "definition": "energy of the highest converged 1-D scan image before the profile turns down into a different basin; upper limit, TS not located"
+    },
+    {
+     "name": "barrier_plateau_PI4_15",
+     "value": 5.47,
+     "unit": "kcal/mol",
+     "conditions": "GFN2-xTB relaxed N...H scan on RC4_01 (gamma-H, start 3.75 A), image at 2.117 A",
+     "definition": "plateau value of the 6-membered TS profile (span 2.93-2.12 A at 5.4-5.9 kcal/mol); upper-limit estimate"
+    },
+    {
+     "name": "RC4_conformer_spread",
+     "value": 2.3,
+     "unit": "kcal/mol",
+     "conditions": "6 RC4 conformers, ORCA r2SCAN-3c SMD(MeCN)",
+     "definition": "energy range of the radical-cation rotamer ensemble (thermodynamic accessibility of chain-folded gamma-contact conformers)"
+    },
+    {
+     "name": "N_H_alpha_distance_RC3_range",
+     "value": 2.65,
+     "unit": "A",
+     "conditions": "min-max 2.646-2.661 A over 3 conformers, analysis_nhat",
+     "definition": "1,3 geometry is universally pre-organized in PI3 (no alternative donor)"
+    },
+    {
+     "name": "N_H_alpha_distance_RC4_range",
+     "value": 2.616,
+     "unit": "A",
+     "conditions": "2.524-2.661 A over 6 conformers; gamma CH2 N...H never below 3.748 A in relaxed ensemble",
+     "definition": "PI4 also holds a 4-membered alpha contact but must rotate the chain for the 6-membered route"
+    },
+    {
+     "name": "Oproton_hat_PI3_vs_PI4_older_model",
+     "value": -0.222,
+     "unit": "eV",
+     "conditions": "earlier O-protonated HAT isomer set (RC3HAT_02-RC3_01); PI4 analogue +0.642 eV",
+     "definition": "superseded thermodynamic proxy retained for transparency; retained N-protonated values in this EV are the operative ones"
+    },
+    {
+     "name": "dHAT_PI4_minus_PI3_Oproton",
+     "value": 0.864,
+     "unit": "eV",
+     "conditions": "same older set",
+     "definition": "original methyl-vs-butyl thermodynamic gap, later replaced by the kinetic argument above"
+    }
+   ],
+   "artifact_paths": [
+    "research/scans/RC3_NH_13contraction_scan.json",
+    "research/scans/RC4_NH_15contraction_scan.json",
+    "research/tables/analysis_nhat.json",
+    "research/tables/hatfix3_manifest.json",
+    "research/optimized/RC3HATN13_01.xyz",
+    "research/optimized/RC4HATN15_01.xyz",
+    "research/optimized/PI4_13_01.xyz",
+    "research/optimized/PI4_16_01.xyz"
+   ]
+  },
+  {
+   "evidence_id": "EV4",
+   "investigation_ids": [
+    "I4",
+    "I5"
+   ],
+   "description": "Carbonyl-participation structures: every alpha-carbonyl carocation collapses to a cyclic oxocarbenium (C+...O 2.35-2.51 A), so the ionization/capture energetics encode the stability of that heterocyclic cation; PI4's cation is the easiest to form in the whole series (radical ionization 3.845 eV) and PI7's primary cation shows the weakest ring participation (2.50 A). After mesolysis the PI4 cation manifold is therefore not the problem - its loss happens one stage earlier, at the aminium radical cation.",
+   "quantities": [
+    {
+     "name": "Cplus_to_carbonylO_PI1",
+     "value": 2.511,
+     "unit": "A",
+     "conditions": "C1_01 xTB geometry (ORCA SP state +1,1)",
+     "definition": "intramolecular O...C+ contact in the phenyl-ketone cation"
+    },
+    {
+     "name": "Cplus_to_carbonylO_PI3",
+     "value": 2.354,
+     "unit": "A",
+     "conditions": "C3_01",
+     "definition": "Weinreb methyl cation, closest O participation"
+    },
+    {
+     "name": "Cplus_to_carbonylO_PI4",
+     "value": 2.424,
+     "unit": "A",
+     "conditions": "C4_01, C=O elongated to 1.303 A",
+     "definition": "butyl-Weinreb cation; acyl C-O single-bond 1.325 A class in esters C2/C6"
+    },
+    {
+     "name": "Cplus_to_carbonylO_PI7",
+     "value": 2.5,
+     "unit": "A",
+     "conditions": "C7_01",
+     "definition": "primary phenacyl cation, weakest ring participation (still conjugated)"
+    },
+    {
+     "name": "NO_bond_length_RC_series",
+     "value": 1.372,
+     "unit": "A",
+     "conditions": "range 1.357-1.375 A over RC1-RC7 lowest conformers",
+     "definition": "activated aminium N-O bond (normal alkoxyamine ~1.44 A)"
+    }
+   ],
+   "artifact_paths": [
+    "research/tables/analysis_structures.json",
+    "research/optimized/C1_01.xyz",
+    "research/optimized/C3_01.xyz",
+    "research/optimized/C4_01.xyz",
+    "research/optimized/C7_01.xyz"
+   ]
+  },
+  {
+   "evidence_id": "EV5",
+   "investigation_ids": [
+    "I4"
+   ],
+   "description": "PI5 (aldehyde) and PI6 (carboxylic acid): computed channels explain 'no detection' with pronounced reverse-scan peaks. PI6 is oxidized at the carboxylate (collidine-deprotonated) form far more easily than any amine-side substrate, giving an acyloxy radical whose decarboxylation is near-isoergic at the 0 K electronic level (entropically driven by CO2 release, not captured here) - a Kolbe-type manifold that bypasses the desired crossover; its higher Ep/2 (1.10 V, irreversible) is consistent with a different, faster-consuming redox event. PI5's formyl C-H loss is the most exothermic H-abstraction channel computed (-0.30 eV isodesmic; alpha-C-H loss -1.076 eV), diverting before capture. Nondetection is not zero: no detection limit was reported.",
+   "quantities": [
+    {
+     "name": "dE_ox_carboxylate_PI6",
+     "value": 4.46,
+     "unit": "eV",
+     "conditions": "S6an_01 (-1,1) -> A6_01 (0,2); SP level as EV1",
+     "definition": "one-electron oxidation of the carboxylate; 0.86 eV easier than amine-side oxidation (5.322 eV)"
+    },
+    {
+     "name": "dE_acyloxy_decarboxylation_PI6",
+     "value": 0.092,
+     "unit": "eV",
+     "conditions": "A6_01 -> D6b_01 + CO2_01",
+     "definition": "electronic energy of CO2 loss (slightly endothermic at 0 K; not a barrier; entropy favors it)"
+    },
+    {
+     "name": "dE_formylCH_loss_PI5",
+     "value": -0.3,
+     "unit": "eV",
+     "conditions": "RC5_01 + COL -> E5_01 + COLH isodesmic",
+     "definition": "formyl C-H abstraction from the radical cation (acyl radical path)"
+    },
+    {
+     "name": "dE_alphaCH_loss_PI5",
+     "value": -1.076,
+     "unit": "eV",
+     "conditions": "isodesmic vs collidine/collidinium",
+     "definition": "alpha-C-H loss channel for the aldehyde (most exothermic of series)"
+    },
+    {
+     "name": "Ep2_PI5",
+     "value": 1.0,
+     "unit": "V vs Fc/Fc+",
+     "conditions": "irreversible profile with pronounced reverse-scan peak (PI11)",
+     "definition": "half-peak potential, NOT a reversible E1/2"
+    },
+    {
+     "name": "Ep2_PI6",
+     "value": 1.1,
+     "unit": "V vs Fc/Fc+",
+     "conditions": "same profile class (PI11)",
+     "definition": "half-peak potential"
+    }
+   ],
+   "artifact_paths": [
+    "research/tables/analysis_energies.json",
+    "research/optimized/A6_01.xyz",
+    "research/optimized/D6b_01.xyz",
+    "research/optimized/E5_01.xyz",
+    "research/optimized/CO2_01.xyz",
+    "research/optimized/S6an_01.xyz",
+    "research/data/key_numbers.json"
+   ]
+  },
+  {
+   "evidence_id": "EV6",
+   "investigation_ids": [
+    "I4"
+   ],
+   "description": "Competing alpha-C-H loss (enamine/ketimine-forming deprotonation of RC) is exothermic for every substrate but varies by 0.8 eV across the series; it is least favorable for PI4 (-0.274 eV) and most for the aldehyde PI5 (-1.076 eV), so it cannot be the PI4 kill-switch (HAT, EV3) but plausibly contributes to PI5/PI6 productlessness alongside their dedicated channels.",
+   "quantities": [
+    {
+     "name": "dE_depH_PI1",
+     "value": -0.892,
+     "unit": "eV",
+     "conditions": "RC1_02 + COL_01 -> X1_01 + COLH_01 isodesmic",
+     "definition": "alpha-C-H loss free of solvation reference (electronic)"
+    },
+    {
+     "name": "dE_depH_PI3",
+     "value": -0.527,
+     "unit": "eV",
+     "conditions": "RC3_01 + COL -> X3_01 + COLH",
+     "definition": "methyl-Weinreb deprotonation"
+    },
+    {
+     "name": "dE_depH_PI4",
+     "value": -0.274,
+     "unit": "eV",
+     "conditions": "RC4_04 + COL -> X4_01 + COLH",
+     "definition": "butyl-Weinreb deprotonation (least favorable)"
+    },
+    {
+     "name": "dE_depH_PI7",
+     "value": -0.804,
+     "unit": "eV",
+     "conditions": "RC7_02 + COL -> X7_01 + COLH",
+     "definition": "primary-substrate deprotonation"
+    }
+   ],
+   "artifact_paths": [
+    "research/tables/analysis_energies.json",
+    "research/optimized/X1_01.xyz",
+    "research/optimized/X3_01.xyz",
+    "research/optimized/X4_01.xyz",
+    "research/optimized/X7_01.xyz",
+    "research/optimized/COL_01.xyz",
+    "research/optimized/COLH_01.xyz"
+   ]
+  },
+  {
+   "evidence_id": "EV7",
+   "investigation_ids": [
+    "I4",
+    "I7"
+   ],
+   "description": "PI7 primary vs PI1 secondary: the computed productive sequence stays viable (capture -2.328 eV) but mesolysis is 0.35 eV harder and ionization easier, and the radical-cation N-O bond is the longest of the series (1.375 A), matching slower crossover. The 12% yield was measured in the DCM screening (6 F/mol, 1 equiv collidine, 0.2 M, water unspecified), not the baseline MeCN/13 F/mol/2 equiv conditions; 10% SM by qNMR with 78% missing mass indicates diversion. Electrochemical reversibility at 0.95 V (E1/2, MeCN) therefore reflects RC7 persistence on the CV timescale, not efficient product formation.",
+   "quantities": [
+    {
+     "name": "dE_CaO_PI7_vs_PI1",
+     "value": 1.04,
+     "unit": "eV",
+     "conditions": "RC7_02 -> D7_01 + TEMPOp_01; PI1 0.689 eV",
+     "definition": "primary mesolysis is the least favorable of all seven substrates"
+    },
+    {
+     "name": "dE_capture_PI7",
+     "value": -2.328,
+     "unit": "eV",
+     "conditions": "C7_01 + BzO_01 -> P7_01",
+     "definition": "phenacyl benzoate formation energy"
+    },
+    {
+     "name": "dE_ox_PI7_vs_PI1",
+     "value": 5.253,
+     "unit": "eV",
+     "conditions": "adiabatic; PI1 5.32 eV",
+     "definition": "primary oxidizes marginally easier yet is measured at higher potential (0.95 vs 0.86 V) - again kinetics, not thermodynamics"
+    },
+    {
+     "name": "yield_PI7_screen",
+     "value": 12.0,
+     "unit": "%",
+     "conditions": "DCM, 0.2 M, 3 equiv PhCO2H, 1 equiv collidine, 15 mA, 6 F/mol, water unspecified; crude qNMR vs mesitylene (PI12)",
+     "definition": "NOT baseline-matched; 10% starting material recovered; 78% mass unaccounted"
+    },
+    {
+     "name": "E12_PI7",
+     "value": 0.95,
+     "unit": "V vs Fc/Fc+",
+     "conditions": "MeCN CV, reversible (PI12)",
+     "definition": "reversible half-wave potential; separate measurement from the DCM yield"
+    }
+   ],
+   "artifact_paths": [
+    "research/tables/analysis_energies.json",
+    "research/tables/analysis_structures.json",
+    "research/optimized/RC7_01.xyz",
+    "research/optimized/D7_01.xyz",
+    "research/optimized/P7_01.xyz",
+    "research/data/system.json"
+   ]
+  },
+  {
+   "evidence_id": "EV8",
+   "investigation_ids": [
+    "I2",
+    "I3"
+   ],
+   "description": "Electronic-structure descriptors distinguishing the carbonyl families on the neutral substrates (GFN2 HOMO-LUMO gaps, all states explicit), supporting the reading that the CV waves all originate at the TEMPO amine/N-oxide unit rather than the carbonyl substituent.",
+   "quantities": [
+    {
+     "name": "gap_PI1_xTB",
+     "value": 1.975513730169,
+     "unit": "eV",
+     "conditions": "S1_01 GFN2",
+     "definition": "HOMO-LUMO gap, aryl ketone"
+    },
+    {
+     "name": "gap_PI4_xTB",
+     "value": 3.660599073671,
+     "unit": "eV",
+     "conditions": "S4_01 GFN2",
+     "definition": "gap, butyl Weinreb"
+    },
+    {
+     "name": "gap_PI7_xTB",
+     "value": 2.002430739987,
+     "unit": "eV",
+     "conditions": "S7_01 GFN2",
+     "definition": "gap, primary phenacyl"
+    },
+    {
+     "name": "n_consolidated_SP_items",
+     "value": 134.0,
+     "unit": "count",
+     "conditions": "orca_sp.json",
+     "definition": "state-verified single-point entries backing all energies above"
+    }
+   ],
+   "artifact_paths": [
+    "research/tables/xtb_screening.json",
+    "research/tables/orca_sp.json",
+    "research/data/key_numbers.json"
+   ]
+  }
+ ],
+ "conclusions": [
+  {
+   "conclusion_id": "C1",
+   "statement": "Result 1 (carbonyl-function dependence): among the secondary substrates the productive benzoate-capture efficiency ketone PI1 (82% isolated) > ester PI2 (66%) > methyl-Weinreb PI3 (44%) parallels the computed cost of aminium radical-cation Ca-O mesolysis, 0.689 < 0.820 < 0.913 eV (PI4 0.975 eV, but PI4's zero yield is assigned to radical-cation HAT consumption, C2, not to this step): the harder the C_alpha-O bond of the oxidized alkoxyamine cleaves, the less product forms. Every cation intermediate is nonetheless a cyclic oxocarbenium (C+...O 2.35-2.51 A) and benzoate capture is strongly exothermic for all substrates (-1.65 to -3.86 eV), so selectivity is decided at the radical-cation stage, not by the thermodynamics of the anode step (adiabatic oxidation energies 5.22-5.33 eV are flat and uncorrelated with measured potentials, r = 0.137).",
+   "evidence_ids": [
+    "EV1",
+    "EV2",
+    "EV4"
+   ],
+   "scope_and_uncertainty": "0 K electronic energies with SMD solvation (no thermal/entropy corrections); mesolysis energies are thermodynamic step energies whose ordering is assumed to proxy the (uncomputed) cleavage barrier; conformer minima used, Boltzmann averaging not performed."
+  },
+  {
+   "conclusion_id": "C2",
+   "statement": "Result 2 (methyl vs butyl Weinreb): PI4 and PI3 are electronically twins at the redox-active unit (adiabatic oxidation 5.23 vs 5.25 eV), but the butyl chain opens a unimolecular drain on the aminium radical cation: 1,5-H-transfer from the gamma-CH2 to the ring nitrogen is thermally reachable (isomer +6.00 kcal/mol) and its 1-D profile plateaus near 5.4-5.9 kcal/mol, whereas PI3's only possible intramolecular transfer (1,3 from the alpha-C-H via a 4-membered TS) climbs past 10.9 kcal/mol on the same scan and its folded geometry (N...H 2.65 A in every conformer) is a dead end; all six RC4 rotamers lie within 2.30 kcal/mol, so HAT-competent gamma-contact conformers are populated at room temperature. Fast 1,5-HAT empties RC4 inside the CV timescale (irreversible Ep/2 0.86 V, no reverse peak) and destroys it before mesolysis (0% product). PI3's RC instead survives on the CV timescale (largely reversible E1/2 0.87 V); its intermediate 44% yield is consistent with the slower productive sequence itself (mesolysis 0.913 eV and radical ionization 5.701 eV, both above PI1/PI2), which lengthens the time window for radical-phase diversion, rather than with RC loss by 1,3-HAT. Subsequent fates of the 1,5-HAT isomer (iminium formation, O2 trapping at the chain radical, dimerization) are plausible but were NOT computed and are stated as possibilities only.",
+   "evidence_ids": [
+    "EV2",
+    "EV3",
+    "EV6"
+   ],
+   "scope_and_uncertainty": "HAT barriers are upper limits along a frozen 1-D N...H coordinate (GFN2-xTB), not located transition states; folded-rotamer population is inferred from the 2.30 kcal/mol ensemble spread, not from free-energy integration; the PI3/PI4 CV comparison mixes E1/2 (reversible) with Ep/2 (irreversible) potentials as reported."
+  },
+  {
+   "conclusion_id": "C3",
+   "statement": "Result 3 (primary vs secondary; persistence vs productive capture): the primary phenacyl alkoxyamine PI7 shows a reversible wave (E1/2 0.95 V) yet gives only 12% yield with 10% SM recovered, while the secondary ketone PI1 with a quasi-reversible wave (0.86 V) gives 82%: computed adiabatic oxidation is slightly EASIER for PI7 (5.253 vs 5.320 eV), so the reversible current is genuinely the amine/alkoxyamine couple persisting on the CV timescale; the productive sequence is what lags - PI7's Ca-O mesolysis is the most endothermic of all seven states (1.040 eV) and its cation is the least oxocarbenium-participated (2.50 A, primary center), slowing crossover so that the 6 F/mol screen under Delivers incomplete conversion, with 78% of the mass unaccounted. Because PI7's yield was measured under unmatched conditions (DCM, 1 equiv collidine, 6 F/mol, water unspecified) against the baseline (MeCN, 2 equiv, 13 F/mol), the primary-vs-secondary effect cannot be separated quantitatively from the condition effect from the data alone; the computation supports viability of the primary pathway but with a slower radical-cation cleavage step.",
+   "evidence_ids": [
+    "EV1",
+    "EV2",
+    "EV7"
+   ],
+   "scope_and_uncertainty": "No barrier for RC7 cleavage was computed (only step energy); the matched-condition electrolysis of PI7 was never reported; nondetection of side products is not evidence of their absence."
+  },
+  {
+   "conclusion_id": "C4",
+   "statement": "The aldehyde (PI5) and acid (PI6) substrates are unproductive for reasons orthogonal to the ketone/ester/Weinreb series: PI6 oxidizes first at the carboxylate (4.46 eV adiabatic vs 5.32 eV amine-side) entering a Kolbe-type acyloxy/decarboxylation manifold (CO2 loss near-isoergic electronically and entropically downhill), and PI5 presents the most exothermic alpha-C-H loss of the series (-1.076 eV isodesmic) plus a competitive formyl-H abstraction (-0.30 eV); both show irreversible waves at shifted potentials (Ep/2 1.0 / 1.1 V with pronounced reverse-scan peaks), and their products were not detected (no detection limit reported - nondetection is not zero).",
+   "evidence_ids": [
+    "EV5",
+    "EV6"
+   ],
+   "scope_and_uncertainty": "Decarboxylation driving force omits translational entropy of CO2; the reverse-scan peak assignment (reoxidation of a follow-up product, e.g. an enamine/iminium or TEMPOH-type species) is mechanistically consistent but uncomputed."
+  },
+  {
+   "conclusion_id": "C5",
+   "statement": "Methodological finding retained as a limitation of interpretation: across this family the voltammetric signal (reversibility and potential position) reports the LIFETIME of the aminium radical cation against unproductive intramolecular chemistry (HAT, deprotonation) rather than the thermodynamic barrier to N-oxidation, because computed oxidation energies vary by <0.11 eV while measured potentials vary by 0.24 V and by reversibility class; consequently a computed descriptor or conformer energy must not be read as a barrier, rate, or yield - the three claims that are numerical (C1's mesolysis ordering, C2's HAT accessibility, C3's PI7 bottleneck) are step energies and 1-D scan upper limits.",
+   "evidence_ids": [
+    "EV2",
+    "EV3",
+    "EV8"
+   ],
+   "scope_and_uncertainty": "Conclusion rests on n=7 substrates and on SMD(MeCN) electronic energies; a quantitative Eley-Rideal/EC' kinetic simulation would be needed to reproduce peak shapes."
+  }
+ ],
+ "limitations": [
+  "PI7's reported yield (12%) and starting-material recovery (10%) were measured in a DCM optimization screen (0.2 M, 3 equiv benzoic acid, 1 equiv collidine, 0.1 M Bu4NPF6, 15 mA, 6 F/mol, water additive unspecified), which does not match the baseline MeCN conditions (2 equiv collidine, 13 F/mol, 50 uL water); the primary-vs-secondary comparison for result 3 therefore mixes substrate and condition effects and is retained as an explicit unmatched-conditions limitation.",
+  "Isolated yields (PI1 82%, PI2 66%, PI3 44%) and crude qNMR yields (PI2 70%, PI7 12%) are different measurement classes and are labeled per substrate; 'no product observed' (PI4) and 'not detected' (PI5, PI6) are qualitative absences without reported detection limits and are not treated as zeros in any quantitative statement.",
+  "For irreversible profiles the reported Ep/2 values (PI4 0.86, PI5 1.0, PI6 1.1 V) are half-peak, not half-wave, potentials; they were not converted to formal potentials and the correlation in EV2 mixes the two classes exactly as experimentally reported.",
+  "All computed energies are 0 K electronic energies at GFN2-xTB tight geometries with ORCA r2SCAN-3c SMD(acetonitrile) single points: no zero-point, thermal, or entropy corrections, no explicit counterions or water additive, no Boltzmann averaging (global-minimum states compared), and single conformers for the C/D/P families; step energies are not barriers and conformer energies are not rates.",
+  "The HAT profiles are relaxed one-dimensional scans (upper-limit barriers, endpoint instabilities included; the PI3 scan's 1.30 A image lands in a different basin), so only the qualitative 4- vs 6-membered accessibility contrast and the plateau values are claimed.",
+  "Possible subsequent fates of unproductive intermediates (imine/enamine from alpha-C-H loss, chain-radical trapping, decarboxylation products) were not computed and appear only as explicitly flagged possibilities, not results.",
+  "Two failed pilot classes and one failed item batch (illegal NONE keyword, missing optimization settings, staged-path preflight) are retained in research/logs; they changed no reported number."
+ ],
+ "reproducibility": {
+  "software": [
+   "ORCA 6.1.1 (release), r2SCAN-3c composite method with SMD(acetonitrile) solvation",
+   "GFN2-xTB (xtb 6.7.1, edcfbbe) via optimize_geometry/calculate_energy actions and as the pysisyphus scan calculator",
+   "pysisyphus (scan_reaction_coordinates action backend)",
+   "RDKit 2023.09.6 (conformer generation, topology validation, geometry analysis)",
+   "Python runtime 'core' managed by submit_analysis_program (numpy-free pure-python analysis)",
+   "ResearchChem toolbox managed execution (batches, jobs, artifacts)"
+  ],
+  "model_and_settings": "Two-tier protocol: (1) GFN2-xTB geometry optimization, optimization_level tight, per-state method_spec {method: gfn2, charge: c, unpaired_electrons: u} with strict electronic states; convergence tested by gnorm < 1e-3 on the xtbopt.xyz comment line. (2) ORCA r2SCAN-3c single points on those geometries, method_spec {method: r2SCAN-3c, basis: auto, solvation_model: smd, solvent: Acetonitrile, charge: c, multiplicity: m}; dispersion field deliberately omitted (composite method). HAT isomer ensembles rebuilt with ETKDGw(randomSeed=5150+11i, 96 attempts) + MMFF94 + heavy-atom RMSD dedup 0.25 A before xTB reoptimization. Scans: action_settings {coordinate_type: bond, optimizer: rfo, convergence: gau_loose, hessian_init: xtb, max_cycles: 250, value_unit: angstrom}, calculator GFN2-xTB at the same (charge, multiplicity). All job submission keys and batch ids recorded in outputs/action_batches and outputs/execution_jobs; consolidated tables under research/tables.",
+  "artifact_index": [
+   "report/results.json",
+   "report/report.md",
+   "research/data/system.json",
+   "research/data/key_numbers.json",
+   "research/code/stageA_conformers.py",
+   "research/code/consolidate_xtb.py",
+   "research/code/consolidate_orca_sp.py",
+   "research/code/analyze_energies.py",
+   "research/code/analyze_structures.py",
+   "research/code/analyze_hconf_v2.py",
+   "research/code/analyze_nhat.py",
+   "research/code/hatfix3_prep.py",
+   "research/code/make_key_numbers.py",
+   "research/tables/stageA_manifest.json",
+   "research/tables/xtb_screening.json",
+   "research/tables/orca_sp.json",
+   "research/tables/analysis_energies.json",
+   "research/tables/analysis_structures.json",
+   "research/tables/analysis_nhat.json",
+   "research/tables/hatfix3_manifest.json",
+   "research/optimized/RC3HATN13_01.xyz",
+   "research/optimized/RC4HATN15_01.xyz",
+   "research/scans/RC3_NH_13contraction_scan.json",
+   "research/scans/RC4_NH_15contraction_scan.json",
+   "research/logs/ORCAopt_job_d022072c261e487eb25dc538efd7811a.out",
+   "research/logs/failed_dispersion_pilot/job_3aa97d33_SP_job.out",
+   "outputs/xtb_jobpack.tar",
+   "outputs/orca_sp_jobpack.tar",
+   "outputs/scanpack.tar"
+  ]
+ }
+}

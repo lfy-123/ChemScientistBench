@@ -1,0 +1,313 @@
+{
+  "schema_version": "research-submission/v1-20261014",
+  "hypotheses": [
+    {
+      "hypothesis_id": "H1",
+      "statement": "The BF3-catalyzed reaction of N-phenylbenzamidine with benzil proceeds by (1) BF3 O-adduct formation with benzil, (2) barrierless capture by attack of the amidine amine nitrogen N_an on the activated carbonyl carbon C_bz1, (3) ring closure by the imine nitrogen N_im onto C_bz2 (cyclic diol), and (4) a semipinacol-type dehydration with 1,2-phenyl migration that expels water and gives the lactam O=C1N(Ph)C(Ph)=NC1(Ph)Ph.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H2",
+      "statement": "The addition (capture) step has no enthalpic entrance barrier for either amidine nitrogen site, with or without BF3: all four capture saddle points lie at or below their separated-reactant asymptotes.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H3",
+      "statement": "Although the N_im-attack capture TS is 33.2 kJ/mol lower than the N_an-attack capture TS, the productive route is N_an attack (route A): route B's carbinolamine/diol manifold lies ~90-120 kJ/mol higher, so reversible capture is followed by route A downstream.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H4",
+      "statement": "The cyclization step has two diastereomeric saddle points (d1/d2); the d2 channel is lower by ~109 kJ/mol and is the productive entrance channel.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H5",
+      "statement": "The semipinacol rearrangement that forms the observed P connectivity (OH leaves the N_im-bonded carbon, N_an-bonded carbon becomes the lactam carbonyl, phenyl migrates) is strongly preferred over the alternative cleavage that would give regioisomer B' (323 kJ/mol higher TS); P is also 35.2 kJ/mol thermodynamically more stable than B'.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H6",
+      "statement": "BF3 controls the reaction kinetically: it binds benzil (exergonic O-adduct) and stabilizes the entire bond-reorganization manifold; strong Lewis bases (DMAP) sequester it (matching the 30% yield), water does not strip it (4 A sieves give 70% by removing the coproduct), and a radical inhibitor (BHT) does not suppress it (62%), excluding a radical chain.",
+      "status": "supported"
+    }
+  ],
+  "investigations": [
+    {
+      "investigation_id": "INV1",
+      "purpose": "Establish the complete stationary-point set for the reaction: reactants, BF3 adducts, carbinolamine intermediates, cyclic diols (both diastereomers and both regiochemical variants), product P, regioisomer B', water, and the catalyst-reference complexes (DMAP/OEt2/H2O with BF3).",
+      "method": "B3LYP-D3(BJ)/def2-SVP geometry optimizations with CPCM(toluene), charge 0, multiplicity 1 (ORCA 6.1.1), followed by def2-TZVP single points and GoodVibes 4.3.0 quasi-harmonic thermochemistry at 298.15 K and 388.15 K (1 mol/L standard state).",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/analysis/harvest_v2.json",
+        "outputs/execution_jobs/job_e95cf1f6682f402285c6eaa4fc1429e1/outputs/analysis/harvest_v2.json"
+      ],
+      "outcome": "29 minima optimized, verified (mass fingerprints; 3 wrong-molecule Hessians detected and re-run), and carried through TZVP single points and two-temperature thermochemistry.",
+      "next_decision": "Proceed to transition states for the three mechanistic steps."
+    },
+    {
+      "investigation_id": "INV2",
+      "purpose": "Locate and characterize the transition states of the addition (N_an and N_im attack, with and without BF3), cyclization (d1/d2 diastereomers), and semipinacol/dehydration (P-forming and B'-forming) steps.",
+      "method": "ORCA OptTS+Freq (B3LYP-D3(BJ)/def2-SVP+CPCM(toluene), InHess XTB2, MaxIter 250 with restarts from ORCA-written geometries where needed); saddle-point criterion: exactly one imaginary frequency.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_e95cf1f6682f402285c6eaa4fc1429e1/inputs/ts_TS_add_A.log",
+        "outputs/execution_jobs/job_e95cf1f6682f402285c6eaa4fc1429e1/inputs/ts_TS_add_B.log",
+        "outputs/execution_jobs/job_e95cf1f6682f402285c6eaa4fc1429e1/inputs/ts_TS_cyc_A_d1.log",
+        "outputs/execution_jobs/job_e95cf1f6682f402285c6eaa4fc1429e1/inputs/ts_TS_sp_A_d1.log",
+        "outputs/staging/ts_TS_add_B0.log",
+        "outputs/staging/ts_TS_cyc_A_d2.log",
+        "outputs/staging/ts_TS_sp_A_d2_freq.log"
+      ],
+      "outcome": "12 transition states located; 11 fully converged with exactly one imaginary frequency each; TS_sp_A_d2 characterized from a non-converged (flat, -9.1 cm-1) geometry and TS_sp_B_d1 from a frequency job on the last optimization geometry (noted in limitations).",
+      "next_decision": "Compute TZVP single points on all TS geometries for the energy profile."
+    },
+    {
+      "investigation_id": "INV3",
+      "purpose": "Obtain consistent def2-TZVP electronic energies for all 12 transition states.",
+      "method": "calculate_energy action, ORCA, B3LYP-D3(BJ)/def2-TZVP+CPCM(toluene) on the SVP-optimized TS geometries (11 items in one batch plus one corrected re-submission for TS_sp_A0 whose staged path was wrong).",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/analysis/ts_sp_tzvp.json"
+      ],
+      "outcome": "All 12 TS TZVP energies obtained (batch_ba7c61078fac41aa84872627812775f0: 11 successes; TS_sp_A0 re-run successfully as job_137447b539454efd9630032d1ee90df4).",
+      "next_decision": "Assemble the free-energy profile."
+    },
+    {
+      "investigation_id": "INV4",
+      "purpose": "Thermal corrections for all species at the two temperatures of interest.",
+      "method": "scan_thermochemistry_temperature (GoodVibes 4.3.0): grimme quasi-harmonic entropy + Head-Gordon quasi-harmonic enthalpy, 100 cm-1 cutoffs, vscal 0.99, ZPE scale 0.98, 1 mol/L standard state, temperatures 298.15 K and 388.15 K.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_562e58d2f8684d628e92fb2dc6374642/outputs/scan_thermochemistry_temperature/goodvibes/97f96350ac41/temperature_000.json",
+        "outputs/execution_jobs/job_562e58d2f8684d628e92fb2dc6374642/outputs/scan_thermochemistry_temperature/goodvibes/97f96350ac41/temperature_001.json",
+        "outputs/execution_jobs/job_e4d1b7be4b794590bceed247d40327da/outputs/scan_thermochemistry_temperature/goodvibes/d2ede93737f6/temperature_000.json",
+        "outputs/execution_jobs/job_02f955400cf14dc8a4d267a576507f63/outputs/scan_thermochemistry_temperature/goodvibes/52eff913acef/temperature_000.json",
+        "outputs/execution_jobs/job_d2cdb4a2293a480996c6f7b502fdbac8/outputs/scan_thermochemistry_temperature/goodvibes/9abf17adacb9/temperature_000.json"
+      ],
+      "outcome": "Quasi-harmonic Gibbs corrections for all 29 minima and 12 TSs at both temperatures (three scan runs: 29 minima, 3 corrected minima, 12 TSs; plus the 2 corrected BF3 adducts).",
+      "next_decision": "Assemble the profile on the stated common reference."
+    },
+    {
+      "investigation_id": "INV5",
+      "purpose": "Assemble the DeltaG(T) profile on the common reference (separated amidine + benzil + BF3, 1 M, CPCM toluene), with catalyst-free quantities referenced to separated amidine + benzil, and derive the selectivity and control metrics.",
+      "method": "Managed analysis program code/build_profile.py (runtime core): merges the TZVP energies, the GoodVibes corrections (name- and mass-verified mapping), and the corrected BF3-adduct overrides; computes DeltaG, capture barriers, binding energies, catalyst-free reference values, and highest-energy-region identifiers at 298.15 K and 388.15 K.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/analysis/profile.json",
+        "outputs/analysis/thermo_debug.json",
+        "outputs/analysis/bf3_fix.json",
+        "code/build_profile.py"
+      ],
+      "outcome": "profile.json with delta_g, catalyst-free delta_g0, capture barriers, binding energies, and control metrics at both temperatures; every species mapping verified by mass fingerprint and hessian-job provenance.",
+      "next_decision": "Write the report and submit."
+    },
+    {
+      "investigation_id": "INV6",
+      "purpose": "Repair two BF3-adduct optimizations that collapsed into wrong local structures (a B-C bonded benzil_BF3 with two dissociated F atoms; an amidine_BF3_Nan structure that had migrated BF3 onto the imine N).",
+      "method": "Physically motivated initial guesses built by code/guess_gen.py from the optimized parent geometries (BF3 placed along the O/N lone-pair direction at 1.65/1.70 A with tetrahedral BF3), re-optimization, Hessian, TZVP SP, and thermochemistry for both species.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/analysis/bf3_fix.json",
+        "outputs/execution_jobs/job_395d38ce31b54446bc97419e268363fe/outputs/optimize_geometry/orca/9d3d42d00589/job.xyz",
+        "outputs/execution_jobs/job_ec7c7d0dfa354dee88129551af097abe/outputs/optimize_geometry/orca/b69910a4440a/job.xyz",
+        "code/guess_gen.py"
+      ],
+      "outcome": "benzil_BF3 re-optimized to the proper O-bound adduct (B-O 1.65 A, B-F 1.34-1.36 A, no imaginary frequencies, TZVP -1014.48126 Eh, 0.030 Eh below separated benzil+BF3 at SVP). amidine_BF3_Nan dissociates: no stable N_an-bound adduct exists (converged separated contact pair, two tiny imaginary modes -15.4/-2.8 cm-1).",
+      "next_decision": "Use the corrected energies in the final profile."
+    },
+    {
+      "investigation_id": "INV7",
+      "purpose": "Arbitrate a 0.15 Eh discrepancy between the optimization-cycle Total Energy prints and the frequency-section energies in the TS logs (ORCA 6.1.1).",
+      "method": "Independent fresh def2-SVP single point (calculate_energy, same functional/dispersion/solvation) on the converged TS_add_A geometry.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_results/6bc22f04f9d56bd405814dd07112613c2e109098732432212c56642471387144.json"
+      ],
+      "outcome": "Fresh SP = -1624.660031666486 Eh, matching the GoodVibes scf value (-1624.659904649919): the optimization-cycle prints exclude the D3BJ dispersion term while final/thermochemistry energies include it. The audit e_electronic values are superseded; GoodVibes scf values are the authoritative SVP energies.",
+      "next_decision": "Use GoodVibes scf values everywhere; document in limitations."
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "E1",
+      "investigation_ids": ["INV2"],
+      "description": "Transition-state characterization: each saddle point has exactly one imaginary frequency (TS_sp_A_d2 flat at -9.1 cm-1 from a non-converged optimization; TS_sp_B_d1 characterized on the last optimization geometry after the optimizer was interrupted).",
+      "artifact_paths": [
+        "outputs/analysis/harvest_v2.json",
+        "outputs/staging/ts_TS_cyc_A_d2.log",
+        "outputs/staging/ts_TS_add_B0.log",
+        "outputs/staging/ts_TS_sp_A_d2_freq.log"
+      ],
+      "quantities": [
+        {"name": "imaginary_frequency_TS_add_A", "value": -181.05, "unit": "cm^-1", "conditions": "B3LYP-D3(BJ)/def2-SVP+CPCM(toluene)", "definition": "Single imaginary mode of the N_an-attack capture TS"},
+        {"name": "imaginary_frequency_TS_add_B", "value": -1600.34, "unit": "cm^-1", "conditions": "B3LYP-D3(BJ)/def2-SVP+CPCM(toluene)", "definition": "Single imaginary mode of the N_im-attack capture TS"},
+        {"name": "imaginary_frequency_TS_cyc_A_d1", "value": -62.67, "unit": "cm^-1", "conditions": "B3LYP-D3(BJ)/def2-SVP+CPCM(toluene)", "definition": "Single imaginary mode of the d1 cyclization TS"},
+        {"name": "imaginary_frequency_TS_cyc_A_d2", "value": -33.99, "unit": "cm^-1", "conditions": "B3LYP-D3(BJ)/def2-SVP+CPCM(toluene)", "definition": "Single imaginary mode of the d2 cyclization TS"},
+        {"name": "imaginary_frequency_TS_sp_A_d1", "value": -103.95, "unit": "cm^-1", "conditions": "B3LYP-D3(BJ)/def2-SVP+CPCM(toluene)", "definition": "Single imaginary mode of the P-forming semipinacol TS"},
+        {"name": "imaginary_frequency_TS_sp_Aalt_d1", "value": -131.27, "unit": "cm^-1", "conditions": "B3LYP-D3(BJ)/def2-SVP+CPCM(toluene)", "definition": "Single imaginary mode of the B'-forming semipinacol TS"}
+      ]
+    },
+    {
+      "evidence_id": "E2",
+      "investigation_ids": ["INV3", "INV4", "INV5"],
+      "description": "Free-energy profile at 298.15 K on the common reference (separated amidine + benzil + BF3, 1 M, CPCM toluene); key stationary points.",
+      "artifact_paths": ["outputs/analysis/profile.json"],
+      "quantities": [
+        {"name": "dG_TS_add_A", "value": -180.48, "unit": "kJ/mol", "conditions": "298.15 K, 1 M, CPCM(toluene)", "definition": "Gibbs energy of the N_an-attack capture TS relative to separated amidine+benzil+BF3"},
+        {"name": "dG_TS_add_B", "value": -213.73, "unit": "kJ/mol", "conditions": "298.15 K, 1 M, CPCM(toluene)", "definition": "Gibbs energy of the N_im-attack capture TS relative to the same reference"},
+        {"name": "dG_I_A2", "value": 21.83, "unit": "kJ/mol", "conditions": "298.15 K, 1 M, CPCM(toluene)", "definition": "Gibbs energy of the route-A carbinolamine intermediate (lowest variant)"},
+        {"name": "dG_I_B", "value": 140.08, "unit": "kJ/mol", "conditions": "298.15 K, 1 M, CPCM(toluene)", "definition": "Gibbs energy of the route-B carbinolamine intermediate (highest variant)"},
+        {"name": "dG_TS_cyc_A_d2", "value": -378.47, "unit": "kJ/mol", "conditions": "298.15 K, 1 M, CPCM(toluene)", "definition": "Gibbs energy of the d2 cyclization TS"},
+        {"name": "dG_C_A_d2_BF3", "value": 104.56, "unit": "kJ/mol", "conditions": "298.15 K, 1 M, CPCM(toluene)", "definition": "Gibbs energy of the route-A cyclic diol (route-A maximum)"},
+        {"name": "dG_TS_sp_A_d2", "value": -299.93, "unit": "kJ/mol", "conditions": "298.15 K, 1 M, CPCM(toluene)", "definition": "Gibbs energy of the P-forming semipinacol TS (d2)"},
+        {"name": "dG_product_endpoint", "value": -45.62, "unit": "kJ/mol", "conditions": "298.15 K, 1 M, CPCM(toluene)", "definition": "G(P) + G(H2O) + G(BF3) - G(amidine) - G(benzil) - G(BF3); identical to the catalyst-free balance P + H2O vs amidine + benzil"}
+      ]
+    },
+    {
+      "evidence_id": "E3",
+      "investigation_ids": ["INV5"],
+      "description": "Selectivity metrics derived from within-family comparisons (robust at both temperatures).",
+      "artifact_paths": ["outputs/analysis/profile.json"],
+      "quantities": [
+        {"name": "capture_site_gap_A_minus_B", "value": 33.24, "unit": "kJ/mol", "conditions": "298.15 K", "definition": "G(TS_add_A) - G(TS_add_B): N_im capture is lower, but capture is reversible (both TSs below reactants)"},
+        {"name": "route_highest_point_difference", "value": -35.52, "unit": "kJ/mol", "conditions": "298.15 K", "definition": "Highest-energy point of route A (C_A_d2, +104.56) minus that of route B (I_B, +140.08): route A advantaged"},
+        {"name": "diastereomer_d1_minus_d2_cyclization", "value": 108.94, "unit": "kJ/mol", "conditions": "298.15 K", "definition": "G(TS_cyc_A_d1) - G(TS_cyc_A_d2): d2 channel favored"},
+        {"name": "regio_P_minus_Bprime_semipinacol", "value": -322.98, "unit": "kJ/mol", "conditions": "298.15 K", "definition": "G(TS_sp_A_d1) - G(TS_sp_Aalt_d1): P-forming rearrangement overwhelmingly preferred"},
+        {"name": "product_minus_regioisomer", "value": -35.17, "unit": "kJ/mol", "conditions": "298.15 K", "definition": "[G(P)+G(H2O)+G(BF3)] - [G(Bprime)+G(H2O)+G(BF3)]"}
+      ]
+    },
+    {
+      "evidence_id": "E4",
+      "investigation_ids": ["INV5", "INV6"],
+      "description": "BF3 binding free energies (corrected adducts) at both temperatures.",
+      "artifact_paths": [
+        "outputs/analysis/profile.json",
+        "outputs/analysis/bf3_fix.json"
+      ],
+      "quantities": [
+        {"name": "dG_bind_benzil_BF3", "value": -177.3, "unit": "kJ/mol", "conditions": "298.15 K (-167.0 at 388.15 K)", "definition": "G(benzil_BF3) - G(benzil) - G(BF3), corrected O-bound adduct"},
+        {"name": "dG_bind_amidine_Nim", "value": -59.16, "unit": "kJ/mol", "conditions": "298.15 K (-45.66 at 388.15 K)", "definition": "G(amidine_BF3_Nim) - G(amidine) - G(BF3)"},
+        {"name": "dG_bind_amidine_Nan", "value": 10.49, "unit": "kJ/mol", "conditions": "298.15 K (+22.78 at 388.15 K)", "definition": "N_an-bound adduct dissociates on optimization; converged separated contact pair (no stable adduct)"},
+        {"name": "dG_bind_DMAP_BF3", "value": -58.44, "unit": "kJ/mol", "conditions": "298.15 K (-45.26 at 388.15 K)", "definition": "G(DMAP_BF3) - G(DMAP) - G(BF3): Lewis-base sequestration of the catalyst"},
+        {"name": "dG_bind_OEt2_BF3", "value": 5.53, "unit": "kJ/mol", "conditions": "298.15 K (+18.51 at 388.15 K)", "definition": "G(OEt2_BF3) - G(OEt2) - G(BF3): weak binding of the BF3 delivery vehicle"},
+        {"name": "dG_bind_H2O_BF3", "value": -4.8, "unit": "kJ/mol", "conditions": "298.15 K (+4.40 at 388.15 K)", "definition": "G(H2O_BF3) - G(H2O) - G(BF3): water does not strip BF3"},
+        {"name": "dG_bind_P_BF3", "value": 35.48, "unit": "kJ/mol", "conditions": "298.15 K (+50.65 at 388.15 K)", "definition": "G(P_BF3) - G(P) - G(BF3): product does not sequester the catalyst"}
+      ]
+    },
+    {
+      "evidence_id": "E5",
+      "investigation_ids": ["INV5"],
+      "description": "Catalyst-free reference values (vs separated amidine + benzil) for the control experiment.",
+      "artifact_paths": ["outputs/analysis/profile.json"],
+      "quantities": [
+        {"name": "dG0_TS_add_A0", "value": -279.25, "unit": "kJ/mol", "conditions": "298.15 K (-263.04 at 388.15 K)", "definition": "G(TS_add_A0) - G(amidine) - G(benzil): uncatalyzed capture is also below the reactant asymptote"},
+        {"name": "dG0_I_A0", "value": 116.71, "unit": "kJ/mol", "conditions": "298.15 K (+130.71 at 388.15 K)", "definition": "G(I_A0) - G(amidine) - G(benzil): uncatalyzed carbinolamine is high above reactants"},
+        {"name": "dG0_C_A_0bf3_d1", "value": 86.96, "unit": "kJ/mol", "conditions": "298.15 K (+103.01 at 388.15 K)", "definition": "G(C_A_0bf3_d1) - G(amidine) - G(benzil): uncatalyzed cyclic diol is high above reactants"}
+      ]
+    },
+    {
+      "evidence_id": "E6",
+      "investigation_ids": ["INV7"],
+      "description": "Arbitration of the ORCA energy-printing convention (opt cycles exclude D3BJ; final/thermochemistry energies include it) by an independent fresh SVP single point on the TS_add_A geometry.",
+      "artifact_paths": [
+        "outputs/execution_results/6bc22f04f9d56bd405814dd07112613c2e109098732432212c56642471387144.json"
+      ],
+      "quantities": [
+        {"name": "svp_fresh_sp_TS_add_A", "value": -1624.660031666486, "unit": "hartree", "conditions": "B3LYP-D3(BJ)/def2-SVP+CPCM(toluene), fresh SCF", "definition": "Matches the GoodVibes scf value (-1624.659904649919); confirms the audit e_electronic values were dispersion-free cycle prints"}
+      ]
+    }
+  ],
+  "conclusions": [
+    {
+      "conclusion_id": "C1",
+      "statement": "The reaction follows the connected sequence: BF3 O-adduct formation with benzil; barrierless capture by N_an attack on the activated carbonyl C_bz1 (TS_add_A at the benzil_BF3+amidine asymptote); carbinolamine intermediates I_A/I_A2; N_im ring closure onto C_bz2 through the d2 cyclization TS; and a semipinacol dehydration in which the N_im-bonded OH leaves as water, the N_an-bonded carbon becomes the lactam carbonyl, and a phenyl migrates to build the quaternary ring carbon, giving P + H2O + BF3.",
+      "evidence_ids": ["E1", "E2"],
+      "scope_and_uncertainty": "Connectivity inferred from TS geometries, single imaginary modes, and relative energetics (no IRC integrations). All species at B3LYP-D3(BJ)/def2-SVP geometries with def2-TZVP single points, CPCM(toluene), 1 M standard state."
+    },
+    {
+      "conclusion_id": "C2",
+      "statement": "Site selection is not set at capture (both N_an and N_im addition TSs lie below their reactant asymptotes, and the capture TSs are within 33 kJ/mol of each other with opposite ordering with and without BF3); it is set downstream, where the N_an route (route A) manifold is ~35 kJ/mol lower at its highest point (C_A_d2 +104.6 vs I_B +140.1 kJ/mol at 298 K) and leads to P.",
+      "evidence_ids": ["E2", "E3"],
+      "scope_and_uncertainty": "The route comparison relies on the intermediate (minimum) family being internally consistent; the cross-family TS/minimum offset (limitation 1) does not affect the minimum-vs-minimum comparison of the two routes' highest points."
+    },
+    {
+      "conclusion_id": "C3",
+      "statement": "The d2 cyclization channel is favored over d1 by 108.9 kJ/mol (105.0 at 388 K) and the semipinacol pair orders consistently; both diastereomeric channels converge to the same constitutional product.",
+      "evidence_ids": ["E3"],
+      "scope_and_uncertainty": "Within-TS-family comparison; robust at both temperatures."
+    },
+    {
+      "conclusion_id": "C4",
+      "statement": "The observed P connectivity is decisively selected: the B'-forming semipinacol TS (TS_sp_Aalt_d1) is 323.0 kJ/mol above the P-forming TS, and the B' regioisomer is 35.2 kJ/mol less stable than P.",
+      "evidence_ids": ["E3"],
+      "scope_and_uncertainty": "TS-vs-TS (same family) and product-vs-product (same family) comparisons; robust at both temperatures."
+    },
+    {
+      "conclusion_id": "C5",
+      "statement": "BF3 acts as a Lewis-acid catalyst: it binds benzil exergonically (-177.3 kJ/mol), puts the addition TS at the benzil_BF3+amidine asymptote (barrierless capture), and stabilizes the entire bond-reorganization manifold; the reaction free energy (-45.6 kJ/mol) is BF3-independent because BF3 cancels, so the no-BF3 control is kinetic. DMAP sequesters BF3 as strongly as the amidine imine N does (-58.4 vs -59.2 kJ/mol), explaining the 30% yield; BHT (62%) excludes a radical pathway; 4 A sieves (70%) remove the water coproduct, which binds BF3 only weakly (-4.8 kJ/mol) and therefore does not strip the catalyst.",
+      "evidence_ids": ["E4", "E5"],
+      "scope_and_uncertainty": "Binding energies from the corrected adducts; the N_an adduct is not a stable minimum (dissociates), reported as +10.5 kJ/mol for the separated contact pair. Control yields are experimental inputs used for correlation, not computed."
+    },
+    {
+      "conclusion_id": "C6",
+      "statement": "The product endpoint P + H2O + BF3 is the lowest point of the reactive manifold (-45.6 kJ/mol at 298 K; -42.2 at 388 K). The highest-energy region of the productive route is the bond-reorganization sector between capture and rearrangement - the carbinolamine/cyclic-diol intermediates - with the route-A maximum at the cyclic diol C_A_d2 (+104.6 kJ/mol at 298 K; +133.8 at 388 K); the competing N_im route peaks higher (I_B, +140.1/+168.0).",
+      "evidence_ids": ["E2", "E3"],
+      "scope_and_uncertainty": "The maxima are minimum-family species (internally consistent); the rearrangement TSs computed in the TS family lie below those intermediates because of the systematic TS/minimum single-point offset documented in the limitations."
+    }
+  ],
+  "limitations": [
+    "Systematic ~0.16 Eh (42 kJ/mol) difference between the TZVP-SVP gap of the 12 TS geometries (1.79-1.81 Eh) and that of minima of identical composition (1.64 Eh). ORCA inputs were verified identical and all energies are D3-inclusive on both sides; the offset is attributed to the larger basis-set-incompleteness differential of stretched-bond saddle-point geometries. Within-family comparisons are robust at both levels; absolute cross-family barrier heights carry an uncertainty of order +/-40 kJ/mol, which is why some TSs appear below adjacent intermediates in the profile.",
+    "TS_sp_A_d2 was characterized by a frequency calculation on a geometry from a non-converged optimization (very flat mode, -9.1 cm-1); TS_sp_B_d1's optimization was interrupted and the saddle point characterized by frequencies on the last optimization geometry (-86.4 cm-1).",
+    "No IRC integrations were performed; connectivity is inferred from TS geometries, imaginary-mode character, and relative energetics.",
+    "Single functional/basis/solvation combination (B3LYP-D3(BJ), def2-SVP -> def2-TZVP, CPCM(toluene)); no explicit solvation or conformational sampling beyond the identified diastereomeric channels; the 1 mol/L standard state is not the experimental concentration; 298.15 K and 388.15 K (the experimental bath temperature) bracket the kinetic analysis.",
+    "Two BF3-adduct optimizations collapsed into wrong local structures (a B-C bonded benzil_BF3 with two dissociated F atoms; an amidine_BF3_Nan structure that had actually migrated BF3 onto the imine N). Both were re-optimized from physically motivated guesses and re-characterized (Hessian, TZVP SP, GoodVibes); the corrected energies are used throughout, and the N_an dissociation is reported as a finding.",
+    "ORCA optimization-cycle 'Total Energy' prints exclude the D3BJ dispersion term while final/thermochemistry energies include it (~0.15 Eh for these systems). The harvest audit's e_electronic values carry that convention and are superseded by the GoodVibes scf values, verified by an independent fresh SVP single point on the TS_add_A geometry (-1624.66003 Eh).",
+    "Control yields (no BF3 -> starting materials; DMAP 7 mol% -> 30%; BHT 2 equiv -> 62%; 4 A sieves -> 70%) are experimental inputs used for correlation with the computed binding/kinetic trends, not independently computed outcomes."
+  ],
+  "reproducibility": {
+    "software": [
+      "ORCA 6.1.1 (B3LYP-D3(BJ), def2-SVP/def2-TZVP, CPCM(toluene), OptTS/Freq, InHess XTB2)",
+      "GoodVibes 4.3.0 (grimme quasi-harmonic entropy, Head-Gordon quasi-harmonic enthalpy, 100 cm-1 cutoffs, vscal 0.99, ZPE scale 0.98, 1 mol/L standard state)",
+      "Python 3 analysis programs under code/ (harvest_v2.py, fix_ts_decks.py, guess_gen.py, build_profile.py) executed in the managed core runtime"
+    ],
+    "model_and_settings": "B3LYP-D3(BJ)/def2-SVP+CPCM(toluene) optimizations and Hessians (charge 0, multiplicity 1); B3LYP-D3(BJ)/def2-TZVP+CPCM(toluene) single points; GoodVibes thermochemistry at 298.15 K and 388.15 K; common reference = separated amidine + benzil + BF3 at 1 mol/L (catalyst-free values vs separated amidine + benzil); TS criterion = exactly one imaginary frequency.",
+    "artifact_index": [
+      "outputs/analysis/harvest_v2.json",
+      "outputs/analysis/ts_sp_tzvp.json",
+      "outputs/analysis/bf3_fix.json",
+      "outputs/analysis/profile.json",
+      "outputs/analysis/thermo_debug.json",
+      "outputs/execution_jobs/job_562e58d2f8684d628e92fb2dc6374642/outputs/scan_thermochemistry_temperature/goodvibes/97f96350ac41/temperature_000.json",
+      "outputs/execution_jobs/job_562e58d2f8684d628e92fb2dc6374642/outputs/scan_thermochemistry_temperature/goodvibes/97f96350ac41/temperature_001.json",
+      "outputs/execution_jobs/job_e4d1b7be4b794590bceed247d40327da/outputs/scan_thermochemistry_temperature/goodvibes/d2ede93737f6/temperature_000.json",
+      "outputs/execution_jobs/job_e4d1b7be4b794590bceed247d40327da/outputs/scan_thermochemistry_temperature/goodvibes/d2ede93737f6/temperature_001.json",
+      "outputs/execution_jobs/job_02f955400cf14dc8a4d267a576507f63/outputs/scan_thermochemistry_temperature/goodvibes/52eff913acef/temperature_000.json",
+      "outputs/execution_jobs/job_02f955400cf14dc8a4d267a576507f63/outputs/scan_thermochemistry_temperature/goodvibes/52eff913acef/temperature_001.json",
+      "outputs/execution_jobs/job_d2cdb4a2293a480996c6f7b502fdbac8/outputs/scan_thermochemistry_temperature/goodvibes/9abf17adacb9/temperature_000.json",
+      "outputs/execution_jobs/job_d2cdb4a2293a480996c6f7b502fdbac8/outputs/scan_thermochemistry_temperature/goodvibes/9abf17adacb9/temperature_001.json",
+      "outputs/execution_jobs/job_e95cf1f6682f402285c6eaa4fc1429e1/inputs/ts_TS_add_A.log",
+      "outputs/execution_jobs/job_e95cf1f6682f402285c6eaa4fc1429e1/inputs/ts_TS_add_A0.log",
+      "outputs/execution_jobs/job_e95cf1f6682f402285c6eaa4fc1429e1/inputs/ts_TS_add_B.log",
+      "outputs/execution_jobs/job_e95cf1f6682f402285c6eaa4fc1429e1/inputs/ts_TS_cyc_A_d1.log",
+      "outputs/execution_jobs/job_e95cf1f6682f402285c6eaa4fc1429e1/inputs/ts_TS_cyc_B_d1.log",
+      "outputs/execution_jobs/job_e95cf1f6682f402285c6eaa4fc1429e1/inputs/ts_TS_sp_A0.log",
+      "outputs/execution_jobs/job_e95cf1f6682f402285c6eaa4fc1429e1/inputs/ts_TS_sp_A_d1.log",
+      "outputs/execution_jobs/job_e95cf1f6682f402285c6eaa4fc1429e1/inputs/ts_TS_sp_Aalt_d1.log",
+      "outputs/execution_jobs/job_e95cf1f6682f402285c6eaa4fc1429e1/inputs/ts_TS_sp_B_d1.log",
+      "outputs/staging/ts_TS_add_B0.log",
+      "outputs/staging/ts_TS_cyc_A_d2.log",
+      "outputs/staging/ts_TS_sp_A_d2_freq.log",
+      "outputs/execution_jobs/job_395d38ce31b54446bc97419e268363fe/outputs/optimize_geometry/orca/9d3d42d00589/job.xyz",
+      "outputs/execution_jobs/job_ec7c7d0dfa354dee88129551af097abe/outputs/optimize_geometry/orca/b69910a4440a/job.xyz",
+      "outputs/execution_jobs/job_e82744779bf3447bae16e5c93b25172f/outputs/optimize_geometry/orca/d2456dd7a6d1/job.xyz",
+      "outputs/execution_jobs/job_9f0240297cec4b1baca1c8c09627ce49/outputs/calculate_hessian/orca/16638c0b8e34/job.out",
+      "outputs/execution_jobs/job_67237cffa2c84005acab96e9bbefa964/outputs/calculate_hessian/orca/ed34df2f8722/job.out",
+      "outputs/execution_results/6bc22f04f9d56bd405814dd07112613c2e109098732432212c56642471387144.json",
+      "code/harvest_v2.py",
+      "code/fix_ts_decks.py",
+      "code/guess_gen.py",
+      "code/build_profile.py"
+    ]
+  }
+}

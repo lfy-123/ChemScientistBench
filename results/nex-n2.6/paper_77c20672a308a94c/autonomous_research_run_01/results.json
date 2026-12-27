@@ -1,0 +1,663 @@
+{
+ "schema_version": "research-submission/v1-20261014",
+ "hypotheses": [
+  {
+   "hypothesis_id": "H1",
+   "statement": "Replacing the terminal BDD unit by the dicyanated terthiophene (3T-CN) shifts the donor backbone frontier levels only weakly: the HOMO is slightly stabilized and the LUMO is nearly unchanged, because the frontier orbitals are delocalized over the whole tetramer and the substituted unit is one of four.",
+   "status": "supported"
+  },
+  {
+   "hypothesis_id": "H2",
+   "statement": "The hole (HOMO) resides predominantly on the BDT-F donor units in every system (unit, dimer, tetramer), while the LUMO resides on the acceptor units (BDD or 3T-CN); the terminal-unit swap therefore perturbs the donor (hole) side only through delocalization, not by relocating the HOMO.",
+   "status": "supported"
+  },
+  {
+   "hypothesis_id": "H3",
+   "statement": "Aggregation tendency is governed by the shared, essentially planar BDT-F backbone rather than by the specific acceptor unit: per contact heavy atom the cofacial stacking interaction of tetramer_A and tetramer_B coincides within ~0.02 kJ/mol, and the total interaction scales with the number of contact atoms.",
+   "status": "supported"
+  },
+  {
+   "hypothesis_id": "H4",
+   "statement": "The dicyanated terminal unit slightly stiffens the terminal inter-unit junction (higher torsional barrier) without destroying planarity, so conjugation and hence donor-level delocalization are preserved.",
+   "status": "supported"
+  },
+  {
+   "hypothesis_id": "H5",
+   "statement": "Specific CN-mediated contacts (CN...H, CN...S) give the 3T-CN-substituted stack an intrinsically stronger face-to-face binding per contact atom than the BDD analogue.",
+   "status": "rejected"
+  }
+ ],
+ "investigations": [
+  {
+   "investigation_id": "INV-01",
+   "purpose": "Build matched finite backbone segments tetramer_A (BDT-F-BDD-BDT-F-BDD) and tetramer_B (BDT-F-BDD-BDT-F-3T-CN) from the residue definitions in data/inputs/system.json, with all long alkyls replaced by methyl and free backbone valences capped by H, plus the three constituent units and the two nearest-neighbour dimers.",
+   "method": "RDKit ETKDGv3 + MMFF94 conformer generation from residue SMILES; GFN2-xTB tight optimization of all conformers (maxcycle 1500); lowest-energy conformer selected per species; structures_manifest.json records residue atom ranges, junction bond/dihedral atoms.",
+   "status": "completed",
+   "artifact_paths": [
+    "outputs/execution_jobs/job_39aa10fee6bc4e8e9654100b9e6f92da/outputs/structures_manifest.json",
+    "outputs/execution_jobs/job_edb20a9371f34a0e9351c7bf2996dccd/outputs/xtb_opt_summary.json",
+    "code/build_molecules.py",
+    "data/inputs/system.json"
+   ],
+   "outcome": "All species built and optimized successfully; tetramer_A = 146 atoms (104 heavy), tetramer_B = 138 atoms (97 heavy); residue ranges and terminal-junction atom indices recorded in the manifest.",
+   "next_decision": "Proceed to electronic-structure single points on the optimized geometries."
+  },
+  {
+   "investigation_id": "INV-02",
+   "purpose": "Establish the constituent-unit reference: frontier orbital energies of the isolated BDT-F, BDD and 3T-CN units.",
+   "method": "ORCA 6.1.1 PBE0-D4/def2-SVP TightSCF single points; frontier orbitals from orca_2json export.",
+   "status": "completed",
+   "artifact_paths": [
+    "outputs/execution_jobs/job_fc0c64dd40bf4e2c8eee932650144ae0/sp.json",
+    "outputs/execution_jobs/job_4a1dd76bab4b4d8980a8068a96c08e75/sp.json",
+    "outputs/execution_jobs/job_eefd0934f8fa4d2b8b4c9162812a3f1a/sp.json",
+    "outputs/execution_jobs/job_2d322a0f747644e2a00fa658ec068fc2/outputs/tables/frontier_orbitals.csv"
+   ],
+   "outcome": "Unit HOMO/LUMO/gap: BDT-F -5.610/-1.854/3.757 eV; BDD -5.791/-2.288/3.502 eV; 3T-CN -5.842/-2.211/3.631 eV. The carbonyl-bearing BDD is the stronger acceptor (deeper LUMO) despite the CN groups on 3T-CN.",
+   "next_decision": "Test how these unit levels combine in BDT-F+acceptor dimers."
+  },
+  {
+   "investigation_id": "INV-03",
+   "purpose": "Determine which unit owns which frontier orbital in the nearest-neighbour pairings BDT-F+BDD and BDT-F+3T-CN (constituent-unit level attribution).",
+   "method": "PBE0-D4/def2-SVP single points; residue-resolved Mulliken populations of HOMO and LUMO from the orca_2json overlap matrix and MO coefficients.",
+   "status": "completed",
+   "artifact_paths": [
+    "outputs/execution_jobs/job_ec69c06ea492453f9a5d0817079da8f9/sp.json",
+    "outputs/execution_jobs/job_4043a663c9714c28a39a1c01c8da1514/sp.json",
+    "outputs/execution_jobs/job_2d322a0f747644e2a00fa658ec068fc2/outputs/tables/frontier_composition.csv"
+   ],
+   "outcome": "HOMO is ~65% on BDT-F in both dimers; LUMO is 77.7% on BDD vs 73.2% on 3T-CN. Swapping BDD for 3T-CN raises the dimer LUMO by 0.066 eV and lowers the HOMO by 0.024 eV (gap 2.837 -> 2.927 eV).",
+   "next_decision": "Check whether the unit-level picture survives incorporation into the four-unit backbone."
+  },
+  {
+   "investigation_id": "INV-04",
+   "purpose": "Backbone-level attribution: frontier orbitals and residue-resolved Mulliken populations of the two tetramers.",
+   "method": "PBE0-D4/def2-SVP single points on the optimized tetramers; Mulliken decomposition per residue from orca_2json exports.",
+   "status": "completed",
+   "artifact_paths": [
+    "outputs/execution_jobs/job_833ec644eff14036ad5a0ba92f724881/sp.json",
+    "outputs/execution_jobs/job_431c2b76bbc84b8995773e1c824dc8ac/sp.json",
+    "outputs/execution_jobs/job_2d322a0f747644e2a00fa658ec068fc2/outputs/final_analysis.json"
+   ],
+   "outcome": "tetramer_A HOMO -5.275 / LUMO -2.811 / gap 2.464 eV; tetramer_B HOMO -5.311 / LUMO -2.813 / gap 2.498 eV. HOMO is dominated by the BDT-F units (BDTF1+BDTF3: 53.1% in A, 52.2% in B); LUMO is dominated by the BDD units. The terminal unit holds 18.8% (BDD4) vs 18.3% (T3CN4) of the HOMO - the swap barely moves the frontier composition.",
+   "next_decision": "Quantify the donor ionization energy change with DeltaSCF."
+  },
+  {
+   "investigation_id": "INV-05",
+   "purpose": "Measure the effect of the terminal substitution on the donor ionization potential of the backbone.",
+   "method": "DeltaSCF vertical IP from PBE0-D4/def2-SVP single points of the neutral (charge 0, singlet) and cation (charge +1, doublet) at the same GFN2-xTB optimized geometry.",
+   "status": "completed",
+   "artifact_paths": [
+    "outputs/execution_jobs/job_0433c0a2a15848b1801f756028f62437/stdout.log",
+    "outputs/execution_jobs/job_e18d4c06982e426e9175f4259f651f9f/stdout.log",
+    "outputs/execution_jobs/job_b46ee49cdabc4fafa911348ddc03afd0/stdout.log",
+    "outputs/execution_jobs/job_97694fa5b80c4b6c928b1bb35dc5ac2b/stdout.log",
+    "outputs/execution_jobs/job_2d322a0f747644e2a00fa658ec068fc2/outputs/final_analysis.json"
+   ],
+   "outcome": "IP(tetramer_A) = 5.897 eV, IP(tetramer_B) = 5.937 eV: the 3T-CN substitution makes hole removal 0.041 eV harder, consistent with the 0.036 eV HOMO stabilization.",
+   "next_decision": "Probe the inter-unit torsional coordinate that controls planarity and conjugation."
+  },
+  {
+   "investigation_id": "INV-06",
+   "purpose": "Compare the torsional stiffness of the terminal junction (3rd BDT-F to 4th unit) between the two backbones.",
+   "method": "GFN2-xTB relaxed torsion scans (constrained optimization every 15 deg, 0-180 deg, 13 frames) of the terminal-junction dihedral in both tetramers.",
+   "status": "completed",
+   "artifact_paths": [
+    "outputs/execution_jobs/job_aaff03e503854d82941d5ad7949b7d9c/xtbscan.log",
+    "outputs/execution_jobs/job_f76ea33c91734e2b8782095667de729a/xtbscan.log",
+    "outputs/execution_jobs/job_2d322a0f747644e2a00fa658ec068fc2/outputs/tables/torsion_scans.csv"
+   ],
+   "outcome": "Both junctions prefer planarity (global minimum at ~180 deg). Barrier at 90 deg: 27.92 kJ/mol (tetramer_A) vs 30.69 kJ/mol (tetramer_B); syn (0 deg) minimum +6.5 vs +13.2 kJ/mol. The 3T-CN junction is slightly stiffer.",
+   "next_decision": "Characterize the optimized junction geometry and backbone compactness."
+  },
+  {
+   "investigation_id": "INV-07",
+   "purpose": "Verify backbone planarity and absence of folding at the GFN2-xTB optima.",
+   "method": "Junction dihedrals, inter-unit bond lengths and minimum heavy-atom contacts between the terminal unit and units 1-3 from the optimized tetramer geometries.",
+   "status": "completed",
+   "artifact_paths": [
+    "outputs/execution_jobs/job_7cd4310b0be949feabcea74826fc2964/xtbopt.xyz",
+    "outputs/execution_jobs/job_e8654603b3094c0a90f6ab19630ca71d/xtbopt.xyz",
+    "outputs/execution_jobs/job_2d322a0f747644e2a00fa658ec068fc2/outputs/final_analysis.json"
+   ],
+   "outcome": "All junction dihedrals are within 4 deg of planar in both tetramers (terminal junction: -178.44 deg in A, 179.62 deg in B); inter-unit bonds 1.421-1.424 A; terminal-unit-to-unit-2 contacts ~9.8 A in both (no folding).",
+   "next_decision": "Build and evaluate cofacial dimers for the aggregation comparison."
+  },
+  {
+   "investigation_id": "INV-08",
+   "purpose": "Compare the face-to-face aggregation interaction of the two backbones at controlled geometries.",
+   "method": "v4 cofacial construction: each optimized tetramer duplicated, rotated 180 deg about its long axis (faces opposed), translated along the backbone least-squares-plane normal by dz = 2.9-4.0 A with a 1.7 A lateral slip; every candidate verified clash-free (minimum inter-monomer heavy-atom distance 3.4-4.5 A) before calculation; GFN2-xTB single points; E_int = E(dimer) - 2 E(monomer).",
+   "status": "completed",
+   "artifact_paths": [
+    "code/build_stacks_v4.py",
+    "code/stacks_v4/stack_report.json",
+    "code/stack_jobs_v4.json",
+    "outputs/stack_curves_v4.json",
+    "outputs/execution_jobs/job_2d322a0f747644e2a00fa658ec068fc2/outputs/tables/stacking_curves.csv"
+   ],
+   "outcome": "Both curves are smooth and parallel: E_int from -33.4/-32.0 kJ/mol (dz 4.0) to -182.0/-171.3 kJ/mol (dz 2.9) for A/B. Absolute E_int(A) is 1.3-10.7 kJ/mol deeper, but per contact heavy atom the curves coincide within 0.02 kJ/mol (B marginally deeper).",
+   "next_decision": "Allow full relaxation to check the robustness of the comparison."
+  },
+  {
+   "investigation_id": "INV-09",
+   "purpose": "Verify that unconstrained relaxation preserves the A-vs-B ordering and does not create artefacts (bond formation, monomer disruption).",
+   "method": "GFN2-xTB tight optimization of the cofacial dimers from the dz=3.5 A / slip=1.7 A start; final energies, minimum inter-monomer heavy-atom distances and a bond-formation check (pairs < 2.2 A).",
+   "status": "completed",
+   "artifact_paths": [
+    "outputs/execution_jobs/job_4b3622d12046415ebb5462de4111a797/xtbopt.xyz",
+    "outputs/execution_jobs/job_38971a07bc994430803a37c95d22fe99/xtbopt.xyz",
+    "outputs/execution_jobs/job_2d322a0f747644e2a00fa658ec068fc2/outputs/final_analysis.json"
+   ],
+   "outcome": "Both dimers converge to intact, closely contacting cofacial pairs (min inter-monomer heavy-atom distance 3.05 A (A) / 3.11 A (B); zero heavy-atom pairs below 2.2 A; monomers internally intact). E_int = -500.6 (A) and -438.9 (B) kJ/mol; both values are deep because GFN2-xTB overbinds large-area contacts at short range - the absolute depth is not quantitatively transferable, but both systems behave identically in kind.",
+   "next_decision": "Consolidate all evidence into results.json and report.md."
+  },
+  {
+   "investigation_id": "INV-10",
+   "purpose": "First stacking construction (long-axis alignment + dz translation of rigid monomers).",
+   "method": "Rigid vertical stacking along the molecular long axis with a 1.6 A slip, GFN2-xTB single points.",
+   "status": "failed",
+   "artifact_paths": [
+    "code/build_stacks_v3.py"
+   ],
+   "outcome": "FAILED: the constructed dimers had severe atom overlaps (minimum inter-monomer distances 0.2-1.2 A) because the long axis does not represent the molecular extent of these pendant-bearing backbones; all 12 single-point energies were physically meaningless and were discarded. No scientific conclusion was drawn from them.",
+   "next_decision": "Replaced by the plane-fit v4 construction (INV-08) with explicit clash verification."
+  }
+ ],
+ "evidence": [
+  {
+   "evidence_id": "EV-01",
+   "investigation_ids": [
+    "INV-02"
+   ],
+   "description": "Isolated-unit frontier orbitals: the carbonyl-bearing BDD unit has the deeper LUMO; 3T-CN has the deepest HOMO and the largest gap.",
+   "artifact_paths": [
+    "outputs/execution_jobs/job_2d322a0f747644e2a00fa658ec068fc2/outputs/tables/frontier_orbitals.csv"
+   ],
+   "quantities": [
+    {
+     "name": "HOMO_BDTF_unit",
+     "value": -5.6103,
+     "unit": "eV",
+     "conditions": "PBE0-D4/def2-SVP, gas phase, single point on GFN2-xTB tight-optimized geometry, neutral singlet, charge 0",
+     "definition": "HOMO energy of isolated BDT-F unit"
+    },
+    {
+     "name": "HOMO_BDD_unit",
+     "value": -5.7905,
+     "unit": "eV",
+     "conditions": "PBE0-D4/def2-SVP, gas phase, single point on GFN2-xTB tight-optimized geometry, neutral singlet, charge 0",
+     "definition": "HOMO energy of isolated BDD unit"
+    },
+    {
+     "name": "HOMO_T3CN_unit",
+     "value": -5.8422,
+     "unit": "eV",
+     "conditions": "PBE0-D4/def2-SVP, gas phase, single point on GFN2-xTB tight-optimized geometry, neutral singlet, charge 0",
+     "definition": "HOMO energy of isolated 3T-CN unit"
+    },
+    {
+     "name": "LUMO_BDD_unit",
+     "value": -2.288,
+     "unit": "eV",
+     "conditions": "PBE0-D4/def2-SVP, gas phase, single point on GFN2-xTB tight-optimized geometry, neutral singlet, charge 0",
+     "definition": "LUMO energy of isolated BDD unit"
+    },
+    {
+     "name": "LUMO_T3CN_unit",
+     "value": -2.2114,
+     "unit": "eV",
+     "conditions": "PBE0-D4/def2-SVP, gas phase, single point on GFN2-xTB tight-optimized geometry, neutral singlet, charge 0",
+     "definition": "LUMO energy of isolated 3T-CN unit"
+    },
+    {
+     "name": "gap_BDD_unit",
+     "value": 3.5025,
+     "unit": "eV",
+     "conditions": "PBE0-D4/def2-SVP, gas phase, single point on GFN2-xTB tight-optimized geometry, neutral singlet, charge 0",
+     "definition": "HOMO-LUMO gap of isolated BDD unit"
+    },
+    {
+     "name": "gap_T3CN_unit",
+     "value": 3.6308,
+     "unit": "eV",
+     "conditions": "PBE0-D4/def2-SVP, gas phase, single point on GFN2-xTB tight-optimized geometry, neutral singlet, charge 0",
+     "definition": "HOMO-LUMO gap of isolated 3T-CN unit"
+    }
+   ]
+  },
+  {
+   "evidence_id": "EV-02",
+   "investigation_ids": [
+    "INV-03"
+   ],
+   "description": "Dimer frontier composition: HOMO is donor-localized (BDT-F ~65%) in both pairings; the acceptor owns the LUMO.",
+   "artifact_paths": [
+    "outputs/execution_jobs/job_2d322a0f747644e2a00fa658ec068fc2/outputs/tables/frontier_composition.csv"
+   ],
+   "quantities": [
+    {
+     "name": "HOMO_share_BDTF_dimerABDD",
+     "value": 64.5,
+     "unit": "%",
+     "conditions": "PBE0-D4/def2-SVP, gas phase, single point on GFN2-xTB tight-optimized geometry, neutral singlet, charge 0",
+     "definition": "Mulliken population of the HOMO on the BDT-F unit in dimer_BDTF_BDD"
+    },
+    {
+     "name": "HOMO_share_BDTF_dimerAT3CN",
+     "value": 64.9,
+     "unit": "%",
+     "conditions": "PBE0-D4/def2-SVP, gas phase, single point on GFN2-xTB tight-optimized geometry, neutral singlet, charge 0",
+     "definition": "Mulliken population of the HOMO on the BDT-F unit in dimer_BDTF_T3CN"
+    },
+    {
+     "name": "LUMO_share_BDD_dimerABDD",
+     "value": 77.7,
+     "unit": "%",
+     "conditions": "PBE0-D4/def2-SVP, gas phase, single point on GFN2-xTB tight-optimized geometry, neutral singlet, charge 0",
+     "definition": "Mulliken population of the LUMO on the BDD unit in dimer_BDTF_BDD"
+    },
+    {
+     "name": "LUMO_share_T3CN_dimerAT3CN",
+     "value": 73.2,
+     "unit": "%",
+     "conditions": "PBE0-D4/def2-SVP, gas phase, single point on GFN2-xTB tight-optimized geometry, neutral singlet, charge 0",
+     "definition": "Mulliken population of the LUMO on the 3T-CN unit in dimer_BDTF_T3CN"
+    },
+    {
+     "name": "dLUMO_dimer_T3CN_minus_BDD",
+     "value": 0.0658,
+     "unit": "eV",
+     "conditions": "PBE0-D4/def2-SVP, gas phase, single point on GFN2-xTB tight-optimized geometry, neutral singlet, charge 0",
+     "definition": "LUMO(dimer_BDTF_T3CN) - LUMO(dimer_BDTF_BDD)"
+    },
+    {
+     "name": "dgap_dimer_T3CN_minus_BDD",
+     "value": 0.09,
+     "unit": "eV",
+     "conditions": "PBE0-D4/def2-SVP, gas phase, single point on GFN2-xTB tight-optimized geometry, neutral singlet, charge 0",
+     "definition": "gap(dimer_BDTF_T3CN) - gap(dimer_BDTF_BDD)"
+    }
+   ]
+  },
+  {
+   "evidence_id": "EV-03",
+   "investigation_ids": [
+    "INV-04"
+   ],
+   "description": "Tetramer frontier orbitals and composition: the substitution effect on the levels is attenuated in the four-unit backbone; the HOMO stays on the BDT-F donors.",
+   "artifact_paths": [
+    "outputs/execution_jobs/job_2d322a0f747644e2a00fa658ec068fc2/outputs/final_analysis.json",
+    "outputs/execution_jobs/job_2d322a0f747644e2a00fa658ec068fc2/outputs/tables/frontier_orbitals.csv"
+   ],
+   "quantities": [
+    {
+     "name": "HOMO_tetramer_A",
+     "value": -5.2748,
+     "unit": "eV",
+     "conditions": "PBE0-D4/def2-SVP, gas phase, single point on GFN2-xTB tight-optimized geometry, neutral singlet, charge 0",
+     "definition": "HOMO energy of tetramer_A (BDT-F-BDD-BDT-F-BDD)"
+    },
+    {
+     "name": "HOMO_tetramer_B",
+     "value": -5.3109,
+     "unit": "eV",
+     "conditions": "PBE0-D4/def2-SVP, gas phase, single point on GFN2-xTB tight-optimized geometry, neutral singlet, charge 0",
+     "definition": "HOMO energy of tetramer_B (BDT-F-BDD-BDT-F-3T-CN)"
+    },
+    {
+     "name": "LUMO_tetramer_A",
+     "value": -2.8107,
+     "unit": "eV",
+     "conditions": "PBE0-D4/def2-SVP, gas phase, single point on GFN2-xTB tight-optimized geometry, neutral singlet, charge 0",
+     "definition": "LUMO energy of tetramer_A"
+    },
+    {
+     "name": "LUMO_tetramer_B",
+     "value": -2.8125,
+     "unit": "eV",
+     "conditions": "PBE0-D4/def2-SVP, gas phase, single point on GFN2-xTB tight-optimized geometry, neutral singlet, charge 0",
+     "definition": "LUMO energy of tetramer_B"
+    },
+    {
+     "name": "dHOMO_B_minus_A",
+     "value": -0.0361,
+     "unit": "eV",
+     "conditions": "PBE0-D4/def2-SVP, gas phase, single point on GFN2-xTB tight-optimized geometry, neutral singlet, charge 0",
+     "definition": "HOMO(tetramer_B) - HOMO(tetramer_A)"
+    },
+    {
+     "name": "dLUMO_B_minus_A",
+     "value": -0.0019,
+     "unit": "eV",
+     "conditions": "PBE0-D4/def2-SVP, gas phase, single point on GFN2-xTB tight-optimized geometry, neutral singlet, charge 0",
+     "definition": "LUMO(tetramer_B) - LUMO(tetramer_A)"
+    },
+    {
+     "name": "HOMO_share_BDTF_units_A",
+     "value": 53.1,
+     "unit": "%",
+     "conditions": "PBE0-D4/def2-SVP, gas phase, single point on GFN2-xTB tight-optimized geometry, neutral singlet, charge 0",
+     "definition": "HOMO Mulliken population on both BDT-F units of tetramer_A"
+    },
+    {
+     "name": "HOMO_share_BDTF_units_B",
+     "value": 52.2,
+     "unit": "%",
+     "conditions": "PBE0-D4/def2-SVP, gas phase, single point on GFN2-xTB tight-optimized geometry, neutral singlet, charge 0",
+     "definition": "HOMO Mulliken population on both BDT-F units of tetramer_B"
+    },
+    {
+     "name": "HOMO_share_terminal_unit_A",
+     "value": 18.8,
+     "unit": "%",
+     "conditions": "PBE0-D4/def2-SVP, gas phase, single point on GFN2-xTB tight-optimized geometry, neutral singlet, charge 0",
+     "definition": "HOMO Mulliken population on the terminal BDD unit of tetramer_A"
+    },
+    {
+     "name": "HOMO_share_terminal_unit_B",
+     "value": 18.3,
+     "unit": "%",
+     "conditions": "PBE0-D4/def2-SVP, gas phase, single point on GFN2-xTB tight-optimized geometry, neutral singlet, charge 0",
+     "definition": "HOMO Mulliken population on the terminal 3T-CN unit of tetramer_B"
+    },
+    {
+     "name": "LUMO_share_terminal_unit_A",
+     "value": 24.8,
+     "unit": "%",
+     "conditions": "PBE0-D4/def2-SVP, gas phase, single point on GFN2-xTB tight-optimized geometry, neutral singlet, charge 0",
+     "definition": "LUMO Mulliken population on the terminal BDD unit of tetramer_A"
+    },
+    {
+     "name": "LUMO_share_terminal_unit_B",
+     "value": 14.2,
+     "unit": "%",
+     "conditions": "PBE0-D4/def2-SVP, gas phase, single point on GFN2-xTB tight-optimized geometry, neutral singlet, charge 0",
+     "definition": "LUMO Mulliken population on the terminal 3T-CN unit of tetramer_B"
+    }
+   ]
+  },
+  {
+   "evidence_id": "EV-04",
+   "investigation_ids": [
+    "INV-05"
+   ],
+   "description": "DeltaSCF vertical ionization potentials of the two backbones.",
+   "artifact_paths": [
+    "outputs/execution_jobs/job_2d322a0f747644e2a00fa658ec068fc2/outputs/final_analysis.json"
+   ],
+   "quantities": [
+    {
+     "name": "IP_tetramer_A",
+     "value": 5.8966,
+     "unit": "eV",
+     "conditions": "PBE0-D4/def2-SVP, gas phase, single point on GFN2-xTB tight-optimized geometry, neutral singlet, charge 0; DeltaSCF vertical IP",
+     "definition": "E(cation) - E(neutral) of tetramer_A"
+    },
+    {
+     "name": "IP_tetramer_B",
+     "value": 5.9373,
+     "unit": "eV",
+     "conditions": "PBE0-D4/def2-SVP, gas phase, single point on GFN2-xTB tight-optimized geometry, neutral singlet, charge 0; DeltaSCF vertical IP",
+     "definition": "E(cation) - E(neutral) of tetramer_B"
+    },
+    {
+     "name": "dIP_B_minus_A",
+     "value": 0.0407,
+     "unit": "eV",
+     "conditions": "PBE0-D4/def2-SVP, gas phase, single point on GFN2-xTB tight-optimized geometry, neutral singlet, charge 0; DeltaSCF vertical IP",
+     "definition": "IP(tetramer_B) - IP(tetramer_A)"
+    }
+   ]
+  },
+  {
+   "evidence_id": "EV-05",
+   "investigation_ids": [
+    "INV-06",
+    "INV-07"
+   ],
+   "description": "Planarity and torsional stiffness of the terminal junction.",
+   "artifact_paths": [
+    "outputs/execution_jobs/job_2d322a0f747644e2a00fa658ec068fc2/outputs/tables/torsion_scans.csv",
+    "outputs/execution_jobs/job_2d322a0f747644e2a00fa658ec068fc2/outputs/final_analysis.json"
+   ],
+   "quantities": [
+    {
+     "name": "terminal_dihedral_tetramer_A",
+     "value": -178.44,
+     "unit": "deg",
+     "conditions": "GFN2-xTB 6.7.1, gas phase, tight optimization, charge 0, uhf 0",
+     "definition": "J3 (BDTF3-BDD4) dihedral at the tetramer_A optimum"
+    },
+    {
+     "name": "terminal_dihedral_tetramer_B",
+     "value": 179.62,
+     "unit": "deg",
+     "conditions": "GFN2-xTB 6.7.1, gas phase, tight optimization, charge 0, uhf 0",
+     "definition": "J3 (BDTF3-T3CN4) dihedral at the tetramer_B optimum"
+    },
+    {
+     "name": "torsion_barrier_90deg_tetramer_A",
+     "value": 27.92,
+     "unit": "kJ/mol",
+     "conditions": "GFN2-xTB relaxed torsion scan, 15 deg grid",
+     "definition": "Max relative energy along the terminal-junction scan of tetramer_A"
+    },
+    {
+     "name": "torsion_barrier_90deg_tetramer_B",
+     "value": 30.69,
+     "unit": "kJ/mol",
+     "conditions": "GFN2-xTB relaxed torsion scan, 15 deg grid",
+     "definition": "Max relative energy along the terminal-junction scan of tetramer_B"
+    },
+    {
+     "name": "interunit_bond_J3_tetramer_A",
+     "value": 1.421,
+     "unit": "A",
+     "conditions": "GFN2-xTB 6.7.1, gas phase, tight optimization, charge 0, uhf 0",
+     "definition": "Inter-unit bond length at junction J3 of tetramer_A"
+    },
+    {
+     "name": "interunit_bond_J3_tetramer_B",
+     "value": 1.424,
+     "unit": "A",
+     "conditions": "GFN2-xTB 6.7.1, gas phase, tight optimization, charge 0, uhf 0",
+     "definition": "Inter-unit bond length at junction J3 of tetramer_B"
+    }
+   ]
+  },
+  {
+   "evidence_id": "EV-06",
+   "investigation_ids": [
+    "INV-08"
+   ],
+   "description": "Rigid cofacial stacking curves (clash-free v4 construction): identical protocol for both backbones.",
+   "artifact_paths": [
+    "outputs/execution_jobs/job_2d322a0f747644e2a00fa658ec068fc2/outputs/tables/stacking_curves.csv",
+    "outputs/stack_curves_v4.json",
+    "code/stacks_v4/stack_report.json"
+   ],
+   "quantities": [
+    {
+     "name": "E_int_A_dz3.5",
+     "value": -83.472,
+     "unit": "kJ/mol",
+     "conditions": "GFN2-xTB 6.7.1, gas phase, single point, charge 0, uhf 0, rigid monomers; lateral slip 1.7 A",
+     "definition": "E(dimer) - 2 E(monomer) for tetramer_A at plane separation 3.5 A"
+    },
+    {
+     "name": "E_int_B_dz3.5",
+     "value": -78.922,
+     "unit": "kJ/mol",
+     "conditions": "GFN2-xTB 6.7.1, gas phase, single point, charge 0, uhf 0, rigid monomers; lateral slip 1.7 A",
+     "definition": "E(dimer) - 2 E(monomer) for tetramer_B at plane separation 3.5 A"
+    },
+    {
+     "name": "E_int_per_heavy_atom_A_dz3.5",
+     "value": -0.803,
+     "unit": "kJ/mol",
+     "conditions": "GFN2-xTB 6.7.1, gas phase, single point, charge 0, uhf 0, rigid monomers; lateral slip 1.7 A",
+     "definition": "E_int normalized by 104 backbone heavy atoms (tetramer_A)"
+    },
+    {
+     "name": "E_int_per_heavy_atom_B_dz3.5",
+     "value": -0.814,
+     "unit": "kJ/mol",
+     "conditions": "GFN2-xTB 6.7.1, gas phase, single point, charge 0, uhf 0, rigid monomers; lateral slip 1.7 A",
+     "definition": "E_int normalized by 97 backbone heavy atoms (tetramer_B)"
+    },
+    {
+     "name": "E_int_A_dz2.9",
+     "value": -182.01,
+     "unit": "kJ/mol",
+     "conditions": "GFN2-xTB 6.7.1, gas phase, single point, charge 0, uhf 0, rigid monomers; lateral slip 1.7 A",
+     "definition": "Deepest rigid-grid point for tetramer_A"
+    },
+    {
+     "name": "E_int_B_dz2.9",
+     "value": -171.274,
+     "unit": "kJ/mol",
+     "conditions": "GFN2-xTB 6.7.1, gas phase, single point, charge 0, uhf 0, rigid monomers; lateral slip 1.7 A",
+     "definition": "Deepest rigid-grid point for tetramer_B"
+    },
+    {
+     "name": "A_minus_B_deepest_rigid",
+     "value": -10.736,
+     "unit": "kJ/mol",
+     "conditions": "GFN2-xTB 6.7.1, gas phase, single point, charge 0, uhf 0, rigid monomers; lateral slip 1.7 A",
+     "definition": "E_int(A) - E_int(B) at dz = 2.9 A"
+    }
+   ]
+  },
+  {
+   "evidence_id": "EV-07",
+   "investigation_ids": [
+    "INV-09"
+   ],
+   "description": "Fully relaxed cofacial dimers: both collapse to intact, closely contacting stacks; no bond formation.",
+   "artifact_paths": [
+    "outputs/execution_jobs/job_2d322a0f747644e2a00fa658ec068fc2/outputs/final_analysis.json"
+   ],
+   "quantities": [
+    {
+     "name": "E_int_relaxed_tetramer_A",
+     "value": -500.599,
+     "unit": "kJ/mol",
+     "conditions": "GFN2-xTB tight optimization from dz 3.5 A / slip 1.7 A",
+     "definition": "E(dimer) - 2 E(monomer) at the relaxed cofacial minimum of tetramer_A"
+    },
+    {
+     "name": "E_int_relaxed_tetramer_B",
+     "value": -438.899,
+     "unit": "kJ/mol",
+     "conditions": "GFN2-xTB tight optimization from dz 3.5 A / slip 1.7 A",
+     "definition": "E(dimer) - 2 E(monomer) at the relaxed cofacial minimum of tetramer_B"
+    },
+    {
+     "name": "min_inter_monomer_dist_A",
+     "value": 3.05,
+     "unit": "A",
+     "conditions": "GFN2-xTB tight optimization",
+     "definition": "Minimum inter-monomer heavy-atom distance in the relaxed tetramer_A dimer"
+    },
+    {
+     "name": "min_inter_monomer_dist_B",
+     "value": 3.11,
+     "unit": "A",
+     "conditions": "GFN2-xTB tight optimization",
+     "definition": "Minimum inter-monomer heavy-atom distance in the relaxed tetramer_B dimer"
+    },
+    {
+     "name": "inter_monomer_pairs_below_2.2A",
+     "value": 0,
+     "unit": "count",
+     "conditions": "GFN2-xTB tight optimization",
+     "definition": "Heavy-atom pairs closer than 2.2 A across the contact (bond-formation check; 0 = intact monomers)"
+    }
+   ]
+  }
+ ],
+ "conclusions": [
+  {
+   "conclusion_id": "C1",
+   "statement": "In the BDT-F/BDD alternating backbone, the hole (HOMO) is carried by the BDT-F donor units and the electron (LUMO) by the BDD acceptor units. Replacing the terminal BDD by 3T-CN leaves this division intact: the HOMO remains >52% on the BDT-F units and the terminal unit's HOMO share is essentially unchanged (18.8% for BDD vs 18.3% for 3T-CN).",
+   "evidence_ids": [
+    "EV-02",
+    "EV-03"
+   ],
+   "scope_and_uncertainty": "PBE0-D4/def2-SVP Mulliken populations on finite methyl-capped tetramers in the gas phase; Mulliken populations are basis-set dependent and should be read as semiquantitative shares."
+  },
+  {
+   "conclusion_id": "C2",
+   "statement": "The 3T-CN substitution slightly stabilizes the donor backbone: the tetramer HOMO drops by 0.036 eV and the vertical ionization potential increases by 0.041 eV (5.897 -> 5.937 eV), while the LUMO is essentially unchanged (-0.002 eV). The unit-level difference (3T-CN is a weaker acceptor than the carbonyl-bearing BDD: dimer LUMO +0.066 eV) is strongly attenuated when the unit is embedded in the four-unit backbone.",
+   "evidence_ids": [
+    "EV-01",
+    "EV-02",
+    "EV-03",
+    "EV-04"
+   ],
+   "scope_and_uncertainty": "Gas-phase PBE0-D4/def2-SVP; the ordering BDD-LUMO < T3CN-LUMO is a property of these specific units, not of CN groups in general. Effects are small (<=0.07 eV) and within the expected functional sensitivity of ~0.1-0.2 eV."
+  },
+  {
+   "conclusion_id": "C3",
+   "statement": "Aggregation propensity originates in the shared, essentially planar BDT-F backbone: all junction dihedrals are within 4 deg of planar in both tetramers, and the cofacial stacking interaction per contact heavy atom is the same for both backbones within 0.02 kJ/mol (e.g. -0.803 vs -0.814 kJ/mol per heavy atom at 3.5 A separation). The deeper absolute binding of tetramer_A (by 1.3-10.7 kJ/mol on the rigid grid) tracks its ~7% larger contact area, not a specific stabilization by the CN unit; hypothesis H5 (CN-specific stacking enhancement) is rejected.",
+   "evidence_ids": [
+    "EV-05",
+    "EV-06",
+    "EV-07"
+   ],
+   "scope_and_uncertainty": "Rigid-monomer GFN2-xTB interaction energies on a verified clash-free cofacial grid plus fully relaxed dimers; GFN2-xTB is known to overbind short-range pi contacts, so absolute depths are not quantitatively transferable, but the A-vs-B comparison uses identical protocols throughout."
+  },
+  {
+   "conclusion_id": "C4",
+   "statement": "The terminal substitution slightly stiffens the terminal junction (90-deg torsional barrier 27.9 -> 30.7 kJ/mol) while preserving planarity (terminal dihedral 179.6 deg), so the conjugation that carries the donor electronic effect is not disrupted; the model separates unit-level effects (frontier levels of isolated units and dimers) from backbone-level effects (attenuation in the tetramer, unchanged stacking per contact).",
+   "evidence_ids": [
+    "EV-05",
+    "EV-06"
+   ],
+   "scope_and_uncertainty": "Single-junction scans at 15 deg resolution; entropy, solvent and packing effects are outside the model."
+  }
+ ],
+ "limitations": [
+  "Finite methyl-capped tetramers approximate the PM6-derived backbone; chain-length, end-group and entropy effects on the reported energies are not captured.",
+  "All calculations are gas-phase, 0 K, single-reference (PBE0-D4/def2-SVP for electronics, GFN2-xTB 6.7.1 for geometry/stacking); no solvent, temperature or dielectric screening is included.",
+  "GFN2-xTB systematically overbinds large-area pi contacts at short range; the relaxed dimer depths (~-440 to -500 kJ/mol) are therefore not quantitatively transferable, although the A-vs-B comparison uses identical protocols and the monomers remain intact (verified).",
+  "The rigid stacking curves hold both monomers at their isolated optimized geometries, so they exclude intramolecular relaxation and lateral-registration optimization; the relaxed points recover part of this but at the cost of comparing two different relaxed motifs.",
+  "Mulliken populations are basis-set dependent; residue shares are semiquantitative.",
+  "Bulk aggregation free energies, morphology, random-sequence ensembles, polymer entropy and device efficiency are outside the scope of this model, as specified in the task.",
+  "The first stacking construction (INV-10) failed (unphysical atom overlap) and was replaced; conclusions rely only on the verified v4 construction."
+ ],
+ "reproducibility": {
+  "software": [
+   "RDKit (ETKDGv3 + MMFF94 conformer generation)",
+   "GFN2-xTB 6.7.1 (tight geometry optimization, relaxed torsion scans, single points)",
+   "ORCA 6.1.1 (PBE0-D4/def2-SVP TightSCF single points, neutral singlet and cation doublet)",
+   "orca_2json (MO coefficients, overlap matrix, orbital labels)",
+   "Python 3 (analysis: code/final_analysis.py)"
+  ],
+  "model_and_settings": "Structures from data/inputs/system.json residue definitions: tetramer_A = BDT-F-BDD-BDT-F-BDD, tetramer_B = BDT-F-BDD-BDT-F-3T-CN; 3T-CN connected at position 5'' of the terminal unit; all long alkyls replaced by methyl; free backbone valences capped with H. Geometry: GFN2-xTB tight optimization (maxcycle 1500, charge 0, uhf 0), lowest-energy conformer per species. Electronics: PBE0-D4/def2-SVP TightSCF single points, neutral charge 0 / multiplicity 1 and cation charge +1 / multiplicity 2; IPs are vertical DeltaSCF at the neutral geometry. Stacking: cofacial dimers built by 180-deg rotation of one optimized monomer about its long axis, translation along the backbone least-squares-plane normal (dz = 2.9-4.0 A) with 1.7 A lateral slip, clash-verified (min inter-monomer heavy-atom distance >= 3.4 A); E_int = E(dimer) - 2 E(monomer) with monomer energies -279.985406516610 Eh (tetramer_A) and -260.266805438506 Eh (tetramer_B). Job ids for every calculation are recorded in code/stack_jobs_v4.json, code/xtb_jobs_map.json and code/final_analysis_inputs.json.",
+  "artifact_index": [
+   "data/inputs/system.json",
+   "code/build_molecules.py",
+   "code/build_stacks_v4.py",
+   "code/final_analysis.py",
+   "code/stack_jobs_v4.json",
+   "code/final_analysis_inputs.json",
+   "outputs/execution_jobs/job_39aa10fee6bc4e8e9654100b9e6f92da/outputs/structures_manifest.json",
+   "outputs/execution_jobs/job_edb20a9371f34a0e9351c7bf2996dccd/outputs/xtb_opt_summary.json",
+   "outputs/stack_curves_v4.json",
+   "outputs/execution_jobs/job_2d322a0f747644e2a00fa658ec068fc2/outputs/final_analysis.json",
+   "outputs/execution_jobs/job_2d322a0f747644e2a00fa658ec068fc2/outputs/tables/frontier_orbitals.csv",
+   "outputs/execution_jobs/job_2d322a0f747644e2a00fa658ec068fc2/outputs/tables/frontier_composition.csv",
+   "outputs/execution_jobs/job_2d322a0f747644e2a00fa658ec068fc2/outputs/tables/stacking_curves.csv",
+   "outputs/execution_jobs/job_2d322a0f747644e2a00fa658ec068fc2/outputs/tables/torsion_scans.csv",
+   "outputs/execution_jobs/job_7cd4310b0be949feabcea74826fc2964/xtbopt.xyz",
+   "outputs/execution_jobs/job_e8654603b3094c0a90f6ab19630ca71d/xtbopt.xyz",
+   "outputs/execution_jobs/job_4b3622d12046415ebb5462de4111a797/xtbopt.xyz",
+   "outputs/execution_jobs/job_38971a07bc994430803a37c95d22fe99/xtbopt.xyz",
+   "outputs/execution_jobs/job_833ec644eff14036ad5a0ba92f724881/sp.json",
+   "outputs/execution_jobs/job_431c2b76bbc84b8995773e1c824dc8ac/sp.json",
+   "outputs/execution_jobs/job_aaff03e503854d82941d5ad7949b7d9c/xtbscan.log",
+   "outputs/execution_jobs/job_f76ea33c91734e2b8782095667de729a/xtbscan.log"
+  ]
+ }
+}

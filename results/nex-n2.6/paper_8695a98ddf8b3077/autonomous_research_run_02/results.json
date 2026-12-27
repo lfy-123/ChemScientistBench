@@ -1,0 +1,408 @@
+{
+  "schema_version": "research-submission/v1-20261014",
+  "hypotheses": [
+    {
+      "hypothesis_id": "H1",
+      "statement": "In aprotic solvents (dioxane, THF, MeCN, DMSO) the lowest singlet excited state S1 of 5-methoxyflavone is a dark n-pi* state, so fluorescence is negligible; in H-bond-donating, polar media (alcohols, water-rich mixtures) the dark n-pi* state is blue-shifted above the bright pi-pi* state, inverting the S1/S2 ordering so that S1 is bright and emission appears.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H2",
+      "statement": "The rise of the emission when water is added to THF (maximum near 90% water) reflects the progressive H-bonding/polarity-driven dark-to-bright S1 inversion; the decrease at 98% water is consistent with aggregation into H-aggregate-like (dark-state) dimers in the water-rich medium.",
+      "status": "partially_supported"
+    },
+    {
+      "hypothesis_id": "H3",
+      "statement": "The new ~500 nm emission band of PVA films cast from acidic (HCl) precursor solutions arises from the carbonyl-O-protonated flavone (5MFH+), whose S1 is an allowed (bright) transition red-shifted relative to the neutral emitter; neutral films (pH 6.2) emit from the neutral chromophore near 420 nm.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H4",
+      "statement": "The marked emission drop below pH 3.3 in EtOH/water 2:98 with essentially unchanged absorption is driven by excited-state protonation: the S1 state is ~10 pKa units more basic than S0 (Foerster cycle), so protonation can occur after excitation at pH ~3 even though ground-state protonation (and hence absorption) is unchanged, opening a non-radiative proton-transfer channel in fluid solution that the rigid film suppresses.",
+      "status": "partially_supported"
+    }
+  ],
+  "investigations": [
+    {
+      "investigation_id": "inv_model_building",
+      "purpose": "Build chemically sensible 3D starting models of neutral 5-methoxyflavone (bare), with one or two explicit waters H-bonded to the carbonyl, with methanol as H-bond donor, and of the carbonyl-O-protonated cation (with and without a water), to represent solution, alcohol/water and acidic environments.",
+      "method": "RDKit ETKDG embedding from SMILES O=C1c2c(OC)cccc2OC(=C1)c3ccccc3, followed by programmatic H-bond placement, inter-fragment clash checking (1.2 A threshold) and peri O...O distance check; two earlier build attempts were discarded for intramolecular clashes (water O 0.265 A from the peri methoxy O; water O-H clashing with the chromophore) and rebuilt.",
+      "status": "completed",
+      "artifact_paths": [
+        "code/build_structures.py",
+        "outputs/execution_jobs/job_ec66b6b754bf4b87a3d80e0ca73e44fe/outputs/structures_manifest.json",
+        "outputs/execution_jobs/job_ec66b6b754bf4b87a3d80e0ca73e44fe/outputs/structures/5mf_bare.xyz",
+        "outputs/execution_jobs/job_ec66b6b754bf4b87a3d80e0ca73e44fe/outputs/structures/5mf_w1.xyz",
+        "outputs/execution_jobs/job_ec66b6b754bf4b87a3d80e0ca73e44fe/outputs/structures/5mf_w2.xyz",
+        "outputs/execution_jobs/job_ec66b6b754bf4b87a3d80e0ca73e44fe/outputs/structures/5mf_meoh.xyz",
+        "outputs/execution_jobs/job_ec66b6b754bf4b87a3d80e0ca73e44fe/outputs/structures/5mfh.xyz",
+        "outputs/execution_jobs/job_ec66b6b754bf4b87a3d80e0ca73e44fe/outputs/structures/5mfh_w.xyz"
+      ],
+      "outcome": "Six validated starting models (5mf_bare, 5mf_w1, 5mf_w2, 5mf_meoh, 5mfh(+1), 5mfh_w(+1)); the protonation site chosen is the carbonyl oxygen, confirmed as the preferred basic site. Identity of the molecule as 5-methoxyflavone confirmed (peri O...O = 2.66 A).",
+      "next_decision": "Optimize all models at r2SCAN-3c/CPCM(water) and use them for TDDFT vertical-excitation calculations."
+    },
+    {
+      "investigation_id": "inv_s0_geometry",
+      "purpose": "Obtain relaxed ground-state (S0) geometries for every model as the reference for all excited-state calculations.",
+      "method": "ORCA 6.1.1 r2SCAN-3c / def2-mTZVP / CPCM(water) geometry optimizations submitted as typed optimize_geometry actions (charge 0 for neutral models, charge 1 for cations, multiplicity 1, strict electronic-state policy).",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_60dff0f5cd7347289f3e150ee709ff27/outputs/optimize_geometry/orca/fc04d266a461/job.xyz",
+        "outputs/execution_jobs/job_e91eb31010164688817c56123dc90dda/outputs/optimize_geometry/orca/83522e980555/job.xyz",
+        "outputs/execution_jobs/job_476c7feacf6747aaa46b4e1b9426a50e/outputs/optimize_geometry/orca/e3f93a0d2707/job.xyz",
+        "outputs/execution_jobs/job_ad885879c5a44a1ca395e3187cbfccc1/outputs/optimize_geometry/orca/2d403a05421c/job.xyz",
+        "outputs/execution_jobs/job_63feb470d9fc4ca08213c5fb2db38cc9/outputs/optimize_geometry/orca/b8a5156127e0/job.xyz",
+        "outputs/execution_jobs/job_a57afd71456242c99c09c58afa504aac/outputs/optimize_geometry/orca/52ab77b46882/job.xyz"
+      ],
+      "outcome": "Six converged S0 geometries; H-bond donors stay anchored to the carbonyl oxygen (O...O ~2.8-2.9 A).",
+      "next_decision": "Use these geometries for TDDFT vertical excitation calculations in gas phase, CPCM(dioxane) and CPCM(water)."
+    },
+    {
+      "investigation_id": "inv_tddft_vertical",
+      "purpose": "Determine the S1/S2 character (dark n-pi* vs bright pi-pi*) of every model in gas phase and in aprotic (dioxane) and water-like polar (CPCM water) environments, to test the dark/bright inversion mechanism.",
+      "method": "ORCA 6.1.1 TDDFT (TDA) CAM-B3LYP/def2-TZVP vertical excitations, nroots 6-8, at the r2SCAN-3c S0 geometries; submitted as typed calculate_excited_states actions in batches; state characters read from the parsed orbital-transition artifacts.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_670776b94a124b9dba0b2aae1ef4598d/_tool_artifacts/objects/art_1d325e6e566b4186adf869e6da8b49f6.json",
+        "outputs/execution_jobs/job_48ef63fa7d8a4e36becb46a70b307d95/_tool_artifacts/objects/art_e8f2e1073a1a43058616db0db29e147c.json",
+        "outputs/execution_jobs/job_ba3f66163808422da4be7ae12c4764a0/_tool_artifacts/objects/art_3aaffdb19961467a9427db878b959da1.json",
+        "outputs/execution_jobs/job_9c56bdd9adc34cec8e744e3103a515f3/_tool_artifacts/objects/art_c43ba79e88d84b669a30d1ce39a52ad5.json",
+        "outputs/execution_jobs/job_f3b1706f13a647d9a30b2d9d61f1865d/_tool_artifacts/objects/art_e4759d228b1e40098e814a5ea50828c5.json",
+        "outputs/execution_jobs/job_06550ffaf03a4cf9a6e8b2677951b2e4/_tool_artifacts/objects/art_683c697ce2134422b8faa7bd07a5883d.json",
+        "outputs/execution_jobs/job_19c3dbdd413641638ded3bfd29edb87c/_tool_artifacts/objects/art_8ce2c6d37bbe4eec888b6373eead7435.json",
+        "outputs/execution_jobs/job_f5f437b6495947fda0f45b0e2179e2cb/_tool_artifacts/objects/art_ff8dbb1cd92e45d78e79bae5ff4aaf2b.json",
+        "outputs/execution_jobs/job_8d43e27dcd4746ed9857269263bfd54e/_tool_artifacts/objects/art_6a7bb80a6802405fa684b7f1efdb606d.json",
+        "outputs/execution_jobs/job_e4efe7a3e8f54b71b9749319a6aab5f9/_tool_artifacts/objects/art_6eb0c32d59e64c76979915753dec0ce8.json",
+        "outputs/execution_jobs/job_cbe1034df07e4723879329ac0b0a6504/_tool_artifacts/objects/art_6dbf5bfc615d413e81071774456106f9.json",
+        "outputs/execution_jobs/job_3c7e1550f3624e5999b0b3689c5122e6/_tool_artifacts/objects/art_18842eccc9994d5c969c32595aedc1ba.json"
+      ],
+      "outcome": "Bare 5MF: S1 dark n-pi* in all environments (3.804 eV gas -> 3.955 eV dioxane -> 4.120 eV water; f <= 0.008) with the bright pi-pi* S2 above it (4.267-4.438 eV). With a carbonyl H-bond donor AND the water-like continuum the ordering inverts: S1 becomes the bright pi-pi* (5mf_w1/water 4.162 eV f=0.459; 5mf_w2/water 4.096 eV f=0.461; 5mf_meoh/water 4.163 eV f=0.449) while the n-pi* drops to a dark S2. Without the continuum (gas-phase clusters) S1 stays dark (3.991-4.018 eV, f ~ 0.001), so bulk polarity is required together with H-bonding. The cation 5MFH+ has a bright S1 at lower energy (3.441-3.471 eV, f ~ 0.25-0.37).",
+      "next_decision": "Optimize the S1 geometries to obtain predicted emission energies and oscillator strengths."
+    },
+    {
+      "investigation_id": "inv_s1_opt_first_attempt",
+      "purpose": "First attempt at native ORCA TDDFT S1 geometry optimizations for the seven emitter models.",
+      "method": "Native ORCA input decks with 'TDDFT' on the simple keyword line plus a %tddft block, submitted as native jobs.",
+      "status": "failed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_aa337e56ab25467da89c748de5d38ae3/stdout.log"
+      ],
+      "outcome": "All six first-series jobs failed within seconds: ORCA 6.1.1 rejects 'TDDFT' as a simple-input keyword ('INPUT ERROR: UNRECOGNIZED OR DUPLICATED KEYWORD(S) IN SIMPLE INPUT LINE: TDDFT'). Error logs preserved.",
+      "next_decision": "Resubmit the same calculations with the %tddft block only (no TDDFT keyword) as inv_s1_emission; all succeeded."
+    },
+    {
+      "investigation_id": "inv_s1_emission",
+      "purpose": "Predict the emission energy, wavelength and oscillator strength of each candidate emitter (neutral bare/H-bonded and protonated species) by relaxing S1.",
+      "method": "Native ORCA 6.1.1 TDDFT (TDA) CAM-B3LYP/def2-TZVP S1 geometry optimizations (nroots 6-8, followiroot, TightSCF, CPCM(water) where indicated, 8 cores / 10 GB each), followed by extraction of the final emission from the last absorption-spectrum table of each log.",
+      "status": "completed",
+      "artifact_paths": [
+        "code/s1_bare_gas.inp",
+        "code/s1_w1_water.inp",
+        "outputs/execution_jobs/job_7dfa4c5c6d7547dbbc78d2e48ebb35a6/stdout.log",
+        "outputs/execution_jobs/job_ff09e6e6000a4399b23dc8a58fb67bb7/stdout.log",
+        "outputs/execution_jobs/job_d9bb532839ef4dce896a0b677fe6fb22/stdout.log",
+        "outputs/execution_jobs/job_813f8b5c1b35438881abee79fa6e95ab/stdout.log",
+        "outputs/execution_jobs/job_de895117401a4f899e346c306da8d113/stdout.log",
+        "outputs/execution_jobs/job_75e1eb6c514047d0b2d846e01b2b7cf2/stdout.log",
+        "outputs/execution_jobs/job_02430bec3be844708ef445db5d092f44/stdout.log",
+        "outputs/execution_jobs/job_1a87e108875e41a393ee67515e203975/outputs/analysis_structures/s1min_5mfh_water.xyz",
+        "outputs/execution_jobs/job_b7698dfcd5c44bc081c53df062d2da54/outputs/analysis_structures/s1min_5mf_w1_water.xyz"
+      ],
+      "outcome": "All seven optimizations converged. Emission (S1->S0): bare 5MF gas 3.264 eV (380 nm) with f~0 (dark minimum); 5MF*H2O gas 3.855 eV f~0 (dark n-pi* minimum); 5MF*H2O + CPCM(water) 3.707 eV (334 nm) f=0.87; 5MF*MeOH + CPCM(water) 3.701 eV (335 nm) f=0.86; 5MFH+ gas 2.941 eV (422 nm) f=0.07; 5MFH+ + CPCM(water) 3.125 eV (397 nm) f=0.44; 5MFH+*H2O + CPCM(water) 3.202 eV (387 nm) f=0.48.",
+      "next_decision": "Cross-check the functional sensitivity with B3LYP single points at these S1 minima."
+    },
+    {
+      "investigation_id": "inv_functional_sensitivity",
+      "purpose": "Quantify how strongly the predicted emission energies depend on the density-functional choice, because CAM-B3LYP values appeared high relative to the observed 420/500 nm bands.",
+      "method": "B3LYP/def2-TZVP TDDFT single points with CPCM(water) at the CAM-B3LYP S1-minimum geometries: (a) protonated 5MFH+ (typed action), (b) neutral 5MF*H2O (native job on the extracted S1 geometry).",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_7f44ffab10e34991a6f9cb15fb3b2879/_tool_artifacts/objects/art_39cb3b7c0262431bac2191dba520cee2.json",
+        "outputs/execution_jobs/job_97ed0cdd94a04b0d8bb7b453f79e04f7/stdout.log",
+        "code/sp_b3lyp_w1_water.inp"
+      ],
+      "outcome": "B3LYP red-shifts the emission by ~0.5 eV for both species: protonated 3.125 -> 2.610 eV (397 -> 475 nm); neutral 3.707 -> 3.233 eV (334 -> 384 nm). The absolute emission energies are therefore functional-sensitive, but the protonated-vs-neutral red shift (~0.6 eV computed, ~0.47 eV observed between the 500 nm and 420 nm bands) is reproduced at both levels.",
+      "next_decision": "Report absolute wavelengths as method-conditional and rely on the state ordering and relative shifts for the mechanism."
+    },
+    {
+      "investigation_id": "inv_protonation_thermo",
+      "purpose": "Test whether carbonyl-O protonation of 5MF by hydronium is thermodynamically plausible in water, to justify the protonated-emitter assignment in acidic media.",
+      "method": "r2SCAN-3c / CPCM(water) single-point energies (typed calculate_energy actions) of 5MF, 5MFH+, H2O and H3O+; reaction 5MF + H3O+ -> 5MFH+ + H2O.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_results/bc133ebc30580d18588950e20d6a2d0d414ae20adde4fc48a21d754f2a7faf08.json",
+        "outputs/execution_results/d6f7127511b818b7ab04fcee6a61b178ec5f76cec60d2909880c8809dabbf901.json",
+        "outputs/execution_results/5409d4b4fa5e83602776f6982c882035a61a19d7b6d15fb9847e365deeddf08f.json",
+        "outputs/execution_results/6fd02fb30346001fc901436b892f8731ab5da2a8f22dd36c41081ae444a4748c.json"
+      ],
+      "outcome": "Delta-E(electronic) = E(5MFH+) + E(H2O) - E(5MF) - E(H3O+) = -842.8819097 - 76.4286386 + 842.4440191 + 76.8275218 = -0.039008 hartree = -24.48 kcal/mol: protonation at the carbonyl oxygen is exothermic. This electronic-only value overestimates the basicity (no thermal/entropy terms); the experimental absorption invariance down to pH 2 bounds pKa(S0) <~ 2.",
+      "next_decision": "Combine emission energies in a Foerster cycle to obtain the excited-state basicity shift."
+    },
+    {
+      "investigation_id": "inv_aggregation",
+      "purpose": "Test whether aggregation (pi-stacking) of 5MF produces dark low-lying states that could explain the quenching at ~98% water in THF.",
+      "method": "Eclipsed pi-stack dimers built at 6.0 A separation from the S0 geometries and relaxed with GFN2-xTB (neutral dimer charge 0, mixed protonated/neutral dimer charge +1); a +2 protonated dimer was also tried but drifted apart under Coulomb repulsion and was replaced by the mixed dimer; TDDFT CAM-B3LYP/def2-TZVP vertical excitations of the relaxed dimers.",
+      "status": "partial",
+      "artifact_paths": [
+        "code/build_dimer.py",
+        "code/build_dimer_mixed.py",
+        "outputs/execution_jobs/job_7faeab7d43dc416883d1b66133a474f6/outputs/analysis_structures/dimer_neutral.xyz",
+        "outputs/execution_jobs/job_eb9abaf1f3a244cf8ee6bb337a5e92e3/outputs/analysis_structures/dimer_mixed.xyz",
+        "outputs/execution_jobs/job_0d142b2d64e042f38061b1edfed0e2d5/outputs/optimize_geometry/xtb/06ad461b52a7/xtbopt.xyz",
+        "outputs/execution_jobs/job_36a5f6652c8f41ff9a85fe9fd71d1a09/outputs/optimize_geometry/xtb/8e66a05a1363/xtbopt.xyz",
+        "outputs/execution_jobs/job_0d86430c64a2405daff4d01b9271daed/outputs/optimize_geometry/xtb/64533da8335e/xtbopt.xyz",
+        "outputs/execution_jobs/job_18fa7e00e29d4b83aedfff51e3b23bab/_tool_artifacts/objects/art_7d21ff34253a4c43b8ae916c12e148a5.json",
+        "outputs/execution_jobs/job_48e2fe18b4b94f44940277fa66fa7133/_tool_artifacts/objects/art_193ddae3816a4b7b9704a92ba5c06b11.json"
+      ],
+      "outcome": "The relaxed neutral pi-stack dimer has only dark low states (S1 3.751 eV f~0, S2 3.810 eV f~0), i.e. H-aggregate-like quenching is energetically accessible. The mixed protonated/neutral dimer forms an O-H+...O=C hydrogen bond (O...O 2.84 A) and keeps a weakly bright S1 (3.451 eV, f=0.089), so proton-pair aggregation does not create an excimer-like dark trap in this model. Evidence for the 98%-water quench is therefore suggestive, not conclusive.",
+      "next_decision": "Treat aggregation as a plausible contributor to the high-water quench; polymer-morphology-resolved modeling is out of scope."
+    },
+    {
+      "investigation_id": "inv_consolidation",
+      "purpose": "Consolidate every computed quantity from the primary evidence files into one auditable table with source paths.",
+      "method": "Agent-authored Python analysis program (core runtime) reading the typed-action artifacts, native ORCA logs, r2SCAN-3c result receipts and xTB geometries; parses TDDFT state tables, absorption-spectrum oscillator strengths, convergence flags and reaction energies.",
+      "status": "completed",
+      "artifact_paths": [
+        "code/summarize_results.py",
+        "outputs/execution_jobs/job_e0b8cc8493a4489382b935b580de56d2/outputs/analysis_summary/excited_states_summary.json",
+        "outputs/execution_jobs/job_e0b8cc8493a4489382b935b580de56d2/outputs/analysis_summary/excited_states_table.csv"
+      ],
+      "outcome": "92 evidence rows with zero parse errors, each carrying its workspace-relative evidence path; Foerster and protonation analyses computed from the parsed values.",
+      "next_decision": "Write the final report from this table."
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "E1",
+      "investigation_ids": ["inv_tddft_vertical"],
+      "description": "TDDFT vertical excitation energies and oscillator strengths showing the dark n-pi* S1 in bare/aprotic environments and the inversion to a bright pi-pi* S1 when a carbonyl H-bond donor is combined with a water-like polarizable continuum.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_670776b94a124b9dba0b2aae1ef4598d/_tool_artifacts/objects/art_1d325e6e566b4186adf869e6da8b49f6.json",
+        "outputs/execution_jobs/job_48ef63fa7d8a4e36becb46a70b307d95/_tool_artifacts/objects/art_e8f2e1073a1a43058616db0db29e147c.json",
+        "outputs/execution_jobs/job_ba3f66163808422da4be7ae12c4764a0/_tool_artifacts/objects/art_3aaffdb19961467a9427db878b959da1.json",
+        "outputs/execution_jobs/job_9c56bdd9adc34cec8e744e3103a515f3/_tool_artifacts/objects/art_c43ba79e88d84b669a30d1ce39a52ad5.json",
+        "outputs/execution_jobs/job_f3b1706f13a647d9a30b2d9d61f1865d/_tool_artifacts/objects/art_e4759d228b1e40098e814a5ea50828c5.json",
+        "outputs/execution_jobs/job_06550ffaf03a4cf9a6e8b2677951b2e4/_tool_artifacts/objects/art_683c697ce2134422b8faa7bd07a5883d.json",
+        "outputs/execution_jobs/job_19c3dbdd413641638ded3bfd29edb87c/_tool_artifacts/objects/art_8ce2c6d37bbe4eec888b6373eead7435.json",
+        "outputs/execution_jobs/job_f5f437b6495947fda0f45b0e2179e2cb/_tool_artifacts/objects/art_ff8dbb1cd92e45d78e79bae5ff4aaf2b.json",
+        "outputs/execution_jobs/job_8d43e27dcd4746ed9857269263bfd54e/_tool_artifacts/objects/art_6a7bb80a6802405fa684b7f1efdb606d.json",
+        "outputs/execution_jobs/job_e4efe7a3e8f54b71b9749319a6aab5f9/_tool_artifacts/objects/art_6eb0c32d59e64c76979915753dec0ce8.json",
+        "outputs/execution_jobs/job_cbe1034df07e4723879329ac0b0a6504/_tool_artifacts/objects/art_6dbf5bfc615d413e81071774456106f9.json",
+        "outputs/execution_jobs/job_3c7e1550f3624e5999b0b3689c5122e6/_tool_artifacts/objects/art_18842eccc9994d5c969c32595aedc1ba.json"
+      ],
+      "quantities": [
+        {"name": "S1_energy_bare_gas", "value": 3.804, "unit": "eV", "conditions": "CAM-B3LYP/def2-TZVP TDA, gas phase, S0 geometry", "definition": "vertical S0->S1 excitation energy (dominant n->pi* character)"},
+        {"name": "S1_oscillator_bare_gas", "value": 0.0007, "unit": "dimensionless", "conditions": "CAM-B3LYP/def2-TZVP TDA, gas phase", "definition": "S0->S1 oscillator strength (dark state)"},
+        {"name": "S2_energy_bare_gas", "value": 4.438, "unit": "eV", "conditions": "CAM-B3LYP/def2-TZVP TDA, gas phase", "definition": "vertical S0->S2 excitation energy (bright pi-pi*)"},
+        {"name": "S2_oscillator_bare_gas", "value": 0.341, "unit": "dimensionless", "conditions": "CAM-B3LYP/def2-TZVP TDA, gas phase", "definition": "S0->S2 oscillator strength"},
+        {"name": "S1_energy_bare_cpcm_dioxane", "value": 3.955, "unit": "eV", "conditions": "CAM-B3LYP/def2-TZVP TDA, CPCM(dioxane)", "definition": "vertical S0->S1 excitation energy (dark n-pi*)"},
+        {"name": "S1_oscillator_bare_cpcm_dioxane", "value": 0.0023, "unit": "dimensionless", "conditions": "CAM-B3LYP/def2-TZVP TDA, CPCM(dioxane)", "definition": "S0->S1 oscillator strength"},
+        {"name": "S1_energy_bare_cpcm_water", "value": 4.12, "unit": "eV", "conditions": "CAM-B3LYP/def2-TZVP TDA, CPCM(water)", "definition": "vertical S0->S1 excitation energy (dark n-pi*)"},
+        {"name": "S1_oscillator_bare_cpcm_water", "value": 0.0078, "unit": "dimensionless", "conditions": "CAM-B3LYP/def2-TZVP TDA, CPCM(water)", "definition": "S0->S1 oscillator strength"},
+        {"name": "S1_energy_5mf_w1_cpcm_water", "value": 4.162, "unit": "eV", "conditions": "CAM-B3LYP/def2-TZVP TDA, 5MF*H2O carbonyl H-bonded, CPCM(water)", "definition": "vertical S0->S1 excitation energy (bright pi-pi*, ordering inverted)"},
+        {"name": "S1_oscillator_5mf_w1_cpcm_water", "value": 0.459, "unit": "dimensionless", "conditions": "CAM-B3LYP/def2-TZVP TDA, 5MF*H2O, CPCM(water)", "definition": "S0->S1 oscillator strength"},
+        {"name": "S1_energy_5mf_w2_cpcm_water", "value": 4.096, "unit": "eV", "conditions": "CAM-B3LYP/def2-TZVP TDA, 5MF*(H2O)2, CPCM(water)", "definition": "vertical S0->S1 excitation energy (bright pi-pi*)"},
+        {"name": "S1_energy_5mf_meoh_cpcm_water", "value": 4.163, "unit": "eV", "conditions": "CAM-B3LYP/def2-TZVP TDA, 5MF*MeOH, CPCM(water)", "definition": "vertical S0->S1 excitation energy (bright pi-pi*)"},
+        {"name": "S1_energy_5mf_w1_gas", "value": 4.018, "unit": "eV", "conditions": "CAM-B3LYP/def2-TZVP TDA, 5MF*H2O, gas phase (no continuum)", "definition": "vertical S0->S1 excitation energy (dark n-pi*)"},
+        {"name": "S1_oscillator_5mf_w1_gas", "value": 0.001, "unit": "dimensionless", "conditions": "CAM-B3LYP/def2-TZVP TDA, 5MF*H2O, gas phase", "definition": "S0->S1 oscillator strength"},
+        {"name": "S1_energy_5mfh_cation_cpcm_water", "value": 3.471, "unit": "eV", "conditions": "CAM-B3LYP/def2-TZVP TDA, 5MFH+ charge +1, CPCM(water)", "definition": "vertical S0->S1 excitation energy (bright, carbonyl-protonated)"},
+        {"name": "S1_oscillator_5mfh_cation_cpcm_water", "value": 0.372, "unit": "dimensionless", "conditions": "CAM-B3LYP/def2-TZVP TDA, 5MFH+, CPCM(water)", "definition": "S0->S1 oscillator strength"}
+      ]
+    },
+    {
+      "evidence_id": "E2",
+      "investigation_ids": ["inv_s1_emission"],
+      "description": "Converged TDDFT S1-geometry optimizations: emission energies (S1->S0 at the S1 minimum), wavelengths and oscillator strengths for the neutral and protonated emitters.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_7dfa4c5c6d7547dbbc78d2e48ebb35a6/stdout.log",
+        "outputs/execution_jobs/job_ff09e6e6000a4399b23dc8a58fb67bb7/stdout.log",
+        "outputs/execution_jobs/job_d9bb532839ef4dce896a0b677fe6fb22/stdout.log",
+        "outputs/execution_jobs/job_813f8b5c1b35438881abee79fa6e95ab/stdout.log",
+        "outputs/execution_jobs/job_de895117401a4f899e346c306da8d113/stdout.log",
+        "outputs/execution_jobs/job_75e1eb6c514047d0b2d846e01b2b7cf2/stdout.log",
+        "outputs/execution_jobs/job_02430bec3be844708ef445db5d092f44/stdout.log"
+      ],
+      "quantities": [
+        {"name": "emission_bare_gas", "value": 3.264, "unit": "eV", "conditions": "CAM-B3LYP/def2-TZVP, gas, converged S1 opt (dark n-pi*)", "definition": "S1->S0 emission energy at relaxed S1 minimum (380 nm, f~0)"},
+        {"name": "emission_5mf_w1_gas", "value": 3.855, "unit": "eV", "conditions": "CAM-B3LYP/def2-TZVP, 5MF*H2O gas, converged S1 opt (dark n-pi*)", "definition": "S1->S0 emission energy (322 nm, f~0)"},
+        {"name": "emission_5mf_w1_cpcm_water", "value": 3.707, "unit": "eV", "conditions": "CAM-B3LYP/def2-TZVP, 5MF*H2O + CPCM(water), converged S1 opt", "definition": "S1->S0 emission energy at bright pi-pi* minimum (334 nm, f=0.87)"},
+        {"name": "emission_5mf_meoh_cpcm_water", "value": 3.701, "unit": "eV", "conditions": "CAM-B3LYP/def2-TZVP, 5MF*MeOH + CPCM(water), converged S1 opt", "definition": "S1->S0 emission energy (335 nm, f=0.86)"},
+        {"name": "emission_5mfh_gas", "value": 2.941, "unit": "eV", "conditions": "CAM-B3LYP/def2-TZVP, 5MFH+ gas, converged S1 opt", "definition": "S1->S0 emission energy (422 nm, f=0.07)"},
+        {"name": "emission_5mfh_cpcm_water", "value": 3.125, "unit": "eV", "conditions": "CAM-B3LYP/def2-TZVP, 5MFH+ + CPCM(water), converged S1 opt", "definition": "S1->S0 emission energy (397 nm, f=0.44)"},
+        {"name": "emission_5mfh_w_cpcm_water", "value": 3.202, "unit": "eV", "conditions": "CAM-B3LYP/def2-TZVP, 5MFH+*H2O + CPCM(water), converged S1 opt", "definition": "S1->S0 emission energy (387 nm, f=0.48)"}
+      ]
+    },
+    {
+      "evidence_id": "E3",
+      "investigation_ids": ["inv_functional_sensitivity"],
+      "description": "B3LYP/def2-TZVP single-point checks at the CAM-B3LYP S1 minima quantifying the functional sensitivity of the emission energies.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_7f44ffab10e34991a6f9cb15fb3b2879/_tool_artifacts/objects/art_39cb3b7c0262431bac2191dba520cee2.json",
+        "outputs/execution_jobs/job_97ed0cdd94a04b0d8bb7b453f79e04f7/stdout.log"
+      ],
+      "quantities": [
+        {"name": "emission_5mfh_b3lyp_check", "value": 2.61, "unit": "eV", "conditions": "B3LYP/def2-TZVP TDA, 5MFH+, CPCM(water), at CAM-B3LYP S1 minimum", "definition": "S1->S0 emission energy (475 nm, f=0.08); CAM-B3LYP gives 3.125 eV at the same geometry"},
+        {"name": "emission_5mf_w1_b3lyp_check", "value": 3.233, "unit": "eV", "conditions": "B3LYP/def2-TZVP TDA, 5MF*H2O, CPCM(water), at CAM-B3LYP S1 minimum", "definition": "S1->S0 emission energy (384 nm, f=0.13); CAM-B3LYP gives 3.707 eV at the same geometry"}
+      ]
+    },
+    {
+      "evidence_id": "E4",
+      "investigation_ids": ["inv_protonation_thermo"],
+      "description": "r2SCAN-3c/CPCM(water) reaction energy for carbonyl-O protonation of 5MF by hydronium.",
+      "artifact_paths": [
+        "outputs/execution_results/bc133ebc30580d18588950e20d6a2d0d414ae20adde4fc48a21d754f2a7faf08.json",
+        "outputs/execution_results/d6f7127511b818b7ab04fcee6a61b178ec5f76cec60d2909880c8809dabbf901.json",
+        "outputs/execution_results/5409d4b4fa5e83602776f6982c882035a61a19d7b6d15fb9847e365deeddf08f.json",
+        "outputs/execution_results/6fd02fb30346001fc901436b892f8731ab5da2a8f22dd36c41081ae444a4748c.json"
+      ],
+      "quantities": [
+        {"name": "E_5mf_r2scan3c_water", "value": -842.444019, "unit": "hartree", "conditions": "r2SCAN-3c/CPCM(water), charge 0", "definition": "electronic energy of neutral 5MF"},
+        {"name": "E_5mfh_r2scan3c_water", "value": -842.88191, "unit": "hartree", "conditions": "r2SCAN-3c/CPCM(water), charge +1", "definition": "electronic energy of carbonyl-protonated 5MFH+"},
+        {"name": "E_h2o_r2scan3c_water", "value": -76.428639, "unit": "hartree", "conditions": "r2SCAN-3c/CPCM(water)", "definition": "electronic energy of water"},
+        {"name": "E_h3o_r2scan3c_water", "value": -76.827522, "unit": "hartree", "conditions": "r2SCAN-3c/CPCM(water), charge +1", "definition": "electronic energy of hydronium"},
+        {"name": "delta_E_protonation", "value": -24.48, "unit": "kcal/mol", "conditions": "r2SCAN-3c/CPCM(water), electronic energies only", "definition": "E(5MFH+) + E(H2O) - E(5MF) - E(H3O+) = -0.039008 hartree; exothermic carbonyl-O protonation (no thermal/entropy corrections)"}
+      ]
+    },
+    {
+      "evidence_id": "E5",
+      "investigation_ids": ["inv_aggregation"],
+      "description": "GFN2-xTB relaxed pi-stack dimers and their TDDFT excitations: the neutral stack is dark (H-aggregate-like), the mixed protonated/neutral stack stays weakly bright.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_0d142b2d64e042f38061b1edfed0e2d5/outputs/optimize_geometry/xtb/06ad461b52a7/xtbopt.xyz",
+        "outputs/execution_jobs/job_0d86430c64a2405daff4d01b9271daed/outputs/optimize_geometry/xtb/64533da8335e/xtbopt.xyz",
+        "outputs/execution_jobs/job_18fa7e00e29d4b83aedfff51e3b23bab/_tool_artifacts/objects/art_7d21ff34253a4c43b8ae916c12e148a5.json",
+        "outputs/execution_jobs/job_48e2fe18b4b94f44940277fa66fa7133/_tool_artifacts/objects/art_193ddae3816a4b7b9704a92ba5c06b11.json"
+      ],
+      "quantities": [
+        {"name": "dimer_neutral_S1_energy", "value": 3.751, "unit": "eV", "conditions": "CAM-B3LYP/def2-TZVP TDA, gas, xTB-relaxed neutral pi-stack dimer", "definition": "vertical S0->S1 energy, oscillator strength ~0 (dark)"},
+        {"name": "dimer_neutral_S2_energy", "value": 3.81, "unit": "eV", "conditions": "CAM-B3LYP/def2-TZVP TDA, gas, neutral pi-stack dimer", "definition": "vertical S0->S2 energy, oscillator strength ~0.0002 (dark)"},
+        {"name": "dimer_mixed_S1_energy", "value": 3.451, "unit": "eV", "conditions": "CAM-B3LYP/def2-TZVP TDA, gas, mixed protonated/neutral dimer, charge +1", "definition": "vertical S0->S1 energy, oscillator strength 0.089 (weakly bright)"}
+      ]
+    },
+    {
+      "evidence_id": "E6",
+      "investigation_ids": ["inv_consolidation", "inv_protonation_thermo", "inv_s1_emission", "inv_functional_sensitivity"],
+      "description": "Foerster-cycle analysis: the excited state is ~10 pKa units more basic than the ground state, so excited-state protonation becomes feasible near pH 3 even though the ground-state absorption is unchanged.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_e0b8cc8493a4489382b935b580de56d2/outputs/analysis_summary/excited_states_summary.json",
+        "outputs/execution_jobs/job_e0b8cc8493a4489382b935b580de56d2/outputs/analysis_summary/excited_states_table.csv"
+      ],
+      "quantities": [
+        {"name": "delta_pKa_S1_minus_S0_cam_b3lyp", "value": 9.8, "unit": "dimensionless", "conditions": "Foerster cycle with CAM-B3LYP emission energies (neutral 3.707 eV, protonated 3.125 eV), 298 K", "definition": "pKa(S1) - pKa(S0) = [E00(neutral) - E00(protonated)] / (kBT ln10), kBT ln10 = 0.05916 eV"},
+        {"name": "delta_pKa_S1_minus_S0_b3lyp_check", "value": 10.5, "unit": "dimensionless", "conditions": "Foerster cycle with B3LYP emission energies (neutral 3.233 eV, protonated 2.610 eV), 298 K", "definition": "same relation; both functionals agree that S1 is ~10 units more basic"}
+      ]
+    }
+  ],
+  "conclusions": [
+    {
+      "conclusion_id": "C1",
+      "statement": "The negligible fluorescence of 5-methoxyflavone in aprotic solvents (dioxane, THF, MeCN, DMSO) is explained by its electronic-state ordering: S1 is a dark n-pi* state (f < 0.01) lying below the bright pi-pi* state, and relaxation on the dark S1 surface gives an emission oscillator strength of essentially zero (3.264 eV / 380 nm, f~0 in gas).",
+      "evidence_ids": ["E1", "E2"],
+      "scope_and_uncertainty": "Computed state characters and oscillator strengths at CAM-B3LYP/def2-TZVP (TDA); the assignment of S1 as n-pi* is unambiguous from the orbital transitions (n_O -> pi*). Quantitative fluorescence yields were not computed (out of scope), but the zero oscillator strength of the relaxed dark minimum is decisive for the quenching argument."
+    },
+    {
+      "conclusion_id": "C2",
+      "statement": "In H-bond-donating polar media the dark n-pi* state is blue-shifted above the bright pi-pi* state (4.12 -> 4.16 eV while the pi-pi* stays at 4.1-4.4 eV), so S1 becomes bright (f ~ 0.45): this inversion explains the fluorescence turn-on in ethanol/ethylene glycol and upon water addition to THF. Both ingredients are required: H-bonding alone in gas phase leaves S1 dark (f~0.001).",
+      "evidence_ids": ["E1", "E2"],
+      "scope_and_uncertainty": "Mechanism supported by 12 model/environment combinations. The solvents are represented by CPCM continua plus at most two explicit waters or one methanol; real THF/ethanol clusters are not modeled. Emission wavelengths at CAM-B3LYP are ~0.5 eV high relative to B3LYP; the ordering inversion itself is robust."
+    },
+    {
+      "conclusion_id": "C3",
+      "statement": "The new ~500 nm band of PVA films cast from acidic precursors is assigned to the carbonyl-O-protonated flavone 5MFH+: protonation is exothermic (-24.5 kcal/mol electronic), and 5MFH+ has a bright S1 whose emission is red-shifted by ~0.6 eV relative to the neutral emitter (computed protonated-neutral difference -0.58 eV at CAM-B3LYP, -0.62 eV at B3LYP; observed 500 nm vs 420 nm = -0.47 eV). At B3LYP the protonated emission (2.610 eV / 475 nm) approaches the observed 500 nm (2.48 eV).",
+      "evidence_ids": ["E2", "E3", "E4"],
+      "scope_and_uncertainty": "The chemical assignment (protonated emitter, red-shifted bright S1) is supported; the absolute emission energy is functional-sensitive (2.61-3.20 eV across functionals/environments vs 2.48 eV observed), so the exact wavelength is method-conditional. The polymer environment is represented only by a continuum and one explicit water."
+    },
+    {
+      "conclusion_id": "C4",
+      "statement": "The emission drop below pH 3.3 in EtOH/water 2:98 with unchanged absorption is consistent with excited-state protonation: the Foerster cycle gives pKa(S1) - pKa(S0) ~ +10, so protonation that is negligible in S0 (absorption unchanged down to pH 2) becomes feasible in S1 near pH 3, producing 5MFH+* which in fluid solution decays predominantly non-radiatively, while the rigid PVA matrix stabilizes 5MFH+ as the 500 nm emitter.",
+      "evidence_ids": ["E4", "E6"],
+      "scope_and_uncertainty": "The thermodynamic driving force (large positive Delta-pKa) is computed robustly at two functionals; the non-radiative decay channel itself was not computed (proton-transfer dynamics are out of scope), so the solution-phase quenching step is an interpretation, not a computed fact. The absolute pKa(S0) was not determined (electronic-only reaction energies overestimate basicity)."
+    },
+    {
+      "conclusion_id": "C5",
+      "statement": "The decrease of the emission at ~98% water in THF is plausibly due to aggregation: a neutral pi-stack dimer model has only dark low-lying excited states (H-aggregate-like quenching), whereas isolated H-bonded monomers remain bright. Evidence is suggestive only.",
+      "evidence_ids": ["E5"],
+      "scope_and_uncertainty": "Based on one relaxed dimer geometry (GFN2-xTB) and single-point TDDFT; no ensemble of aggregates, no THF/water cluster speciation, no polymer morphology (all out of scope). The mixed protonated/neutral dimer does not quench, so aggregation alone may not explain quenching if protonated species are present."
+    },
+    {
+      "conclusion_id": "C6",
+      "statement": "All absolute excitation/emission energies reported here carry a demonstrated functional uncertainty of ~0.5 eV (CAM-B3LYP vs B3LYP single-point comparison at identical geometries); relative state orderings, dark/bright characters and the protonation red-shift are robust to this choice.",
+      "evidence_ids": ["E3"],
+      "scope_and_uncertainty": "Two functionals at one basis set (def2-TZVP) with TDA; no higher-level benchmark (e.g. ADC(2)/CC2 or EOM-CCSD) was computed. Wavelengths should be read as method-conditional trends, not spectroscopic predictions."
+    }
+  ],
+  "limitations": [
+    "Absolute excitation and emission energies are functional-sensitive (CAM-B3LYP vs B3LYP differ by ~0.5 eV at identical geometries); no higher-level (CC2/ADC(2)/EOM-CCSD) benchmark was computed.",
+    "Solvation is modeled by CPCM continua plus at most two explicit waters or one methanol; THF, ethanol, ethylene glycol and DMSO are represented only by analogous continua, and the PVA matrix only by a water continuum, so matrix-specific effects (rigidity, local HCl concentration, ion pairing) are not resolved.",
+    "Ground-state acidity/basicity: only electronic reaction energies were computed (no thermal/entropy corrections), which overestimate the protonation driving force; the absolute pKa(S0) of 5MFH+ was not determined, only the Foerster shift pKa(S1)-pKa(S0) ~ +10.",
+    "Fluorescence quantum yields, decay rates, proton-transfer trajectories, conical-intersection searches and polymer morphology were out of scope; quenching mechanisms (98% water, pH < 3.3 in solution) are therefore inferences from static electronic evidence, not computed kinetics.",
+    "The +2 protonated pi-stack dimer separated under Coulomb repulsion during xTB relaxation and was replaced by a mixed protonated/neutral (+1) dimer; aggregation conclusions rest on single model dimers.",
+    "Emission oscillator strengths and S1 minima were obtained with TDA and a single starting root (followiroot); state tracking during optimization could in principle cross between nearby dark/bright surfaces (gap ~0.1-0.3 eV in some environments), although converged gaps were unambiguous at the minima reported."
+  ],
+  "reproducibility": {
+    "software": [
+      "ORCA 6.1.1 (CAM-B3LYP, B3LYP, r2SCAN-3c; def2-TZVP/def2-mTZVP; CPCM; TDDFT/TDA gradients and vertical excitations)",
+      "xTB 6.7.1 (GFN2-xTB geometry optimizations)",
+      "RDKit (ETKDG 3D conformer embedding, SMILES input)",
+      "Python 3 'core' analysis runtime (evidence consolidation program)"
+    ],
+    "model_and_settings": "Molecule: 5-methoxyflavone (C16H12O3, SMILES O=C1c2c(OC)cccc2OC(=C1)c3ccccc3). S0 geometries: r2SCAN-3c/def2-mTZVP/CPCM(water), TightSCF, charge 0 or +1, multiplicity 1. Vertical excitations: TDDFT(TDA)/CAM-B3LYP/def2-TZVP, nroots 6-8, TightSCF, gas / CPCM(dioxane) / CPCM(water), with 0-2 explicit waters or one methanol H-bonded to the carbonyl. Emission: TDDFT(TDA)/CAM-B3LYP/def2-TZVP S1 geometry optimizations (followiroot, TightSCF, CPCM(water) where indicated, 8 cores / 10000 MB per job), emission read from the final absorption-spectrum table. Functional checks: B3LYP/def2-TZVP single points at the CAM-B3LYP S1 minima. Protonation thermochemistry: r2SCAN-3c/CPCM(water) single points of 5MF, 5MFH+, H2O, H3O+. Aggregation: GFN2-xTB relaxed 6.0 A eclipsed pi-stack dimers (charges 0 and +1) with TDDFT(CAM-B3LYP/def2-TZVP) excitations. All electronic-structure jobs declared charge and multiplicity explicitly; every submission used a unique submission_key; failed first attempts are preserved under outputs/execution_jobs/.",
+    "artifact_index": [
+      "data/inputs/system.json",
+      "code/build_structures.py",
+      "code/build_dimer.py",
+      "code/build_dimer_mixed.py",
+      "code/extract_geometry.py",
+      "code/extract_geometry_w1.py",
+      "code/summarize_results.py",
+      "code/s1_bare_gas.inp",
+      "code/s1_w1_water.inp",
+      "code/sp_b3lyp_w1_water.inp",
+      "outputs/execution_jobs/job_ec66b6b754bf4b87a3d80e0ca73e44fe/outputs/structures_manifest.json",
+      "outputs/execution_jobs/job_ec66b6b754bf4b87a3d80e0ca73e44fe/outputs/structures/5mf_bare.xyz",
+      "outputs/execution_jobs/job_60dff0f5cd7347289f3e150ee709ff27/outputs/optimize_geometry/orca/fc04d266a461/job.xyz",
+      "outputs/execution_jobs/job_e91eb31010164688817c56123dc90dda/outputs/optimize_geometry/orca/83522e980555/job.xyz",
+      "outputs/execution_jobs/job_476c7feacf6747aaa46b4e1b9426a50e/outputs/optimize_geometry/orca/e3f93a0d2707/job.xyz",
+      "outputs/execution_jobs/job_ad885879c5a44a1ca395e3187cbfccc1/outputs/optimize_geometry/orca/2d403a05421c/job.xyz",
+      "outputs/execution_jobs/job_63feb470d9fc4ca08213c5fb2db38cc9/outputs/optimize_geometry/orca/b8a5156127e0/job.xyz",
+      "outputs/execution_jobs/job_a57afd71456242c99c09c58afa504aac/outputs/optimize_geometry/orca/52ab77b46882/job.xyz",
+      "outputs/execution_jobs/job_670776b94a124b9dba0b2aae1ef4598d/_tool_artifacts/objects/art_1d325e6e566b4186adf869e6da8b49f6.json",
+      "outputs/execution_jobs/job_48ef63fa7d8a4e36becb46a70b307d95/_tool_artifacts/objects/art_e8f2e1073a1a43058616db0db29e147c.json",
+      "outputs/execution_jobs/job_ba3f66163808422da4be7ae12c4764a0/_tool_artifacts/objects/art_3aaffdb19961467a9427db878b959da1.json",
+      "outputs/execution_jobs/job_9c56bdd9adc34cec8e744e3103a515f3/_tool_artifacts/objects/art_c43ba79e88d84b669a30d1ce39a52ad5.json",
+      "outputs/execution_jobs/job_f3b1706f13a647d9a30b2d9d61f1865d/_tool_artifacts/objects/art_e4759d228b1e40098e814a5ea50828c5.json",
+      "outputs/execution_jobs/job_06550ffaf03a4cf9a6e8b2677951b2e4/_tool_artifacts/objects/art_683c697ce2134422b8faa7bd07a5883d.json",
+      "outputs/execution_jobs/job_19c3dbdd413641638ded3bfd29edb87c/_tool_artifacts/objects/art_8ce2c6d37bbe4eec888b6373eead7435.json",
+      "outputs/execution_jobs/job_f5f437b6495947fda0f45b0e2179e2cb/_tool_artifacts/objects/art_ff8dbb1cd92e45d78e79bae5ff4aaf2b.json",
+      "outputs/execution_jobs/job_8d43e27dcd4746ed9857269263bfd54e/_tool_artifacts/objects/art_6a7bb80a6802405fa684b7f1efdb606d.json",
+      "outputs/execution_jobs/job_e4efe7a3e8f54b71b9749319a6aab5f9/_tool_artifacts/objects/art_6eb0c32d59e64c76979915753dec0ce8.json",
+      "outputs/execution_jobs/job_cbe1034df07e4723879329ac0b0a6504/_tool_artifacts/objects/art_6dbf5bfc615d413e81071774456106f9.json",
+      "outputs/execution_jobs/job_3c7e1550f3624e5999b0b3689c5122e6/_tool_artifacts/objects/art_18842eccc9994d5c969c32595aedc1ba.json",
+      "outputs/execution_jobs/job_7faeab7d43dc416883d1b66133a474f6/outputs/analysis_structures/dimer_neutral.xyz",
+      "outputs/execution_jobs/job_eb9abaf1f3a244cf8ee6bb337a5e92e3/outputs/analysis_structures/dimer_mixed.xyz",
+      "outputs/execution_jobs/job_0d142b2d64e042f38061b1edfed0e2d5/outputs/optimize_geometry/xtb/06ad461b52a7/xtbopt.xyz",
+      "outputs/execution_jobs/job_36a5f6652c8f41ff9a85fe9fd71d1a09/outputs/optimize_geometry/xtb/8e66a05a1363/xtbopt.xyz",
+      "outputs/execution_jobs/job_0d86430c64a2405daff4d01b9271daed/outputs/optimize_geometry/xtb/64533da8335e/xtbopt.xyz",
+      "outputs/execution_jobs/job_18fa7e00e29d4b83aedfff51e3b23bab/_tool_artifacts/objects/art_7d21ff34253a4c43b8ae916c12e148a5.json",
+      "outputs/execution_jobs/job_48e2fe18b4b94f44940277fa66fa7133/_tool_artifacts/objects/art_193ddae3816a4b7b9704a92ba5c06b11.json",
+      "outputs/execution_jobs/job_aa337e56ab25467da89c748de5d38ae3/stdout.log",
+      "outputs/execution_jobs/job_7dfa4c5c6d7547dbbc78d2e48ebb35a6/stdout.log",
+      "outputs/execution_jobs/job_ff09e6e6000a4399b23dc8a58fb67bb7/stdout.log",
+      "outputs/execution_jobs/job_d9bb532839ef4dce896a0b677fe6fb22/stdout.log",
+      "outputs/execution_jobs/job_813f8b5c1b35438881abee79fa6e95ab/stdout.log",
+      "outputs/execution_jobs/job_de895117401a4f899e346c306da8d113/stdout.log",
+      "outputs/execution_jobs/job_75e1eb6c514047d0b2d846e01b2b7cf2/stdout.log",
+      "outputs/execution_jobs/job_02430bec3be844708ef445db5d092f44/stdout.log",
+      "outputs/execution_jobs/job_97ed0cdd94a04b0d8bb7b453f79e04f7/stdout.log",
+      "outputs/execution_jobs/job_1a87e108875e41a393ee67515e203975/outputs/analysis_structures/s1min_5mfh_water.xyz",
+      "outputs/execution_jobs/job_b7698dfcd5c44bc081c53df062d2da54/outputs/analysis_structures/s1min_5mf_w1_water.xyz",
+      "outputs/execution_jobs/job_7f44ffab10e34991a6f9cb15fb3b2879/_tool_artifacts/objects/art_39cb3b7c0262431bac2191dba520cee2.json",
+      "outputs/execution_results/bc133ebc30580d18588950e20d6a2d0d414ae20adde4fc48a21d754f2a7faf08.json",
+      "outputs/execution_results/d6f7127511b818b7ab04fcee6a61b178ec5f76cec60d2909880c8809dabbf901.json",
+      "outputs/execution_results/5409d4b4fa5e83602776f6982c882035a61a19d7b6d15fb9847e365deeddf08f.json",
+      "outputs/execution_results/6fd02fb30346001fc901436b892f8731ab5da2a8f22dd36c41081ae444a4748c.json",
+      "outputs/execution_jobs/job_e0b8cc8493a4489382b935b580de56d2/outputs/analysis_summary/excited_states_summary.json",
+      "outputs/execution_jobs/job_e0b8cc8493a4489382b935b580de56d2/outputs/analysis_summary/excited_states_table.csv"
+    ]
+  }
+}

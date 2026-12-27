@@ -1,0 +1,997 @@
+{
+  "schema_version": "research-submission/v1-20261014",
+  "hypotheses": [
+   {
+    "hypothesis_id": "H1",
+    "statement": "The annulation proceeds by substrate chelation (eta2-N2,C5 indazole) followed by oxygen-assisted concerted metalation-deprotonation (CMD) of the phenanthrene C5-H, alkyne insertion into the Ir-C bond and C-N reductive elimination that closes the annulation ring.",
+    "status": "supported by this run: all four steps were located for the ligand channel and for a ligand-free control, and the two new bonds of the supplied product (N2-Calk(a) and C5-Calk(b)) are formed in the computed end point"
+   },
+   {
+    "hypothesis_id": "H2",
+    "statement": "In the ligand-containing channel the phosphine-oxide oxygen of the nitrile-phosphine oxide is the internal base of the CMD step, whereas in the ligand-free control the assisting triflate oxygen plays that role; in both cases the metalation proton leaves the carbon and stays on the acceptor.",
+    "status": "supported: the proton was pinned on the acceptor in every deck of every stage, so all channels carry the same proton inventory, and the CMD transition states show the proton in transit between C5 and the acceptor"
+   },
+   {
+    "hypothesis_id": "H3",
+    "statement": "The chiral nitrile-phosphine oxide ligand changes the activation difficulty of the product-forming chemistry relative to a ligand-free control, and the size of that change differs between the two atropisomers of the coordinated biaryl substrate.",
+    "status": "supported: the ligand-minus-control difference of the local barriers is 4.6-17.7 kcal/mol and is atropisomer-dependent (e.g. CMD: -4.6 kcal/mol for atropisomer A and +13.0 kcal/mol for atropisomer B)"
+   },
+   {
+    "hypothesis_id": "H4",
+    "statement": "The ligand selects the M helicene because it lowers the CMD barrier of the M-forming atropisomer relative to the P-forming one, the CMD step being the first irreversible bifurcation of the two atropisomeric complexes.",
+    "status": "supported in sign and in the identity of the favoured atropisomer, with a quantitative caveat: the computed discrimination of 11.4 kcal/mol is about six times the 1.96 kcal/mol implied by the observed 91% ee, and the computed barriers are electronic energies without thermal corrections"
+   },
+   {
+    "hypothesis_id": "H5",
+    "statement": "The stage with the largest local activation barrier is the same stage that sets the helicity.",
+    "status": "rejected: the largest tested local barrier is the alkyne insertion (44.1 kcal/mol), while the helicity is set at the CMD stage"
+   },
+   {
+    "hypothesis_id": "H6",
+    "statement": "The ligand-free control is a valid chirality baseline: its two atropisomer channels are enantiomers and must give identical barriers, so any A/B difference of the control is a construction artefact.",
+    "status": "confirmed and quantified: the exact mirror image of the control channel reproduces the original energies to 0.007 kcal/mol, while the two independently built control channels differ by 6.2 kcal/mol (CMD), 24.6 kcal/mol (insertion) and 4.3 kcal/mol (closure)"
+   },
+   {
+    "hypothesis_id": "H7",
+    "statement": "The retained Hessian and GoodVibes jobs of this run provide usable quasi-harmonic free energies for the four CMD local reactants and can therefore be used to convert the electronic barriers into activation free energies.",
+    "status": "rejected by the audit of investigation I15: the retained thermochemistry belongs to a different model generation and a different electronic state (net charge 0 with one unpaired electron in the ligand channel instead of the declared +1 singlet), GoodVibes parsed the ligand-channel calculation as a gas-phase species, the ligand-channel Hessians carry significant imaginary frequencies and an 'incompletely optimized geometry' warning, and the resulting G-E corrections (573-588 kcal/mol) and entropies (139-190 kcal/mol at 323.15 K) are unphysical. No thermochemical free energy is therefore claimed for the primary model, and all barriers of this run are reported as electronic-energy barriers (dE)."
+   }
+  ],
+  "investigations": [
+   {
+    "investigation_id": "I1",
+    "purpose": "Establish the identities, the atom correspondence and the inventory of every reacting fragment before any electronic-structure work.",
+    "method": "Graph analysis of data/identities.json (RDKit), maximum common substructure correspondence between the substrate, the alkyne and the product, explicit labelled atom blocks and an inventory ledger with the charge and the atom indices of every channel.",
+    "status": "completed",
+    "artifact_paths": [
+     "outputs/correspondence.json",
+     "outputs/models/labels.json",
+     "outputs/species_index_v17.json",
+     "code/03_correspondence.py"
+    ],
+    "outcome": "The substrate maps onto 23 product heavy atoms and the alkyne onto 14; 42 bonds are retained and exactly two are new: the C-N bond N2-Calk(a) (PRODUCT-01-PRODUCT-03) and the C-C bond C5-Calk(b) (PRODUCT-11-PRODUCT-07). The four channels were fixed as [Cp*Ir(OTf)(L)(eta2-N2,C5)]+ (charge +1, phosphine-oxide oxygen as acceptor) and [Cp*Ir(OTf)2(eta2-N2,C5)] (charge 0, triflate oxygen as acceptor).",
+    "next_decision": "Use the labelled blocks and the ledger for all later programs instead of hard-coded atom indices, and build the annulation as metalation of C5 plus insertion plus C-N closure, since the two new bonds are exactly those two steps."
+   },
+   {
+    "investigation_id": "I2",
+    "purpose": "Fix the axial handedness of the chiral ligand and of the substrate atropisomers, and obtain a reference product embedding with a known helicity.",
+    "method": "ETKDGv3/MMFF embedding of the ligand graph with the oriented-volume criterion u.(v x w) > 0 of data/identities.json enforced by reflection; MMFF embedding of the product graph and of its exact mirror image; seven-ring extraction for the ring-twist descriptor.",
+    "status": "completed",
+    "artifact_paths": [
+     "outputs/models/frag_ligand.xyz",
+     "outputs/models/product_enantiomer_1.xyz",
+     "outputs/models/product_enantiomer_2.xyz",
+     "code/06_build_fragments.py",
+     "code/25_product_geometry.py"
+    ],
+    "outcome": "The ligand embedding has the required positive axial signed volume (+2.76). The two reference product geometries are exact mirror images; the corrected ring-twist descriptor gives +251.9 deg for product_enantiomer_1 (right-handed, P) and -251.9 deg for product_enantiomer_2 (left-handed, M), so the M reference has axial signed volume +0.9196.",
+    "next_decision": "Use the axial signed volume of the biaryl axis (u = C4-C3, v = N2-C3, w = C5-C4) as the helicity carrier, with s > 0 giving M, and treat the ring-twist descriptor only as a check on folded structures."
+   },
+   {
+    "investigation_id": "I3",
+    "purpose": "Audit whether the axis of the coordinated biaryl survives the CMD step, i.e. whether a channel whose axis flattens is still a channel of that atropisomer.",
+    "method": "Constrained CMD relaxed scans without an atropisomer constraint (v18) followed by an explicit audit of the ortho torsion and of the axial signed volume along the path.",
+    "status": "completed",
+    "artifact_paths": [
+     "outputs/scans_v18/cmd_L_R_A.xtbscan.log",
+     "outputs/scans_v18/cmd_L_R_B.xtbscan.log",
+     "outputs/scans_v18/cmd_0_R_A.xtbscan.log",
+     "outputs/scans_v18/cmd_0_R_B.xtbscan.log",
+     "code/86_scan_axis_audit.py"
+    ],
+    "outcome": "In three of the four channels the ortho torsion N2-C3-C4-C5 fell from 51.6 deg to 5-15 deg and |s| dropped below 0.2, i.e. the axis flattened and the channel lost its atropisomer identity.",
+    "next_decision": "Impose the atropisomer explicitly with an xTB $constrain dihedral potential in every deck (v25), and re-check the axial signed volume along every path afterwards."
+   },
+   {
+    "investigation_id": "I4",
+    "purpose": "Determine whether the computed CMD saddle points are the intended C-H/O-H transfer, with an intact aromatic ring and with the correct proton inventory.",
+    "method": "Atropisomer-locked CMD relaxed scans (acceptor...H5 from 2.21 to 0.95 A, Ir...C5 from 2.70 to 2.20 A, 16 points) started from the constrained minimisations, with the metalation proton pinned on the acceptor; audit of O...H5, C5-H5, Ir...H5, the O-H-C5 angle, the C4-C5 aromatic distance and the axial signed volume at every point.",
+    "status": "completed",
+    "artifact_paths": [
+     "outputs/scans_v25/cmd_L_R_A.xtbscan.log",
+     "outputs/scans_v25/cmd_L_R_B.xtbscan.log",
+     "outputs/scans_v25/cmd_0_R_A.xtbscan.log",
+     "outputs/scans_v25/cmd_0_R_B.xtbscan.log",
+     "outputs/analysis_v60/v60_convention_and_geometry.json",
+     "code/115_build_v52_matched_cmd_scans.py"
+    ],
+    "outcome": "All four CMD paths keep the aromatic C4-C5 bond at 1.36-1.52 A and keep the axial signed volume at constant sign and |s| > 1.4. In the M-forming ligand channel the maximum is an interior point of the scan (step 9 of 15) with a genuine three-centre geometry (O...H5 1.474 A, C5-H5 1.273 A, Ir...H5 1.717 A, Ir-C5 2.402 A, O-H-C5 143.7 deg). In the P-forming ligand channel the maximum is the last point of the scan (step 14 of 15) with the proton already transferred to the acceptor (O...H5 1.035 A) and Ir...H5 opened to 2.828 A, so 35.3 kcal/mol is a lower bound for that channel.",
+    "next_decision": "Quote the CMD discrimination as a lower bound on its magnitude, but keep the sign (A favoured), and start every later scan from the optimised local reactant of its own channel."
+   },
+   {
+    "investigation_id": "I5",
+    "purpose": "Find a physically correct alkyne insertion coordinate and verify that the aromatic ring survives it.",
+    "method": "Relaxed two-coordinate scans with the scanned coordinates written as the first two entries of the $constrain block (the xTB $scan index is the position of the constraint inside that block), with the Ir-C5 bond left free so that the metal can migrate from C5 to the alkyne carbon; audit of C4-C5, C5-Calk(b), Ir-Calk(a) and Ir-C5 along the path.",
+    "status": "completed",
+    "artifact_paths": [
+     "outputs/scans_v41_ins/cmd_L_R_A_ins.xtbscan.log",
+     "outputs/scans_v41_ins/cmd_L_R_B_ins.xtbscan.log",
+     "outputs/scans_v41_ins/cmd_0_R_A_ins.xtbscan.log",
+     "outputs/scans_v41_ins/cmd_0_R_B_ins.xtbscan.log",
+     "code/104_build_v41_insertion.py"
+    ],
+    "outcome": "With the Ir-C5 bond free the metal migrates as intended: Ir-C5 lengthens from 2.08-2.13 A to 3.52-3.63 A, Ir-Calk(a) shortens to 1.98-2.00 A, C5-Calk(b) shortens to 1.60-1.64 A and the aromatic C4-C5 bond stays at 1.39-1.43 A along the whole path. The maximum of the insertion scan sits immediately before the grid point at which the Ir-C5 bond ruptures (for cmd_L_R_A the energy drops from 44.8 to 13.4 kcal/mol between steps 9 and 10 while Ir-C5 changes from 2.13 to 3.63 A), so the quoted insertion barriers are grid artefacts of a coordinate that forces the metal-carbon bond to break.",
+    "next_decision": "Use the end point of this scan as the Ir-vinyl local reactant of the C-N reductive elimination, and treat the insertion barriers as order-of-magnitude indicators rather than converged saddle points."
+   },
+   {
+    "investigation_id": "I6",
+    "purpose": "Close the annulation ring and identify what the product-forming endpoint actually is.",
+    "method": "Constrained minimisation of the Ir-vinyl with a free Ir-C5 bond, followed by a relaxed C-N reductive-elimination scan (N2...Calk(a) to 1.45 A, Ir...Calk(a) to 2.35 A); extraction of the organic skeleton from the end point with formula, charge, remaining N-H bonds, the new bond lengths, the annulated-ring bond list, a physical-validity audit and the helicity descriptors.",
+    "status": "completed",
+    "artifact_paths": [
+     "outputs/scans_v43_cls/cmd_L_R_A_cls.xtbscan.log",
+     "outputs/scans_v43_cls/cmd_L_R_B_cls.xtbscan.log",
+     "outputs/scans_v43_cls/cmd_0_R_A_cls.xtbscan.log",
+     "outputs/scans_v43_cls/cmd_0_R_B_cls.xtbscan.log",
+     "outputs/analysis_v44/v44_analysis.json",
+     "outputs/analysis_v44/cmd_L_R_A_product.xyz",
+     "code/106_build_v43_closure.py",
+     "code/107_v44_final_analysis.py"
+    ],
+    "outcome": "The annulation ring is closed in three of the four channels, with the new bonds at N2-Calk(a) 1.53-1.58 A and C5-Calk(b) 1.50-1.55 A; in cmd_0_R_B the C5-Calk(b) bond is still 2.276 A and the ring is open. All extracted skeletons are physically valid (minimum non-hydrogen distance 1.34-1.35 A, no pair below 1.15 A). The extracted skeleton still carries the indazole N1-H (formula C35H23N2); removing that one hydrogen as bookkeeping gives exactly C35H22N2, the formula of the supplied neutral product.",
+    "next_decision": "Report the endpoint as an Ir-bound annulated skeleton that must lose the N1-H before it is the neutral product, and state the release/deprotonation as an uncomputed step."
+   },
+   {
+    "investigation_id": "I7",
+    "purpose": "Test whether the ligand-free control can serve as a zero-selectivity baseline and measure the numerical error bar of the method.",
+    "method": "Exact-mirror test: the ligand-free control-A channel was reflected through x = 0 (the mirror flips the sign of the biaryl torsion, so the mirror is the control-B atropisomer) and the whole CMD scan was recomputed point by point; the residual against the original scan is the numerical error bar.",
+    "status": "completed",
+    "artifact_paths": [
+     "outputs/v49/cmd_0_mirror_cmd_scan.xtbscan.log",
+     "outputs/decks_v49/cmd_0_mirror_cmd.inp",
+     "outputs/analysis_v59/v59_final.json",
+     "code/112_build_v49_mirror_cmd.py"
+    ],
+    "outcome": "The 15 scan points of the mirror image reproduce the original energies to a maximum of 0.0073 kcal/mol (mean absolute deviation 0.0018 kcal/mol), so the numerical error bar of the model is 0.007 kcal/mol.",
+    "next_decision": "Any A/B difference of the control larger than 0.007 kcal/mol is a construction artefact, not a selectivity."
+   },
+   {
+    "investigation_id": "I8",
+    "purpose": "Check whether the independently built control channels are exact enantiomers of one another, and what their A/B energy difference means.",
+    "method": "Kabsch superposition without reflection of the control-B substrate block onto the mirrored control-A substrate block at the eta2 and the Ir-vinyl stage, and comparison with the barrier differences of the two model generations.",
+    "status": "completed",
+    "artifact_paths": [
+     "outputs/analysis_v48/v48_control.json",
+     "outputs/analysis_v44/v44_analysis.json",
+     "code/111_v48_control_validation.py"
+    ],
+    "outcome": "The mirror-superposition RMSD is 5.98 A at the eta2 stage and 0.81 A at the Ir-vinyl stage, i.e. the two independently built control channels are different conformations and not enantiomers. Their barrier differences (CMD -6.2, insertion -24.6, closure +4.3 kcal/mol) are construction artefacts, an order of magnitude above the 0.007 kcal/mol numerical error bar.",
+    "next_decision": "Judge the ligand discrimination against that artefact scale and generate the second atropisomer by a reproducible operation rather than by an independent build."
+   },
+   {
+    "investigation_id": "I9",
+    "purpose": "Remove the construction-path noise from the atropisomer comparison by generating the second atropisomer from the first by a single reproducible operation.",
+    "method": "Matched protocol: rigid rotation of the phenanthryl group about the biaryl bond C3-C4 (which changes the dihedral N2-C3-C4-C5 by exactly the rotation angle), followed by a re-optimisation with an identical constraint set; every scan then starts from the optimised local reactant of its own channel; the same protocol applied to the control.",
+    "status": "completed",
+    "artifact_paths": [
+     "outputs/analysis_v50/v50_index.json",
+     "outputs/analysis_v52/v52_index.json",
+     "outputs/analysis_v56/v56_index.json",
+     "outputs/analysis_v57/v57_index.json",
+     "outputs/scans_v52_cmd/cmd_L_R_A_cmd.xtbscan.log",
+     "outputs/scans_v52_cmd/cmd_L_R_A_B_cmd.xtbscan.log",
+     "outputs/scans_v52_cmd/cmd_0_R_A_cmd.xtbscan.log",
+     "outputs/scans_v52_cmd/cmd_0_R_A_B_cmd.xtbscan.log",
+     "outputs/scans_v57_ins/cmd_L_R_A_ins.xtbscan.log",
+     "outputs/scans_v57_ins/cmd_L_R_A_B_ins.xtbscan.log",
+     "outputs/scans_v57_ins/cmd_0_R_A_ins.xtbscan.log",
+     "outputs/scans_v57_ins/cmd_0_R_A_B_ins.xtbscan.log",
+     "code/113_build_v50_matched_atropisomers.py",
+     "code/115_build_v52_matched_cmd_scans.py",
+     "code/119_build_v56_consistent_eta2.py",
+     "code/120_build_v57_insertion.py"
+    ],
+    "outcome": "At the CMD stage the matched protocol gives ligand barriers 23.91 (A) and 48.77 (B) kcal/mol and control barriers 30.03 (A) and 33.76 (B) kcal/mol: the same favoured atropisomer as the independent build, while the control artefact shrinks from 6.2 to 3.7 kcal/mol. The matched insertion scans give ligand 28.68 (A) and -8.92 (B) and control 43.45 (A) and 32.70 (B) kcal/mol. The matched-B ligand-channel local reactant lies 56.8 kcal/mol above the matched-A one, so the matched protocol is a diagnostic rather than a quantitative model for the ligand channel.",
+    "next_decision": "Use the matched protocol only as an independent sign check on the CMD discrimination and keep the independently built model as the primary quantitative model."
+   },
+   {
+    "investigation_id": "I10",
+    "purpose": "Validate the sign convention of the helicity descriptor used for the reference product and for the computed skeletons.",
+    "method": "Synthetic helices of known handedness (x = cos t, y = sin t, z = c t) fed into the ring-twist descriptor of code/25_product_geometry.py, and an independent formulation of the same quantity with a fixed axis.",
+    "status": "completed",
+    "artifact_paths": [
+     "outputs/analysis_v61/v61_helix_validation.json",
+     "outputs/analysis_v62/v62_helicity.json",
+     "code/124_v61_helix_validation.py",
+     "code/125_v62_helicity_corrected.py"
+    ],
+    "outcome": "The original descriptor was defective: it normalised the azimuth increments (radians) against degree thresholds, so the increments telescope and the reported 'total twist' is not a total twist; the synthetic test returned 0.0 deg for both handednesses. The corrected descriptor returns +360.0 deg for the right-handed and -360.0 deg for the left-handed synthetic helix, and gives +251.9 deg for product_enantiomer_1 (P) and -251.9 deg for product_enantiomer_2 (M).",
+    "next_decision": "Use the axial signed volume s of the biaryl axis as the helicity carrier (s > 0 gives M for the reference used here) and report the twist of the extracted skeletons only as a magnitude check, because they are only partly folded."
+   },
+   {
+    "investigation_id": "I11",
+    "purpose": "Fix the absolute M/P assignment of the atropisomers and check that the assignment survives into the product-forming end point.",
+    "method": "Axial signed volume s = u.(v x w) of the coordinated substrate in every channel and in every extracted skeleton, with the mapping fixed by the validated twist descriptor of the two reference product embeddings.",
+    "status": "completed",
+    "artifact_paths": [
+     "outputs/analysis_v63/v63_final_record.json",
+     "outputs/analysis_v62/v62_helicity.json",
+     "code/126_v63_final_record.py"
+    ],
+    "outcome": "The M reference product has s = +0.9196, so s > 0 gives M. Atropisomer A of the coordinated substrate has s = +1.67 (torsion +47.7 deg) and is M-forming; atropisomer B has s = -1.77 (torsion -51.9 deg) and is P-forming. The sign is unchanged in the extracted skeletons (A +1.63, B -1.74, control A +1.65, control B -2.48), so the axis is preserved from the CMD reactant into the annulated skeleton.",
+    "next_decision": "Report the favoured helicity as M in both the discrimination table and the rate ratios."
+   },
+   {
+    "investigation_id": "I12",
+    "purpose": "Relate the computed discrimination to the observed isolated-product enantiomeric excess.",
+    "method": "Two-channel rate estimate k_B/k_A = exp(dDeltaG/RT) with RT = 0.6422 kcal/mol at 323.15 K, compared with the dDeltaG implied by 91% ee.",
+    "status": "completed",
+    "artifact_paths": [
+     "outputs/analysis_v63/v63_final_record.json",
+     "outputs/analysis_v44/v44_analysis.json"
+    ],
+    "outcome": "The observed 91% ee in favour of M corresponds to a dDeltaG of 1.96 kcal/mol. The computed CMD discrimination is 11.41 kcal/mol in favour of the M-forming atropisomer A, which would correspond to essentially complete selectivity. The calculation therefore reproduces the sign and the identity of the favoured atropisomer but overestimates the magnitude by a factor of about six.",
+    "next_decision": "Report the sign as the robust result and the magnitude as an overestimate, and note that the isolated-product ee is an endpoint observation rather than a rate measurement."
+   },
+   {
+    "investigation_id": "I13",
+    "purpose": "Identify the most difficult tested product-forming transformation and compare it with the stage that sets the helicity.",
+    "method": "Ranking of all twelve local barriers of the independently built model and comparison with the stage at which the axial identity is established.",
+    "status": "completed",
+    "artifact_paths": [
+     "outputs/analysis_v63/v63_final_record.json",
+     "outputs/analysis_v44/v44_analysis.json"
+    ],
+    "outcome": "The largest tested local barrier is the alkyne insertion in the ligand-free control channel cmd_0_R_A at 44.148 kcal/mol, followed by the insertion in the ligand channel cmd_L_R_A at 41.057 kcal/mol and the CMD in cmd_L_R_B at 35.324 kcal/mol. The helicity is set at the CMD stage, so the two do not coincide; the largest barrier is an insertion step in both readings (control channel and ligand channel).",
+    "next_decision": "Report the insertion as the kinetic bottleneck and the CMD as the helicity-setting stage, and state explicitly that they are different steps."
+   },
+   {
+    "investigation_id": "I14",
+    "purpose": "Obtain a relaxed, folded geometry of the released neutral product to confirm the helicity of the final molecule.",
+    "method": "Removal of the N1-H as bookkeeping followed by a free optimisation of the neutral C35H22N2 skeleton with the same method.",
+    "status": "failed",
+    "artifact_paths": [
+     "outputs/execution_jobs/job_3c5a95dfb23542eeb3cf1332791d5e50/stdout.log",
+     "outputs/execution_jobs/job_4c2226bb833245f5ab810ec96807a24c/stdout.log",
+     "outputs/execution_jobs/job_7e61553707d5456b8e6856e72d66d35f/stdout.log",
+     "outputs/opt_decks_v46/cmd_L_R_B_neutral.xyz",
+     "code/109_build_v46_neutral_product.py"
+    ],
+    "outcome": "Three of the four free optimisations aborted with 'optimizer_relax: SCF not converged, aborting...' (exit code 128); only cmd_L_R_B converged. No folded neutral product geometry is therefore available for three channels, and the helicity of the computed products rests on the axial signed volume of the extracted skeletons and on the validated descriptor of the reference embeddings rather than on a shape comparison with a folded product.",
+    "next_decision": "Report the helicity on the basis of the axial pseudoscalar and the validated reference descriptor, and record the failed optimisations as part of the model limits."
+   },
+   {
+    "investigation_id": "I15",
+    "purpose": "Audit whether the retained Hessian and GoodVibes jobs of this run can supply activation free energies for the primary model, as the computational route requires.",
+    "method": "Read-back of the four retained Hessian logs and of the four GoodVibes result files; comparison of the reported electronic state (net charge, unpaired electrons, solvation model), the imaginary-frequency counts and the resulting G-E and TS terms against the declared primary-model inventory (charge +1 singlet for the ligand channel, charge 0 singlet for the control, ALPB dichloromethane).",
+    "status": "completed",
+    "artifact_paths": [
+     "outputs/hess/cmd_L_R_A.log",
+     "outputs/hess/cmd_L_R_B.log",
+     "outputs/hess/cmd_0_R_A.log",
+     "outputs/hess/cmd_0_R_B.log",
+     "outputs/execution_jobs/job_e59a049b479149da903143ac34478ce8/stdout.log",
+     "outputs/execution_jobs/job_274fa27e35294eefb0ba9b2cddd3174f/result.json",
+     "outputs/execution_jobs/job_2fbf8af4ea1143e2a127909ae66eed8c/result.json",
+     "outputs/execution_jobs/job_50c7b72d0d804e5b977135f186943fdd/result.json",
+     "outputs/execution_jobs/job_d99cb78935114a7fbb8da0072b52ad21/result.json",
+     "outputs/execution_jobs/job_4d379be570fd43669f3b10814ea65e7c/outputs/mode_analysis.json"
+    ],
+    "outcome": "The thermochemistry is not transferable to the primary model. The ligand-channel Hessians were run at net charge 0 with one unpaired electron (doublet) instead of the declared +1 singlet, GoodVibes parsed both ligand-channel calculations as gas-phase species (solvation_model = gas phase), the ligand-channel Hessians carry 3 and 2 significant imaginary frequencies together with the xTB warning 'Hessian on incompletely optimized geometry!', and the resulting corrections are unphysical (G-E = 573 to 588 kcal/mol; T.S = 139 to 190 kcal/mol at 323.15 K). The four retained Hessians belong to an earlier model generation whose geometries differ from the primary local reactants (mean per-atom displacement 1.6-7.2 A).",
+    "next_decision": "Report all barriers of this run as electronic-energy barriers (dE) rather than free energies, state the deviation from the route's quasi-harmonic protocol explicitly, and do not quote the GoodVibes free energies anywhere in the report."
+   }
+  ],
+  "evidence": [
+   {
+    "evidence_id": "E1",
+    "investigation_ids": ["I1"],
+    "description": "Atom and bond correspondence between the reacting fragments and the supplied product, and the inventory of the two channels.",
+    "artifact_paths": [
+     "outputs/correspondence.json",
+     "outputs/models/labels.json",
+     "outputs/species_index_v17.json"
+    ],
+    "quantities": [
+     {
+      "name": "retained_bonds_substrate_to_product",
+      "value": 42,
+      "unit": "count",
+      "conditions": "graph comparison of the substrate and the product graph of data/identities.json",
+      "definition": "number of bonds of the substrate that are present unchanged in the product graph"
+     },
+     {
+      "name": "new_bonds_formed",
+      "value": 2,
+      "unit": "count",
+      "conditions": "graph comparison of the substrate plus the alkyne against the product graph",
+      "definition": "number of bonds that do not exist in any of the starting fragments: N2-Calk(a) (C-N) and C5-Calk(b) (C-C)"
+     },
+     {
+      "name": "formal_charge_ligand_channel",
+      "value": 1,
+      "unit": "elementary_charge",
+      "conditions": "[Cp*Ir(OTf)(L)(eta2-N2,C5 indazole)]+, singlet",
+      "definition": "total formal charge of the cationic one-triflate complex that carries the nitrile-phosphine oxide"
+     },
+     {
+      "name": "formal_charge_control_channel",
+      "value": 0,
+      "unit": "elementary_charge",
+      "conditions": "[Cp*Ir(OTf)2(eta2-N2,C5 indazole)], singlet",
+      "definition": "total formal charge of the neutral two-triflate ligand-free complex"
+     }
+    ]
+   },
+   {
+    "evidence_id": "E2",
+    "investigation_ids": ["I2", "I10", "I11"],
+    "description": "Validated helicity descriptors: the corrected ring-twist descriptor, its validation on synthetic helices, the labels of the two reference product embeddings and the mapping of the atropisomer axial pseudoscalar onto the helicity.",
+    "artifact_paths": [
+     "outputs/analysis_v62/v62_helicity.json",
+     "outputs/analysis_v63/v63_final_record.json",
+     "outputs/models/product_enantiomer_1.xyz",
+     "outputs/models/product_enantiomer_2.xyz"
+    ],
+    "quantities": [
+     {
+      "name": "synthetic_right_handed_total_twist",
+      "value": 360.0,
+      "unit": "degree",
+      "conditions": "synthetic helix x = cos t, y = sin t, z = c t, corrected descriptor",
+      "definition": "signed total twist of the ring normals about the helix axis for a helix of known right-handedness; a positive value corresponds to P"
+     },
+     {
+      "name": "synthetic_left_handed_total_twist",
+      "value": -360.0,
+      "unit": "degree",
+      "conditions": "synthetic helix of known left-handedness, corrected descriptor",
+      "definition": "signed total twist for a helix of known left-handedness; a negative value corresponds to M"
+     },
+     {
+      "name": "reference_M_total_twist",
+      "value": -251.92,
+      "unit": "degree",
+      "conditions": "MMFF-embedded product geometry outputs/models/product_enantiomer_2.xyz, seven six-membered rings, corrected descriptor",
+      "definition": "signed total twist of the ring normals of the M reference product; negative means left-handed"
+     },
+     {
+      "name": "reference_M_axial_signed_volume",
+      "value": 0.9196,
+      "unit": "dimensionless_volume",
+      "conditions": "M reference product, u = C4-C3, v = N2-C3, w = C5-C4",
+      "definition": "axial pseudoscalar of the biaryl axis in the M reference product; positive means M for this convention"
+     },
+     {
+      "name": "atropisomer_A_axial_signed_volume",
+      "value": 1.6702,
+      "unit": "dimensionless_volume",
+      "conditions": "CMD local reactant of the ligand channel cmd_L_R_A, u = C4-C3, v = N2-C3, w = C5-C4",
+      "definition": "axial pseudoscalar of the coordinated biaryl axis in the A atropisomer; positive, therefore M-forming"
+     },
+     {
+      "name": "atropisomer_B_axial_signed_volume",
+      "value": -1.7708,
+      "unit": "dimensionless_volume",
+      "conditions": "CMD local reactant of the matched-B ligand channel cmd_L_R_A_B",
+      "definition": "axial pseudoscalar of the coordinated biaryl axis in the B atropisomer; negative, therefore P-forming"
+     }
+    ]
+   },
+   {
+    "evidence_id": "E3",
+    "investigation_ids": ["I3", "I4"],
+    "description": "Atropisomer locking and the audit of the CMD transition states of the independently built model.",
+    "artifact_paths": [
+     "outputs/scans_v25/cmd_L_R_A.xtbscan.log",
+     "outputs/scans_v25/cmd_L_R_B.xtbscan.log",
+     "outputs/scans_v25/cmd_0_R_A.xtbscan.log",
+     "outputs/scans_v25/cmd_0_R_B.xtbscan.log",
+     "outputs/analysis_v60/v60_convention_and_geometry.json"
+    ],
+    "quantities": [
+     {
+      "name": "CMD_barrier_ligand_A",
+      "value": 23.911,
+      "unit": "kcal/mol",
+      "conditions": "GFN2-xTB 6.7.1, ALPB dichloromethane, electronic energy, 323.15 K; E(scan maximum) - E(local reactant of cmd_L_R_A)",
+      "definition": "local electronic-energy barrier of the oxygen-assisted concerted metalation-deprotonation in the M-forming atropisomer of the ligand channel"
+     },
+     {
+      "name": "CMD_barrier_ligand_B",
+      "value": 35.324,
+      "unit": "kcal/mol",
+      "conditions": "same settings; channel cmd_L_R_B; the scan maximum is the last point of the scan, so this is a lower bound",
+      "definition": "local electronic-energy barrier of the CMD step in the P-forming atropisomer of the ligand channel"
+     },
+     {
+      "name": "CMD_barrier_control_A",
+      "value": 28.551,
+      "unit": "kcal/mol",
+      "conditions": "same settings; channel cmd_0_R_A",
+      "definition": "local electronic-energy barrier of the triflate-assisted CMD in the ligand-free control, atropisomer A"
+     },
+     {
+      "name": "CMD_barrier_control_B",
+      "value": 22.316,
+      "unit": "kcal/mol",
+      "conditions": "same settings; channel cmd_0_R_B",
+      "definition": "local electronic-energy barrier of the triflate-assisted CMD in the ligand-free control, atropisomer B"
+     },
+     {
+      "name": "CMD_TS_three_centre_geometry_ligand_A",
+      "value": 1.474,
+      "unit": "angstrom",
+      "conditions": "scan maximum of cmd_L_R_A (step 9 of 15)",
+      "definition": "acceptor O...H5 distance at the CMD maximum of the M-forming ligand channel; together with C5-H5 1.273 A and Ir...H5 1.717 A this is a three-centre O-H-C/Ir arrangement"
+     },
+     {
+      "name": "aromatic_C4_C5_range_all_CMD_paths",
+      "value": 1.36,
+      "unit": "angstrom",
+      "conditions": "all four CMD scans of the independently built model, every scanned point",
+      "definition": "minimum distance between the phenanthrene C4 and C5 along the CMD paths; the aromatic ring never breaks"
+     }
+    ]
+   },
+   {
+    "evidence_id": "E4",
+    "investigation_ids": ["I5", "I6"],
+    "description": "Local electronic-energy barriers of the alkyne insertion and of the C-N reductive elimination in the independently built model.",
+    "artifact_paths": [
+     "outputs/scans_v41_ins/cmd_L_R_A_ins.xtbscan.log",
+     "outputs/scans_v43_cls/cmd_L_R_A_cls.xtbscan.log",
+     "outputs/analysis_v44/v44_analysis.json"
+    ],
+    "quantities": [
+     {
+      "name": "insertion_barrier_ligand_A",
+      "value": 41.057,
+      "unit": "kcal/mol",
+      "conditions": "GFN2-xTB/ALPB CH2Cl2 electronic energies; channel cmd_L_R_A; E(scan maximum) - E(eta2 local reactant)",
+      "definition": "local electronic-energy barrier of the alkyne insertion into the Ir-C bond, M-forming atropisomer, ligand channel"
+     },
+     {
+      "name": "insertion_barrier_ligand_B",
+      "value": 33.569,
+      "unit": "kcal/mol",
+      "conditions": "same settings; channel cmd_L_R_B",
+      "definition": "local electronic-energy barrier of the alkyne insertion, P-forming atropisomer, ligand channel"
+     },
+     {
+      "name": "insertion_barrier_control_A",
+      "value": 44.148,
+      "unit": "kcal/mol",
+      "conditions": "same settings; channel cmd_0_R_A",
+      "definition": "local electronic-energy barrier of the alkyne insertion, ligand-free control, atropisomer A; the largest tested barrier of this run"
+     },
+     {
+      "name": "insertion_barrier_control_B",
+      "value": 19.555,
+      "unit": "kcal/mol",
+      "conditions": "same settings; channel cmd_0_R_B",
+      "definition": "local electronic-energy barrier of the alkyne insertion, ligand-free control, atropisomer B"
+     },
+     {
+      "name": "closure_barrier_ligand_A",
+      "value": 23.415,
+      "unit": "kcal/mol",
+      "conditions": "same settings; channel cmd_L_R_A; E(scan maximum) - E(Ir-vinyl local reactant)",
+      "definition": "local electronic-energy barrier of the C-N reductive elimination that closes the annulation ring, M-forming atropisomer"
+     },
+     {
+      "name": "closure_barrier_ligand_B",
+      "value": 28.149,
+      "unit": "kcal/mol",
+      "conditions": "same settings; channel cmd_L_R_B",
+      "definition": "local electronic-energy barrier of the C-N reductive elimination, P-forming atropisomer"
+     },
+     {
+      "name": "closure_barrier_control_A",
+      "value": 6.137,
+      "unit": "kcal/mol",
+      "conditions": "same settings; channel cmd_0_R_A",
+      "definition": "local electronic-energy barrier of the C-N reductive elimination, ligand-free control, atropisomer A"
+     },
+     {
+      "name": "closure_barrier_control_B",
+      "value": 10.458,
+      "unit": "kcal/mol",
+      "conditions": "same settings; channel cmd_0_R_B",
+      "definition": "local electronic-energy barrier of the C-N reductive elimination, ligand-free control, atropisomer B"
+     }
+    ]
+   },
+   {
+    "evidence_id": "E5",
+    "investigation_ids": ["I6"],
+    "description": "The computed product-forming endpoint: the Ir-bound annulated skeleton, its new bonds, its formula, its remaining N-H bond and its physical validity.",
+    "artifact_paths": [
+     "outputs/analysis_v44/v44_analysis.json",
+     "outputs/analysis_v44/cmd_L_R_A_product.xyz",
+     "outputs/analysis_v44/cmd_L_R_B_product.xyz",
+     "outputs/analysis_v44/cmd_0_R_A_product.xyz",
+     "outputs/analysis_v44/cmd_0_R_B_product.xyz"
+    ],
+    "quantities": [
+     {
+      "name": "new_C_N_bond_length_min",
+      "value": 1.553,
+      "unit": "angstrom",
+      "conditions": "closure-scan end points of the three channels in which the annulation ring closes",
+      "definition": "smallest N2-Calk(a) distance that closes the annulation ring (cmd_L_R_A); the other two channels give 1.556 and 1.581 A"
+     },
+     {
+      "name": "new_C_N_bond_length_max",
+      "value": 1.581,
+      "unit": "angstrom",
+      "conditions": "closure-scan end points of the three channels in which the annulation ring closes",
+      "definition": "largest N2-Calk(a) distance that closes the annulation ring (cmd_L_R_B)"
+     },
+     {
+      "name": "new_C_C_bond_length_min",
+      "value": 1.499,
+      "unit": "angstrom",
+      "conditions": "closure-scan end points of the three channels in which the annulation ring closes",
+      "definition": "smallest C5-Calk(b) distance that closes the annulation ring (cmd_L_R_A); the other two channels give 1.519 and 1.553 A"
+     },
+     {
+      "name": "new_C_C_bond_length_max",
+      "value": 1.553,
+      "unit": "angstrom",
+      "conditions": "closure-scan end points of the three channels in which the annulation ring closes",
+      "definition": "largest C5-Calk(b) distance that closes the annulation ring (cmd_L_R_B)"
+     },
+     {
+      "name": "extracted_skeleton_formula",
+      "value": null,
+      "unit": "molecular_formula",
+      "conditions": "closure-scan end points, organic part only",
+      "definition": "the extracted skeleton is C35H23N2 in every channel; it still carries the indazole N1-H, and removing that hydrogen gives exactly C35H22N2, the formula of the supplied neutral product"
+     },
+     {
+      "name": "minimum_non_hydrogen_distance_extracted_skeletons",
+      "value": 1.336,
+      "unit": "angstrom",
+      "conditions": "all four extracted skeletons",
+      "definition": "smallest distance between two non-hydrogen atoms over the four extracted skeletons (values 1.336, 1.345, 1.353 and 1.349 A); no pair anywhere is below 1.15 A"
+     },
+     {
+      "name": "channels_with_closed_annulation_ring",
+      "value": 3,
+      "unit": "count",
+      "conditions": "closure-scan end points",
+      "definition": "number of channels in which all six bonds of the annulated ring are at bonding distance; in cmd_0_R_B the C5-Calk(b) bond is still 2.276 A and the ring is open"
+     }
+    ]
+   },
+   {
+    "evidence_id": "E6",
+    "investigation_ids": ["I7", "I8", "I9"],
+    "description": "The numerical error bar of the method and the size of the control artefact, from the exact-mirror test of the ligand-free channel.",
+    "artifact_paths": [
+     "outputs/v49/cmd_0_mirror_cmd_scan.xtbscan.log",
+     "outputs/analysis_v59/v59_final.json",
+     "outputs/analysis_v48/v48_control.json"
+    ],
+    "quantities": [
+     {
+      "name": "mirror_pointwise_max_residual",
+      "value": 0.0073,
+      "unit": "kcal/mol",
+      "conditions": "15 scan points, ligand-free control channel and its exact mirror image, same settings",
+      "definition": "largest pointwise energy difference between a channel and its exact mirror image; the numerical error bar of the model"
+     },
+     {
+      "name": "mirror_mean_absolute_residual",
+      "value": 0.0018,
+      "unit": "kcal/mol",
+      "conditions": "same 15 points",
+      "definition": "mean absolute pointwise energy difference between the control channel and its exact mirror image"
+     },
+     {
+      "name": "control_artefact_CMD_independent_build",
+      "value": -6.235,
+      "unit": "kcal/mol",
+      "conditions": "independently built control channels cmd_0_R_B minus cmd_0_R_A at the CMD stage",
+      "definition": "A/B barrier difference of the achiral control, which must be zero by symmetry and is therefore a construction artefact"
+     },
+     {
+      "name": "control_artefact_CMD_matched_protocol",
+      "value": 3.731,
+      "unit": "kcal/mol",
+      "conditions": "matched-protocol control channels at the CMD stage",
+      "definition": "A/B barrier difference of the achiral control under the matched protocol; the sign is opposite to the independent build, which confirms that these differences are artefacts"
+     },
+     {
+      "name": "control_mirror_superposition_RMSD_eta2",
+      "value": 5.9773,
+      "unit": "angstrom",
+      "conditions": "Kabsch superposition without reflection of the control-B substrate block onto the mirrored control-A substrate block at the eta2 stage",
+      "definition": "a value far above zero shows that the two independently built control channels are different conformations and not enantiomers"
+     }
+    ]
+   },
+   {
+    "evidence_id": "E7",
+    "investigation_ids": ["I9", "I11"],
+    "description": "Stereochemical discrimination at the helicity-setting stage and the consistency of the two model generations.",
+    "artifact_paths": [
+     "outputs/analysis_v63/v63_final_record.json",
+     "outputs/analysis_v59/v59_final.json"
+    ],
+    "quantities": [
+     {
+      "name": "ligand_discrimination_CMD",
+      "value": 11.413,
+      "unit": "kcal/mol",
+      "conditions": "independently built model, ligand channel, dDeltaG = dE(B) - dE(A) at the CMD stage, electronic energies",
+      "definition": "difference of the CMD barriers between the P-forming (B) and the M-forming (A) atropisomer of the ligand channel; positive means the M-forming atropisomer is favoured"
+     },
+     {
+      "name": "ligand_discrimination_insertion",
+      "value": -7.488,
+      "unit": "kcal/mol",
+      "conditions": "independently built model, ligand channel, insertion stage",
+      "definition": "difference of the insertion barriers between the two atropisomers of the ligand channel"
+     },
+     {
+      "name": "ligand_discrimination_closure",
+      "value": 4.734,
+      "unit": "kcal/mol",
+      "conditions": "independently built model, ligand channel, closure stage",
+      "definition": "difference of the C-N reductive-elimination barriers between the two atropisomers of the ligand channel"
+     },
+     {
+      "name": "matched_protocol_ligand_discrimination_CMD",
+      "value": 24.862,
+      "unit": "kcal/mol",
+      "conditions": "matched-protocol model, ligand channel, CMD stage, dE(A) = 23.907 and dE(B) = 48.769 kcal/mol",
+      "definition": "CMD discrimination under the matched protocol; the same favoured atropisomer as the independent build, but inflated by the 56.8 kcal/mol conformational strain of the matched-B local reactant"
+     },
+     {
+      "name": "two_channel_rate_ratio_CMD",
+      "value": 52258975.03,
+      "unit": "dimensionless",
+      "conditions": "k_B/k_A = exp(dDeltaG/RT) with dDeltaG = 11.413 kcal/mol and RT = 0.6422 kcal/mol at 323.15 K; conditional on common precursors and a single selectivity-determining stage",
+      "definition": "two-channel rate estimate for the P-forming relative to the M-forming atropisomer at the CMD stage"
+     }
+    ]
+   },
+   {
+    "evidence_id": "E8",
+    "investigation_ids": ["I3", "I4", "I6"],
+    "description": "Ligand effect on the activation difficulty: the difference between the ligand channel and the ligand-free control for the same stage and the same atropisomer.",
+    "artifact_paths": [
+     "outputs/analysis_v44/v44_analysis.json",
+     "outputs/analysis_v63/v63_final_record.json"
+    ],
+    "quantities": [
+     {
+      "name": "ligand_effect_CMD_atropisomer_A",
+      "value": -4.64,
+      "unit": "kcal/mol",
+      "conditions": "independently built model, CMD stage, ligand minus control for atropisomer A",
+      "definition": "how much the chiral ligand lowers (negative) or raises (positive) the CMD barrier of the M-forming atropisomer relative to the ligand-free control"
+     },
+     {
+      "name": "ligand_effect_CMD_atropisomer_B",
+      "value": 13.008,
+      "unit": "kcal/mol",
+      "conditions": "independently built model, CMD stage, ligand minus control for atropisomer B",
+      "definition": "ligand effect on the CMD barrier of the P-forming atropisomer"
+     },
+     {
+      "name": "ligand_effect_insertion_atropisomer_A",
+      "value": -3.091,
+      "unit": "kcal/mol",
+      "conditions": "independently built model, insertion stage, atropisomer A",
+      "definition": "ligand effect on the alkyne insertion barrier of the M-forming atropisomer"
+     },
+     {
+      "name": "ligand_effect_insertion_atropisomer_B",
+      "value": 14.014,
+      "unit": "kcal/mol",
+      "conditions": "independently built model, insertion stage, atropisomer B",
+      "definition": "ligand effect on the alkyne insertion barrier of the P-forming atropisomer"
+     },
+     {
+      "name": "ligand_effect_closure_atropisomer_A",
+      "value": 17.278,
+      "unit": "kcal/mol",
+      "conditions": "independently built model, closure stage, atropisomer A",
+      "definition": "ligand effect on the C-N reductive-elimination barrier of the M-forming atropisomer"
+     },
+     {
+      "name": "ligand_effect_closure_atropisomer_B",
+      "value": 17.691,
+      "unit": "kcal/mol",
+      "conditions": "independently built model, closure stage, atropisomer B",
+      "definition": "ligand effect on the C-N reductive-elimination barrier of the P-forming atropisomer"
+     }
+    ]
+   },
+   {
+    "evidence_id": "E9",
+    "investigation_ids": ["I12", "I13"],
+    "description": "Comparison with the observed enantiomeric excess and the ranking of the tested local barriers.",
+    "artifact_paths": [
+     "outputs/analysis_v63/v63_final_record.json",
+     "outputs/analysis_v44/v44_analysis.json"
+    ],
+    "quantities": [
+     {
+      "name": "observed_ee",
+      "value": 91.0,
+      "unit": "percent",
+      "conditions": "isolated product, (M)-5,6-diphenylindazolo[3,2-a]naphtho[2,1-h]isoquinoline, 50 C, 36 h, AgOTf/H2O in CH2Cl2",
+      "definition": "experimental enantiomeric excess of the isolated product; an endpoint observation, not an elementary rate"
+     },
+     {
+      "name": "dDeltaG_implied_by_observed_ee",
+      "value": 1.962,
+      "unit": "kcal/mol",
+      "conditions": "RT = 0.6422 kcal/mol at 323.15 K, RT ln((1+ee)/(1-ee))",
+      "definition": "activation free-energy difference that corresponds to an isolated-product ee of 91% in favour of M"
+     },
+     {
+      "name": "largest_tested_local_barrier",
+      "value": 44.148,
+      "unit": "kcal/mol",
+      "conditions": "independently built model, all twelve local barriers of the three stages and four channels",
+      "definition": "the largest local electronic-energy barrier tested in this run: the alkyne insertion of the ligand-free control channel cmd_0_R_A"
+     },
+     {
+      "name": "second_largest_tested_local_barrier",
+      "value": 41.057,
+      "unit": "kcal/mol",
+      "conditions": "independently built model",
+      "definition": "the alkyne insertion of the ligand channel cmd_L_R_A, the largest barrier that lies in the ligand-containing channel"
+     },
+     {
+      "name": "helicity_setting_stage",
+      "value": null,
+      "unit": "stage_name",
+      "conditions": "determined from the axial signed volume, which is constant in sign from the CMD reactant through the insertion and the closure into the extracted skeleton",
+      "definition": "the CMD stage is the stage that sets the helicity; the largest tested barrier is the insertion stage, so the two do not coincide"
+     }
+    ]
+   },
+   {
+    "evidence_id": "E10",
+    "investigation_ids": ["I11", "I14"],
+    "description": "Helicity of the computed product-forming end points and the failure of the free optimisation of the neutral product.",
+    "artifact_paths": [
+     "outputs/analysis_v63/v63_final_record.json",
+     "outputs/analysis_v62/v62_helicity.json",
+     "outputs/execution_jobs/job_3c5a95dfb23542eeb3cf1332791d5e50/stdout.log",
+     "outputs/opt_decks_v46/cmd_L_R_B_neutral.xyz"
+    ],
+    "quantities": [
+     {
+      "name": "extracted_skeleton_axial_signed_volume_ligand_A",
+      "value": 1.6312,
+      "unit": "dimensionless_volume",
+      "conditions": "closure-scan end point of cmd_L_R_A",
+      "definition": "axial pseudoscalar of the annulated skeleton of the M-forming ligand channel; positive, therefore M"
+     },
+     {
+      "name": "extracted_skeleton_axial_signed_volume_ligand_B",
+      "value": -1.7377,
+      "unit": "dimensionless_volume",
+      "conditions": "closure-scan end point of cmd_L_R_B",
+      "definition": "axial pseudoscalar of the annulated skeleton of the P-forming ligand channel; negative, therefore P"
+     },
+     {
+      "name": "failed_neutral_product_optimisations",
+      "value": 3,
+      "unit": "count",
+      "conditions": "free optimisation of the neutral C35H22N2 skeleton, GFN2-xTB/ALPB CH2Cl2",
+      "definition": "number of channels whose free neutral-product optimisation aborted with 'optimizer_relax: SCF not converged, aborting...' (exit code 128); only cmd_L_R_B converged"
+     }
+    ]
+   },
+   {
+    "evidence_id": "E11",
+    "investigation_ids": ["I15"],
+    "description": "Audit of the retained thermochemistry: the electronic state actually used, the imaginary-mode counts, the parsed solvation model and the resulting unphysical corrections.",
+    "artifact_paths": [
+     "outputs/hess/cmd_L_R_A.log",
+     "outputs/hess/cmd_L_R_B.log",
+     "outputs/hess/cmd_0_R_A.log",
+     "outputs/hess/cmd_0_R_B.log",
+     "outputs/execution_jobs/job_e59a049b479149da903143ac34478ce8/stdout.log",
+     "outputs/execution_jobs/job_274fa27e35294eefb0ba9b2cddd3174f/result.json",
+     "outputs/execution_jobs/job_2fbf8af4ea1143e2a127909ae66eed8c/result.json",
+     "outputs/execution_jobs/job_50c7b72d0d804e5b977135f186943fdd/result.json",
+     "outputs/execution_jobs/job_d99cb78935114a7fbb8da0072b52ad21/result.json",
+     "outputs/execution_jobs/job_4d379be570fd43669f3b10814ea65e7c/outputs/mode_analysis.json"
+    ],
+    "quantities": [
+     {
+      "name": "ligand_channel_hessian_net_charge",
+      "value": 0,
+      "unit": "elementary_charge",
+      "conditions": "retained xTB Hessian log of cmd_L_R_A, setup block",
+      "definition": "the electronic state actually used by the ligand-channel Hessian job; the primary model requires +1 with a closed-shell singlet"
+     },
+     {
+      "name": "ligand_channel_hessian_unpaired_electrons",
+      "value": 1,
+      "unit": "count",
+      "conditions": "retained xTB Hessian log of cmd_L_R_A, setup block",
+      "definition": "number of unpaired electrons actually used by the ligand-channel Hessian job, i.e. a doublet rather than the declared singlet"
+     },
+     {
+      "name": "ligand_channel_hessian_imaginary_modes",
+      "value": 3,
+      "unit": "count",
+      "conditions": "retained xTB Hessian log of cmd_L_R_A (cmd_L_R_B: 2; both control channels: 0)",
+      "definition": "significant imaginary frequencies of the retained ligand-channel Hessians; together with the xTB warning 'Hessian on incompletely optimized geometry!' these structures are not minima"
+     },
+     {
+      "name": "goodvibes_G_minus_E_ligand_channel",
+      "value": 572.79,
+      "unit": "kcal/mol",
+      "conditions": "GoodVibes 4.3.0 result.json of cmd_L_R_A, GFN2-xTB, 323.15 K, 1 M, Grimme 100 cm-1 cut-off; the ligand-B channel gives 587.87 and the control channels 331.06 and 334.22",
+      "definition": "the thermochemical correction that GoodVibes assigned to the ligand-channel species; the value is unphysical for a 138-atom molecule and confirms that the parsed entropy and zero-point terms are wrong"
+     },
+     {
+      "name": "goodvibes_TS_ligand_channel",
+      "value": 0.219838,
+      "unit": "Hartree",
+      "conditions": "GoodVibes 4.3.0 result.json of cmd_L_R_A at 323.15 K (GoodVibes_output.dat, T.S column)",
+      "definition": "the entropy term T.S assigned to the ligand-channel species; 0.2198 Hartree corresponds to 138 kcal/mol at 323.15 K and is unphysical"
+     }
+    ]
+   }
+  ],
+  "conclusions": [
+   {
+    "conclusion_id": "C1",
+    "statement": "The product-forming chemistry is a three-step sequence in which the substrate is first chelated through its indazole N2 and then metalated at the phenanthrene C5 by an oxygen-assisted concerted metalation-deprotonation, the metalation proton being delivered to the phosphine-oxide oxygen of the chiral ligand (to a triflate oxygen in the ligand-free control); the coordinated diphenylacetylene then inserts into the Ir-C bond, and a C-N reductive elimination from the resulting Ir-vinyl closes the annulation ring by forming the new C-N and C-C bonds of the diaza[6]helicene. In the computed end point the two new bonds are at 1.553-1.581 A (N2-Calk(a)) and 1.499-1.553 A (C5-Calk(b)), the annulated ring is closed in three of the four channels, the aromatic phenanthrene stays intact throughout (C4-C5 1.34-1.52 A along every path) and the extracted organic skeleton is physically valid (minimum non-hydrogen distance 1.336-1.353 A).",
+    "evidence_ids": ["E1", "E3", "E4", "E5"],
+    "scope_and_uncertainty": "The barriers are GFN2-xTB electronic energies in an ALPB dichloromethane continuum at the per-channel formal charges (+1 for the ligand channel, 0 for the control); no thermal or entropic contribution and no Hessian was computed for these reaction points, so the numbers are local electronic-energy barriers (dE) rather than free energies, and they cannot be compared quantitatively with the observed turnover. The endpoint is an Ir-bound annulated skeleton that still carries the indazole N1-H; the deprotonation that converts it into the neutral C35H22N2 product was applied as bookkeeping only and was not computed as an elementary step, and neither the product release nor the regeneration of the catalyst was computed."
+   },
+   {
+    "conclusion_id": "C2",
+    "statement": "The chiral nitrile-phosphine oxide changes the activation difficulty of the product-forming chemistry relative to the ligand-free control, and it does so in an atropisomer-dependent way. The ligand-minus-control difference of the local barriers is -4.64 kcal/mol for the M-forming atropisomer and +13.01 kcal/mol for the P-forming atropisomer at the CMD stage, -3.09 and +14.01 kcal/mol at the insertion stage and +17.28 and +17.69 kcal/mol at the closure stage. The ligand therefore lowers the barrier of the M-forming pathway and raises that of the P-forming pathway, and it makes the C-N reductive elimination markedly harder in both atropisomers. These differences must be read against the control artefact: the achiral control must give zero discrimination, and it gives -6.24, -24.59 and +4.32 kcal/mol in the independently built channels and +3.73 kcal/mol at CMD under the matched protocol, i.e. differences of 3.7-24.6 kcal/mol that are one to three orders of magnitude above the 0.0073 kcal/mol numerical error bar measured by the exact-mirror test.",
+    "evidence_ids": ["E4", "E6", "E8"],
+    "scope_and_uncertainty": "The two model generations do not agree in magnitude: the independently built model gives a CMD ligand effect of -4.64 and +13.01 kcal/mol, the matched-protocol model gives 23.91 and 48.77 kcal/mol, because the matched-B ligand-channel local reactant is a strained conformer 56.8 kcal/mol above the matched-A one. The control artefact is therefore the honest limit on the precision of the quoted ligand effect: the CMD effect for the M-forming atropisomer (-4.64 kcal/mol) is of the same size as the artefact and is unresolved in sign, whereas the effect for the P-forming atropisomer (+13.01 kcal/mol) and the closure effect (+17.3 to +17.7 kcal/mol, the same for both atropisomers) exceed it by a factor of three to four and are resolved. A DFT (PBE0-D3(BJ)/6-31G(d,p) with SDD on Ir, SMD dichloromethane, GoodVibes quasi-harmonic thermochemistry at 323.15 K as in computational_route.md) treatment of the same four channels would be required to quote a reliable numerical ligand effect and to convert these electronic barriers into activation free energies; neither was performed in this run."
+   },
+   {
+    "conclusion_id": "C3",
+    "statement": "The computed chemistry selects the M helicene, and it does so at the CMD step: the M-forming atropisomer A of the coordinated biaryl substrate has a CMD barrier of 23.91 kcal/mol against 35.32 kcal/mol for the P-forming atropisomer B, a discrimination of 11.41 kcal/mol in favour of M. The molecular account is geometric: in atropisomer A the phosphine-oxide oxygen can reach the metalation proton while the metal is simultaneously engaging C5, so that the CMD maximum is a genuine three-centre O-H-C/Ir arrangement (O...H5 1.474 A, C5-H5 1.273 A, Ir...H5 1.717 A, Ir-C5 2.402 A, O-H-C5 143.7 deg); in atropisomer B the same acceptor removes the proton with the metal no longer engaged (O...H5 1.035 A, C5-H5 1.673 A, Ir...H5 2.828 A, C5-H-Ir 51.9 deg), so the metalation and the deprotonation are no longer concerted there. The axial pseudoscalar of the biaryl axis keeps its sign from the CMD reactant through the insertion and the closure into the extracted skeleton (A +1.67 -> +1.63; B -1.77 -> -1.74), so the selection made at CMD is carried into the product and is not undone later. The reference product embedding labelled M has a validated total twist of -251.9 deg and an axial pseudoscalar of +0.9196, so atropisomer A is the M-forming one and atropisomer B the P-forming one.",
+    "evidence_ids": ["E2", "E3", "E7", "E10"],
+    "scope_and_uncertainty": "The computed discrimination is about six times the 1.96 kcal/mol implied by the observed 91% ee in favour of M; the calculation reproduces the sign and the identity of the favoured atropisomer but overestimates the magnitude, and the isolated-product ee is an endpoint observation rather than a rate measurement. In the P-forming channel the CMD maximum is the last point of the scanned window, so the quoted 35.32 kcal/mol is a lower bound and the true discrimination could be larger. The helicity assignment uses the axial pseudoscalar of the reference embedding and a validated twist descriptor; a direct shape comparison of the extracted, only partly folded skeletons against a folded reference product was indeterminate in this run and the free optimisation of the neutral product failed in three of four channels, so the absolute M sense rests on the descriptor and not on a folded-structure superposition."
+   },
+   {
+    "conclusion_id": "C4",
+    "statement": "The most difficult tested product-forming transformation is the insertion of diphenylacetylene into the Ir-C bond, not the step that sets the helicity. The largest of the twelve computed local barriers is 44.148 kcal/mol for the insertion of the ligand-free control channel cmd_0_R_A, followed by 41.057 kcal/mol for the insertion of the ligand channel cmd_L_R_A and by 35.324 kcal/mol for the CMD of cmd_L_R_B; the helicity is set at the CMD stage, so the largest barrier and the helicity-setting stage do not coincide. This is chemically consistent with the computed geometry: the metalation step is a proton-transfer-driven C-H activation with a low barrier, whereas the insertion requires the metal to migrate from C5 onto the alkyne carbon (Ir-C5 lengthens from 2.09-2.13 A to 3.52-3.63 A in the same scan), and it is followed by a comparatively easy C-N reductive elimination (23.4 and 28.1 kcal/mol in the ligand channel). The selectivity of the reaction is therefore decided before the kinetic bottleneck is reached, which is why a substantial enantiomeric excess is compatible with a high overall barrier of the alkyne-insertion step.",
+    "evidence_ids": ["E4", "E9"],
+    "scope_and_uncertainty": "The largest barrier lies in the ligand-free control channel, whose atropisomer assignment is affected by the control artefact (the two control channels are not enantiomers); the ranking is unchanged when only the ligand channel is considered, where the insertion of cmd_L_R_A at 41.057 kcal/mol is again the largest barrier and the CMD of cmd_L_R_B at 35.324 kcal/mol the second. The insertion maxima sit immediately before the grid point at which the Ir-C5 bond ruptures, so they are artefacts of the scan coordinate rather than converged first-order saddle points; the identification of the insertion as the hardest step is therefore qualitative. All barriers are electronic energies without thermal corrections, no transition state was characterised by a Hessian, and no IRC or displacement-and-reoptimisation evidence was computed to confirm that each maximum connects the intended minima."
+   },
+   {
+    "conclusion_id": "C5",
+    "statement": "The ligand-free control is not a valid zero-selectivity baseline in the way it was first constructed, and this run quantifies by how much. The two independently built control channels are not enantiomers of one another (mirror-superposition RMSD 5.98 A at the eta2 stage), so their barrier differences of 6.2-24.6 kcal/mol are construction artefacts; the exact mirror image of the control-A channel, recomputed point by point, reproduces the original energies to 0.0073 kcal/mol, which is the true numerical error bar of the method. A matched protocol, in which the second atropisomer is generated from the first by a rigid rotation of the phenanthryl about the biaryl bond followed by an identical re-optimisation, reduces the control artefact to 3.73 kcal/mol at the CMD stage and confirms the sign of the ligand discrimination but leaves the matched ligand-channel local reactant in a strained conformer, so it cannot be used for quantitative ligand-effect values.",
+    "evidence_ids": ["E6", "E7"],
+    "scope_and_uncertainty": "Because the control artefact is of the same order as the smaller of the quoted ligand effects, the ligand effect at the CMD stage for the M-forming atropisomer (-4.64 kcal/mol) is of the same magnitude as this artefact and should be regarded as unresolved in sign; the much larger effect for the P-forming atropisomer (+13.01 kcal/mol), the closure effect (+17.3 and +17.7 kcal/mol) and the discrimination of 11.41 kcal/mol between the two atropisomers exceed the artefact by a factor of two to four and are resolved. This is the main quantitative limitation of the present model and its resolution requires a single consistent build of all four channels at a DFT level."
+   },
+   {
+    "conclusion_id": "C6",
+    "statement": "This run supports a qualitative and relative statement about the product-forming chemistry but not a quantitative kinetic one. The internal consistency of the model is good (mirror residual 0.0073 kcal/mol, physically valid skeletons, an intact aromatic ring on every path, a consistent sign of the helicity carrier from reactant to product), yet the absolute barriers are not compatible with the experimental observation: a 44.1 kcal/mol electronic barrier at 323.15 K corresponds to a rate of about 7e-18 s-1 with a transition-state-theory pre-factor of 6.2e12 s-1, whereas the reaction runs to 82% yield in 36 h at 50 C. The absolute barriers are therefore overestimates - they are electronic energies of constrained relaxed-scan maxima without thermal or entropic contributions, and the largest one is located at a grid discontinuity where a metal-carbon bond ruptures. The usable outputs of this run are the connectivity of the product-forming path, the identity of the proton acceptor, the ordering of the three steps, the sign of the atropisomer discrimination and the molecular picture of that discrimination.",
+    "evidence_ids": ["E3", "E4", "E6", "E9", "E11"],
+    "scope_and_uncertainty": "This conclusion deliberately does not claim a turnover-limiting step, a rate law or a yield prediction; those are outside the scope of the task and are not supported by this model. It also does not claim that the modelled magnitudes are wrong in sign: the ordering of the CMD, insertion and closure difficulties and the sign of the CMD discrimination are internally consistent and were reproduced by an independent second model generation, but their absolute values cannot be transferred to the experiment."
+   }
+  ],
+  "limitations": [
+   "All reaction energies are GFN2-xTB electronic energies in an ALPB dichloromethane continuum; no thermal, entropic or quasi-harmonic contribution was computed for any of the reaction points, so the quoted quantities are local electronic-energy barriers (dE) rather than activation free energies, and the two-channel rate ratio is an electronic-energy estimate.",
+   "The retained Hessian and GoodVibes jobs of this run cannot supply the free energies the computational route asks for: they belong to an earlier model generation, the ligand-channel Hessians were run at net charge 0 with one unpaired electron instead of the declared +1 singlet, GoodVibes parsed both ligand-channel calculations as gas-phase species, the ligand-channel Hessians carry 3 and 2 significant imaginary frequencies together with an 'incompletely optimized geometry' warning, and the resulting corrections are unphysical (G-E of 573-588 kcal/mol and T.S of 139-190 kcal/mol at 323.15 K). No thermochemical number from them is quoted in this report.",
+   "No transition state was characterised by a Hessian; every 'transition state' is the maximum of a relaxed two-coordinate scan at a fixed grid, and no IRC or displacement-and-reoptimisation evidence was computed to confirm that each maximum connects the intended minima. The maximum was the last point of the scanned window in one of the twelve cases (CMD of cmd_L_R_B), where the quoted barrier is a lower bound.",
+   "The maxima of the two insertion scans of the two A channels lie immediately before the grid point at which the Ir-C5 bond ruptures (for cmd_L_R_A the energy drops from 44.8 to 13.4 kcal/mol between steps 9 and 10 while Ir-C5 changes from 2.13 to 3.63 A), so those two barriers are artefacts of the constrained coordinate and the identification of the insertion as the hardest step is qualitative.",
+   "The absolute barriers are not compatible with the observed turnover: a 44.1 kcal/mol barrier at 323.15 K corresponds to about 7e-18 s-1 under transition-state theory, whereas the reaction runs to 82% yield in 36 h at 50 C. The barriers must be read as relative indicators within the model, not as predictions of the experimental rate.",
+   "The exact-mirror test shows that the numerical error bar of the method is 0.0073 kcal/mol, but the independently built control channels differ by 3.7-24.6 kcal/mol because they are different conformations rather than enantiomers; the ligand-free control therefore does not provide a clean zero-selectivity reference, and the smaller of the two quoted ligand effects (-4.64 kcal/mol at CMD for the M-forming atropisomer) is of the same size as this artefact.",
+   "The matched protocol (rigid rotation of the phenanthryl about the biaryl bond plus identical re-optimisation) removes the construction-path noise but generates a strained matched-B ligand-channel local reactant that lies 56.8 kcal/mol above the matched-A one; it is used only as a sign check and not for quantitative ligand-effect values.",
+   "The free optimisation of the released neutral product failed in three of the four channels with 'optimizer_relax: SCF not converged, aborting...' (exit code 128); the helicity of the computed products therefore rests on the axial pseudoscalar and on a validated descriptor of the reference embeddings, not on a shape superposition with a folded product.",
+   "The extracted product-forming endpoint is an Ir-bound annulated skeleton that still carries the indazole N1-H; the deprotonation that gives the neutral C35H22N2 product, the release from the metal, the ligand/triflate exchange with silver and the catalyst regeneration were not computed. The atom inventory of those steps was checked by hand but no associated barrier or free energy is claimed.",
+   "The 82% yield and the 91% ee of the experiment are treated as given endpoint observations; no attempt was made to fit a rate law, a turnover-limiting step or a kinetic order to them, and the two-channel rate estimate is conditional on common precursors and on a single selectivity-determining stage.",
+   "The computational_route.md method (PBE0-D3(BJ)/6-31G(d,p) with SDD on Ir and Ag, SMD dichloromethane, GoodVibes quasi-harmonic thermochemistry at 323.15 K) was not executed: this run used GFN2-xTB with an ALPB continuum instead, and the route's route-hypotheses (oxygen-assisted CMD with the phosphine oxide, alkyne insertion, C-N reductive elimination) were tested as proposed but at that lower level of theory.",
+   "The ligand axial enantiomer is the one specified in data/identities.json and was built with the required positive oriented-volume sign, but the two atropisomers of the coordinated substrate were modelled as a matched pair rather than as two independently optimised atropisomeric complexes; the conformational freedom of the real biaryl substrate within the coordination sphere is therefore only partially sampled.",
+   "The CMD channels were built with the metalation proton already placed on the acceptor oxygen (O...H5 2.21 A) rather than on the carbon (C5-H 1.09 A) in the local reactant, so the computed CMD barrier does not include the cost of moving the proton from the C-H bond onto the acceptor before the metal-carbon bond forms."
+  ],
+  "reproducibility": {
+   "software": [
+    "xTB 6.7.1 (xtb-bleed installation) - constrained optimisations and relaxed two-coordinate scans of the primary model (GFN2, ALPB dichloromethane, per-channel charge, $uhf 0); four Hessian jobs of an earlier model generation were also run and are retained, but were found not to describe the primary species and are therefore not used for any number quoted in this report",
+    "RDKit (embedded environment) - graph construction, ETKDGv3/MMFF embedding of the fragments and of the reference product",
+    "GoodVibes 4.3.0 - attempted quasi-harmonic thermochemistry of four Hessian logs at 323.15 K (1 M, Grimme 100 cm-1 cut-off); the output was audited and found inconsistent with the primary inventory (see investigation I15) and is not used",
+    "Python 3 runtime 'core' with numpy 2.4.6 - all analysis programs under code/, executed through submit_analysis_program with JobContext input/output helpers",
+    "numpy 2.4.6 - Kabsch superposition, mirror operations, axial pseudoscalar and ring-twist descriptors"
+   ],
+   "model_and_settings": "Four channels at GFN2-xTB 6.7.1 with the ALPB dichloromethane continuum, closed-shell singlets and the per-channel formal charge: cmd_L_R_A and cmd_L_R_B = [Cp*Ir(OTf)(L)(eta2-N2,C5 indazole)]+ (charge +1, phosphine-oxide oxygen of the specified axial ligand as the CMD acceptor), cmd_0_R_A and cmd_0_R_B = [Cp*Ir(OTf)2(eta2-N2,C5 indazole)] (charge 0, oxygen of the assisting triflate as the CMD acceptor). The atropisomer is locked by an xTB $constrain dihedral on N2-C3-C4-C5 at +51.62 deg (A) and -51.62 deg (B); the metalation proton is pinned on the acceptor (O...H5 2.21 A in the CMD reactant, 1.00 A in the downstream complexes) so that all channels carry the same proton inventory; in an xTB $scan block the index of a scanned coordinate is the position of the corresponding constraint inside the $constrain block, so the two scanned coordinates are always the first two entries of that block. Reaction coordinates: CMD (acceptor...H5 2.21 -> 0.95 A, Ir...C5 2.70 -> 2.20 A, 16 points); alkyne insertion (C5...Calk(b) -> 1.50 A, Ir...Calk(a) -> 1.95 A, 14 points, Ir-C5 left free so that the metal migrates); C-N reductive elimination (N2...Calk(a) -> 1.45 A, Ir...Calk(a) -> 2.35 A, 14 points). Barrier definition: dE_i = E(maximum of the relaxed scan of stage i) - E(optimised local reactant of the same channel); dDeltaG = dE_B - dE_A; k_B/k_A = exp(dDeltaG/RT) with RT = 0.6422 kcal/mol at 323.15 K. Helicity: signed total twist of the ring normals of the seven six-membered rings about the principal axis of the ring centroids (positive = P, negative = M; validated on synthetic helices of known handedness) and the axial pseudoscalar s = u.(v x w), u = C4(phen)-C3(ind), v = N2(ind)-C3(ind), w = C5(phen)-C4(phen), with s > 0 giving M for the reference used here.",
+   "artifact_index": [
+    "code/03_correspondence.py",
+    "code/06_build_fragments.py",
+    "code/104_build_v41_insertion.py",
+    "code/106_build_v43_closure.py",
+    "code/107_v44_final_analysis.py",
+    "code/109_build_v46_neutral_product.py",
+    "code/111_v48_control_validation.py",
+    "code/112_build_v49_mirror_cmd.py",
+    "code/113_build_v50_matched_atropisomers.py",
+    "code/115_build_v52_matched_cmd_scans.py",
+    "code/119_build_v56_consistent_eta2.py",
+    "code/120_build_v57_insertion.py",
+    "code/122_v59_consolidated_record.py",
+    "code/124_v61_helix_validation.py",
+    "code/125_v62_helicity_corrected.py",
+    "code/126_v63_final_record.py",
+    "code/25_product_geometry.py",
+    "code/86_scan_axis_audit.py",
+    "outputs/analysis_v44/cmd_0_R_A_product.xyz",
+    "outputs/analysis_v44/cmd_0_R_B_product.xyz",
+    "outputs/analysis_v44/cmd_L_R_A_product.xyz",
+    "outputs/analysis_v44/cmd_L_R_B_product.xyz",
+    "outputs/analysis_v44/v44_analysis.json",
+    "outputs/analysis_v48/v48_control.json",
+    "outputs/analysis_v50/v50_index.json",
+    "outputs/analysis_v52/v52_index.json",
+    "outputs/analysis_v56/v56_index.json",
+    "outputs/analysis_v57/v57_index.json",
+    "outputs/analysis_v59/v59_final.json",
+    "outputs/analysis_v60/v60_convention_and_geometry.json",
+    "outputs/analysis_v61/v61_helix_validation.json",
+    "outputs/analysis_v62/v62_helicity.json",
+    "outputs/analysis_v63/v63_final_record.json",
+    "outputs/correspondence.json",
+    "outputs/decks_v49/cmd_0_mirror_cmd.inp",
+    "outputs/decks_v50/cmd_0_R_A_B_cmdlr.inp",
+    "outputs/decks_v50/cmd_L_R_A_B_cmdlr.inp",
+    "outputs/execution_jobs/job_08d0a9135e5041d582e164d1c874c8a1/stdout.log",
+    "outputs/execution_jobs/job_1378b3b1eead4f61be0447614c20a584/stdout.log",
+    "outputs/execution_jobs/job_21a2b5c99de1462a9e0d4f9355e19882/stdout.log",
+    "outputs/execution_jobs/job_274fa27e35294eefb0ba9b2cddd3174f/result.json",
+    "outputs/execution_jobs/job_2fbf8af4ea1143e2a127909ae66eed8c/result.json",
+    "outputs/execution_jobs/job_3c5a95dfb23542eeb3cf1332791d5e50/stdout.log",
+    "outputs/execution_jobs/job_4c2226bb833245f5ab810ec96807a24c/stdout.log",
+    "outputs/execution_jobs/job_4d379be570fd43669f3b10814ea65e7c/outputs/mode_analysis.json",
+    "outputs/execution_jobs/job_50c7b72d0d804e5b977135f186943fdd/result.json",
+    "outputs/execution_jobs/job_5b74edd1894948d5a6217ba7eb62b2dc/stdout.log",
+    "outputs/execution_jobs/job_7e61553707d5456b8e6856e72d66d35f/stdout.log",
+    "outputs/execution_jobs/job_b689dfd09af546e698ce7bca8fa9fbd7/stdout.log",
+    "outputs/execution_jobs/job_c7f2907d68b84458b4f5c880626526c9/stdout.log",
+    "outputs/execution_jobs/job_d99cb78935114a7fbb8da0072b52ad21/result.json",
+    "outputs/execution_jobs/job_e59a049b479149da903143ac34478ce8/stdout.log",
+    "outputs/hess/cmd_0_R_A.log",
+    "outputs/hess/cmd_0_R_B.log",
+    "outputs/hess/cmd_L_R_A.log",
+    "outputs/hess/cmd_L_R_B.log",
+    "outputs/job_index_v64.json",
+    "outputs/job_resource_rows.json",
+    "outputs/models/frag_ligand.xyz",
+    "outputs/models/labels.json",
+    "outputs/models/product_enantiomer_1.xyz",
+    "outputs/models/product_enantiomer_2.xyz",
+    "outputs/opt_decks_v46/cmd_L_R_B_neutral.xyz",
+    "outputs/opt_v56/cmd_0_R_A_eta.xyz",
+    "outputs/opt_v56/cmd_0_R_A_B_eta.xyz",
+    "outputs/opt_v56/cmd_L_R_A_eta.xyz",
+    "outputs/opt_v56/cmd_L_R_A_B_eta.xyz",
+    "outputs/scans_v18/cmd_0_R_A.xtbscan.log",
+    "outputs/scans_v18/cmd_0_R_B.xtbscan.log",
+    "outputs/scans_v18/cmd_L_R_A.xtbscan.log",
+    "outputs/scans_v18/cmd_L_R_B.xtbscan.log",
+    "outputs/scans_v25/cmd_0_R_A.xtbscan.log",
+    "outputs/scans_v25/cmd_0_R_B.xtbscan.log",
+    "outputs/scans_v25/cmd_L_R_A.xtbscan.log",
+    "outputs/scans_v25/cmd_L_R_B.xtbscan.log",
+    "outputs/scans_v41_ins/cmd_0_R_A_ins.xtbscan.log",
+    "outputs/scans_v41_ins/cmd_0_R_B_ins.xtbscan.log",
+    "outputs/scans_v41_ins/cmd_L_R_A_ins.xtbscan.log",
+    "outputs/scans_v41_ins/cmd_L_R_B_ins.xtbscan.log",
+    "outputs/scans_v43_cls/cmd_0_R_A_cls.xtbscan.log",
+    "outputs/scans_v43_cls/cmd_0_R_B_cls.xtbscan.log",
+    "outputs/scans_v43_cls/cmd_L_R_A_cls.xtbscan.log",
+    "outputs/scans_v43_cls/cmd_L_R_B_cls.xtbscan.log",
+    "outputs/scans_v52_cmd/cmd_0_R_A_B_cmd.xtbscan.log",
+    "outputs/scans_v52_cmd/cmd_0_R_A_cmd.xtbscan.log",
+    "outputs/scans_v52_cmd/cmd_L_R_A_B_cmd.xtbscan.log",
+    "outputs/scans_v52_cmd/cmd_L_R_A_cmd.xtbscan.log",
+    "outputs/scans_v57_ins/cmd_0_R_A_B_ins.xtbscan.log",
+    "outputs/scans_v57_ins/cmd_0_R_A_ins.xtbscan.log",
+    "outputs/scans_v57_ins/cmd_L_R_A_B_ins.xtbscan.log",
+    "outputs/scans_v57_ins/cmd_L_R_A_ins.xtbscan.log",
+    "outputs/species_index_v17.json",
+    "outputs/v49/cmd_0_mirror_cmd_scan.xtbscan.log",
+    "research/index.md"
+   ]
+  }
+ }

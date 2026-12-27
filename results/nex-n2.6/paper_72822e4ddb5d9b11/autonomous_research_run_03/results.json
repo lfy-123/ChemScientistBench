@@ -1,0 +1,753 @@
+{
+  "paper_id": "paper_72822e4ddb5d9b11",
+  "research_question": "For the neutral nickel carbaporphyrin complex 'complex4' (C87H72Cl2N2NiO, 165 atoms, supplied as connectivity only): (1) what is the ground-state spin and electronic description, with quantitative evidence against credible alternatives; (2) what are the principal coordination environments and the physical bonding character of the Ni-ligand bonds; (3) what formal valence account is self-consistent with the computed electronic structure; and (4) how far does the electronic evidence identify a physical Ni oxidation state?",
+  "objects": [
+    {
+      "id": "obj_complex4_triplet",
+      "identity": "complex4, triplet state. Neutral mononuclear nickel complex of a fused carbaporphyrin-type macrocycle: Ni(1) bound to two pyrrolic/aza nitrogens N7 and N9, two macrocyclic carbon donors C49 and C59 (equatorial N2C2 plane), and two chlorides Cl3 and Cl5. One meso carbonyl C91=O75 bridges C40-C42. Atom numbering follows data/complex4_identity.json exactly.",
+      "formula_or_composition": "C87H72Cl2N2NiO (165 atoms; 678 electrons)",
+      "charge": 0,
+      "multiplicity": 3,
+      "electronic_state": "Open-shell triplet, S=1. Spin contamination is negligible: <S^2> = 2.045 (r2SCAN-3c), 2.039 (TPSSh-D4), 2.051 (B3LYP-D4) versus 2.000 for a pure S=1 state. This is the lowest-energy minimum located. Unpaired spin density is metal-centered (Loewdin spin: Ni +0.793, Cl3 +0.205, C49 +0.071, O75 +0.070). In this state one axial chloride is semi-dissociated (Ni-Cl5 = 3.139 A) while Ni-Cl3 = 2.353 A.",
+      "conditions": "Isolated molecule, gas phase, net charge 0. Electronic energies quoted at 0 K excluding zero-point energy unless stated; harmonic thermochemistry evaluated at 298.15 K and 1 atm (quasi-RRHO). No solvent, crystal field, or spin-orbit coupling included.",
+      "source_object_ids": [],
+      "changes_and_atom_mapping": "No chemical transformation: this is a characterization of the intact complex in its electronic ground state. Atom mapping is identical to the supplied input adjacency data/complex4_identity.json (Ni=1, Cl=3 and 5, N=7 and 9, equatorial carbon donors C=49 and 59, meso carbonyl C91=O75, macrocyclic C59 bridging C17/C67 and C49 bridging C33/C55). No atoms were added, removed, or relabelled at any stage.",
+      "structure_artifact_ids": ["art_geom_t2", "art_input_identity"]
+    },
+    {
+      "id": "obj_complex4_singlet",
+      "identity": "complex4, closed-shell singlet state. Same connectivity and atom numbering as obj_complex4_triplet. This is the lowest singlet minimum located (the 'C59-bound' basin, s2), in which all six candidate donors are bound to Ni.",
+      "formula_or_composition": "C87H72Cl2N2NiO (165 atoms; 678 electrons)",
+      "charge": 0,
+      "multiplicity": 1,
+      "electronic_state": "Closed-shell singlet, S=0. In this state Ni is six-coordinate: equatorial Ni-C49 1.936 A, Ni-N9 1.994 A, Ni-C59 2.012 A, Ni-N7 2.020 A, axial Ni-Cl5 2.241 A and Ni-Cl3 2.357 A. Lies +4.68 kcal/mol above the triplet at r2SCAN-3c (+4.17 TPSSh-D4, +9.59 B3LYP-D4).",
+      "conditions": "Isolated molecule, gas phase, net charge 0. Electronic energies at 0 K excluding zero-point energy unless stated; harmonic thermochemistry at 298.15 K, 1 atm. No solvent, crystal field, or spin-orbit coupling included.",
+      "source_object_ids": [],
+      "changes_and_atom_mapping": "No chemical transformation; characterization of the same intact complex in the competing spin state. Atom mapping identical to data/complex4_identity.json.",
+      "structure_artifact_ids": ["art_geom_s2", "art_input_identity"]
+    }
+  ],
+  "methods": [
+    {
+      "id": "m_graph_build",
+      "description": "Graph analysis of the supplied adjacency (rings, coordination environment, electron count) followed by 3D structure generation: bond-order perception attempt, RDKit ETKDG distance-geometry embedding with a coordination-geometry constraint map (Ni at origin, N7/C49/N9/C59 square-planar at 1.92/1.88 A, chlorides axial at +/-2.25 A), and UFF relaxation.",
+      "software_version": "Python 3 (RDKit 2024.09.x, NumPy) via managed programmable analysis",
+      "approximations": "Only connectivity is supplied by the task; all bond orders, protonation states and 3D coordinates are generated. Aromaticity/bond-order perception failed on this fused framework and was bypassed in favour of unconstrained ETKDG embedding plus the coordination constraint map.",
+      "applicability": "Producing chemically reasonable starting geometries when only a molecular graph is given; not a source of final structural or energetic evidence.",
+      "numerical_settings": "ETKDGv3 EmbedMolecule with coordMap, useRandomCoords=True, maxAttempts=200, multiple random seeds; UFF pre-optimization; 6 topology variants (A/B/C times two N-trans arrangements)."
+    },
+    {
+      "id": "m_xtb_screen",
+      "description": "Semiempirical GFN2-xTB geometry optimization of all starting-structure variants for the closed-shell singlet, plus separate triplet (uhf 2) and quintet (uhf 4) optimizations, with Wiberg bond-order analysis of the Ni coordination sphere.",
+      "software_version": "xtb 6.7.1 (GFN2-xTB)",
+      "approximations": "Semiempirical Hamiltonian; minimal basis; no explicit treatment of static correlation. Gas phase, charge 0.",
+      "applicability": "Fast conformational/basin screening and sanity checking of the constructed 3D models. Its spin-state ordering proved unreliable for this system (see limitations).",
+      "numerical_settings": "--gfn 2 --opt vtight --chrg 0, --uhf 0 (singlet variants) / --uhf 2 (triplet) / --uhf 4 (quintet), --wbo; convergence to the 'vtight' gradient criterion."
+    },
+    {
+      "id": "m_r2scan3c",
+      "description": "Density-functional geometry optimization and harmonic frequency analysis with the r2SCAN-3c composite method (r2SCAN meta-GGA + D4 dispersion + geometric counterpoise correction, def2-mTZVPP basis). Used for all five stationary-point searches (s1, t1, s0, s2, t2) and for the minimum checks on the two lowest states.",
+      "software_version": "ORCA 6.1.1",
+      "approximations": "Kohn-Sham DFT; spin-unrestricted for the triplet; no spin-orbit coupling; gas phase; harmonic (quasi-harmonic) treatment of nuclear motion.",
+      "applicability": "Efficient, reasonably reliable geometries, relative energies and harmonic frequencies for large 3d-metal complexes; the '3c' composite corrections improve basis-set-incompleteness and dispersion errors at the def2-mTZVPP level.",
+      "numerical_settings": "Optimization: ORCA Opt with default Convergence in internal coordinates, TightSCF; RI-J with def2/J auxiliary basis; charge 0, multiplicity 1 or 3. Frequencies: Analytical/numerical Hessian via !Freq TightSCF, PAL16, maxcore 5000 MB. Grid: ORCA default (DEFGRID2)."
+    },
+    {
+      "id": "m_tpssh",
+      "description": "Single-point electronic-structure and population analysis at the optimized geometries using the TPSSh meta-hybrid functional (25% exact exchange) with D4 dispersion and the def2-TZVPP basis. Chosen because TPSSh is among the better functionals for 3d-metal spin-state energetics. Also used for the broken-symmetry open-shell singlet and the IAO-IBO localization run.",
+      "software_version": "ORCA 6.1.1",
+      "approximations": "Kohn-Sham DFT, unrestricted for open shells; D4 dispersion; no spin-orbit; gas phase; single-point on r2SCAN-3c geometries (no TPSSh geometry relaxation).",
+      "applicability": "Spin-state energetics and electronic-structure/population analysis of first-row transition-metal complexes; spin-state energies are sensitive to the exact-exchange fraction, so TPSSh is cross-checked against B3LYP and r2SCAN-3c.",
+      "numerical_settings": "! TPSSh D4 def2-TZVPP TightSCF; RI-JK with def2/JK auxiliary basis; charge 0, multiplicity 1 or 3; PAL20, maxcore 4000 MB. Broken-symmetry run: %scf BrokenSym 1,1 seeded from a high-spin triplet wavefunction. IBO run: %loc LocMet IAOIBO with PrintLevel 2."
+    },
+    {
+      "id": "m_b3lyp",
+      "description": "Single-point energies at the optimized geometries using B3LYP with D4 dispersion and def2-TZVPP, as an independent hybrid-functional check of the spin-state splitting.",
+      "software_version": "ORCA 6.1.1",
+      "approximations": "Kohn-Sham DFT with 20% exact exchange; D4 dispersion; unrestricted for the triplet; single-point on r2SCAN-3c geometries.",
+      "applicability": "Cross-check of functional dependence of the singlet-triplet splitting; B3LYP typically over-stabilizes low-spin states, so it brackets TPSSh from the low-spin side.",
+      "numerical_settings": "! B3LYP D4 def2-TZVPP TightSCF; RI-JK def2/JK; charge 0, multiplicity 1 or 3; PAL20, maxcore 4000 MB."
+    },
+    {
+      "id": "m_bs",
+      "description": "Broken-symmetry (spin-unrestricted, spin-flipped) open-shell singlet search at TPSSh level, seeded from the converged high-spin triplet wavefunction, to test whether a lower open-shell singlet exists.",
+      "software_version": "ORCA 6.1.1",
+      "approximations": "Single-determinant broken-symmetry DFT; the resulting <S^2> = 0.865 shows substantial spin mixing, so the energy is an upper-bound-like estimate of any antiferromagnetically coupled singlet and is not spin-purified.",
+      "applicability": "Detecting low-lying open-shell singlet (antiferromagnetic) alternatives to a closed-shell singlet in transition-metal complexes.",
+      "numerical_settings": "! TPSSh D4 def2-TZVPP TightSCF; %scf BrokenSym 1,1; initial guess from the triplet orbitals (* xyzfile 0 3 seed geometry); charge 0, multiplicity 1."
+    },
+    {
+      "id": "m_ibo",
+      "description": "Intrinsic Atomic Orbital - Intrinsic Bond Orbital (IAO-IBO) localization of the occupied space of the closed-shell singlet, decomposing every occupied orbital into atom contributions to classify Ni-ligand bonds as covalent two-center bonds, dative/lone-pair donation, or metal-centered nonbonding orbitals.",
+      "software_version": "ORCA 6.1.1 (IAO-IBO localization)",
+      "approximations": "Orbital-partition analysis of a single-reference closed-shell Kohn-Sham determinant; IBO atom shares depend on the localization thresholds and are printed only above a cutoff. Performed on the singlet (closed shell); the triplet is discussed via spin populations instead.",
+      "applicability": "Physical bonding-character evidence beyond scalar bond indices: distinguishes genuinely covalent metal-carbon bonds from dative metal-nitrogen and largely ligand-centered metal-chloride interactions.",
+      "numerical_settings": "! TPSSh D4 def2-TZVPP TightSCF with %loc LocMet IAOIBO end and PrintLevel 2; charge 0, multiplicity 1; PAL20."
+    },
+    {
+      "id": "m_pop",
+      "description": "Mulliken and Loewdin atomic charges and spin populations, Loewdin reduced-orbital (s/p/d/f) populations for Ni, and Mayer total/bonded valences, extracted from the TPSSh single-point logs to quantify metal d-electron count, metal-centered spin, and charge partitioning.",
+      "software_version": "ORCA 6.1.1 (population analysis) + Python parsing via managed programmable analysis",
+      "approximations": "Population analyses are basis-set- and partition-dependent; Mulliken charges especially are not physical observables. Loewdin d populations are used as a bounded indicator of the metal d count, not as an oxidation-state determination.",
+      "applicability": "Distinguishing formal-charge bookkeeping from actual electron distribution; testing d8 versus d6 (Ni(II) versus Ni(IV)) and locating the unpaired spin in the triplet.",
+      "numerical_settings": "ORCA default Mulliken/Loewdin/Mayer print at TPSSh-D4/def2-TZVPP; Ni d population taken as the sum of the five d-orbital Loewdin populations in the reduced-orbital-charge table."
+    }
+  ],
+  "hypotheses": [
+    {
+      "id": "h_triplet_ni2_d8",
+      "proposition": "complex4 has a triplet (S=1) ground state and is best described as a formal Ni(II) d8 complex: the macrocycle is a neutral (overall dianionic-equivalent N2C2 donor set) ligand and the two chlorides are chloride anions, with the unpaired electrons metal-centered.",
+      "status": "retained",
+      "record_ids": ["rec_r2scan_opt_s2", "rec_r2scan_opt_t2", "rec_freq_s2", "rec_freq_t2", "rec_tpssh_s2", "rec_tpssh_t2", "rec_b3lyp_s2", "rec_b3lyp_t2", "rec_pop"],
+      "assessment": "Supported. Every DFT level tested places the triplet below the closed-shell singlet (by 4.17-9.59 kcal/mol), both states are confirmed minima (0 imaginary frequencies), <S^2> ~ 2.04-2.05 confirms S=1, the spin density sits on Ni, and the Loewdin Ni d population (9.13-9.34) and near-neutral/negative Ni charge are consistent with a highly covalent formal Ni(II) d8 center, not Ni(IV) d6 or Ni(0)/Ni(I)."
+    },
+    {
+      "id": "h_ni4_d6_singlet",
+      "proposition": "complex4 is a Ni(IV) d6 complex with a diamagnetic closed-shell singlet ground state (an alternative often invoked for high-valent organometallic Ni macrocycles).",
+      "status": "rejected",
+      "record_ids": ["rec_r2scan_opt_s2", "rec_r2scan_opt_t2", "rec_freq_t2", "rec_pop", "rec_ibo_s2"],
+      "assessment": "Rejected on three independent grounds. (1) Energetic: the closed-shell singlet is NOT the ground state - the triplet lies 4.17-9.59 kcal/mol lower at three DFT levels, and the singlet minimum is a true minimum (0 imaginary modes), so this is a real excited state, not an artifact. (2) Electronic: a d6 Ni(IV) center would carry roughly six d electrons and a large positive charge; the computed Loewdin Ni d population is 9.34 (singlet) / 9.13 (triplet) and the Loewdin Ni charge is -0.74 (singlet) / -0.39 (triplet) - the metal is electron-rich, not Ni(IV)-like. (3) Bonding: the IAO-IBO analysis shows seven strongly Ni-localized nonbonding orbitals plus two genuinely covalent Ni-C bonds (~46% Ni character each), incompatible with a stripped-down d6 center."
+    },
+    {
+      "id": "h_openshell_singlet",
+      "proposition": "A lower-lying open-shell (broken-symmetry, antiferromagnetically coupled) singlet exists below the triplet.",
+      "status": "rejected",
+      "record_ids": ["rec_bs", "rec_tpssh_t2"],
+      "assessment": "Rejected. The broken-symmetry TPSSh open-shell singlet converges to E = -5974.3474134 Eh with <S^2> = 0.865, which is +7.39 kcal/mol above the restricted closed-shell singlet and +11.56 kcal/mol above the triplet. No open-shell singlet below the triplet was found."
+    },
+    {
+      "id": "h_singlet_ground_xtb",
+      "proposition": "complex4 has a singlet ground state, as predicted by the initial GFN2-xTB screening (which placed the triplet 15.41 kcal/mol ABOVE the singlet).",
+      "status": "rejected",
+      "record_ids": ["rec_xtb_screen", "rec_r2scan_opt_s2", "rec_r2scan_opt_t2", "rec_tpssh_s2", "rec_tpssh_t2", "rec_b3lyp_s2", "rec_b3lyp_t2"],
+      "assessment": "Rejected. GFN2-xTB predicted a singlet ground state with Delta E_ST = +15.41 kcal/mol (triplet above singlet), but all three DFT levels reverse this: r2SCAN-3c -4.68, TPSSh-D4 -4.17, B3LYP-D4 -9.59 kcal/mol (triplet below singlet). xTB also misranked the conformational basins. xTB was retained only as a geometry-screening tool, never as evidence for the final spin assignment."
+    },
+    {
+      "id": "h_ni0_ni1",
+      "proposition": "The complex contains Ni(0) (d10) or Ni(I) (d9), implied by the very low/negative computed Ni charge and the high IBO Ni population.",
+      "status": "rejected",
+      "record_ids": ["rec_pop", "rec_ibo_s2", "rec_graph_build"],
+      "assessment": "Rejected by charge balance and electron parity. The molecule is neutral with an even electron count (678). A formal Ni(0) assignment would require the neutral macrocycle plus two neutral Cl ligands (or an implausible ligand charge set), and a formal Ni(I) d9 would give an odd-electron (doublet) species, contradicting both the even electron count and the clean S=1, <S^2> ~ 2.04 triplet. The near-neutral Loewdin Ni charge reflects covalent electron sharing in a formally Ni(II) complex, not a literal Ni(0) oxidation state."
+    },
+    {
+      "id": "h_c59_detached_basin",
+      "proposition": "The Ni-C59 bond is absent in the stable structure: the lowest-energy form has C59 detached from Ni (a five-coordinate Ni), as the initial xTB screening suggested (Ni-C59 2.64 A, Wiberg 0.0).",
+      "status": "rejected",
+      "record_ids": ["rec_xtb_screen", "rec_r2scan_opt_s1", "rec_r2scan_opt_s2", "rec_r2scan_opt_t2", "rec_dft_geom_analysis"],
+      "assessment": "Rejected at the DFT level for the ground state. The C59-detached structures (s1, t1) are local minima lying +9.19 and +6.67 kcal/mol above the global (t2) minimum, and the lowest singlet (s2) has C59 bound at 2.012 A. In the global-minimum triplet (t2) C59 is bound (2.027 A) but the axial Cl5 is the ligand that semi-dissociates (3.139 A). This is a case where the xTB screening basin was misleading and only multiple DFT optimizations from different starting basins resolved it."
+    }
+  ],
+  "decisions": [
+    {
+      "id": "dec_build_3d",
+      "stage": "initial_design",
+      "purpose_or_prediction": "The task supplies only a connectivity table (no coordinates, bond orders, or state assignment), so a defensible 3D model had to be constructed before any quantum-chemical statement could be made.",
+      "available_evidence_ids": ["art_input_identity"],
+      "action_record_ids": ["rec_graph_build", "rec_starts"],
+      "observed_outcome": "Bond-order/aromaticity perception failed on the fused framework, so structures were generated by constraint-mapped ETKDG embedding (coordination geometry imposed: square-planar N2C2 around Ni, axial chlorides) followed by UFF relaxation, yielding six topology variants.",
+      "next_decision": "Screen all variants with GFN2-xTB rather than committing an expensive DFT optimization to a single arbitrary starting geometry.",
+      "trace_locator": "code/build_structure.py; code/generate_starts.py; outputs/execution_jobs/job_40201e44be1044f19497c189aa7e9220/outputs/starts_report_v3.json"
+    },
+    {
+      "id": "dec_multibasin",
+      "stage": "analysis",
+      "purpose_or_prediction": "Avoid mistaking a conformational local minimum for the ground-state structure by sampling several starting basins before drawing spin-state conclusions.",
+      "available_evidence_ids": ["art_xtb_screen", "art_starts_report"],
+      "action_record_ids": ["rec_xtb_screen", "rec_r2scan_opt_s1", "rec_r2scan_opt_t1", "rec_r2scan_opt_s0", "rec_r2scan_opt_s2", "rec_r2scan_opt_t2"],
+      "observed_outcome": "xTB collapsed all singlet variants into one basin (Ni-C59 detached, 2.64 A) and predicted a singlet ground state. DFT optimizations from different starting geometries revealed TWO distinct basins (C59-detached s1/t1 and C59-bound s2/t2) and reversed both the basin ordering and the spin ordering.",
+      "next_decision": "Treat the C59-bound basin (s2/t2) as the physically relevant one, since it is lower in energy at DFT, and re-run all single-point analyses on it.",
+      "trace_locator": "outputs/execution_jobs/job_c2fb36d295644d61864b907798f55144/outputs/xtb_screen_v2.json; outputs/execution_jobs/job_5628643665b04f47a466c6467eb3cf65/outputs/dft_geoms_v3.json"
+    },
+    {
+      "id": "dec_recover_outage",
+      "stage": "revision",
+      "purpose_or_prediction": "An infrastructure interruption cancelled three running r2SCAN-3c optimizations; the scientific work had to be recovered without discarding the partial progress.",
+      "available_evidence_ids": ["art_continuation_report"],
+      "action_record_ids": ["rec_extract_continuation", "rec_r2scan_opt_s1", "rec_r2scan_opt_t1", "rec_r2scan_opt_s0"],
+      "observed_outcome": "The last complete geometry/energy blocks were extracted from the interrupted ORCA logs and used as restart coordinates; the optimizations were resumed (not restarted from scratch) and all converged.",
+      "next_decision": "Continue the basin search from the recovered geometries; do not resubmit identical work blindly.",
+      "trace_locator": "code/extract_continuation.py; outputs/execution_jobs/job_d7f9241786904ac492e782a08c58e438/outputs/continuation_report.json"
+    },
+    {
+      "id": "dec_reanalyze_on_s2_t2",
+      "stage": "revision",
+      "purpose_or_prediction": "After discovering that the C59-bound basin is lower in energy, all electronic-structure evidence (population, bonding, spin) had to be regenerated on the correct structures rather than the initially analyzed ones.",
+      "available_evidence_ids": ["art_dft_geoms", "art_xtb_screen"],
+      "action_record_ids": ["rec_dft_geom_analysis", "rec_tpssh_s2", "rec_tpssh_t2", "rec_b3lyp_s2", "rec_b3lyp_t2", "rec_ibo_s2", "rec_pop", "rec_bs"],
+      "observed_outcome": "TPSSh-D4 and B3LYP-D4 single points, the IAO-IBO localization, and the Loewdin/Mulliken/Mayer population analysis were all recomputed on geom_s2/geom_t2; the broken-symmetry search was also run on the correct singlet.",
+      "next_decision": "Confirm that both lowest states are genuine minima with harmonic frequencies before finalizing the ground-state assignment.",
+      "trace_locator": "outputs/execution_jobs/job_5628643665b04f47a466c6467eb3cf65/outputs/dft_geoms_v3.json; outputs/execution_jobs/job_1924bf1a2bd343e5a6c3df0700ee32ee/outputs/populations_tpssh_final.json"
+    },
+    {
+      "id": "dec_minimum_checks",
+      "stage": "stopping",
+      "purpose_or_prediction": "A spin-state assignment is only meaningful if both competing states are true minima; saddle points would invalidate the energy comparison.",
+      "available_evidence_ids": ["art_dft_geoms", "art_log_freq_s2", "art_log_freq_t2"],
+      "action_record_ids": ["rec_freq_s2", "rec_freq_t2"],
+      "observed_outcome": "Harmonic frequency analysis returned 0 imaginary frequencies for both the singlet (s2) and the triplet (t2), confirming both as genuine minima. Zero-point-corrected splitting is -5.12 kcal/mol (triplet lower). All evidence is mutually consistent and no running jobs remain.",
+      "next_decision": "Research is complete: finalize the triplet / formal-Ni(II) d8 assignment and submit the report.",
+      "trace_locator": "outputs/execution_jobs/job_03b7f53392374cd5a5f60db5a395701f/stdout.log; outputs/execution_jobs/job_2d6b67d4872f4fa4975da220188e3792/stdout.log"
+    }
+  ],
+  "calculation_records": [
+    {
+      "id": "rec_graph_build",
+      "object_ids": ["obj_complex4_triplet"],
+      "method_id": "m_graph_build",
+      "purpose": "Build a 3D structural model of complex4 from the supplied connectivity-only input and characterize the graph (coordination sphere, macrocyclic ring, electron count).",
+      "outcome": "completed",
+      "validation": "Graph analysis reproduced the Ni coordination set (Cl3, Cl5, N7, N9, C49, C59), the 20-membered macrocyclic ring, the C59 and C49 bridges, and the C91=O75 meso carbonyl; 678 electrons (even) confirmed. Structures embedded successfully with the coordination constraint map.",
+      "artifact_ids": ["art_build_structure", "art_generate_starts", "art_input_identity", "art_starts_report"],
+      "limitations": "Bond-order/aromaticity perception failed for this fused framework, so generated bond orders are not authoritative; final structures come from DFT optimization, not from this step."
+    },
+    {
+      "id": "rec_starts",
+      "object_ids": ["obj_complex4_triplet", "obj_complex4_singlet"],
+      "method_id": "m_graph_build",
+      "purpose": "Generate multiple distinct 3D starting geometries (coordination-constrained ETKDG + UFF) so that the subsequent DFT search samples more than one conformational/coordination basin.",
+      "outcome": "completed",
+      "validation": "Six variants (A1,A2,B1,B2,C1,C2) produced with the intended coordination geometry; Ni-donor distances match the imposed constraints. Two earlier attempts (v1, v3) failed on RDKit API issues and were rewritten (v2, v4).",
+      "artifact_ids": ["art_generate_starts", "art_make_c59bound", "art_starts_report"],
+      "limitations": "Starting-geometry generation only; these structures carry no energetic or structural weight in the conclusions."
+    },
+    {
+      "id": "rec_xtb_screen",
+      "object_ids": ["obj_complex4_singlet", "obj_complex4_triplet"],
+      "method_id": "m_xtb_screen",
+      "purpose": "Fast screening of all starting variants and of the singlet/triplet/quintet spin ordering to prioritize which structures to optimize at DFT.",
+      "outcome": "completed",
+      "validation": "All 8 optimizations converged (vtight). Singlet variants A1/B1/C1 collapsed to one C59-detached basin (E = -247.2211161 Eh); A2/B2/C2 to a second basin (+54.29 kcal/mol); triplet +15.41 and quintet +49.54 kcal/mol above the singlet minimum. Ni Wiberg bond orders: C49 0.861, N9 0.737, Cl3 0.577, Cl5 0.558, N7 0.461, C59 0.000.",
+      "artifact_ids": ["art_xtb_screen", "art_analyze_xtb"],
+      "limitations": "GFN2-xTB misranked both the spin states and the basins relative to DFT. Its energies and spin ordering were NOT used as evidence for any conclusion; it only guided which structures to optimize at DFT."
+    },
+    {
+      "id": "rec_r2scan_opt_s1",
+      "object_ids": ["obj_complex4_singlet"],
+      "method_id": "m_r2scan3c",
+      "purpose": "Optimize the closed-shell singlet from the xTB-preferred (C59-detached) basin to obtain the lowest singlet in that basin.",
+      "outcome": "completed",
+      "validation": "Converged (all gradient/displacement criteria met). E = -5971.5672210 Eh, +9.19 kcal/mol above the global minimum. Ni-C59 = 2.543 A (long secondary contact), confirming the C59-detached character of this basin.",
+      "artifact_ids": ["art_inp_singlet_opt", "art_dft_geoms", "art_geom_s2"],
+      "limitations": "Interrupted once by an infrastructure outage and resumed from the extracted geometry (see rec_extract_continuation). This is a local minimum, not the ground state."
+    },
+    {
+      "id": "rec_r2scan_opt_t1",
+      "object_ids": ["obj_complex4_triplet"],
+      "method_id": "m_r2scan3c",
+      "purpose": "Optimize the triplet from the C59-detached basin for comparison with the singlet in the same basin.",
+      "outcome": "completed",
+      "validation": "Converged. E = -5971.5712454 Eh, <S^2> = 2.027, +6.67 kcal/mol above the global minimum; Ni-C59 = 2.815 A (detached).",
+      "artifact_ids": ["art_inp_triplet_opt", "art_dft_geoms"],
+      "limitations": "Local minimum in the higher-energy basin; not used for the final spin splitting."
+    },
+    {
+      "id": "rec_r2scan_opt_s0",
+      "object_ids": ["obj_complex4_singlet"],
+      "method_id": "m_r2scan3c",
+      "purpose": "Optimize the singlet from an all-donors-bound starting geometry to probe whether a C59-bound singlet basin exists.",
+      "outcome": "completed",
+      "validation": "Converged, but to a high-energy structure: E = -5971.4461581 Eh, +85.16 kcal/mol above the global minimum, with a distorted coordination sphere (Ni-N7 2.165 A).",
+      "artifact_ids": ["art_inp_singlet_opt", "art_dft_geoms"],
+      "limitations": "This starting geometry proved poor (very high energy); the C59-bound singlet basin was ultimately reached by a purpose-built constrained start (make_c59bound_start.py) rather than this one."
+    },
+    {
+      "id": "rec_r2scan_opt_s2",
+      "object_ids": ["obj_complex4_singlet"],
+      "method_id": "m_r2scan3c",
+      "purpose": "Optimize the closed-shell singlet from a purpose-built C59-bound starting geometry to locate the lowest singlet minimum.",
+      "outcome": "completed",
+      "validation": "Converged. E = -5971.5744113 Eh; the lowest singlet found. Six-coordinate: Ni-C49 1.936, Ni-N9 1.994, Ni-C59 2.012, Ni-N7 2.020, Ni-Cl5 2.241, Ni-Cl3 2.357 A. Confirmed a true minimum by harmonic frequencies (0 imaginary).",
+      "artifact_ids": ["art_inp_s2_opt", "art_geom_s2", "art_dft_geoms", "art_log_r2scan_s2"],
+      "limitations": "Gas phase, r2SCAN-3c level; lies +4.68 kcal/mol above the triplet, so it is the competing excited state, not the ground state."
+    },
+    {
+      "id": "rec_r2scan_opt_t2",
+      "object_ids": ["obj_complex4_triplet"],
+      "method_id": "m_r2scan3c",
+      "purpose": "Optimize the triplet from the C59-bound starting geometry to locate the global minimum and the ground-state structure.",
+      "outcome": "completed",
+      "validation": "Converged. E = -5971.5818698 Eh, the lowest energy found; <S^2> = 2.045 (clean S=1). Ni-C49 1.906, Ni-N7 1.970, Ni-N9 1.981, Ni-C59 2.027, Ni-Cl3 2.353 A, Ni-Cl5 3.139 A (axial chloride semi-dissociated). Confirmed a true minimum (0 imaginary frequencies).",
+      "artifact_ids": ["art_inp_triplet_opt", "art_geom_t2", "art_dft_geoms", "art_log_r2scan_t2"],
+      "limitations": "Gas phase, r2SCAN-3c level, no spin-orbit coupling. The semi-dissociated axial chloride means the ground state is effectively five-coordinate plus a long Cl contact; this may differ in a condensed phase."
+    },
+    {
+      "id": "rec_freq_s2",
+      "object_ids": ["obj_complex4_singlet"],
+      "method_id": "m_r2scan3c",
+      "purpose": "Harmonic frequency analysis of the lowest singlet to verify it is a minimum and obtain the zero-point energy.",
+      "outcome": "completed",
+      "validation": "Normal termination; 0 imaginary frequencies (true minimum). ZPE = 1.33291839 Eh (836.42 kcal/mol). An earlier attempt failed with a memory-limit error (PAL20/maxcore 4000) and was rerun at PAL16/maxcore 5000 MB.",
+      "artifact_ids": ["art_inp_freq_s", "art_log_freq_s2"],
+      "limitations": "Harmonic approximation; quasi-RRHO treatment of the many low-frequency modes (tens of cm^-1) makes thermal corrections approximate."
+    },
+    {
+      "id": "rec_freq_t2",
+      "object_ids": ["obj_complex4_triplet"],
+      "method_id": "m_r2scan3c",
+      "purpose": "Harmonic frequency analysis of the triplet global minimum to verify it is a minimum and obtain its zero-point energy.",
+      "outcome": "completed",
+      "validation": "Normal termination; 'Total number of imaginary perturbations ... 0' (true minimum); lowest real frequency 8.47 cm^-1. Electronic energy -5971.58187000 Eh, ZPE = 1.33221701 Eh (835.98 kcal/mol).",
+      "artifact_ids": ["art_inp_freq_t", "art_log_freq_t2"],
+      "limitations": "Harmonic approximation; low-frequency modes (8-90 cm^-1) make the quasi-RRHO thermal corrections approximate."
+    },
+    {
+      "id": "rec_tpssh_s2",
+      "object_ids": ["obj_complex4_singlet"],
+      "method_id": "m_tpssh",
+      "purpose": "High-level single-point energy and population analysis of the lowest singlet for the spin-splitting comparison and the electronic-structure evidence.",
+      "outcome": "completed",
+      "validation": "Converged (TightSCF). E = -5974.3591887 Eh. Loewdin Ni d population 9.340; Loewdin Ni charge -0.740.",
+      "artifact_ids": ["art_inp_tpssh_s", "art_log_tpssh_s2", "art_populations"],
+      "limitations": "Single-point on an r2SCAN-3c geometry (no TPSSh geometry relaxation); population values are partition-dependent."
+    },
+    {
+      "id": "rec_tpssh_t2",
+      "object_ids": ["obj_complex4_triplet"],
+      "method_id": "m_tpssh",
+      "purpose": "High-level single-point energy and spin-population analysis of the triplet global minimum.",
+      "outcome": "completed",
+      "validation": "Converged. E = -5974.3658278 Eh, <S^2> = 2.039. Loewdin spin: Ni +0.793, Cl3 +0.205, C49 +0.071. Loewdin Ni d population 9.125; Loewdin Ni charge -0.392.",
+      "artifact_ids": ["art_inp_tpssh_t", "art_log_tpssh_t2", "art_populations"],
+      "limitations": "Single-point on an r2SCAN-3c geometry; populations are partition-dependent."
+    },
+    {
+      "id": "rec_b3lyp_s2",
+      "object_ids": ["obj_complex4_singlet"],
+      "method_id": "m_b3lyp",
+      "purpose": "Independent hybrid-functional check of the singlet energy for the spin-splitting comparison.",
+      "outcome": "completed",
+      "validation": "Converged. E = -5971.6788538 Eh.",
+      "artifact_ids": ["art_inp_b3lyp_s", "art_log_b3lyp_s2"],
+      "limitations": "Single-point on an r2SCAN-3c geometry."
+    },
+    {
+      "id": "rec_b3lyp_t2",
+      "object_ids": ["obj_complex4_triplet"],
+      "method_id": "m_b3lyp",
+      "purpose": "Independent hybrid-functional check of the triplet energy for the spin-splitting comparison.",
+      "outcome": "completed",
+      "validation": "Converged. E = -5971.6941424 Eh, <S^2> = 2.051. Triplet below the singlet by 9.59 kcal/mol at this level.",
+      "artifact_ids": ["art_inp_b3lyp_t", "art_log_b3lyp_t2"],
+      "limitations": "Single-point on an r2SCAN-3c geometry."
+    },
+    {
+      "id": "rec_bs",
+      "object_ids": ["obj_complex4_singlet"],
+      "method_id": "m_bs",
+      "purpose": "Test for a lower-lying open-shell (broken-symmetry) singlet that could displace the closed-shell singlet or the triplet as the ground state.",
+      "outcome": "completed",
+      "validation": "Converged to a broken-symmetry solution with <S^2> = 0.865 and E = -5974.3474134 Eh, i.e. +7.39 kcal/mol above the restricted singlet and +11.56 kcal/mol above the triplet. No lower open-shell singlet exists at this level. (A first attempt failed on an incorrect BrokenSym syntax and was corrected.)",
+      "artifact_ids": ["art_inp_bs", "art_log_bs"],
+      "limitations": "Single-determinant broken-symmetry DFT; the energy is not spin-purified, so it is an upper-bound-like estimate of an antiferromagnetic singlet."
+    },
+    {
+      "id": "rec_ibo_s2",
+      "object_ids": ["obj_complex4_singlet"],
+      "method_id": "m_ibo",
+      "purpose": "Decompose the occupied orbitals of the closed-shell singlet into IBOs to establish the physical bonding character of each Ni-ligand interaction (covalent vs dative vs ligand-centered).",
+      "outcome": "completed",
+      "validation": "234 IBOs characterized (14 strongly localized, 189 bond-like, 31 more delocalized). Ni-C49 (MO 164): 46.7% Ni / 58.2% C; Ni-C59 (MO 180): 46.4% Ni / 58.2% C - genuinely covalent. Ni-N9 (MO 124): 20.5% Ni / 83.2% N and Ni-N7 (MO 122): 11.4% Ni / 87.4% N - dative. Ni-Cl5 (MO 121): 30.0% Ni / 68.7% Cl and Ni-Cl3 (MO 119): 19.0% Ni / 76.9% Cl - largely ligand-centered. Seven strongly Ni-localized orbitals (MO 105-111, ~98-101% Ni) are metal nonbonding/semi-core d-type; total IBO Ni population 17.39 e.",
+      "artifact_ids": ["art_inp_ibo", "art_log_ibo_s2", "art_ibo_s2", "art_extract_ibo"],
+      "limitations": "Performed on the closed-shell singlet (IBO localization is cleanest there); atom shares are threshold-dependent. NBO was unavailable in this environment (NBOEXE not set), so IBO was used as the orbital-partition bonding analysis."
+    },
+    {
+      "id": "rec_pop",
+      "object_ids": ["obj_complex4_singlet", "obj_complex4_triplet"],
+      "method_id": "m_pop",
+      "purpose": "Quantify the Ni d-electron population, metal-centered spin, and charge partitioning to test the formal valence account (d8 Ni(II) vs d6 Ni(IV) vs Ni(0)/Ni(I)).",
+      "outcome": "completed",
+      "validation": "Loewdin Ni d population: 9.340 (singlet s2), 9.125 (triplet t2) - far from d6 and consistent with d8 plus covalent ligand-to-metal mixing. Loewdin Ni charge: -0.740 (s2), -0.392 (t2) - the metal is electron-rich, excluding a Ni(IV) description. In the triplet the spin is metal-centered (Ni +0.793) with a smaller contribution on the semi-dissociated Cl3 (+0.205). In the singlet, individual Ni d orbitals hold 1.74-2.01 electrons each (dz2 fully occupied at 2.005), showing strong covalent mixing rather than an ionic d8 shell.",
+      "artifact_ids": ["art_extract_pop", "art_populations", "art_log_tpssh_s2", "art_log_tpssh_t2"],
+      "limitations": "Mulliken/Loewdin charges and d populations are basis- and partition-dependent and are NOT observables; they are used only to bound the plausible metal d count and to rule out Ni(IV)/Ni(0)/Ni(I). A Mayer-valence extraction did not parse from these logs and is not reported."
+    },
+    {
+      "id": "rec_dft_geom_analysis",
+      "object_ids": ["obj_complex4_singlet", "obj_complex4_triplet"],
+      "method_id": "m_pop",
+      "purpose": "Extract final geometries, energies, <S^2>, coordination spheres and key bond lengths from the five converged r2SCAN-3c optimization logs into a single consistent dataset for the report.",
+      "outcome": "completed",
+      "validation": "All five structures (s1, t1, s0, s2, t2) parsed at 165 atoms; relative energies computed against the lowest (t2). Output: dft_geoms_v3.json plus geom_*.xyz files.",
+      "artifact_ids": ["art_analyze_geoms", "art_dft_geoms", "art_geom_s2", "art_geom_t2"],
+      "limitations": "Parsing is limited to what the ORCA logs print; <S^2> for closed-shell singlets is not printed (reported as null)."
+    },
+    {
+      "id": "rec_extract_continuation",
+      "object_ids": ["obj_complex4_singlet", "obj_complex4_triplet"],
+      "method_id": "m_pop",
+      "purpose": "Recover usable geometries from three r2SCAN-3c optimizations that were cancelled mid-run by an infrastructure interruption, so the work could be resumed rather than repeated.",
+      "outcome": "completed",
+      "validation": "Last complete 'CARTESIAN COORDINATES (ANGSTROEM)' block extracted from each interrupted log into cont_s1.xyz, cont_t1.xyz, cont_s0.xyz and used as restart coordinates; all three resumed optimizations then converged.",
+      "artifact_ids": ["art_extract_cont", "art_continuation_report"],
+      "limitations": "Restart from the last printed geometry discards any optimizer-internal state (e.g. Hessian), so the resumed runs re-learn the Hessian; this affects cost, not the converged result."
+    },
+    {
+      "id": "rec_failed_brokensym_v1",
+      "object_ids": ["obj_complex4_singlet"],
+      "method_id": "m_bs",
+      "purpose": "First broken-symmetry open-shell singlet attempt.",
+      "outcome": "failed",
+      "validation": "ORCA exited with status 50: 'Unrecognized symbol in SCF block'. Cause: incorrect BrokenSym syntax. Fixed by using '%scf BrokenSym 1,1' (comma-separated) with a high-spin triplet seed, after which the run converged (rec_bs).",
+      "artifact_ids": ["art_inp_bs", "art_log_bs"],
+      "limitations": "Superseded input syntax only; no scientific content from this failed attempt is used."
+    },
+    {
+      "id": "rec_failed_freq_v1",
+      "object_ids": ["obj_complex4_singlet"],
+      "method_id": "m_r2scan3c",
+      "purpose": "First singlet harmonic-frequency attempt.",
+      "outcome": "failed",
+      "validation": "Failed with 'Process group exceeded the 80000 MB job memory limit' at PAL20/maxcore 4000 MB. Rerun successfully at PAL16/maxcore 5000 MB with an explicit 100000 MB job memory limit (rec_freq_s2).",
+      "artifact_ids": ["art_inp_freq_s", "art_log_freq_s2"],
+      "limitations": "Resource-configuration failure only; superseded by the successful rerun."
+    },
+    {
+      "id": "rec_failed_starts_v1",
+      "object_ids": ["obj_complex4_triplet"],
+      "method_id": "m_graph_build",
+      "purpose": "First starting-geometry generation attempt.",
+      "outcome": "failed",
+      "validation": "Failed with RDKit 'Bad Conformer Id' (GetConformer called on a molecule without an embedded conformer) and, in a later attempt, an ETKDGv3 parameter-object attribute error. Fixed in generate_starts.py v4 by constructing the conformer explicitly and passing coordMap directly to EmbedMolecule.",
+      "artifact_ids": ["art_generate_starts", "art_starts_report"],
+      "limitations": "Scripting errors during method development; no scientific content used."
+    }
+  ],
+  "quantities": [
+    {
+      "id": "q_dest_r2scan3c",
+      "name": "Singlet-triplet energy splitting at r2SCAN-3c (electronic)",
+      "object_ids": ["obj_complex4_triplet", "obj_complex4_singlet"],
+      "record_ids": ["rec_r2scan_opt_s2", "rec_r2scan_opt_t2"],
+      "value": -4.68,
+      "unit": "kcal/mol",
+      "definition_and_reference": "Delta E_ST = E(triplet, t2) - E(singlet, s2), both electronic total energies at their own r2SCAN-3c optimized gas-phase minima (ORCA FINAL SINGLE POINT ENERGY, which includes D4 dispersion and gCP). E(t2) = -5971.5818698 Eh, E(s2) = -5971.5744113 Eh. Negative means the triplet is lower. Reference state: isolated neutral complex4, gas phase, 0 K electronic energy.",
+      "uncertainty": {
+        "value": 2.5,
+        "unit": "kcal/mol",
+        "basis": "Semi-quantitative functional uncertainty estimated from the spread across the three DFT levels tested (r2SCAN-3c -4.68, TPSSh-D4 -4.17, B3LYP-D4 -9.59 kcal/mol); no statistical error bar is available for a deterministic DFT calculation."
+      },
+      "artifact_ids": ["art_dft_geoms", "art_log_r2scan_s2", "art_log_r2scan_t2"],
+      "interpretation": "The triplet (S=1) lies below the closed-shell singlet at the r2SCAN-3c level, so the ground state is the triplet. Both states are confirmed minima (0 imaginary frequencies), so the comparison is between genuine stationary points."
+    },
+    {
+      "id": "q_dest_tpssh",
+      "name": "Singlet-triplet energy splitting at TPSSh-D4/def2-TZVPP",
+      "object_ids": ["obj_complex4_triplet", "obj_complex4_singlet"],
+      "record_ids": ["rec_tpssh_s2", "rec_tpssh_t2"],
+      "value": -4.17,
+      "unit": "kcal/mol",
+      "definition_and_reference": "Delta E_ST = E(triplet) - E(singlet) from TPSSh-D4/def2-TZVPP single points on the r2SCAN-3c optimized geometries: E(t2) = -5974.3658278 Eh, E(s2) = -5974.3591887 Eh. Negative means the triplet is lower.",
+      "uncertainty": {
+        "value": 2.5,
+        "unit": "kcal/mol",
+        "basis": "Spread across the three DFT levels tested; single-point energies on r2SCAN-3c geometries add a small geometry-consistency uncertainty."
+      },
+      "artifact_ids": ["art_log_tpssh_s2", "art_log_tpssh_t2"],
+      "interpretation": "Confirms the triplet ground state with a meta-hybrid functional chosen for 3d-metal spin-state energetics; agrees with r2SCAN-3c to within 0.5 kcal/mol."
+    },
+    {
+      "id": "q_dest_b3lyp",
+      "name": "Singlet-triplet energy splitting at B3LYP-D4/def2-TZVPP",
+      "object_ids": ["obj_complex4_triplet", "obj_complex4_singlet"],
+      "record_ids": ["rec_b3lyp_s2", "rec_b3lyp_t2"],
+      "value": -9.59,
+      "unit": "kcal/mol",
+      "definition_and_reference": "Delta E_ST = E(triplet) - E(singlet) from B3LYP-D4/def2-TZVPP single points on the r2SCAN-3c optimized geometries: E(t2) = -5971.6941424 Eh, E(s2) = -5971.6788538 Eh. Negative means the triplet is lower.",
+      "uncertainty": {
+        "value": 2.5,
+        "unit": "kcal/mol",
+        "basis": "Spread across the three DFT levels tested; B3LYP is expected to favor low-spin states, so this likely brackets the true value from the triplet-favoring side."
+      },
+      "artifact_ids": ["art_log_b3lyp_s2", "art_log_b3lyp_t2"],
+      "interpretation": "All three DFT levels agree on the sign: the triplet is the ground state. The functional spread (4.17 to 9.59 kcal/mol) quantifies the method sensitivity of the gap magnitude, not its sign."
+    },
+    {
+      "id": "q_dest_zpe",
+      "name": "Zero-point-corrected singlet-triplet splitting at r2SCAN-3c",
+      "object_ids": ["obj_complex4_triplet", "obj_complex4_singlet"],
+      "record_ids": ["rec_freq_s2", "rec_freq_t2", "rec_r2scan_opt_s2", "rec_r2scan_opt_t2"],
+      "value": -5.12,
+      "unit": "kcal/mol",
+      "definition_and_reference": "Delta E_ST including harmonic zero-point energies: [E_el(t2) + ZPE(t2)] - [E_el(s2) + ZPE(s2)] = (-5971.58187000 + 1.33221701) - (-5971.57441085 + 1.33291839) Eh. Negative means the triplet is lower. Harmonic ZPE at 0 K from the r2SCAN-3c Hessian.",
+      "uncertainty": {
+        "value": 2.5,
+        "unit": "kcal/mol",
+        "basis": "Dominant uncertainty is the electronic functional spread; the ZPE difference itself is small (ZPE(s2) - ZPE(t2) = 0.44 kcal/mol) and harmonic-mode dependent."
+      },
+      "artifact_ids": ["art_log_freq_s2", "art_log_freq_t2", "art_dft_geoms"],
+      "interpretation": "Including zero-point energy slightly increases the triplet's advantage; the ground-state assignment is unchanged."
+    },
+    {
+      "id": "q_dest_xtb",
+      "name": "GFN2-xTB triplet-singlet splitting (screening only)",
+      "object_ids": ["obj_complex4_triplet", "obj_complex4_singlet"],
+      "record_ids": ["rec_xtb_screen"],
+      "value": 15.41,
+      "unit": "kcal/mol",
+      "definition_and_reference": "E(triplet) - E(singlet) from GFN2-xTB optimizations, each at its own xTB minimum: E(triplet) = -247.1965601 Eh vs E(singlet, A1 basin) = -247.2211161 Eh. POSITIVE means xTB places the triplet ABOVE the singlet. Reported only to document the screening result; it is superseded by DFT.",
+      "uncertainty": {
+        "value": null,
+        "unit": "kcal/mol",
+        "basis": "No meaningful uncertainty assigned: this semiempirical level proved qualitatively unreliable for this system's spin and basin ordering."
+      },
+      "artifact_ids": ["art_xtb_screen", "art_analyze_xtb"],
+      "interpretation": "xTB predicts the OPPOSITE spin ordering to all three DFT levels and also misranks the conformational basins. This is recorded as a negative control: semiempirical GFN2-xTB is not a valid evidence source for the spin state of this complex."
+    },
+    {
+      "id": "q_s2_triplet",
+      "name": "Spin expectation value <S^2> of the triplet state",
+      "object_ids": ["obj_complex4_triplet"],
+      "record_ids": ["rec_r2scan_opt_t2", "rec_tpssh_t2", "rec_b3lyp_t2"],
+      "value": 2.045,
+      "unit": "dimensionless",
+      "definition_and_reference": "Expectation value of the total spin operator squared for the optimized triplet (t2). r2SCAN-3c: 2.045084; TPSSh-D4: 2.038948; B3LYP-D4: 2.051013. A pure S=1 state gives exactly 2.000; S=2 would give 6.000.",
+      "uncertainty": {
+        "value": 0.05,
+        "unit": "dimensionless",
+        "basis": "Spread across the three DFT levels (2.039-2.051); residual spin contamination of an unrestricted determinant."
+      },
+      "artifact_ids": ["art_dft_geoms", "art_log_tpssh_t2", "art_log_b3lyp_t2"],
+      "interpretation": "The triplet is only marginally spin-contaminated and is unambiguously S=1, not S=0 or S>=2. This rules out both a diamagnetic (S=0) assignment and a higher-spin (S=2) Ni(I)-like assignment."
+    },
+    {
+      "id": "q_bs_energy_gap",
+      "name": "Broken-symmetry open-shell singlet energy above the triplet",
+      "object_ids": ["obj_complex4_singlet", "obj_complex4_triplet"],
+      "record_ids": ["rec_bs", "rec_tpssh_t2"],
+      "value": 11.56,
+      "unit": "kcal/mol",
+      "definition_and_reference": "E(BS open-shell singlet, TPSSh-D4/def2-TZVPP) - E(triplet, TPSSh-D4/def2-TZVPP) = -5974.3474134 - (-5974.3658278) Eh = +11.56 kcal/mol. The broken-symmetry solution has <S^2> = 0.865. Positive means the open-shell singlet is higher than the triplet.",
+      "uncertainty": {
+        "value": 3.0,
+        "unit": "kcal/mol",
+        "basis": "Broken-symmetry DFT energies are not spin-purified and carry an additional method uncertainty beyond the functional spread."
+      },
+      "artifact_ids": ["art_log_bs", "art_log_tpssh_t2"],
+      "interpretation": "No antiferromagnetically coupled open-shell singlet lies below the triplet. The ground state is the conventional (not broken-symmetry) triplet."
+    },
+    {
+      "id": "q_ni_d_population",
+      "name": "Loewdin Ni 3d-electron population",
+      "object_ids": ["obj_complex4_singlet", "obj_complex4_triplet"],
+      "record_ids": ["rec_pop", "rec_tpssh_s2", "rec_tpssh_t2"],
+      "value": 9.34,
+      "unit": "electrons",
+      "definition_and_reference": "Sum of the five Loewdin reduced-orbital d populations on Ni(1) at TPSSh-D4/def2-TZVPP. Singlet (s2): 9.340 (dz2 2.005, dx2y2 1.894, dxz 1.876, dxy 1.822, dyz 1.743). Triplet (t2): 9.125. A formal d8 Ni(II) center has 8; a formal d6 Ni(IV) center has 6.",
+      "uncertainty": {
+        "value": 0.3,
+        "unit": "electrons",
+        "basis": "Loewdin partitioning is basis- and method-dependent; the quoted spread reflects the two spin states analyzed, not a statistical error."
+      },
+      "artifact_ids": ["art_populations", "art_log_tpssh_s2", "art_log_tpssh_t2"],
+      "interpretation": "The metal d population is far above 6, ruling out a d6 Ni(IV) description, and is close to (slightly above) the d8 count of formal Ni(II), with the excess reflecting covalent ligand-to-metal electron sharing. This is a bounded indicator, not a direct oxidation-state measurement."
+    },
+    {
+      "id": "q_ni_loewdin_charge",
+      "name": "Loewdin atomic charge on Ni",
+      "object_ids": ["obj_complex4_singlet", "obj_complex4_triplet"],
+      "record_ids": ["rec_pop", "rec_tpssh_s2", "rec_tpssh_t2"],
+      "value": -0.74,
+      "unit": "elementary charge",
+      "definition_and_reference": "Loewdin atomic charge of Ni(1) at TPSSh-D4/def2-TZVPP: -0.740 (singlet s2), -0.392 (triplet t2). Negative means Ni carries more electron density than an isolated neutral Ni atom in this partition. (Mulliken values are smaller in magnitude: -0.150 s2, -0.002 t2.)",
+      "uncertainty": {
+        "value": 0.4,
+        "unit": "elementary charge",
+        "basis": "Atomic charges are partition-dependent and not observables; the Mulliken-Loewdin spread (~0.6 e) is a better indicator of partition sensitivity than any method error."
+      },
+      "artifact_ids": ["art_populations", "art_log_tpssh_s2", "art_log_tpssh_t2"],
+      "interpretation": "The metal center is not positively charged, which is incompatible with a literal high-valent Ni(IV) center. This demonstrates that the FORMAL oxidation state (a bookkeeping device) does not equal the physical charge on the metal: complex4 is formally Ni(II) but electronically near-neutral at Ni with strongly covalent bonds."
+    },
+    {
+      "id": "q_ibo_nic_covalency",
+      "name": "IBO Ni character of the two Ni-C bonds",
+      "object_ids": ["obj_complex4_singlet"],
+      "record_ids": ["rec_ibo_s2"],
+      "value": 46.7,
+      "unit": "percent",
+      "definition_and_reference": "Intrinsic Bond Orbital Ni composition of the two Ni-C two-center bond orbitals in the closed-shell singlet: Ni-C49 (MO 164) 46.7% Ni / 58.2% C49; Ni-C59 (MO 180) 46.4% Ni / 58.2% C59. For contrast, the Ni-N bonds are 11.4-20.5% Ni (dative, N 83-87%) and the Ni-Cl bonds are 19.0-30.0% Ni (Cl 68.8-76.9%, largely chloride lone-pair donation).",
+      "uncertainty": {
+        "value": 3.0,
+        "unit": "percent",
+        "basis": "IBO atom shares are printed above a localization cutoff and depend on the localization thresholds; values are rounded to the printed precision."
+      },
+      "artifact_ids": ["art_ibo_s2", "art_log_ibo_s2"],
+      "interpretation": "The Ni-C49 and Ni-C59 bonds are genuinely covalent two-center bonds with roughly equal metal/carbon participation, whereas the Ni-N and Ni-Cl interactions are predominantly ligand-centered (dative). This is physical bonding-character evidence beyond any scalar bond index and is the key evidence that the macrocycle's carbon donors form real covalent Ni-C bonds."
+    },
+    {
+      "id": "q_ni_coord_distances",
+      "name": "Ni coordination-sphere bond lengths",
+      "object_ids": ["obj_complex4_triplet", "obj_complex4_singlet"],
+      "record_ids": ["rec_r2scan_opt_s2", "rec_r2scan_opt_t2", "rec_dft_geom_analysis"],
+      "value": 1.906,
+      "unit": "angstrom",
+      "definition_and_reference": "Ni-ligand distances (r2SCAN-3c optimized, Angstrom). Ground-state triplet (t2): Ni-C49 1.906, Ni-N7 1.970, Ni-N9 1.981, Ni-C59 2.027, Ni-Cl3 2.353, Ni-Cl5 3.139 (semi-dissociated axial chloride). Lowest singlet (s2): Ni-C49 1.936, Ni-N9 1.994, Ni-C59 2.012, Ni-N7 2.020, Ni-Cl5 2.241, Ni-Cl3 2.357. The value field is the shortest Ni-ligand distance in the ground state (Ni-C49, t2).",
+      "uncertainty": {
+        "value": 0.02,
+        "unit": "angstrom",
+        "basis": "Typical r2SCAN-3c bond-length error for 3d-metal-ligand distances; no experimental structure of this complex was provided for comparison."
+      },
+      "artifact_ids": ["art_dft_geoms", "art_geom_t2", "art_geom_s2"],
+      "interpretation": "The equatorial N2C2 plane (two N, two C donors) is essentially square-planar around Ni in both states, with two axial chlorides. In the ground-state triplet one axial chloride (Cl5) lengthens to 3.139 A and is best described as semi-dissociated, leaving an effectively five-coordinate Ni with a long secondary Cl contact; the singlet retains both chlorides (six-coordinate)."
+    },
+    {
+      "id": "q_imag_frequencies",
+      "name": "Number of imaginary harmonic frequencies (minimum check)",
+      "object_ids": ["obj_complex4_singlet", "obj_complex4_triplet"],
+      "record_ids": ["rec_freq_s2", "rec_freq_t2"],
+      "value": 0,
+      "unit": "count",
+      "definition_and_reference": "Number of imaginary (negative force-constant) harmonic modes from r2SCAN-3c frequency analysis: 0 for the singlet (s2) and 0 for the triplet (t2; ORCA reports 'Total number of imaginary perturbations ... 0', lowest real mode 8.47 cm^-1). Both computed at the respective optimized geometries.",
+      "uncertainty": {
+        "value": null,
+        "unit": "count",
+        "basis": "Deterministic count from the Hessian; no uncertainty applicable. Frequencies below ~10 cm^-1 are numerically delicate but their sign is unambiguous here."
+      },
+      "artifact_ids": ["art_log_freq_s2", "art_log_freq_t2"],
+      "interpretation": "Both the singlet and the triplet are genuine minima on the r2SCAN-3c potential-energy surface, so their energy difference is a well-defined singlet-triplet splitting rather than a comparison involving a saddle point."
+    },
+    {
+      "id": "q_relative_states",
+      "name": "Relative energies of all located stationary points",
+      "object_ids": ["obj_complex4_singlet", "obj_complex4_triplet"],
+      "record_ids": ["rec_dft_geom_analysis", "rec_r2scan_opt_s1", "rec_r2scan_opt_t1", "rec_r2scan_opt_s0", "rec_r2scan_opt_s2", "rec_r2scan_opt_t2"],
+      "value": 0.0,
+      "unit": "kcal/mol",
+      "definition_and_reference": "Electronic energies of the five located r2SCAN-3c minima relative to the global minimum (triplet t2 = 0.0): t2 0.00, s2 +4.68, t1 +6.67, s1 +9.19, s0 +85.16 kcal/mol. The value field (0.0) is the global minimum itself, the ground-state triplet t2. s1/t1 are the C59-detached basin, s0 a high-energy all-bound distortion, s2/t2 the C59-bound basin.",
+      "uncertainty": {
+        "value": 2.5,
+        "unit": "kcal/mol",
+        "basis": "Functional spread as for the singlet-triplet splitting; relative energies within the same level are more precise than the absolute functional error."
+      },
+      "artifact_ids": ["art_dft_geoms", "art_log_r2scan_t2"],
+      "interpretation": "The global minimum is the C59-bound triplet (t2). The competing singlet in the same basin is +4.68 kcal/mol higher; the alternative C59-detached basin is +6.67 to +9.19 kcal/mol higher. The ground-state assignment is therefore robust to basin choice as well as to functional."
+    }
+  ],
+  "claims": [
+    {
+      "id": "claim_ground_state_triplet",
+      "statement": "complex4's electronic ground state is an open-shell triplet (S = 1), not a singlet. The triplet minimum lies below the lowest closed-shell singlet by 4.68 kcal/mol at r2SCAN-3c, 4.17 kcal/mol at TPSSh-D4/def2-TZVPP, and 9.59 kcal/mol at B3LYP-D4/def2-TZVPP (5.12 kcal/mol at r2SCAN-3c including zero-point energy), and no broken-symmetry open-shell singlet lies lower (+11.56 kcal/mol above the triplet). Both states are confirmed minima with zero imaginary frequencies.",
+      "assessment": "supported",
+      "object_ids": ["obj_complex4_triplet", "obj_complex4_singlet"],
+      "quantity_ids": ["q_dest_r2scan3c", "q_dest_tpssh", "q_dest_b3lyp", "q_dest_zpe", "q_s2_triplet", "q_bs_energy_gap", "q_imag_frequencies", "q_relative_states"],
+      "record_ids": ["rec_r2scan_opt_s2", "rec_r2scan_opt_t2", "rec_freq_s2", "rec_freq_t2", "rec_tpssh_s2", "rec_tpssh_t2", "rec_b3lyp_s2", "rec_b3lyp_t2", "rec_bs"],
+      "artifact_ids": ["art_dft_geoms", "art_log_freq_s2", "art_log_freq_t2", "art_log_tpssh_t2", "art_log_b3lyp_t2", "art_log_bs"],
+      "validity_requirements": "Comparison made between two genuine minima of the same molecule under identical conditions (isolated gas-phase neutral, charge 0, no spin-orbit coupling), each at its own optimized geometry, with the same treatment of dispersion and counterpoise at a given level. Spin states assigned from converged <S^2> (triplet ~2.04-2.05; broken-symmetry singlet 0.865).",
+      "limits": "The sign of the splitting is consistent across all three DFT levels tested, but the magnitude (4.2-9.6 kcal/mol) is functional-dependent; no ab initio multireference or CCSD(T) benchmark was computed. The gas-phase, isolated-molecule, no-spin-orbit model is an approximation to any real condensed-phase environment. GFN2-xTB disagrees in sign and is excluded as evidence."
+    },
+    {
+      "id": "claim_coordination_bonding",
+      "statement": "Ni in complex4 sits in an essentially square-planar equatorial N2C2 donor plane (N7, N9, C49, C59) inherited from the fused carbaporphyrin macrocycle. The two Ni-C bonds are genuinely covalent two-center bonds (IBO Ni character 46.4-46.7%, C character ~58%), whereas the two Ni-N bonds are dative (Ni character 11-21%, N 83-87%) and the two Ni-Cl bonds are largely ligand-centered (Ni character 19-30%, Cl 69-77%). In the ground-state triplet one axial chloride (Cl5) is semi-dissociated at 3.139 A, making Ni effectively five-coordinate with a long secondary Cl contact; the excited singlet retains both chlorides (six-coordinate, Ni-Cl 2.241/2.357 A).",
+      "assessment": "supported",
+      "object_ids": ["obj_complex4_triplet", "obj_complex4_singlet"],
+      "quantity_ids": ["q_ibo_nic_covalency", "q_ni_coord_distances"],
+      "record_ids": ["rec_ibo_s2", "rec_r2scan_opt_s2", "rec_r2scan_opt_t2", "rec_dft_geom_analysis", "rec_graph_build"],
+      "artifact_ids": ["art_ibo_s2", "art_dft_geoms", "art_geom_t2", "art_geom_s2", "art_log_ibo_s2"],
+      "validity_requirements": "Bonding character assigned from an IAO-IBO decomposition of the converged closed-shell singlet occupied space, cross-read against optimized bond lengths; coordination geometry read directly from the converged r2SCAN-3c structures and cross-checked against xTB Wiberg bond orders (Ni-C49 0.861 > Ni-N9 0.737 > Ni-Cl ~0.56-0.58 > Ni-N7 0.461).",
+      "limits": "IBO composition depends on localization thresholds and is reported for the closed-shell singlet (the cleanest case); the triplet's bonding character is inferred from spin populations and geometry rather than a separate IBO run. Scalar bond indices (Wiberg/Mayer) alone were treated as insufficient, as required; the IBO decomposition supplies the orbital-resolved evidence. 'Semi-dissociated' describes a 3.14 A Ni...Cl contact, which is longer than a normal Ni-Cl bond (~2.3 A) but shorter than fully separated ions."
+    },
+    {
+      "id": "claim_formal_ni2_d8",
+      "statement": "The self-consistent formal valence account is Ni(II), d8: the two chlorides are Cl-, and the neutral fused macrocycle behaves as a neutral N2C2 donor set in this bookkeeping (equivalently, the overall neutral complex is [Ni(II)(L)Cl2] with neutral L). This formal assignment is consistent with the computed electronic structure - metal-centered S=1 spin, Ni d population 9.13-9.34, near-neutral/negative Ni charge - but the formal +2 label is charge bookkeeping, not a measured physical charge on the metal.",
+      "assessment": "supported",
+      "object_ids": ["obj_complex4_triplet", "obj_complex4_singlet"],
+      "quantity_ids": ["q_ni_d_population", "q_ni_loewdin_charge", "q_s2_triplet", "q_ibo_nic_covalency"],
+      "record_ids": ["rec_pop", "rec_ibo_s2", "rec_graph_build", "rec_tpssh_t2", "rec_tpssh_s2"],
+      "artifact_ids": ["art_populations", "art_ibo_s2", "art_input_identity", "art_log_tpssh_t2"],
+      "validity_requirements": "Charge balance on the neutral 678-electron molecule: formal Ni(II) + two Cl- + neutral macrocycle gives net 0. Electron parity excludes odd-electron Ni(I) (which would be a doublet, contradicting <S^2> ~ 2.04 = S=1). The d8 count is consistent with the metal-centered S=1 spin and the d population of 9.1-9.3 after allowing for covalent mixing.",
+      "limits": "Formal oxidation state is a convention, not an observable; the Loewdin/Mulliken/IBO partitions that support it are basis- and method-dependent. The excess d population (>8) and the negative Loewdin Ni charge quantify covalency and should not be read as a literal fractional oxidation state. No X-ray structure, spectroscopy, or redox measurement was supplied to anchor the formal assignment experimentally."
+    },
+    {
+      "id": "claim_reject_ni4_ni0_ni1",
+      "statement": "A Ni(IV) d6 description is rejected: it would require a diamagnetic closed-shell singlet ground state and a metal d population near 6, but the closed-shell singlet is 4.17-9.59 kcal/mol above the triplet and the computed Ni d population is 9.13-9.34 with a non-positive Ni charge. Ni(0) d10 and Ni(I) d9 are also rejected: Ni(I) would give an odd-electron doublet contradicting the even electron count (678) and the clean S=1 state, and Ni(0) would require an implausible ligand charge set for a neutral complex with two chloride ligands. The high IBO Ni population (17.39 e) and negative Loewdin Ni charge reflect covalent electron sharing in a formally Ni(II) complex, not literal low-valent Ni.",
+      "assessment": "supported",
+      "object_ids": ["obj_complex4_triplet", "obj_complex4_singlet"],
+      "quantity_ids": ["q_ni_d_population", "q_ni_loewdin_charge", "q_dest_r2scan3c", "q_s2_triplet", "q_ibo_nic_covalency"],
+      "record_ids": ["rec_pop", "rec_ibo_s2", "rec_freq_t2", "rec_bs", "rec_graph_build"],
+      "artifact_ids": ["art_populations", "art_ibo_s2", "art_dft_geoms", "art_log_freq_t2"],
+      "validity_requirements": "Rejection rests on the combination of (i) the computed spin-state ordering at three DFT levels with both states confirmed as minima, (ii) the metal d population and charge partitioning, and (iii) exact charge/electron-parity bookkeeping on the supplied neutral 678-electron formula.",
+      "limits": "These rejections are made within the DFT model and the standard formal-oxidation-state convention. A genuinely different electronic-structure model (e.g. strong multireference character not captured by these single-reference DFT treatments) could in principle modify the picture, though the clean <S^2> values and the consistency across functionals make this unlikely."
+    },
+    {
+      "id": "claim_xtb_unreliable",
+      "statement": "GFN2-xTB is not a reliable evidence source for the electronic structure of this complex: it predicts the opposite spin ordering (triplet 15.41 kcal/mol ABOVE the singlet) and the opposite basin ordering to DFT. It was used only for conformational screening, and its spin-state and structural rankings were explicitly superseded by DFT.",
+      "assessment": "supported",
+      "object_ids": ["obj_complex4_triplet", "obj_complex4_singlet"],
+      "quantity_ids": ["q_dest_xtb", "q_relative_states"],
+      "record_ids": ["rec_xtb_screen", "rec_r2scan_opt_s2", "rec_r2scan_opt_t2"],
+      "artifact_ids": ["art_xtb_screen", "art_dft_geoms"],
+      "validity_requirements": "Comparison of converged xTB minima against converged r2SCAN-3c minima for the same molecule; the disagreement is qualitative (sign reversal), not merely quantitative.",
+      "limits": "This is a statement about this particular system and method, not a general benchmark of GFN2-xTB. The practical consequence for this work is that all spin-state and basin conclusions rest on DFT, with xTB confined to geometry screening."
+    }
+  ],
+  "artifacts": [
+    {"id": "art_input_identity", "path": "data/complex4_identity.json", "sha256": "7f3651174cf9a9a74ceaf30eca09e511f22a5632dc8f3de8fe69c301adc70c0b", "kind": "data", "origin": "external_reference", "description": "Supplied task input: atom/bond connectivity table for complex4 (adjacency only; no coordinates, bond orders, or state assignment). Atom numbering used throughout the report follows this file."},
+    {"id": "art_build_structure", "path": "code/build_structure.py", "sha256": "73b81719529703e0cd0ca8af8c49bfbb0ddecb69a6b1b46def026ab60b5c107d", "kind": "analysis_code", "origin": "new_calculation", "description": "Graph analysis of the supplied adjacency (rings, coordination sphere, electron count) and first 3D structure generation."},
+    {"id": "art_generate_starts", "path": "code/generate_starts.py", "sha256": "556cab924050ec861c769fd622416f33e7c4d79b8676147f3469405263e289e1", "kind": "analysis_code", "origin": "new_calculation", "description": "Coordination-constrained ETKDG embedding (v4) generating six starting-geometry variants A1/A2/B1/B2/C1/C2 with a square-planar N2C2 Ni plane and axial chlorides."},
+    {"id": "art_make_c59bound", "path": "code/make_c59bound_start.py", "sha256": "3e0e58d33ae82488d3f548a0d8606e1629c8f4e4860cac29b534f3dc22f469e8", "kind": "analysis_code", "origin": "new_calculation", "description": "Builds the purpose-made C59-bound starting geometry that located the s2/t2 (lowest) basin."},
+    {"id": "art_analyze_xtb", "path": "code/analyze_xtb_v2.py", "sha256": "b3af806d53cba370fcc1fb396c76c6e429cda29ed42a9e1875971a45814469b2", "kind": "analysis_code", "origin": "new_calculation", "description": "Parses GFN2-xTB outputs (xtbopt.xyz, Wiberg bond orders, energies) into xtb_screen_v2.json."},
+    {"id": "art_extract_cont", "path": "code/extract_continuation.py", "sha256": "63e29f5f4eec25704c34cd05ea95ad0413055e27f45e2fc05d3edab1b16fa22b", "kind": "analysis_code", "origin": "new_calculation", "description": "Extracts the last complete geometry block from the three outage-interrupted ORCA optimization logs to build restart coordinates."},
+    {"id": "art_analyze_geoms", "path": "code/analyze_dft_geoms.py", "sha256": "f27af26e90df0a27aab4a741b4922596e6bf54194201e04f45e73aefd6a77c07", "kind": "analysis_code", "origin": "new_calculation", "description": "Extracts final geometries, energies, <S^2>, coordination spheres and key distances from the five converged r2SCAN-3c logs; writes geom_*.xyz and dft_geoms_v3.json."},
+    {"id": "art_extract_pop", "path": "code/extract_populations.py", "sha256": "75e49cc1a89647aa86de0a5b6f614d886288151d8538857c376ad4753f142d34", "kind": "analysis_code", "origin": "new_calculation", "description": "Parses Mulliken/Loewdin charges and spin populations, Loewdin reduced-orbital Ni d populations, and Mayer valences from the TPSSh logs."},
+    {"id": "art_extract_ibo", "path": "code/extract_ibo.py", "sha256": "2625d33bb50526960eb1a26239e3823372ec032bd6956d2470fe94950c29911b", "kind": "analysis_code", "origin": "new_calculation", "description": "Parses the ORCA IAO-IBO sections into per-atom lone pairs, Ni two-center bond orbitals with atom shares, and the IBO Ni population."},
+    {"id": "art_inp_singlet_opt", "path": "code/orca_singlet_r2scan3c_opt.inp", "sha256": "96ac06c9e76f4e62e6ded8b0709ab2feb5a42cf9bb874d0ee87cae8c101f587b", "kind": "native_input", "origin": "new_calculation", "description": "ORCA r2SCAN-3c closed-shell singlet geometry-optimization input (complex4, charge 0, multiplicity 1)."},
+    {"id": "art_inp_triplet_opt", "path": "code/orca_triplet_r2scan3c_opt.inp", "sha256": "b79601a49b6a2f39e0480d0c3bddbfbd464cf9d6a812dd845520f1dafafe6728", "kind": "native_input", "origin": "new_calculation", "description": "ORCA r2SCAN-3c triplet geometry-optimization input (charge 0, multiplicity 3)."},
+    {"id": "art_inp_s2_opt", "path": "code/orca_s2_r2scan3c_opt.inp", "sha256": "7560256656874145ce726b501a13cee94a530658760480b6853750f718da62ae", "kind": "native_input", "origin": "new_calculation", "description": "ORCA r2SCAN-3c closed-shell singlet optimization input for the C59-bound starting geometry (located the lowest singlet s2)."},
+    {"id": "art_inp_tpssh_s", "path": "code/orca_s_tpssh_nbo.inp", "sha256": "5bac67a43a55307232d46c463f320672b662a7a6912e17b70822a8c1e6e1930c", "kind": "native_input", "origin": "new_calculation", "description": "ORCA TPSSh-D4/def2-TZVPP closed-shell singlet single-point input with population analysis."},
+    {"id": "art_inp_tpssh_t", "path": "code/orca_t_tpssh_nbo.inp", "sha256": "1972957d08813f55487bd3623adcb25de9f08f9c9bd9943202d9b1f349f3046d", "kind": "native_input", "origin": "new_calculation", "description": "ORCA TPSSh-D4/def2-TZVPP triplet single-point input with population analysis."},
+    {"id": "art_inp_ibo", "path": "code/orca_s_tpssh_ibo.inp", "sha256": "b97608901fd7e0f5ffaec81695c5a2e4779efc6683bffb5fdb58756d6f84cdcd", "kind": "native_input", "origin": "new_calculation", "description": "ORCA TPSSh-D4/def2-TZVPP closed-shell singlet input with IAO-IBO localization (LocMet IAOIBO, PrintLevel 2)."},
+    {"id": "art_inp_b3lyp_s", "path": "code/orca_s_b3lyp.inp", "sha256": "0e2094dcadff07540aabab605296846c08d9415a853a295e5cb430135a42877e", "kind": "native_input", "origin": "new_calculation", "description": "ORCA B3LYP-D4/def2-TZVPP closed-shell singlet single-point input."},
+    {"id": "art_inp_b3lyp_t", "path": "code/orca_t_b3lyp.inp", "sha256": "864d6e04dd33611f1bbeee1de999476873c217f8901e8a52f5d3b6a18b1c59df", "kind": "native_input", "origin": "new_calculation", "description": "ORCA B3LYP-D4/def2-TZVPP triplet single-point input."},
+    {"id": "art_inp_bs", "path": "code/orca_s_tpssh_bs.inp", "sha256": "568f70f965da5e57d45b747e3316215752ac0e614310b5a57ca5fbdb786a114a", "kind": "native_input", "origin": "new_calculation", "description": "ORCA TPSSh-D4 broken-symmetry open-shell singlet input (%scf BrokenSym 1,1 with a high-spin triplet seed)."},
+    {"id": "art_inp_freq_s", "path": "code/orca_s_freq.inp", "sha256": "16e1d83ffcda55ad100296ebf931fb43276355cc597361a3bd9be9305aa4dfc8", "kind": "native_input", "origin": "new_calculation", "description": "ORCA r2SCAN-3c harmonic-frequency input for the singlet minimum (PAL16/maxcore 5000 after the OOM retry)."},
+    {"id": "art_inp_freq_t", "path": "code/orca_t_freq.inp", "sha256": "064815859581836e022d7385d366d131959dda9bcd672384d71b1b40f580acf5", "kind": "native_input", "origin": "new_calculation", "description": "ORCA r2SCAN-3c harmonic-frequency input for the triplet minimum."},
+    {"id": "art_starts_report", "path": "outputs/execution_jobs/job_40201e44be1044f19497c189aa7e9220/outputs/starts_report_v3.json", "sha256": "587fe1cb1486c874954828d45a75071e72e2b270c695fcf6e79b9d01feffa832", "kind": "analysis_output", "origin": "derived_analysis", "description": "Report of the six generated starting geometries and their coordination-geometry checks."},
+    {"id": "art_xtb_screen", "path": "outputs/execution_jobs/job_c2fb36d295644d61864b907798f55144/outputs/xtb_screen_v2.json", "sha256": "f98a30f72e61e47e7362338ceecf44ba6df873fdfeae22bf74af35c22c93b086", "kind": "analysis_output", "origin": "derived_analysis", "description": "GFN2-xTB screening results: energies, HOMO-LUMO gaps, Ni coordination spheres and Wiberg bond orders for variants A1-C2 plus triplet (T) and quintet (Q); spin gaps vs the singlet minimum."},
+    {"id": "art_continuation_report", "path": "outputs/execution_jobs/job_d7f9241786904ac492e782a08c58e438/outputs/continuation_report.json", "sha256": "20ff47063c6180a0c37d1f3e1ca80d4d74812172eaf64e3dd662e66edaca81fc", "kind": "analysis_output", "origin": "derived_analysis", "description": "Record of the geometries recovered from the three outage-interrupted optimizations and used as restart coordinates."},
+    {"id": "art_dft_geoms", "path": "outputs/execution_jobs/job_5628643665b04f47a466c6467eb3cf65/outputs/dft_geoms_v3.json", "sha256": "60d1f21a0c2ae9990ced42b917f0d1db2bb2ffff2fade090f152414f4f4db6cb", "kind": "analysis_output", "origin": "derived_analysis", "description": "Consolidated r2SCAN-3c results for the five stationary points (s1, t1, s0, s2, t2): final energies, <S^2>, coordination spheres, key bond lengths and relative energies."},
+    {"id": "art_geom_s2", "path": "outputs/execution_jobs/job_5628643665b04f47a466c6467eb3cf65/outputs/geom_s2.xyz", "sha256": "c7c30194096440227933d993734884f7eb411c4fea94c7052bd610682c7f0f8d", "kind": "structure", "origin": "new_calculation", "description": "Optimized r2SCAN-3c structure of the lowest closed-shell singlet (s2, C59-bound, six-coordinate)."},
+    {"id": "art_geom_t2", "path": "outputs/execution_jobs/job_5628643665b04f47a466c6467eb3cf65/outputs/geom_t2.xyz", "sha256": "3984dca124b2fa81b4fc8b09d27c4f2504605460122cd75cda9f685f0edbfb64", "kind": "structure", "origin": "new_calculation", "description": "Optimized r2SCAN-3c structure of the triplet global minimum (t2, C59-bound, one axial chloride semi-dissociated). This is the ground-state structure."},
+    {"id": "art_populations", "path": "outputs/execution_jobs/job_1924bf1a2bd343e5a6c3df0700ee32ee/outputs/populations_tpssh_final.json", "sha256": "8a2455f6f5c5a1ba5913e513f03509f5f8a3906f8681d82feb4a3b9238014c1c", "kind": "analysis_output", "origin": "derived_analysis", "description": "Mulliken/Loewdin charges and spin populations, Loewdin reduced-orbital Ni d populations and spin for the singlet (s2) and triplet (t2) at TPSSh-D4/def2-TZVPP."},
+    {"id": "art_ibo_s2", "path": "outputs/execution_jobs/job_e75c02212fe04f628bae1dbd37ae607e/outputs/ibo_analysis_s2.json", "sha256": "6425562a158bb5a71d99d9338a0c111310d49a15d61fa4b7ef1b1da08da58cd9", "kind": "analysis_output", "origin": "derived_analysis", "description": "IAO-IBO decomposition of the closed-shell singlet: Ni two-center bond orbitals with atom shares (Ni-C49, Ni-C59, Ni-N7, Ni-N9, Ni-Cl3, Ni-Cl5), Ni-localized nonbonding orbitals, and the IBO Ni population."},
+    {"id": "art_ibo_s1", "path": "outputs/execution_jobs/job_40857960988e4cba80d9909cd79c7437/outputs/ibo_analysis.json", "sha256": "5a2221d82b6775275ac8202be0bb285d5345699b5b1a640ac50b5eb407502648", "kind": "analysis_output", "origin": "derived_analysis", "description": "IAO-IBO decomposition for the earlier (superseded) singlet basin s1, retained for provenance."},
+    {"id": "art_log_r2scan_s2", "path": "outputs/execution_jobs/job_795217465a6e4cd78a4405d7e94f7900/stdout.log", "sha256": "cfa35e71959bf0b354df088458c811e7d6304bf27f759430665ea294bc413794", "kind": "native_output", "origin": "new_calculation", "description": "ORCA r2SCAN-3c optimization log for the C59-bound closed-shell singlet (s2): E = -5971.5744113 Eh."},
+    {"id": "art_log_r2scan_t2", "path": "outputs/execution_jobs/job_21e7d48430b946d49dc1498d24352d9e/stdout.log", "sha256": "04b9b6cf184e3ab6c8a395afd4f434d1aa04e0b7b62a24befdcef3e81fa502dc", "kind": "native_output", "origin": "new_calculation", "description": "ORCA r2SCAN-3c optimization log for the C59-bound triplet (t2): E = -5971.5818698 Eh, <S^2> = 2.045 - the global minimum."},
+    {"id": "art_log_tpssh_s2", "path": "outputs/execution_jobs/job_945828840a3b42fcabe298bc6e771532/stdout.log", "sha256": "1b4de527521a94632bd3ba816ed0d54bd43592f051ded44e71be59e69cb34928", "kind": "native_output", "origin": "new_calculation", "description": "ORCA TPSSh-D4/def2-TZVPP singlet single-point log: E = -5974.3591887 Eh with Mulliken/Loewdin/Mayer populations."},
+    {"id": "art_log_tpssh_t2", "path": "outputs/execution_jobs/job_7bc7b9bd11504a64b4a50c0fbd4e0236/stdout.log", "sha256": "599e8a6b4e3e3c8821744a5f7748664fde4a149ec3c6762bd58b125d734fc6d1", "kind": "native_output", "origin": "new_calculation", "description": "ORCA TPSSh-D4/def2-TZVPP triplet single-point log: E = -5974.3658278 Eh, <S^2> = 2.039, with spin populations."},
+    {"id": "art_log_b3lyp_s2", "path": "outputs/execution_jobs/job_491b460104ce4a42914f4fa819894a9e/stdout.log", "sha256": "9a3432908615f41f415ba061ae01a18cfd614e9b6189a1699889277cc599aca3", "kind": "native_output", "origin": "new_calculation", "description": "ORCA B3LYP-D4/def2-TZVPP singlet single-point log: E = -5971.6788538 Eh."},
+    {"id": "art_log_b3lyp_t2", "path": "outputs/execution_jobs/job_1056df0d727a48bfbbfbbb68099e3b64/stdout.log", "sha256": "51c47b0bc22e8720ed7d5ff429639bb6aa4c847a5766bbefee0f335497928c9b", "kind": "native_output", "origin": "new_calculation", "description": "ORCA B3LYP-D4/def2-TZVPP triplet single-point log: E = -5971.6941424 Eh, <S^2> = 2.051."},
+    {"id": "art_log_ibo_s2", "path": "outputs/execution_jobs/job_3567bdeea5a248aba1a90b2e79732636/stdout.log", "sha256": "5a2b2e04dacab0c54918ed8253613ac20572ebffbae77ba677901e5913ee9da7", "kind": "native_output", "origin": "new_calculation", "description": "ORCA TPSSh IAO-IBO localization log for the closed-shell singlet (source of the bonding-character decomposition)."},
+    {"id": "art_log_bs", "path": "outputs/execution_jobs/job_fc90587e074c4491932146fce276cf75/stdout.log", "sha256": "7394a4d3becfb29b7e38170398dbdc52070c73af343f6264c2b4d3d1b794298d", "kind": "native_output", "origin": "new_calculation", "description": "ORCA TPSSh broken-symmetry open-shell singlet log: E = -5974.3474134 Eh, <S^2> = 0.865."},
+    {"id": "art_log_freq_s2", "path": "outputs/execution_jobs/job_03b7f53392374cd5a5f60db5a395701f/stdout.log", "sha256": "1b428c417cd4538d3981780491c8f75bff026470e7db3a773fb0096c1a0cd111", "kind": "native_output", "origin": "new_calculation", "description": "ORCA r2SCAN-3c harmonic-frequency log for the singlet: 0 imaginary frequencies, ZPE = 1.33291839 Eh."},
+    {"id": "art_log_freq_t2", "path": "outputs/execution_jobs/job_2d6b67d4872f4fa4975da220188e3792/stdout.log", "sha256": "9379ef94c4ce05fe73546b75c785b035af15f890c8f5339f94a3abc8402c6069", "kind": "native_output", "origin": "new_calculation", "description": "ORCA r2SCAN-3c harmonic-frequency log for the triplet: 0 imaginary frequencies (lowest real mode 8.47 cm^-1), ZPE = 1.33221701 Eh."}
+  ],
+  "conclusion": {
+    "answer": "complex4's electronic ground state is an open-shell triplet (S = 1). The triplet minimum lies below the lowest closed-shell singlet by 4.68 kcal/mol at r2SCAN-3c, 4.17 kcal/mol at TPSSh-D4/def2-TZVPP and 9.59 kcal/mol at B3LYP-D4/def2-TZVPP (5.12 kcal/mol zero-point corrected at r2SCAN-3c); both states are genuine minima (0 imaginary frequencies) and no broken-symmetry open-shell singlet lies lower (+11.56 kcal/mol). Structurally, Ni sits in an essentially square-planar equatorial N2C2 donor plane (N7, N9 and the two macrocyclic carbons C49, C59) with two axial chlorides; in the ground-state triplet the axial Cl5 is semi-dissociated (Ni-Cl5 3.139 A), leaving an effectively five-coordinate Ni. The Ni-C49 and Ni-C59 bonds are genuinely covalent (IBO Ni character 46.4-46.7%), the Ni-N bonds are dative (Ni 11-21%), and the Ni-Cl bonds are largely ligand-centered (Ni 19-30%). The self-consistent formal valence account is Ni(II), d8 (two Cl- plus a neutral N2C2 macrocycle in a neutral 678-electron complex). This formal +2 assignment is bookkeeping, not a measured charge: the computed Loewdin Ni d population is 9.13-9.34 (above the formal 8, reflecting covalent mixing) and the Loewdin Ni charge is -0.74 (singlet) / -0.39 (triplet), i.e. the metal is electron-rich. Ni(IV) d6 is rejected (wrong spin ground state and d population far from 6); Ni(0)/Ni(I) are rejected by electron parity and charge balance. The electronic evidence therefore identifies the FORMAL oxidation state as Ni(II) and bounds the physical metal d count at roughly 9, but does not - and cannot - yield a unique physical 'oxidation state' as an observable; the metal is best described as a highly covalent, near-neutral d8 Ni(II) center.",
+    "assessment": "supported",
+    "claim_ids": ["claim_ground_state_triplet", "claim_coordination_bonding", "claim_formal_ni2_d8", "claim_reject_ni4_ni0_ni1", "claim_xtb_unreliable"],
+    "scope": "Isolated gas-phase neutral complex4 (C87H72Cl2N2NiO) modeled by Kohn-Sham DFT (r2SCAN-3c geometries/frequencies; TPSSh-D4 and B3LYP-D4 def2-TZVPP single points) with IAO-IBO and Loewdin/Mulliken/Mayer population analysis. Covers the ground-state spin assignment, coordination/bonding characterization, formal valence account and its limits. Water reactivity, aromaticity, spectroscopy and kinetics were out of scope per the task. No experimental structure or spectra were supplied, so all evidence is computational and comparative.",
+    "remaining_questions": "Open items that remain beyond this study's scope: (1) condensed-phase effects - solvent, crystal packing or counterions could shift the small (4-10 kcal/mol) singlet-triplet gap and could re-bind the semi-dissociated axial chloride; (2) a multireference ab initio benchmark (e.g. CASSCF/NEVPT2 or CCSD(T)) of the gap magnitude, since only DFT functionals were compared; (3) spin-orbit coupling and zero-field-splitting parameters for the triplet, relevant to any EPR/magnetism comparison; (4) anharmonic and low-frequency-mode treatment, since several modes lie below 90 cm^-1; (5) experimental anchors (X-ray structure, EPR, magnetic susceptibility, redox potentials) were not supplied and would be needed to validate the formal Ni(II)/triplet assignment against measurement."
+  },
+  "resources": {
+    "engine_starts": 50,
+    "wall_seconds": 260000,
+    "allocated_core_hours": 1230,
+    "measurement_basis": "engine_starts is the exact count of managed computation jobs recorded by the runner for this run (50 total: 40 succeeded, 4 failed on scripting/resource-config errors and later retried, 6 cancelled - 3 by an infrastructure outage and later resumed from recovered geometries, 3 superseded). wall_seconds and allocated_core_hours are approximate totals summed by hand from the scheduler-reported per-job durations multiplied by requested cores for the 50 jobs (the largest consumers being the r2SCAN-3c optimizations and the two harmonic-frequency jobs at 16 cores each and the TPSSh/B3LYP/IBO single points at 20 cores each); they exclude the unrecorded partial CPU time of the 3 outage-interrupted jobs, so the true totals are somewhat higher. Values are rounded; they are bookkeeping estimates, not measured scientific quantities. Peak allocation respected the task budget of 48 CPU cores / 204800 MiB / 0 GPU; individual jobs used 16-20 cores and up to 100000 MiB."
+  },
+  "limitations": [
+    "All results are for an isolated gas-phase neutral molecule. No solvent, crystal packing, counterions or intermolecular interactions were modeled; the 4-10 kcal/mol singlet-triplet gap and the semi-dissociated axial chloride could shift in a condensed phase.",
+    "Electronic structure is from Kohn-Sham DFT only (r2SCAN-3c for geometries/frequencies; TPSSh-D4 and B3LYP-D4 def2-TZVPP single points). No ab initio multireference (CASSCF/NEVPT2) or CCSD(T) benchmark was computed, so the gap magnitude carries a functional uncertainty of a few kcal/mol; the sign (triplet ground state) is consistent across all three levels.",
+    "TPSSh and B3LYP energies are single points on r2SCAN-3c geometries (no TPSSh/B3LYP geometry relaxation), a standard but imperfect geometry/energy level consistency.",
+    "Spin-orbit coupling was neglected; the triplet is treated as a pure S=1 spin multiplet with no zero-field splitting.",
+    "Harmonic frequencies use the quasi-harmonic RRHO approximation with many very low-frequency modes (lowest 8.47 cm^-1 in the triplet), so thermal and entropic corrections are approximate; only zero-point corrections were used in the final gap.",
+    "Formal oxidation state is a bookkeeping convention, not an observable. Loewdin/Mulliken charges, Loewdin d populations and IBO atom shares are basis-, method- and partition-dependent indicators used to bound the metal d count and rule out Ni(IV)/Ni(0)/Ni(I); they must not be read as literal fractional charges or fractional oxidation states.",
+    "GFN2-xTB misranked both the spin states and the conformational basins for this complex; it was used only for geometry screening and none of its energetic or spin-ordering results support the conclusions.",
+    "NBO analysis was unavailable in this environment (NBOEXE not configured); IAO-IBO localization plus Loewdin/Mayer analyses were used instead for bonding character. A Mayer-valence extraction did not parse from the logs and is not reported.",
+    "The supplied input contained connectivity only. Bond orders, protonation states and the 3D structure were all generated computationally; although multiple independent starting geometries converged to consistent low-energy basins, no experimental structure was available to validate the atom mapping or conformation independently.",
+    "The physical bonding-character conclusion for the triplet rests on geometry and spin populations; the orbital-resolved IBO decomposition was performed on the closed-shell singlet (the cleaner case), not separately on the triplet."
+  ],
+  "failure_report": {
+    "missing_inputs_or_failed_steps": "No required input was missing: data/complex4_identity.json supplied the full connectivity. Steps that failed and were resolved: (1) two early starting-geometry scripts failed on RDKit API misuse ('Bad Conformer Id'; ETKDGv3 coordMap attribute) and were rewritten; (2) the first broken-symmetry run failed on incorrect ORCA BrokenSym syntax and was corrected to '%scf BrokenSym 1,1' with a high-spin seed; (3) the first singlet frequency job exceeded the 80000 MB memory limit at PAL20/maxcore 4000 and was rerun at PAL16/maxcore 5000 with a 100000 MB limit; (4) NBO population analysis was unavailable (NBOEXE not set) and was replaced by IAO-IBO + Loewdin/Mayer analysis. Separately, an infrastructure interruption cancelled three running r2SCAN-3c optimizations; their last geometries were extracted from the partial logs and the optimizations were resumed to convergence. No scientific step was left unresolved and no result in this report depends on a failed calculation.",
+    "attempt_record_ids": ["rec_failed_starts_v1", "rec_failed_brokensym_v1", "rec_failed_freq_v1", "rec_extract_continuation", "rec_r2scan_opt_s1", "rec_r2scan_opt_t1", "rec_r2scan_opt_s0"],
+    "evidence_ids": ["art_generate_starts", "art_inp_bs", "art_inp_freq_s", "art_extract_cont", "art_continuation_report", "art_log_freq_s2", "art_log_freq_t2"],
+    "release_condition": "All four required questions are answered with converging evidence: the ground state (triplet, S=1, confirmed at three DFT levels with both states verified as minima), the coordination/bonding environment (N2C2 equatorial plane plus axial chlorides, with IBO-resolved covalent Ni-C bonds), the formal valence account (Ni(II) d8, consistent with charge balance and the computed electronic structure), and the explicit limits of oxidation-state identification. No jobs remain running or queued, and every quantity reported is traceable to a hashed artifact at its original workspace path."
+  }
+}

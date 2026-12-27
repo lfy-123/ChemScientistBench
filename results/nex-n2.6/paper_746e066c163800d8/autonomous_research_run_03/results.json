@@ -1,0 +1,2548 @@
+{
+ "paper_id": "paper_746e066c163800d8",
+ "research_question": "How does the molecular structure of the four supplied helicenes (compound_1 C30H18, compound_3 C36H20, compound_5 C48H24, compound_7 C52H24) control their static (omega=0, gas-phase, neutral singlet) first hyperpolarizability response beta_HRS(0;0,0) and the character of the beta tensor, quantified by the irreducible dipole (J=1) / octupole (J=3) decomposition?",
+ "methods": [
+  {
+   "id": "m_seed",
+   "software_and_version": "Python 3 / NumPy 2.4.6 (custom builder, code/build_helical2.py)",
+   "model_and_settings": "Explicit hexagonal-lattice tiling (C-C 1.40 A) of the SSSR ring-fusion graph with BFS walk; hydrogens on external bisectors (C-H 1.09 A); vertical lift z = 0.80 A x ring-BFS depth to resolve the self-overlapping planar spiral",
+   "domain_of_validity": "Catacondensed fused benzenoids whose planar embedding self-overlaps (helicenes); produces P-type helical seeds, not equilibrium geometries",
+   "reason_for_choice": "RDKit ETKDG and the OpenBabel 3D builder both failed to embed these fused helicenes (0 conformers / wrong fusion geometry), so the connectivity was realized directly",
+   "evidence_ids": [
+    "ev_code_seed",
+    "ev_seed_summary",
+    "ev_seed_c1",
+    "ev_seed_c3",
+    "ev_seed_c5",
+    "ev_seed_c7"
+   ]
+  },
+  {
+   "id": "m_xtb",
+   "software_and_version": "xtb 6.7.1 (GFN2-xTB)",
+   "model_and_settings": "--gfn 2 --ohess tight --chrg 0 --uhf 0; 4 cores / 8 GB per job; geometry optimization followed by analytical Hessian",
+   "domain_of_validity": "GFN2-xTB parametrization: closed-shell organic molecules, gas phase; geometries and vibrational check, not quantitative response",
+   "reason_for_choice": "Fast, robust optimization + minimum verification (no imaginary frequencies) for 48-76 atom helicenes; supplies geometries for all DFT response calculations",
+   "evidence_ids": [
+    "ev_xtb_log_c1",
+    "ev_xtb_log_c3",
+    "ev_xtb_log_c5",
+    "ev_xtb_log_c7",
+    "ev_xtb_vib_c1",
+    "ev_xtb_vib_c3",
+    "ev_xtb_vib_c5",
+    "ev_xtb_vib_c7",
+    "ev_geom_c1",
+    "ev_geom_c3",
+    "ev_geom_c5",
+    "ev_geom_c7"
+   ]
+  },
+  {
+   "id": "m_g16_b3lyp_svp",
+   "software_and_version": "Gaussian 16, Revision C.01",
+   "model_and_settings": "#p B3LYP/Def2SVP Polar Int=UltraFine SCF=Tight, %mem=40GB, %nprocshared=12; analytic CPHF static (omega=0) polarizability and first hyperpolarizability; beta sign converted to beta_ijk = d2mu_i/dE_j dE_k",
+   "domain_of_validity": "Static limit only (problem states 4556 nm is not the static limit); isolated neutral singlets; B3LYP/def2-SVP electronic structure on fixed GFN2-xTB geometries",
+   "reason_for_choice": "Primary production level: analytic derivatives avoid finite-difference noise; route validated on a water pilot against PySCF finite fields (beta agreement ~0.1%)",
+   "evidence_ids": [
+    "ev_g16_c1_b3lyp_defs",
+    "ev_g16_c3_b3lyp_defs",
+    "ev_g16_c5_b3lyp_defs",
+    "ev_g16_c7_b3lyp_defs",
+    "ev_water_g16",
+    "ev_water_ff",
+    "ev_deck_manifest"
+   ]
+  },
+  {
+   "id": "m_g16_cam_svp",
+   "software_and_version": "Gaussian 16, Revision C.01",
+   "model_and_settings": "#p CAM-B3LYP/Def2SVP Polar Int=UltraFine SCF=Tight, %mem=40GB, %nprocshared=12; same CPHF observables",
+   "domain_of_validity": "As m_g16_b3lyp_svp with a long-range-corrected hybrid functional",
+   "reason_for_choice": "Functional sensitivity check: B3LYP often overestimates charge-transfer contributions to beta; CAM-B3LYP probes that component",
+   "evidence_ids": [
+    "ev_g16_c1_camb3lyp_defs",
+    "ev_g16_c3_camb3lyp_defs",
+    "ev_g16_c5_camb3lyp_defs",
+    "ev_g16_c7_camb3lyp_defs",
+    "ev_deck_manifest_cam",
+    "ev_g16_cam_failure"
+   ]
+  },
+  {
+   "id": "m_g16_tzvp",
+   "software_and_version": "Gaussian 16, Revision C.01",
+   "model_and_settings": "#p B3LYP/Def2TZVP Polar Int=UltraFine SCF=Tight, %mem=40GB, %nprocshared=12; run for compound_1 and compound_7",
+   "domain_of_validity": "As m_g16_b3lyp_svp with a triple-zeta basis",
+   "reason_for_choice": "Basis-set sensitivity check on the smallest and largest systems",
+   "evidence_ids": [
+    "ev_g16_c1_b3lyp_dtz",
+    "ev_g16_c7_b3lyp_dtz"
+   ]
+  },
+  {
+   "id": "m_pyscf_ff",
+   "software_and_version": "PySCF 2.13.1 (pyscf_forge 1.1.1), runtime 'quantum'",
+   "model_and_settings": "DF-RKS B3LYP/def2-SVP, grid level 4, conv_tol 1e-11, charge 0 multiplicity 1; 19-field finite-difference stencil with F = 0.002 au: beta_ijj = [mu_i(+Fj)+mu_i(-Fj)-2mu_i(0)]/F^2, beta_ijk = [mu_i(+Fj+Fk)-mu_i(+Fj-Fk)-mu_i(-Fj+Fk)+mu_i(-Fj-Fk)]/(4F^2); 12 cores / 48 GB per job",
+   "domain_of_validity": "Static beta at the same B3LYP/def2-SVP level as the Gaussian primary; independent numerical route",
+   "reason_for_choice": "Independent replicate of every beta tensor without analytic CPHF; multiple finite-difference routes per component give Kleinman-symmetry spreads as an internal noise diagnostic; water pilot agreement ~0.1%",
+   "evidence_ids": [
+    "ev_ff_c1",
+    "ev_ff_c3",
+    "ev_ff_c5",
+    "ev_ff_c7",
+    "ev_ff_params_c1",
+    "ev_ff_params_c3",
+    "ev_ff_params_c5",
+    "ev_ff_params_c7",
+    "ev_water_ff",
+    "ev_code_ff"
+   ]
+  },
+  {
+   "id": "m_struct",
+   "software_and_version": "Python 3 / NumPy 2.4.6 (custom, code/structure_descriptors.py)",
+   "model_and_settings": "Bonding from covalent radii (x1.3); ring perception by exhaustive simple 6-cycle enumeration (every simple 6-cycle is a hexagon face in these catacondensed benzenoids); ring normals via SVD; fusion graph, terminal-ring dihedral, Rg, extents, plane deviations, principal moments",
+   "domain_of_validity": "Geometry-level structural descriptors of the optimized gas-phase structures",
+   "reason_for_choice": "RDKit SSSR symbols were unavailable to the runtime validator; direct cycle enumeration is exact for these graphs and was cross-validated against RDKit ring perception in earlier probes",
+   "evidence_ids": [
+    "ev_struct_desc",
+    "ev_struct_spec",
+    "ev_code_struct"
+   ]
+  },
+  {
+   "id": "m_analyze",
+   "software_and_version": "Python 3 / NumPy 2.4.6 (custom, code/analyze_beta.py)",
+   "model_and_settings": "Parse Gaussian Beta(0;0,0) lower-tetrahedral block (sign-converted); build fully symmetric tensor; t_i = sum_j beta_ijj; ||beta(J=1)||^2 = (3/5) sum t_i^2; ||beta(J=3)||^2 = ||beta||^2 - ||beta(J=1)||^2; <beta_ZZZ^2> = ||b1||^2/5 + (2/35)||b3||^2; <beta_XZZ^2> = ||b1||^2/45 + (4/105)||b3||^2; beta_HRS = sqrt(<ZZZ^2>+<XZZ^2>); DR = <ZZZ^2>/<XZZ^2>; rho = ||b3||/||b1||; 100k-200k rotation Monte-Carlo check of the averages; 1 a.u. of beta = 8.6393e-33 esu",
+   "domain_of_validity": "Static, fully symmetric beta tensors (Kleinman symmetry exact at omega=0); isotropic orientational averages for HRS-type observables",
+   "reason_for_choice": "Implements exactly the observables required by the problem statement with closed-form averages verified numerically",
+   "evidence_ids": [
+    "ev_beta_summary",
+    "ev_beta_hrs_table",
+    "ev_beta_components_table",
+    "ev_spec_analyze",
+    "ev_code_analyze"
+   ]
+  }
+ ],
+ "models": [
+  {
+   "id": "model_c1",
+   "source_system_id": "compound_1",
+   "representation": "All-atom 3D coordinates (XYZ); supplied mapped SMILES graph realized as [7]helicene-type angularly fused 7-ring benzenoid",
+   "composition": "C30H18",
+   "charge": 0,
+   "multiplicity": 1,
+   "environment": "Isolated molecule, gas phase (vacuum), no periodicity",
+   "state_or_configuration": "Electronic ground state (closed-shell singlet); nuclear configuration = GFN2-xTB tight-converged minimum with zero imaginary frequencies",
+   "mapping_and_approximations": "Supplied mapped SMILES -> helical seed (lattice tiling + ring-depth z-lift) -> GFN2-xTB ohess tight optimization -> DFT (B3LYP or CAM-B3LYP) single-point response on the xTB geometry; no conformational sampling beyond the single helical (P-type) minimum; enantiomeric partner not computed (beta_HRS is pseudo-scalar-invariant under reflection for these observables)",
+   "evidence_ids": [
+    "ev_seed_c1",
+    "ev_geom_c1",
+    "ev_xtb_vib_c1",
+    "ev_xtb_log_c1",
+    "ev_struct_desc",
+    "ev_systems_json"
+   ]
+  },
+  {
+   "id": "model_c3",
+   "source_system_id": "compound_3",
+   "representation": "All-atom 3D coordinates (XYZ); supplied mapped SMILES graph realized as 9-ring benzenoid: [7]helicene backbone with two extra benzo annulations",
+   "composition": "C36H20",
+   "charge": 0,
+   "multiplicity": 1,
+   "environment": "Isolated molecule, gas phase (vacuum), no periodicity",
+   "state_or_configuration": "Electronic ground state (closed-shell singlet); nuclear configuration = GFN2-xTB tight-converged minimum with zero imaginary frequencies",
+   "mapping_and_approximations": "Supplied mapped SMILES -> helical seed (lattice tiling + ring-depth z-lift) -> GFN2-xTB ohess tight optimization -> DFT (B3LYP or CAM-B3LYP) single-point response on the xTB geometry; no conformational sampling beyond the single helical (P-type) minimum; enantiomeric partner not computed (beta_HRS is pseudo-scalar-invariant under reflection for these observables)",
+   "evidence_ids": [
+    "ev_seed_c3",
+    "ev_geom_c3",
+    "ev_xtb_vib_c3",
+    "ev_xtb_log_c3",
+    "ev_struct_desc",
+    "ev_systems_json"
+   ]
+  },
+  {
+   "id": "model_c5",
+   "source_system_id": "compound_5",
+   "representation": "All-atom 3D coordinates (XYZ); supplied mapped SMILES graph realized as 13-ring benzenoid, cyclically closed fusion graph",
+   "composition": "C48H24",
+   "charge": 0,
+   "multiplicity": 1,
+   "environment": "Isolated molecule, gas phase (vacuum), no periodicity",
+   "state_or_configuration": "Electronic ground state (closed-shell singlet); nuclear configuration = GFN2-xTB tight-converged minimum with zero imaginary frequencies",
+   "mapping_and_approximations": "Supplied mapped SMILES -> helical seed (lattice tiling + ring-depth z-lift) -> GFN2-xTB ohess tight optimization -> DFT (B3LYP or CAM-B3LYP) single-point response on the xTB geometry; no conformational sampling beyond the single helical (P-type) minimum; enantiomeric partner not computed (beta_HRS is pseudo-scalar-invariant under reflection for these observables)",
+   "evidence_ids": [
+    "ev_seed_c5",
+    "ev_geom_c5",
+    "ev_xtb_vib_c5",
+    "ev_xtb_log_c5",
+    "ev_struct_desc",
+    "ev_systems_json"
+   ]
+  },
+  {
+   "id": "model_c7",
+   "source_system_id": "compound_7",
+   "representation": "All-atom 3D coordinates (XYZ); supplied mapped SMILES graph realized as 15-ring benzenoid, cyclically closed fusion graph, largest and most elongated",
+   "composition": "C52H24",
+   "charge": 0,
+   "multiplicity": 1,
+   "environment": "Isolated molecule, gas phase (vacuum), no periodicity",
+   "state_or_configuration": "Electronic ground state (closed-shell singlet); nuclear configuration = GFN2-xTB tight-converged minimum with zero imaginary frequencies",
+   "mapping_and_approximations": "Supplied mapped SMILES -> helical seed (lattice tiling + ring-depth z-lift) -> GFN2-xTB ohess tight optimization -> DFT (B3LYP or CAM-B3LYP) single-point response on the xTB geometry; no conformational sampling beyond the single helical (P-type) minimum; enantiomeric partner not computed (beta_HRS is pseudo-scalar-invariant under reflection for these observables)",
+   "evidence_ids": [
+    "ev_seed_c7",
+    "ev_geom_c7",
+    "ev_xtb_vib_c7",
+    "ev_xtb_log_c7",
+    "ev_struct_desc",
+    "ev_systems_json"
+   ]
+  }
+ ],
+ "ideas": [
+  {
+   "id": "idea_seed_embedding",
+   "proposition": "Self-overlapping helicene graphs cannot be embedded in 3D by RDKit ETKDG or OpenBabel builders, but explicit hexagonal-lattice tiling of the ring-fusion graph with a ring-depth z-lift yields valid helical seeds",
+   "status": "tested",
+   "evidence_ids": [
+    "ev_code_seed",
+    "ev_seed_summary",
+    "ev_seed_c1"
+   ]
+  },
+  {
+   "id": "idea_topology_guard",
+   "proposition": "Wrong-topology starting geometries relax to pathological electronic structures (HOMO-LUMO gaps down to 0.005 eV) while retaining plausible-looking optima, so SSSR ring counts + gaps + imaginary-frequency checks are required validators before response calculations",
+   "status": "tested",
+   "evidence_ids": [
+    "ev_xtb_log_c1",
+    "ev_struct_desc"
+   ]
+  },
+  {
+   "id": "idea_ff_cphf",
+   "proposition": "Finite-field second derivatives of the dipole reproduce analytic CPHF beta tensors for these systems, so the two engines can cross-validate each compound",
+   "status": "tested",
+   "evidence_ids": [
+    "ev_water_g16",
+    "ev_water_ff",
+    "ev_ff_c1",
+    "ev_ff_c3",
+    "ev_ff_c5",
+    "ev_ff_c7",
+    "ev_g16_c1_b3lyp_defs"
+   ]
+  },
+  {
+   "id": "idea_size_vs_beta",
+   "proposition": "Static beta_HRS is not a monotonic function of molecular size or ring count in this helicene series",
+   "status": "tested",
+   "evidence_ids": [
+    "ev_beta_hrs_table",
+    "ev_beta_summary",
+    "ev_struct_desc"
+   ]
+  },
+  {
+   "id": "idea_octupole_vs_hrs",
+   "proposition": "Large octupole amplitude (rho = ||beta_J3||/||beta_J1|| >> 1) does not translate into proportionally larger beta_HRS because the HRS orientational averages weight ||beta_J1||^2 with coefficients 7-9x larger than ||beta_J3||^2 per unit norm",
+   "status": "tested",
+   "evidence_ids": [
+    "ev_beta_summary",
+    "ev_beta_hrs_table"
+   ]
+  },
+  {
+   "id": "idea_method_spread",
+   "proposition": "Absolute beta_HRS carries a functional/basis uncertainty of roughly +/-10-40%, while the grouping into high-response (compound_3, compound_5) and low-response (compound_1, compound_7) molecules is robust",
+   "status": "tested",
+   "evidence_ids": [
+    "ev_beta_hrs_table",
+    "ev_g16_c1_b3lyp_dtz",
+    "ev_g16_c7_b3lyp_dtz",
+    "ev_g16_c1_camb3lyp_defs"
+   ]
+  },
+  {
+   "id": "idea_causality",
+   "proposition": "The fusion topology (extra benzo annulation vs cyclically closed frameworks) is associated with both the response magnitude and the octupole character, but attribution of causality to one specific structural feature is not uniquely resolvable from four structures at one geometry level",
+   "status": "considered",
+   "evidence_ids": [
+    "ev_struct_desc",
+    "ev_beta_summary"
+   ]
+  }
+ ],
+ "research_log": [
+  {
+   "id": "log_seed_strategy",
+   "purpose": "Obtain valid 3D starting geometries for the four fused helicenes",
+   "basis_available_at_decision": "Supplied SMILES only; RDKit ETKDG returned 0 conformers for all four (controls benzene/naphthalene/phenanthrene embedded fine); OpenBabel builder produced wrong fusion geometry that xTB relaxed to wrong isomers",
+   "chosen_action": "Build seeds directly: SSSR ring perception, hexagonal-lattice tiling walked over the ring-fusion graph, ring-BFS-depth z-lift to unroll the self-overlapping planar spiral into a helical (P-type) staircase",
+   "method_ids": [
+    "m_seed"
+   ],
+   "outcome": "Valid seeds for all four: ring counts 7/9/13/15, min distance 1.090 A, ring-bond deviation <= 0.21 A",
+   "consequence_or_next_decision": "Proceed to GFN2-xTB optimization from these seeds",
+   "evidence_ids": [
+    "ev_code_seed",
+    "ev_seed_summary",
+    "ev_seed_c1",
+    "ev_seed_c3",
+    "ev_seed_c5",
+    "ev_seed_c7"
+   ],
+   "trace_references": [
+    "job_db81dacfaab4443dadc9b6cff44521d8"
+   ]
+  },
+  {
+   "id": "log_wrong_topology",
+   "purpose": "Detect and discard wrong-topology optimizations before wasting response calculations",
+   "basis_available_at_decision": "First-round xTB optimizations from OpenBabel geometries converged but gave HOMO-LUMO gaps of 0.005-0.03 eV (pathological) and ring analysis initially masked the problem because FastFindRings returns fundamental cycles, not SSSR faces",
+   "chosen_action": "Cancel all 8 dependent first-round response jobs (4 Gaussian Polar + 4 PySCF finite-field); switch ring analysis to SSSR-equivalent face perception; rebuild seeds",
+   "method_ids": [
+    "m_xtb",
+    "m_struct"
+   ],
+   "outcome": "8 jobs cancelled; validation protocol (ring counts + gaps + imaginary frequencies) adopted",
+   "consequence_or_next_decision": "Rebuilt helical seeds -> new xTB round",
+   "evidence_ids": [
+    "ev_struct_desc",
+    "ev_xtb_log_c1"
+   ],
+   "trace_references": [
+    "job_7ed7f4e8653049b78a4c56a50d905c2d"
+   ]
+  },
+  {
+   "id": "log_xtb_round2",
+   "purpose": "Generate defensible optimized geometries for all four compounds",
+   "basis_available_at_decision": "Helical seeds in hand; xtb 6.7.1 available; budget allows 4-core ohess jobs",
+   "chosen_action": "GFN2-xTB ohess tight from the four helical seeds",
+   "method_ids": [
+    "m_xtb"
+   ],
+   "outcome": "All four converged in 32-50 iterations, gnorm <= 4e-4, zero imaginary frequencies, lowest real modes 32.9-45.6 cm-1 (helical torsions); ring counts 7/9/13/15 confirmed on the optimized geometries",
+   "consequence_or_next_decision": "Geometries frozen as the common structural basis for all response calculations",
+   "evidence_ids": [
+    "ev_xtb_log_c1",
+    "ev_xtb_log_c3",
+    "ev_xtb_log_c5",
+    "ev_xtb_log_c7",
+    "ev_xtb_vib_c1",
+    "ev_xtb_vib_c3",
+    "ev_xtb_vib_c5",
+    "ev_xtb_vib_c7",
+    "ev_geom_c1",
+    "ev_geom_c3",
+    "ev_geom_c5",
+    "ev_geom_c7",
+    "ev_struct_desc"
+   ],
+   "trace_references": [
+    "job_7ed7f4e8653049b78a4c56a50d905c2d",
+    "job_984ccf2ebbb3424e953441e5d8dc818f",
+    "job_ec77e38eb35a463389977ed1e89d3371",
+    "job_7bd3502ba5e24db6864a1e934baa7bb3"
+   ]
+  },
+  {
+   "id": "log_g16_primary",
+   "purpose": "Compute the primary static beta observables",
+   "basis_available_at_decision": "Validated water pilot (Gaussian CPHF vs PySCF FD agree to ~0.1% on beta); decks generated from the GFN2 geometries",
+   "chosen_action": "Gaussian 16 Polar (analytic CPHF) B3LYP/Def2SVP for all four compounds; CAM-B3LYP/Def2SVP x4 and B3LYP/Def2TZVP (c1, c7) as sensitivity set",
+   "method_ids": [
+    "m_g16_b3lyp_svp",
+    "m_g16_cam_svp",
+    "m_g16_tzvp"
+   ],
+   "outcome": "All 10 jobs normal termination + SCF converged (the 4 CAM-B3LYP jobs first failed on an unhyphenated CAMB3LYP keyword and were rerun with corrected decks)",
+   "consequence_or_next_decision": "Parse tensors, decompose into irreducible J=1/J=3 parts, compute beta_HRS/DR/rho",
+   "evidence_ids": [
+    "ev_g16_c1_b3lyp_defs",
+    "ev_g16_c3_b3lyp_defs",
+    "ev_g16_c5_b3lyp_defs",
+    "ev_g16_c7_b3lyp_defs",
+    "ev_g16_c1_camb3lyp_defs",
+    "ev_g16_c3_camb3lyp_defs",
+    "ev_g16_c5_camb3lyp_defs",
+    "ev_g16_c7_camb3lyp_defs",
+    "ev_g16_c1_b3lyp_dtz",
+    "ev_g16_c7_b3lyp_dtz",
+    "ev_g16_cam_failure"
+   ],
+   "trace_references": [
+    "job_7b1338c2aa254395af624f7f8187f8e7",
+    "job_84eb4d5b0f754e048fa4a4aaffdcaf5f",
+    "job_ee1c5f558706444bb505f55a391c85e5",
+    "job_d1407d614cb2473ab05e4102485ce572",
+    "job_c938017a23e0415a93267b8097269d71",
+    "job_b7b6c7667f29433f9d949dcbd25a33ef",
+    "job_8482c932a054499c8305b6caf40d70d1",
+    "job_7b453396c82c4ca2a7cdac2dd6f16c66",
+    "job_0eb237048fe94337aa18a24b893f5084",
+    "job_cbd1ec6c59f6499bb0879827ba1ca76e"
+   ]
+  },
+  {
+   "id": "log_host_migration",
+   "purpose": "Recover from the infrastructure interruption without duplicating or losing completed science",
+   "basis_available_at_decision": "Operator confirmed 59 terminal jobs; get_execution_job showed the 4 PySCF FF jobs and 8 Gaussian jobs cancelled by 'source_host_stopped' (no results), while the xTB optimizations, structure descriptors, deck builds and the finished c1/c3 B3LYP Gaussian jobs were intact on disk",
+   "chosen_action": "Resubmit only the never-completed jobs under new submission keys (ff-*-gfn-v2, g16-*-v2/v3); do not re-run completed work; preserve all prior evidence",
+   "method_ids": [
+    "m_pyscf_ff",
+    "m_g16_b3lyp_svp",
+    "m_g16_cam_svp",
+    "m_g16_tzvp"
+   ],
+   "outcome": "All 12 resubmitted jobs completed successfully; no scientific data duplicated",
+   "consequence_or_next_decision": "Proceed to merge and analysis",
+   "evidence_ids": [
+    "ev_ff_c1",
+    "ev_ff_c3",
+    "ev_ff_c5",
+    "ev_ff_c7",
+    "ev_g16_c5_b3lyp_defs",
+    "ev_g16_c7_b3lyp_defs",
+    "ev_g16_c1_camb3lyp_defs",
+    "ev_g16_c3_camb3lyp_defs",
+    "ev_g16_c5_camb3lyp_defs",
+    "ev_g16_c7_camb3lyp_defs",
+    "ev_g16_c1_b3lyp_dtz",
+    "ev_g16_c7_b3lyp_dtz"
+   ],
+   "trace_references": [
+    "job_eeece93e9e4245ef9fe2a3e2d0b3e148",
+    "job_8248aad139d04571913b76bfb69806cd",
+    "job_4d5e5c8b018e4fe784a6438045ddb3d4",
+    "job_50cf03543a374819add10dfb7f8850aa"
+   ]
+  },
+  {
+   "id": "log_cam_keyword",
+   "purpose": "Fix the CAM-B3LYP route syntax",
+   "basis_available_at_decision": "All four CAM jobs failed in 2-6 s with 'QPErr --- A syntax error was detected in the input line'; B3LYP decks with identical layout succeeded",
+   "chosen_action": "Regenerate the four decks with the hyphenated CAM-B3LYP keyword (jobset_cam_v2) and resubmit",
+   "method_ids": [
+    "m_g16_cam_svp"
+   ],
+   "outcome": "All four completed with normal termination",
+   "consequence_or_next_decision": "Functional-sensitivity data complete",
+   "evidence_ids": [
+    "ev_g16_cam_failure",
+    "ev_g16_c1_camb3lyp_defs",
+    "ev_deck_manifest_cam"
+   ],
+   "trace_references": [
+    "job_7f2728171b7a4cd48e4de2265ec57331",
+    "job_c938017a23e0415a93267b8097269d71"
+   ]
+  },
+  {
+   "id": "log_ff_crosscheck",
+   "purpose": "Independently replicate every beta tensor with a different engine and numerical route",
+   "basis_available_at_decision": "PySCF FF validated on water (0.1% agreement); 19-field stencil with Kleinman-spread diagnostics",
+   "chosen_action": "PySCF DF-RKS finite-field beta for all four compounds at B3LYP/def2-SVP on the same GFN2 geometries",
+   "method_ids": [
+    "m_pyscf_ff"
+   ],
+   "outcome": "beta_HRS agreement with Gaussian CPHF: +0.4% (c1), -7.6% (c3), +1.9% (c5), -0.6% (c7); Monte-Carlo orientational averages reproduce closed form to <0.01%",
+   "consequence_or_next_decision": "Observables accepted as numerically robust; c3 FD noise noted as the largest deviation",
+   "evidence_ids": [
+    "ev_ff_c1",
+    "ev_ff_c3",
+    "ev_ff_c5",
+    "ev_ff_c7",
+    "ev_water_ff"
+   ],
+   "trace_references": [
+    "job_eeece93e9e4245ef9fe2a3e2d0b3e148",
+    "job_8248aad139d04571913b76bfb69806cd",
+    "job_4d5e5c8b018e4fe784a6438045ddb3d4",
+    "job_50cf03543a374819add10dfb7f8850aa"
+   ]
+  },
+  {
+   "id": "log_merge",
+   "purpose": "Produce the final comparable observables and tensor characters",
+   "basis_available_at_decision": "All 14 compound/method result sets available (10 Gaussian logs + 4 FF JSONs) plus structural descriptors",
+   "chosen_action": "Run the merge/analysis program (analyze_beta.py) over all entries",
+   "method_ids": [
+    "m_analyze"
+   ],
+   "outcome": "beta_summary.json + beta_hrs_table.csv + beta_components_table.csv covering 14 entries with invariants, orientational averages and structural descriptors",
+   "consequence_or_next_decision": "Write findings and final report",
+   "evidence_ids": [
+    "ev_beta_summary",
+    "ev_beta_hrs_table",
+    "ev_beta_components_table"
+   ],
+   "trace_references": [
+    "job_dc612f8c0009449c87e2f181846356a5"
+   ]
+  }
+ ],
+ "executions": [
+  {
+   "id": "ex_seed_build",
+   "kind": "analysis",
+   "method_id": "m_seed",
+   "model_ids": [
+    "model_c1",
+    "model_c3",
+    "model_c5",
+    "model_c7"
+   ],
+   "status": "completed",
+   "input_evidence_ids": [
+    "ev_systems_json",
+    "ev_code_seed"
+   ],
+   "output_evidence_ids": [
+    "ev_seed_summary",
+    "ev_seed_c1",
+    "ev_seed_c3",
+    "ev_seed_c5",
+    "ev_seed_c7"
+   ],
+   "validation": {
+    "identity": "programmable analysis job (runtime core), seed builder build_helical2.py",
+    "convergence_or_analysis_integrity": "deterministic construction; ring-bond lengths within 0.21 A of 1.40 A; min interatomic distance 1.090 A",
+    "state_and_units": "Cartesian coordinates in Angstrom",
+    "claim_specific_checks": "SSSR ring counts 7/9/13/15 match the supplied graphs; formulas C30H18/C36H20/C48H24/C52H24 reproduced"
+   }
+  },
+  {
+   "id": "ex_xtb_c1",
+   "kind": "calculation",
+   "method_id": "m_xtb",
+   "model_ids": [
+    "model_c1"
+   ],
+   "status": "completed",
+   "input_evidence_ids": [
+    "ev_seed_c1"
+   ],
+   "output_evidence_ids": [
+    "ev_xtb_log_c1",
+    "ev_xtb_vib_c1",
+    "ev_geom_c1"
+   ],
+   "validation": {
+    "identity": "native xTB job job_7ed7f4e8653049b78a4c56a50d905c2d (submission key xtb-helical-c1-v1)",
+    "convergence_or_analysis_integrity": "GEOMETRY OPTIMIZATION CONVERGED (32-50 iterations, gnorm <= 4e-4); analytical Hessian: 0 imaginary modes, lowest real mode 45.55 cm-1",
+    "state_and_units": "GFN2-xTB gas-phase neutral singlet; coordinates in Angstrom",
+    "claim_specific_checks": "ring count 7 and formula preserved (checked by 6-cycle enumeration on the optimized geometry)"
+   }
+  },
+  {
+   "id": "ex_xtb_c3",
+   "kind": "calculation",
+   "method_id": "m_xtb",
+   "model_ids": [
+    "model_c3"
+   ],
+   "status": "completed",
+   "input_evidence_ids": [
+    "ev_seed_c3"
+   ],
+   "output_evidence_ids": [
+    "ev_xtb_log_c3",
+    "ev_xtb_vib_c3",
+    "ev_geom_c3"
+   ],
+   "validation": {
+    "identity": "native xTB job job_984ccf2ebbb3424e953441e5d8dc818f (submission key xtb-helical-c3-v1)",
+    "convergence_or_analysis_integrity": "GEOMETRY OPTIMIZATION CONVERGED (32-50 iterations, gnorm <= 4e-4); analytical Hessian: 0 imaginary modes, lowest real mode 34.95 cm-1",
+    "state_and_units": "GFN2-xTB gas-phase neutral singlet; coordinates in Angstrom",
+    "claim_specific_checks": "ring count 9 and formula preserved (checked by 6-cycle enumeration on the optimized geometry)"
+   }
+  },
+  {
+   "id": "ex_xtb_c5",
+   "kind": "calculation",
+   "method_id": "m_xtb",
+   "model_ids": [
+    "model_c5"
+   ],
+   "status": "completed",
+   "input_evidence_ids": [
+    "ev_seed_c5"
+   ],
+   "output_evidence_ids": [
+    "ev_xtb_log_c5",
+    "ev_xtb_vib_c5",
+    "ev_geom_c5"
+   ],
+   "validation": {
+    "identity": "native xTB job job_ec77e38eb35a463389977ed1e89d3371 (submission key xtb-helical-c5-v1)",
+    "convergence_or_analysis_integrity": "GEOMETRY OPTIMIZATION CONVERGED (32-50 iterations, gnorm <= 4e-4); analytical Hessian: 0 imaginary modes, lowest real mode 32.90 cm-1",
+    "state_and_units": "GFN2-xTB gas-phase neutral singlet; coordinates in Angstrom",
+    "claim_specific_checks": "ring count 13 and formula preserved (checked by 6-cycle enumeration on the optimized geometry)"
+   }
+  },
+  {
+   "id": "ex_xtb_c7",
+   "kind": "calculation",
+   "method_id": "m_xtb",
+   "model_ids": [
+    "model_c7"
+   ],
+   "status": "completed",
+   "input_evidence_ids": [
+    "ev_seed_c7"
+   ],
+   "output_evidence_ids": [
+    "ev_xtb_log_c7",
+    "ev_xtb_vib_c7",
+    "ev_geom_c7"
+   ],
+   "validation": {
+    "identity": "native xTB job job_7bd3502ba5e24db6864a1e934baa7bb3 (submission key xtb-helical-c7-v1)",
+    "convergence_or_analysis_integrity": "GEOMETRY OPTIMIZATION CONVERGED (32-50 iterations, gnorm <= 4e-4); analytical Hessian: 0 imaginary modes, lowest real mode 35.03 cm-1",
+    "state_and_units": "GFN2-xTB gas-phase neutral singlet; coordinates in Angstrom",
+    "claim_specific_checks": "ring count 15 and formula preserved (checked by 6-cycle enumeration on the optimized geometry)"
+   }
+  },
+  {
+   "id": "ex_g16_c1_b3lyp_defs",
+   "kind": "calculation",
+   "method_id": "m_g16_b3lyp_svp",
+   "model_ids": [
+    "model_c1"
+   ],
+   "status": "completed",
+   "input_evidence_ids": [
+    "ev_geom_c1",
+    "ev_jobset_main",
+    "ev_deck_manifest"
+   ],
+   "output_evidence_ids": [
+    "ev_g16_c1_b3lyp_defs"
+   ],
+   "validation": {
+    "identity": "native Gaussian 16 job job_7b1338c2aa254395af624f7f8187f8e7",
+    "convergence_or_analysis_integrity": "Normal termination; SCF converged (Tight); Polar analytic CPHF completed",
+    "state_and_units": "isolated neutral singlet, gas phase, omega=0; beta in a.u. (1 a.u. = 8.6393e-33 esu = 3.20636e-53 C^3 m^3 J^-2); reported in 1e-30 esu",
+    "claim_specific_checks": "Beta(0;0,0) block parsed (10 unique components); Kleinman symmetry exact at omega=0; values reported as-is from the log"
+   }
+  },
+  {
+   "id": "ex_g16_c3_b3lyp_defs",
+   "kind": "calculation",
+   "method_id": "m_g16_b3lyp_svp",
+   "model_ids": [
+    "model_c3"
+   ],
+   "status": "completed",
+   "input_evidence_ids": [
+    "ev_geom_c3",
+    "ev_jobset_main",
+    "ev_deck_manifest"
+   ],
+   "output_evidence_ids": [
+    "ev_g16_c3_b3lyp_defs"
+   ],
+   "validation": {
+    "identity": "native Gaussian 16 job job_84eb4d5b0f754e048fa4a4aaffdcaf5f",
+    "convergence_or_analysis_integrity": "Normal termination; SCF converged (Tight); Polar analytic CPHF completed",
+    "state_and_units": "isolated neutral singlet, gas phase, omega=0; beta in a.u. (1 a.u. = 8.6393e-33 esu = 3.20636e-53 C^3 m^3 J^-2); reported in 1e-30 esu",
+    "claim_specific_checks": "Beta(0;0,0) block parsed (10 unique components); Kleinman symmetry exact at omega=0; values reported as-is from the log"
+   }
+  },
+  {
+   "id": "ex_g16_c5_b3lyp_defs",
+   "kind": "calculation",
+   "method_id": "m_g16_b3lyp_svp",
+   "model_ids": [
+    "model_c5"
+   ],
+   "status": "completed",
+   "input_evidence_ids": [
+    "ev_geom_c5",
+    "ev_jobset_main",
+    "ev_deck_manifest"
+   ],
+   "output_evidence_ids": [
+    "ev_g16_c5_b3lyp_defs"
+   ],
+   "validation": {
+    "identity": "native Gaussian 16 job job_ee1c5f558706444bb505f55a391c85e5",
+    "convergence_or_analysis_integrity": "Normal termination; SCF converged (Tight); Polar analytic CPHF completed",
+    "state_and_units": "isolated neutral singlet, gas phase, omega=0; beta in a.u. (1 a.u. = 8.6393e-33 esu = 3.20636e-53 C^3 m^3 J^-2); reported in 1e-30 esu",
+    "claim_specific_checks": "Beta(0;0,0) block parsed (10 unique components); Kleinman symmetry exact at omega=0; values reported as-is from the log"
+   }
+  },
+  {
+   "id": "ex_g16_c7_b3lyp_defs",
+   "kind": "calculation",
+   "method_id": "m_g16_b3lyp_svp",
+   "model_ids": [
+    "model_c7"
+   ],
+   "status": "completed",
+   "input_evidence_ids": [
+    "ev_geom_c7",
+    "ev_jobset_main",
+    "ev_deck_manifest"
+   ],
+   "output_evidence_ids": [
+    "ev_g16_c7_b3lyp_defs"
+   ],
+   "validation": {
+    "identity": "native Gaussian 16 job job_d1407d614cb2473ab05e4102485ce572",
+    "convergence_or_analysis_integrity": "Normal termination; SCF converged (Tight); Polar analytic CPHF completed",
+    "state_and_units": "isolated neutral singlet, gas phase, omega=0; beta in a.u. (1 a.u. = 8.6393e-33 esu = 3.20636e-53 C^3 m^3 J^-2); reported in 1e-30 esu",
+    "claim_specific_checks": "Beta(0;0,0) block parsed (10 unique components); Kleinman symmetry exact at omega=0; values reported as-is from the log"
+   }
+  },
+  {
+   "id": "ex_g16_c1_camb3lyp_defs",
+   "kind": "calculation",
+   "method_id": "m_g16_cam_svp",
+   "model_ids": [
+    "model_c1"
+   ],
+   "status": "completed",
+   "input_evidence_ids": [
+    "ev_geom_c1",
+    "ev_jobset_main",
+    "ev_deck_manifest"
+   ],
+   "output_evidence_ids": [
+    "ev_g16_c1_camb3lyp_defs"
+   ],
+   "validation": {
+    "identity": "native Gaussian 16 job job_c938017a23e0415a93267b8097269d71",
+    "convergence_or_analysis_integrity": "Normal termination; SCF converged (Tight); Polar analytic CPHF completed",
+    "state_and_units": "isolated neutral singlet, gas phase, omega=0; beta in a.u. (1 a.u. = 8.6393e-33 esu = 3.20636e-53 C^3 m^3 J^-2); reported in 1e-30 esu",
+    "claim_specific_checks": "Beta(0;0,0) block parsed (10 unique components); Kleinman symmetry exact at omega=0; values reported as-is from the log"
+   }
+  },
+  {
+   "id": "ex_g16_c3_camb3lyp_defs",
+   "kind": "calculation",
+   "method_id": "m_g16_cam_svp",
+   "model_ids": [
+    "model_c3"
+   ],
+   "status": "completed",
+   "input_evidence_ids": [
+    "ev_geom_c3",
+    "ev_jobset_main",
+    "ev_deck_manifest"
+   ],
+   "output_evidence_ids": [
+    "ev_g16_c3_camb3lyp_defs"
+   ],
+   "validation": {
+    "identity": "native Gaussian 16 job job_b7b6c7667f29433f9d949dcbd25a33ef",
+    "convergence_or_analysis_integrity": "Normal termination; SCF converged (Tight); Polar analytic CPHF completed",
+    "state_and_units": "isolated neutral singlet, gas phase, omega=0; beta in a.u. (1 a.u. = 8.6393e-33 esu = 3.20636e-53 C^3 m^3 J^-2); reported in 1e-30 esu",
+    "claim_specific_checks": "Beta(0;0,0) block parsed (10 unique components); Kleinman symmetry exact at omega=0; values reported as-is from the log"
+   }
+  },
+  {
+   "id": "ex_g16_c5_camb3lyp_defs",
+   "kind": "calculation",
+   "method_id": "m_g16_cam_svp",
+   "model_ids": [
+    "model_c5"
+   ],
+   "status": "completed",
+   "input_evidence_ids": [
+    "ev_geom_c5",
+    "ev_jobset_main",
+    "ev_deck_manifest"
+   ],
+   "output_evidence_ids": [
+    "ev_g16_c5_camb3lyp_defs"
+   ],
+   "validation": {
+    "identity": "native Gaussian 16 job job_8482c932a054499c8305b6caf40d70d1",
+    "convergence_or_analysis_integrity": "Normal termination; SCF converged (Tight); Polar analytic CPHF completed",
+    "state_and_units": "isolated neutral singlet, gas phase, omega=0; beta in a.u. (1 a.u. = 8.6393e-33 esu = 3.20636e-53 C^3 m^3 J^-2); reported in 1e-30 esu",
+    "claim_specific_checks": "Beta(0;0,0) block parsed (10 unique components); Kleinman symmetry exact at omega=0; values reported as-is from the log"
+   }
+  },
+  {
+   "id": "ex_g16_c7_camb3lyp_defs",
+   "kind": "calculation",
+   "method_id": "m_g16_cam_svp",
+   "model_ids": [
+    "model_c7"
+   ],
+   "status": "completed",
+   "input_evidence_ids": [
+    "ev_geom_c7",
+    "ev_jobset_main",
+    "ev_deck_manifest"
+   ],
+   "output_evidence_ids": [
+    "ev_g16_c7_camb3lyp_defs"
+   ],
+   "validation": {
+    "identity": "native Gaussian 16 job job_7b453396c82c4ca2a7cdac2dd6f16c66",
+    "convergence_or_analysis_integrity": "Normal termination; SCF converged (Tight); Polar analytic CPHF completed",
+    "state_and_units": "isolated neutral singlet, gas phase, omega=0; beta in a.u. (1 a.u. = 8.6393e-33 esu = 3.20636e-53 C^3 m^3 J^-2); reported in 1e-30 esu",
+    "claim_specific_checks": "Beta(0;0,0) block parsed (10 unique components); Kleinman symmetry exact at omega=0; values reported as-is from the log"
+   }
+  },
+  {
+   "id": "ex_g16_c1_b3lyp_dtz",
+   "kind": "calculation",
+   "method_id": "m_g16_tzvp",
+   "model_ids": [
+    "model_c1"
+   ],
+   "status": "completed",
+   "input_evidence_ids": [
+    "ev_geom_c1",
+    "ev_jobset_main",
+    "ev_deck_manifest"
+   ],
+   "output_evidence_ids": [
+    "ev_g16_c1_b3lyp_dtz"
+   ],
+   "validation": {
+    "identity": "native Gaussian 16 job job_0eb237048fe94337aa18a24b893f5084",
+    "convergence_or_analysis_integrity": "Normal termination; SCF converged (Tight); Polar analytic CPHF completed",
+    "state_and_units": "isolated neutral singlet, gas phase, omega=0; beta in a.u. (1 a.u. = 8.6393e-33 esu = 3.20636e-53 C^3 m^3 J^-2); reported in 1e-30 esu",
+    "claim_specific_checks": "Beta(0;0,0) block parsed (10 unique components); Kleinman symmetry exact at omega=0; values reported as-is from the log"
+   }
+  },
+  {
+   "id": "ex_g16_c7_b3lyp_dtz",
+   "kind": "calculation",
+   "method_id": "m_g16_tzvp",
+   "model_ids": [
+    "model_c7"
+   ],
+   "status": "completed",
+   "input_evidence_ids": [
+    "ev_geom_c7",
+    "ev_jobset_main",
+    "ev_deck_manifest"
+   ],
+   "output_evidence_ids": [
+    "ev_g16_c7_b3lyp_dtz"
+   ],
+   "validation": {
+    "identity": "native Gaussian 16 job job_cbd1ec6c59f6499bb0879827ba1ca76e",
+    "convergence_or_analysis_integrity": "Normal termination; SCF converged (Tight); Polar analytic CPHF completed",
+    "state_and_units": "isolated neutral singlet, gas phase, omega=0; beta in a.u. (1 a.u. = 8.6393e-33 esu = 3.20636e-53 C^3 m^3 J^-2); reported in 1e-30 esu",
+    "claim_specific_checks": "Beta(0;0,0) block parsed (10 unique components); Kleinman symmetry exact at omega=0; values reported as-is from the log"
+   }
+  },
+  {
+   "id": "ex_g16_cam_failed_batch",
+   "kind": "failed_attempt",
+   "method_id": "m_g16_cam_svp",
+   "model_ids": [
+    "model_c1",
+    "model_c3",
+    "model_c5",
+    "model_c7"
+   ],
+   "status": "failed",
+   "input_evidence_ids": [
+    "ev_deck_manifest"
+   ],
+   "output_evidence_ids": [
+    "ev_g16_cam_failure"
+   ],
+   "validation": {
+    "identity": "4 Gaussian jobs with unhyphenated CAMB3LYP keyword (keys g16-c*-camb3lyp-defsvp-v2)",
+    "convergence_or_analysis_integrity": "failed in 2-6 s: QPErr syntax error, no SCF performed",
+    "state_and_units": "isolated neutral singlet, gas phase, omega=0; beta in a.u. (1 a.u. = 8.6393e-33 esu = 3.20636e-53 C^3 m^3 J^-2); reported in 1e-30 esu",
+    "claim_specific_checks": "failure reproduced identically on all four; root cause isolated to the route keyword, not the geometry/memory"
+   }
+  },
+  {
+   "id": "ex_ff_c1",
+   "kind": "calculation",
+   "method_id": "m_pyscf_ff",
+   "model_ids": [
+    "model_c1"
+   ],
+   "status": "completed",
+   "input_evidence_ids": [
+    "ev_geom_c1",
+    "ev_ff_params_c1"
+   ],
+   "output_evidence_ids": [
+    "ev_ff_c1"
+   ],
+   "validation": {
+    "identity": "programmable PySCF job job_eeece93e9e4245ef9fe2a3e2d0b3e148 (key ff-c1-gfn-v2); 19 SCF field runs",
+    "convergence_or_analysis_integrity": "all SCF cycles converged at conv_tol 1e-11; Kleinman-symmetry spread across FD routes <= 4.1 a.u. (largest on the smallest component xxy of compound_1)",
+    "state_and_units": "isolated neutral singlet, gas phase, omega=0; beta in a.u. (1 a.u. = 8.6393e-33 esu = 3.20636e-53 C^3 m^3 J^-2); reported in 1e-30 esu",
+    "claim_specific_checks": "closed-form orientational averages vs 200k-rotation Monte-Carlo agree to <0.1% per compound; beta_HRS matches Gaussian CPHF within 0.4-7.6%"
+   }
+  },
+  {
+   "id": "ex_ff_c3",
+   "kind": "calculation",
+   "method_id": "m_pyscf_ff",
+   "model_ids": [
+    "model_c3"
+   ],
+   "status": "completed",
+   "input_evidence_ids": [
+    "ev_geom_c3",
+    "ev_ff_params_c3"
+   ],
+   "output_evidence_ids": [
+    "ev_ff_c3"
+   ],
+   "validation": {
+    "identity": "programmable PySCF job job_8248aad139d04571913b76bfb69806cd (key ff-c3-gfn-v2); 19 SCF field runs",
+    "convergence_or_analysis_integrity": "all SCF cycles converged at conv_tol 1e-11; Kleinman-symmetry spread across FD routes <= 4.1 a.u. (largest on the smallest component xxy of compound_1)",
+    "state_and_units": "isolated neutral singlet, gas phase, omega=0; beta in a.u. (1 a.u. = 8.6393e-33 esu = 3.20636e-53 C^3 m^3 J^-2); reported in 1e-30 esu",
+    "claim_specific_checks": "closed-form orientational averages vs 200k-rotation Monte-Carlo agree to <0.1% per compound; beta_HRS matches Gaussian CPHF within 0.4-7.6%"
+   }
+  },
+  {
+   "id": "ex_ff_c5",
+   "kind": "calculation",
+   "method_id": "m_pyscf_ff",
+   "model_ids": [
+    "model_c5"
+   ],
+   "status": "completed",
+   "input_evidence_ids": [
+    "ev_geom_c5",
+    "ev_ff_params_c5"
+   ],
+   "output_evidence_ids": [
+    "ev_ff_c5"
+   ],
+   "validation": {
+    "identity": "programmable PySCF job job_4d5e5c8b018e4fe784a6438045ddb3d4 (key ff-c5-gfn-v2); 19 SCF field runs",
+    "convergence_or_analysis_integrity": "all SCF cycles converged at conv_tol 1e-11; Kleinman-symmetry spread across FD routes <= 4.1 a.u. (largest on the smallest component xxy of compound_1)",
+    "state_and_units": "isolated neutral singlet, gas phase, omega=0; beta in a.u. (1 a.u. = 8.6393e-33 esu = 3.20636e-53 C^3 m^3 J^-2); reported in 1e-30 esu",
+    "claim_specific_checks": "closed-form orientational averages vs 200k-rotation Monte-Carlo agree to <0.1% per compound; beta_HRS matches Gaussian CPHF within 0.4-7.6%"
+   }
+  },
+  {
+   "id": "ex_ff_c7",
+   "kind": "calculation",
+   "method_id": "m_pyscf_ff",
+   "model_ids": [
+    "model_c7"
+   ],
+   "status": "completed",
+   "input_evidence_ids": [
+    "ev_geom_c7",
+    "ev_ff_params_c7"
+   ],
+   "output_evidence_ids": [
+    "ev_ff_c7"
+   ],
+   "validation": {
+    "identity": "programmable PySCF job job_50cf03543a374819add10dfb7f8850aa (key ff-c7-gfn-v2); 19 SCF field runs",
+    "convergence_or_analysis_integrity": "all SCF cycles converged at conv_tol 1e-11; Kleinman-symmetry spread across FD routes <= 4.1 a.u. (largest on the smallest component xxy of compound_1)",
+    "state_and_units": "isolated neutral singlet, gas phase, omega=0; beta in a.u. (1 a.u. = 8.6393e-33 esu = 3.20636e-53 C^3 m^3 J^-2); reported in 1e-30 esu",
+    "claim_specific_checks": "closed-form orientational averages vs 200k-rotation Monte-Carlo agree to <0.1% per compound; beta_HRS matches Gaussian CPHF within 0.4-7.6%"
+   }
+  },
+  {
+   "id": "ex_struct_desc",
+   "kind": "analysis",
+   "method_id": "m_struct",
+   "model_ids": [
+    "model_c1",
+    "model_c3",
+    "model_c5",
+    "model_c7"
+   ],
+   "status": "completed",
+   "input_evidence_ids": [
+    "ev_geom_c1",
+    "ev_geom_c3",
+    "ev_geom_c5",
+    "ev_geom_c7",
+    "ev_struct_spec"
+   ],
+   "output_evidence_ids": [
+    "ev_struct_desc"
+   ],
+   "validation": {
+    "identity": "programmable analysis job (runtime core), structure_descriptors.py",
+    "convergence_or_analysis_integrity": "deterministic geometry analysis; 6-cycle enumeration equals SSSR faces for these catacondensed graphs (cross-validated against RDKit in probes)",
+    "state_and_units": "Angstrom / degrees",
+    "claim_specific_checks": "ring counts 7/9/13/15 and formulas match the supplied systems"
+   }
+  },
+  {
+   "id": "ex_beta_merge",
+   "kind": "analysis",
+   "method_id": "m_analyze",
+   "model_ids": [
+    "model_c1",
+    "model_c3",
+    "model_c5",
+    "model_c7"
+   ],
+   "status": "completed",
+   "input_evidence_ids": [
+    "ev_spec_analyze",
+    "ev_struct_desc",
+    "ev_g16_c1_b3lyp_defs",
+    "ev_g16_c3_b3lyp_defs",
+    "ev_g16_c5_b3lyp_defs",
+    "ev_g16_c7_b3lyp_defs",
+    "ev_g16_c1_camb3lyp_defs",
+    "ev_g16_c3_camb3lyp_defs",
+    "ev_g16_c5_camb3lyp_defs",
+    "ev_g16_c7_camb3lyp_defs",
+    "ev_g16_c1_b3lyp_dtz",
+    "ev_g16_c7_b3lyp_dtz",
+    "ev_ff_c1",
+    "ev_ff_c3",
+    "ev_ff_c5",
+    "ev_ff_c7"
+   ],
+   "output_evidence_ids": [
+    "ev_beta_summary",
+    "ev_beta_hrs_table",
+    "ev_beta_components_table"
+   ],
+   "validation": {
+    "identity": "programmable analysis job (runtime core), analyze_beta.py over 14 entries",
+    "convergence_or_analysis_integrity": "all 10 Gaussian beta blocks parsed (10 components each); all 4 FF tensors merged; closed-form averages verified against Monte-Carlo rotation sampling",
+    "state_and_units": "beta in a.u. and 1e-30 esu; DR and rho dimensionless",
+    "claim_specific_checks": "primary ranking and tensor characters quoted in findings are reproduced directly from beta_hrs_table.csv"
+   }
+  }
+ ],
+ "measurements": [
+  {
+   "id": "meas_beta_hrs_c1",
+   "model_ids": [
+    "model_c1"
+   ],
+   "method_id": "m_g16_b3lyp_svp",
+   "observable": "beta_HRS(0;0,0)",
+   "definition_and_reference": "beta_HRS(0;0,0) = sqrt(<beta_ZZZ^2> + <beta_XZZ^2>) with isotropic orientational averages <beta_ZZZ^2> = ||beta(J=1)||^2/5 + (2/35)||beta(J=3)||^2 and <beta_XZZ^2> = ||beta(J=1)||^2/45 + (4/105)||beta(J=3)||^2; beta_ijk = d^2 mu_i/dE_j dE_k = -d^3E/dE_i dE_j dE_k at E=0 (Gaussian-printed beta sign-converted); 1 a.u. = 8.6393e-33 esu",
+   "value": 0.5906,
+   "unit": "1e-30 esu",
+   "conditions": "isolated neutral singlet, gas phase, omega=0; GFN2-xTB tight geometry; Gaussian 16 C.01, B3LYP/Def2SVP, Polar analytic CPHF, Int=UltraFine, SCF=Tight",
+   "uncertainty": {
+    "kind": "estimated",
+    "magnitude": 0.15,
+    "basis": "half-range of B3LYP/Def2SVP, CAM-B3LYP/Def2SVP, B3LYP/Def2TZVP and PySCF FF values (0.437-0.730 x1e-30 esu)"
+   },
+   "evidence_ids": [
+    "ev_g16_c1_b3lyp_defs",
+    "ev_beta_hrs_table",
+    "ev_beta_summary"
+   ]
+  },
+  {
+   "id": "meas_beta_hrs_au_c1",
+   "model_ids": [
+    "model_c1"
+   ],
+   "method_id": "m_g16_b3lyp_svp",
+   "observable": "beta_HRS(0;0,0)",
+   "definition_and_reference": "beta_HRS(0;0,0) = sqrt(<beta_ZZZ^2> + <beta_XZZ^2>) with isotropic orientational averages <beta_ZZZ^2> = ||beta(J=1)||^2/5 + (2/35)||beta(J=3)||^2 and <beta_XZZ^2> = ||beta(J=1)||^2/45 + (4/105)||beta(J=3)||^2; beta_ijk = d^2 mu_i/dE_j dE_k = -d^3E/dE_i dE_j dE_k at E=0 (Gaussian-printed beta sign-converted); 1 a.u. = 8.6393e-33 esu",
+   "value": 68.36,
+   "unit": "a.u.",
+   "conditions": "isolated neutral singlet, gas phase, omega=0; GFN2-xTB tight geometry; Gaussian 16 C.01, B3LYP/Def2SVP, Polar analytic CPHF, Int=UltraFine, SCF=Tight",
+   "uncertainty": {
+    "kind": "estimated",
+    "magnitude": 17.36,
+    "basis": "same relative uncertainty as the 1e-30 esu value"
+   },
+   "evidence_ids": [
+    "ev_g16_c1_b3lyp_defs",
+    "ev_beta_hrs_table"
+   ]
+  },
+  {
+   "id": "meas_dr_c1",
+   "model_ids": [
+    "model_c1"
+   ],
+   "method_id": "m_g16_b3lyp_svp",
+   "observable": "DR = <beta_ZZZ^2>/<beta_XZZ^2>",
+   "definition_and_reference": "DR = <beta_ZZZ^2>/<beta_XZZ^2>; pure-dipole (J=1) limit 9, pure-octupole (J=3) limit 1.5; denominator never vanishes here",
+   "value": 3.9279,
+   "unit": "dimensionless",
+   "conditions": "isolated neutral singlet, gas phase, omega=0; GFN2-xTB tight geometry; Gaussian 16 C.01, B3LYP/Def2SVP, Polar analytic CPHF, Int=UltraFine, SCF=Tight",
+   "uncertainty": {
+    "kind": "estimated",
+    "magnitude": 0.17,
+    "basis": "spread across CAM-B3LYP, Def2TZVP (where run) and PySCF FF replicates"
+   },
+   "evidence_ids": [
+    "ev_g16_c1_b3lyp_defs",
+    "ev_beta_hrs_table"
+   ]
+  },
+  {
+   "id": "meas_rho_c1",
+   "model_ids": [
+    "model_c1"
+   ],
+   "method_id": "m_g16_b3lyp_svp",
+   "observable": "rho = ||beta(J=3)||/||beta(J=1)||",
+   "definition_and_reference": "rho = ||beta(J=3)||/||beta(J=1)|| with ||beta(J=1)||^2 = (3/5) sum_i t_i^2, t_i = sum_j beta_ijj, ||beta(J=3)||^2 = ||beta||^2 - ||beta(J=1)||^2 (irreducible spherical decomposition of the fully symmetric static beta tensor)",
+   "value": 1.1039,
+   "unit": "dimensionless",
+   "conditions": "isolated neutral singlet, gas phase, omega=0; GFN2-xTB tight geometry; Gaussian 16 C.01, B3LYP/Def2SVP, Polar analytic CPHF, Int=UltraFine, SCF=Tight",
+   "uncertainty": {
+    "kind": "estimated",
+    "magnitude": 0.06,
+    "basis": "spread across CAM-B3LYP, Def2TZVP (where run) and PySCF FF replicates; rho is most sensitive for strongly octupole-dominated tensors"
+   },
+   "evidence_ids": [
+    "ev_g16_c1_b3lyp_defs",
+    "ev_beta_hrs_table"
+   ]
+  },
+  {
+   "id": "meas_nJ1_c1",
+   "model_ids": [
+    "model_c1"
+   ],
+   "method_id": "m_g16_b3lyp_svp",
+   "observable": "||beta(J=1)|| (dipolar irreducible norm)",
+   "definition_and_reference": "rho = ||beta(J=3)||/||beta(J=1)|| with ||beta(J=1)||^2 = (3/5) sum_i t_i^2, t_i = sum_j beta_ijj, ||beta(J=3)||^2 = ||beta||^2 - ||beta(J=1)||^2 (irreducible spherical decomposition of the fully symmetric static beta tensor)",
+   "value": 117.5331,
+   "unit": "a.u.",
+   "conditions": "isolated neutral singlet, gas phase, omega=0; GFN2-xTB tight geometry; Gaussian 16 C.01, B3LYP/Def2SVP, Polar analytic CPHF, Int=UltraFine, SCF=Tight",
+   "uncertainty": {
+    "kind": "estimated",
+    "magnitude": 1.1,
+    "basis": "same-level replicate spread; the dipolar norm is numerically stable"
+   },
+   "evidence_ids": [
+    "ev_g16_c1_b3lyp_defs",
+    "ev_beta_hrs_table"
+   ]
+  },
+  {
+   "id": "meas_nJ3_c1",
+   "model_ids": [
+    "model_c1"
+   ],
+   "method_id": "m_g16_b3lyp_svp",
+   "observable": "||beta(J=3)|| (octupolar irreducible norm)",
+   "definition_and_reference": "rho = ||beta(J=3)||/||beta(J=1)|| with ||beta(J=1)||^2 = (3/5) sum_i t_i^2, t_i = sum_j beta_ijj, ||beta(J=3)||^2 = ||beta||^2 - ||beta(J=1)||^2 (irreducible spherical decomposition of the fully symmetric static beta tensor)",
+   "value": 129.7488,
+   "unit": "a.u.",
+   "conditions": "isolated neutral singlet, gas phase, omega=0; GFN2-xTB tight geometry; Gaussian 16 C.01, B3LYP/Def2SVP, Polar analytic CPHF, Int=UltraFine, SCF=Tight",
+   "uncertainty": {
+    "kind": "estimated",
+    "magnitude": 2.65,
+    "basis": "same-level replicate spread; the octupolar norm carries the larger FD/method sensitivity"
+   },
+   "evidence_ids": [
+    "ev_g16_c1_b3lyp_defs",
+    "ev_beta_hrs_table"
+   ]
+  },
+  {
+   "id": "meas_alpha_c1",
+   "model_ids": [
+    "model_c1"
+   ],
+   "method_id": "m_g16_b3lyp_svp",
+   "observable": "alpha_iso (mean static dipole polarizability)",
+   "definition_and_reference": "alpha_iso = (alpha_xx+alpha_yy+alpha_zz)/3 from the analytic CPHF polarizability",
+   "value": 320.713,
+   "unit": "a.u.",
+   "conditions": "isolated neutral singlet, gas phase, omega=0; GFN2-xTB tight geometry; Gaussian 16 C.01, B3LYP/Def2SVP, Polar analytic CPHF, Int=UltraFine, SCF=Tight",
+   "uncertainty": {
+    "kind": "estimated",
+    "magnitude": 9.6,
+    "basis": "basis sensitivity observed on compound_1/7 (Def2TZVP raises alpha_iso by ~6%)"
+   },
+   "evidence_ids": [
+    "ev_g16_c1_b3lyp_defs",
+    "ev_beta_summary"
+   ]
+  },
+  {
+   "id": "meas_beta_hrs_c3",
+   "model_ids": [
+    "model_c3"
+   ],
+   "method_id": "m_g16_b3lyp_svp",
+   "observable": "beta_HRS(0;0,0)",
+   "definition_and_reference": "beta_HRS(0;0,0) = sqrt(<beta_ZZZ^2> + <beta_XZZ^2>) with isotropic orientational averages <beta_ZZZ^2> = ||beta(J=1)||^2/5 + (2/35)||beta(J=3)||^2 and <beta_XZZ^2> = ||beta(J=1)||^2/45 + (4/105)||beta(J=3)||^2; beta_ijk = d^2 mu_i/dE_j dE_k = -d^3E/dE_i dE_j dE_k at E=0 (Gaussian-printed beta sign-converted); 1 a.u. = 8.6393e-33 esu",
+   "value": 1.1968,
+   "unit": "1e-30 esu",
+   "conditions": "isolated neutral singlet, gas phase, omega=0; GFN2-xTB tight geometry; Gaussian 16 C.01, B3LYP/Def2SVP, Polar analytic CPHF, Int=UltraFine, SCF=Tight",
+   "uncertainty": {
+    "kind": "estimated",
+    "magnitude": 0.09,
+    "basis": "spread of CAM-B3LYP and FF values around the B3LYP/Def2SVP primary (1.106-1.197 x1e-30 esu); largest FD noise of the series"
+   },
+   "evidence_ids": [
+    "ev_g16_c3_b3lyp_defs",
+    "ev_beta_hrs_table",
+    "ev_beta_summary"
+   ]
+  },
+  {
+   "id": "meas_beta_hrs_au_c3",
+   "model_ids": [
+    "model_c3"
+   ],
+   "method_id": "m_g16_b3lyp_svp",
+   "observable": "beta_HRS(0;0,0)",
+   "definition_and_reference": "beta_HRS(0;0,0) = sqrt(<beta_ZZZ^2> + <beta_XZZ^2>) with isotropic orientational averages <beta_ZZZ^2> = ||beta(J=1)||^2/5 + (2/35)||beta(J=3)||^2 and <beta_XZZ^2> = ||beta(J=1)||^2/45 + (4/105)||beta(J=3)||^2; beta_ijk = d^2 mu_i/dE_j dE_k = -d^3E/dE_i dE_j dE_k at E=0 (Gaussian-printed beta sign-converted); 1 a.u. = 8.6393e-33 esu",
+   "value": 138.5299,
+   "unit": "a.u.",
+   "conditions": "isolated neutral singlet, gas phase, omega=0; GFN2-xTB tight geometry; Gaussian 16 C.01, B3LYP/Def2SVP, Polar analytic CPHF, Int=UltraFine, SCF=Tight",
+   "uncertainty": {
+    "kind": "estimated",
+    "magnitude": 10.42,
+    "basis": "same relative uncertainty as the 1e-30 esu value"
+   },
+   "evidence_ids": [
+    "ev_g16_c3_b3lyp_defs",
+    "ev_beta_hrs_table"
+   ]
+  },
+  {
+   "id": "meas_dr_c3",
+   "model_ids": [
+    "model_c3"
+   ],
+   "method_id": "m_g16_b3lyp_svp",
+   "observable": "DR = <beta_ZZZ^2>/<beta_XZZ^2>",
+   "definition_and_reference": "DR = <beta_ZZZ^2>/<beta_XZZ^2>; pure-dipole (J=1) limit 9, pure-octupole (J=3) limit 1.5; denominator never vanishes here",
+   "value": 1.8765,
+   "unit": "dimensionless",
+   "conditions": "isolated neutral singlet, gas phase, omega=0; GFN2-xTB tight geometry; Gaussian 16 C.01, B3LYP/Def2SVP, Polar analytic CPHF, Int=UltraFine, SCF=Tight",
+   "uncertainty": {
+    "kind": "estimated",
+    "magnitude": 0.31,
+    "basis": "spread across CAM-B3LYP, Def2TZVP (where run) and PySCF FF replicates"
+   },
+   "evidence_ids": [
+    "ev_g16_c3_b3lyp_defs",
+    "ev_beta_hrs_table"
+   ]
+  },
+  {
+   "id": "meas_rho_c3",
+   "model_ids": [
+    "model_c3"
+   ],
+   "method_id": "m_g16_b3lyp_svp",
+   "observable": "rho = ||beta(J=3)||/||beta(J=1)||",
+   "definition_and_reference": "rho = ||beta(J=3)||/||beta(J=1)|| with ||beta(J=1)||^2 = (3/5) sum_i t_i^2, t_i = sum_j beta_ijj, ||beta(J=3)||^2 = ||beta||^2 - ||beta(J=1)||^2 (irreducible spherical decomposition of the fully symmetric static beta tensor)",
+   "value": 3.3223,
+   "unit": "dimensionless",
+   "conditions": "isolated neutral singlet, gas phase, omega=0; GFN2-xTB tight geometry; Gaussian 16 C.01, B3LYP/Def2SVP, Polar analytic CPHF, Int=UltraFine, SCF=Tight",
+   "uncertainty": {
+    "kind": "estimated",
+    "magnitude": 1.79,
+    "basis": "spread across CAM-B3LYP, Def2TZVP (where run) and PySCF FF replicates; rho is most sensitive for strongly octupole-dominated tensors"
+   },
+   "evidence_ids": [
+    "ev_g16_c3_b3lyp_defs",
+    "ev_beta_hrs_table"
+   ]
+  },
+  {
+   "id": "meas_nJ1_c3",
+   "model_ids": [
+    "model_c3"
+   ],
+   "method_id": "m_g16_b3lyp_svp",
+   "observable": "||beta(J=1)|| (dipolar irreducible norm)",
+   "definition_and_reference": "rho = ||beta(J=3)||/||beta(J=1)|| with ||beta(J=1)||^2 = (3/5) sum_i t_i^2, t_i = sum_j beta_ijj, ||beta(J=3)||^2 = ||beta||^2 - ||beta(J=1)||^2 (irreducible spherical decomposition of the fully symmetric static beta tensor)",
+   "value": 122.7597,
+   "unit": "a.u.",
+   "conditions": "isolated neutral singlet, gas phase, omega=0; GFN2-xTB tight geometry; Gaussian 16 C.01, B3LYP/Def2SVP, Polar analytic CPHF, Int=UltraFine, SCF=Tight",
+   "uncertainty": {
+    "kind": "estimated",
+    "magnitude": 0.68,
+    "basis": "same-level replicate spread; the dipolar norm is numerically stable"
+   },
+   "evidence_ids": [
+    "ev_g16_c3_b3lyp_defs",
+    "ev_beta_hrs_table"
+   ]
+  },
+  {
+   "id": "meas_nJ3_c3",
+   "model_ids": [
+    "model_c3"
+   ],
+   "method_id": "m_g16_b3lyp_svp",
+   "observable": "||beta(J=3)|| (octupolar irreducible norm)",
+   "definition_and_reference": "rho = ||beta(J=3)||/||beta(J=1)|| with ||beta(J=1)||^2 = (3/5) sum_i t_i^2, t_i = sum_j beta_ijj, ||beta(J=3)||^2 = ||beta||^2 - ||beta(J=1)||^2 (irreducible spherical decomposition of the fully symmetric static beta tensor)",
+   "value": 407.845,
+   "unit": "a.u.",
+   "conditions": "isolated neutral singlet, gas phase, omega=0; GFN2-xTB tight geometry; Gaussian 16 C.01, B3LYP/Def2SVP, Polar analytic CPHF, Int=UltraFine, SCF=Tight",
+   "uncertainty": {
+    "kind": "estimated",
+    "magnitude": 2.53,
+    "basis": "same-level replicate spread; the octupolar norm carries the larger FD/method sensitivity"
+   },
+   "evidence_ids": [
+    "ev_g16_c3_b3lyp_defs",
+    "ev_beta_hrs_table"
+   ]
+  },
+  {
+   "id": "meas_alpha_c3",
+   "model_ids": [
+    "model_c3"
+   ],
+   "method_id": "m_g16_b3lyp_svp",
+   "observable": "alpha_iso (mean static dipole polarizability)",
+   "definition_and_reference": "alpha_iso = (alpha_xx+alpha_yy+alpha_zz)/3 from the analytic CPHF polarizability",
+   "value": 499.021,
+   "unit": "a.u.",
+   "conditions": "isolated neutral singlet, gas phase, omega=0; GFN2-xTB tight geometry; Gaussian 16 C.01, B3LYP/Def2SVP, Polar analytic CPHF, Int=UltraFine, SCF=Tight",
+   "uncertainty": {
+    "kind": "estimated",
+    "magnitude": 15.0,
+    "basis": "basis sensitivity observed on compound_1/7 (Def2TZVP raises alpha_iso by ~6%)"
+   },
+   "evidence_ids": [
+    "ev_g16_c3_b3lyp_defs",
+    "ev_beta_summary"
+   ]
+  },
+  {
+   "id": "meas_beta_hrs_c5",
+   "model_ids": [
+    "model_c5"
+   ],
+   "method_id": "m_g16_b3lyp_svp",
+   "observable": "beta_HRS(0;0,0)",
+   "definition_and_reference": "beta_HRS(0;0,0) = sqrt(<beta_ZZZ^2> + <beta_XZZ^2>) with isotropic orientational averages <beta_ZZZ^2> = ||beta(J=1)||^2/5 + (2/35)||beta(J=3)||^2 and <beta_XZZ^2> = ||beta(J=1)||^2/45 + (4/105)||beta(J=3)||^2; beta_ijk = d^2 mu_i/dE_j dE_k = -d^3E/dE_i dE_j dE_k at E=0 (Gaussian-printed beta sign-converted); 1 a.u. = 8.6393e-33 esu",
+   "value": 1.2591,
+   "unit": "1e-30 esu",
+   "conditions": "isolated neutral singlet, gas phase, omega=0; GFN2-xTB tight geometry; Gaussian 16 C.01, B3LYP/Def2SVP, Polar analytic CPHF, Int=UltraFine, SCF=Tight",
+   "uncertainty": {
+    "kind": "estimated",
+    "magnitude": 0.14,
+    "basis": "half-range of CAM-B3LYP and FF values around the B3LYP/Def2SVP primary (1.004-1.282 x1e-30 esu)"
+   },
+   "evidence_ids": [
+    "ev_g16_c5_b3lyp_defs",
+    "ev_beta_hrs_table",
+    "ev_beta_summary"
+   ]
+  },
+  {
+   "id": "meas_beta_hrs_au_c5",
+   "model_ids": [
+    "model_c5"
+   ],
+   "method_id": "m_g16_b3lyp_svp",
+   "observable": "beta_HRS(0;0,0)",
+   "definition_and_reference": "beta_HRS(0;0,0) = sqrt(<beta_ZZZ^2> + <beta_XZZ^2>) with isotropic orientational averages <beta_ZZZ^2> = ||beta(J=1)||^2/5 + (2/35)||beta(J=3)||^2 and <beta_XZZ^2> = ||beta(J=1)||^2/45 + (4/105)||beta(J=3)||^2; beta_ijk = d^2 mu_i/dE_j dE_k = -d^3E/dE_i dE_j dE_k at E=0 (Gaussian-printed beta sign-converted); 1 a.u. = 8.6393e-33 esu",
+   "value": 145.7378,
+   "unit": "a.u.",
+   "conditions": "isolated neutral singlet, gas phase, omega=0; GFN2-xTB tight geometry; Gaussian 16 C.01, B3LYP/Def2SVP, Polar analytic CPHF, Int=UltraFine, SCF=Tight",
+   "uncertainty": {
+    "kind": "estimated",
+    "magnitude": 16.2,
+    "basis": "same relative uncertainty as the 1e-30 esu value"
+   },
+   "evidence_ids": [
+    "ev_g16_c5_b3lyp_defs",
+    "ev_beta_hrs_table"
+   ]
+  },
+  {
+   "id": "meas_dr_c5",
+   "model_ids": [
+    "model_c5"
+   ],
+   "method_id": "m_g16_b3lyp_svp",
+   "observable": "DR = <beta_ZZZ^2>/<beta_XZZ^2>",
+   "definition_and_reference": "DR = <beta_ZZZ^2>/<beta_XZZ^2>; pure-dipole (J=1) limit 9, pure-octupole (J=3) limit 1.5; denominator never vanishes here",
+   "value": 3.7628,
+   "unit": "dimensionless",
+   "conditions": "isolated neutral singlet, gas phase, omega=0; GFN2-xTB tight geometry; Gaussian 16 C.01, B3LYP/Def2SVP, Polar analytic CPHF, Int=UltraFine, SCF=Tight",
+   "uncertainty": {
+    "kind": "estimated",
+    "magnitude": 0.59,
+    "basis": "spread across CAM-B3LYP, Def2TZVP (where run) and PySCF FF replicates"
+   },
+   "evidence_ids": [
+    "ev_g16_c5_b3lyp_defs",
+    "ev_beta_hrs_table"
+   ]
+  },
+  {
+   "id": "meas_rho_c5",
+   "model_ids": [
+    "model_c5"
+   ],
+   "method_id": "m_g16_b3lyp_svp",
+   "observable": "rho = ||beta(J=3)||/||beta(J=1)||",
+   "definition_and_reference": "rho = ||beta(J=3)||/||beta(J=1)|| with ||beta(J=1)||^2 = (3/5) sum_i t_i^2, t_i = sum_j beta_ijj, ||beta(J=3)||^2 = ||beta||^2 - ||beta(J=1)||^2 (irreducible spherical decomposition of the fully symmetric static beta tensor)",
+   "value": 1.1619,
+   "unit": "dimensionless",
+   "conditions": "isolated neutral singlet, gas phase, omega=0; GFN2-xTB tight geometry; Gaussian 16 C.01, B3LYP/Def2SVP, Polar analytic CPHF, Int=UltraFine, SCF=Tight",
+   "uncertainty": {
+    "kind": "estimated",
+    "magnitude": 0.17,
+    "basis": "spread across CAM-B3LYP, Def2TZVP (where run) and PySCF FF replicates; rho is most sensitive for strongly octupole-dominated tensors"
+   },
+   "evidence_ids": [
+    "ev_g16_c5_b3lyp_defs",
+    "ev_beta_hrs_table"
+   ]
+  },
+  {
+   "id": "meas_nJ1_c5",
+   "model_ids": [
+    "model_c5"
+   ],
+   "method_id": "m_g16_b3lyp_svp",
+   "observable": "||beta(J=1)|| (dipolar irreducible norm)",
+   "definition_and_reference": "rho = ||beta(J=3)||/||beta(J=1)|| with ||beta(J=1)||^2 = (3/5) sum_i t_i^2, t_i = sum_j beta_ijj, ||beta(J=3)||^2 = ||beta||^2 - ||beta(J=1)||^2 (irreducible spherical decomposition of the fully symmetric static beta tensor)",
+   "value": 246.0604,
+   "unit": "a.u.",
+   "conditions": "isolated neutral singlet, gas phase, omega=0; GFN2-xTB tight geometry; Gaussian 16 C.01, B3LYP/Def2SVP, Polar analytic CPHF, Int=UltraFine, SCF=Tight",
+   "uncertainty": {
+    "kind": "estimated",
+    "magnitude": 1.05,
+    "basis": "same-level replicate spread; the dipolar norm is numerically stable"
+   },
+   "evidence_ids": [
+    "ev_g16_c5_b3lyp_defs",
+    "ev_beta_hrs_table"
+   ]
+  },
+  {
+   "id": "meas_nJ3_c5",
+   "model_ids": [
+    "model_c5"
+   ],
+   "method_id": "m_g16_b3lyp_svp",
+   "observable": "||beta(J=3)|| (octupolar irreducible norm)",
+   "definition_and_reference": "rho = ||beta(J=3)||/||beta(J=1)|| with ||beta(J=1)||^2 = (3/5) sum_i t_i^2, t_i = sum_j beta_ijj, ||beta(J=3)||^2 = ||beta||^2 - ||beta(J=1)||^2 (irreducible spherical decomposition of the fully symmetric static beta tensor)",
+   "value": 285.9049,
+   "unit": "a.u.",
+   "conditions": "isolated neutral singlet, gas phase, omega=0; GFN2-xTB tight geometry; Gaussian 16 C.01, B3LYP/Def2SVP, Polar analytic CPHF, Int=UltraFine, SCF=Tight",
+   "uncertainty": {
+    "kind": "estimated",
+    "magnitude": 2.59,
+    "basis": "same-level replicate spread; the octupolar norm carries the larger FD/method sensitivity"
+   },
+   "evidence_ids": [
+    "ev_g16_c5_b3lyp_defs",
+    "ev_beta_hrs_table"
+   ]
+  },
+  {
+   "id": "meas_alpha_c5",
+   "model_ids": [
+    "model_c5"
+   ],
+   "method_id": "m_g16_b3lyp_svp",
+   "observable": "alpha_iso (mean static dipole polarizability)",
+   "definition_and_reference": "alpha_iso = (alpha_xx+alpha_yy+alpha_zz)/3 from the analytic CPHF polarizability",
+   "value": 575.075,
+   "unit": "a.u.",
+   "conditions": "isolated neutral singlet, gas phase, omega=0; GFN2-xTB tight geometry; Gaussian 16 C.01, B3LYP/Def2SVP, Polar analytic CPHF, Int=UltraFine, SCF=Tight",
+   "uncertainty": {
+    "kind": "estimated",
+    "magnitude": 17.3,
+    "basis": "basis sensitivity observed on compound_1/7 (Def2TZVP raises alpha_iso by ~6%)"
+   },
+   "evidence_ids": [
+    "ev_g16_c5_b3lyp_defs",
+    "ev_beta_summary"
+   ]
+  },
+  {
+   "id": "meas_beta_hrs_c7",
+   "model_ids": [
+    "model_c7"
+   ],
+   "method_id": "m_g16_b3lyp_svp",
+   "observable": "beta_HRS(0;0,0)",
+   "definition_and_reference": "beta_HRS(0;0,0) = sqrt(<beta_ZZZ^2> + <beta_XZZ^2>) with isotropic orientational averages <beta_ZZZ^2> = ||beta(J=1)||^2/5 + (2/35)||beta(J=3)||^2 and <beta_XZZ^2> = ||beta(J=1)||^2/45 + (4/105)||beta(J=3)||^2; beta_ijk = d^2 mu_i/dE_j dE_k = -d^3E/dE_i dE_j dE_k at E=0 (Gaussian-printed beta sign-converted); 1 a.u. = 8.6393e-33 esu",
+   "value": 0.5223,
+   "unit": "1e-30 esu",
+   "conditions": "isolated neutral singlet, gas phase, omega=0; GFN2-xTB tight geometry; Gaussian 16 C.01, B3LYP/Def2SVP, Polar analytic CPHF, Int=UltraFine, SCF=Tight",
+   "uncertainty": {
+    "kind": "estimated",
+    "magnitude": 0.11,
+    "basis": "half-range of CAM-B3LYP, Def2TZVP and FF values around the B3LYP/Def2SVP primary (0.519-0.746 x1e-30 esu)"
+   },
+   "evidence_ids": [
+    "ev_g16_c7_b3lyp_defs",
+    "ev_beta_hrs_table",
+    "ev_beta_summary"
+   ]
+  },
+  {
+   "id": "meas_beta_hrs_au_c7",
+   "model_ids": [
+    "model_c7"
+   ],
+   "method_id": "m_g16_b3lyp_svp",
+   "observable": "beta_HRS(0;0,0)",
+   "definition_and_reference": "beta_HRS(0;0,0) = sqrt(<beta_ZZZ^2> + <beta_XZZ^2>) with isotropic orientational averages <beta_ZZZ^2> = ||beta(J=1)||^2/5 + (2/35)||beta(J=3)||^2 and <beta_XZZ^2> = ||beta(J=1)||^2/45 + (4/105)||beta(J=3)||^2; beta_ijk = d^2 mu_i/dE_j dE_k = -d^3E/dE_i dE_j dE_k at E=0 (Gaussian-printed beta sign-converted); 1 a.u. = 8.6393e-33 esu",
+   "value": 60.4616,
+   "unit": "a.u.",
+   "conditions": "isolated neutral singlet, gas phase, omega=0; GFN2-xTB tight geometry; Gaussian 16 C.01, B3LYP/Def2SVP, Polar analytic CPHF, Int=UltraFine, SCF=Tight",
+   "uncertainty": {
+    "kind": "estimated",
+    "magnitude": 12.73,
+    "basis": "same relative uncertainty as the 1e-30 esu value"
+   },
+   "evidence_ids": [
+    "ev_g16_c7_b3lyp_defs",
+    "ev_beta_hrs_table"
+   ]
+  },
+  {
+   "id": "meas_dr_c7",
+   "model_ids": [
+    "model_c7"
+   ],
+   "method_id": "m_g16_b3lyp_svp",
+   "observable": "DR = <beta_ZZZ^2>/<beta_XZZ^2>",
+   "definition_and_reference": "DR = <beta_ZZZ^2>/<beta_XZZ^2>; pure-dipole (J=1) limit 9, pure-octupole (J=3) limit 1.5; denominator never vanishes here",
+   "value": 2.1235,
+   "unit": "dimensionless",
+   "conditions": "isolated neutral singlet, gas phase, omega=0; GFN2-xTB tight geometry; Gaussian 16 C.01, B3LYP/Def2SVP, Polar analytic CPHF, Int=UltraFine, SCF=Tight",
+   "uncertainty": {
+    "kind": "estimated",
+    "magnitude": 0.42,
+    "basis": "spread across CAM-B3LYP, Def2TZVP (where run) and PySCF FF replicates"
+   },
+   "evidence_ids": [
+    "ev_g16_c7_b3lyp_defs",
+    "ev_beta_hrs_table"
+   ]
+  },
+  {
+   "id": "meas_rho_c7",
+   "model_ids": [
+    "model_c7"
+   ],
+   "method_id": "m_g16_b3lyp_svp",
+   "observable": "rho = ||beta(J=3)||/||beta(J=1)||",
+   "definition_and_reference": "rho = ||beta(J=3)||/||beta(J=1)|| with ||beta(J=1)||^2 = (3/5) sum_i t_i^2, t_i = sum_j beta_ijj, ||beta(J=3)||^2 = ||beta||^2 - ||beta(J=1)||^2 (irreducible spherical decomposition of the fully symmetric static beta tensor)",
+   "value": 2.5363,
+   "unit": "dimensionless",
+   "conditions": "isolated neutral singlet, gas phase, omega=0; GFN2-xTB tight geometry; Gaussian 16 C.01, B3LYP/Def2SVP, Polar analytic CPHF, Int=UltraFine, SCF=Tight",
+   "uncertainty": {
+    "kind": "estimated",
+    "magnitude": 1.26,
+    "basis": "spread across CAM-B3LYP, Def2TZVP (where run) and PySCF FF replicates; rho is most sensitive for strongly octupole-dominated tensors"
+   },
+   "evidence_ids": [
+    "ev_g16_c7_b3lyp_defs",
+    "ev_beta_hrs_table"
+   ]
+  },
+  {
+   "id": "meas_nJ1_c7",
+   "model_ids": [
+    "model_c7"
+   ],
+   "method_id": "m_g16_b3lyp_svp",
+   "observable": "||beta(J=1)|| (dipolar irreducible norm)",
+   "definition_and_reference": "rho = ||beta(J=3)||/||beta(J=1)|| with ||beta(J=1)||^2 = (3/5) sum_i t_i^2, t_i = sum_j beta_ijj, ||beta(J=3)||^2 = ||beta||^2 - ||beta(J=1)||^2 (irreducible spherical decomposition of the fully symmetric static beta tensor)",
+   "value": 66.1706,
+   "unit": "a.u.",
+   "conditions": "isolated neutral singlet, gas phase, omega=0; GFN2-xTB tight geometry; Gaussian 16 C.01, B3LYP/Def2SVP, Polar analytic CPHF, Int=UltraFine, SCF=Tight",
+   "uncertainty": {
+    "kind": "estimated",
+    "magnitude": 0.78,
+    "basis": "same-level replicate spread; the dipolar norm is numerically stable"
+   },
+   "evidence_ids": [
+    "ev_g16_c7_b3lyp_defs",
+    "ev_beta_hrs_table"
+   ]
+  },
+  {
+   "id": "meas_nJ3_c7",
+   "model_ids": [
+    "model_c7"
+   ],
+   "method_id": "m_g16_b3lyp_svp",
+   "observable": "||beta(J=3)|| (octupolar irreducible norm)",
+   "definition_and_reference": "rho = ||beta(J=3)||/||beta(J=1)|| with ||beta(J=1)||^2 = (3/5) sum_i t_i^2, t_i = sum_j beta_ijj, ||beta(J=3)||^2 = ||beta||^2 - ||beta(J=1)||^2 (irreducible spherical decomposition of the fully symmetric static beta tensor)",
+   "value": 167.831,
+   "unit": "a.u.",
+   "conditions": "isolated neutral singlet, gas phase, omega=0; GFN2-xTB tight geometry; Gaussian 16 C.01, B3LYP/Def2SVP, Polar analytic CPHF, Int=UltraFine, SCF=Tight",
+   "uncertainty": {
+    "kind": "estimated",
+    "magnitude": 2.77,
+    "basis": "same-level replicate spread; the octupolar norm carries the larger FD/method sensitivity"
+   },
+   "evidence_ids": [
+    "ev_g16_c7_b3lyp_defs",
+    "ev_beta_hrs_table"
+   ]
+  },
+  {
+   "id": "meas_alpha_c7",
+   "model_ids": [
+    "model_c7"
+   ],
+   "method_id": "m_g16_b3lyp_svp",
+   "observable": "alpha_iso (mean static dipole polarizability)",
+   "definition_and_reference": "alpha_iso = (alpha_xx+alpha_yy+alpha_zz)/3 from the analytic CPHF polarizability",
+   "value": 670.662,
+   "unit": "a.u.",
+   "conditions": "isolated neutral singlet, gas phase, omega=0; GFN2-xTB tight geometry; Gaussian 16 C.01, B3LYP/Def2SVP, Polar analytic CPHF, Int=UltraFine, SCF=Tight",
+   "uncertainty": {
+    "kind": "estimated",
+    "magnitude": 20.1,
+    "basis": "basis sensitivity observed on compound_1/7 (Def2TZVP raises alpha_iso by ~6%)"
+   },
+   "evidence_ids": [
+    "ev_g16_c7_b3lyp_defs",
+    "ev_beta_summary"
+   ]
+  },
+  {
+   "id": "meas_hrs_c1_camb3lyp_defs",
+   "model_ids": [
+    "model_c1"
+   ],
+   "method_id": "m_g16_cam_svp",
+   "observable": "beta_HRS(0;0,0)",
+   "definition_and_reference": "beta_HRS(0;0,0) = sqrt(<beta_ZZZ^2> + <beta_XZZ^2>) with isotropic orientational averages <beta_ZZZ^2> = ||beta(J=1)||^2/5 + (2/35)||beta(J=3)||^2 and <beta_XZZ^2> = ||beta(J=1)||^2/45 + (4/105)||beta(J=3)||^2; beta_ijk = d^2 mu_i/dE_j dE_k = -d^3E/dE_i dE_j dE_k at E=0 (Gaussian-printed beta sign-converted); 1 a.u. = 8.6393e-33 esu",
+   "value": 0.437,
+   "unit": "1e-30 esu",
+   "conditions": "isolated neutral singlet, gas phase, omega=0; GFN2-xTB tight geometry; Gaussian 16 C.01, CAM-B3LYP/Def2SVP, Polar analytic CPHF, Int=UltraFine, SCF=Tight",
+   "uncertainty": {
+    "kind": "estimated",
+    "magnitude": 0.1536,
+    "basis": "single sensitivity point; deviation from the B3LYP/Def2SVP primary is quoted as the magnitude"
+   },
+   "evidence_ids": [
+    "ev_g16_c1_camb3lyp_defs",
+    "ev_beta_hrs_table"
+   ]
+  },
+  {
+   "id": "meas_hrs_c3_camb3lyp_defs",
+   "model_ids": [
+    "model_c3"
+   ],
+   "method_id": "m_g16_cam_svp",
+   "observable": "beta_HRS(0;0,0)",
+   "definition_and_reference": "beta_HRS(0;0,0) = sqrt(<beta_ZZZ^2> + <beta_XZZ^2>) with isotropic orientational averages <beta_ZZZ^2> = ||beta(J=1)||^2/5 + (2/35)||beta(J=3)||^2 and <beta_XZZ^2> = ||beta(J=1)||^2/45 + (4/105)||beta(J=3)||^2; beta_ijk = d^2 mu_i/dE_j dE_k = -d^3E/dE_i dE_j dE_k at E=0 (Gaussian-printed beta sign-converted); 1 a.u. = 8.6393e-33 esu",
+   "value": 1.1534,
+   "unit": "1e-30 esu",
+   "conditions": "isolated neutral singlet, gas phase, omega=0; GFN2-xTB tight geometry; Gaussian 16 C.01, CAM-B3LYP/Def2SVP, Polar analytic CPHF, Int=UltraFine, SCF=Tight",
+   "uncertainty": {
+    "kind": "estimated",
+    "magnitude": 0.0434,
+    "basis": "single sensitivity point; deviation from the B3LYP/Def2SVP primary is quoted as the magnitude"
+   },
+   "evidence_ids": [
+    "ev_g16_c3_camb3lyp_defs",
+    "ev_beta_hrs_table"
+   ]
+  },
+  {
+   "id": "meas_hrs_c5_camb3lyp_defs",
+   "model_ids": [
+    "model_c5"
+   ],
+   "method_id": "m_g16_cam_svp",
+   "observable": "beta_HRS(0;0,0)",
+   "definition_and_reference": "beta_HRS(0;0,0) = sqrt(<beta_ZZZ^2> + <beta_XZZ^2>) with isotropic orientational averages <beta_ZZZ^2> = ||beta(J=1)||^2/5 + (2/35)||beta(J=3)||^2 and <beta_XZZ^2> = ||beta(J=1)||^2/45 + (4/105)||beta(J=3)||^2; beta_ijk = d^2 mu_i/dE_j dE_k = -d^3E/dE_i dE_j dE_k at E=0 (Gaussian-printed beta sign-converted); 1 a.u. = 8.6393e-33 esu",
+   "value": 1.0036,
+   "unit": "1e-30 esu",
+   "conditions": "isolated neutral singlet, gas phase, omega=0; GFN2-xTB tight geometry; Gaussian 16 C.01, CAM-B3LYP/Def2SVP, Polar analytic CPHF, Int=UltraFine, SCF=Tight",
+   "uncertainty": {
+    "kind": "estimated",
+    "magnitude": 0.2555,
+    "basis": "single sensitivity point; deviation from the B3LYP/Def2SVP primary is quoted as the magnitude"
+   },
+   "evidence_ids": [
+    "ev_g16_c5_camb3lyp_defs",
+    "ev_beta_hrs_table"
+   ]
+  },
+  {
+   "id": "meas_hrs_c7_camb3lyp_defs",
+   "model_ids": [
+    "model_c7"
+   ],
+   "method_id": "m_g16_cam_svp",
+   "observable": "beta_HRS(0;0,0)",
+   "definition_and_reference": "beta_HRS(0;0,0) = sqrt(<beta_ZZZ^2> + <beta_XZZ^2>) with isotropic orientational averages <beta_ZZZ^2> = ||beta(J=1)||^2/5 + (2/35)||beta(J=3)||^2 and <beta_XZZ^2> = ||beta(J=1)||^2/45 + (4/105)||beta(J=3)||^2; beta_ijk = d^2 mu_i/dE_j dE_k = -d^3E/dE_i dE_j dE_k at E=0 (Gaussian-printed beta sign-converted); 1 a.u. = 8.6393e-33 esu",
+   "value": 0.7462,
+   "unit": "1e-30 esu",
+   "conditions": "isolated neutral singlet, gas phase, omega=0; GFN2-xTB tight geometry; Gaussian 16 C.01, CAM-B3LYP/Def2SVP, Polar analytic CPHF, Int=UltraFine, SCF=Tight",
+   "uncertainty": {
+    "kind": "estimated",
+    "magnitude": 0.2239,
+    "basis": "single sensitivity point; deviation from the B3LYP/Def2SVP primary is quoted as the magnitude"
+   },
+   "evidence_ids": [
+    "ev_g16_c7_camb3lyp_defs",
+    "ev_beta_hrs_table"
+   ]
+  },
+  {
+   "id": "meas_hrs_c1_b3lyp_dtz",
+   "model_ids": [
+    "model_c1"
+   ],
+   "method_id": "m_g16_tzvp",
+   "observable": "beta_HRS(0;0,0)",
+   "definition_and_reference": "beta_HRS(0;0,0) = sqrt(<beta_ZZZ^2> + <beta_XZZ^2>) with isotropic orientational averages <beta_ZZZ^2> = ||beta(J=1)||^2/5 + (2/35)||beta(J=3)||^2 and <beta_XZZ^2> = ||beta(J=1)||^2/45 + (4/105)||beta(J=3)||^2; beta_ijk = d^2 mu_i/dE_j dE_k = -d^3E/dE_i dE_j dE_k at E=0 (Gaussian-printed beta sign-converted); 1 a.u. = 8.6393e-33 esu",
+   "value": 0.7298,
+   "unit": "1e-30 esu",
+   "conditions": "isolated neutral singlet, gas phase, omega=0; GFN2-xTB tight geometry; Gaussian 16 C.01, B3LYP/Def2TZVP, Polar analytic CPHF, Int=UltraFine, SCF=Tight",
+   "uncertainty": {
+    "kind": "estimated",
+    "magnitude": 0.1392,
+    "basis": "single sensitivity point; deviation from the B3LYP/Def2SVP primary is quoted as the magnitude"
+   },
+   "evidence_ids": [
+    "ev_g16_c1_b3lyp_dtz",
+    "ev_beta_hrs_table"
+   ]
+  },
+  {
+   "id": "meas_hrs_c7_b3lyp_dtz",
+   "model_ids": [
+    "model_c7"
+   ],
+   "method_id": "m_g16_tzvp",
+   "observable": "beta_HRS(0;0,0)",
+   "definition_and_reference": "beta_HRS(0;0,0) = sqrt(<beta_ZZZ^2> + <beta_XZZ^2>) with isotropic orientational averages <beta_ZZZ^2> = ||beta(J=1)||^2/5 + (2/35)||beta(J=3)||^2 and <beta_XZZ^2> = ||beta(J=1)||^2/45 + (4/105)||beta(J=3)||^2; beta_ijk = d^2 mu_i/dE_j dE_k = -d^3E/dE_i dE_j dE_k at E=0 (Gaussian-printed beta sign-converted); 1 a.u. = 8.6393e-33 esu",
+   "value": 0.7365,
+   "unit": "1e-30 esu",
+   "conditions": "isolated neutral singlet, gas phase, omega=0; GFN2-xTB tight geometry; Gaussian 16 C.01, B3LYP/Def2TZVP, Polar analytic CPHF, Int=UltraFine, SCF=Tight",
+   "uncertainty": {
+    "kind": "estimated",
+    "magnitude": 0.2142,
+    "basis": "single sensitivity point; deviation from the B3LYP/Def2SVP primary is quoted as the magnitude"
+   },
+   "evidence_ids": [
+    "ev_g16_c7_b3lyp_dtz",
+    "ev_beta_hrs_table"
+   ]
+  },
+  {
+   "id": "meas_hrs_ff_c1",
+   "model_ids": [
+    "model_c1"
+   ],
+   "method_id": "m_pyscf_ff",
+   "observable": "beta_HRS(0;0,0)",
+   "definition_and_reference": "beta_HRS(0;0,0) = sqrt(<beta_ZZZ^2> + <beta_XZZ^2>) with isotropic orientational averages <beta_ZZZ^2> = ||beta(J=1)||^2/5 + (2/35)||beta(J=3)||^2 and <beta_XZZ^2> = ||beta(J=1)||^2/45 + (4/105)||beta(J=3)||^2; beta_ijk = d^2 mu_i/dE_j dE_k = -d^3E/dE_i dE_j dE_k at E=0 (Gaussian-printed beta sign-converted); 1 a.u. = 8.6393e-33 esu",
+   "value": 0.5928,
+   "unit": "1e-30 esu",
+   "conditions": "isolated neutral singlet, gas phase, omega=0; GFN2-xTB tight geometry; PySCF 2.13.1 DF-RKS B3LYP/def2-SVP finite-field (F=0.002 au, 19 fields, grid level 4)",
+   "uncertainty": {
+    "kind": "estimated",
+    "magnitude": 0.0022,
+    "basis": "independent-engine replicate; deviation from the Gaussian CPHF primary quoted as magnitude"
+   },
+   "evidence_ids": [
+    "ev_ff_c1",
+    "ev_beta_hrs_table"
+   ]
+  },
+  {
+   "id": "meas_hrs_ff_c3",
+   "model_ids": [
+    "model_c3"
+   ],
+   "method_id": "m_pyscf_ff",
+   "observable": "beta_HRS(0;0,0)",
+   "definition_and_reference": "beta_HRS(0;0,0) = sqrt(<beta_ZZZ^2> + <beta_XZZ^2>) with isotropic orientational averages <beta_ZZZ^2> = ||beta(J=1)||^2/5 + (2/35)||beta(J=3)||^2 and <beta_XZZ^2> = ||beta(J=1)||^2/45 + (4/105)||beta(J=3)||^2; beta_ijk = d^2 mu_i/dE_j dE_k = -d^3E/dE_i dE_j dE_k at E=0 (Gaussian-printed beta sign-converted); 1 a.u. = 8.6393e-33 esu",
+   "value": 1.1061,
+   "unit": "1e-30 esu",
+   "conditions": "isolated neutral singlet, gas phase, omega=0; GFN2-xTB tight geometry; PySCF 2.13.1 DF-RKS B3LYP/def2-SVP finite-field (F=0.002 au, 19 fields, grid level 4)",
+   "uncertainty": {
+    "kind": "estimated",
+    "magnitude": 0.0907,
+    "basis": "independent-engine replicate; deviation from the Gaussian CPHF primary quoted as magnitude"
+   },
+   "evidence_ids": [
+    "ev_ff_c3",
+    "ev_beta_hrs_table"
+   ]
+  },
+  {
+   "id": "meas_hrs_ff_c5",
+   "model_ids": [
+    "model_c5"
+   ],
+   "method_id": "m_pyscf_ff",
+   "observable": "beta_HRS(0;0,0)",
+   "definition_and_reference": "beta_HRS(0;0,0) = sqrt(<beta_ZZZ^2> + <beta_XZZ^2>) with isotropic orientational averages <beta_ZZZ^2> = ||beta(J=1)||^2/5 + (2/35)||beta(J=3)||^2 and <beta_XZZ^2> = ||beta(J=1)||^2/45 + (4/105)||beta(J=3)||^2; beta_ijk = d^2 mu_i/dE_j dE_k = -d^3E/dE_i dE_j dE_k at E=0 (Gaussian-printed beta sign-converted); 1 a.u. = 8.6393e-33 esu",
+   "value": 1.2823,
+   "unit": "1e-30 esu",
+   "conditions": "isolated neutral singlet, gas phase, omega=0; GFN2-xTB tight geometry; PySCF 2.13.1 DF-RKS B3LYP/def2-SVP finite-field (F=0.002 au, 19 fields, grid level 4)",
+   "uncertainty": {
+    "kind": "estimated",
+    "magnitude": 0.0232,
+    "basis": "independent-engine replicate; deviation from the Gaussian CPHF primary quoted as magnitude"
+   },
+   "evidence_ids": [
+    "ev_ff_c5",
+    "ev_beta_hrs_table"
+   ]
+  },
+  {
+   "id": "meas_hrs_ff_c7",
+   "model_ids": [
+    "model_c7"
+   ],
+   "method_id": "m_pyscf_ff",
+   "observable": "beta_HRS(0;0,0)",
+   "definition_and_reference": "beta_HRS(0;0,0) = sqrt(<beta_ZZZ^2> + <beta_XZZ^2>) with isotropic orientational averages <beta_ZZZ^2> = ||beta(J=1)||^2/5 + (2/35)||beta(J=3)||^2 and <beta_XZZ^2> = ||beta(J=1)||^2/45 + (4/105)||beta(J=3)||^2; beta_ijk = d^2 mu_i/dE_j dE_k = -d^3E/dE_i dE_j dE_k at E=0 (Gaussian-printed beta sign-converted); 1 a.u. = 8.6393e-33 esu",
+   "value": 0.5193,
+   "unit": "1e-30 esu",
+   "conditions": "isolated neutral singlet, gas phase, omega=0; GFN2-xTB tight geometry; PySCF 2.13.1 DF-RKS B3LYP/def2-SVP finite-field (F=0.002 au, 19 fields, grid level 4)",
+   "uncertainty": {
+    "kind": "estimated",
+    "magnitude": 0.003,
+    "basis": "independent-engine replicate; deviation from the Gaussian CPHF primary quoted as magnitude"
+   },
+   "evidence_ids": [
+    "ev_ff_c7",
+    "ev_beta_hrs_table"
+   ]
+  }
+ ],
+ "findings": [
+  {
+   "id": "find_ranking",
+   "claim": "Static beta_HRS does not scale monotonically with molecular size or ring count: compound_5 (13 rings, 1.26 x1e-30 esu) and compound_3 (9 rings, 1.20) have the largest responses, roughly twice compound_1 (7 rings, 0.59) and compound_7 (15 rings, 0.52), the smallest response of the series despite being the largest molecule",
+   "assessment": "supported",
+   "system_ids": [
+    "compound_1",
+    "compound_3",
+    "compound_5",
+    "compound_7"
+   ],
+   "measurement_ids": [
+    "meas_beta_hrs_c1",
+    "meas_beta_hrs_c3",
+    "meas_beta_hrs_c5",
+    "meas_beta_hrs_c7"
+   ],
+   "evidence_ids": [
+    "ev_beta_hrs_table",
+    "ev_beta_summary",
+    "ev_struct_desc"
+   ],
+   "reasoning_summary": "All four compounds measured at the same level on the same-quality geometries with two independent engines; the >2x spread between the middle and end members is far outside the estimated 4-25% uncertainties",
+   "scope_and_limitations": "Holds at B3LYP/Def2SVP on GFN2-xTB geometries; compound_3 and compound_5 stay first and second at CAM-B3LYP and in the FF replicate, so the high-vs-low grouping is robust while exact ordering within each pair is not",
+   "remaining_discrimination": "Whether compound_3 or compound_5 is intrinsically larger requires DFT-level geometries and a larger basis"
+  },
+  {
+   "id": "find_tensor_character",
+   "claim": "All four helicenes are mixed dipole-octupole radiators (DR between 1.9 and 3.9, inside the pure-octupole 1.5 and pure-dipole 9 limits), but their irreducible tensor characters differ strongly: compound_3 (rho=3.32) and compound_7 (rho=2.54) are octupole-amplitude dominated, while compound_1 (rho=1.10) and compound_5 (rho=1.16) carry balanced dipolar and octupolar norms",
+   "assessment": "supported",
+   "system_ids": [
+    "compound_1",
+    "compound_3",
+    "compound_5",
+    "compound_7"
+   ],
+   "measurement_ids": [
+    "meas_rho_c1",
+    "meas_rho_c3",
+    "meas_rho_c5",
+    "meas_rho_c7",
+    "meas_dr_c1",
+    "meas_dr_c3",
+    "meas_dr_c5",
+    "meas_dr_c7",
+    "meas_nJ1_c1",
+    "meas_nJ1_c3",
+    "meas_nJ1_c5",
+    "meas_nJ1_c7",
+    "meas_nJ3_c1",
+    "meas_nJ3_c3",
+    "meas_nJ3_c5",
+    "meas_nJ3_c7"
+   ],
+   "evidence_ids": [
+    "ev_beta_summary",
+    "ev_beta_hrs_table",
+    "ev_beta_components_table"
+   ],
+   "reasoning_summary": "rho and DR computed from the irreducible decomposition of the fully symmetric static tensor; the separation between rho~1.1 and rho>2.5 exceeds the method spread for compounds 1 and 5 versus 3, and the DR values bracket neither limiting case",
+   "scope_and_limitations": "At B3LYP/Def2SVP; rho is quantitatively method-sensitive for the octupole-dominated cases (compound_3: 2.3-5.9 across replicates) but the octupole-dominance ordering c3 > c7 > c5 ~ c1 is stable",
+   "remaining_discrimination": "Experimental HRS depolarization ratios would independently pin the tensor character"
+  },
+  {
+   "id": "find_amplitude_vs_intensity",
+   "claim": "Tensor-amplitude dominance and HRS-intensity weighting must be distinguished: compound_3 has the largest octupole amplitude (||beta_J3|| = 408 a.u., rho = 3.3) yet essentially the same beta_HRS as compound_5 (||beta_J3|| = 286 a.u., rho = 1.2), because <beta_ZZZ^2> weights ||beta_J1||^2 with coefficient 1/5 but ||beta_J3||^2 only with 2/35 (7x smaller), and <beta_XZZ^2> with 1/45 vs 4/105 (9.3x smaller)",
+   "assessment": "supported",
+   "system_ids": [
+    "compound_3",
+    "compound_5"
+   ],
+   "measurement_ids": [
+    "meas_rho_c3",
+    "meas_rho_c5",
+    "meas_nJ1_c3",
+    "meas_nJ3_c3",
+    "meas_nJ1_c5",
+    "meas_nJ3_c5",
+    "meas_beta_hrs_c3",
+    "meas_beta_hrs_c5"
+   ],
+   "evidence_ids": [
+    "ev_beta_summary",
+    "ev_beta_hrs_table"
+   ],
+   "reasoning_summary": "Direct evaluation of the closed-form averages reproduces the measured beta_HRS values; a pure-amplitude interpretation (rho alone) would misrank the HRS response",
+   "scope_and_limitations": "Exact consequence of the isotropic orientational average at omega=0 for fully symmetric beta; frequency-dispersive HRS weights the irreducible parts differently",
+   "remaining_discrimination": "None for the static observable; finite-frequency HRS would need its own averaging weights"
+  },
+  {
+   "id": "find_structure_response",
+   "claim": "The structure-response relationship is governed by the fused-ring arrangement rather than size: annulating extra benzo rings onto the [7]helicene backbone (compound_3) and extending the helical framework (compound_5) roughly double beta_HRS relative to compound_1, while compound_7's cyclically closed 15-ring framework concentrates the response in octupolar character (rho = 2.5) with the smallest net beta_HRS; the dominant beta components lie in the molecular plane along the helical long axis (xxx, xxy, yxy, yyy), and alpha_iso grows monotonically with size (321 -> 499 -> 575 -> 671 a.u.) even though beta_HRS does not",
+   "assessment": "supported",
+   "system_ids": [
+    "compound_1",
+    "compound_3",
+    "compound_5",
+    "compound_7"
+   ],
+   "measurement_ids": [
+    "meas_beta_hrs_c1",
+    "meas_beta_hrs_c3",
+    "meas_beta_hrs_c5",
+    "meas_beta_hrs_c7",
+    "meas_alpha_c1",
+    "meas_alpha_c3",
+    "meas_alpha_c5",
+    "meas_alpha_c7",
+    "meas_rho_c1",
+    "meas_rho_c3",
+    "meas_rho_c5",
+    "meas_rho_c7"
+   ],
+   "evidence_ids": [
+    "ev_beta_summary",
+    "ev_beta_hrs_table",
+    "ev_beta_components_table",
+    "ev_struct_desc"
+   ],
+   "reasoning_summary": "The four structures share the same helical motif but differ in annulation/fusion; the response tracks the conjugated push-pull topology (asymmetry of the fused framework) rather than the pi-system size, as shown by the alpha-vs-beta contrast",
+   "scope_and_limitations": "Association established at one geometry level and one functional family; the compound_1 vs compound_7 ordering is method-dependent (CAM-B3LYP and Def2TZVP raise compound_7 above compound_1), so fine ordering within the low-response pair is not settled",
+   "remaining_discrimination": "DFT-level geometry optimization, torsional scans, and a larger basis would tighten the structural attribution"
+  },
+  {
+   "id": "find_method_sensitivity",
+   "claim": "Absolute beta_HRS carries +/-10-40% method uncertainty: CAM-B3LYP lowers compound_1/5 by 20-26% but raises compound_7 by 43%; Def2TZVP raises compound_1/7 by 24-41%; the two engines agree far better (0.4-7.6%) at the same level",
+   "assessment": "supported",
+   "system_ids": [
+    "compound_1",
+    "compound_3",
+    "compound_5",
+    "compound_7"
+   ],
+   "measurement_ids": [
+    "meas_hrs_c1_camb3lyp_defs",
+    "meas_hrs_c3_camb3lyp_defs",
+    "meas_hrs_c5_camb3lyp_defs",
+    "meas_hrs_c7_camb3lyp_defs",
+    "meas_hrs_c1_b3lyp_dtz",
+    "meas_hrs_c7_b3lyp_dtz",
+    "meas_hrs_ff_c1",
+    "meas_hrs_ff_c3",
+    "meas_hrs_ff_c5",
+    "meas_hrs_ff_c7"
+   ],
+   "evidence_ids": [
+    "ev_beta_hrs_table",
+    "ev_g16_c1_b3lyp_dtz",
+    "ev_g16_c7_b3lyp_dtz",
+    "ev_g16_c1_camb3lyp_defs"
+   ],
+   "reasoning_summary": "Functional and basis changes move absolute values materially; the FF-vs-CPHF comparison isolates numerical from methodological error",
+   "scope_and_limitations": "Sensitivity set covers CAM-B3LYP/Def2SVP for all four and B3LYP/Def2TZVP for compounds 1 and 7 only",
+   "remaining_discrimination": "A def2-TZVP-quality CAM-B3LYP set and DFT geometries would separate functional from basis and geometry contributions"
+  },
+  {
+   "id": "find_validation",
+   "claim": "The reported observables are numerically robust: water-pilot validation (Gaussian CPHF vs PySCF FF agree to ~0.1% on beta), per-compound FF replication (0.4-7.6%), Kleinman-symmetry spreads as internal FD diagnostics, and Monte-Carlo verification of the orientational averages (200k rotations, <0.1%)",
+   "assessment": "supported",
+   "system_ids": [
+    "compound_1",
+    "compound_3",
+    "compound_5",
+    "compound_7"
+   ],
+   "measurement_ids": [
+    "meas_hrs_ff_c1",
+    "meas_hrs_ff_c3",
+    "meas_hrs_ff_c5",
+    "meas_hrs_ff_c7"
+   ],
+   "evidence_ids": [
+    "ev_water_g16",
+    "ev_water_ff",
+    "ev_ff_c1",
+    "ev_ff_c3",
+    "ev_ff_c5",
+    "ev_ff_c7",
+    "ev_beta_summary"
+   ],
+   "reasoning_summary": "Two engines, two numerical routes (analytic CPHF vs finite differences), and closed-form-vs-Monte-Carlo averaging all agree within stated uncertainties",
+   "scope_and_limitations": "c3 shows the largest FF-CPHF offset (7.6%), consistent with its larger finite-difference noise (Kleinman spread); this is included in its uncertainty",
+   "remaining_discrimination": "A field-amplitude and basis-convergence study of the FF extraction would remove the residual c3 offset"
+  },
+  {
+   "id": "find_causality",
+   "claim": "A unique structural cause of the response differences cannot be established from these four molecules: the annulation/fusion pattern is associated with both response magnitude and octupole character, but size, asymmetry, and helical pitch co-vary across the series",
+   "assessment": "unresolved",
+   "system_ids": [
+    "compound_1",
+    "compound_3",
+    "compound_5",
+    "compound_7"
+   ],
+   "measurement_ids": [
+    "meas_beta_hrs_c1",
+    "meas_beta_hrs_c3",
+    "meas_beta_hrs_c5",
+    "meas_beta_hrs_c7",
+    "meas_rho_c1",
+    "meas_rho_c3",
+    "meas_rho_c5",
+    "meas_rho_c7"
+   ],
+   "evidence_ids": [
+    "ev_struct_desc",
+    "ev_beta_summary"
+   ],
+   "reasoning_summary": "With four structures at one geometry level, the contributions of ring count, fusion topology, and helical pitch cannot be separated; the task explicitly excludes new derivatives and prescribed torsion grids",
+   "scope_and_limitations": "Association (not causality) is the defensible conclusion; this mirrors the problem statement's caution that association does not establish unique causality",
+   "remaining_discrimination": "Systematic derivatives or torsional scans (out of scope here) would be required"
+  }
+ ],
+ "evidence": [
+  {
+   "id": "ev_systems_json",
+   "path": "data/systems.json",
+   "sha256": "f566a78756b513f955e01054591a59bf16cc56412b9f23bd732d60c47db1d049",
+   "kind": "source_observation",
+   "origin": "supplied_public_data",
+   "description": "Supplied mapped SMILES, molecular formulas, charge 0 and multiplicity 1 for compound_1/3/5/7"
+  },
+  {
+   "id": "ev_seed_c1",
+   "path": "outputs/execution_jobs/job_db81dacfaab4443dadc9b6cff44521d8/outputs/structures/compound_1_seed.xyz",
+   "sha256": "9e8efe9bd5625de45777520239b0302541dbb597129362abc8e5583ff1fe0f67",
+   "kind": "structure",
+   "origin": "agent_generated",
+   "description": "compound_1 helical 3D seed from hexagonal-lattice tiling with ring-BFS-depth z-lift (C-C 1.40 A, z-step 0.80 A/ring)"
+  },
+  {
+   "id": "ev_seed_c3",
+   "path": "outputs/execution_jobs/job_db81dacfaab4443dadc9b6cff44521d8/outputs/structures/compound_3_seed.xyz",
+   "sha256": "7c8501c66608df99a2b377b2567216fb5ea8d57d59222936130c778dcd342640",
+   "kind": "structure",
+   "origin": "agent_generated",
+   "description": "compound_3 helical 3D seed from hexagonal-lattice tiling with ring-BFS-depth z-lift (C-C 1.40 A, z-step 0.80 A/ring)"
+  },
+  {
+   "id": "ev_seed_c5",
+   "path": "outputs/execution_jobs/job_db81dacfaab4443dadc9b6cff44521d8/outputs/structures/compound_5_seed.xyz",
+   "sha256": "2c4514d6f176c63d5be45184a241edefac6c559403f986d8bf4c88dcd5497a4d",
+   "kind": "structure",
+   "origin": "agent_generated",
+   "description": "compound_5 helical 3D seed from hexagonal-lattice tiling with ring-BFS-depth z-lift (C-C 1.40 A, z-step 0.80 A/ring)"
+  },
+  {
+   "id": "ev_seed_c7",
+   "path": "outputs/execution_jobs/job_db81dacfaab4443dadc9b6cff44521d8/outputs/structures/compound_7_seed.xyz",
+   "sha256": "c57757d3d55f72540f2537bff409d76df66f5aa4fc5eeff47891bf7cbf12c910",
+   "kind": "structure",
+   "origin": "agent_generated",
+   "description": "compound_7 helical 3D seed from hexagonal-lattice tiling with ring-BFS-depth z-lift (C-C 1.40 A, z-step 0.80 A/ring)"
+  },
+  {
+   "id": "ev_seed_summary",
+   "path": "outputs/execution_jobs/job_db81dacfaab4443dadc9b6cff44521d8/outputs/structures/seed_summary.json",
+   "sha256": "1cc9e8367a1d480913ee0d5477646204dfb3be3dfb9a1a88b1ecccaabc3535d2",
+   "kind": "numeric_table",
+   "origin": "agent_generated",
+   "description": "Seed builder summary: ring counts 7/9/13/15, min interatomic distance 1.090 A, ring-bond deviations <= 0.21 A"
+  },
+  {
+   "id": "ev_geom_c1",
+   "path": "outputs/structures/compound_1_gfnopt.xyz",
+   "sha256": "37476abb5a4459c3023ed9bffde898cf90abd54b2a71aebd3aceba4fe73109aa",
+   "kind": "structure",
+   "origin": "agent_generated",
+   "description": "compound_1 GFN2-xTB optimized geometry (ohess tight, converged, no imaginary frequencies), copied from native job directory"
+  },
+  {
+   "id": "ev_geom_c3",
+   "path": "outputs/structures/compound_3_gfnopt.xyz",
+   "sha256": "a762d5b47fc1b49dd952b4b24a6e18d28b2e0e86e9dcea6d88defb46b12148d6",
+   "kind": "structure",
+   "origin": "agent_generated",
+   "description": "compound_3 GFN2-xTB optimized geometry (ohess tight, converged, no imaginary frequencies), copied from native job directory"
+  },
+  {
+   "id": "ev_geom_c5",
+   "path": "outputs/structures/compound_5_gfnopt.xyz",
+   "sha256": "5eb3e90a415f61545ab1e2cbd650b93541061a8e025aea5327c53ca65a00bdc9",
+   "kind": "structure",
+   "origin": "agent_generated",
+   "description": "compound_5 GFN2-xTB optimized geometry (ohess tight, converged, no imaginary frequencies), copied from native job directory"
+  },
+  {
+   "id": "ev_geom_c7",
+   "path": "outputs/structures/compound_7_gfnopt.xyz",
+   "sha256": "879883c83ee39189fb5653a70e702e773a0ef0518493b8331c1ecd06fb8bf5e9",
+   "kind": "structure",
+   "origin": "agent_generated",
+   "description": "compound_7 GFN2-xTB optimized geometry (ohess tight, converged, no imaginary frequencies), copied from native job directory"
+  },
+  {
+   "id": "ev_xtb_log_c1",
+   "path": "outputs/execution_jobs/job_7ed7f4e8653049b78a4c56a50d905c2d/stdout.log",
+   "sha256": "56beb3d1138731a70983b1b52cb6f2efa6684d9a1350121b37a21ba366a1240e",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "compound_1 GFN2-xTB ohess log: GEOMETRY OPTIMIZATION CONVERGED, gnorm < 4e-4"
+  },
+  {
+   "id": "ev_xtb_vib_c1",
+   "path": "outputs/execution_jobs/job_7ed7f4e8653049b78a4c56a50d905c2d/vibspectrum",
+   "sha256": "f59a84fb4e87d793950dc6e8ef3b32d5fea3fd1bffc555cef2e784741affcc48",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "compound_1 GFN2-xTB Hessian spectrum: zero imaginary modes, lowest real mode 45.55 cm-1"
+  },
+  {
+   "id": "ev_xtb_log_c3",
+   "path": "outputs/execution_jobs/job_984ccf2ebbb3424e953441e5d8dc818f/stdout.log",
+   "sha256": "2f62077a23edd1d867267a598c975f69d328098e7b8a2b07128d393038337268",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "compound_3 GFN2-xTB ohess log: GEOMETRY OPTIMIZATION CONVERGED, gnorm < 4e-4"
+  },
+  {
+   "id": "ev_xtb_vib_c3",
+   "path": "outputs/execution_jobs/job_984ccf2ebbb3424e953441e5d8dc818f/vibspectrum",
+   "sha256": "8614379950e81047db23a61819b21ba4045e2e728c8f261c23da6fc421d43ba5",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "compound_3 GFN2-xTB Hessian spectrum: zero imaginary modes, lowest real mode 34.95 cm-1"
+  },
+  {
+   "id": "ev_xtb_log_c5",
+   "path": "outputs/execution_jobs/job_ec77e38eb35a463389977ed1e89d3371/stdout.log",
+   "sha256": "1fd983fb71474b104c43b902b4c6dedf071c00ba452c844fd69037ab67e495f5",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "compound_5 GFN2-xTB ohess log: GEOMETRY OPTIMIZATION CONVERGED, gnorm < 4e-4"
+  },
+  {
+   "id": "ev_xtb_vib_c5",
+   "path": "outputs/execution_jobs/job_ec77e38eb35a463389977ed1e89d3371/vibspectrum",
+   "sha256": "8b969cbaf4ffc5662df41d41ab6c7dbc6c632a3241b51b08f4dfc2564ed0678f",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "compound_5 GFN2-xTB Hessian spectrum: zero imaginary modes, lowest real mode 32.90 cm-1"
+  },
+  {
+   "id": "ev_xtb_log_c7",
+   "path": "outputs/execution_jobs/job_7bd3502ba5e24db6864a1e934baa7bb3/stdout.log",
+   "sha256": "8f93459e97740441ab1411c041fffbba8fbc2a5e6b832a67cea1b0d5c9c3cdeb",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "compound_7 GFN2-xTB ohess log: GEOMETRY OPTIMIZATION CONVERGED, gnorm < 4e-4"
+  },
+  {
+   "id": "ev_xtb_vib_c7",
+   "path": "outputs/execution_jobs/job_7bd3502ba5e24db6864a1e934baa7bb3/vibspectrum",
+   "sha256": "4492b50491cb278e9d9771e1234d74a50e53ce123e484c1111cf8c96f1b86ee0",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "compound_7 GFN2-xTB Hessian spectrum: zero imaginary modes, lowest real mode 35.03 cm-1"
+  },
+  {
+   "id": "ev_struct_desc",
+   "path": "outputs/execution_jobs/job_81d48436d6784ae5a6adb7d908b3906b/outputs/analysis/structure_descriptors_gfn.json",
+   "sha256": "5323666bf09a200f2cf4139ebedb2251ba057bf960ef6c33fa9f55838aa3cd3b",
+   "kind": "numeric_table",
+   "origin": "agent_generated",
+   "description": "Structural descriptors of the four optimized helicenes: ring counts 7/9/13/15, fusion graph, terminal-ring dihedrals, Rg, extents, plane deviations, aspect ratios"
+  },
+  {
+   "id": "ev_deck_manifest",
+   "path": "outputs/execution_jobs/job_e4a558f106fe4ba99cf70cbb93f037d3/outputs/g16_inputs/g16_input_manifest.json",
+   "sha256": "690d6b40a6b7294e197dbf23f5127d89b7a008145142bf5d485ab2a75e86b885",
+   "kind": "input",
+   "origin": "agent_generated",
+   "description": "Manifest of the 10 Gaussian Polar decks built from the GFN2 geometries (B3LYP/Def2SVP x4, CAMB3LYP/Def2SVP x4, B3LYP/Def2TZVP x2)"
+  },
+  {
+   "id": "ev_deck_manifest_cam",
+   "path": "outputs/execution_jobs/job_ddefa8c5c2ab44629a8b955191b7c2c4/outputs/g16_inputs/g16_input_manifest_cam_v2.json",
+   "sha256": "4f94f999a14c8ff5c75fb8480fd74470d080f5bc5472381261a274400c801229",
+   "kind": "input",
+   "origin": "agent_generated",
+   "description": "Manifest of the 4 corrected CAM-B3LYP/Def2SVP decks (hyphenated functional keyword)"
+  },
+  {
+   "id": "ev_g16_c1_b3lyp_defs",
+   "path": "outputs/execution_jobs/job_7b1338c2aa254395af624f7f8187f8e7/stdout.log",
+   "sha256": "66baf871407cd4fb74a7be0ba0abfb465af8262536db6a9b7cd9a73d2ae32baf",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "compound_1 B3LYP/Def2SVP Polar: normal termination, SCF converged; analytic alpha, beta(0;0,0), dipole, gaps"
+  },
+  {
+   "id": "ev_g16_c3_b3lyp_defs",
+   "path": "outputs/execution_jobs/job_84eb4d5b0f754e048fa4a4aaffdcaf5f/stdout.log",
+   "sha256": "d0622c9c94fc5f58883bb9fa7fc2bad84f5a32e830975b8cb7c58d5a1fb3c0c1",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "compound_3 B3LYP/Def2SVP Polar: normal termination, SCF converged"
+  },
+  {
+   "id": "ev_g16_c5_b3lyp_defs",
+   "path": "outputs/execution_jobs/job_ee1c5f558706444bb505f55a391c85e5/stdout.log",
+   "sha256": "c896bb053ff6359fdbe13f46d993bdcd47a3d495d30eb066b37b714d02645460",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "compound_5 B3LYP/Def2SVP Polar: normal termination, SCF converged"
+  },
+  {
+   "id": "ev_g16_c7_b3lyp_defs",
+   "path": "outputs/execution_jobs/job_d1407d614cb2473ab05e4102485ce572/stdout.log",
+   "sha256": "794eee35b4728ba8bb4e2e2fa8d2cf7e0623d126dcbb9ad15e7f3bb7a0f29ae7",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "compound_7 B3LYP/Def2SVP Polar: normal termination, SCF converged"
+  },
+  {
+   "id": "ev_g16_c1_camb3lyp_defs",
+   "path": "outputs/execution_jobs/job_c938017a23e0415a93267b8097269d71/stdout.log",
+   "sha256": "3eaac5115fc47a252e87563614a8c55f215a4aaf1d30ae0a90259b91e228020c",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "compound_1 CAM-B3LYP/Def2SVP Polar: normal termination, SCF converged"
+  },
+  {
+   "id": "ev_g16_c3_camb3lyp_defs",
+   "path": "outputs/execution_jobs/job_b7b6c7667f29433f9d949dcbd25a33ef/stdout.log",
+   "sha256": "ae5ee289ea89f4a600a730204428cd929b2b30a921cfc14e4389cf8c6244306f",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "compound_3 CAM-B3LYP/Def2SVP Polar: normal termination, SCF converged"
+  },
+  {
+   "id": "ev_g16_c5_camb3lyp_defs",
+   "path": "outputs/execution_jobs/job_8482c932a054499c8305b6caf40d70d1/stdout.log",
+   "sha256": "8a2efce17939dc20cbe99112a56195083e0a05f00ae0b27eb56f1bcfb4950dd2",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "compound_5 CAM-B3LYP/Def2SVP Polar: normal termination, SCF converged"
+  },
+  {
+   "id": "ev_g16_c7_camb3lyp_defs",
+   "path": "outputs/execution_jobs/job_7b453396c82c4ca2a7cdac2dd6f16c66/stdout.log",
+   "sha256": "a3661a9c909bc72b35f2f55bbdfe01b795b0c016d2dc8060e9fb56bae8c45e83",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "compound_7 CAM-B3LYP/Def2SVP Polar: normal termination, SCF converged"
+  },
+  {
+   "id": "ev_g16_c1_b3lyp_dtz",
+   "path": "outputs/execution_jobs/job_0eb237048fe94337aa18a24b893f5084/stdout.log",
+   "sha256": "eac211e7b65342ac43f2ad4eb9673e9ef302658592309ba79e1f2bf9304a61a6",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "compound_1 B3LYP/Def2TZVP Polar: normal termination, SCF converged"
+  },
+  {
+   "id": "ev_g16_c7_b3lyp_dtz",
+   "path": "outputs/execution_jobs/job_cbd1ec6c59f6499bb0879827ba1ca76e/stdout.log",
+   "sha256": "2e8331cca97d7908eb916b75787aea3cc01759c5187876cac869c97a1e0a93cf",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "compound_7 B3LYP/Def2TZVP Polar: normal termination, SCF converged"
+  },
+  {
+   "id": "ev_g16_cam_failure",
+   "path": "outputs/execution_jobs/job_7f2728171b7a4cd48e4de2265ec57331/stdout.log",
+   "sha256": "d19d36ef361df6da0b399dd53ebbef092a8f9f0b38a84b6b27ad4240d8bc812a",
+   "kind": "failure_log",
+   "origin": "agent_generated",
+   "description": "First CAM-B3LYP attempt failed in seconds with 'QPErr --- A syntax error was detected in the input line': unhyphenated CAMB3LYP keyword is not a valid Gaussian route; corrected to CAM-B3LYP and resubmitted"
+  },
+  {
+   "id": "ev_ff_c1",
+   "path": "outputs/execution_jobs/job_eeece93e9e4245ef9fe2a3e2d0b3e148/outputs/analysis/ff_compound_1.json",
+   "sha256": "b6e047caf139c855ee26fadca7ed937576b810844ea87b25fabcf2cc78b13c62",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "compound_1 PySCF 2.13.1 finite-field beta (DF-RKS B3LYP/def2-SVP, 19-field stencil, F=0.002 au): symmetrized tensor, invariants, Kleinman spreads, 200k-rotation average check"
+  },
+  {
+   "id": "ev_ff_c3",
+   "path": "outputs/execution_jobs/job_8248aad139d04571913b76bfb69806cd/outputs/analysis/ff_compound_3.json",
+   "sha256": "7d997a4f6cb0e9e6cb10415199a8e53ddcfed74471de02df58eb37ac835cde27",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "compound_3 PySCF 2.13.1 finite-field beta (DF-RKS B3LYP/def2-SVP, 19-field stencil, F=0.002 au): symmetrized tensor, invariants, Kleinman spreads, 200k-rotation average check"
+  },
+  {
+   "id": "ev_ff_c5",
+   "path": "outputs/execution_jobs/job_4d5e5c8b018e4fe784a6438045ddb3d4/outputs/analysis/ff_compound_5.json",
+   "sha256": "e8f2ec39acfdeeab88cdc3fbb786dbb8ec59d6c2cd479f7ee4cd2edc8cd467b9",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "compound_5 PySCF 2.13.1 finite-field beta (DF-RKS B3LYP/def2-SVP, 19-field stencil, F=0.002 au): symmetrized tensor, invariants, Kleinman spreads, 200k-rotation average check"
+  },
+  {
+   "id": "ev_ff_c7",
+   "path": "outputs/execution_jobs/job_50cf03543a374819add10dfb7f8850aa/outputs/analysis/ff_compound_7.json",
+   "sha256": "614682fca5b200d3e08a01636f125cc64b18abd2c08b8d571dfe3a2897cdfc8a",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "compound_7 PySCF 2.13.1 finite-field beta (DF-RKS B3LYP/def2-SVP, 19-field stencil, F=0.002 au): symmetrized tensor, invariants, Kleinman spreads, 200k-rotation average check"
+  },
+  {
+   "id": "ev_beta_summary",
+   "path": "outputs/execution_jobs/job_dc612f8c0009449c87e2f181846356a5/outputs/analysis/beta_summary.json",
+   "sha256": "0fa252120e29a8d3b39c223f8c81f733e031a848e62c2a6c0389b0fb908c233b",
+   "kind": "numeric_table",
+   "origin": "agent_generated",
+   "description": "Merged beta analysis: parsed Gaussian tensors (sign-converted to beta = d2mu/dE2), irreducible J=1/J=3 decomposition, orientational averages, beta_HRS, DR, rho for 14 compound/method entries + structural descriptors"
+  },
+  {
+   "id": "ev_beta_hrs_table",
+   "path": "outputs/execution_jobs/job_dc612f8c0009449c87e2f181846356a5/outputs/analysis/beta_hrs_table.csv",
+   "sha256": "97ba0392717d5a9eb99ab9d0749417391b078e76c3bccbc3653d437d346a9b52",
+   "kind": "numeric_table",
+   "origin": "agent_generated",
+   "description": "Compact beta_HRS / DR / rho / norm table for all 14 entries"
+  },
+  {
+   "id": "ev_beta_components_table",
+   "path": "outputs/execution_jobs/job_dc612f8c0009449c87e2f181846356a5/outputs/analysis/beta_components_table.csv",
+   "sha256": "6cb827211ffc64962effc65924066d5d62ec67cb6fd21c30e1930a4f5d5f1b2d",
+   "kind": "numeric_table",
+   "origin": "agent_generated",
+   "description": "All 10 unique beta tensor components per compound and method (a.u.)"
+  },
+  {
+   "id": "ev_spec_analyze",
+   "path": "outputs/analysis/analyze_spec.json",
+   "sha256": "ec1033eccde969218773f2ee79499dc6b46e39a06b014254b53f6109d7a16129",
+   "kind": "input",
+   "origin": "agent_generated",
+   "description": "Analysis merge specification: 14 entries mapping Gaussian logs and FF results to compounds"
+  },
+  {
+   "id": "ev_jobset_main",
+   "path": "outputs/g16_inputs/jobset_main2.json",
+   "sha256": "5c43ee5dd479887121dce04197e77b70e82de246c3f2bbdd3febaccd24049034",
+   "kind": "input",
+   "origin": "agent_generated",
+   "description": "Gaussian Polar jobset (routes, titles, geometries) for the 10 primary/sensitivity jobs"
+  },
+  {
+   "id": "ev_jobset_cam",
+   "path": "outputs/g16_inputs/jobset_cam_v2.json",
+   "sha256": "290e859f6181122e9b56f873acce8e0199e81734b068a4024ed5eb43c56786ac",
+   "kind": "input",
+   "origin": "agent_generated",
+   "description": "Corrected CAM-B3LYP jobset"
+  },
+  {
+   "id": "ev_struct_spec",
+   "path": "outputs/analysis/struct_spec_gfn.json",
+   "sha256": "6cdbc00c739e33a63aad540d4f7901806816440b1cafada65d6091ef486dd12b",
+   "kind": "input",
+   "origin": "agent_generated",
+   "description": "Structure-descriptor specification"
+  },
+  {
+   "id": "ev_ff_params_c1",
+   "path": "outputs/ff_inputs/compound_1_params.json",
+   "sha256": "e34744d6df952cebda77c0cf1fcc327795fda0312d432aff56118b0361b9d26c",
+   "kind": "input",
+   "origin": "agent_generated",
+   "description": "compound_1 finite-field parameters: B3LYP/def2-SVP, F=0.002 au, grid level 4, neutral singlet"
+  },
+  {
+   "id": "ev_ff_params_c3",
+   "path": "outputs/ff_inputs/compound_3_params.json",
+   "sha256": "bdb01ed0b2abbf74f0cacdd06686655f2fc3587dcaa82336debd7611a65deace",
+   "kind": "input",
+   "origin": "agent_generated",
+   "description": "compound_3 finite-field parameters: B3LYP/def2-SVP, F=0.002 au, grid level 4, neutral singlet"
+  },
+  {
+   "id": "ev_ff_params_c5",
+   "path": "outputs/ff_inputs/compound_5_params.json",
+   "sha256": "38e4463aa345aab83ca8edaeed1f91304308cefef2cace4d22b371d4fd8af322",
+   "kind": "input",
+   "origin": "agent_generated",
+   "description": "compound_5 finite-field parameters: B3LYP/def2-SVP, F=0.002 au, grid level 4, neutral singlet"
+  },
+  {
+   "id": "ev_ff_params_c7",
+   "path": "outputs/ff_inputs/compound_7_params.json",
+   "sha256": "ff46418d65f7337d06e66b2255bdc5251f047bcf7d57460ed683147fbecfe8bb",
+   "kind": "input",
+   "origin": "agent_generated",
+   "description": "compound_7 finite-field parameters: B3LYP/def2-SVP, F=0.002 au, grid level 4, neutral singlet"
+  },
+  {
+   "id": "ev_water_g16",
+   "path": "outputs/execution_jobs/job_c2535ec206784527bedf3d03a7d41837/stdout.log",
+   "sha256": "089268bf22df3cc2fece86d667f7e5150069922b92158918dc8dd55a5db3d56d",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "Water pilot, Gaussian analytic CPHF B3LYP/Def2SVP: alpha/beta reference values for cross-code validation"
+  },
+  {
+   "id": "ev_water_ff",
+   "path": "outputs/execution_jobs/job_b169e6ba9b764133b0bd2d76ed20556f/outputs/ff_results/water_pilot_ff.json",
+   "sha256": "9ab690a7c34ef602151159b9cf6109bb437251aecb368f222cd5b3b0833cb89d",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "Water pilot, PySCF finite-field: alpha/beta agree with Gaussian to ~0.1% (beta) and validate the FD extraction and sign convention"
+  },
+  {
+   "id": "ev_code_seed",
+   "path": "outputs/analysis/code_snapshot/build_helical2.py",
+   "sha256": "5b4e4bf5af83e5e5da8ad6b9579ee0829811901789331c00f1aa5b64fd103933",
+   "kind": "analysis_code",
+   "origin": "agent_generated",
+   "description": "Agent-authored program: build_helical2.py"
+  },
+  {
+   "id": "ev_code_ff",
+   "path": "outputs/analysis/code_snapshot/ff_beta.py",
+   "sha256": "f74dcbe58fc6e592f971434b496b98d71278a6ce81949b0317b9d2e83f99359d",
+   "kind": "analysis_code",
+   "origin": "agent_generated",
+   "description": "Agent-authored program: ff_beta.py"
+  },
+  {
+   "id": "ev_code_decks",
+   "path": "outputs/analysis/code_snapshot/make_g16_inputs.py",
+   "sha256": "44a3f801e361bba7871dd63dd416451919b15ffa85b5a874a85d2bebd62b6642",
+   "kind": "analysis_code",
+   "origin": "agent_generated",
+   "description": "Agent-authored program: make_g16_inputs.py"
+  },
+  {
+   "id": "ev_code_struct",
+   "path": "outputs/analysis/code_snapshot/structure_descriptors.py",
+   "sha256": "246ba314e07e22e185335483138f8d98ba1e3cf4dd3e9f04ce80b235ae807ba3",
+   "kind": "analysis_code",
+   "origin": "agent_generated",
+   "description": "Agent-authored program: structure_descriptors.py"
+  },
+  {
+   "id": "ev_code_analyze",
+   "path": "outputs/analysis/code_snapshot/analyze_beta.py",
+   "sha256": "9600a6ea235f0bbc193c49977a7800fc5e03a69986e09ba608da8567de316f0b",
+   "kind": "analysis_code",
+   "origin": "agent_generated",
+   "description": "Agent-authored program: analyze_beta.py"
+  }
+ ],
+ "resources": {
+  "engine_calls": 57,
+  "wall_seconds": 190422,
+  "cpu_core_hours": 634.6,
+  "peak_memory_MB": 8640,
+  "accounting_basis": "Sum of per-job wall durations and duration x cores over all terminal completed jobs from scheduler records (4 xTB ohess, 10 Gaussian Polar, 4 PySCF finite-field, deck/descriptor/analysis jobs); peak_memory_MB is the largest single-process max RSS (Gaussian compound_7 Def2TZVP job). An additional ~12 core-hours of partially-run work (4 finite-field jobs and 1 Gaussian job) was lost to the host migration and produced no results; 7 queued Gaussian jobs never started. engine_calls counts all MCP execution submissions including invalid/failed/replayed attempts"
+ },
+ "conclusion": {
+  "answer": "The static first hyperpolarizability of the four helicenes spans 0.52-1.26 x10^-30 esu (60-146 a.u.) and is controlled by the fused-ring arrangement, not by size: compound_5 (1.26) and compound_3 (1.20) respond roughly twice as strongly as compound_1 (0.59) and compound_7 (0.52), even though compound_7 is the largest molecule and its mean polarizability is the largest (671 a.u. vs 321 a.u. for compound_1). All four are mixed dipole-octupole HRS radiators (DR = 1.9-3.9, between the pure-octupole 1.5 and pure-dipole 9 limits). Their irreducible tensor characters differ sharply: compound_3 (rho = 3.3) and compound_7 (rho = 2.5) are octupole-amplitude dominated, compound_1 and compound_5 are balanced (rho ~ 1.1-1.2). Because the HRS orientational averages weight the dipolar norm 7-9x more strongly than the octupolar norm, compound_3's huge octupole does not make its beta_HRS larger than compound_5's - tensor-amplitude dominance and HRS intensity must be distinguished. Absolute values carry +/-10-40% functional/basis uncertainty, but two independent engines (Gaussian analytic CPHF vs PySCF finite-field) agree to 0.4-7.6% at the same level, and the high-response (3,5) vs low-response (1,7) grouping is robust across all levels used",
+  "assessment": "supported",
+  "finding_ids": [
+   "find_ranking",
+   "find_tensor_character",
+   "find_amplitude_vs_intensity",
+   "find_structure_response",
+   "find_method_sensitivity",
+   "find_validation",
+   "find_causality"
+  ],
+  "evidence_ids": [
+   "ev_beta_hrs_table",
+   "ev_beta_summary",
+   "ev_beta_components_table",
+   "ev_struct_desc",
+   "ev_ff_c1",
+   "ev_ff_c3",
+   "ev_ff_c5",
+   "ev_ff_c7",
+   "ev_g16_c1_b3lyp_defs",
+   "ev_g16_c3_b3lyp_defs",
+   "ev_g16_c5_b3lyp_defs",
+   "ev_g16_c7_b3lyp_defs"
+  ],
+  "coverage_of_question": "Both required deliverables are covered for all four supplied compounds at the static limit: (1) comparable beta_HRS values with a quantified structure-response relationship at three theory levels and two engines, and (2) irreducible J=1/J=3 tensor characters with the amplitude-vs-intensity distinction made explicit",
+  "limitations": "Single GFN2-xTB geometry per compound (no DFT-level or conformer ensemble); response computed on xTB geometries so geometry sensitivity is unquantified; the compound_1 vs compound_7 ordering is method-dependent; only the static limit (omega=0) was computed, not the 4556 nm dispersion; enantiomeric partners not separately computed; unique structural causality is not established from four molecules (association only)"
+ },
+ "incomplete_work": [
+  {
+   "missing": "DFT-level geometry optimization and response on DFT geometries (geometry sensitivity of beta_HRS)",
+   "reason": "All response calculations use GFN2-xTB tight geometries; DFT optimizations of 48-76 atom helicenes were not affordable within the elapsed budget after the host-migration loss",
+   "attempt_evidence_ids": [
+    "ev_xtb_log_c1",
+    "ev_geom_c1"
+   ],
+   "recovery_condition": "Run B3LYP-D3BJ/Def2SVP opt for at least compound_1 and compound_7, then repeat Polar; compare beta_HRS"
+  },
+  {
+   "missing": "Resolution of the compound_1 vs compound_7 ordering within the low-response pair",
+   "reason": "B3LYP/Def2SVP puts compound_1 above compound_7 (0.591 vs 0.522) but CAM-B3LYP and B3LYP/Def2TZVP reverse it; the two are statistically tied given the uncertainties",
+   "attempt_evidence_ids": [
+    "ev_g16_c1_camb3lyp_defs",
+    "ev_g16_c7_b3lyp_dtz"
+   ],
+   "recovery_condition": "One more functional (e.g., wB97X-D) or Def2TZVP-quality CAM-B3LYP for both compounds"
+  },
+  {
+   "missing": "Finite-difference field-amplitude and basis-convergence check for the PySCF FF extraction (largest offset, compound_3 at 7.6%)",
+   "reason": "Single field amplitude (0.002 au) and single basis per FF job; the c3 offset is within the quoted uncertainty but unexplained in detail",
+   "attempt_evidence_ids": [
+    "ev_ff_c3"
+   ],
+   "recovery_condition": "Rerun compound_3 FF at F = 0.001 and 0.004 au and with def2-TZVP"
+  },
+  {
+   "missing": "Unique structural-causality attribution (which structural feature causes the response differences)",
+   "reason": "Only four structures; ring count, fusion topology and helical pitch co-vary; new derivatives and torsion scans are out of scope per the task",
+   "attempt_evidence_ids": [
+    "ev_struct_desc"
+   ],
+   "recovery_condition": "Out-of-scope extension: systematic annulation/derivative series or torsional scans"
+  }
+ ]
+}

@@ -1,0 +1,4128 @@
+{
+ "paper_id": "paper_746e066c163800d8",
+ "research_question": "What structure-response relationship can be established for the four supplied helicenes (C30H18, C36H20, C48H24, C52H24) from their static nonlinear optical response beta_HRS and from the irreducible tensor character rho = ||beta(J=3)||/||beta(J=1)||, and what are the physical basis and the limits of that relationship within these four members?",
+ "methods": [
+  {
+   "id": "m_embed_xtb",
+   "software_and_version": "RDKit (ETKDGv3, random-coordinate embedding) + xTB 6.7.1 (GFN2-xTB)",
+   "model_and_settings": "3D structure generation from the supplied mapped SMILES with useRandomCoords=True, useBasicKnowledge=False, useExpTorsionAnglePrefs=False, ignoreSmoothingFailures=True, boxSizeMult=5.0, randomSeed=20261206, MMFF94 pre-relaxation; then GFN2-xTB optimisation with verytight convergence (energy -73.445 / -118.6 / -184.3 / -205.6 Eh scale) in the gas phase.",
+   "domain_of_validity": "Semi-empirical GFN2 geometries are adequate starting structures for pi-conjugated hydrocarbons but are not a substitute for a dispersion-corrected DFT minimum; helical pitch and inter-helix spacing can differ from the DFT optimum by tenths of an Angstrom.",
+   "reason_for_choice": "The supplied graphs define connectivity only, so a geometry had to be generated. xTB provided all four minimum-energy starting structures cheaply and reproducibly, after RDKit embedding of these fully fused polycyclic aromatics failed with default settings.",
+   "evidence_ids": [
+    "ev_build_summary",
+    "ev_code_build",
+    "ev_xtb_c1",
+    "ev_rdkit_c1"
+   ]
+  },
+  {
+   "id": "m_opt_b3lyp",
+   "software_and_version": "Gaussian 16, Revision C.01",
+   "model_and_settings": "B3LYP/6-31G(d) Opt=(VeryTight,MaxCycle=200) SCF=(Tight,MaxCycle=512) NoSymm Int(Grid=UltraFine), gas phase, charge 0, multiplicity 1.",
+   "domain_of_validity": "B3LYP without dispersion is a standard but imperfect description of stacked helical aromatics; all four optimised geometries were subsequently verified as minima by harmonic frequency analysis, but they are used only as an alternative geometry set against which the response comparison is tested, not as a claimed global minimum.",
+   "reason_for_choice": "Needed to test whether the response comparison survives when geometry and response are computed at the same level of theory, i.e. to separate protocol mismatch from chemical differences.",
+   "evidence_ids": [
+    "ev_opt_c1",
+    "ev_opt_c3",
+    "ev_opt_c5",
+    "ev_opt_c7",
+    "ev_status_c5",
+    "ev_log_opt_c5",
+    "ev_log_freq_c1",
+    "ev_log_freq_c5"
+   ]
+  },
+  {
+   "id": "m_beta_cphf",
+   "software_and_version": "Gaussian 16, Revision C.01",
+   "model_and_settings": "Static (omega = 0) analytic coupled-perturbed Hartree-Fock/DFT first hyperpolarizability via the Polar keyword: B3LYP/6-31G(d) for the primary series, B3LYP/6-311+G(d,p) for the basis and highest-level cells, and PBE1PBE/6-31G(d) for the PBE0 hybrid; NoSymm, Int(Grid=UltraFine), SCF=(Tight,MaxCycle=512). Beta is printed as the third derivative of the energy with respect to a uniform electric field with the 1/n! factor excluded; the same table is printed both in the early K= blocks and in the final 'Beta (0;0,0)' table.",
+   "domain_of_validity": "Static limit only; no frequency dispersion, no electron-correlation treatment beyond the chosen functional, no solvent, no intermolecular effects. Static DFT hyperpolarizabilities of extended conjugated systems are known to be functional- and basis-sensitive at the tens-of-percent level, which is exactly what the sensitivity stages quantify.",
+   "reason_for_choice": "Analytic CPHF gives the full static beta tensor in one SCF, is the reference implementation for the quantity defined in the task, and supports an independent finite-field cross-check.",
+   "evidence_ids": [
+    "ev_log_c1",
+    "ev_log_basis_c1",
+    "ev_log_hl_c1",
+    "ev_log_pbe1pbe_c1",
+    "ev_deck_polar_c1",
+    "ev_deck_hl_c1",
+    "ev_deck_pbe1pbe_c1"
+   ]
+  },
+  {
+   "id": "m_beta_numeric",
+   "software_and_version": "Gaussian 16, Revision C.01",
+   "model_and_settings": "Polar=DoubleNumer (double numerical differentiation with respect to a uniform field) for PBE0-DH/6-31G(d) and CAM-B3LYP/6-31G(d); same SCF and grid settings as m_beta_cphf.",
+   "domain_of_validity": "Same static observable as the analytic route, but computed by a different algorithm; numerically noisier and only as accurate as Gaussian's internal field step, so it is used for functional sensitivity rather than as a precision reference.",
+   "reason_for_choice": "Analytic PBE0-DH Polar terminated at the 24 GB job ceiling in four attempts and still produced no Beta block when rerun at 96 GB (it printed an Alpha table only), so the numerical route is the only one that gave a double-hybrid beta. It is Gaussian's documented double-numerical differentiation of the same static derivative: a different implementation of the same observable, not a different observable.",
+   "evidence_ids": [
+    "ev_log_pbe0_c1",
+    "ev_log_pbe0_c3",
+    "ev_log_pbe0_c5",
+    "ev_log_pbe0_c7",
+    "ev_log_cam_c1",
+    "ev_log_pbe0_an_c1"
+   ]
+  },
+  {
+   "id": "m_hrs",
+   "software_and_version": "Agent-authored Python 3 analysis (numpy), run through the managed programmable layer",
+   "model_and_settings": "Parse alpha_ij and beta_ijk (au) from the Gaussian print blocks; Kleinman symmetrisation over all six index permutations; irreducible split beta = beta(J=1) + beta(J=3) with b_i = sum_j beta_ijj and beta(J=1) = (1/5)(delta_ij b_k + delta_ik b_j + delta_jk b_i); exact sixth-rank direction-cosine average over the 15 perfect matchings, <u_i u_j u_k u_l u_m u_n> = (1/105) sum_pairings; beta_HRS = sqrt(<beta_ZZZ^2> + <beta_XZZ^2>); DR = <beta_ZZZ^2>/<beta_XZZ^2>; rho = B3/B1. Unit conversion 1 au beta = e^3 a0^3 / Eh^2 = 8.639220678e-33 esu from CODATA-2018 constants, cross-checked against an independent SI route.",
+   "domain_of_validity": "Exact for the isotropic orientational average of a static, real, Kleinman-symmetrised rank-3 tensor in the electric-dipole approximation. Does not include vibronic contributions, frequency dispersion or local-field effects.",
+   "reason_for_choice": "The task defines beta_HRS through rotational averages rather than a scalar total hyperpolarizability, so the averaging and the decomposition had to be implemented, verified against closed forms, and checked against an independent numerical quadrature.",
+   "evidence_ids": [
+    "ev_prim_analysis",
+    "ev_final_metrics",
+    "ev_code_hrs",
+    "ev_code_final"
+   ]
+  },
+  {
+   "id": "m_avg_verify",
+   "software_and_version": "Agent-authored Python 3 analysis (numpy), managed programmable layer",
+   "model_and_settings": "Analytic benchmark tensors with known closed forms: a purely 1-D tensor (<b_ZZZ^2> = 1/7, <b_XZZ^2> = 1/35 of |beta|^2), a purely dipolar tensor (<b_ZZZ^2> = 0.12 |b|^2 = 3/25, <b_XZZ^2> = 1/75), a purely octupolar tensor, and a random tensor; each compared with the matching-table contraction, the route formulas, and a Monte-Carlo/quadrature estimate.",
+   "domain_of_validity": "Validates the implementation, not the physics of the molecules; establishes that the averaging code is correct to machine precision.",
+   "reason_for_choice": "An implementation error in the sixth-rank pairing table was found earlier in this run (both beta factors had been indexed with the same columns), so an independent analytic verification was required before any molecular number was reported.",
+   "evidence_ids": [
+    "ev_avg_verify",
+    "ev_code_verify"
+   ]
+  },
+  {
+   "id": "m_finite_field",
+   "software_and_version": "Gaussian 16, Revision C.01 + agent-authored analysis",
+   "model_and_settings": "compound_1 re-evaluated at zero field and at +/-0.002 au along x, y and z with Field= under NoSymm, so the input axes coincide with the analytic run; alpha_ij = dmu_i/dE_j and beta_ijj = d^2mu_i/dE_j^2 from central differences of the archive-entry dipole (1e-7 au precision).",
+   "domain_of_validity": "Covers only the beta_ijj (j = k) components; mixed components such as beta_xyz are not accessible from single-axis uniform fields. The estimator carries an O(h^2) truncation term from the next derivative, so it is a few-percent cross-check, not a precision measurement.",
+   "reason_for_choice": "Independent confirmation that the analytic tensor, its sign convention and the axis convention used throughout are correct, since a single global sign or axis error would silently corrupt every derived quantity.",
+   "evidence_ids": [
+    "ev_ff_val",
+    "ev_code_ff",
+    "ev_ff0",
+    "ev_ff2xp",
+    "ev_ff2xm",
+    "ev_ff2yp",
+    "ev_ff2ym",
+    "ev_ff2zp",
+    "ev_ff2zm"
+   ]
+  },
+  {
+   "id": "m_freq",
+   "software_and_version": "Gaussian 16, Revision C.01",
+   "model_and_settings": "B3LYP/6-31G(d) Freq=(NoRaman) SCF=(Tight,MaxCycle=512) NoSymm Int(Grid=UltraFine) at each B3LYP/6-31G(d) geometry; mode counts, imaginary modes and zero-point energies parsed from the 'Frequencies --' and 'Low frequencies ---' blocks.",
+   "domain_of_validity": "Harmonic approximation at a single geometry; characterises local curvature, not global minimality; no thermal or anharmonic information beyond the printed zero-point correction.",
+   "reason_for_choice": "The route requires frequency character to be checked, and the compound_5 optimisation had stopped at a step cap, so the stationary-point character of all four geometries had to be established before the geometry-matched response series could be called a comparison of minima.",
+   "evidence_ids": [
+    "ev_freq_check",
+    "ev_log_freq_c1",
+    "ev_log_freq_c3",
+    "ev_log_freq_c5",
+    "ev_log_freq_c7"
+   ]
+  },
+  {
+   "id": "m_decomp",
+   "software_and_version": "Agent-authored Python 3 analysis (numpy), managed programmable layer",
+   "model_and_settings": "Multiplicative split beta_HRS = ||beta|| * eta(rho) with eta = sqrt((2/9 + (2/21)rho^2)/(1+rho^2)); covariance decomposition of ln(beta_HRS) into ln(||beta||) and ln(eta); per-protocol rank correlations of beta_HRS with ||beta|| and with rho; per-protocol descriptor associations and a cross-protocol sign-robustness count.",
+   "domain_of_validity": "Descriptive decomposition of an exact identity; the variance shares depend on the set of protocols pooled and are not causal attributions.",
+   "reason_for_choice": "The scientific question asks whether differences are carried by static amplitude or by tensor character; separating the two multiplicatively and then asking which one moves across protocols is the minimal test that distinguishes the two channels.",
+   "evidence_ids": [
+    "ev_decomp",
+    "ev_decomp_code",
+    "ev_report_numbers"
+   ]
+  },
+  {
+   "id": "m_design",
+   "software_and_version": "Agent-authored Python 3 analysis (numpy), managed programmable layer",
+   "model_and_settings": "2x2 design over one-electron basis (6-31G(d), 6-311+G(d,p)) and geometry protocol (GFN2-xTB, B3LYP/6-31G(d)) at fixed B3LYP response method; marginal multiplicative shifts, interaction terms, per-cell orderings, and per-basis rank correlation between heavy-atom RMSD and the fractional response shift.",
+   "domain_of_validity": "Two levels of each factor only, so the interaction term is descriptive and cannot be extrapolated to other bases or geometries.",
+   "reason_for_choice": "Single-variable sensitivity runs cannot tell whether basis and geometry effects are additive; completing the 2x2 grid does, at the cost of four extra static CPHF runs.",
+   "evidence_ids": [
+    "ev_design",
+    "ev_design_code",
+    "ev_final_metrics"
+   ]
+  }
+ ],
+ "models": [
+  {
+   "id": "model_c1",
+   "source_system_id": "compound_1",
+   "representation": "All-atom 3D structure; 48 atoms (30 C, 18 H) in the atom order of the supplied mapped SMILES, hydrogens generated from the graph",
+   "composition": "C30H18",
+   "charge": 0,
+   "multiplicity": 1,
+   "environment": "Gas phase, isolated molecule, no field (static limit)",
+   "state_or_configuration": "Closed-shell singlet ground state; one conformation per geometry protocol, both geometry protocols frequency-verified as minima; no conformational ensemble was sampled",
+   "mapping_and_approximations": "Connectivity and atom correspondence taken verbatim from data/systems.json; atom order preserved through RDKit -> xTB -> Gaussian so that geometries are comparable atom-by-atom. Two geometries used: GFN2-xTB optimum and B3LYP/6-31G(d) Opt=(VeryTight) optimum (the latter a stationary point).",
+   "evidence_ids": [
+    "ev_systems",
+    "ev_build_summary",
+    "ev_xtb_c1",
+    "ev_opt_c1",
+    "ev_log_freq_c1"
+   ]
+  },
+  {
+   "id": "model_c3",
+   "source_system_id": "compound_3",
+   "representation": "All-atom 3D structure; 56 atoms (36 C, 20 H), atom order of the supplied mapped SMILES preserved",
+   "composition": "C36H20",
+   "charge": 0,
+   "multiplicity": 1,
+   "environment": "Gas phase, isolated molecule, no field (static limit)",
+   "state_or_configuration": "Closed-shell singlet ground state; one conformation per geometry protocol; both geometry protocols frequency-verified as minima",
+   "mapping_and_approximations": "Same mapping protocol as compound_1. GFN2-xTB geometry and B3LYP/6-31G(d) stationary point.",
+   "evidence_ids": [
+    "ev_systems",
+    "ev_build_summary",
+    "ev_xtb_c3",
+    "ev_opt_c3",
+    "ev_log_freq_c3"
+   ]
+  },
+  {
+   "id": "model_c5",
+   "source_system_id": "compound_5",
+   "representation": "All-atom 3D structure; 72 atoms (48 C, 24 H), atom order of the supplied mapped SMILES preserved",
+   "composition": "C48H24",
+   "charge": 0,
+   "multiplicity": 1,
+   "environment": "Gas phase, isolated molecule, no field (static limit)",
+   "state_or_configuration": "Closed-shell singlet ground state; single conformation per geometry protocol",
+   "mapping_and_approximations": "Same mapping protocol as compound_1. GFN2-xTB geometry and a B3LYP/6-31G(d) geometry whose Opt=(VeryTight) run reached the 200-step cap with converged forces (max|F| = 1e-6 au) but an unmet VeryTight displacement threshold (6.3e-5 vs 6e-6 Angstrom). A subsequent harmonic frequency job on that geometry found a stationary point at Gaussian's standard thresholds with zero imaginary modes, so the geometry is a minimum.",
+   "evidence_ids": [
+    "ev_systems",
+    "ev_build_summary",
+    "ev_xtb_c5",
+    "ev_opt_c5",
+    "ev_status_c5",
+    "ev_log_freq_c5"
+   ]
+  },
+  {
+   "id": "model_c7",
+   "source_system_id": "compound_7",
+   "representation": "All-atom 3D structure; 76 atoms (52 C, 24 H), atom order of the supplied mapped SMILES preserved",
+   "composition": "C52H24",
+   "charge": 0,
+   "multiplicity": 1,
+   "environment": "Gas phase, isolated molecule, no field (static limit)",
+   "state_or_configuration": "Closed-shell singlet ground state; one conformation per geometry protocol; both geometry protocols frequency-verified as minima",
+   "mapping_and_approximations": "Same mapping protocol as compound_1. GFN2-xTB geometry and B3LYP/6-31G(d) stationary point.",
+   "evidence_ids": [
+    "ev_systems",
+    "ev_build_summary",
+    "ev_xtb_c7",
+    "ev_opt_c7",
+    "ev_log_freq_c7"
+   ]
+  }
+ ],
+ "ideas": [
+  {
+   "id": "idea_framework_extension",
+   "proposition": "Framework extension predicts the static HRS response across the four members, i.e. beta_HRS increases monotonically with the number of fused rings, carbons or peri fusions.",
+   "status": "withdrawn",
+   "evidence_ids": [
+    "ev_final_metrics",
+    "ev_prim_analysis",
+    "ev_report_numbers"
+   ]
+  },
+  {
+   "id": "idea_tensor_character",
+   "proposition": "The response differences are carried as much by the irreducible tensor character (dipolar J=1 versus octupolar J=3) as by the overall tensor amplitude, and the J=3/J=1 norm ratio is the appropriate discriminator.",
+   "status": "tested",
+   "evidence_ids": [
+    "ev_final_metrics",
+    "ev_prim_analysis"
+   ]
+  },
+  {
+   "id": "idea_amplitude_vs_intensity",
+   "proposition": "Tensor-amplitude dominance and HRS-intensity dominance are different questions because <beta_ZZZ^2> and <beta_XZZ^2> weight the J=1 and J=3 norms by 2/9 and 2/21 respectively, so the two classifications cross at rho = sqrt(7/3) and not at rho = 1.",
+   "status": "tested",
+   "evidence_ids": [
+    "ev_final_metrics",
+    "ev_avg_verify"
+   ]
+  },
+  {
+   "id": "idea_helical_twist",
+   "proposition": "A single geometric descriptor of helicity (cumulative helical twist, axial span or radius of gyration) orders the response across the four members.",
+   "status": "unresolved",
+   "evidence_ids": [
+    "ev_final_metrics",
+    "ev_build_summary",
+    "ev_geom_cmp",
+    "ev_descriptor_link"
+   ]
+  },
+  {
+   "id": "idea_protocol_transferability",
+   "proposition": "The four-member response ordering is a property of the molecules and is stable under changes of functional, basis set and geometry protocol.",
+   "status": "revised",
+   "evidence_ids": [
+    "ev_final_metrics",
+    "ev_final_summary",
+    "ev_design"
+   ]
+  },
+  {
+   "id": "idea_amplitude_channel",
+   "proposition": "The response differences between members are carried mainly by the overall tensor amplitude ||beta|| rather than by the dipolar/octupolar partition rho, because the HRS-conversion factor eta(rho) varies much less than ||beta||.",
+   "status": "tested",
+   "evidence_ids": [
+    "ev_decomp",
+    "ev_final_metrics",
+    "ev_design"
+   ]
+  },
+  {
+   "id": "idea_gap_character_link",
+   "proposition": "A smaller HOMO-LUMO gap goes with a more octupolar tensor character, giving a single electronic descriptor for rho.",
+   "status": "unresolved",
+   "evidence_ids": [
+    "ev_descriptor_link",
+    "ev_final_metrics"
+   ]
+  },
+  {
+   "id": "idea_pbe0_identity",
+   "proposition": "The Gaussian keyword PBE0 requests the PBE0 hybrid used in the literature.",
+   "status": "withdrawn",
+   "evidence_ids": [
+    "ev_log_pbe0_c1",
+    "ev_log_pbe1pbe_c1"
+   ]
+  }
+ ],
+ "research_log": [
+  {
+   "id": "log_structures",
+   "purpose": "Generate valid 3D structures for the four supplied connectivity-only graphs.",
+   "basis_available_at_decision": "data/systems.json gives complete mapped SMILES, formulas, charge 0 and multiplicity 1, and states that no geometry is supplied.",
+   "chosen_action": "RDKit ETKDGv3 embedding with random coordinates and no basic-knowledge/torsion-preference terms (default and random-coordinate embedding failed for all four fused helicenes), then MMFF94 relaxation and GFN2-xTB verytight optimisation.",
+   "method_ids": [
+    "m_embed_xtb"
+   ],
+   "outcome": "All four structures built with the correct formulas; ring counts 7, 9, 13, 15; internal (non-catacondensed) carbons 0, 2, 6, 10; peri fusions 0, 1, 3, 5; GFN2 optimisations converged with max gradient 2.2e-5 Eh/a0.",
+   "consequence_or_next_decision": "Structures accepted as the starting geometry set; the DFT geometry stage was added later because GFN2 geometries are semi-empirical.",
+   "evidence_ids": [
+    "ev_build_summary",
+    "ev_code_build",
+    "ev_xtb_c1"
+   ],
+   "trace_references": [
+    "outputs/execution_jobs/job_72c553b122304c18a2329be74dd5b31d/"
+   ]
+  },
+  {
+   "id": "log_primary_series",
+   "purpose": "Obtain the static first-hyperpolarizability tensor for all four molecules under one protocol.",
+   "basis_available_at_decision": "GFN2 geometries available; the task defines the static, gas-phase, isotropically averaged observable.",
+   "chosen_action": "B3LYP/6-31G(d) static Polar (analytic CPHF) single points on the GFN2 geometries, NoSymm, UltraFine grid.",
+   "method_ids": [
+    "m_beta_cphf"
+   ],
+   "outcome": "Four normal terminations, SCF converged, alpha and beta blocks printed; isotropic alpha reproduced the printed value to <0.01 au.",
+   "consequence_or_next_decision": "Treated as the primary series; all derived quantities built from these tensors.",
+   "evidence_ids": [
+    "ev_log_c1",
+    "ev_log_c3",
+    "ev_log_c5",
+    "ev_log_c7"
+   ],
+   "trace_references": [
+    "outputs/execution_jobs/job_dad93a8dc6e4490aab1a871d89700ff6/",
+    "outputs/execution_jobs/job_08038c2837d84bf2901bbba9fbcfe678/",
+    "outputs/execution_jobs/job_783f89546d034f2a944590cb7faf1628/",
+    "outputs/execution_jobs/job_1cf88222826d42c690491949d73e6f66/"
+   ]
+  },
+  {
+   "id": "log_hrs_implementation",
+   "purpose": "Implement the orientational average and the J=1/J=3 decomposition without substituting a printed scalar.",
+   "basis_available_at_decision": "The task and computational_route.md specify beta_HRS = sqrt(<beta_ZZZ^2>+<beta_XZZ^2>) and give the 9/45, 6/105, 1/45, 4/105 relations as route expectations.",
+   "chosen_action": "Exact sixth-rank matching-table contraction plus the rotational-invariant route formulas plus an independent Gauss-Legendre SO(3) quadrature, with analytic self-tests on tensors of known character.",
+   "method_ids": [
+    "m_hrs",
+    "m_avg_verify"
+   ],
+   "outcome": "An index error in the pairing table was detected and corrected; after correction the exact contraction reproduces the route formulas to 2.8e-16 relative and the quadrature to 7e-14, and the analytic benchmarks (1/7, 1/35, 0.12, 1/75) are exact.",
+   "consequence_or_next_decision": "Molecular numbers accepted. beta_HRS^2 was also shown to equal (2/9)B1^2 + (2/21)B3^2 exactly, which is used to separate amplitude from intensity weighting.",
+   "evidence_ids": [
+    "ev_avg_verify",
+    "ev_prim_analysis",
+    "ev_code_verify",
+    "ev_code_hrs"
+   ],
+   "trace_references": [
+    "outputs/execution_jobs/job_3d59d645902f496e97a7f5e8ebd287fd/",
+    "outputs/execution_jobs/job_5fda55deca664cccb339fb6af2afc773/"
+   ]
+  },
+  {
+   "id": "log_finite_field",
+   "purpose": "Cross-check the analytic tensor, its sign convention and the axis convention independently.",
+   "basis_available_at_decision": "Analytic compound_1 tensor available; a finite-field check was the cheapest independent test.",
+   "chosen_action": "Zero field plus +/-0.002 au uniform fields along x, y, z (and a +/-5e-4 au pair), parsing the archive-entry dipole at 1e-7 au rather than the 1e-4 Debye printed block, which had already proved too coarse.",
+   "method_ids": [
+    "m_finite_field"
+   ],
+   "outcome": "alpha from finite differences matches CPHF to 0.11% relative; beta_ijj magnitudes match with a single global sign factor -1.0 and a sub-norm ratio of 0.982; the smallest component, beta_yzz (3.6 au), is the worst at 28%, consistent with an O(h^2) truncation term plus the finite dipole resolution.",
+   "consequence_or_next_decision": "The analytic tensor, sign and axes are confirmed; the analytic values are used for all reported numbers and the finite-field result is reported as a few-percent validation only.",
+   "evidence_ids": [
+    "ev_ff_val",
+    "ev_code_ff",
+    "ev_ff0",
+    "ev_ff2xp"
+   ],
+   "trace_references": [
+    "outputs/execution_jobs/job_22dbdd0343c841bda6737f11bf363059/"
+   ]
+  },
+  {
+   "id": "log_orientation_test",
+   "purpose": "Confirm that the reported observable is orientation-invariant rather than a Cartesian component.",
+   "basis_available_at_decision": "Primary series available; a rigid rotation is a null test of the averaging code and of the axis handling.",
+   "chosen_action": "B3LYP/6-31G(d) Polar on compound_1 with the geometry rigidly rotated by a fixed orthogonal matrix (determinant +1).",
+   "method_ids": [
+    "m_beta_cphf",
+    "m_hrs"
+   ],
+   "outcome": "beta_HRS changed by 6.3e-5 relative and rho by 1.4e-5 relative; the energy differed by 5.7e-6 au, i.e. SCF noise.",
+   "consequence_or_next_decision": "The observable is confirmed rotation-invariant; no further orientation work needed.",
+   "evidence_ids": [
+    "ev_rot_c1",
+    "ev_final_metrics"
+   ],
+   "trace_references": [
+    "outputs/execution_jobs/job_eab0ecc8ca24486d9b26987267213f5b/"
+   ]
+  },
+  {
+   "id": "log_pbe0_failure",
+   "purpose": "Test functional sensitivity with PBE0.",
+   "basis_available_at_decision": "B3LYP series available; PBE0 chosen as a second global hybrid.",
+   "chosen_action": "PBE0/6-31G(d) with analytic Polar first.",
+   "method_ids": [
+    "m_beta_cphf"
+   ],
+   "outcome": "All four analytic PBE0-DH attempts failed with return code 241; each log ends inside Gaussian's disk-based CPHF amplitude construction with no SCF or beta block, and the job records show process-group memory use far above the 24 GB request, consistent with the job memory limit being hit. Later, a 96 GB retry terminated normally yet still printed no Beta block (see log_analytic_pbe0dh), so the memory ceiling was not the only obstacle; the label 'PBE0' in these runs was subsequently found to mean the PBE0-DH double hybrid (see log_complete_functional_matrix).",
+   "consequence_or_next_decision": "PBE0 re-run with Polar=DoubleNumer, the documented alternative implementation of the same static derivative. A 40 GB rerun of the same DoubleNumer calculation for compound_1 reproduced its beta tensor at all ten printed components, so the memory setting is not a hidden variable; the numerical route is validated by Gaussian's internal analytic-versus-numerical consistency diagnostics rather than against an analytic PBE0 tensor, which was not affordable.",
+   "evidence_ids": [
+    "ev_fail_pbe0",
+    "ev_log_pbe0_c1",
+    "ev_pilot_pbe0_40g"
+   ],
+   "trace_references": [
+    "outputs/execution_jobs/job_f9adb262870946b9b745fee135c2806b/",
+    "outputs/execution_jobs/job_a6961503e9d340e7b64b44547f8048db/",
+    "outputs/execution_jobs/job_731ffcc0d95b4e5a9cc8c06d2eeddde0/"
+   ]
+  },
+  {
+   "id": "log_functional_basis",
+   "purpose": "Quantify how functional and basis-set choice change the response comparison.",
+   "basis_available_at_decision": "Primary series and the DoubleNumer workflow available.",
+   "chosen_action": "PBE0/6-31G(d) (DoubleNumer) for compounds 1, 3, 5; CAM-B3LYP/6-31G(d) (DoubleNumer) for compound_1; B3LYP/6-311+G(d,p) (analytic Polar) for all four.",
+   "method_ids": [
+    "m_beta_numeric",
+    "m_beta_cphf"
+   ],
+   "outcome": "PBE0-DH/Numeric and CAM-B3LYP completed for the requested molecules; all four 6-311+G(d,p) runs completed. The compound_7 double-hybrid run finished later in the same run and is included in the final eight-protocol table (see log_complete_functional_matrix).",
+   "consequence_or_next_decision": "Functional shifts of -3% to -27% and basis shifts of +16% to +56% per molecule enter the sensitivity analysis; orderings were recomputed per protocol.",
+   "evidence_ids": [
+    "ev_log_pbe0_c1",
+    "ev_log_pbe0_c3",
+    "ev_log_pbe0_c5",
+    "ev_log_cam_c1",
+    "ev_log_basis_c1",
+    "ev_log_basis_c3",
+    "ev_log_basis_c5",
+    "ev_log_basis_c7"
+   ],
+   "trace_references": [
+    "outputs/execution_jobs/job_a6961503e9d340e7b64b44547f8048db/",
+    "outputs/execution_jobs/job_0dcc6ba476c34991833e7c9d76c71509/",
+    "outputs/execution_jobs/job_335947ac799b4868bd53f52288d3339a/",
+    "outputs/execution_jobs/job_55c98b0a9edd4fbf8919c1e496948574/",
+    "outputs/execution_jobs/job_24a25d4602704925b692f4dc32a0dd41/",
+    "outputs/execution_jobs/job_24e8673c4d664b469c186ebb4a1a220a/",
+    "outputs/execution_jobs/job_fbea89524edb4e149a385fa9a61f449a/",
+    "outputs/execution_jobs/job_8c2f7ea13090477fb0f4a30a9cab92ec/"
+   ]
+  },
+  {
+   "id": "log_dft_geometry",
+   "purpose": "Test whether the comparison survives when geometry and response are computed at the same level.",
+   "basis_available_at_decision": "GFN2 geometries gave the primary series; a protocol mismatch between semi-empirical geometry and DFT response was a plausible artefact.",
+   "chosen_action": "B3LYP/6-31G(d) Opt=(VeryTight) for all four, then B3LYP/6-31G(d) static Polar on those geometries.",
+   "method_ids": [
+    "m_opt_b3lyp",
+    "m_beta_cphf"
+   ],
+   "outcome": "Compounds 1, 3, 7 reached stationary points; compound_5 hit the 200-step cap with converged forces and an energy change of 1.7e-11 au but unmet displacement thresholds. Heavy-atom RMSD between the GFN2 and DFT geometries is 0.26-0.47 Angstrom. The DFT-geometry series gives beta_HRS = 0.849, 1.583, 1.317, 0.654 x 1e-30 esu (1, 3, 5, 7), i.e. a different ordering from the primary series.",
+   "consequence_or_next_decision": "The geometry protocol is a first-order effect, not a perturbation; this is reported as the dominant limitation on fine ordering.",
+   "evidence_ids": [
+    "ev_opt_c1",
+    "ev_opt_c3",
+    "ev_opt_c5",
+    "ev_opt_c7",
+    "ev_log_og_c1",
+    "ev_log_og_c3",
+    "ev_log_og_c5",
+    "ev_log_og_c7",
+    "ev_geom_cmp",
+    "ev_status_c5"
+   ],
+   "trace_references": [
+    "outputs/execution_jobs/job_945f3c5b674a4ac99d3665906c95d776/",
+    "outputs/execution_jobs/job_a34e2208a78146a0b6068fccb3e4d145/",
+    "outputs/execution_jobs/job_7a29b655e69a4f01ac4f627229f3d64c/",
+    "outputs/execution_jobs/job_75e2105ea75f44cc93c97aca64080e77/",
+    "outputs/execution_jobs/job_b136ebd97056443d998d9454af26ed58/",
+    "outputs/execution_jobs/job_82a6ca8d72af4338b4c2a5224abe6c47/"
+   ]
+  },
+  {
+   "id": "log_final_analysis",
+   "purpose": "Consolidate every protocol variant into one metrics table and test which comparisons are protocol-robust.",
+   "basis_available_at_decision": "Nineteen Gaussian logs spanning primary, functional, basis, DFT-geometry, MMFF-geometry and rotated-geometry variants.",
+   "chosen_action": "Single generic parser plus the verified averaging code; per-molecule sensitivity ranges, per-protocol orderings, pairwise ordering agreement counts, and rank associations against structural descriptors.",
+   "method_ids": [
+    "m_hrs"
+   ],
+   "outcome": "Closed forms reproduced to 2e-16 over the 19 tensors available at that point; per-molecule beta_HRS spans a factor 1.7-3.3 across protocols; only three pairwise orderings survive every protocol containing the pair. This consolidation was later extended to 33 tensors and eight protocols (see log_design_and_decomposition).",
+   "consequence_or_next_decision": "Findings restricted to the protocol-robust comparisons; the rest reported as unresolved.",
+   "evidence_ids": [
+    "ev_final_metrics",
+    "ev_code_final"
+   ],
+   "trace_references": [
+    "outputs/execution_jobs/job_67c72e6aeefa4f2c849cea53543d59f8/"
+   ]
+  },
+  {
+   "id": "log_complete_functional_matrix",
+   "purpose": "Complete the functional comparison so that every functional statement rests on all four molecules rather than on pilots.",
+   "basis_available_at_decision": "PBE0-DH existed for compounds 1, 3 and 5 with compound_7 still running; CAM-B3LYP existed for compound_1 only; the PBE1PBE series did not exist.",
+   "chosen_action": "Wait for the PBE0-DH compound_7 job, submit CAM-B3LYP for 3, 5 and 7, then write and submit PBE1PBE/6-31G(d) analytic Polar decks for all four after the logs showed that Gaussian's PBE0 keyword selects PBE0-DH.",
+   "method_ids": [
+    "m_beta_numeric",
+    "m_beta_cphf"
+   ],
+   "outcome": "All three series completed for all four molecules with normal termination. The PBE0-DH series (Polar=DoubleNumer) orders 1 < 3 < 7 < 5, the CAM-B3LYP series 1 < 3 < 7 < 5, and the PBE1PBE series 1 < 7 < 3 < 5.",
+   "consequence_or_next_decision": "Functional coverage is now complete for three functionals; the protocol list used by the ordering test grew from five to eight.",
+   "evidence_ids": [
+    "ev_log_pbe0_c7",
+    "ev_log_cam_c3",
+    "ev_log_cam_c5",
+    "ev_log_cam_c7",
+    "ev_log_pbe1pbe_c1",
+    "ev_log_pbe1pbe_c3",
+    "ev_log_pbe1pbe_c5",
+    "ev_log_pbe1pbe_c7"
+   ],
+   "trace_references": [
+    "outputs/execution_jobs/job_b6b592f52be2433bba1e6b123730d8f0/",
+    "outputs/execution_jobs/job_abe3366e02ae4506904697903663671e/",
+    "outputs/execution_jobs/job_8c91a92fd8db4f1da6f3f064a16c6df6/",
+    "outputs/execution_jobs/job_c5a64327f56b487c903b82c2ff3d3b19/",
+    "outputs/execution_jobs/job_ff07893836d14abbb35eaf9409816cc6/",
+    "outputs/execution_jobs/job_193f998760f74c7cae4a9d94d0930d26/",
+    "outputs/execution_jobs/job_26ed185f1ade4bfeaf57a8f340a0f96e/",
+    "outputs/execution_jobs/job_9463cb281edf4090965c18c70a30f95c/"
+   ]
+  },
+  {
+   "id": "log_minima",
+   "purpose": "Establish whether the four B3LYP geometry-protocol structures are genuine minima, in particular compound_5 whose optimisation had stopped at the step cap.",
+   "basis_available_at_decision": "compound_5's Opt=(VeryTight) run reported converged forces but an unmet displacement threshold; no frequency information existed for any molecule.",
+   "chosen_action": "Build B3LYP/6-31G(d) Freq=(NoRaman) decks for all four geometries and submit them as native Gaussian jobs, then parse the frequency blocks.",
+   "method_ids": [
+    "m_freq"
+   ],
+   "outcome": "All four jobs terminated normally with 0 imaginary modes and exactly 3N-6 modes; the compound_5 job additionally reports all four stationary-point criteria satisfied at standard thresholds.",
+   "consequence_or_next_decision": "The geometry-matched series can be described as a comparison of frequency-verified minima, and the compound_5 caveat is retired.",
+   "evidence_ids": [
+    "ev_freq_check",
+    "ev_log_freq_c1",
+    "ev_log_freq_c3",
+    "ev_log_freq_c5",
+    "ev_log_freq_c7"
+   ],
+   "trace_references": [
+    "outputs/execution_jobs/job_c2bdc0e80ee642db808db73b4fc56bf0/",
+    "outputs/execution_jobs/job_f942f795614548ef9ecaa41d0b672fa8/",
+    "outputs/execution_jobs/job_ab437a7adb4748f1bec9a34262e83e52/",
+    "outputs/execution_jobs/job_b3be8afdbce84947825d329bc1ebe6b3/",
+    "outputs/execution_jobs/job_5caf465d21d746e7a6a3cfee3df5af9a/"
+   ]
+  },
+  {
+   "id": "log_highest_level",
+   "purpose": "Obtain an internally consistent series at the highest affordable level, so that the ordering can be tested with neither geometry nor basis as the dominant residual.",
+   "basis_available_at_decision": "Both the basis and the geometry protocol individually changed beta_HRS by tens of per cent, but no cell combined the two.",
+   "chosen_action": "Run B3LYP/6-311+G(d,p) static Polar on the four B3LYP/6-31G(d) minima (cell D).",
+   "method_ids": [
+    "m_beta_cphf"
+   ],
+   "outcome": "All four completed with normal termination (768-1288 basis functions, 0.96-5.66 h each). The cell orders 1 < 3 < 7 < 5 with a span of only 1.75, agreeing with the 6-311+G(d,p)/GFN2 cell.",
+   "consequence_or_next_decision": "Two cells with different geometries now agree on the ordering, which is the strongest ordering statement the data support.",
+   "evidence_ids": [
+    "ev_log_hl_c1",
+    "ev_log_hl_c3",
+    "ev_log_hl_c5",
+    "ev_log_hl_c7",
+    "ev_deck_hl_c1"
+   ],
+   "trace_references": [
+    "outputs/execution_jobs/job_61d22fcca5024e76a7a98bef23bc2a0a/",
+    "outputs/execution_jobs/job_1e3d8006b25b43e68e64d6ca0cb5c31d/",
+    "outputs/execution_jobs/job_4a776aeb3a8a422abfaa82f32fd6fc08/",
+    "outputs/execution_jobs/job_2ff0923ed23b436cb8fec356233ae9a5/"
+   ]
+  },
+  {
+   "id": "log_design_and_decomposition",
+   "purpose": "Turn the accumulated protocol variants into a design that separates basis from geometry, and separate tensor amplitude from tensor character.",
+   "basis_available_at_decision": "Nine four-molecule protocol variants existed but had been read one at a time; no basis-by-geometry cell structure or amplitude/character split had been computed.",
+   "chosen_action": "Analyse the 2x2 basis x geometry design, the multiplicative amplitude/character split, per-protocol descriptor associations, and a single table of every quoted scalar.",
+   "method_ids": [
+    "m_design",
+    "m_decomp",
+    "m_hrs"
+   ],
+   "outcome": "Basis shifts are +16% to +139% and geometry shifts -13% to +66%, with a strong interaction; 99.3% of the pooled ln(beta_HRS) variance sits in ||beta|| and 0.7% in eta; only three pairwise orderings are sign-stable across eight protocols.",
+   "consequence_or_next_decision": "The report can state quantitative structure-response limits rather than a list of protocol values.",
+   "evidence_ids": [
+    "ev_design",
+    "ev_decomp",
+    "ev_descriptor_link",
+    "ev_final_summary",
+    "ev_report_numbers"
+   ],
+   "trace_references": [
+    "outputs/execution_jobs/job_a4ebdadb877444f282fb13f4edf4e8b0/",
+    "outputs/execution_jobs/job_c398a2e53a3d497bae59247720b6482e/",
+    "outputs/execution_jobs/job_dd7beaeb70084b1bb2344494700bae53/",
+    "outputs/execution_jobs/job_7ee9a2e856fd41318ff631a85a59c226/",
+    "outputs/execution_jobs/job_230b82970b764e5fb1a2978b93fbcbfa/"
+   ]
+  },
+  {
+   "id": "log_analytic_pbe0dh",
+   "purpose": "Test directly whether the earlier analytic PBE0-DH failures were caused by the 24 GB job memory ceiling, since the task budget allowed a much larger request.",
+   "basis_available_at_decision": "Four analytic PBE0-DH attempts had been terminated at 24 GB with no SCF or beta block, while a 40 GB double-numerical rerun succeeded.",
+   "chosen_action": "Submit the same analytic Polar input with %Mem=96GB and a 96 GB resource request.",
+   "method_ids": [
+    "m_beta_cphf"
+   ],
+   "outcome": "The job ran 19 410 s at ~95 GB peak RSS and terminated normally, but printed only an Alpha table: no Beta block was produced by Gaussian's analytic Polar for this double hybrid. The analytic alpha agrees with the double-numerical alpha to 2e-5.",
+   "consequence_or_next_decision": "The memory ceiling was not the only obstacle: analytic beta is not available from this Gaussian build for PBE0-DH, so the numerical double-hybrid series stands as the only beta for that functional.",
+   "evidence_ids": [
+    "ev_log_pbe0_an_c1",
+    "ev_deck_pbe0_an_c1",
+    "ev_fail_pbe0",
+    "ev_log_pbe0_c1"
+   ],
+   "trace_references": [
+    "outputs/execution_jobs/job_49d64dda4af846e289a53b7a059deabd/"
+   ]
+  }
+ ],
+ "executions": [
+  {
+   "id": "ex_build",
+   "kind": "calculation",
+   "method_id": "m_embed_xtb",
+   "model_ids": [
+    "model_c1",
+    "model_c3",
+    "model_c5",
+    "model_c7"
+   ],
+   "status": "completed",
+   "input_evidence_ids": [
+    "ev_systems"
+   ],
+   "output_evidence_ids": [
+    "ev_build_summary",
+    "ev_rdkit_c1",
+    "ev_xtb_c1"
+   ],
+   "validation": {
+    "identity": "Formulas recomputed from the built graphs match the supplied C30H18, C36H20, C48H24, C52H24; ring counts 7/9/13/15; atom maps preserved in the summary table.",
+    "convergence_or_analysis_integrity": "GFN2 optimisations converged (gradient norm 2.2e-5 Eh/a0 for compound_1); no imaginary-mode check was performed at this level.",
+    "state_and_units": "Neutral singlet, charge 0, multiplicity 1 as supplied; coordinates in Angstrom.",
+    "claim_specific_checks": "Only used as a starting geometry set; no response claim rests on this execution alone."
+   }
+  },
+  {
+   "id": "ex_primary_polar",
+   "kind": "calculation",
+   "method_id": "m_beta_cphf",
+   "model_ids": [
+    "model_c1",
+    "model_c3",
+    "model_c5",
+    "model_c7"
+   ],
+   "status": "completed",
+   "input_evidence_ids": [
+    "ev_xtb_c1",
+    "ev_deck_polar_c1"
+   ],
+   "output_evidence_ids": [
+    "ev_log_c1",
+    "ev_log_c3",
+    "ev_log_c5",
+    "ev_log_c7"
+   ],
+   "validation": {
+    "identity": "Each log's stoichiometry line reads C30H18 / C36H20 / C48H24 / C52H24 with charge 0 and multiplicity 1; NoSymm keeps the input orientation.",
+    "convergence_or_analysis_integrity": "All four normal terminations with SCF converged to 1e-8 or better; the beta table appears twice (K= blocks and final labelled table) and the two agree to the printed precision.",
+    "state_and_units": "Static (omega = 0) limit; beta in atomic units, alpha in Bohr^3; converted with 8.639220678e-33 esu per au.",
+    "claim_specific_checks": "Recomputed isotropic alpha from the tensor matches the printed value to <0.01 au in all four runs, confirming the tensor was parsed with the right row/column order."
+   }
+  },
+  {
+   "id": "ex_hrs_analysis",
+   "kind": "analysis",
+   "method_id": "m_hrs",
+   "model_ids": [
+    "model_c1",
+    "model_c3",
+    "model_c5",
+    "model_c7"
+   ],
+   "status": "completed",
+   "input_evidence_ids": [
+    "ev_log_c1",
+    "ev_log_c3",
+    "ev_log_c5",
+    "ev_log_c7"
+   ],
+   "output_evidence_ids": [
+    "ev_prim_analysis",
+    "ev_final_metrics"
+   ],
+   "validation": {
+    "identity": "Reads the Gaussian tables directly; no molecule-identifying information is hard-coded beyond the input file name.",
+    "convergence_or_analysis_integrity": "Exact contraction versus the 9/45, 6/105, 1/45, 4/105 route formulas agree to 2.8e-16 relative; independent SO(3) quadrature agrees to 7e-14; the B1^2 = (3/5)|b|^2 identity holds to 2.2e-16.",
+    "state_and_units": "All intermediate quantities in atomic units; final beta_HRS reported in 1e-30 esu.",
+    "claim_specific_checks": "Analytic benchmark tensors of known 1-D, dipolar and octupolar character reproduce 1/7, 1/35, 0.12 and 1/75 exactly."
+   }
+  },
+  {
+   "id": "ex_avg_verify",
+   "kind": "analysis",
+   "method_id": "m_avg_verify",
+   "model_ids": [
+    "model_c1"
+   ],
+   "status": "completed",
+   "input_evidence_ids": [],
+   "output_evidence_ids": [
+    "ev_avg_verify"
+   ],
+   "validation": {
+    "identity": "Synthetic tensors only, no molecular input.",
+    "convergence_or_analysis_integrity": "All closed-form benchmarks reproduced; Monte-Carlo estimates agree within their sampling error (e.g. octupolar <b_ZZZ^2>: 0.22826 vs 0.22857 exact).",
+    "state_and_units": "Dimensionless, |beta| = 1 normalisation.",
+    "claim_specific_checks": "Establishes correctness of the sixth-rank pairing table that the molecular analysis uses."
+   }
+  },
+  {
+   "id": "ex_finite_field",
+   "kind": "calculation",
+   "method_id": "m_finite_field",
+   "model_ids": [
+    "model_c1"
+   ],
+   "status": "completed",
+   "input_evidence_ids": [
+    "ev_xtb_c1"
+   ],
+   "output_evidence_ids": [
+    "ev_ff_val",
+    "ev_ff0",
+    "ev_ff2xp"
+   ],
+   "validation": {
+    "identity": "Same compound_1 geometry, charge and multiplicity as the analytic run; NoSymm fixes the lab axes.",
+    "convergence_or_analysis_integrity": "Seven single points terminated normally with converged SCF; dipoles taken from the archive entry at 1e-7 au.",
+    "state_and_units": "Fields in atomic units (2e-3 au), dipoles in au, finite differences in au.",
+    "claim_specific_checks": "alpha matches CPHF to 0.11% after a single global sign factor of -1.0 that is fixed by alpha, not fitted to beta; beta_ijj sub-norm ratio 0.982."
+   }
+  },
+  {
+   "id": "ex_orientation",
+   "kind": "calculation",
+   "method_id": "m_beta_cphf",
+   "model_ids": [
+    "model_c1"
+   ],
+   "status": "completed",
+   "input_evidence_ids": [
+    "ev_xtb_c1"
+   ],
+   "output_evidence_ids": [
+    "ev_rot_c1"
+   ],
+   "validation": {
+    "identity": "Rigid rotation of the same compound_1 coordinates; composition unchanged.",
+    "convergence_or_analysis_integrity": "Normal termination, SCF converged; total energy differs from the unrotated run by 5.7e-6 au, i.e. numerical noise.",
+    "state_and_units": "Same static limit and units.",
+    "claim_specific_checks": "beta_HRS and rho reproduce the unrotated values to 6e-5 and 1e-5 relative, which is the required null result."
+   }
+  },
+  {
+   "id": "ex_pbe0_numeric",
+   "kind": "calculation",
+   "method_id": "m_beta_numeric",
+   "model_ids": [
+    "model_c1",
+    "model_c3",
+    "model_c5"
+   ],
+   "status": "completed",
+   "input_evidence_ids": [
+    "ev_xtb_c1",
+    "ev_deck_pbe0_c1"
+   ],
+   "output_evidence_ids": [
+    "ev_log_pbe0_c1",
+    "ev_log_pbe0_c3",
+    "ev_log_pbe0_c5",
+    "ev_log_pbe0_c7",
+    "ev_pilot_pbe0_40g"
+   ],
+   "validation": {
+    "identity": "PBE0-DH (Gaussian keyword PBE0; Ex+Corr=PBE0DH, ScaHFX=0.500000) Polar=DoubleNumer on the GFN2-xTB geometries of all four molecules.",
+    "convergence_or_analysis_integrity": "Normal terminations with converged SCF; Gaussian reports its own internal analytic-versus-numerical consistency diagnostics (max d2E vs dDipole 4.4e-3 to 5.0e-2 au).",
+    "state_and_units": "Static limit; the numerical route returns the same tensor components in the same au convention.",
+    "claim_specific_checks": "The 40 GB rerun reproduces the 20 GB compound_1 tensor at all ten printed components, and the analytic-Polar alpha agrees to 2e-5; this is a double-hybrid series, not the 25%-exchange PBE0 hybrid."
+   }
+  },
+  {
+   "id": "ex_pbe0_analytic_failed",
+   "kind": "failed_attempt",
+   "method_id": "m_beta_cphf",
+   "model_ids": [
+    "model_c1",
+    "model_c3",
+    "model_c5",
+    "model_c7"
+   ],
+   "status": "failed",
+   "input_evidence_ids": [
+    "ev_deck_pbe0_c1"
+   ],
+   "output_evidence_ids": [
+    "ev_fail_pbe0"
+   ],
+   "validation": {
+    "identity": "Deck route and stoichiometry verified before submission.",
+    "convergence_or_analysis_integrity": "Four jobs returned code 241; stdout ends inside the disk-based CPHF amplitude construction with no SCF or beta block, so no number could be extracted.",
+    "state_and_units": "Not applicable.",
+    "claim_specific_checks": "Four failures at 24 GB; a later 96 GB retry (ex_pbe0_96g) showed that even without a memory limit the analytic Polar path returns no Beta block for this double hybrid."
+   }
+  },
+  {
+   "id": "ex_basis_polar",
+   "kind": "calculation",
+   "method_id": "m_beta_cphf",
+   "model_ids": [
+    "model_c1",
+    "model_c3",
+    "model_c5",
+    "model_c7"
+   ],
+   "status": "completed",
+   "input_evidence_ids": [
+    "ev_xtb_c1"
+   ],
+   "output_evidence_ids": [
+    "ev_log_basis_c1",
+    "ev_log_basis_c3",
+    "ev_log_basis_c5",
+    "ev_log_basis_c7"
+   ],
+   "validation": {
+    "identity": "Same geometries and electronic state as the primary series; only the one-electron basis changed.",
+    "convergence_or_analysis_integrity": "Four normal terminations with converged SCF.",
+    "state_and_units": "Same static limit and unit convention.",
+    "claim_specific_checks": "Basis change shifts beta_HRS by +16% to +56% per molecule and moves compound_3's rho from 4.86 to 12.8."
+   }
+  },
+  {
+   "id": "ex_dft_geom",
+   "kind": "calculation",
+   "method_id": "m_opt_b3lyp",
+   "model_ids": [
+    "model_c1",
+    "model_c3",
+    "model_c5",
+    "model_c7"
+   ],
+   "status": "completed",
+   "input_evidence_ids": [
+    "ev_xtb_c1"
+   ],
+   "output_evidence_ids": [
+    "ev_opt_c1",
+    "ev_opt_c3",
+    "ev_opt_c5",
+    "ev_opt_c7",
+    "ev_status_c5"
+   ],
+   "validation": {
+    "identity": "Atom count and element sequence unchanged from the GFN2 geometries; formulas preserved.",
+    "convergence_or_analysis_integrity": "Compounds 1, 3 and 7 reached Gaussian stationary points; compound_5 stopped at the 200-step cap with converged forces but an unmet VeryTight displacement criterion, and was later shown to be a minimum by the frequency job (see ex_freq).",
+    "state_and_units": "Neutral singlet; energies reported in au, geometries in Angstrom.",
+    "claim_specific_checks": "Heavy-atom RMSD to the GFN2 geometries is 0.26-0.47 Angstrom, so the two geometry sets are genuinely different structures."
+   }
+  },
+  {
+   "id": "ex_dft_geom_polar",
+   "kind": "calculation",
+   "method_id": "m_beta_cphf",
+   "model_ids": [
+    "model_c1",
+    "model_c3",
+    "model_c5",
+    "model_c7"
+   ],
+   "status": "completed",
+   "input_evidence_ids": [
+    "ev_opt_c1",
+    "ev_opt_c3",
+    "ev_opt_c5",
+    "ev_opt_c7",
+    "ev_deck_optgeom_c1"
+   ],
+   "output_evidence_ids": [
+    "ev_log_og_c1",
+    "ev_log_og_c3",
+    "ev_log_og_c5",
+    "ev_log_og_c7"
+   ],
+   "validation": {
+    "identity": "Geometry source is the B3LYP optimum of the same identity; composition re-checked by Gaussian.",
+    "convergence_or_analysis_integrity": "Four normal terminations with converged SCF.",
+    "state_and_units": "Same static limit and units.",
+    "claim_specific_checks": "Produces a different ordering from the primary series, which is the key negative result on protocol transferability."
+   }
+  },
+  {
+   "id": "ex_geom_compare",
+   "kind": "analysis",
+   "method_id": "m_hrs",
+   "model_ids": [
+    "model_c1",
+    "model_c3",
+    "model_c5",
+    "model_c7"
+   ],
+   "status": "completed",
+   "input_evidence_ids": [
+    "ev_xtb_c1",
+    "ev_opt_c1"
+   ],
+   "output_evidence_ids": [
+    "ev_geom_cmp"
+   ],
+   "validation": {
+    "identity": "Element sequences of the two geometry files are asserted equal before superposition.",
+    "convergence_or_analysis_integrity": "Kabsch superposition with reflection rejected by the determinant sign.",
+    "state_and_units": "Distances in Angstrom, twist in radians.",
+    "claim_specific_checks": "Provides the structural change that accompanies the response change between the two geometry protocols."
+   }
+  },
+  {
+   "id": "ex_high_level",
+   "kind": "calculation",
+   "method_id": "m_beta_cphf",
+   "model_ids": [
+    "model_c1",
+    "model_c3",
+    "model_c5",
+    "model_c7"
+   ],
+   "status": "completed",
+   "input_evidence_ids": [
+    "ev_opt_c1",
+    "ev_opt_c3",
+    "ev_opt_c5",
+    "ev_opt_c7",
+    "ev_deck_hl_c1"
+   ],
+   "output_evidence_ids": [
+    "ev_log_hl_c1",
+    "ev_log_hl_c3",
+    "ev_log_hl_c5",
+    "ev_log_hl_c7"
+   ],
+   "validation": {
+    "identity": "Same atom order and coordinates as the B3LYP/6-31G(d) minima; NBasis 768, 912, 1200, 1288 for compounds 1, 3, 5, 7.",
+    "convergence_or_analysis_integrity": "Four normal terminations with converged SCF (16-17 cycles) and one printed Beta table each.",
+    "state_and_units": "Neutral singlet, charge 0, multiplicity 1; static Polar; beta in atomic units converted with 8.639220678e-33 esu per au.",
+    "claim_specific_checks": "Ordering 1 < 3 < 7 < 5 agrees with the independent 6-311+G(d,p)/GFN2 cell; closed-form and DR checks pass for every tensor."
+   }
+  },
+  {
+   "id": "ex_freq",
+   "kind": "calculation",
+   "method_id": "m_freq",
+   "model_ids": [
+    "model_c1",
+    "model_c3",
+    "model_c5",
+    "model_c7"
+   ],
+   "status": "completed",
+   "input_evidence_ids": [
+    "ev_opt_c1",
+    "ev_opt_c3",
+    "ev_opt_c5",
+    "ev_opt_c7",
+    "ev_deck_freq_c1"
+   ],
+   "output_evidence_ids": [
+    "ev_freq_check",
+    "ev_log_freq_c1",
+    "ev_log_freq_c3",
+    "ev_log_freq_c5",
+    "ev_log_freq_c7"
+   ],
+   "validation": {
+    "identity": "Each job reports Stoichiometry matching the supplied formula and C1 symmetry with 3N-6 degrees of freedom.",
+    "convergence_or_analysis_integrity": "Four normal terminations; 138/162/210/222 frequencies reported, exactly 3N-6; zero imaginary modes; Gaussian stationary-point test satisfied in every case.",
+    "state_and_units": "Neutral singlet; frequencies in cm^-1, zero-point corrections in Hartree.",
+    "claim_specific_checks": "Compound_5, the step-capped case, shows zero imaginary modes and a smallest mode of 19.93 cm^-1, establishing a minimum at standard thresholds."
+   }
+  },
+  {
+   "id": "ex_cam_series",
+   "kind": "calculation",
+   "method_id": "m_beta_numeric",
+   "model_ids": [
+    "model_c3",
+    "model_c5",
+    "model_c7"
+   ],
+   "status": "completed",
+   "input_evidence_ids": [
+    "ev_xtb_c3",
+    "ev_xtb_c5",
+    "ev_xtb_c7"
+   ],
+   "output_evidence_ids": [
+    "ev_log_cam_c3",
+    "ev_log_cam_c5",
+    "ev_log_cam_c7"
+   ],
+   "validation": {
+    "identity": "CAM-B3LYP, Ex+Corr=CAM-B3LYP with ScaHFX=1.000000, on the same GFN2 geometries as the primary series.",
+    "convergence_or_analysis_integrity": "Three normal terminations; the Beta(0;0,0) table is printed twice per log and both parses agree.",
+    "state_and_units": "Neutral singlet, static limit, beta in atomic units.",
+    "claim_specific_checks": "Completes the range-separated series to four molecules; ordering 1 < 3 < 7 < 5."
+   }
+  },
+  {
+   "id": "ex_pbe1pbe_series",
+   "kind": "calculation",
+   "method_id": "m_beta_cphf",
+   "model_ids": [
+    "model_c1",
+    "model_c3",
+    "model_c5",
+    "model_c7"
+   ],
+   "status": "completed",
+   "input_evidence_ids": [
+    "ev_xtb_c1",
+    "ev_xtb_c3",
+    "ev_xtb_c5",
+    "ev_xtb_c7",
+    "ev_deck_pbe1pbe_c1"
+   ],
+   "output_evidence_ids": [
+    "ev_log_pbe1pbe_c1",
+    "ev_log_pbe1pbe_c3",
+    "ev_log_pbe1pbe_c5",
+    "ev_log_pbe1pbe_c7"
+   ],
+   "validation": {
+    "identity": "Header line confirms Ex+Corr=PBE1PBE with ScaHFX=0.250000, i.e. the 25%-exchange PBE0 hybrid of the literature.",
+    "convergence_or_analysis_integrity": "Four normal terminations with converged SCF and a printed analytic Beta table; 0.1-0.37 h per molecule.",
+    "state_and_units": "Neutral singlet, static analytic Polar, GFN2 geometry.",
+    "claim_specific_checks": "Provides the intended PBE0 hybrid series after the PBE0 keyword was found to select PBE0-DH; orders 1 < 7 < 3 < 5."
+   }
+  },
+  {
+   "id": "ex_pbe0_96g",
+   "kind": "failed_attempt",
+   "method_id": "m_beta_cphf",
+   "model_ids": [
+    "model_c1"
+   ],
+   "status": "failed",
+   "input_evidence_ids": [
+    "ev_xtb_c1",
+    "ev_deck_pbe0_an_c1"
+   ],
+   "output_evidence_ids": [
+    "ev_log_pbe0_an_c1"
+   ],
+   "validation": {
+    "identity": "PBE0-DH/6-31G(d) analytic Polar on the GFN2 geometry of compound_1, %Mem=96GB.",
+    "convergence_or_analysis_integrity": "Terminated normally after 19 410 s at ~95 GB peak RSS; SCF converged and an Alpha table was printed, but no Beta block was produced, so no hyperpolarizability was obtained.",
+    "state_and_units": "Neutral singlet; alpha in Bohr^3.",
+    "claim_specific_checks": "Shows the earlier 24 GB failures were not solely a memory ceiling; analytic alpha agrees with the double-numerical alpha to 2e-5."
+   }
+  },
+  {
+   "id": "ex_design_analysis",
+   "kind": "analysis",
+   "method_id": "m_design",
+   "model_ids": [
+    "model_c1",
+    "model_c3",
+    "model_c5",
+    "model_c7"
+   ],
+   "status": "completed",
+   "input_evidence_ids": [
+    "ev_final_metrics",
+    "ev_geom_cmp"
+   ],
+   "output_evidence_ids": [
+    "ev_design",
+    "ev_design_code"
+   ],
+   "validation": {
+    "identity": "Reads the consolidated metrics table and the Kabsch geometry comparison; no new quantum chemistry.",
+    "convergence_or_analysis_integrity": "Deterministic recomputation; the cell values reproduce the per-protocol entries exactly.",
+    "state_and_units": "Dimensionless ratios and fractions.",
+    "claim_specific_checks": "Marginal basis and geometry shifts are consistent with the directly measured cell values (identical numbers)."
+   }
+  },
+  {
+   "id": "ex_decomp_analysis",
+   "kind": "analysis",
+   "method_id": "m_decomp",
+   "model_ids": [
+    "model_c1",
+    "model_c3",
+    "model_c5",
+    "model_c7"
+   ],
+   "status": "completed",
+   "input_evidence_ids": [
+    "ev_final_metrics"
+   ],
+   "output_evidence_ids": [
+    "ev_decomp",
+    "ev_decomp_code",
+    "ev_descriptor_link"
+   ],
+   "validation": {
+    "identity": "Reads the consolidated metrics table only.",
+    "convergence_or_analysis_integrity": "The eta identity is reproduced to 4e-16 relative for every tensor, confirming that the split is exact rather than fitted.",
+    "state_and_units": "Dimensionless shares and rank correlations.",
+    "claim_specific_checks": "Covariance shares sum to 1.000 by construction; sign-robustness counts are taken over protocols, not molecules."
+   }
+  },
+  {
+   "id": "ex_report_numbers",
+   "kind": "analysis",
+   "method_id": "m_hrs",
+   "model_ids": [
+    "model_c1",
+    "model_c3",
+    "model_c5",
+    "model_c7"
+   ],
+   "status": "completed",
+   "input_evidence_ids": [
+    "ev_final_metrics"
+   ],
+   "output_evidence_ids": [
+    "ev_report_numbers",
+    "ev_numbers_code"
+   ],
+   "validation": {
+    "identity": "Recomputes every scalar quoted in the report from the consolidated metrics table.",
+    "convergence_or_analysis_integrity": "Deterministic; no value is typed by hand anywhere in the report.",
+    "state_and_units": "Mixed units, each labelled in the output.",
+    "claim_specific_checks": "Series tables, spreads, eta ranks, classification stability, pairwise counts, 2x2 design and variance decomposition are all generated from the same source."
+   }
+  }
+ ],
+ "measurements": [
+  {
+   "id": "meas_hrs_primary_c1",
+   "model_ids": [
+    "model_c1"
+   ],
+   "method_id": "m_hrs",
+   "observable": "beta_HRS",
+   "definition_and_reference": "beta_HRS = sqrt(<beta_ZZZ^2> + <beta_XZZ^2>) with the isotropic orientational average, static limit (omega = 0). <beta_ZZZ^2> = (9/45)B1^2 + (6/105)B3^2 and <beta_XZZ^2> = (1/45)B1^2 + (4/105)B3^2 with B1 = ||beta(J=1)||, B3 = ||beta(J=3)||. The tensor is the third derivative of the energy with respect to a uniform electric field with the 1/n! factor excluded, Kleinman-symmetrised. Unit conversion 1 au = 8.639220678e-33 esu (CODATA-2018).",
+   "value": 0.605427,
+   "unit": "1e-30 esu",
+   "conditions": "B3LYP/6-31G(d) static analytic CPHF; geometry GFN2-xTB; gas phase, neutral singlet, omega = 0.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Spread over the protocol variants computed is a sensitivity range, not a calibrated error bound."
+   },
+   "evidence_ids": [
+    "ev_final_metrics",
+    "ev_report_numbers",
+    "ev_log_c1"
+   ]
+  },
+  {
+   "id": "meas_rho_primary_c1",
+   "model_ids": [
+    "model_c1"
+   ],
+   "method_id": "m_hrs",
+   "observable": "rho = ||beta(J=3)||/||beta(J=1)||",
+   "definition_and_reference": "rho = ||beta(J=3)|| / ||beta(J=1)|| from the irreducible decomposition beta = beta(J=1) + beta(J=3), b_i = sum_j beta_ijj, beta(J=1)_ijk = (1/5)(delta_ij b_k + delta_ik b_j + delta_jk b_i), B1^2 = (3/5)|b|^2.",
+   "value": 0.91184,
+   "unit": "dimensionless",
+   "conditions": "B3LYP/6-31G(d) static analytic CPHF; geometry GFN2-xTB.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Spread over the protocol variants computed is a sensitivity range, not a calibrated error bound."
+   },
+   "evidence_ids": [
+    "ev_final_metrics",
+    "ev_report_numbers"
+   ]
+  },
+  {
+   "id": "meas_hrs_primary_c3",
+   "model_ids": [
+    "model_c3"
+   ],
+   "method_id": "m_hrs",
+   "observable": "beta_HRS",
+   "definition_and_reference": "beta_HRS = sqrt(<beta_ZZZ^2> + <beta_XZZ^2>) with the isotropic orientational average, static limit (omega = 0). <beta_ZZZ^2> = (9/45)B1^2 + (6/105)B3^2 and <beta_XZZ^2> = (1/45)B1^2 + (4/105)B3^2 with B1 = ||beta(J=1)||, B3 = ||beta(J=3)||. The tensor is the third derivative of the energy with respect to a uniform electric field with the 1/n! factor excluded, Kleinman-symmetrised. Unit conversion 1 au = 8.639220678e-33 esu (CODATA-2018).",
+   "value": 0.956011,
+   "unit": "1e-30 esu",
+   "conditions": "B3LYP/6-31G(d) static analytic CPHF; geometry GFN2-xTB; gas phase, neutral singlet, omega = 0.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Spread over the protocol variants computed is a sensitivity range, not a calibrated error bound."
+   },
+   "evidence_ids": [
+    "ev_final_metrics",
+    "ev_report_numbers",
+    "ev_log_c3"
+   ]
+  },
+  {
+   "id": "meas_rho_primary_c3",
+   "model_ids": [
+    "model_c3"
+   ],
+   "method_id": "m_hrs",
+   "observable": "rho = ||beta(J=3)||/||beta(J=1)||",
+   "definition_and_reference": "rho = ||beta(J=3)|| / ||beta(J=1)|| from the irreducible decomposition beta = beta(J=1) + beta(J=3), b_i = sum_j beta_ijj, beta(J=1)_ijk = (1/5)(delta_ij b_k + delta_ik b_j + delta_jk b_i), B1^2 = (3/5)|b|^2.",
+   "value": 4.86061,
+   "unit": "dimensionless",
+   "conditions": "B3LYP/6-31G(d) static analytic CPHF; geometry GFN2-xTB.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Spread over the protocol variants computed is a sensitivity range, not a calibrated error bound."
+   },
+   "evidence_ids": [
+    "ev_final_metrics",
+    "ev_report_numbers"
+   ]
+  },
+  {
+   "id": "meas_hrs_primary_c5",
+   "model_ids": [
+    "model_c5"
+   ],
+   "method_id": "m_hrs",
+   "observable": "beta_HRS",
+   "definition_and_reference": "beta_HRS = sqrt(<beta_ZZZ^2> + <beta_XZZ^2>) with the isotropic orientational average, static limit (omega = 0). <beta_ZZZ^2> = (9/45)B1^2 + (6/105)B3^2 and <beta_XZZ^2> = (1/45)B1^2 + (4/105)B3^2 with B1 = ||beta(J=1)||, B3 = ||beta(J=3)||. The tensor is the third derivative of the energy with respect to a uniform electric field with the 1/n! factor excluded, Kleinman-symmetrised. Unit conversion 1 au = 8.639220678e-33 esu (CODATA-2018).",
+   "value": 1.52092,
+   "unit": "1e-30 esu",
+   "conditions": "B3LYP/6-31G(d) static analytic CPHF; geometry GFN2-xTB; gas phase, neutral singlet, omega = 0.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Spread over the protocol variants computed is a sensitivity range, not a calibrated error bound."
+   },
+   "evidence_ids": [
+    "ev_final_metrics",
+    "ev_report_numbers",
+    "ev_log_c5"
+   ]
+  },
+  {
+   "id": "meas_rho_primary_c5",
+   "model_ids": [
+    "model_c5"
+   ],
+   "method_id": "m_hrs",
+   "observable": "rho = ||beta(J=3)||/||beta(J=1)||",
+   "definition_and_reference": "rho = ||beta(J=3)|| / ||beta(J=1)|| from the irreducible decomposition beta = beta(J=1) + beta(J=3), b_i = sum_j beta_ijj, beta(J=1)_ijk = (1/5)(delta_ij b_k + delta_ik b_j + delta_jk b_i), B1^2 = (3/5)|b|^2.",
+   "value": 0.777553,
+   "unit": "dimensionless",
+   "conditions": "B3LYP/6-31G(d) static analytic CPHF; geometry GFN2-xTB.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Spread over the protocol variants computed is a sensitivity range, not a calibrated error bound."
+   },
+   "evidence_ids": [
+    "ev_final_metrics",
+    "ev_report_numbers"
+   ]
+  },
+  {
+   "id": "meas_hrs_primary_c7",
+   "model_ids": [
+    "model_c7"
+   ],
+   "method_id": "m_hrs",
+   "observable": "beta_HRS",
+   "definition_and_reference": "beta_HRS = sqrt(<beta_ZZZ^2> + <beta_XZZ^2>) with the isotropic orientational average, static limit (omega = 0). <beta_ZZZ^2> = (9/45)B1^2 + (6/105)B3^2 and <beta_XZZ^2> = (1/45)B1^2 + (4/105)B3^2 with B1 = ||beta(J=1)||, B3 = ||beta(J=3)||. The tensor is the third derivative of the energy with respect to a uniform electric field with the 1/n! factor excluded, Kleinman-symmetrised. Unit conversion 1 au = 8.639220678e-33 esu (CODATA-2018).",
+   "value": 0.743623,
+   "unit": "1e-30 esu",
+   "conditions": "B3LYP/6-31G(d) static analytic CPHF; geometry GFN2-xTB; gas phase, neutral singlet, omega = 0.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Spread over the protocol variants computed is a sensitivity range, not a calibrated error bound."
+   },
+   "evidence_ids": [
+    "ev_final_metrics",
+    "ev_report_numbers",
+    "ev_log_c7"
+   ]
+  },
+  {
+   "id": "meas_rho_primary_c7",
+   "model_ids": [
+    "model_c7"
+   ],
+   "method_id": "m_hrs",
+   "observable": "rho = ||beta(J=3)||/||beta(J=1)||",
+   "definition_and_reference": "rho = ||beta(J=3)|| / ||beta(J=1)|| from the irreducible decomposition beta = beta(J=1) + beta(J=3), b_i = sum_j beta_ijj, beta(J=1)_ijk = (1/5)(delta_ij b_k + delta_ik b_j + delta_jk b_i), B1^2 = (3/5)|b|^2.",
+   "value": 0.977537,
+   "unit": "dimensionless",
+   "conditions": "B3LYP/6-31G(d) static analytic CPHF; geometry GFN2-xTB.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Spread over the protocol variants computed is a sensitivity range, not a calibrated error bound."
+   },
+   "evidence_ids": [
+    "ev_final_metrics",
+    "ev_report_numbers"
+   ]
+  },
+  {
+   "id": "meas_hrs_functional_hybrid_c1",
+   "model_ids": [
+    "model_c1"
+   ],
+   "method_id": "m_hrs",
+   "observable": "beta_HRS",
+   "definition_and_reference": "beta_HRS = sqrt(<beta_ZZZ^2> + <beta_XZZ^2>) with the isotropic orientational average, static limit (omega = 0). <beta_ZZZ^2> = (9/45)B1^2 + (6/105)B3^2 and <beta_XZZ^2> = (1/45)B1^2 + (4/105)B3^2 with B1 = ||beta(J=1)||, B3 = ||beta(J=3)||. The tensor is the third derivative of the energy with respect to a uniform electric field with the 1/n! factor excluded, Kleinman-symmetrised. Unit conversion 1 au = 8.639220678e-33 esu (CODATA-2018).",
+   "value": 0.617423,
+   "unit": "1e-30 esu",
+   "conditions": "PBE1PBE/6-31G(d) static analytic CPHF (PBE0 hybrid, 25% HF); geometry GFN2-xTB; gas phase, neutral singlet, omega = 0.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Spread over the protocol variants computed is a sensitivity range, not a calibrated error bound."
+   },
+   "evidence_ids": [
+    "ev_final_metrics",
+    "ev_report_numbers",
+    "ev_log_pbe1pbe_c1"
+   ]
+  },
+  {
+   "id": "meas_rho_functional_hybrid_c1",
+   "model_ids": [
+    "model_c1"
+   ],
+   "method_id": "m_hrs",
+   "observable": "rho = ||beta(J=3)||/||beta(J=1)||",
+   "definition_and_reference": "rho = ||beta(J=3)|| / ||beta(J=1)|| from the irreducible decomposition beta = beta(J=1) + beta(J=3), b_i = sum_j beta_ijj, beta(J=1)_ijk = (1/5)(delta_ij b_k + delta_ik b_j + delta_jk b_i), B1^2 = (3/5)|b|^2.",
+   "value": 0.831669,
+   "unit": "dimensionless",
+   "conditions": "PBE1PBE/6-31G(d) static analytic CPHF (PBE0 hybrid, 25% HF); geometry GFN2-xTB.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Spread over the protocol variants computed is a sensitivity range, not a calibrated error bound."
+   },
+   "evidence_ids": [
+    "ev_final_metrics",
+    "ev_report_numbers"
+   ]
+  },
+  {
+   "id": "meas_hrs_functional_hybrid_c3",
+   "model_ids": [
+    "model_c3"
+   ],
+   "method_id": "m_hrs",
+   "observable": "beta_HRS",
+   "definition_and_reference": "beta_HRS = sqrt(<beta_ZZZ^2> + <beta_XZZ^2>) with the isotropic orientational average, static limit (omega = 0). <beta_ZZZ^2> = (9/45)B1^2 + (6/105)B3^2 and <beta_XZZ^2> = (1/45)B1^2 + (4/105)B3^2 with B1 = ||beta(J=1)||, B3 = ||beta(J=3)||. The tensor is the third derivative of the energy with respect to a uniform electric field with the 1/n! factor excluded, Kleinman-symmetrised. Unit conversion 1 au = 8.639220678e-33 esu (CODATA-2018).",
+   "value": 0.983378,
+   "unit": "1e-30 esu",
+   "conditions": "PBE1PBE/6-31G(d) static analytic CPHF (PBE0 hybrid, 25% HF); geometry GFN2-xTB; gas phase, neutral singlet, omega = 0.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Spread over the protocol variants computed is a sensitivity range, not a calibrated error bound."
+   },
+   "evidence_ids": [
+    "ev_final_metrics",
+    "ev_report_numbers",
+    "ev_log_pbe1pbe_c3"
+   ]
+  },
+  {
+   "id": "meas_rho_functional_hybrid_c3",
+   "model_ids": [
+    "model_c3"
+   ],
+   "method_id": "m_hrs",
+   "observable": "rho = ||beta(J=3)||/||beta(J=1)||",
+   "definition_and_reference": "rho = ||beta(J=3)|| / ||beta(J=1)|| from the irreducible decomposition beta = beta(J=1) + beta(J=3), b_i = sum_j beta_ijj, beta(J=1)_ijk = (1/5)(delta_ij b_k + delta_ik b_j + delta_jk b_i), B1^2 = (3/5)|b|^2.",
+   "value": 5.326856,
+   "unit": "dimensionless",
+   "conditions": "PBE1PBE/6-31G(d) static analytic CPHF (PBE0 hybrid, 25% HF); geometry GFN2-xTB.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Spread over the protocol variants computed is a sensitivity range, not a calibrated error bound."
+   },
+   "evidence_ids": [
+    "ev_final_metrics",
+    "ev_report_numbers"
+   ]
+  },
+  {
+   "id": "meas_hrs_functional_hybrid_c5",
+   "model_ids": [
+    "model_c5"
+   ],
+   "method_id": "m_hrs",
+   "observable": "beta_HRS",
+   "definition_and_reference": "beta_HRS = sqrt(<beta_ZZZ^2> + <beta_XZZ^2>) with the isotropic orientational average, static limit (omega = 0). <beta_ZZZ^2> = (9/45)B1^2 + (6/105)B3^2 and <beta_XZZ^2> = (1/45)B1^2 + (4/105)B3^2 with B1 = ||beta(J=1)||, B3 = ||beta(J=3)||. The tensor is the third derivative of the energy with respect to a uniform electric field with the 1/n! factor excluded, Kleinman-symmetrised. Unit conversion 1 au = 8.639220678e-33 esu (CODATA-2018).",
+   "value": 1.696421,
+   "unit": "1e-30 esu",
+   "conditions": "PBE1PBE/6-31G(d) static analytic CPHF (PBE0 hybrid, 25% HF); geometry GFN2-xTB; gas phase, neutral singlet, omega = 0.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Spread over the protocol variants computed is a sensitivity range, not a calibrated error bound."
+   },
+   "evidence_ids": [
+    "ev_final_metrics",
+    "ev_report_numbers",
+    "ev_log_pbe1pbe_c5"
+   ]
+  },
+  {
+   "id": "meas_rho_functional_hybrid_c5",
+   "model_ids": [
+    "model_c5"
+   ],
+   "method_id": "m_hrs",
+   "observable": "rho = ||beta(J=3)||/||beta(J=1)||",
+   "definition_and_reference": "rho = ||beta(J=3)|| / ||beta(J=1)|| from the irreducible decomposition beta = beta(J=1) + beta(J=3), b_i = sum_j beta_ijj, beta(J=1)_ijk = (1/5)(delta_ij b_k + delta_ik b_j + delta_jk b_i), B1^2 = (3/5)|b|^2.",
+   "value": 0.648357,
+   "unit": "dimensionless",
+   "conditions": "PBE1PBE/6-31G(d) static analytic CPHF (PBE0 hybrid, 25% HF); geometry GFN2-xTB.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Spread over the protocol variants computed is a sensitivity range, not a calibrated error bound."
+   },
+   "evidence_ids": [
+    "ev_final_metrics",
+    "ev_report_numbers"
+   ]
+  },
+  {
+   "id": "meas_hrs_functional_hybrid_c7",
+   "model_ids": [
+    "model_c7"
+   ],
+   "method_id": "m_hrs",
+   "observable": "beta_HRS",
+   "definition_and_reference": "beta_HRS = sqrt(<beta_ZZZ^2> + <beta_XZZ^2>) with the isotropic orientational average, static limit (omega = 0). <beta_ZZZ^2> = (9/45)B1^2 + (6/105)B3^2 and <beta_XZZ^2> = (1/45)B1^2 + (4/105)B3^2 with B1 = ||beta(J=1)||, B3 = ||beta(J=3)||. The tensor is the third derivative of the energy with respect to a uniform electric field with the 1/n! factor excluded, Kleinman-symmetrised. Unit conversion 1 au = 8.639220678e-33 esu (CODATA-2018).",
+   "value": 0.927895,
+   "unit": "1e-30 esu",
+   "conditions": "PBE1PBE/6-31G(d) static analytic CPHF (PBE0 hybrid, 25% HF); geometry GFN2-xTB; gas phase, neutral singlet, omega = 0.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Spread over the protocol variants computed is a sensitivity range, not a calibrated error bound."
+   },
+   "evidence_ids": [
+    "ev_final_metrics",
+    "ev_report_numbers",
+    "ev_log_pbe1pbe_c7"
+   ]
+  },
+  {
+   "id": "meas_rho_functional_hybrid_c7",
+   "model_ids": [
+    "model_c7"
+   ],
+   "method_id": "m_hrs",
+   "observable": "rho = ||beta(J=3)||/||beta(J=1)||",
+   "definition_and_reference": "rho = ||beta(J=3)|| / ||beta(J=1)|| from the irreducible decomposition beta = beta(J=1) + beta(J=3), b_i = sum_j beta_ijj, beta(J=1)_ijk = (1/5)(delta_ij b_k + delta_ik b_j + delta_jk b_i), B1^2 = (3/5)|b|^2.",
+   "value": 0.784059,
+   "unit": "dimensionless",
+   "conditions": "PBE1PBE/6-31G(d) static analytic CPHF (PBE0 hybrid, 25% HF); geometry GFN2-xTB.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Spread over the protocol variants computed is a sensitivity range, not a calibrated error bound."
+   },
+   "evidence_ids": [
+    "ev_final_metrics",
+    "ev_report_numbers"
+   ]
+  },
+  {
+   "id": "meas_hrs_functional_dh_c1",
+   "model_ids": [
+    "model_c1"
+   ],
+   "method_id": "m_hrs",
+   "observable": "beta_HRS",
+   "definition_and_reference": "beta_HRS = sqrt(<beta_ZZZ^2> + <beta_XZZ^2>) with the isotropic orientational average, static limit (omega = 0). <beta_ZZZ^2> = (9/45)B1^2 + (6/105)B3^2 and <beta_XZZ^2> = (1/45)B1^2 + (4/105)B3^2 with B1 = ||beta(J=1)||, B3 = ||beta(J=3)||. The tensor is the third derivative of the energy with respect to a uniform electric field with the 1/n! factor excluded, Kleinman-symmetrised. Unit conversion 1 au = 8.639220678e-33 esu (CODATA-2018).",
+   "value": 0.589121,
+   "unit": "1e-30 esu",
+   "conditions": "PBE0-DH/6-31G(d) Polar=DoubleNumer (Gaussian keyword PBE0); geometry GFN2-xTB; gas phase, neutral singlet, omega = 0.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Spread over the protocol variants computed is a sensitivity range, not a calibrated error bound."
+   },
+   "evidence_ids": [
+    "ev_final_metrics",
+    "ev_report_numbers",
+    "ev_log_pbe0_c1"
+   ]
+  },
+  {
+   "id": "meas_rho_functional_dh_c1",
+   "model_ids": [
+    "model_c1"
+   ],
+   "method_id": "m_hrs",
+   "observable": "rho = ||beta(J=3)||/||beta(J=1)||",
+   "definition_and_reference": "rho = ||beta(J=3)|| / ||beta(J=1)|| from the irreducible decomposition beta = beta(J=1) + beta(J=3), b_i = sum_j beta_ijj, beta(J=1)_ijk = (1/5)(delta_ij b_k + delta_ik b_j + delta_jk b_i), B1^2 = (3/5)|b|^2.",
+   "value": 0.768197,
+   "unit": "dimensionless",
+   "conditions": "PBE0-DH/6-31G(d) Polar=DoubleNumer (Gaussian keyword PBE0); geometry GFN2-xTB.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Spread over the protocol variants computed is a sensitivity range, not a calibrated error bound."
+   },
+   "evidence_ids": [
+    "ev_final_metrics",
+    "ev_report_numbers"
+   ]
+  },
+  {
+   "id": "meas_hrs_functional_dh_c3",
+   "model_ids": [
+    "model_c3"
+   ],
+   "method_id": "m_hrs",
+   "observable": "beta_HRS",
+   "definition_and_reference": "beta_HRS = sqrt(<beta_ZZZ^2> + <beta_XZZ^2>) with the isotropic orientational average, static limit (omega = 0). <beta_ZZZ^2> = (9/45)B1^2 + (6/105)B3^2 and <beta_XZZ^2> = (1/45)B1^2 + (4/105)B3^2 with B1 = ||beta(J=1)||, B3 = ||beta(J=3)||. The tensor is the third derivative of the energy with respect to a uniform electric field with the 1/n! factor excluded, Kleinman-symmetrised. Unit conversion 1 au = 8.639220678e-33 esu (CODATA-2018).",
+   "value": 0.757504,
+   "unit": "1e-30 esu",
+   "conditions": "PBE0-DH/6-31G(d) Polar=DoubleNumer (Gaussian keyword PBE0); geometry GFN2-xTB; gas phase, neutral singlet, omega = 0.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Spread over the protocol variants computed is a sensitivity range, not a calibrated error bound."
+   },
+   "evidence_ids": [
+    "ev_final_metrics",
+    "ev_report_numbers",
+    "ev_log_pbe0_c3"
+   ]
+  },
+  {
+   "id": "meas_rho_functional_dh_c3",
+   "model_ids": [
+    "model_c3"
+   ],
+   "method_id": "m_hrs",
+   "observable": "rho = ||beta(J=3)||/||beta(J=1)||",
+   "definition_and_reference": "rho = ||beta(J=3)|| / ||beta(J=1)|| from the irreducible decomposition beta = beta(J=1) + beta(J=3), b_i = sum_j beta_ijj, beta(J=1)_ijk = (1/5)(delta_ij b_k + delta_ik b_j + delta_jk b_i), B1^2 = (3/5)|b|^2.",
+   "value": 42.603862,
+   "unit": "dimensionless",
+   "conditions": "PBE0-DH/6-31G(d) Polar=DoubleNumer (Gaussian keyword PBE0); geometry GFN2-xTB.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Spread over the protocol variants computed is a sensitivity range, not a calibrated error bound."
+   },
+   "evidence_ids": [
+    "ev_final_metrics",
+    "ev_report_numbers"
+   ]
+  },
+  {
+   "id": "meas_hrs_functional_dh_c5",
+   "model_ids": [
+    "model_c5"
+   ],
+   "method_id": "m_hrs",
+   "observable": "beta_HRS",
+   "definition_and_reference": "beta_HRS = sqrt(<beta_ZZZ^2> + <beta_XZZ^2>) with the isotropic orientational average, static limit (omega = 0). <beta_ZZZ^2> = (9/45)B1^2 + (6/105)B3^2 and <beta_XZZ^2> = (1/45)B1^2 + (4/105)B3^2 with B1 = ||beta(J=1)||, B3 = ||beta(J=3)||. The tensor is the third derivative of the energy with respect to a uniform electric field with the 1/n! factor excluded, Kleinman-symmetrised. Unit conversion 1 au = 8.639220678e-33 esu (CODATA-2018).",
+   "value": 1.826537,
+   "unit": "1e-30 esu",
+   "conditions": "PBE0-DH/6-31G(d) Polar=DoubleNumer (Gaussian keyword PBE0); geometry GFN2-xTB; gas phase, neutral singlet, omega = 0.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Spread over the protocol variants computed is a sensitivity range, not a calibrated error bound."
+   },
+   "evidence_ids": [
+    "ev_final_metrics",
+    "ev_report_numbers",
+    "ev_log_pbe0_c5"
+   ]
+  },
+  {
+   "id": "meas_rho_functional_dh_c5",
+   "model_ids": [
+    "model_c5"
+   ],
+   "method_id": "m_hrs",
+   "observable": "rho = ||beta(J=3)||/||beta(J=1)||",
+   "definition_and_reference": "rho = ||beta(J=3)|| / ||beta(J=1)|| from the irreducible decomposition beta = beta(J=1) + beta(J=3), b_i = sum_j beta_ijj, beta(J=1)_ijk = (1/5)(delta_ij b_k + delta_ik b_j + delta_jk b_i), B1^2 = (3/5)|b|^2.",
+   "value": 0.476885,
+   "unit": "dimensionless",
+   "conditions": "PBE0-DH/6-31G(d) Polar=DoubleNumer (Gaussian keyword PBE0); geometry GFN2-xTB.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Spread over the protocol variants computed is a sensitivity range, not a calibrated error bound."
+   },
+   "evidence_ids": [
+    "ev_final_metrics",
+    "ev_report_numbers"
+   ]
+  },
+  {
+   "id": "meas_hrs_functional_dh_c7",
+   "model_ids": [
+    "model_c7"
+   ],
+   "method_id": "m_hrs",
+   "observable": "beta_HRS",
+   "definition_and_reference": "beta_HRS = sqrt(<beta_ZZZ^2> + <beta_XZZ^2>) with the isotropic orientational average, static limit (omega = 0). <beta_ZZZ^2> = (9/45)B1^2 + (6/105)B3^2 and <beta_XZZ^2> = (1/45)B1^2 + (4/105)B3^2 with B1 = ||beta(J=1)||, B3 = ||beta(J=3)||. The tensor is the third derivative of the energy with respect to a uniform electric field with the 1/n! factor excluded, Kleinman-symmetrised. Unit conversion 1 au = 8.639220678e-33 esu (CODATA-2018).",
+   "value": 1.065391,
+   "unit": "1e-30 esu",
+   "conditions": "PBE0-DH/6-31G(d) Polar=DoubleNumer (Gaussian keyword PBE0); geometry GFN2-xTB; gas phase, neutral singlet, omega = 0.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Spread over the protocol variants computed is a sensitivity range, not a calibrated error bound."
+   },
+   "evidence_ids": [
+    "ev_final_metrics",
+    "ev_report_numbers",
+    "ev_log_pbe0_c7"
+   ]
+  },
+  {
+   "id": "meas_rho_functional_dh_c7",
+   "model_ids": [
+    "model_c7"
+   ],
+   "method_id": "m_hrs",
+   "observable": "rho = ||beta(J=3)||/||beta(J=1)||",
+   "definition_and_reference": "rho = ||beta(J=3)|| / ||beta(J=1)|| from the irreducible decomposition beta = beta(J=1) + beta(J=3), b_i = sum_j beta_ijj, beta(J=1)_ijk = (1/5)(delta_ij b_k + delta_ik b_j + delta_jk b_i), B1^2 = (3/5)|b|^2.",
+   "value": 0.617517,
+   "unit": "dimensionless",
+   "conditions": "PBE0-DH/6-31G(d) Polar=DoubleNumer (Gaussian keyword PBE0); geometry GFN2-xTB.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Spread over the protocol variants computed is a sensitivity range, not a calibrated error bound."
+   },
+   "evidence_ids": [
+    "ev_final_metrics",
+    "ev_report_numbers"
+   ]
+  },
+  {
+   "id": "meas_hrs_functional_rs_c1",
+   "model_ids": [
+    "model_c1"
+   ],
+   "method_id": "m_hrs",
+   "observable": "beta_HRS",
+   "definition_and_reference": "beta_HRS = sqrt(<beta_ZZZ^2> + <beta_XZZ^2>) with the isotropic orientational average, static limit (omega = 0). <beta_ZZZ^2> = (9/45)B1^2 + (6/105)B3^2 and <beta_XZZ^2> = (1/45)B1^2 + (4/105)B3^2 with B1 = ||beta(J=1)||, B3 = ||beta(J=3)||. The tensor is the third derivative of the energy with respect to a uniform electric field with the 1/n! factor excluded, Kleinman-symmetrised. Unit conversion 1 au = 8.639220678e-33 esu (CODATA-2018).",
+   "value": 0.440194,
+   "unit": "1e-30 esu",
+   "conditions": "CAM-B3LYP/6-31G(d) Polar=DoubleNumer; geometry GFN2-xTB; gas phase, neutral singlet, omega = 0.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Spread over the protocol variants computed is a sensitivity range, not a calibrated error bound."
+   },
+   "evidence_ids": [
+    "ev_final_metrics",
+    "ev_report_numbers",
+    "ev_log_cam_c1"
+   ]
+  },
+  {
+   "id": "meas_rho_functional_rs_c1",
+   "model_ids": [
+    "model_c1"
+   ],
+   "method_id": "m_hrs",
+   "observable": "rho = ||beta(J=3)||/||beta(J=1)||",
+   "definition_and_reference": "rho = ||beta(J=3)|| / ||beta(J=1)|| from the irreducible decomposition beta = beta(J=1) + beta(J=3), b_i = sum_j beta_ijj, beta(J=1)_ijk = (1/5)(delta_ij b_k + delta_ik b_j + delta_jk b_i), B1^2 = (3/5)|b|^2.",
+   "value": 1.009031,
+   "unit": "dimensionless",
+   "conditions": "CAM-B3LYP/6-31G(d) Polar=DoubleNumer; geometry GFN2-xTB.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Spread over the protocol variants computed is a sensitivity range, not a calibrated error bound."
+   },
+   "evidence_ids": [
+    "ev_final_metrics",
+    "ev_report_numbers"
+   ]
+  },
+  {
+   "id": "meas_hrs_functional_rs_c3",
+   "model_ids": [
+    "model_c3"
+   ],
+   "method_id": "m_hrs",
+   "observable": "beta_HRS",
+   "definition_and_reference": "beta_HRS = sqrt(<beta_ZZZ^2> + <beta_XZZ^2>) with the isotropic orientational average, static limit (omega = 0). <beta_ZZZ^2> = (9/45)B1^2 + (6/105)B3^2 and <beta_XZZ^2> = (1/45)B1^2 + (4/105)B3^2 with B1 = ||beta(J=1)||, B3 = ||beta(J=3)||. The tensor is the third derivative of the energy with respect to a uniform electric field with the 1/n! factor excluded, Kleinman-symmetrised. Unit conversion 1 au = 8.639220678e-33 esu (CODATA-2018).",
+   "value": 0.82837,
+   "unit": "1e-30 esu",
+   "conditions": "CAM-B3LYP/6-31G(d) Polar=DoubleNumer; geometry GFN2-xTB; gas phase, neutral singlet, omega = 0.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Spread over the protocol variants computed is a sensitivity range, not a calibrated error bound."
+   },
+   "evidence_ids": [
+    "ev_final_metrics",
+    "ev_report_numbers",
+    "ev_log_cam_c3"
+   ]
+  },
+  {
+   "id": "meas_rho_functional_rs_c3",
+   "model_ids": [
+    "model_c3"
+   ],
+   "method_id": "m_hrs",
+   "observable": "rho = ||beta(J=3)||/||beta(J=1)||",
+   "definition_and_reference": "rho = ||beta(J=3)|| / ||beta(J=1)|| from the irreducible decomposition beta = beta(J=1) + beta(J=3), b_i = sum_j beta_ijj, beta(J=1)_ijk = (1/5)(delta_ij b_k + delta_ik b_j + delta_jk b_i), B1^2 = (3/5)|b|^2.",
+   "value": 21.772014,
+   "unit": "dimensionless",
+   "conditions": "CAM-B3LYP/6-31G(d) Polar=DoubleNumer; geometry GFN2-xTB.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Spread over the protocol variants computed is a sensitivity range, not a calibrated error bound."
+   },
+   "evidence_ids": [
+    "ev_final_metrics",
+    "ev_report_numbers"
+   ]
+  },
+  {
+   "id": "meas_hrs_functional_rs_c5",
+   "model_ids": [
+    "model_c5"
+   ],
+   "method_id": "m_hrs",
+   "observable": "beta_HRS",
+   "definition_and_reference": "beta_HRS = sqrt(<beta_ZZZ^2> + <beta_XZZ^2>) with the isotropic orientational average, static limit (omega = 0). <beta_ZZZ^2> = (9/45)B1^2 + (6/105)B3^2 and <beta_XZZ^2> = (1/45)B1^2 + (4/105)B3^2 with B1 = ||beta(J=1)||, B3 = ||beta(J=3)||. The tensor is the third derivative of the energy with respect to a uniform electric field with the 1/n! factor excluded, Kleinman-symmetrised. Unit conversion 1 au = 8.639220678e-33 esu (CODATA-2018).",
+   "value": 1.249546,
+   "unit": "1e-30 esu",
+   "conditions": "CAM-B3LYP/6-31G(d) Polar=DoubleNumer; geometry GFN2-xTB; gas phase, neutral singlet, omega = 0.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Spread over the protocol variants computed is a sensitivity range, not a calibrated error bound."
+   },
+   "evidence_ids": [
+    "ev_final_metrics",
+    "ev_report_numbers",
+    "ev_log_cam_c5"
+   ]
+  },
+  {
+   "id": "meas_rho_functional_rs_c5",
+   "model_ids": [
+    "model_c5"
+   ],
+   "method_id": "m_hrs",
+   "observable": "rho = ||beta(J=3)||/||beta(J=1)||",
+   "definition_and_reference": "rho = ||beta(J=3)|| / ||beta(J=1)|| from the irreducible decomposition beta = beta(J=1) + beta(J=3), b_i = sum_j beta_ijj, beta(J=1)_ijk = (1/5)(delta_ij b_k + delta_ik b_j + delta_jk b_i), B1^2 = (3/5)|b|^2.",
+   "value": 0.547842,
+   "unit": "dimensionless",
+   "conditions": "CAM-B3LYP/6-31G(d) Polar=DoubleNumer; geometry GFN2-xTB.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Spread over the protocol variants computed is a sensitivity range, not a calibrated error bound."
+   },
+   "evidence_ids": [
+    "ev_final_metrics",
+    "ev_report_numbers"
+   ]
+  },
+  {
+   "id": "meas_hrs_functional_rs_c7",
+   "model_ids": [
+    "model_c7"
+   ],
+   "method_id": "m_hrs",
+   "observable": "beta_HRS",
+   "definition_and_reference": "beta_HRS = sqrt(<beta_ZZZ^2> + <beta_XZZ^2>) with the isotropic orientational average, static limit (omega = 0). <beta_ZZZ^2> = (9/45)B1^2 + (6/105)B3^2 and <beta_XZZ^2> = (1/45)B1^2 + (4/105)B3^2 with B1 = ||beta(J=1)||, B3 = ||beta(J=3)||. The tensor is the third derivative of the energy with respect to a uniform electric field with the 1/n! factor excluded, Kleinman-symmetrised. Unit conversion 1 au = 8.639220678e-33 esu (CODATA-2018).",
+   "value": 0.90919,
+   "unit": "1e-30 esu",
+   "conditions": "CAM-B3LYP/6-31G(d) Polar=DoubleNumer; geometry GFN2-xTB; gas phase, neutral singlet, omega = 0.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Spread over the protocol variants computed is a sensitivity range, not a calibrated error bound."
+   },
+   "evidence_ids": [
+    "ev_final_metrics",
+    "ev_report_numbers",
+    "ev_log_cam_c7"
+   ]
+  },
+  {
+   "id": "meas_rho_functional_rs_c7",
+   "model_ids": [
+    "model_c7"
+   ],
+   "method_id": "m_hrs",
+   "observable": "rho = ||beta(J=3)||/||beta(J=1)||",
+   "definition_and_reference": "rho = ||beta(J=3)|| / ||beta(J=1)|| from the irreducible decomposition beta = beta(J=1) + beta(J=3), b_i = sum_j beta_ijj, beta(J=1)_ijk = (1/5)(delta_ij b_k + delta_ik b_j + delta_jk b_i), B1^2 = (3/5)|b|^2.",
+   "value": 1.207142,
+   "unit": "dimensionless",
+   "conditions": "CAM-B3LYP/6-31G(d) Polar=DoubleNumer; geometry GFN2-xTB.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Spread over the protocol variants computed is a sensitivity range, not a calibrated error bound."
+   },
+   "evidence_ids": [
+    "ev_final_metrics",
+    "ev_report_numbers"
+   ]
+  },
+  {
+   "id": "meas_hrs_basis_c1",
+   "model_ids": [
+    "model_c1"
+   ],
+   "method_id": "m_hrs",
+   "observable": "beta_HRS",
+   "definition_and_reference": "beta_HRS = sqrt(<beta_ZZZ^2> + <beta_XZZ^2>) with the isotropic orientational average, static limit (omega = 0). <beta_ZZZ^2> = (9/45)B1^2 + (6/105)B3^2 and <beta_XZZ^2> = (1/45)B1^2 + (4/105)B3^2 with B1 = ||beta(J=1)||, B3 = ||beta(J=3)||. The tensor is the third derivative of the energy with respect to a uniform electric field with the 1/n! factor excluded, Kleinman-symmetrised. Unit conversion 1 au = 8.639220678e-33 esu (CODATA-2018).",
+   "value": 0.911564,
+   "unit": "1e-30 esu",
+   "conditions": "B3LYP/6-311+G(d,p) static analytic CPHF; geometry GFN2-xTB; gas phase, neutral singlet, omega = 0.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Spread over the protocol variants computed is a sensitivity range, not a calibrated error bound."
+   },
+   "evidence_ids": [
+    "ev_final_metrics",
+    "ev_report_numbers",
+    "ev_log_basis_c1"
+   ]
+  },
+  {
+   "id": "meas_rho_basis_c1",
+   "model_ids": [
+    "model_c1"
+   ],
+   "method_id": "m_hrs",
+   "observable": "rho = ||beta(J=3)||/||beta(J=1)||",
+   "definition_and_reference": "rho = ||beta(J=3)|| / ||beta(J=1)|| from the irreducible decomposition beta = beta(J=1) + beta(J=3), b_i = sum_j beta_ijj, beta(J=1)_ijk = (1/5)(delta_ij b_k + delta_ik b_j + delta_jk b_i), B1^2 = (3/5)|b|^2.",
+   "value": 1.228244,
+   "unit": "dimensionless",
+   "conditions": "B3LYP/6-311+G(d,p) static analytic CPHF; geometry GFN2-xTB.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Spread over the protocol variants computed is a sensitivity range, not a calibrated error bound."
+   },
+   "evidence_ids": [
+    "ev_final_metrics",
+    "ev_report_numbers"
+   ]
+  },
+  {
+   "id": "meas_hrs_basis_c3",
+   "model_ids": [
+    "model_c3"
+   ],
+   "method_id": "m_hrs",
+   "observable": "beta_HRS",
+   "definition_and_reference": "beta_HRS = sqrt(<beta_ZZZ^2> + <beta_XZZ^2>) with the isotropic orientational average, static limit (omega = 0). <beta_ZZZ^2> = (9/45)B1^2 + (6/105)B3^2 and <beta_XZZ^2> = (1/45)B1^2 + (4/105)B3^2 with B1 = ||beta(J=1)||, B3 = ||beta(J=3)||. The tensor is the third derivative of the energy with respect to a uniform electric field with the 1/n! factor excluded, Kleinman-symmetrised. Unit conversion 1 au = 8.639220678e-33 esu (CODATA-2018).",
+   "value": 1.105743,
+   "unit": "1e-30 esu",
+   "conditions": "B3LYP/6-311+G(d,p) static analytic CPHF; geometry GFN2-xTB; gas phase, neutral singlet, omega = 0.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Spread over the protocol variants computed is a sensitivity range, not a calibrated error bound."
+   },
+   "evidence_ids": [
+    "ev_final_metrics",
+    "ev_report_numbers",
+    "ev_log_basis_c3"
+   ]
+  },
+  {
+   "id": "meas_rho_basis_c3",
+   "model_ids": [
+    "model_c3"
+   ],
+   "method_id": "m_hrs",
+   "observable": "rho = ||beta(J=3)||/||beta(J=1)||",
+   "definition_and_reference": "rho = ||beta(J=3)|| / ||beta(J=1)|| from the irreducible decomposition beta = beta(J=1) + beta(J=3), b_i = sum_j beta_ijj, beta(J=1)_ijk = (1/5)(delta_ij b_k + delta_ik b_j + delta_jk b_i), B1^2 = (3/5)|b|^2.",
+   "value": 12.786677,
+   "unit": "dimensionless",
+   "conditions": "B3LYP/6-311+G(d,p) static analytic CPHF; geometry GFN2-xTB.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Spread over the protocol variants computed is a sensitivity range, not a calibrated error bound."
+   },
+   "evidence_ids": [
+    "ev_final_metrics",
+    "ev_report_numbers"
+   ]
+  },
+  {
+   "id": "meas_hrs_basis_c5",
+   "model_ids": [
+    "model_c5"
+   ],
+   "method_id": "m_hrs",
+   "observable": "beta_HRS",
+   "definition_and_reference": "beta_HRS = sqrt(<beta_ZZZ^2> + <beta_XZZ^2>) with the isotropic orientational average, static limit (omega = 0). <beta_ZZZ^2> = (9/45)B1^2 + (6/105)B3^2 and <beta_XZZ^2> = (1/45)B1^2 + (4/105)B3^2 with B1 = ||beta(J=1)||, B3 = ||beta(J=3)||. The tensor is the third derivative of the energy with respect to a uniform electric field with the 1/n! factor excluded, Kleinman-symmetrised. Unit conversion 1 au = 8.639220678e-33 esu (CODATA-2018).",
+   "value": 2.175466,
+   "unit": "1e-30 esu",
+   "conditions": "B3LYP/6-311+G(d,p) static analytic CPHF; geometry GFN2-xTB; gas phase, neutral singlet, omega = 0.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Spread over the protocol variants computed is a sensitivity range, not a calibrated error bound."
+   },
+   "evidence_ids": [
+    "ev_final_metrics",
+    "ev_report_numbers",
+    "ev_log_basis_c5"
+   ]
+  },
+  {
+   "id": "meas_rho_basis_c5",
+   "model_ids": [
+    "model_c5"
+   ],
+   "method_id": "m_hrs",
+   "observable": "rho = ||beta(J=3)||/||beta(J=1)||",
+   "definition_and_reference": "rho = ||beta(J=3)|| / ||beta(J=1)|| from the irreducible decomposition beta = beta(J=1) + beta(J=3), b_i = sum_j beta_ijj, beta(J=1)_ijk = (1/5)(delta_ij b_k + delta_ik b_j + delta_jk b_i), B1^2 = (3/5)|b|^2.",
+   "value": 1.05776,
+   "unit": "dimensionless",
+   "conditions": "B3LYP/6-311+G(d,p) static analytic CPHF; geometry GFN2-xTB.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Spread over the protocol variants computed is a sensitivity range, not a calibrated error bound."
+   },
+   "evidence_ids": [
+    "ev_final_metrics",
+    "ev_report_numbers"
+   ]
+  },
+  {
+   "id": "meas_hrs_basis_c7",
+   "model_ids": [
+    "model_c7"
+   ],
+   "method_id": "m_hrs",
+   "observable": "beta_HRS",
+   "definition_and_reference": "beta_HRS = sqrt(<beta_ZZZ^2> + <beta_XZZ^2>) with the isotropic orientational average, static limit (omega = 0). <beta_ZZZ^2> = (9/45)B1^2 + (6/105)B3^2 and <beta_XZZ^2> = (1/45)B1^2 + (4/105)B3^2 with B1 = ||beta(J=1)||, B3 = ||beta(J=3)||. The tensor is the third derivative of the energy with respect to a uniform electric field with the 1/n! factor excluded, Kleinman-symmetrised. Unit conversion 1 au = 8.639220678e-33 esu (CODATA-2018).",
+   "value": 1.156615,
+   "unit": "1e-30 esu",
+   "conditions": "B3LYP/6-311+G(d,p) static analytic CPHF; geometry GFN2-xTB; gas phase, neutral singlet, omega = 0.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Spread over the protocol variants computed is a sensitivity range, not a calibrated error bound."
+   },
+   "evidence_ids": [
+    "ev_final_metrics",
+    "ev_report_numbers",
+    "ev_log_basis_c7"
+   ]
+  },
+  {
+   "id": "meas_rho_basis_c7",
+   "model_ids": [
+    "model_c7"
+   ],
+   "method_id": "m_hrs",
+   "observable": "rho = ||beta(J=3)||/||beta(J=1)||",
+   "definition_and_reference": "rho = ||beta(J=3)|| / ||beta(J=1)|| from the irreducible decomposition beta = beta(J=1) + beta(J=3), b_i = sum_j beta_ijj, beta(J=1)_ijk = (1/5)(delta_ij b_k + delta_ik b_j + delta_jk b_i), B1^2 = (3/5)|b|^2.",
+   "value": 3.595925,
+   "unit": "dimensionless",
+   "conditions": "B3LYP/6-311+G(d,p) static analytic CPHF; geometry GFN2-xTB.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Spread over the protocol variants computed is a sensitivity range, not a calibrated error bound."
+   },
+   "evidence_ids": [
+    "ev_final_metrics",
+    "ev_report_numbers"
+   ]
+  },
+  {
+   "id": "meas_hrs_optgeom_c1",
+   "model_ids": [
+    "model_c1"
+   ],
+   "method_id": "m_hrs",
+   "observable": "beta_HRS",
+   "definition_and_reference": "beta_HRS = sqrt(<beta_ZZZ^2> + <beta_XZZ^2>) with the isotropic orientational average, static limit (omega = 0). <beta_ZZZ^2> = (9/45)B1^2 + (6/105)B3^2 and <beta_XZZ^2> = (1/45)B1^2 + (4/105)B3^2 with B1 = ||beta(J=1)||, B3 = ||beta(J=3)||. The tensor is the third derivative of the energy with respect to a uniform electric field with the 1/n! factor excluded, Kleinman-symmetrised. Unit conversion 1 au = 8.639220678e-33 esu (CODATA-2018).",
+   "value": 0.84865,
+   "unit": "1e-30 esu",
+   "conditions": "B3LYP/6-31G(d) static analytic CPHF; geometry B3LYP/6-31G(d) Opt; gas phase, neutral singlet, omega = 0.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Spread over the protocol variants computed is a sensitivity range, not a calibrated error bound."
+   },
+   "evidence_ids": [
+    "ev_final_metrics",
+    "ev_report_numbers",
+    "ev_log_og_c1"
+   ]
+  },
+  {
+   "id": "meas_rho_optgeom_c1",
+   "model_ids": [
+    "model_c1"
+   ],
+   "method_id": "m_hrs",
+   "observable": "rho = ||beta(J=3)||/||beta(J=1)||",
+   "definition_and_reference": "rho = ||beta(J=3)|| / ||beta(J=1)|| from the irreducible decomposition beta = beta(J=1) + beta(J=3), b_i = sum_j beta_ijj, beta(J=1)_ijk = (1/5)(delta_ij b_k + delta_ik b_j + delta_jk b_i), B1^2 = (3/5)|b|^2.",
+   "value": 0.536997,
+   "unit": "dimensionless",
+   "conditions": "B3LYP/6-31G(d) static analytic CPHF; geometry B3LYP/6-31G(d) Opt.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Spread over the protocol variants computed is a sensitivity range, not a calibrated error bound."
+   },
+   "evidence_ids": [
+    "ev_final_metrics",
+    "ev_report_numbers"
+   ]
+  },
+  {
+   "id": "meas_hrs_optgeom_c3",
+   "model_ids": [
+    "model_c3"
+   ],
+   "method_id": "m_hrs",
+   "observable": "beta_HRS",
+   "definition_and_reference": "beta_HRS = sqrt(<beta_ZZZ^2> + <beta_XZZ^2>) with the isotropic orientational average, static limit (omega = 0). <beta_ZZZ^2> = (9/45)B1^2 + (6/105)B3^2 and <beta_XZZ^2> = (1/45)B1^2 + (4/105)B3^2 with B1 = ||beta(J=1)||, B3 = ||beta(J=3)||. The tensor is the third derivative of the energy with respect to a uniform electric field with the 1/n! factor excluded, Kleinman-symmetrised. Unit conversion 1 au = 8.639220678e-33 esu (CODATA-2018).",
+   "value": 1.582587,
+   "unit": "1e-30 esu",
+   "conditions": "B3LYP/6-31G(d) static analytic CPHF; geometry B3LYP/6-31G(d) Opt; gas phase, neutral singlet, omega = 0.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Spread over the protocol variants computed is a sensitivity range, not a calibrated error bound."
+   },
+   "evidence_ids": [
+    "ev_final_metrics",
+    "ev_report_numbers",
+    "ev_log_og_c3"
+   ]
+  },
+  {
+   "id": "meas_rho_optgeom_c3",
+   "model_ids": [
+    "model_c3"
+   ],
+   "method_id": "m_hrs",
+   "observable": "rho = ||beta(J=3)||/||beta(J=1)||",
+   "definition_and_reference": "rho = ||beta(J=3)|| / ||beta(J=1)|| from the irreducible decomposition beta = beta(J=1) + beta(J=3), b_i = sum_j beta_ijj, beta(J=1)_ijk = (1/5)(delta_ij b_k + delta_ik b_j + delta_jk b_i), B1^2 = (3/5)|b|^2.",
+   "value": 2.833497,
+   "unit": "dimensionless",
+   "conditions": "B3LYP/6-31G(d) static analytic CPHF; geometry B3LYP/6-31G(d) Opt.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Spread over the protocol variants computed is a sensitivity range, not a calibrated error bound."
+   },
+   "evidence_ids": [
+    "ev_final_metrics",
+    "ev_report_numbers"
+   ]
+  },
+  {
+   "id": "meas_hrs_optgeom_c5",
+   "model_ids": [
+    "model_c5"
+   ],
+   "method_id": "m_hrs",
+   "observable": "beta_HRS",
+   "definition_and_reference": "beta_HRS = sqrt(<beta_ZZZ^2> + <beta_XZZ^2>) with the isotropic orientational average, static limit (omega = 0). <beta_ZZZ^2> = (9/45)B1^2 + (6/105)B3^2 and <beta_XZZ^2> = (1/45)B1^2 + (4/105)B3^2 with B1 = ||beta(J=1)||, B3 = ||beta(J=3)||. The tensor is the third derivative of the energy with respect to a uniform electric field with the 1/n! factor excluded, Kleinman-symmetrised. Unit conversion 1 au = 8.639220678e-33 esu (CODATA-2018).",
+   "value": 1.316686,
+   "unit": "1e-30 esu",
+   "conditions": "B3LYP/6-31G(d) static analytic CPHF; geometry B3LYP/6-31G(d) Opt; gas phase, neutral singlet, omega = 0.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Spread over the protocol variants computed is a sensitivity range, not a calibrated error bound."
+   },
+   "evidence_ids": [
+    "ev_final_metrics",
+    "ev_report_numbers",
+    "ev_log_og_c5"
+   ]
+  },
+  {
+   "id": "meas_rho_optgeom_c5",
+   "model_ids": [
+    "model_c5"
+   ],
+   "method_id": "m_hrs",
+   "observable": "rho = ||beta(J=3)||/||beta(J=1)||",
+   "definition_and_reference": "rho = ||beta(J=3)|| / ||beta(J=1)|| from the irreducible decomposition beta = beta(J=1) + beta(J=3), b_i = sum_j beta_ijj, beta(J=1)_ijk = (1/5)(delta_ij b_k + delta_ik b_j + delta_jk b_i), B1^2 = (3/5)|b|^2.",
+   "value": 1.174986,
+   "unit": "dimensionless",
+   "conditions": "B3LYP/6-31G(d) static analytic CPHF; geometry B3LYP/6-31G(d) Opt.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Spread over the protocol variants computed is a sensitivity range, not a calibrated error bound."
+   },
+   "evidence_ids": [
+    "ev_final_metrics",
+    "ev_report_numbers"
+   ]
+  },
+  {
+   "id": "meas_hrs_optgeom_c7",
+   "model_ids": [
+    "model_c7"
+   ],
+   "method_id": "m_hrs",
+   "observable": "beta_HRS",
+   "definition_and_reference": "beta_HRS = sqrt(<beta_ZZZ^2> + <beta_XZZ^2>) with the isotropic orientational average, static limit (omega = 0). <beta_ZZZ^2> = (9/45)B1^2 + (6/105)B3^2 and <beta_XZZ^2> = (1/45)B1^2 + (4/105)B3^2 with B1 = ||beta(J=1)||, B3 = ||beta(J=3)||. The tensor is the third derivative of the energy with respect to a uniform electric field with the 1/n! factor excluded, Kleinman-symmetrised. Unit conversion 1 au = 8.639220678e-33 esu (CODATA-2018).",
+   "value": 0.654282,
+   "unit": "1e-30 esu",
+   "conditions": "B3LYP/6-31G(d) static analytic CPHF; geometry B3LYP/6-31G(d) Opt; gas phase, neutral singlet, omega = 0.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Spread over the protocol variants computed is a sensitivity range, not a calibrated error bound."
+   },
+   "evidence_ids": [
+    "ev_final_metrics",
+    "ev_report_numbers",
+    "ev_log_og_c7"
+   ]
+  },
+  {
+   "id": "meas_rho_optgeom_c7",
+   "model_ids": [
+    "model_c7"
+   ],
+   "method_id": "m_hrs",
+   "observable": "rho = ||beta(J=3)||/||beta(J=1)||",
+   "definition_and_reference": "rho = ||beta(J=3)|| / ||beta(J=1)|| from the irreducible decomposition beta = beta(J=1) + beta(J=3), b_i = sum_j beta_ijj, beta(J=1)_ijk = (1/5)(delta_ij b_k + delta_ik b_j + delta_jk b_i), B1^2 = (3/5)|b|^2.",
+   "value": 6.631429,
+   "unit": "dimensionless",
+   "conditions": "B3LYP/6-31G(d) static analytic CPHF; geometry B3LYP/6-31G(d) Opt.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Spread over the protocol variants computed is a sensitivity range, not a calibrated error bound."
+   },
+   "evidence_ids": [
+    "ev_final_metrics",
+    "ev_report_numbers"
+   ]
+  },
+  {
+   "id": "meas_hrs_geometry_mmff_c1",
+   "model_ids": [
+    "model_c1"
+   ],
+   "method_id": "m_hrs",
+   "observable": "beta_HRS",
+   "definition_and_reference": "beta_HRS = sqrt(<beta_ZZZ^2> + <beta_XZZ^2>) with the isotropic orientational average, static limit (omega = 0). <beta_ZZZ^2> = (9/45)B1^2 + (6/105)B3^2 and <beta_XZZ^2> = (1/45)B1^2 + (4/105)B3^2 with B1 = ||beta(J=1)||, B3 = ||beta(J=3)||. The tensor is the third derivative of the energy with respect to a uniform electric field with the 1/n! factor excluded, Kleinman-symmetrised. Unit conversion 1 au = 8.639220678e-33 esu (CODATA-2018).",
+   "value": 1.021483,
+   "unit": "1e-30 esu",
+   "conditions": "B3LYP/6-31G(d) static analytic CPHF; geometry RDKit/MMFF94; gas phase, neutral singlet, omega = 0.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Spread over the protocol variants computed is a sensitivity range, not a calibrated error bound."
+   },
+   "evidence_ids": [
+    "ev_final_metrics",
+    "ev_report_numbers",
+    "ev_log_mmff_c1"
+   ]
+  },
+  {
+   "id": "meas_rho_geometry_mmff_c1",
+   "model_ids": [
+    "model_c1"
+   ],
+   "method_id": "m_hrs",
+   "observable": "rho = ||beta(J=3)||/||beta(J=1)||",
+   "definition_and_reference": "rho = ||beta(J=3)|| / ||beta(J=1)|| from the irreducible decomposition beta = beta(J=1) + beta(J=3), b_i = sum_j beta_ijj, beta(J=1)_ijk = (1/5)(delta_ij b_k + delta_ik b_j + delta_jk b_i), B1^2 = (3/5)|b|^2.",
+   "value": 0.507856,
+   "unit": "dimensionless",
+   "conditions": "B3LYP/6-31G(d) static analytic CPHF; geometry RDKit/MMFF94.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Spread over the protocol variants computed is a sensitivity range, not a calibrated error bound."
+   },
+   "evidence_ids": [
+    "ev_final_metrics",
+    "ev_report_numbers"
+   ]
+  },
+  {
+   "id": "meas_hrs_geometry_mmff_c3",
+   "model_ids": [
+    "model_c3"
+   ],
+   "method_id": "m_hrs",
+   "observable": "beta_HRS",
+   "definition_and_reference": "beta_HRS = sqrt(<beta_ZZZ^2> + <beta_XZZ^2>) with the isotropic orientational average, static limit (omega = 0). <beta_ZZZ^2> = (9/45)B1^2 + (6/105)B3^2 and <beta_XZZ^2> = (1/45)B1^2 + (4/105)B3^2 with B1 = ||beta(J=1)||, B3 = ||beta(J=3)||. The tensor is the third derivative of the energy with respect to a uniform electric field with the 1/n! factor excluded, Kleinman-symmetrised. Unit conversion 1 au = 8.639220678e-33 esu (CODATA-2018).",
+   "value": 2.492673,
+   "unit": "1e-30 esu",
+   "conditions": "B3LYP/6-31G(d) static analytic CPHF; geometry RDKit/MMFF94; gas phase, neutral singlet, omega = 0.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Spread over the protocol variants computed is a sensitivity range, not a calibrated error bound."
+   },
+   "evidence_ids": [
+    "ev_final_metrics",
+    "ev_report_numbers",
+    "ev_log_mmff_c3"
+   ]
+  },
+  {
+   "id": "meas_rho_geometry_mmff_c3",
+   "model_ids": [
+    "model_c3"
+   ],
+   "method_id": "m_hrs",
+   "observable": "rho = ||beta(J=3)||/||beta(J=1)||",
+   "definition_and_reference": "rho = ||beta(J=3)|| / ||beta(J=1)|| from the irreducible decomposition beta = beta(J=1) + beta(J=3), b_i = sum_j beta_ijj, beta(J=1)_ijk = (1/5)(delta_ij b_k + delta_ik b_j + delta_jk b_i), B1^2 = (3/5)|b|^2.",
+   "value": 1.824385,
+   "unit": "dimensionless",
+   "conditions": "B3LYP/6-31G(d) static analytic CPHF; geometry RDKit/MMFF94.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Spread over the protocol variants computed is a sensitivity range, not a calibrated error bound."
+   },
+   "evidence_ids": [
+    "ev_final_metrics",
+    "ev_report_numbers"
+   ]
+  },
+  {
+   "id": "meas_hrs_geometry_mmff_c5",
+   "model_ids": [
+    "model_c5"
+   ],
+   "method_id": "m_hrs",
+   "observable": "beta_HRS",
+   "definition_and_reference": "beta_HRS = sqrt(<beta_ZZZ^2> + <beta_XZZ^2>) with the isotropic orientational average, static limit (omega = 0). <beta_ZZZ^2> = (9/45)B1^2 + (6/105)B3^2 and <beta_XZZ^2> = (1/45)B1^2 + (4/105)B3^2 with B1 = ||beta(J=1)||, B3 = ||beta(J=3)||. The tensor is the third derivative of the energy with respect to a uniform electric field with the 1/n! factor excluded, Kleinman-symmetrised. Unit conversion 1 au = 8.639220678e-33 esu (CODATA-2018).",
+   "value": 2.204532,
+   "unit": "1e-30 esu",
+   "conditions": "B3LYP/6-31G(d) static analytic CPHF; geometry RDKit/MMFF94; gas phase, neutral singlet, omega = 0.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Spread over the protocol variants computed is a sensitivity range, not a calibrated error bound."
+   },
+   "evidence_ids": [
+    "ev_final_metrics",
+    "ev_report_numbers",
+    "ev_log_mmff_c5"
+   ]
+  },
+  {
+   "id": "meas_rho_geometry_mmff_c5",
+   "model_ids": [
+    "model_c5"
+   ],
+   "method_id": "m_hrs",
+   "observable": "rho = ||beta(J=3)||/||beta(J=1)||",
+   "definition_and_reference": "rho = ||beta(J=3)|| / ||beta(J=1)|| from the irreducible decomposition beta = beta(J=1) + beta(J=3), b_i = sum_j beta_ijj, beta(J=1)_ijk = (1/5)(delta_ij b_k + delta_ik b_j + delta_jk b_i), B1^2 = (3/5)|b|^2.",
+   "value": 1.006874,
+   "unit": "dimensionless",
+   "conditions": "B3LYP/6-31G(d) static analytic CPHF; geometry RDKit/MMFF94.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Spread over the protocol variants computed is a sensitivity range, not a calibrated error bound."
+   },
+   "evidence_ids": [
+    "ev_final_metrics",
+    "ev_report_numbers"
+   ]
+  },
+  {
+   "id": "meas_hrs_geometry_mmff_c7",
+   "model_ids": [
+    "model_c7"
+   ],
+   "method_id": "m_hrs",
+   "observable": "beta_HRS",
+   "definition_and_reference": "beta_HRS = sqrt(<beta_ZZZ^2> + <beta_XZZ^2>) with the isotropic orientational average, static limit (omega = 0). <beta_ZZZ^2> = (9/45)B1^2 + (6/105)B3^2 and <beta_XZZ^2> = (1/45)B1^2 + (4/105)B3^2 with B1 = ||beta(J=1)||, B3 = ||beta(J=3)||. The tensor is the third derivative of the energy with respect to a uniform electric field with the 1/n! factor excluded, Kleinman-symmetrised. Unit conversion 1 au = 8.639220678e-33 esu (CODATA-2018).",
+   "value": 1.881532,
+   "unit": "1e-30 esu",
+   "conditions": "B3LYP/6-31G(d) static analytic CPHF; geometry RDKit/MMFF94; gas phase, neutral singlet, omega = 0.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Spread over the protocol variants computed is a sensitivity range, not a calibrated error bound."
+   },
+   "evidence_ids": [
+    "ev_final_metrics",
+    "ev_report_numbers",
+    "ev_log_mmff_c7"
+   ]
+  },
+  {
+   "id": "meas_rho_geometry_mmff_c7",
+   "model_ids": [
+    "model_c7"
+   ],
+   "method_id": "m_hrs",
+   "observable": "rho = ||beta(J=3)||/||beta(J=1)||",
+   "definition_and_reference": "rho = ||beta(J=3)|| / ||beta(J=1)|| from the irreducible decomposition beta = beta(J=1) + beta(J=3), b_i = sum_j beta_ijj, beta(J=1)_ijk = (1/5)(delta_ij b_k + delta_ik b_j + delta_jk b_i), B1^2 = (3/5)|b|^2.",
+   "value": 1.007016,
+   "unit": "dimensionless",
+   "conditions": "B3LYP/6-31G(d) static analytic CPHF; geometry RDKit/MMFF94.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Spread over the protocol variants computed is a sensitivity range, not a calibrated error bound."
+   },
+   "evidence_ids": [
+    "ev_final_metrics",
+    "ev_report_numbers"
+   ]
+  },
+  {
+   "id": "meas_hrs_high_level_c1",
+   "model_ids": [
+    "model_c1"
+   ],
+   "method_id": "m_hrs",
+   "observable": "beta_HRS",
+   "definition_and_reference": "beta_HRS = sqrt(<beta_ZZZ^2> + <beta_XZZ^2>) with the isotropic orientational average, static limit (omega = 0). <beta_ZZZ^2> = (9/45)B1^2 + (6/105)B3^2 and <beta_XZZ^2> = (1/45)B1^2 + (4/105)B3^2 with B1 = ||beta(J=1)||, B3 = ||beta(J=3)||. The tensor is the third derivative of the energy with respect to a uniform electric field with the 1/n! factor excluded, Kleinman-symmetrised. Unit conversion 1 au = 8.639220678e-33 esu (CODATA-2018).",
+   "value": 1.282638,
+   "unit": "1e-30 esu",
+   "conditions": "B3LYP/6-311+G(d,p) static analytic CPHF; geometry B3LYP/6-31G(d) Opt; gas phase, neutral singlet, omega = 0.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Spread over the protocol variants computed is a sensitivity range, not a calibrated error bound."
+   },
+   "evidence_ids": [
+    "ev_final_metrics",
+    "ev_report_numbers",
+    "ev_log_hl_c1"
+   ]
+  },
+  {
+   "id": "meas_rho_high_level_c1",
+   "model_ids": [
+    "model_c1"
+   ],
+   "method_id": "m_hrs",
+   "observable": "rho = ||beta(J=3)||/||beta(J=1)||",
+   "definition_and_reference": "rho = ||beta(J=3)|| / ||beta(J=1)|| from the irreducible decomposition beta = beta(J=1) + beta(J=3), b_i = sum_j beta_ijj, beta(J=1)_ijk = (1/5)(delta_ij b_k + delta_ik b_j + delta_jk b_i), B1^2 = (3/5)|b|^2.",
+   "value": 0.481903,
+   "unit": "dimensionless",
+   "conditions": "B3LYP/6-311+G(d,p) static analytic CPHF; geometry B3LYP/6-31G(d) Opt.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Spread over the protocol variants computed is a sensitivity range, not a calibrated error bound."
+   },
+   "evidence_ids": [
+    "ev_final_metrics",
+    "ev_report_numbers"
+   ]
+  },
+  {
+   "id": "meas_hrs_high_level_c3",
+   "model_ids": [
+    "model_c3"
+   ],
+   "method_id": "m_hrs",
+   "observable": "beta_HRS",
+   "definition_and_reference": "beta_HRS = sqrt(<beta_ZZZ^2> + <beta_XZZ^2>) with the isotropic orientational average, static limit (omega = 0). <beta_ZZZ^2> = (9/45)B1^2 + (6/105)B3^2 and <beta_XZZ^2> = (1/45)B1^2 + (4/105)B3^2 with B1 = ||beta(J=1)||, B3 = ||beta(J=3)||. The tensor is the third derivative of the energy with respect to a uniform electric field with the 1/n! factor excluded, Kleinman-symmetrised. Unit conversion 1 au = 8.639220678e-33 esu (CODATA-2018).",
+   "value": 1.439314,
+   "unit": "1e-30 esu",
+   "conditions": "B3LYP/6-311+G(d,p) static analytic CPHF; geometry B3LYP/6-31G(d) Opt; gas phase, neutral singlet, omega = 0.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Spread over the protocol variants computed is a sensitivity range, not a calibrated error bound."
+   },
+   "evidence_ids": [
+    "ev_final_metrics",
+    "ev_report_numbers",
+    "ev_log_hl_c3"
+   ]
+  },
+  {
+   "id": "meas_rho_high_level_c3",
+   "model_ids": [
+    "model_c3"
+   ],
+   "method_id": "m_hrs",
+   "observable": "rho = ||beta(J=3)||/||beta(J=1)||",
+   "definition_and_reference": "rho = ||beta(J=3)|| / ||beta(J=1)|| from the irreducible decomposition beta = beta(J=1) + beta(J=3), b_i = sum_j beta_ijj, beta(J=1)_ijk = (1/5)(delta_ij b_k + delta_ik b_j + delta_jk b_i), B1^2 = (3/5)|b|^2.",
+   "value": 5.317099,
+   "unit": "dimensionless",
+   "conditions": "B3LYP/6-311+G(d,p) static analytic CPHF; geometry B3LYP/6-31G(d) Opt.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Spread over the protocol variants computed is a sensitivity range, not a calibrated error bound."
+   },
+   "evidence_ids": [
+    "ev_final_metrics",
+    "ev_report_numbers"
+   ]
+  },
+  {
+   "id": "meas_hrs_high_level_c5",
+   "model_ids": [
+    "model_c5"
+   ],
+   "method_id": "m_hrs",
+   "observable": "beta_HRS",
+   "definition_and_reference": "beta_HRS = sqrt(<beta_ZZZ^2> + <beta_XZZ^2>) with the isotropic orientational average, static limit (omega = 0). <beta_ZZZ^2> = (9/45)B1^2 + (6/105)B3^2 and <beta_XZZ^2> = (1/45)B1^2 + (4/105)B3^2 with B1 = ||beta(J=1)||, B3 = ||beta(J=3)||. The tensor is the third derivative of the energy with respect to a uniform electric field with the 1/n! factor excluded, Kleinman-symmetrised. Unit conversion 1 au = 8.639220678e-33 esu (CODATA-2018).",
+   "value": 2.242511,
+   "unit": "1e-30 esu",
+   "conditions": "B3LYP/6-311+G(d,p) static analytic CPHF; geometry B3LYP/6-31G(d) Opt; gas phase, neutral singlet, omega = 0.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Spread over the protocol variants computed is a sensitivity range, not a calibrated error bound."
+   },
+   "evidence_ids": [
+    "ev_final_metrics",
+    "ev_report_numbers",
+    "ev_log_hl_c5"
+   ]
+  },
+  {
+   "id": "meas_rho_high_level_c5",
+   "model_ids": [
+    "model_c5"
+   ],
+   "method_id": "m_hrs",
+   "observable": "rho = ||beta(J=3)||/||beta(J=1)||",
+   "definition_and_reference": "rho = ||beta(J=3)|| / ||beta(J=1)|| from the irreducible decomposition beta = beta(J=1) + beta(J=3), b_i = sum_j beta_ijj, beta(J=1)_ijk = (1/5)(delta_ij b_k + delta_ik b_j + delta_jk b_i), B1^2 = (3/5)|b|^2.",
+   "value": 1.092809,
+   "unit": "dimensionless",
+   "conditions": "B3LYP/6-311+G(d,p) static analytic CPHF; geometry B3LYP/6-31G(d) Opt.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Spread over the protocol variants computed is a sensitivity range, not a calibrated error bound."
+   },
+   "evidence_ids": [
+    "ev_final_metrics",
+    "ev_report_numbers"
+   ]
+  },
+  {
+   "id": "meas_hrs_high_level_c7",
+   "model_ids": [
+    "model_c7"
+   ],
+   "method_id": "m_hrs",
+   "observable": "beta_HRS",
+   "definition_and_reference": "beta_HRS = sqrt(<beta_ZZZ^2> + <beta_XZZ^2>) with the isotropic orientational average, static limit (omega = 0). <beta_ZZZ^2> = (9/45)B1^2 + (6/105)B3^2 and <beta_XZZ^2> = (1/45)B1^2 + (4/105)B3^2 with B1 = ||beta(J=1)||, B3 = ||beta(J=3)||. The tensor is the third derivative of the energy with respect to a uniform electric field with the 1/n! factor excluded, Kleinman-symmetrised. Unit conversion 1 au = 8.639220678e-33 esu (CODATA-2018).",
+   "value": 1.566284,
+   "unit": "1e-30 esu",
+   "conditions": "B3LYP/6-311+G(d,p) static analytic CPHF; geometry B3LYP/6-31G(d) Opt; gas phase, neutral singlet, omega = 0.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Spread over the protocol variants computed is a sensitivity range, not a calibrated error bound."
+   },
+   "evidence_ids": [
+    "ev_final_metrics",
+    "ev_report_numbers",
+    "ev_log_hl_c7"
+   ]
+  },
+  {
+   "id": "meas_rho_high_level_c7",
+   "model_ids": [
+    "model_c7"
+   ],
+   "method_id": "m_hrs",
+   "observable": "rho = ||beta(J=3)||/||beta(J=1)||",
+   "definition_and_reference": "rho = ||beta(J=3)|| / ||beta(J=1)|| from the irreducible decomposition beta = beta(J=1) + beta(J=3), b_i = sum_j beta_ijj, beta(J=1)_ijk = (1/5)(delta_ij b_k + delta_ik b_j + delta_jk b_i), B1^2 = (3/5)|b|^2.",
+   "value": 4.020458,
+   "unit": "dimensionless",
+   "conditions": "B3LYP/6-311+G(d,p) static analytic CPHF; geometry B3LYP/6-31G(d) Opt.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Spread over the protocol variants computed is a sensitivity range, not a calibrated error bound."
+   },
+   "evidence_ids": [
+    "ev_final_metrics",
+    "ev_report_numbers"
+   ]
+  },
+  {
+   "id": "meas_dr_c1",
+   "model_ids": [
+    "model_c1"
+   ],
+   "method_id": "m_hrs",
+   "observable": "depolarization ratio DR",
+   "definition_and_reference": "DR = <beta_ZZZ^2> / <beta_XZZ^2>, which the closed form makes a pure function of rho: DR = (0.2 + 0.057142857 rho^2)/(0.022222222 + 0.038095238 rho^2).",
+   "value": 4.592342,
+   "unit": "dimensionless",
+   "conditions": "A: B3LYP/6-31G(d) static analytic CPHF on the GFN2 geometry.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "DR is an exact function of rho; no independent uncertainty beyond that of rho."
+   },
+   "evidence_ids": [
+    "ev_final_metrics",
+    "ev_report_numbers"
+   ]
+  },
+  {
+   "id": "meas_dr_c3",
+   "model_ids": [
+    "model_c3"
+   ],
+   "method_id": "m_hrs",
+   "observable": "depolarization ratio DR",
+   "definition_and_reference": "DR = <beta_ZZZ^2> / <beta_XZZ^2>, which the closed form makes a pure function of rho: DR = (0.2 + 0.057142857 rho^2)/(0.022222222 + 0.038095238 rho^2).",
+   "value": 1.680719,
+   "unit": "dimensionless",
+   "conditions": "A: B3LYP/6-31G(d) static analytic CPHF on the GFN2 geometry.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "DR is an exact function of rho; no independent uncertainty beyond that of rho."
+   },
+   "evidence_ids": [
+    "ev_final_metrics",
+    "ev_report_numbers"
+   ]
+  },
+  {
+   "id": "meas_dr_c5",
+   "model_ids": [
+    "model_c5"
+   ],
+   "method_id": "m_hrs",
+   "observable": "depolarization ratio DR",
+   "definition_and_reference": "DR = <beta_ZZZ^2> / <beta_XZZ^2>, which the closed form makes a pure function of rho: DR = (0.2 + 0.057142857 rho^2)/(0.022222222 + 0.038095238 rho^2).",
+   "value": 5.1829,
+   "unit": "dimensionless",
+   "conditions": "A: B3LYP/6-31G(d) static analytic CPHF on the GFN2 geometry.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "DR is an exact function of rho; no independent uncertainty beyond that of rho."
+   },
+   "evidence_ids": [
+    "ev_final_metrics",
+    "ev_report_numbers"
+   ]
+  },
+  {
+   "id": "meas_dr_c7",
+   "model_ids": [
+    "model_c7"
+   ],
+   "method_id": "m_hrs",
+   "observable": "depolarization ratio DR",
+   "definition_and_reference": "DR = <beta_ZZZ^2> / <beta_XZZ^2>, which the closed form makes a pure function of rho: DR = (0.2 + 0.057142857 rho^2)/(0.022222222 + 0.038095238 rho^2).",
+   "value": 4.342918,
+   "unit": "dimensionless",
+   "conditions": "A: B3LYP/6-31G(d) static analytic CPHF on the GFN2 geometry.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "DR is an exact function of rho; no independent uncertainty beyond that of rho."
+   },
+   "evidence_ids": [
+    "ev_final_metrics",
+    "ev_report_numbers"
+   ]
+  },
+  {
+   "id": "meas_alpha_c1",
+   "model_ids": [
+    "model_c1"
+   ],
+   "method_id": "m_hrs",
+   "observable": "isotropic dipole polarizability alpha_iso",
+   "definition_and_reference": "alpha_iso = (alpha_xx + alpha_yy + alpha_zz)/3 from the static CPHF polarizability tensor.",
+   "value": 306.067,
+   "unit": "Bohr^3",
+   "conditions": "A: B3LYP/6-31G(d) static analytic CPHF on the GFN2 geometry.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Compared with Gaussian's printed isotropic value to better than 0.01 Bohr^3."
+   },
+   "evidence_ids": [
+    "ev_final_metrics",
+    "ev_report_numbers"
+   ]
+  },
+  {
+   "id": "meas_alpha_c3",
+   "model_ids": [
+    "model_c3"
+   ],
+   "method_id": "m_hrs",
+   "observable": "isotropic dipole polarizability alpha_iso",
+   "definition_and_reference": "alpha_iso = (alpha_xx + alpha_yy + alpha_zz)/3 from the static CPHF polarizability tensor.",
+   "value": 480.951,
+   "unit": "Bohr^3",
+   "conditions": "A: B3LYP/6-31G(d) static analytic CPHF on the GFN2 geometry.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Compared with Gaussian's printed isotropic value to better than 0.01 Bohr^3."
+   },
+   "evidence_ids": [
+    "ev_final_metrics",
+    "ev_report_numbers"
+   ]
+  },
+  {
+   "id": "meas_alpha_c5",
+   "model_ids": [
+    "model_c5"
+   ],
+   "method_id": "m_hrs",
+   "observable": "isotropic dipole polarizability alpha_iso",
+   "definition_and_reference": "alpha_iso = (alpha_xx + alpha_yy + alpha_zz)/3 from the static CPHF polarizability tensor.",
+   "value": 553.584,
+   "unit": "Bohr^3",
+   "conditions": "A: B3LYP/6-31G(d) static analytic CPHF on the GFN2 geometry.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Compared with Gaussian's printed isotropic value to better than 0.01 Bohr^3."
+   },
+   "evidence_ids": [
+    "ev_final_metrics",
+    "ev_report_numbers"
+   ]
+  },
+  {
+   "id": "meas_alpha_c7",
+   "model_ids": [
+    "model_c7"
+   ],
+   "method_id": "m_hrs",
+   "observable": "isotropic dipole polarizability alpha_iso",
+   "definition_and_reference": "alpha_iso = (alpha_xx + alpha_yy + alpha_zz)/3 from the static CPHF polarizability tensor.",
+   "value": 647.634,
+   "unit": "Bohr^3",
+   "conditions": "A: B3LYP/6-31G(d) static analytic CPHF on the GFN2 geometry.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Compared with Gaussian's printed isotropic value to better than 0.01 Bohr^3."
+   },
+   "evidence_ids": [
+    "ev_final_metrics",
+    "ev_report_numbers"
+   ]
+  },
+  {
+   "id": "meas_eta_c3",
+   "model_ids": [
+    "model_c3"
+   ],
+   "method_id": "m_hrs",
+   "observable": "eta = beta_HRS/||beta||",
+   "definition_and_reference": "Fraction of the total tensor norm converted into HRS amplitude; eta = sqrt((2/9 + (2/21)rho^2)/(1+rho^2)).",
+   "value": 0.316851,
+   "unit": "dimensionless",
+   "conditions": "A: B3LYP/6-31G(d) static analytic CPHF on the GFN2 geometry.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Compound_3 has the lowest eta of the four in 7 of the 8 four-molecule protocols."
+   },
+   "evidence_ids": [
+    "ev_final_metrics",
+    "ev_report_numbers",
+    "ev_decomp"
+   ]
+  },
+  {
+   "id": "meas_ff_alpha",
+   "model_ids": [
+    "model_c1"
+   ],
+   "method_id": "m_finite_field",
+   "observable": "maximum relative deviation of finite-difference alpha_ij from analytic CPHF alpha_ij",
+   "definition_and_reference": "Central differences of the archive-entry dipole (1e-7 au) with h = 0.002 au.",
+   "value": 0.001085,
+   "unit": "relative",
+   "conditions": "B3LYP/6-31G(d), GFN2 geometry.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "O(h^2) truncation; a few-percent cross-check, not a precision measurement."
+   },
+   "evidence_ids": [
+    "ev_ff_val",
+    "ev_ff0",
+    "ev_ff2xp"
+   ]
+  },
+  {
+   "id": "meas_ff_beta",
+   "model_ids": [
+    "model_c1"
+   ],
+   "method_id": "m_finite_field",
+   "observable": "norm ratio of finite-difference beta_ijj to analytic beta_ijj",
+   "definition_and_reference": "Second differences of the archive-entry dipole along each axis, compared with the analytic beta_ijj.",
+   "value": 0.982391,
+   "unit": "dimensionless",
+   "conditions": "B3LYP/6-31G(d), GFN2 geometry, h = 0.002 au.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Covers only beta_ijj; a single global sign factor (-1.0) is fixed by alpha and not fitted to beta."
+   },
+   "evidence_ids": [
+    "ev_ff_val"
+   ]
+  },
+  {
+   "id": "meas_avg_check",
+   "model_ids": [
+    "model_c1"
+   ],
+   "method_id": "m_avg_verify",
+   "observable": "maximum relative deviation between the exact sixth-rank contraction and the route closed forms",
+   "definition_and_reference": "Exact average over the 15 perfect matchings versus <beta_ZZZ^2> = (9/45)B1^2 + (6/105)B3^2 and <beta_XYZ^2> = (1/45)B1^2 + (4/105)B3^2.",
+   "value": 2.084e-16,
+   "unit": "relative",
+   "conditions": "All 33 analysed Gaussian tensors.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Implementation check only; independent of the molecule."
+   },
+   "evidence_ids": [
+    "ev_avg_verify",
+    "ev_final_metrics"
+   ]
+  },
+  {
+   "id": "meas_variance_share",
+   "model_ids": [
+    "model_c1"
+   ],
+   "method_id": "m_decomp",
+   "observable": "share of the variance of ln(beta_HRS) attributable to ln(||beta||)",
+   "definition_and_reference": "Covariance decomposition ln(beta_HRS) = ln(||beta||) + ln(eta); shares sum to 1 by construction.",
+   "value": 0.993042,
+   "unit": "dimensionless",
+   "conditions": "Pooled over the 33 tensors computed; descriptive, not a causal attribution.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "n = 33 tensors from four molecules and eight protocols, so the share is dominated by protocol-to-protocol amplitude variation as well as by molecule-to-molecule variation."
+   },
+   "evidence_ids": [
+    "ev_decomp"
+   ]
+  },
+  {
+   "id": "meas_variance_share_eta",
+   "model_ids": [
+    "model_c1"
+   ],
+   "method_id": "m_decomp",
+   "observable": "share of the variance of ln(beta_HRS) attributable to ln(eta)",
+   "definition_and_reference": "Covariance decomposition ln(beta_HRS) = ln(||beta||) + ln(eta).",
+   "value": 0.006958,
+   "unit": "dimensionless",
+   "conditions": "Pooled over the 33 tensors computed.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Descriptive decomposition."
+   },
+   "evidence_ids": [
+    "ev_decomp"
+   ]
+  },
+  {
+   "id": "meas_alpha_analytic_check",
+   "model_ids": [
+    "model_c1"
+   ],
+   "method_id": "m_beta_numeric",
+   "observable": "relative deviation between analytic and double-numerical PBE0-DH alpha_iso",
+   "definition_and_reference": "Comparison of the Alpha table printed by the 96 GB analytic-Polar run with the DoubleNumer alpha.",
+   "value": 2.002e-05,
+   "unit": "relative",
+   "conditions": "PBE0-DH/6-31G(d) on the GFN2 geometry of compound_1.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Agreement to 2e-5 shows the two implementations describe the same static response; the analytic run produced no Beta block, so this validates alpha only."
+   },
+   "evidence_ids": [
+    "ev_log_pbe0_an_c1",
+    "ev_log_pbe0_c1"
+   ]
+  },
+  {
+   "id": "meas_freq_modes",
+   "model_ids": [
+    "model_c1"
+   ],
+   "method_id": "m_freq",
+   "observable": "number of imaginary harmonic modes at the B3LYP/6-31G(d) geometry, all four molecules",
+   "definition_and_reference": "Imaginary modes counted from the 'Frequencies --' blocks; mode count compared with 3N-6.",
+   "value": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "unit": "count",
+   "conditions": "B3LYP/6-31G(d) Freq=(NoRaman) at each B3LYP/6-31G(d) geometry; mode counts 138, 162, 210, 222 = 3N-6.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Gaussian's harmonic frequencies are a local curvature test at the printed geometry, not a global-minimum proof."
+   },
+   "evidence_ids": [
+    "ev_freq_check",
+    "ev_log_freq_c1",
+    "ev_log_freq_c3",
+    "ev_log_freq_c5",
+    "ev_log_freq_c7"
+   ]
+  }
+ ],
+ "findings": [
+  {
+   "id": "find_series_primary",
+   "claim": "Under one consistent protocol (B3LYP/6-31G(d) static analytic CPHF on GFN2-xTB geometries) the four helicenes have beta_HRS = 0.6054, 0.9560, 1.5209 and 0.7436 x 1e-30 esu for compounds 1, 3, 5 and 7, an ordering 1 < 7 < 3 < 5 spanning a factor 2.51.",
+   "assessment": "supported",
+   "system_ids": [
+    "compound_1",
+    "compound_3",
+    "compound_5",
+    "compound_7"
+   ],
+   "measurement_ids": [
+    "meas_hrs_primary_c1",
+    "meas_hrs_primary_c3",
+    "meas_hrs_primary_c5",
+    "meas_hrs_primary_c7"
+   ],
+   "evidence_ids": [
+    "ev_final_metrics",
+    "ev_log_c1",
+    "ev_log_c3",
+    "ev_log_c5",
+    "ev_log_c7",
+    "ev_prim_analysis"
+   ],
+   "reasoning_summary": "Four normal-termination Gaussian runs at one level of theory, parsed by an averaging implementation verified to machine precision against two independent routes. The ordering is a statement about this protocol, and it is not stable in its middle: see find_robust_pairs.",
+   "scope_and_limitations": "Adjacent gaps are factors 1.23 (1 to 7), 1.29 (7 to 3) and 1.59 (3 to 5), while per-molecule protocol spread is a factor of 1.8 to 3.3. Only the overall span is robust.",
+   "remaining_discrimination": "Whether 3 or 7 comes first is not resolved by the evidence; the highest-level protocol reverses it."
+  },
+  {
+   "id": "find_series_highest",
+   "claim": "In the highest-level internally consistent cell (B3LYP/6-311+G(d,p) static CPHF on the B3LYP/6-31G(d) minima) beta_HRS = 1.2826, 1.4393, 2.2425 and 1.5663 x 1e-30 esu, ordering 1 < 3 < 7 < 5 with a span of only a factor 1.75. The ranking is unchanged by the basis/geometry upgrade except in its middle, and the span contracts.",
+   "assessment": "supported",
+   "system_ids": [
+    "compound_1",
+    "compound_3",
+    "compound_5",
+    "compound_7"
+   ],
+   "measurement_ids": [
+    "meas_hrs_high_level_c1",
+    "meas_hrs_high_level_c3",
+    "meas_hrs_high_level_c5",
+    "meas_hrs_high_level_c7"
+   ],
+   "evidence_ids": [
+    "ev_final_metrics",
+    "ev_log_hl_c1",
+    "ev_log_hl_c3",
+    "ev_log_hl_c5",
+    "ev_log_hl_c7",
+    "ev_report_numbers"
+   ],
+   "reasoning_summary": "This is the only cell in which geometry and one-electron basis are simultaneously at their best affordable level, and it agrees with the cheaper 6-311+G(d,p)/GFN2 cell exactly in ordering. Two independent cells therefore agree on 1 < 3 < 7 < 5.",
+   "scope_and_limitations": "Still a static, gas-phase, single-conformer, double-zeta-quality result; the basis is not converged, and 6-311+G(d,p) is at the small end for hyperpolarizabilities.",
+   "remaining_discrimination": "Absolute values would move with a larger basis; the residual question is whether the 3-vs-7 gap (a factor 1.09) survives basis extension."
+  },
+  {
+   "id": "find_no_size_law",
+   "claim": "Framework extension does not predict the static HRS response: beta_HRS is not monotonic in ring count (7, 9, 13, 15), carbon count (30, 36, 48, 52) or peri-fusion count (0, 1, 3, 5), whereas alpha_iso does increase monotonically with all three (306, 481, 554, 648 Bohr^3). The largest member, compound_7, has the second-lowest HRS response in the primary protocol.",
+   "assessment": "supported",
+   "system_ids": [
+    "compound_1",
+    "compound_3",
+    "compound_5",
+    "compound_7"
+   ],
+   "measurement_ids": [
+    "meas_hrs_primary_c1",
+    "meas_hrs_primary_c3",
+    "meas_hrs_primary_c5",
+    "meas_hrs_primary_c7",
+    "meas_alpha_c1",
+    "meas_alpha_c3",
+    "meas_alpha_c5",
+    "meas_alpha_c7"
+   ],
+   "evidence_ids": [
+    "ev_final_metrics",
+    "ev_build_summary",
+    "ev_decomp"
+   ],
+   "reasoning_summary": "Rank correlations of beta_HRS with carbon count, ring count, internal-carbon count, peri-fusion count, radius of gyration and alpha_iso are all |rho_s| <= 0.4 at n = 4, while every size measure correlates perfectly with carbon count. A size-scaling explanation therefore fails on the very member where it should be strongest.",
+   "scope_and_limitations": "Four points give a rank correlation with essentially no statistical power; this refutes a monotone size law within this family, it does not test any quantitative scaling relation. alpha_iso itself shifts by 10-20% between protocols.",
+   "remaining_discrimination": "Whether some conjugation-length or amplitude-per-volume measure would order the series better would need more members or a spatially resolved decomposition."
+  },
+  {
+   "id": "find_robust_pairs",
+   "claim": "Across the eight four-molecule protocols computed, only three pairwise orderings survive every protocol: compound_1 < compound_3 (8 of 8), compound_1 < compound_5 (8 of 8) and compound_7 < compound_5 (8 of 8). The pairs 1 vs 7 (7 of 8), 3 vs 5 (6 of 8) and 3 vs 7 (4 of 8) reverse sign between protocols, so they are unresolved.",
+   "assessment": "supported",
+   "system_ids": [
+    "compound_1",
+    "compound_3",
+    "compound_5",
+    "compound_7"
+   ],
+   "measurement_ids": [
+    "meas_hrs_primary_c1",
+    "meas_hrs_primary_c3",
+    "meas_hrs_primary_c5",
+    "meas_hrs_primary_c7",
+    "meas_hrs_functional_hybrid_c1",
+    "meas_hrs_functional_hybrid_c3",
+    "meas_hrs_functional_hybrid_c5",
+    "meas_hrs_functional_hybrid_c7",
+    "meas_hrs_functional_dh_c1",
+    "meas_hrs_functional_dh_c3",
+    "meas_hrs_functional_dh_c5",
+    "meas_hrs_functional_dh_c7",
+    "meas_hrs_functional_rs_c1",
+    "meas_hrs_functional_rs_c3",
+    "meas_hrs_functional_rs_c5",
+    "meas_hrs_functional_rs_c7",
+    "meas_hrs_basis_c1",
+    "meas_hrs_basis_c3",
+    "meas_hrs_basis_c5",
+    "meas_hrs_basis_c7",
+    "meas_hrs_optgeom_c1",
+    "meas_hrs_optgeom_c3",
+    "meas_hrs_optgeom_c5",
+    "meas_hrs_optgeom_c7",
+    "meas_hrs_geometry_mmff_c1",
+    "meas_hrs_geometry_mmff_c3",
+    "meas_hrs_geometry_mmff_c5",
+    "meas_hrs_geometry_mmff_c7",
+    "meas_hrs_high_level_c1",
+    "meas_hrs_high_level_c3",
+    "meas_hrs_high_level_c5",
+    "meas_hrs_high_level_c7"
+   ],
+   "evidence_ids": [
+    "ev_final_metrics",
+    "ev_final_summary",
+    "ev_report_numbers"
+   ],
+   "reasoning_summary": "Each protocol furnishes an independent ordering; a pair is called resolved only if no protocol containing both members inverts it. The 3 vs 7 pair splits exactly 4-4, with the primary and MMFF protocols on one side and the basis, CAM-B3LYP, PBE0-DH and highest-level protocols on the other.",
+   "scope_and_limitations": "Protocol membership is complete for these eight, but they are not independent: three share the GFN2 geometry and four share the 6-31G(d) basis, so agreement is partly structural.",
+   "remaining_discrimination": "The unresolved pairs need a protocol converged simultaneously in basis, functional and geometry, which was not affordable here."
+  },
+  {
+   "id": "find_amplitude_dominates",
+   "claim": "The response differences are carried almost entirely by the tensor amplitude, not by the tensor character: pooled over the 33 computed tensors, the covariance decomposition of ln(beta_HRS) assigns 99.3% to ln(||beta||) and 0.7% to ln(eta), and the HRS-conversion factor eta = beta_HRS/||beta|| stays inside a band of only 0.309-0.446 (a factor 1.44), whereas ||beta|| ranges over a factor 6.4.",
+   "assessment": "supported",
+   "system_ids": [
+    "compound_1",
+    "compound_3",
+    "compound_5",
+    "compound_7"
+   ],
+   "measurement_ids": [
+    "meas_variance_share",
+    "meas_variance_share_eta",
+    "meas_eta_c3"
+   ],
+   "evidence_ids": [
+    "ev_decomp",
+    "ev_final_metrics",
+    "ev_design"
+   ],
+   "reasoning_summary": "beta_HRS factorises exactly as ||beta|| * eta(rho), with eta a pure function of rho. Amplitudes vary by a factor six across the computed set; conversion efficiency varies by only 1.44. Within each protocol the rank correlation of beta_HRS with ||beta|| is 1.0 in six of eight protocols and 0.8 in the other two.",
+   "scope_and_limitations": "The decomposition is descriptive: it says where the variation sits, not why the amplitude differs. Because the pool mixes four molecules with eight protocols, the share also absorbs protocol-driven amplitude variation.",
+   "remaining_discrimination": "The regimes where eta does move the ordering are the two protocols where the beta_HRS and ||beta|| orderings differ (CAM-B3LYP and the B3LYP-geometry cell), i.e. exactly where rho changes most."
+  },
+  {
+   "id": "find_c3_octupolar",
+   "claim": "Only compound_3 has a protocol-robust tensor character on both measures: rho = 1.82 to 42.60 across eight protocols (always > 1, so the J=3 norm exceeds the J=1 norm) and the J=3 share of the HRS intensity is 59-99.9%. Compounds 1 and 5 are stably J=1-dominated in HRS intensity (J=3 share 9-39% and 9-37%) but their amplitude classification is unresolved because rho straddles 1; compound_7 is unresolved on both measures (J=3 share 14-95%).",
+   "assessment": "supported",
+   "system_ids": [
+    "compound_1",
+    "compound_3",
+    "compound_5",
+    "compound_7"
+   ],
+   "measurement_ids": [
+    "meas_rho_primary_c1",
+    "meas_rho_primary_c3",
+    "meas_rho_primary_c5",
+    "meas_rho_primary_c7",
+    "meas_rho_functional_hybrid_c1",
+    "meas_rho_functional_hybrid_c3",
+    "meas_rho_functional_hybrid_c5",
+    "meas_rho_functional_hybrid_c7",
+    "meas_rho_functional_dh_c1",
+    "meas_rho_functional_dh_c3",
+    "meas_rho_functional_dh_c5",
+    "meas_rho_functional_dh_c7",
+    "meas_rho_functional_rs_c1",
+    "meas_rho_functional_rs_c3",
+    "meas_rho_functional_rs_c5",
+    "meas_rho_functional_rs_c7",
+    "meas_rho_basis_c1",
+    "meas_rho_basis_c3",
+    "meas_rho_basis_c5",
+    "meas_rho_basis_c7",
+    "meas_rho_optgeom_c1",
+    "meas_rho_optgeom_c3",
+    "meas_rho_optgeom_c5",
+    "meas_rho_optgeom_c7",
+    "meas_rho_geometry_mmff_c1",
+    "meas_rho_geometry_mmff_c3",
+    "meas_rho_geometry_mmff_c5",
+    "meas_rho_geometry_mmff_c7",
+    "meas_rho_high_level_c1",
+    "meas_rho_high_level_c3",
+    "meas_rho_high_level_c5",
+    "meas_rho_high_level_c7"
+   ],
+   "evidence_ids": [
+    "ev_final_metrics",
+    "ev_final_summary",
+    "ev_descriptor_link"
+   ],
+   "reasoning_summary": "Each molecule is judged against its own demonstrated spread rather than a single number. The two classifications are kept separate because they use different thresholds: rho = 1 for the tensor norm, and rho = sqrt(7/3) = 1.528 for the HRS intensity.",
+   "scope_and_limitations": "The spread is a sensitivity range, not a calibrated error bar. Compound_7's primary rho = 0.978 sits within 2% of unity, so even its nominal classification is marginal.",
+   "remaining_discrimination": "Classifying 1, 5 and 7 would require a converged basis and functional, or an ensemble average over the soft helical coordinate."
+  },
+  {
+   "id": "find_crossover",
+   "claim": "Tensor-amplitude dominance and HRS-intensity dominance are different classifications and cross at rho = sqrt(7/3) = 1.528, not at rho = 1, because <beta_ZZZ^2> and <beta_XZZ^2> weight the J=1 and J=3 squared norms by 2/9 and 2/21. Two measured cases fall in the window 1 < rho < 1.528 where the J=3 norm is larger but the HRS intensity is still J=1 dominated: compound_5 with 6-311+G(d,p) (rho = 1.058, J=1 share 67.6%) and compound_1 with 6-311+G(d,p) (rho = 1.228, J=1 share 60.7%).",
+   "assessment": "supported",
+   "system_ids": [
+    "compound_1",
+    "compound_5"
+   ],
+   "measurement_ids": [
+    "meas_hrs_basis_c1",
+    "meas_hrs_basis_c5",
+    "meas_rho_basis_c1",
+    "meas_rho_basis_c5"
+   ],
+   "evidence_ids": [
+    "ev_final_metrics",
+    "ev_avg_verify",
+    "ev_decomp"
+   ],
+   "reasoning_summary": "The intensity is an exactly known positive combination of the two squared norms, so the two criteria are algebraically distinct; the gating ratio is sqrt((2/9)/(2/21)). Substituting the measured rho values places both molecules inside the window.",
+   "scope_and_limitations": "The window exists for any rank-3 tensor and is not specific to helicenes; the two molecules are illustrations, and their rho values carry basis-set sensitivity.",
+   "remaining_discrimination": "None needed for the algebraic point."
+  },
+  {
+   "id": "find_geometry_first_order",
+   "claim": "The geometry protocol is a first-order effect on the comparison, not a perturbation: at fixed B3LYP/6-31G(d) response level, moving from GFN2-xTB to B3LYP/6-31G(d) minima (heavy-atom RMSD 0.26-0.47 Angstrom) changes beta_HRS by +40% (1), +66% (3), -13% (5) and -12% (7), and permutes the ordering from 1 < 7 < 3 < 5 to 7 < 1 < 5 < 3. At the larger basis the same geometry change gives +41%, +30%, +3% and +35%, so the size of the geometry effect is itself basis-dependent.",
+   "assessment": "supported",
+   "system_ids": [
+    "compound_1",
+    "compound_3",
+    "compound_5",
+    "compound_7"
+   ],
+   "measurement_ids": [
+    "meas_hrs_optgeom_c1",
+    "meas_hrs_optgeom_c3",
+    "meas_hrs_optgeom_c5",
+    "meas_hrs_optgeom_c7"
+   ],
+   "evidence_ids": [
+    "ev_final_metrics",
+    "ev_geom_cmp",
+    "ev_geom_link",
+    "ev_design",
+    "ev_opt_c1",
+    "ev_opt_c3",
+    "ev_opt_c5",
+    "ev_opt_c7"
+   ],
+   "reasoning_summary": "The same response method is applied to two geometry sets, so geometry is the only variable; the 2x2 design quantifies it at two bases and shows a strong basis-by-geometry interaction (+1, -35, +17 and +47 percentage points for 1, 3, 5, 7). Across the four molecules the heavy-atom RMSD does not rank-correlate with the fractional response shift in a stable way: the correlation is -1.0 at 6-31G(d) but -0.4 at 6-311+G(d,p).",
+   "scope_and_limitations": "B3LYP without dispersion is not a reliable minimiser for stacked aromatics, so neither geometry set is definitive; the comparison bounds the size of the geometry effect without identifying the true geometry.",
+   "remaining_discrimination": "A dispersion-corrected optimisation would be needed to decide which ordering is physical."
+  },
+  {
+   "id": "find_basis_effect",
+   "claim": "The one-electron basis is the largest single perturbation tested: 6-31G(d) to 6-311+G(d,p) changes beta_HRS by +16%, +43%, +56% and +51% for compounds 3, 5, 7 and 1 on the GFN2 geometry (+139% for compound_7 on the B3LYP geometry). The basis effect is therefore neither small nor uniform, and two basis sets bound but do not converge it.",
+   "assessment": "supported",
+   "system_ids": [
+    "compound_1",
+    "compound_3",
+    "compound_5",
+    "compound_7"
+   ],
+   "measurement_ids": [
+    "meas_hrs_basis_c1",
+    "meas_hrs_basis_c3",
+    "meas_hrs_basis_c5",
+    "meas_hrs_basis_c7"
+   ],
+   "evidence_ids": [
+    "ev_final_metrics",
+    "ev_log_basis_c1",
+    "ev_log_basis_c3",
+    "ev_log_basis_c5",
+    "ev_log_basis_c7",
+    "ev_design"
+   ],
+   "reasoning_summary": "The 2x2 design separates basis from geometry. Both marginal shifts are large and neither is constant across molecules, which is why absolute values and fine orderings are protocol-specific.",
+   "scope_and_limitations": "Two basis sets, both double-zeta quality; no extrapolation is attempted and none should be inferred.",
+   "remaining_discrimination": "Aug-cc-pVDZ/cc-pVTZ static Polar runs on the same geometries would allow a basis extrapolation."
+  },
+  {
+   "id": "find_character_unstable",
+   "claim": "Tensor character is a far less transferable descriptor than the amplitude: relative to its own primary value, rho moves by factors 2.5, 23.4, 2.5 and 10.7 across protocols for compounds 1, 3, 5 and 7, against beta_HRS factors of 2.9, 3.3, 1.8 and 2.9. The J=3 intensity share moves by 0.28-0.81 in absolute terms.",
+   "assessment": "supported",
+   "system_ids": [
+    "compound_1",
+    "compound_3",
+    "compound_5",
+    "compound_7"
+   ],
+   "measurement_ids": [
+    "meas_variance_share",
+    "meas_variance_share_eta"
+   ],
+   "evidence_ids": [
+    "ev_descriptor_link",
+    "ev_final_summary",
+    "ev_final_metrics"
+   ],
+   "reasoning_summary": "Both the amplitude and the character of the tensor are recomputed under every protocol. rho is a ratio of two small differences of tensor components, so it amplifies protocol variation; the amplitude is a norm and averages over components.",
+   "scope_and_limitations": "The comparison is between relative spreads, not between calibrated errors; the two quantities are different functions of the same tensor and are not statistically independent.",
+   "remaining_discrimination": "Whether rho or the J=3 intensity share is the better transferable descriptor cannot be settled with four molecules and non-independent protocols."
+  },
+  {
+   "id": "find_descriptor_associations",
+   "claim": "Across the eight protocols, two associations have a protocol-robust sign: rho decreases as the HOMO-LUMO gap increases (negative rank correlation in 8 of 8 protocols), and the tensor norm increases with alpha_iso and with carbon count (positive in 8 of 8). The association of beta_HRS itself with carbon count is not sign-robust: it is +0.4 in the primary protocol and -0.4 in the B3LYP-geometry protocol.",
+   "assessment": "mixed",
+   "system_ids": [
+    "compound_1",
+    "compound_3",
+    "compound_5",
+    "compound_7"
+   ],
+   "measurement_ids": [
+    "meas_hrs_primary_c1",
+    "meas_hrs_primary_c3",
+    "meas_hrs_primary_c5",
+    "meas_hrs_primary_c7"
+   ],
+   "evidence_ids": [
+    "ev_descriptor_link",
+    "ev_decomp",
+    "ev_build_summary",
+    "ev_final_metrics"
+   ],
+   "reasoning_summary": "Rank correlations were computed inside each four-molecule protocol and then compared across protocols, so the sign test is a reproducibility test rather than a single n = 4 estimate.",
+   "scope_and_limitations": "With four members the coefficients have almost no power; the robust signs are qualitative associations, not quantitative laws, and the gap-rho anticorrelation could reflect the underlying conjugation length rather than a causal electronic effect.",
+   "remaining_discrimination": "A unique causal attribution would need many more members or a spatially resolved decomposition of the response, which the evidence here does not provide."
+  },
+  {
+   "id": "find_minima",
+   "claim": "All four B3LYP/6-31G(d) geometries are genuine minima: each frequency job reports exactly 3N-6 modes (138, 162, 210, 222), zero imaginary modes, and smallest positive modes of 38.17, 35.59, 19.93 and 21.60 cm^-1. For compound_5, whose VeryTight optimisation stopped at the 200-step cap, Gaussian's own stationary-point test at standard thresholds reports all four criteria satisfied, which supersedes the earlier 'not characterised' caveat.",
+   "assessment": "supported",
+   "system_ids": [
+    "compound_1",
+    "compound_3",
+    "compound_5",
+    "compound_7"
+   ],
+   "measurement_ids": [
+    "meas_freq_modes"
+   ],
+   "evidence_ids": [
+    "ev_freq_check",
+    "ev_log_freq_c1",
+    "ev_log_freq_c3",
+    "ev_log_freq_c5",
+    "ev_log_freq_c7",
+    "ev_status_c5"
+   ],
+   "reasoning_summary": "Frequencies are the decisive test of stationary-point character. Zero imaginary modes at a geometry whose forces are converged to 1e-6 au establish a minimum at the accuracy of the harmonic approximation.",
+   "scope_and_limitations": "Harmonic frequencies characterise local curvature, not global minimality, and B3LYP without dispersion can still place stacked aromatics slightly wrong.",
+   "remaining_discrimination": "A dispersion-corrected reoptimisation would test whether these minima survive."
+  },
+  {
+   "id": "find_pbe0_naming",
+   "claim": "The Gaussian 16 keyword PBE0 selects the PBE0-DH double hybrid, not the 25%-exchange PBE0 hybrid: the PBE0 runs print Ex+Corr=PBE0DH with ScaHFX=0.500000, and the true PBE0 hybrid keyword PBE1PBE prints ScaHFX=0.250000. Both series are now available separately. The PBE0-DH series orders 1 < 3 < 7 < 5 and the PBE1PBE series orders 1 < 7 < 3 < 5, so the two 'PBE0' functionals of the literature do not even agree on the middle of the ranking.",
+   "assessment": "supported",
+   "system_ids": [
+    "compound_1",
+    "compound_3",
+    "compound_5",
+    "compound_7"
+   ],
+   "measurement_ids": [
+    "meas_hrs_functional_dh_c1",
+    "meas_hrs_functional_dh_c3",
+    "meas_hrs_functional_dh_c5",
+    "meas_hrs_functional_dh_c7",
+    "meas_hrs_functional_hybrid_c1",
+    "meas_hrs_functional_hybrid_c3",
+    "meas_hrs_functional_hybrid_c5",
+    "meas_hrs_functional_hybrid_c7"
+   ],
+   "evidence_ids": [
+    "ev_log_pbe1pbe_c1",
+    "ev_log_pbe0_c1",
+    "ev_log_pbe1pbe_c3",
+    "ev_log_pbe0_c3",
+    "ev_log_pbe1pbe_c5",
+    "ev_log_pbe0_c5",
+    "ev_log_pbe1pbe_c7",
+    "ev_log_pbe0_c7"
+   ],
+   "reasoning_summary": "The functional identity was read from each log's own IExCor/Ex+Corr/ScaHFX line rather than assumed from the keyword. The four earlier 'PBE0' runs are therefore relabelled PBE0-DH, and the intended hybrid comparison was rerun with PBE1PBE.",
+   "scope_and_limitations": "Both series use double-numerical or analytic derivatives of their own functional; they are not a converged functional extrapolation. The PBE0-DH series uses Polar=DoubleNumer because analytic Polar for that functional did not yield a Beta block.",
+   "remaining_discrimination": "Whether the PBE1PBE ordering or the PBE0-DH ordering is closer to a converged functional limit cannot be decided without a higher-level benchmark."
+  },
+  {
+   "id": "find_validation",
+   "claim": "The reported quantities are validated independently: the orientational average reproduces the route closed forms to 2.1e-16 and DR(rho) to 1.6e-15; an independent SO(3) quadrature agrees to 7e-14; the analytic tensor reproduces the printed isotropic polarizability to <0.01 Bohr^3; a finite-field check reproduces alpha to 0.11% and the beta_ijj magnitudes to 1.8% in norm with a single global sign convention; a rigid rotation leaves beta_HRS unchanged to 6e-5 relative; and the analytic and double-numerical PBE0-DH alpha values agree to 2e-5.",
+   "assessment": "supported",
+   "system_ids": [
+    "compound_1",
+    "compound_3",
+    "compound_5",
+    "compound_7"
+   ],
+   "measurement_ids": [
+    "meas_avg_check",
+    "meas_ff_alpha",
+    "meas_ff_beta",
+    "meas_alpha_analytic_check"
+   ],
+   "evidence_ids": [
+    "ev_avg_verify",
+    "ev_ff_val",
+    "ev_prim_analysis",
+    "ev_final_metrics",
+    "ev_log_pbe0_an_c1"
+   ],
+   "reasoning_summary": "Six logically independent checks target different failure modes: closed-form algebra, numerical quadrature over orientations, finite differences in field, axis handling under rotation, the printed polarizability, and two implementations of the same functional.",
+   "scope_and_limitations": "These validate the implementation and the tensor convention; they do not bound the physical error from functional, basis or geometry approximations, which is much larger and is characterised separately by the protocol spread.",
+   "remaining_discrimination": "None required for the implementation claims."
+  }
+ ],
+ "evidence": [
+  {
+   "id": "ev_systems",
+   "path": "data/systems.json",
+   "sha256": "f566a78756b513f955e01054591a59bf16cc56412b9f23bd732d60c47db1d049",
+   "kind": "source_observation",
+   "origin": "supplied_public_data",
+   "description": "The four supplied mapped SMILES, formulas, charge 0 and multiplicity 1, and the statement that only connectivity is defined."
+  },
+  {
+   "id": "ev_problem_facts",
+   "path": "data/problem_facts.json",
+   "sha256": "89904530f5348c750716033d227f42f3c09d18bef7c4461d26189aea0d1a391d",
+   "kind": "source_observation",
+   "origin": "supplied_public_data",
+   "description": "Supplied definition of beta_HRS, the optional depolarization ratio, and the static-limit requirement."
+  },
+  {
+   "id": "ev_build_summary",
+   "path": "outputs/structures/structures_build_summary.json",
+   "sha256": "2ddc322700217e9f4c93fdfab611f95f16485240319783ae502aa49557e8d159",
+   "kind": "numeric_table",
+   "origin": "agent_generated",
+   "description": "Per-molecule formula check, ring counts, catacondensed excess, peri-fusion count, radius of gyration, helical span and cumulative twist, plus the full atom order with atom-map numbers."
+  },
+  {
+   "id": "ev_rdkit_c1",
+   "path": "outputs/structures/compound_1_rdkit.xyz",
+   "sha256": "fa52be08b8f30821034dad4b53289daac44fe59a1f806e8f71bddc9bd15b8edd",
+   "kind": "structure",
+   "origin": "agent_generated",
+   "description": "RDKit ETKDG/MMFF94 starting structure of compound_1 (representative of the four)."
+  },
+  {
+   "id": "ev_xtb_c1",
+   "path": "outputs/structures/xtb_opt/compound_1_xtbopt.xyz",
+   "sha256": "b2922dd46977c148fcce730be36c5b55879360a289d8579a59f4552c1ab18e33",
+   "kind": "structure",
+   "origin": "agent_generated",
+   "description": "GFN2-xTB verytight optimised geometry of compound_1, the geometry of the primary series."
+  },
+  {
+   "id": "ev_xtb_c3",
+   "path": "outputs/structures/xtb_opt/compound_3_xtbopt.xyz",
+   "sha256": "110de02715588806f6dca87b076669e310815b066d54da885bf01b580303c7d6",
+   "kind": "structure",
+   "origin": "agent_generated",
+   "description": "GFN2-xTB optimised geometry of compound_3."
+  },
+  {
+   "id": "ev_xtb_c5",
+   "path": "outputs/structures/xtb_opt/compound_5_xtbopt.xyz",
+   "sha256": "570657c6092f48bc7a919f93632af5457e1806cff4bc75eb3063958415cf7ece",
+   "kind": "structure",
+   "origin": "agent_generated",
+   "description": "GFN2-xTB optimised geometry of compound_5."
+  },
+  {
+   "id": "ev_xtb_c7",
+   "path": "outputs/structures/xtb_opt/compound_7_xtbopt.xyz",
+   "sha256": "44b4b9c63cc48854ace4dcde82530b9b8d1cc549a142e56ef76e131a7ded2fa2",
+   "kind": "structure",
+   "origin": "agent_generated",
+   "description": "GFN2-xTB optimised geometry of compound_7."
+  },
+  {
+   "id": "ev_opt_c1",
+   "path": "outputs/structures/gaussian_opt/compound_1_b3lyp_631gd_opt.xyz",
+   "sha256": "5796ca757f7a27b373f32b3bf7b4ebb693716c1f8adfecb0e117ff0ee9b8a633",
+   "kind": "structure",
+   "origin": "agent_generated",
+   "description": "B3LYP/6-31G(d) Opt=(VeryTight) stationary-point geometry of compound_1."
+  },
+  {
+   "id": "ev_opt_c3",
+   "path": "outputs/structures/gaussian_opt/compound_3_b3lyp_631gd_opt.xyz",
+   "sha256": "13c877cd4e5f83eecd693947f2e8c5fd0df01bfbba05474564ff12e92a6fe3ec",
+   "kind": "structure",
+   "origin": "agent_generated",
+   "description": "B3LYP/6-31G(d) stationary-point geometry of compound_3."
+  },
+  {
+   "id": "ev_opt_c5",
+   "path": "outputs/structures/gaussian_opt/compound_5_b3lyp_631gd_opt.xyz",
+   "sha256": "dcf630c72e727b3a14c8c249bd4108e83fd02d8dee43a3baa2f111bc49dd6fed",
+   "kind": "structure",
+   "origin": "agent_generated",
+   "description": "Final geometry of the compound_5 B3LYP/6-31G(d) optimisation that reached the 200-step cap; header records stationary_point_found=False."
+  },
+  {
+   "id": "ev_opt_c7",
+   "path": "outputs/structures/gaussian_opt/compound_7_b3lyp_631gd_opt.xyz",
+   "sha256": "263b27ba3ca4624761e902f85e079846dd77bb559b042a577b72a7cd4507067f",
+   "kind": "structure",
+   "origin": "agent_generated",
+   "description": "B3LYP/6-31G(d) stationary-point geometry of compound_7."
+  },
+  {
+   "id": "ev_status_c5",
+   "path": "outputs/structures/gaussian_opt/opt_status_compound_5.json",
+   "sha256": "a807d67fbf20bb5129d7181d9907bfda5e41759444300d7609fde188547a1db6",
+   "kind": "numeric_table",
+   "origin": "agent_generated",
+   "description": "Convergence record for the compound_5 B3LYP/6-31G(d) Opt=(VeryTight) run: the 200-step cap was reached with forces converged (max|F| = 1e-6 au) but the VeryTight displacement criterion unmet (6.3e-5 vs 6e-6 Angstrom). The later frequency job on this geometry found a stationary point at Gaussian's standard thresholds and zero imaginary modes, so the geometry is a minimum."
+  },
+  {
+   "id": "ev_log_c1",
+   "path": "outputs/gaussian/b3lyp_631gd/compound_1.log",
+   "sha256": "a3de9ee2ff26b9269d8892e5e96b46bddcde254f472a28275c772bed764a7b1e",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "Primary B3LYP/6-31G(d) static Polar Gaussian log for compound_1 on the GFN2 geometry."
+  },
+  {
+   "id": "ev_log_c3",
+   "path": "outputs/gaussian/b3lyp_631gd/compound_3.log",
+   "sha256": "112d661000fe22208219d0c1bc6279d138e0a9f1ee928b0685617a01a503be48",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "Primary Gaussian log for compound_3."
+  },
+  {
+   "id": "ev_log_c5",
+   "path": "outputs/gaussian/b3lyp_631gd/compound_5.log",
+   "sha256": "02ddd09c76f5ea5a151e6e486c8f95a7cce1d82f942bf5c741984f9bcc879126",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "Primary Gaussian log for compound_5."
+  },
+  {
+   "id": "ev_log_c7",
+   "path": "outputs/gaussian/b3lyp_631gd/compound_7.log",
+   "sha256": "567514247e109283e0759e6e0ed6d3b1da5e7a37ce25880fa0a27367d119105d",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "Primary Gaussian log for compound_7."
+  },
+  {
+   "id": "ev_prim_analysis",
+   "path": "outputs/analysis/hrs_analysis_b3lyp_631gd.json",
+   "sha256": "9a6d45128dd15386ea4816328b08e039ff1595fc2dcacfc17f92d396bf1b366c",
+   "kind": "numeric_table",
+   "origin": "agent_generated",
+   "description": "Primary HRS analysis: full beta tensors, b vectors, B1, B3, rho, exact and route <beta_ZZZ^2>/<beta_XZZ^2>, quadrature cross-check, DR, unit constants and self-tests."
+  },
+  {
+   "id": "ev_final_metrics",
+   "path": "outputs/analysis/final_metrics.json",
+   "sha256": "6e53de08ae377be42fa4748b39ef46b4fdc554e82763c761a5b46c83b414a45d",
+   "kind": "numeric_table",
+   "origin": "agent_generated",
+   "description": "Consolidated metrics for all 33 analysed Gaussian tensors (8 four-molecule protocols plus the rotated-geometry null test and the analytic PBE0-DH polarizability-only entry): per-entry beta tensor, b vector, B1, B3, rho, DR, exact and closed-form beta_HRS, intensity fractions, plus closed-form consistency checks."
+  },
+  {
+   "id": "ev_avg_verify",
+   "path": "outputs/analysis/hrs_average_verification.json",
+   "sha256": "56624bfa08a2c3947c8a752becc8cca57a213e8fcba8ea837104deccaeaddb4d",
+   "kind": "numeric_table",
+   "origin": "agent_generated",
+   "description": "Analytic verification of the orientational-average implementation against 1-D, dipolar and octupolar benchmarks with known closed forms."
+  },
+  {
+   "id": "ev_ff_val",
+   "path": "outputs/analysis/finite_field_beta_validation.json",
+   "sha256": "c89de1b58b4902a33cceb7df40ab233c82813395b717f3d03104069bb0906f48",
+   "kind": "numeric_table",
+   "origin": "agent_generated",
+   "description": "Finite-field cross-check of the analytic tensor: field-dependent energies and archive dipoles, numerical versus analytic alpha and beta_ijj, sign convention factor, and propagated resolution."
+  },
+  {
+   "id": "ev_geom_cmp",
+   "path": "outputs/analysis/geometry_comparison.json",
+   "sha256": "d2f059f498fbb01e78c7f5d553b45f6a47253ac73b306023b933fa5dab7ca913",
+   "kind": "numeric_table",
+   "origin": "agent_generated",
+   "description": "Heavy-atom RMSD between the GFN2 and B3LYP geometries of all four molecules plus shifts in radius of gyration, helix-axis span and cumulative twist."
+  },
+  {
+   "id": "ev_code_hrs",
+   "path": "outputs/execution_jobs/job_3d59d645902f496e97a7f5e8ebd287fd/code/agent_program.py",
+   "sha256": "100b065c27f780d191a9dab663323f2e820be0273979ad692bc26b451de2ebc0",
+   "kind": "analysis_code",
+   "origin": "agent_generated",
+   "description": "Primary HRS analysis program: Gaussian parser, Kleinman symmetrisation, J=1/J=3 decomposition, exact sixth-rank matching tables, invariant identity, SO(3) quadrature, unit conversion and self-tests."
+  },
+  {
+   "id": "ev_code_final",
+   "path": "outputs/execution_jobs/job_67c72e6aeefa4f2c849cea53543d59f8/code/agent_program.py",
+   "sha256": "07557820ee725a933cf3b18f285522e9d0eab4f61ab693e832595de1c954fa8c",
+   "kind": "analysis_code",
+   "origin": "agent_generated",
+   "description": "Final consolidated analysis program: labelled beta-table parser with K-block fallback, Kleinman symmetrisation, irreducible decomposition, exact sixth-rank average, closed forms, per-protocol groups, pairwise ordering robustness and structural descriptors."
+  },
+  {
+   "id": "ev_code_verify",
+   "path": "outputs/execution_jobs/job_5fda55deca664cccb339fb6af2afc773/code/agent_program.py",
+   "sha256": "75b312d0137f2cf9557a04c275cddd3c057ce4f4024055b0cef81c80442496ae",
+   "kind": "analysis_code",
+   "origin": "agent_generated",
+   "description": "Independent analytic verification of the orientational-average implementation."
+  },
+  {
+   "id": "ev_code_ff",
+   "path": "outputs/execution_jobs/job_22dbdd0343c841bda6737f11bf363059/code/agent_program.py",
+   "sha256": "57392b1dc03dbf328b4a41469727dbb63e92fe52856e13779a1ad1c65731936d",
+   "kind": "analysis_code",
+   "origin": "agent_generated",
+   "description": "Finite-field numerical differentiation analysis using Gaussian archive-precision dipoles."
+  },
+  {
+   "id": "ev_code_build",
+   "path": "outputs/execution_jobs/job_72c553b122304c18a2329be74dd5b31d/code/agent_program.py",
+   "sha256": "9dea4cc36658dcf1eb1347099a64d9635abf9c27c2c9629ba66675fab39f9362",
+   "kind": "analysis_code",
+   "origin": "agent_generated",
+   "description": "Structure construction program: mapped-SMILES parsing, ETKDGv3 embedding settings, MMFF94 relaxation and descriptor computation."
+  },
+  {
+   "id": "ev_pilot_pbe0_40g",
+   "path": "outputs/gaussian/pilot/compound_1_pbe0_631gd_num_40GB.log",
+   "sha256": "12c89e694a85c40fddfef295a314da279ca78ef103f58ac21fb1075d10ce7e88",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "PBE0/6-31G(d) Polar=DoubleNumer rerun of compound_1 at the 40 GB memory setting. Its beta table is identical to the 20 GB run at all ten printed components, showing that the memory allocation does not change the computed tensor. This is a reproducibility check of the numerical route, not an analytic-versus-numerical comparison."
+  },
+  {
+   "id": "ev_log_pbe0_c1",
+   "path": "outputs/gaussian/sensitivity/compound_1_pbe0_631gd_num.log",
+   "sha256": "4bc10cefe3aad353282bd9876426071fa67d2e6c7cea3f6e099927261cc3d778",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "PBE0-DH/6-31G(d) Polar=DoubleNumer log for compound_1. The header reads Ex+Corr=PBE0DH with ScaHFX=0.500000: in Gaussian 16 the keyword PBE0 selects the PBE0-DH double hybrid, not the 25%-exchange PBE0 hybrid (that keyword is PBE1PBE)."
+  },
+  {
+   "id": "ev_log_pbe0_c3",
+   "path": "outputs/gaussian/sensitivity/compound_3_pbe0_631gd_num.log",
+   "sha256": "ff61b52104b2d3cd8108ba807d0b83187488f11a1f5645815dd265fff1bac3c9",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "PBE0-DH/6-31G(d) Polar=DoubleNumer log for compound_3."
+  },
+  {
+   "id": "ev_log_pbe0_c5",
+   "path": "outputs/gaussian/sensitivity/compound_5_pbe0_631gd_num.log",
+   "sha256": "afe652c22fd7030baaf005680c8a4e3b80edb6e7585f893ac4a98ec862faa832",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "PBE0-DH/6-31G(d) Polar=DoubleNumer log for compound_5."
+  },
+  {
+   "id": "ev_log_cam_c1",
+   "path": "outputs/gaussian/camb3lyp/compound_1_camb3lyp_631gd_num.log",
+   "sha256": "1f1143ae665d59aa97993a9884dc0e0ec66163bb2f76b7c311b65458e16143e8",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "CAM-B3LYP/6-31G(d) Polar=DoubleNumer log for compound_1."
+  },
+  {
+   "id": "ev_log_basis_c1",
+   "path": "outputs/gaussian/sensitivity/compound_1_b3lyp_6311pgdp.log",
+   "sha256": "54e9e27c88cc7a5c84cdd71e23c5a34170cb16f1bfe40392fd0998fefde00723",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "B3LYP/6-311+G(d,p) static Polar log for compound_1."
+  },
+  {
+   "id": "ev_log_basis_c3",
+   "path": "outputs/gaussian/sensitivity/compound_3_b3lyp_6311pgdp.log",
+   "sha256": "b18fc2debc609736389586bd3704e735f755e5be4c4de22dc3a61ac84bd41960",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "B3LYP/6-311+G(d,p) static Polar log for compound_3."
+  },
+  {
+   "id": "ev_log_basis_c5",
+   "path": "outputs/gaussian/sensitivity/compound_5_b3lyp_6311pgdp.log",
+   "sha256": "7640be7ba18c07cb14d7918e8049cc30221f09931adfbfde27daede521bf15ae",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "B3LYP/6-311+G(d,p) static Polar log for compound_5."
+  },
+  {
+   "id": "ev_log_basis_c7",
+   "path": "outputs/gaussian/sensitivity/compound_7_b3lyp_6311pgdp.log",
+   "sha256": "61eb3b21cce206b0034026b4e0a52444cf592fe6d21df26fa5545f38720df0c4",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "B3LYP/6-311+G(d,p) static Polar log for compound_7."
+  },
+  {
+   "id": "ev_log_og_c1",
+   "path": "outputs/gaussian/optgeom/compound_1_b3lyp_631gd_optgeom.log",
+   "sha256": "ddad158b74d34bbcdc8cccbfc859d1fa19a72cae36a40b7a792a652adac59231",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "B3LYP/6-31G(d) static Polar on the B3LYP-optimised geometry of compound_1."
+  },
+  {
+   "id": "ev_log_og_c3",
+   "path": "outputs/gaussian/optgeom/compound_3_b3lyp_631gd_optgeom.log",
+   "sha256": "46925b23b00b07237605a97fbdc999302ca096170c3d7bba46ed598ec5421602",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "B3LYP/6-31G(d) static Polar on the B3LYP-optimised geometry of compound_3."
+  },
+  {
+   "id": "ev_log_og_c5",
+   "path": "outputs/gaussian/optgeom/compound_5_b3lyp_631gd_optgeom.log",
+   "sha256": "4e32e4421b9fee59e077a8558068bf3c86e37e721d7570cec0942c62a2f7c58e",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "B3LYP/6-31G(d) static Polar on the step-capped B3LYP geometry of compound_5."
+  },
+  {
+   "id": "ev_log_og_c7",
+   "path": "outputs/gaussian/optgeom/compound_7_b3lyp_631gd_optgeom.log",
+   "sha256": "a8792ad0997b1a0c03106e3914b480715114560e4703a3c618fd4d1bcc19c065",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "B3LYP/6-31G(d) static Polar on the B3LYP-optimised geometry of compound_7."
+  },
+  {
+   "id": "ev_rot_c1",
+   "path": "outputs/gaussian/polar/compound_1_b3lyp_631gd_rotated.log",
+   "sha256": "16b45ea8b54cc8b61a4d95bf3fdc4e4edc61df3d36652acb4a001d52806d03a0",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "B3LYP/6-31G(d) static Polar on a rigidly rotated compound_1 geometry (orientation null test)."
+  },
+  {
+   "id": "ev_mmff_c1",
+   "path": "outputs/gaussian/polar/compound_1_b3lyp_631gd_mmffgeom.log",
+   "sha256": "a5b7392cd648d94f7b94f49583e918be26fb5cc762ea5d6b7b9149a9499d3728",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "B3LYP/6-31G(d) static Polar on the unrelaxed MMFF94 geometry of compound_1."
+  },
+  {
+   "id": "ev_mmff_c3",
+   "path": "outputs/gaussian/polar/compound_3_b3lyp_631gd_mmffgeom.log",
+   "sha256": "a5819e64089a1de23daf32aa7b252058f3bf14f94916c5175b1507023aa34310",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "B3LYP/6-31G(d) static Polar on the unrelaxed MMFF94 geometry of compound_3."
+  },
+  {
+   "id": "ev_ff0",
+   "path": "outputs/gaussian/finite_field/ff0.log",
+   "sha256": "ec0da6c1ae4678ff5a761c63cb75ad7ce934c624de51e5212fde1bb0eb757d07",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "Zero-field compound_1 reference run for the finite-field check."
+  },
+  {
+   "id": "ev_ff2xp",
+   "path": "outputs/gaussian/finite_field/ff2xp.log",
+   "sha256": "c2d78c7cd8497fc7f0a3d1fef84bb245a8663b97b1de01ecf3fd1f13a999f71b",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "compound_1 with +0.002 au field along x."
+  },
+  {
+   "id": "ev_ff2xm",
+   "path": "outputs/gaussian/finite_field/ff2xm.log",
+   "sha256": "8c0ae2bd7c0e0cfc13db455aa5730fecb697ad78a62093aa090124a7799e4d22",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "compound_1 with -0.002 au field along x."
+  },
+  {
+   "id": "ev_ff2yp",
+   "path": "outputs/gaussian/finite_field/ff2yp.log",
+   "sha256": "21a71f4358ca10469d2bb4e2448bb033cb6605b285666352660a89885fa59c8d",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "compound_1 with +0.002 au field along y."
+  },
+  {
+   "id": "ev_ff2ym",
+   "path": "outputs/gaussian/finite_field/ff2ym.log",
+   "sha256": "6420d633bb347791d468dd5e5b87fc8e57ac32dc97fc6d16966a0c4004f01160",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "compound_1 with -0.002 au field along y."
+  },
+  {
+   "id": "ev_ff2zp",
+   "path": "outputs/gaussian/finite_field/ff2zp.log",
+   "sha256": "7ca4288dfa467906ff28d50d43ff706a9f7f1523baeeca6cfa116729b92dec43",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "compound_1 with +0.002 au field along z."
+  },
+  {
+   "id": "ev_ff2zm",
+   "path": "outputs/gaussian/finite_field/ff2zm.log",
+   "sha256": "2ae12d6d58a6a6b61637df4a0f334861a01de8df1a3213e71f1c546af69e13e7",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "compound_1 with -0.002 au field along z."
+  },
+  {
+   "id": "ev_fail_pbe0",
+   "path": "outputs/execution_jobs/job_f9adb262870946b9b745fee135c2806b/stdout.log",
+   "sha256": "e7c902b13bb84298a7c69c41609bca9ac4097f590495b183233de8564120a3a9",
+   "kind": "failure_log",
+   "origin": "agent_generated",
+   "description": "First analytic PBE0 attempt (compound_1): stdout ends inside the disk-based CPHF amplitude construction; job returned 241 at the 24 GB ceiling."
+  },
+  {
+   "id": "ev_log_opt_c5",
+   "path": "outputs/execution_jobs/job_7a29b655e69a4f01ac4f627229f3d64c/stdout.log",
+   "sha256": "d892f68f2a44ac82826f5b1063055a931830173dd000d710a5da13b971c8926b",
+   "kind": "failure_log",
+   "origin": "agent_generated",
+   "description": "compound_5 B3LYP/6-31G(d) optimisation log: 'Number of steps exceeded, NStep=200' with the force criteria met and the displacement criteria unmet."
+  },
+  {
+   "id": "ev_deck_pbe0_c1",
+   "path": "outputs/gaussian/decks_stage3/compound_1_pbe0_631gd_num.com",
+   "sha256": "c16dd15d148de2913eed92374ab357a7b4c3d47eb871028f7833e9e0273ba828",
+   "kind": "input",
+   "origin": "agent_generated",
+   "description": "Exact Gaussian input deck for the PBE0-DH/6-31G(d) Polar=DoubleNumer calculation of compound_1 (keyword PBE0 resolves to PBE0DH in Gaussian 16)."
+  },
+  {
+   "id": "ev_deck_polar_c1",
+   "path": "outputs/gaussian/b3lyp_631gd/compound_1.com",
+   "sha256": "96abf9f5faf099617b32fba87c486979001c2662da11d618da3d1b001d94df3d",
+   "kind": "input",
+   "origin": "agent_generated",
+   "description": "Exact Gaussian input deck for the primary B3LYP/6-31G(d) static Polar calculation (compound_1; %NProcShared=12, %Mem=40GB, NoSymm, UltraFine grid), matching the 12-core / 45000 MB job request."
+  },
+  {
+   "id": "ev_deck_optgeom_c1",
+   "path": "outputs/gaussian/decks_optgeom/compound_1_b3lyp_631gd_optgeom.com",
+   "sha256": "c1e29d6ea4fb802ede255613a3c41c8f4b2be2874a44983d22122c92420f13fe",
+   "kind": "input",
+   "origin": "agent_generated",
+   "description": "Exact Gaussian input deck for the B3LYP/6-31G(d) static Polar single point on the B3LYP-optimised compound_1 geometry (geometry-matched series)."
+  },
+  {
+   "id": "ev_log_hl_c1",
+   "path": "outputs/gaussian/highlevel/compound_1_b3lyp_6311pgdp_optgeom.log",
+   "sha256": "7a6ba8235fc88f4a2ff3d98bce9446d9f6c2541c1d54413248f86e6e0d825670",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "Highest-level cell D log for compound_1: B3LYP/6-311+G(d,p) static analytic Polar on the B3LYP/6-31G(d) geometry; NBasis 768, normal termination."
+  },
+  {
+   "id": "ev_log_hl_c3",
+   "path": "outputs/gaussian/highlevel/compound_3_b3lyp_6311pgdp_optgeom.log",
+   "sha256": "ab2b7246439eb919753d49b2f8b3e36786038e9422503131d1164e9b1e2eaf3a",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "Cell D log for compound_3 (B3LYP/6-311+G(d,p) on the B3LYP geometry); NBasis 912."
+  },
+  {
+   "id": "ev_log_hl_c5",
+   "path": "outputs/gaussian/highlevel/compound_5_b3lyp_6311pgdp_optgeom.log",
+   "sha256": "2ada9535ad7fec4844df77f6a372951cb4c54bfbbbe9f1558dbc29f74047e2c1",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "Cell D log for compound_5 (B3LYP/6-311+G(d,p) on the B3LYP geometry); NBasis 1200."
+  },
+  {
+   "id": "ev_log_hl_c7",
+   "path": "outputs/gaussian/highlevel/compound_7_b3lyp_6311pgdp_optgeom.log",
+   "sha256": "e03baf8e31d7febf992a5ad18c59de897eb6c688a8bc5ad272824d93cd948ba0",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "Cell D log for compound_7 (B3LYP/6-311+G(d,p) on the B3LYP geometry); NBasis 1288."
+  },
+  {
+   "id": "ev_log_cam_c3",
+   "path": "outputs/gaussian/camb3lyp/compound_3_camb3lyp_631gd_num.log",
+   "sha256": "b74a5f92f4362357d32b58b269b8f8a416d86e9e66265b95a28c85d26342cb7b",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "CAM-B3LYP/6-31G(d) Polar=DoubleNumer log for compound_3 on the GFN2 geometry."
+  },
+  {
+   "id": "ev_log_cam_c5",
+   "path": "outputs/gaussian/camb3lyp/compound_5_camb3lyp_631gd_num.log",
+   "sha256": "b57c494d6caa9151656ea781db14c9c1ba733dfa8e51d51e804cfd39569d87fa",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "CAM-B3LYP/6-31G(d) Polar=DoubleNumer log for compound_5."
+  },
+  {
+   "id": "ev_log_cam_c7",
+   "path": "outputs/gaussian/camb3lyp/compound_7_camb3lyp_631gd_num.log",
+   "sha256": "63cef3f9a9d86f9403ff49d4f6bb766e8248755a23a5ca3cd72114d0437e2a1c",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "CAM-B3LYP/6-31G(d) Polar=DoubleNumer log for compound_7."
+  },
+  {
+   "id": "ev_log_pbe1pbe_c1",
+   "path": "outputs/gaussian/pbe1pbe/compound_1_pbe1pbe_631gd.log",
+   "sha256": "58da5b7d29e9ee31765af5a08811dbb86ade2f246fa0a6c0ca8f5e89282d0498",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "PBE1PBE/6-31G(d) static analytic Polar log for compound_1. Header line reads Ex+Corr=PBE1PBE, ScaHFX=0.250000, i.e. the 25%-exchange PBE0 hybrid."
+  },
+  {
+   "id": "ev_log_pbe1pbe_c3",
+   "path": "outputs/gaussian/pbe1pbe/compound_3_pbe1pbe_631gd.log",
+   "sha256": "f1a5ba9b7d6574a8ac909df2cbb04df03276b40c49a818700fd05e4998317161",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "PBE1PBE/6-31G(d) static analytic Polar log for compound_3."
+  },
+  {
+   "id": "ev_log_pbe1pbe_c5",
+   "path": "outputs/gaussian/pbe1pbe/compound_5_pbe1pbe_631gd.log",
+   "sha256": "426d313402b0b56e247556f29bb3a7343983876d65eab91d492952db1fda8634",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "PBE1PBE/6-31G(d) static analytic Polar log for compound_5."
+  },
+  {
+   "id": "ev_log_pbe1pbe_c7",
+   "path": "outputs/gaussian/pbe1pbe/compound_7_pbe1pbe_631gd.log",
+   "sha256": "c754e13186291b2473d1b87c3070b7ae753fb97b3f2a34a86d42f7b63eaac003",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "PBE1PBE/6-31G(d) static analytic Polar log for compound_7."
+  },
+  {
+   "id": "ev_log_pbe0_c7",
+   "path": "outputs/gaussian/sensitivity/compound_7_pbe0_631gd_num.log",
+   "sha256": "d17b9ad0f5f651255c5dc85e7c28968d334fc34c445370e9dd90cdc1d96253d1",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "PBE0-DH/6-31G(d) Polar=DoubleNumer log for compound_7 (completes the double-hybrid series)."
+  },
+  {
+   "id": "ev_log_pbe0_an_c1",
+   "path": "outputs/gaussian/sensitivity/compound_1_pbe0_631gd_analytic_96g.log",
+   "sha256": "0b98f1c379bc0031ea1b255160d279355acb73d4f3ab2fcbce03aefd06a91055",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "PBE0-DH analytic-Polar attempt for compound_1 at a 96 GB request (19 410 s, ~95 GB peak RSS, normal termination). It printed an Alpha table but no Beta block, so this run yields alpha only; reported as a partial failure to obtain an analytic double-hybrid beta."
+  },
+  {
+   "id": "ev_log_mmff_c5",
+   "path": "outputs/gaussian/polar/compound_5_b3lyp_631gd_mmffgeom.log",
+   "sha256": "2a399325df0c3f202d541fad9308a4e52fad8185a40e5d84eb34618f4ffff355",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "B3LYP/6-31G(d) static Polar on the unrelaxed MMFF94 geometry of compound_5."
+  },
+  {
+   "id": "ev_log_mmff_c7",
+   "path": "outputs/gaussian/polar/compound_7_b3lyp_631gd_mmffgeom.log",
+   "sha256": "8c37c38747974bab8d6067668d117a538e67250206447ab433cd9de2ae16d5f4",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "B3LYP/6-31G(d) static Polar on the unrelaxed MMFF94 geometry of compound_7."
+  },
+  {
+   "id": "ev_log_freq_c1",
+   "path": "outputs/gaussian/freq/compound_1_b3lyp_631gd_freq.log",
+   "sha256": "1b9093ebfe9fbfb0a0aea4f51107681565178ce3fa967e0f0e718bed7db81227",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "B3LYP/6-31G(d) harmonic frequencies for compound_1: 138 modes = 3N-6, 0 imaginary, smallest 38.17 cm-1."
+  },
+  {
+   "id": "ev_log_freq_c3",
+   "path": "outputs/gaussian/freq/compound_3_b3lyp_631gd_freq.log",
+   "sha256": "98850653bc0031fbe9d56481856e96e713e5c40b29b0c8f2db06afb934ebbd44",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "Harmonic frequencies for compound_3: 162 modes = 3N-6, 0 imaginary, smallest 35.59 cm-1."
+  },
+  {
+   "id": "ev_log_freq_c5",
+   "path": "outputs/gaussian/freq/compound_5_b3lyp_631gd_freq.log",
+   "sha256": "60397ba0bfafb06ba674e9829f2e0b1237c4078a71f1feafbd8b588d18c09ac4",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "Harmonic frequencies for compound_5: 210 modes = 3N-6, 0 imaginary, smallest 19.93 cm-1; Gaussian's own stationary-point test reports all four criteria satisfied."
+  },
+  {
+   "id": "ev_log_freq_c7",
+   "path": "outputs/gaussian/freq/compound_7_b3lyp_631gd_freq.log",
+   "sha256": "afd962467f657f638c6098657a3488618105018b92511ef7fcef42b078dc3833",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "Harmonic frequencies for compound_7: 222 modes = 3N-6, 0 imaginary, smallest 21.60 cm-1."
+  },
+  {
+   "id": "ev_freq_check",
+   "path": "outputs/analysis/frequency_check.json",
+   "sha256": "e5741a1fb02d3337e3c4974579fb94091c19a48f6c62e21ba4ec62b5a2e3bf53",
+   "kind": "numeric_table",
+   "origin": "agent_generated",
+   "description": "Parsed frequency summary: mode counts, imaginary-mode counts, smallest positive modes and zero-point energies for all four B3LYP geometries."
+  },
+  {
+   "id": "ev_geom_link",
+   "path": "outputs/analysis/geometry_response_link.json",
+   "sha256": "adc5b4e97d6760d87efeb402d89792883ec7c6a170b6cd752e0395541f61e99d",
+   "kind": "numeric_table",
+   "origin": "agent_generated",
+   "description": "Per-molecule link between the measured geometry change (heavy-atom RMSD, dRg, dspan, cumulative twist) and the measured response change at fixed response method."
+  },
+  {
+   "id": "ev_design",
+   "path": "outputs/analysis/protocol_design.json",
+   "sha256": "8855f4e13789e391cee8979eece4cce68105e679e7f9514327b12c75bac89ac1",
+   "kind": "numeric_table",
+   "origin": "agent_generated",
+   "description": "2x2 basis x geometry design over cells A-D: cell values, marginal basis and geometry shifts, interaction terms, orderings and geometry-response rank correlations at each basis."
+  },
+  {
+   "id": "ev_design_code",
+   "path": "outputs/execution_jobs/job_a4ebdadb877444f282fb13f4edf4e8b0/code/agent_program.py",
+   "sha256": "f7e3f0ce5290f708756ada4e96845ced43d37f303f9dd657d7df370d40926244",
+   "kind": "analysis_code",
+   "origin": "agent_generated",
+   "description": "Program that builds the protocol cells, marginal shifts, interaction terms and per-basis geometry-response correlations."
+  },
+  {
+   "id": "ev_decomp",
+   "path": "outputs/analysis/amplitude_decomposition.json",
+   "sha256": "9716f13eb9e2a16edbf6100ba11ea3979d370705af9c711229d8cb0f2c451126",
+   "kind": "numeric_table",
+   "origin": "agent_generated",
+   "description": "Multiplicative split beta_HRS = ||beta|| * eta(rho): pooled variance shares, per-protocol rank correlations of beta_HRS with ||beta|| and with rho, and sign robustness of each association across protocols."
+  },
+  {
+   "id": "ev_decomp_code",
+   "path": "outputs/execution_jobs/job_c398a2e53a3d497bae59247720b6482e/code/agent_program.py",
+   "sha256": "cff03ed8db7a6cfb7dde4f4d3e7da1f54e7ebca15e6850fc8cd7d7e39680cc17",
+   "kind": "analysis_code",
+   "origin": "agent_generated",
+   "description": "Program for the amplitude-versus-character decomposition and its robustness checks."
+  },
+  {
+   "id": "ev_descriptor_link",
+   "path": "outputs/analysis/descriptor_link.json",
+   "sha256": "5c563d9122825fe009db13b3f6be9d02bafc1f51dc89533d3973526e2e274e4f",
+   "kind": "numeric_table",
+   "origin": "agent_generated",
+   "description": "Protocol-by-protocol descriptor associations (HOMO-LUMO gap vs rho, alpha_iso and carbon count vs tensor norm) and the per-molecule stability of amplitude versus character."
+  },
+  {
+   "id": "ev_final_summary",
+   "path": "outputs/analysis/final_summary.json",
+   "sha256": "5ea7f6a786892eb4907fd350d8f64d612db6ac1dbf9f3d68ee70fa9cd060a67d",
+   "kind": "numeric_table",
+   "origin": "agent_generated",
+   "description": "Per-molecule, per-protocol table of beta_HRS, rho, J=3 intensity share, the two dominance classifications and their stability, plus the eight-protocol orderings."
+  },
+  {
+   "id": "ev_report_numbers",
+   "path": "outputs/analysis/report_numbers.json",
+   "sha256": "b4f264f491ac344c4b57fe365f9e1b87e8d23ee615fbebfaefcb219334e92658",
+   "kind": "numeric_table",
+   "origin": "agent_generated",
+   "description": "Every scalar quoted in report/report.md, recomputed from final_metrics.json: series tables, per-molecule spreads, eta ranks, classification stability, pairwise counts, the 2x2 design, the variance decomposition and the analytic-versus-numerical alpha check."
+  },
+  {
+   "id": "ev_summary_code",
+   "path": "outputs/execution_jobs/job_7ee9a2e856fd41318ff631a85a59c226/code/agent_program.py",
+   "sha256": "bec79f60cbc97393ef870b665ca15cf84896e9d17daa6c48c3b49d5786d21e58",
+   "kind": "analysis_code",
+   "origin": "agent_generated",
+   "description": "Program that produces the per-protocol summary table and classification stability."
+  },
+  {
+   "id": "ev_numbers_code",
+   "path": "outputs/execution_jobs/job_230b82970b764e5fb1a2978b93fbcbfa/code/agent_program.py",
+   "sha256": "615c61840735c693ebf350dd3d0205554f3fa229731247be72576b8c965f63da",
+   "kind": "analysis_code",
+   "origin": "agent_generated",
+   "description": "Program that recomputes every quoted scalar (S1-S8) from the consolidated metrics table."
+  },
+  {
+   "id": "ev_deck_hl_c1",
+   "path": "outputs/gaussian/decks_highlevel/compound_1_b3lyp_6311pgdp_optgeom.com",
+   "sha256": "484320b4e3e294021afbf013bc37d63d050032f31d3588a0cdc6824bac0e8cbf",
+   "kind": "input",
+   "origin": "agent_generated",
+   "description": "Exact input deck for the cell D calculation of compound_1: #p B3LYP/6-311+G(d,p) Polar SCF=(Tight,MaxCycle=512) NoSymm Int(Grid=UltraFine), %NProcShared=8, %Mem=20GB."
+  },
+  {
+   "id": "ev_deck_freq_c1",
+   "path": "outputs/gaussian/decks_freq/compound_1_b3lyp_631gd_freq.com",
+   "sha256": "7e6935669bccca38aeb68f0746bbf3f20bc789645acf175da8fec1ef708eae19",
+   "kind": "input",
+   "origin": "agent_generated",
+   "description": "Exact input deck for the compound_1 frequency job: #p B3LYP/6-31G(d) Freq=(NoRaman) SCF=(Tight,MaxCycle=512) NoSymm Int(Grid=UltraFine)."
+  },
+  {
+   "id": "ev_deck_pbe1pbe_c1",
+   "path": "outputs/gaussian/decks_pbe1pbe/compound_1_pbe1pbe_631gd.com",
+   "sha256": "e460cf05d76dbc321ce73cc3981ac6f0cee439cf93ff440ad243fcc2f27d5029",
+   "kind": "input",
+   "origin": "agent_generated",
+   "description": "Exact input deck for the PBE1PBE (PBE0 hybrid) static Polar calculation of compound_1."
+  },
+  {
+   "id": "ev_deck_pbe0_an_c1",
+   "path": "outputs/gaussian/decks_pbe0_96g/compound_1_pbe0_631gd_analytic_96g.com",
+   "sha256": "ae9d7a4847b10b3e43eeac166533eeb448e4b9895a2c699073c30790d8f86aff",
+   "kind": "input",
+   "origin": "agent_generated",
+   "description": "Exact input deck for the 96 GB analytic PBE0-DH attempt on compound_1: #p PBE0/6-31G(d) Polar, %Mem=96GB."
+  }
+ ],
+ "resources": {
+  "engine_calls": 59,
+  "wall_seconds": 552503.7,
+  "cpu_core_hours": 1168.3,
+  "peak_memory_MB": 92988.0,
+  "accounting_basis": "59 native Gaussian 16 job submissions in this run (52 successful, 7 failed), 68 programmable analysis submissions (52 successful, 16 failed), and 8 predefined data actions (4 successful, 4 rejected as invalid requests). wall_seconds is the sum of per-job durations of the 59 Gaussian jobs (153.5 h); cpu_core_hours is the sum of their reported user+system CPU seconds; peak_memory_MB is the largest per-job peak resident memory recorded by the supervisors (92 988 MB, from the 96 GB analytic PBE0-DH attempt, which used about 95 GB). Evaluator-controlled budget was 48 cores / 204 800 MB / 0 GPU; every job fit the budget."
+ },
+ "conclusion": {
+  "answer": "Within these four helicenes the static, isotropically averaged HRS response is ordered 1 < 3 < 7 < 5 at the highest internally consistent level (beta_HRS = 1.28, 1.44, 1.57 and 2.24 x 1e-30 esu) and 1 < 7 < 3 < 5 under the cheaper primary protocol, a span of only 1.75-2.51. The response is not a function of framework extension: the largest member, compound_7, has the second-smallest response under the primary protocol and only the second-largest at the highest level, while its linear polarizability is the largest of the four. Across eight protocols only three pairwise orderings are sign-stable (1 < 3, 1 < 5, 7 < 5); the middle of the series is unresolved. The differences are carried overwhelmingly by the tensor amplitude (99.3% of the pooled ln-variance) rather than by the dipolar/octupolar partition; the HRS conversion factor eta stays inside a band of a factor 1.44 while ||beta|| spans a factor 6.4. Only compound_3 has a protocol-robust octupolar character (rho 1.82-42.6, J=3 intensity share 59-99.9%); compounds 1 and 5 are stably J=1-dominated in HRS intensity but their amplitude classification is unresolved, and compound_7 is unresolved on both. The supported structure-response statement is therefore a two-channel one: the conjugated framework sets the attainable tensor amplitude and linear response, while the fusion topology sets how that amplitude is partitioned between the dipolar and octupolar irreducibles, and the HRS intensity weights the two channels differently. No single structural descriptor orders the response; unique causal attribution is not established.",
+  "assessment": "mixed",
+  "finding_ids": [
+   "find_series_primary",
+   "find_series_highest",
+   "find_no_size_law",
+   "find_robust_pairs",
+   "find_amplitude_dominates",
+   "find_c3_octupolar",
+   "find_crossover",
+   "find_geometry_first_order",
+   "find_basis_effect",
+   "find_character_unstable",
+   "find_descriptor_associations",
+   "find_minima",
+   "find_pbe0_naming",
+   "find_validation"
+  ],
+  "evidence_ids": [
+   "ev_final_metrics",
+   "ev_report_numbers",
+   "ev_decomp",
+   "ev_design",
+   "ev_final_summary",
+   "ev_descriptor_link",
+   "ev_freq_check"
+  ],
+  "coverage_of_question": "All three required results are addressed with computed evidence: comparable static responses for all four molecules under eight four-molecule protocols plus a rotated-geometry null test (result 1); tensor character through rho and the separately defined J=3 intensity share, with an explicit unresolved verdict wherever the demonstrated sensitivity straddles the threshold (result 2); and a structure-response discussion that quantifies how geometry, basis and functional variation change the comparisons and separates association from unique cause (result 3). The tensor derivative convention, unit conversion and the distinction between beta_HRS and a scalar total hyperpolarizability are stated in the methods and in each measurement definition.",
+  "limitations": "All numbers are protocol-specific: per-molecule beta_HRS moves by factors of 1.8-3.3 across the variants computed, and rho by factors of 2.5-23. These are sensitivity ranges, not calibrated error bars. The basis is not converged, no dispersion-corrected geometry was used, one conformer per molecule was sampled, and the PBE0-DH series rests on double-numerical differentiation because analytic double-hybrid beta is unavailable from this build. Four members give rank statistics essentially no power, so no quantitative scaling law is claimed and none should be extrapolated to other helicenes. Everything is static (omega = 0), gas phase, without vibronic or local-field effects."
+ },
+ "incomplete_work": [
+  {
+   "missing": "A converged basis-set limit for beta",
+   "reason": "Only 6-31G(d) and 6-311+G(d,p) were computed. Basis extension changes beta_HRS by +16% to +139% depending on molecule and geometry, so two points bound but do not converge the basis error.",
+   "attempt_evidence_ids": [
+    "ev_log_basis_c1",
+    "ev_log_basis_c3",
+    "ev_log_basis_c5",
+    "ev_log_basis_c7"
+   ],
+   "recovery_condition": "Aug-cc-pVDZ/cc-pVTZ static Polar runs on the same geometries would allow a basis extrapolation."
+  },
+  {
+   "missing": "An analytic (CPHF) first hyperpolarizability for any PBE0-DH calculation",
+   "reason": "Four 24 GB attempts were terminated inside the disk-based CPHF construction; the 96 GB retry terminated normally but printed no Beta block, only Alpha. Analytic PBE0-DH beta is therefore not available from this build for systems of this size.",
+   "attempt_evidence_ids": [
+    "ev_fail_pbe0",
+    "ev_log_pbe0_an_c1"
+   ],
+   "recovery_condition": "A Gaussian build or keyword combination that prints the analytic Beta table for double hybrids, or a derivation of beta by numerical differentiation at a larger field step."
+  },
+  {
+   "missing": "A dispersion-corrected geometry protocol",
+   "reason": "Both geometry sets use B3LYP without dispersion, which is not a reliable minimiser for stacked aromatics; the geometry protocol changes beta_HRS by up to +66% and reorders the series.",
+   "attempt_evidence_ids": [
+    "ev_opt_c1",
+    "ev_opt_c3",
+    "ev_opt_c5",
+    "ev_opt_c7",
+    "ev_geom_cmp"
+   ],
+   "recovery_condition": "Optimise with GD3BJ (or a functional with built-in dispersion) and rerun the static Polar series."
+  },
+  {
+   "missing": "Conformational sampling of the helical pitch",
+   "reason": "Only one conformation per molecule per geometry protocol was computed; the MMFF-versus-DFT comparison shows that this variation is not negligible (a factor 1.8 for compound_1).",
+   "attempt_evidence_ids": [
+    "ev_mmff_c1",
+    "ev_mmff_c3",
+    "ev_log_mmff_c5",
+    "ev_log_mmff_c7",
+    "ev_geom_cmp"
+   ],
+   "recovery_condition": "A relaxed scan over the helical twist, or an ensemble average of static beta over thermally accessible twists."
+  },
+  {
+   "missing": "Classification of the dipolar/octupolar balance of compounds 1, 5 and 7",
+   "reason": "rho straddles 1 across protocols for these three molecules, and for compound_7 the J=3 intensity share spans 0.14-0.95, so the balance is unresolved under the demonstrated sensitivity rather than classified.",
+   "attempt_evidence_ids": [
+    "ev_final_summary",
+    "ev_descriptor_link"
+   ],
+   "recovery_condition": "A protocol converged simultaneously in basis, functional and geometry, or an ensemble average, would be required."
+  }
+ ]
+}

@@ -1,0 +1,2513 @@
+{
+ "paper_id": "paper_746e066c163800d8",
+ "research_question": "Establish a structure-response relationship for the four supplied helicenes (compound_1 C30H18, compound_3 C36H20, compound_5 C48H24, compound_7 C52H24) from their static first hyperpolarizability: comparable beta_HRS = sqrt(<beta_ZZZ^2>+<beta_XZZ^2>) at zero optical frequency, tensor character via irreducible J=1/J=3 norms and rho = ||beta(J=3)||/||beta(J=1)||, and the sensitivity of these comparisons to numerical/geometrical choices.",
+ "methods": [
+  {
+   "id": "m_graph",
+   "software_and_version": "RDKit 2025.09.5 (core runtime, managed analysis jobs)",
+   "model_and_settings": "Mapped-graph parsing, SSSR rings, peri-internal carbons (3-ring membership), VF2 topology matching with bond orders stripped; distance-perceived graphs C-C<1.60-1.75 A, C-H<1.30 A.",
+   "domain_of_validity": "Identity verification of supplied graphs vs 3D geometries; purely topological, no chemistry inference.",
+   "reason_for_choice": "Systems are defined ONLY by mapped graphs; every 3D structure must be proven isomorphic to the supplied graph before use.",
+   "evidence_ids": [
+    "ev_graphchar",
+    "ev_starts",
+    "ev_extract_code"
+   ]
+  },
+  {
+   "id": "m_start",
+   "software_and_version": "Agent-authored Python (numpy 2.4.6, RDKit) in managed core runtime",
+   "model_and_settings": "Graph-driven helical ribbon construction: BFS ring-fusion placement, shared-edge fusion with +60 deg walk about plane normal twisted 15 deg per fusion (P helix), H on outward bisectors, spring relaxation (harmonic bonds 1.40/1.09 A + soft nonbonded repulsion), exact graph verification at 1.60 A.",
+   "domain_of_validity": "Generates identity-correct starting geometries only; not a physical model of the molecule.",
+   "reason_for_choice": "ETKDG embedding failed and obabel --gen3d produced spurious transannular bonds for these fully fused helicenes; graph-driven placement guarantees the supplied topology.",
+   "evidence_ids": [
+    "ev_starts",
+    "ev_start1",
+    "ev_start3",
+    "ev_start5",
+    "ev_start7"
+   ]
+  },
+  {
+   "id": "m_xtb",
+   "software_and_version": "xtb 6.7.1",
+   "model_and_settings": "GFN2-xTB, --opt tight, charge 0, uhf 0 (closed-shell singlet), gas phase.",
+   "domain_of_validity": "Pre-optimization of identity-verified starts; semiempirical geometries, not final reference structures.",
+   "reason_for_choice": "Cheap robust relaxation of strained helical starts before DFT; also provides an independent geometry for sensitivity analysis.",
+   "evidence_ids": [
+    "ev_xtb1",
+    "ev_xtb3",
+    "ev_xtb5",
+    "ev_xtb7"
+   ]
+  },
+  {
+   "id": "m_dft_geom",
+   "software_and_version": "Gaussian 16 C.01",
+   "model_and_settings": "B3LYP/6-31G(d) Opt Freq, SCF=Tight, Int=UltraFine, charge 0 multiplicity 1, gas phase; 12 cores/16 GB per job.",
+   "domain_of_validity": "Closed-shell ground-state minima of the four neutral helicenes; harmonic frequencies validate minima (no imaginary modes).",
+   "reason_for_choice": "Standard hybrid-DFT geometry+minimum validation affordable for C30-C52 pi systems; frequencies required to certify stationary points.",
+   "evidence_ids": [
+    "ev_optlog1",
+    "ev_optlog3",
+    "ev_optlog5",
+    "ev_optlog7",
+    "ev_dftsum1",
+    "ev_dftsum3",
+    "ev_dftsum5",
+    "ev_dftsum7"
+   ]
+  },
+  {
+   "id": "m_dft_beta",
+   "software_and_version": "Gaussian 16 C.01",
+   "model_and_settings": "B3LYP/6-311+G(d,p) Polar (analytic CPHF static first hyperpolarizability, omega=0), SCF=Tight, Int=UltraFine, at the B3LYP/6-31G(d) minimum geometry; T convention beta=d2mu/dE2, atomic units, standard orientation.",
+   "domain_of_validity": "Static (zero-frequency) electronic beta of closed-shell gas-phase molecules; no vibrational or finite-frequency contributions; diffuse functions included for response accuracy.",
+   "reason_for_choice": "The question demands the static limit; Polar gives the full Kleinman-symmetric tensor analytically; 6-311+G(d,p) is a standard response-quality basis.",
+   "evidence_ids": [
+    "ev_polarlog1",
+    "ev_polarlog3",
+    "ev_polarlog5",
+    "ev_polarlog7"
+   ]
+  },
+  {
+   "id": "m_hrs",
+   "software_and_version": "Agent-authored Python (numpy 2.4.6) in managed core runtime",
+   "model_and_settings": "Reconstruct symmetric beta_ijk from Gaussian K-blocks; J=1 vector part beta1=(d_ij b_k+d_ik b_j+d_jk b_i)/5 with b_i=sum_j beta_ijj; J=3 septor beta3=beta-beta1; rho=||beta3||/||beta1|| (Frobenius). Isotropic averages analytic: <ZZZ^2>=(2||beta||^2+3||b||^2)/35=||J1||^2/5+2||J3||^2/35; <XZZ^2>=(4||beta||^2-||b||^2)/105=||J1||^2/45+4||J3||^2/105; beta_HRS=sqrt(<ZZZ^2>+<XZZ^2>); DR=<ZZZ^2>/<XZZ^2>. Independent 96x96 SO(3) quadrature cross-check with orthonormal-frame assertions; conversion 1 au=8.6393e-33 esu.",
+   "domain_of_validity": "Kleinman-symmetric static rank-3 tensor; isotropic orientational average (gas/solution HRS observable).",
+   "reason_for_choice": "Implements exactly the required beta_HRS definition with explicit lab axes; analytic and numerical routes agree to <1e-13 relative, eliminating quadrature error.",
+   "evidence_ids": [
+    "ev_parse_code",
+    "ev_hrs1",
+    "ev_hrs3",
+    "ev_hrs5",
+    "ev_hrs7"
+   ]
+  },
+  {
+   "id": "m_sens",
+   "software_and_version": "Gaussian 16 C.01 + agent-authored Python (managed jobs)",
+   "model_and_settings": "Controlled variations on compound_1: (a) Polar with 6-31G(d) instead of 6-311+G(d,p) at fixed DFT geometry; (b) Polar 6-311+G(d,p) at GFN2-xTB geometry instead of DFT geometry. Relative shifts of beta_HRS, rho, DR; pairwise robustness screen applying the largest demonstrated relative shift to every pair.",
+   "domain_of_validity": "Sensitivity screen demonstrated on compound_1 only; NOT calibrated error bounds and not guaranteed transferable to larger systems.",
+   "reason_for_choice": "Required result 3 asks which comparisons survive demonstrated numerical/geometrical sensitivity; these two variations isolate basis and geometry effects.",
+   "evidence_ids": [
+    "ev_sensbasis_log",
+    "ev_sensbasis",
+    "ev_sensgeom_log",
+    "ev_sensgeom",
+    "ev_senscmp",
+    "ev_sens_code"
+   ]
+  },
+  {
+   "id": "m_desc",
+   "software_and_version": "Agent-authored Python (numpy 2.4.6, RDKit) in managed core runtime",
+   "model_and_settings": "Graph descriptors (rings, peri-internal C by 3-ring membership, fusion pairs) and geometry descriptors (ring-plane twist angles between fused rings, BFS accumulated twist, closest nonbonded C-C and H-H contacts, end-to-end span) on identity-mapped DFT geometries.",
+   "domain_of_validity": "Associational descriptors of the four supplied systems; no causal isolation.",
+   "reason_for_choice": "Connects structure to response physics with quantified, reproducible descriptors rather than qualitative labels.",
+   "evidence_ids": [
+    "ev_desc",
+    "ev_desc_code"
+   ]
+  }
+ ],
+ "models": [
+  {
+   "id": "model_c1",
+   "source_system_id": "compound_1",
+   "representation": "All-atom 3D geometry at B3LYP/6-31G(d) minimum (standard orientation), built from the supplied mapped graph via graph-driven helical start -> GFN2-xTB tight opt -> DFT Opt Freq; identity VF2-verified against the supplied graph.",
+   "composition": "C30H18",
+   "charge": 0,
+   "multiplicity": 1,
+   "environment": "Gas phase, isolated molecule, zero optical frequency (static limit).",
+   "state_or_configuration": "Closed-shell singlet ground state; P-helical enantiomer (one handedness chosen; beta_HRS and rho are orientation-averaged and enantiomer-independent at this level).",
+   "mapping_and_approximations": "Mapped graph -> 3D by ring-fusion placement; Born-Oppenheimer clamped-nuclei electronic beta at the DFT minimum; B3LYP hybrid functional; 6-31G(d) geometry / 6-311+G(d,p) response basis; no solvent, no vibrational averaging, no finite-frequency dispersion; Kleinman symmetry exact at omega=0.",
+   "evidence_ids": [
+    "ev_start1",
+    "ev_xtb1",
+    "ev_geom1",
+    "ev_dftsum1"
+   ]
+  },
+  {
+   "id": "model_c3",
+   "source_system_id": "compound_3",
+   "representation": "All-atom 3D geometry at B3LYP/6-31G(d) minimum (standard orientation), built from the supplied mapped graph via graph-driven helical start -> GFN2-xTB tight opt -> DFT Opt Freq; identity VF2-verified against the supplied graph.",
+   "composition": "C36H20",
+   "charge": 0,
+   "multiplicity": 1,
+   "environment": "Gas phase, isolated molecule, zero optical frequency (static limit).",
+   "state_or_configuration": "Closed-shell singlet ground state; P-helical enantiomer (one handedness chosen; beta_HRS and rho are orientation-averaged and enantiomer-independent at this level).",
+   "mapping_and_approximations": "Mapped graph -> 3D by ring-fusion placement; Born-Oppenheimer clamped-nuclei electronic beta at the DFT minimum; B3LYP hybrid functional; 6-31G(d) geometry / 6-311+G(d,p) response basis; no solvent, no vibrational averaging, no finite-frequency dispersion; Kleinman symmetry exact at omega=0.",
+   "evidence_ids": [
+    "ev_start3",
+    "ev_xtb3",
+    "ev_geom3",
+    "ev_dftsum3"
+   ]
+  },
+  {
+   "id": "model_c5",
+   "source_system_id": "compound_5",
+   "representation": "All-atom 3D geometry at B3LYP/6-31G(d) minimum (standard orientation), built from the supplied mapped graph via graph-driven helical start -> GFN2-xTB tight opt -> DFT Opt Freq; identity VF2-verified against the supplied graph.",
+   "composition": "C48H24",
+   "charge": 0,
+   "multiplicity": 1,
+   "environment": "Gas phase, isolated molecule, zero optical frequency (static limit).",
+   "state_or_configuration": "Closed-shell singlet ground state; P-helical enantiomer (one handedness chosen; beta_HRS and rho are orientation-averaged and enantiomer-independent at this level).",
+   "mapping_and_approximations": "Mapped graph -> 3D by ring-fusion placement; Born-Oppenheimer clamped-nuclei electronic beta at the DFT minimum; B3LYP hybrid functional; 6-31G(d) geometry / 6-311+G(d,p) response basis; no solvent, no vibrational averaging, no finite-frequency dispersion; Kleinman symmetry exact at omega=0.",
+   "evidence_ids": [
+    "ev_start5",
+    "ev_xtb5",
+    "ev_geom5",
+    "ev_dftsum5"
+   ]
+  },
+  {
+   "id": "model_c7",
+   "source_system_id": "compound_7",
+   "representation": "All-atom 3D geometry at B3LYP/6-31G(d) minimum (standard orientation), built from the supplied mapped graph via graph-driven helical start -> GFN2-xTB tight opt -> DFT Opt Freq; identity VF2-verified against the supplied graph.",
+   "composition": "C52H24",
+   "charge": 0,
+   "multiplicity": 1,
+   "environment": "Gas phase, isolated molecule, zero optical frequency (static limit).",
+   "state_or_configuration": "Closed-shell singlet ground state; P-helical enantiomer (one handedness chosen; beta_HRS and rho are orientation-averaged and enantiomer-independent at this level).",
+   "mapping_and_approximations": "Mapped graph -> 3D by ring-fusion placement; Born-Oppenheimer clamped-nuclei electronic beta at the DFT minimum; B3LYP hybrid functional; 6-31G(d) geometry / 6-311+G(d,p) response basis; no solvent, no vibrational averaging, no finite-frequency dispersion; Kleinman symmetry exact at omega=0.",
+   "evidence_ids": [
+    "ev_start7",
+    "ev_xtb7",
+    "ev_geom7",
+    "ev_dftsum7"
+   ]
+  }
+ ],
+ "ideas": [
+  {
+   "id": "idea_helicene_series",
+   "proposition": "The four supplied graphs form a helicene series (cata [7]helicene plus peri-fused 9/13/15-ring ribbons) whose static beta_HRS can be compared on a common footing.",
+   "status": "tested",
+   "evidence_ids": [
+    "ev_graphchar",
+    "ev_hrs1",
+    "ev_hrs3",
+    "ev_hrs5",
+    "ev_hrs7"
+   ]
+  },
+  {
+   "id": "idea_size_monotone",
+   "proposition": "beta_HRS grows monotonically with ring count / pi-electron count across the series. [Tested and refuted by the computed series; see findings.]",
+   "status": "tested",
+   "evidence_ids": [
+    "ev_hrs1",
+    "ev_hrs3",
+    "ev_hrs5",
+    "ev_hrs7"
+   ]
+  },
+  {
+   "id": "idea_vector_dominance",
+   "proposition": "All four helicenes are vector (J=1) dominated in tensor amplitude, as typical dipolar NLO chromophores. [Tested and refuted by the computed series; see findings.]",
+   "status": "tested",
+   "evidence_ids": [
+    "ev_hrs1",
+    "ev_hrs3",
+    "ev_hrs5",
+    "ev_hrs7"
+   ]
+  },
+  {
+   "id": "idea_peri_octupolar",
+   "proposition": "Peri-fusion flattens the ribbon into a more two-dimensional, centrosymmetry-like pi system, suppressing the vector part and enhancing the septor (J=3) character; the 15-ring member becomes septor-dominated.",
+   "status": "tested",
+   "evidence_ids": [
+    "ev_desc",
+    "ev_twistdiag",
+    "ev_hrs3",
+    "ev_hrs5",
+    "ev_hrs7"
+   ]
+  },
+  {
+   "id": "idea_amplitude_vs_intensity",
+   "proposition": "Tensor-amplitude dominance (rho) and HRS intensity contributions must be distinguished: the isotropic average weights J=1 and J=3 differently ((2/9) vs (2/21) in beta_HRS^2).",
+   "status": "tested",
+   "evidence_ids": [
+    "ev_hrs1",
+    "ev_hrs3",
+    "ev_hrs5",
+    "ev_hrs7",
+    "ev_parse_code"
+   ]
+  },
+  {
+   "id": "idea_robust_ordering",
+   "proposition": "The beta_HRS ordering c3 > c5 > c1 > c7 survives the demonstrated basis/geometry sensitivity; the near-unity rho balance of c3/c5 does not.",
+   "status": "tested",
+   "evidence_ids": [
+    "ev_senscmp",
+    "ev_sensbasis",
+    "ev_sensgeom"
+   ]
+  },
+  {
+   "id": "idea_unique_cause",
+   "proposition": "A single structural variable (e.g., peri-carbon count) uniquely causes the response pattern.",
+   "status": "unresolved",
+   "evidence_ids": [
+    "ev_desc",
+    "ev_hrs1",
+    "ev_hrs3",
+    "ev_hrs5",
+    "ev_hrs7"
+   ]
+  }
+ ],
+ "research_log": [
+  {
+   "id": "log_graphs",
+   "purpose": "Establish molecular identity from the supplied mapped graphs before any 3D work.",
+   "basis_available_at_decision": "data/systems.json only; no coordinates supplied.",
+   "chosen_action": "Parse mapped SMILES, count SSSR rings and peri-internal carbons, canonicalize.",
+   "method_ids": [
+    "m_graph"
+   ],
+   "outcome": "c1: 7 rings cata-fused (0 peri C); c3: 9 rings/2 peri C; c5: 13/6; c7: 15/10; formulas and charge/multiplicity verified.",
+   "consequence_or_next_decision": "Build identity-verified 3D starts from the graphs.",
+   "evidence_ids": [
+    "ev_systems",
+    "ev_graphchar"
+   ],
+   "trace_references": [
+    "job_76c1605ca1b5411489205914f04124de"
+   ]
+  },
+  {
+   "id": "log_starts",
+   "purpose": "Obtain 3D starting geometries isomorphic to the supplied graphs.",
+   "basis_available_at_decision": "ETKDG embedding failed/hung; obabel --gen3d produced spurious transannular bonds (degree-4 C) for c1/c3/c7.",
+   "chosen_action": "Graph-driven helical ribbon construction (BFS fusion placement, twisted shared-edge fusion, spring relaxation) with exact VF2 graph verification at 1.60 A.",
+   "method_ids": [
+    "m_start",
+    "m_graph"
+   ],
+   "outcome": "All four starts graph-verified; compound_7 required 30000-step relaxation for peri strain.",
+   "consequence_or_next_decision": "GFN2-xTB tight pre-optimization of each start.",
+   "evidence_ids": [
+    "ev_starts",
+    "ev_start1",
+    "ev_start3",
+    "ev_start5",
+    "ev_start7"
+   ],
+   "trace_references": [
+    "job_908620f493824c9ba2f352f91927b44b"
+   ]
+  },
+  {
+   "id": "log_xtb",
+   "purpose": "Relax starts to physical geometries cheaply.",
+   "basis_available_at_decision": "Graph-verified but strained starts.",
+   "chosen_action": "xtb 6.7.1 GFN2 --opt tight, charge 0 uhf 0, for all four.",
+   "method_ids": [
+    "m_xtb"
+   ],
+   "outcome": "All converged; distance-perceived graphs contain the supplied graph (extra short nonbonded inner-rim contacts at 1.65-1.75 A are nonbonded, not identity errors).",
+   "consequence_or_next_decision": "B3LYP/6-31G(d) Opt Freq from xTB geometries.",
+   "evidence_ids": [
+    "ev_xtb1",
+    "ev_xtb3",
+    "ev_xtb5",
+    "ev_xtb7"
+   ],
+   "trace_references": [
+    "job_bf1e050ffc6a409caab4a05e284b9d75",
+    "job_a5314d131fe3483db2e99f1b80a7887a",
+    "job_eec28403cfc649fb8894a2a2350bafa2",
+    "job_f2998e38bc3541f69c1e7d5fd4016f9f"
+   ]
+  },
+  {
+   "id": "log_deck_bug",
+   "purpose": "Detect and repair a composition error in the c3/c5/c7 DFT decks.",
+   "basis_available_at_decision": "Running opt+freq logs showed NAtoms=48/64/68 and energies inconsistent with C36/C48/C52; a shell header-rebuild had truncated 8 carbons from each deck.",
+   "chosen_action": "Cancelled the three wrong-composition jobs; rebuilt decks from the full xTB xyz with element-count verification (36/48/52 C).",
+   "method_ids": [
+    "m_dft_geom"
+   ],
+   "outcome": "Wrong jobs discarded (never used for science); corrected decks submitted with new keys.",
+   "consequence_or_next_decision": "Re-run opt+freq with verified composition; add element-count checks to every deck assembly.",
+   "evidence_ids": [
+    "ev_c7wrongdeck"
+   ],
+   "trace_references": [
+    "job_84db7351176e49f1862e4d0615700eb5",
+    "job_0e14b18d82474d1b9d0c7cd58a489ffa",
+    "job_c204fac98ab64bee99498b6506ca0689"
+   ]
+  },
+  {
+   "id": "log_dft",
+   "purpose": "Obtain validated DFT minima for all four.",
+   "basis_available_at_decision": "Corrected decks; c1 already converged (min freq 35.16 cm-1).",
+   "chosen_action": "B3LYP/6-31G(d) Opt Freq SCF=Tight Int=UltraFine, 12 cores each.",
+   "method_ids": [
+    "m_dft_geom"
+   ],
+   "outcome": "c3 converged (40.59 cm-1 lowest, 162 modes); c5 converged (28.08 cm-1, 210 modes); c7 first corrected run converged but FAILED the graph check (5 spurious degree-4 carbons, inner-rim C-C down to 1.45 A: collapsed helix).",
+   "consequence_or_next_decision": "Re-run c7 directly from the graph-verified start (skip xTB) to avoid the collapse pathway.",
+   "evidence_ids": [
+    "ev_optlog1",
+    "ev_optlog3",
+    "ev_optlog5",
+    "ev_c7wrong",
+    "ev_c7diag"
+   ],
+   "trace_references": [
+    "job_896743e0334145008b9b66118387e9aa",
+    "job_8a451b71c1404b55928ae7e9cdc6a935",
+    "job_e340db26183e485a8d2fd22d4a2e0840",
+    "job_4a9d1fea45f44534b3d33de4611ef93a",
+    "job_73daee144b55460cb34a8ba6dba3b857"
+   ]
+  },
+  {
+   "id": "log_c7_repair",
+   "purpose": "Recover an identity-correct c7 minimum.",
+   "basis_available_at_decision": "Collapsed-helix c7 geometry (graph check failed); graph-constrained spring repair attempts failed because the supplied graph was no longer contained in the perceived graph.",
+   "chosen_action": "Direct B3LYP/6-31G(d) Opt Freq from the original graph-verified 15-degree-twist start (no xTB intermediate).",
+   "method_ids": [
+    "m_dft_geom",
+    "m_start"
+   ],
+   "outcome": "Converged minimum, graph_ok=True, lowest freq 21.73 cm-1, 222 modes, E=-1996.16059777 Eh (0.72 Eh below the collapsed structure).",
+   "consequence_or_next_decision": "Use this geometry for the c7 static beta; record the collapse as a numerical/geometrical sensitivity finding.",
+   "evidence_ids": [
+    "ev_optlog7",
+    "ev_geom7",
+    "ev_dftsum7"
+   ],
+   "trace_references": [
+    "job_22f1283b87584c95833a94e949edc95c",
+    "job_b36790bfeb604647a701c2dacb24d5cb"
+   ]
+  },
+  {
+   "id": "log_polar",
+   "purpose": "Compute the static first hyperpolarizability tensor for each minimum.",
+   "basis_available_at_decision": "Four validated DFT minima.",
+   "chosen_action": "B3LYP/6-311+G(d,p) Polar (analytic CPHF, omega=0) at each DFT geometry.",
+   "method_ids": [
+    "m_dft_beta"
+   ],
+   "outcome": "All four SCF+CPHF converged; full 10-component Kleinman-symmetric tensors extracted.",
+   "consequence_or_next_decision": "Managed HRS/J-decomposition analysis.",
+   "evidence_ids": [
+    "ev_polarlog1",
+    "ev_polarlog3",
+    "ev_polarlog5",
+    "ev_polarlog7"
+   ],
+   "trace_references": [
+    "job_6f6e0776155f40238f2fe64b83ff3597",
+    "job_396d6f0c53364e53b1348a35a26b2fa2",
+    "job_5d0a718be57242f584f6bd8572eb1072",
+    "job_9c25c820f0764a299d2c0d14a393c9f9"
+   ]
+  },
+  {
+   "id": "log_hrs",
+   "purpose": "Compute comparable beta_HRS, rho, DR with verified orientational averaging.",
+   "basis_available_at_decision": "First analysis version had a non-orthonormal lab frame (X row sign error) giving wrong <XZZ^2>; analytic cross-check exposed it.",
+   "chosen_action": "Rewrote analysis: analytic isotropic-moment formulas as primary, independent 96x96 SO(3) quadrature with orthonormal-frame assertions as cross-check; J=3 tracelessness verified.",
+   "method_ids": [
+    "m_hrs"
+   ],
+   "outcome": "Analytic and numerical averages agree to <1e-13 relative for all four; beta_HRS = 2.351 / 74.05 / 6.097 / 1.564 (x1e-30 esu) for c1/c3/c5/c7; rho = 0.413 / 0.967 / 1.010 / 4.052.",
+   "consequence_or_next_decision": "Sensitivity variants and structure descriptors.",
+   "evidence_ids": [
+    "ev_hrs1",
+    "ev_hrs3",
+    "ev_hrs5",
+    "ev_hrs7",
+    "ev_parse_code"
+   ],
+   "trace_references": [
+    "job_6adeb04f870f4d71bc989586d814c830",
+    "job_3502ae10a43a4b23b1a57eca832974e9",
+    "job_4df1cc8896204b5c88d080a749c95a69",
+    "job_06651eed889746dbbd383daba8c64765"
+   ]
+  },
+  {
+   "id": "log_sens",
+   "purpose": "Quantify numerical/geometrical sensitivity of the comparisons.",
+   "basis_available_at_decision": "Baseline series complete; no calibrated error model available.",
+   "chosen_action": "compound_1 variants: 6-31G(d) Polar (basis) and 6-311+G(d,p) Polar at xTB geometry (geometry); pairwise robustness screen with the largest demonstrated relative shift.",
+   "method_ids": [
+    "m_sens"
+   ],
+   "outcome": "Basis: beta_HRS -31.2%, rho +74.8% (0.413->0.721); geometry: beta_HRS -0.8%, rho -4.4%. All six beta_HRS pair orderings robust; c3-vs-c5 rho ordering NOT robust (ratio 1.044 within demonstrated sensitivity).",
+   "consequence_or_next_decision": "Report c3/c5 tensor balance as unresolved; do not claim calibrated errors.",
+   "evidence_ids": [
+    "ev_sensbasis",
+    "ev_sensgeom",
+    "ev_senscmp"
+   ],
+   "trace_references": [
+    "job_0d3659511a9b4342b50480e123b8b0e0",
+    "job_f4436c8cd1b4419d9ec0371edb66a408",
+    "job_a23968ed65d34b83b81ea19b0fad3cc5"
+   ]
+  },
+  {
+   "id": "log_desc",
+   "purpose": "Connect structure to response with quantified descriptors.",
+   "basis_available_at_decision": "Four identity-mapped DFT geometries and HRS results.",
+   "chosen_action": "Graph descriptors (rings, peri C) + geometry descriptors (fusion twists, planarity, inner-rim contacts, span); BFS twist diagnostic to interpret the flat c7 ribbon.",
+   "method_ids": [
+    "m_desc"
+   ],
+   "outcome": "c7 is nearly planar per ring (max nonplanarity 0.121 A vs 0.38-0.40 A for others) with small fusion twists (mean 7.9 deg): a flattened 2D peri-ribbon, consistent with its septor dominance and small beta_HRS.",
+   "consequence_or_next_decision": "Formulate associational structure-response relationship; no unique causal claim.",
+   "evidence_ids": [
+    "ev_desc",
+    "ev_twistdiag",
+    "ev_desc_code"
+   ],
+   "trace_references": [
+    "job_869f457d86a14a27b0de3bd205670a74",
+    "job_f639550c53a24dcdbc5a42b19aebcb80"
+   ]
+  }
+ ],
+ "executions": [
+  {
+   "id": "exec_graphchar",
+   "kind": "analysis",
+   "method_id": "m_graph",
+   "model_ids": [
+    "model_c1",
+    "model_c3",
+    "model_c5",
+    "model_c7"
+   ],
+   "status": "completed",
+   "input_evidence_ids": [
+    "ev_systems"
+   ],
+   "output_evidence_ids": [
+    "ev_graphchar"
+   ],
+   "validation": {
+    "identity": "Formulas C30H18/C36H20/C48H24/C52H24 and charge 0/mult 1 match supplied graphs.",
+    "convergence_or_analysis_integrity": "Deterministic graph analysis; SSSR ring counts reproducible.",
+    "state_and_units": "Neutral singlets; counts dimensionless.",
+    "claim_specific_checks": "Peri-internal carbons defined by 3-ring membership (0/2/6/10)."
+   }
+  },
+  {
+   "id": "exec_starts",
+   "kind": "analysis",
+   "method_id": "m_start",
+   "model_ids": [
+    "model_c1",
+    "model_c3",
+    "model_c5",
+    "model_c7"
+   ],
+   "status": "completed",
+   "input_evidence_ids": [
+    "ev_systems"
+   ],
+   "output_evidence_ids": [
+    "ev_starts",
+    "ev_start1",
+    "ev_start3",
+    "ev_start5",
+    "ev_start7"
+   ],
+   "validation": {
+    "identity": "Each start VF2-isomorphic to the supplied graph at 1.60 A with unique H attachment.",
+    "convergence_or_analysis_integrity": "Spring relaxation converged to graph-verified geometries (c7 needed 30000 steps).",
+    "state_and_units": "Neutral singlet compositions; coordinates in Angstrom.",
+    "claim_specific_checks": "Starts are guesses only; physical relaxation done by xTB/DFT."
+   }
+  },
+  {
+   "id": "exec_xtb1",
+   "kind": "calculation",
+   "method_id": "m_xtb",
+   "model_ids": [
+    "model_c1"
+   ],
+   "status": "completed",
+   "input_evidence_ids": [
+    "ev_start1"
+   ],
+   "output_evidence_ids": [
+    "ev_xtb1"
+   ],
+   "validation": {
+    "identity": "Composition preserved (element counts verified); perceived graph contains supplied graph.",
+    "convergence_or_analysis_integrity": "GFN2-xTB tight optimization converged (gnorm < 1e-3).",
+    "state_and_units": "Charge 0, uhf 0 (singlet); energies Eh, coordinates Angstrom.",
+    "claim_specific_checks": "Extra short C-C contacts at 1.65-1.75 A are nonbonded inner-rim contacts, not new bonds."
+   }
+  },
+  {
+   "id": "exec_opt1",
+   "kind": "calculation",
+   "method_id": "m_dft_geom",
+   "model_ids": [
+    "model_c1"
+   ],
+   "status": "completed",
+   "input_evidence_ids": [
+    "ev_xtb1"
+   ],
+   "output_evidence_ids": [
+    "ev_optlog1",
+    "ev_geom1",
+    "ev_dftsum1"
+   ],
+   "validation": {
+    "identity": "Final geometry VF2-verified against supplied graph (c7 via direct-from-start route).",
+    "convergence_or_analysis_integrity": "Optimization converged; harmonic spectrum has no imaginary frequencies (lowest 35.16/40.59/28.08/21.73 cm-1).",
+    "state_and_units": "Charge 0 multiplicity 1; energies Eh; frequencies cm-1; coordinates Angstrom (standard orientation).",
+    "claim_specific_checks": "c7 first corrected run collapsed to a wrong-topology structure and was discarded; the reported c7 minimum is the identity-verified direct run."
+   }
+  },
+  {
+   "id": "exec_polar1",
+   "kind": "calculation",
+   "method_id": "m_dft_beta",
+   "model_ids": [
+    "model_c1"
+   ],
+   "status": "completed",
+   "input_evidence_ids": [
+    "ev_geom1"
+   ],
+   "output_evidence_ids": [
+    "ev_polarlog1"
+   ],
+   "validation": {
+    "identity": "Same verified geometry as the minimum; composition unchanged.",
+    "convergence_or_analysis_integrity": "SCF and CPHF converged; normal termination.",
+    "state_and_units": "Charge 0 singlet; static omega=0; beta in atomic units, T convention.",
+    "claim_specific_checks": "10 independent Kleinman-symmetric components parsed from K-blocks."
+   }
+  },
+  {
+   "id": "exec_hrs1",
+   "kind": "analysis",
+   "method_id": "m_hrs",
+   "model_ids": [
+    "model_c1"
+   ],
+   "status": "completed",
+   "input_evidence_ids": [
+    "ev_polarlog1"
+   ],
+   "output_evidence_ids": [
+    "ev_hrs1"
+   ],
+   "validation": {
+    "identity": "Tensor reconstructed from the polar log of the verified geometry.",
+    "convergence_or_analysis_integrity": "Analytic isotropic averages match independent 96x96 SO(3) quadrature to <1e-13 relative; J=3 trace < 1e-9 au.",
+    "state_and_units": "beta_HRS in 1e-30 esu via 1 au = 8.6393e-33 esu; rho/DR dimensionless.",
+    "claim_specific_checks": "beta_HRS^2 = (2/9)||J1||^2 + (2/21)||J3||^2 verified against component averages."
+   }
+  },
+  {
+   "id": "exec_xtb3",
+   "kind": "calculation",
+   "method_id": "m_xtb",
+   "model_ids": [
+    "model_c3"
+   ],
+   "status": "completed",
+   "input_evidence_ids": [
+    "ev_start3"
+   ],
+   "output_evidence_ids": [
+    "ev_xtb3"
+   ],
+   "validation": {
+    "identity": "Composition preserved (element counts verified); perceived graph contains supplied graph.",
+    "convergence_or_analysis_integrity": "GFN2-xTB tight optimization converged (gnorm < 1e-3).",
+    "state_and_units": "Charge 0, uhf 0 (singlet); energies Eh, coordinates Angstrom.",
+    "claim_specific_checks": "Extra short C-C contacts at 1.65-1.75 A are nonbonded inner-rim contacts, not new bonds."
+   }
+  },
+  {
+   "id": "exec_opt3",
+   "kind": "calculation",
+   "method_id": "m_dft_geom",
+   "model_ids": [
+    "model_c3"
+   ],
+   "status": "completed",
+   "input_evidence_ids": [
+    "ev_xtb3"
+   ],
+   "output_evidence_ids": [
+    "ev_optlog3",
+    "ev_geom3",
+    "ev_dftsum3"
+   ],
+   "validation": {
+    "identity": "Final geometry VF2-verified against supplied graph (c7 via direct-from-start route).",
+    "convergence_or_analysis_integrity": "Optimization converged; harmonic spectrum has no imaginary frequencies (lowest 35.16/40.59/28.08/21.73 cm-1).",
+    "state_and_units": "Charge 0 multiplicity 1; energies Eh; frequencies cm-1; coordinates Angstrom (standard orientation).",
+    "claim_specific_checks": "c7 first corrected run collapsed to a wrong-topology structure and was discarded; the reported c7 minimum is the identity-verified direct run."
+   }
+  },
+  {
+   "id": "exec_polar3",
+   "kind": "calculation",
+   "method_id": "m_dft_beta",
+   "model_ids": [
+    "model_c3"
+   ],
+   "status": "completed",
+   "input_evidence_ids": [
+    "ev_geom3"
+   ],
+   "output_evidence_ids": [
+    "ev_polarlog3"
+   ],
+   "validation": {
+    "identity": "Same verified geometry as the minimum; composition unchanged.",
+    "convergence_or_analysis_integrity": "SCF and CPHF converged; normal termination.",
+    "state_and_units": "Charge 0 singlet; static omega=0; beta in atomic units, T convention.",
+    "claim_specific_checks": "10 independent Kleinman-symmetric components parsed from K-blocks."
+   }
+  },
+  {
+   "id": "exec_hrs3",
+   "kind": "analysis",
+   "method_id": "m_hrs",
+   "model_ids": [
+    "model_c3"
+   ],
+   "status": "completed",
+   "input_evidence_ids": [
+    "ev_polarlog3"
+   ],
+   "output_evidence_ids": [
+    "ev_hrs3"
+   ],
+   "validation": {
+    "identity": "Tensor reconstructed from the polar log of the verified geometry.",
+    "convergence_or_analysis_integrity": "Analytic isotropic averages match independent 96x96 SO(3) quadrature to <1e-13 relative; J=3 trace < 1e-9 au.",
+    "state_and_units": "beta_HRS in 1e-30 esu via 1 au = 8.6393e-33 esu; rho/DR dimensionless.",
+    "claim_specific_checks": "beta_HRS^2 = (2/9)||J1||^2 + (2/21)||J3||^2 verified against component averages."
+   }
+  },
+  {
+   "id": "exec_xtb5",
+   "kind": "calculation",
+   "method_id": "m_xtb",
+   "model_ids": [
+    "model_c5"
+   ],
+   "status": "completed",
+   "input_evidence_ids": [
+    "ev_start5"
+   ],
+   "output_evidence_ids": [
+    "ev_xtb5"
+   ],
+   "validation": {
+    "identity": "Composition preserved (element counts verified); perceived graph contains supplied graph.",
+    "convergence_or_analysis_integrity": "GFN2-xTB tight optimization converged (gnorm < 1e-3).",
+    "state_and_units": "Charge 0, uhf 0 (singlet); energies Eh, coordinates Angstrom.",
+    "claim_specific_checks": "Extra short C-C contacts at 1.65-1.75 A are nonbonded inner-rim contacts, not new bonds."
+   }
+  },
+  {
+   "id": "exec_opt5",
+   "kind": "calculation",
+   "method_id": "m_dft_geom",
+   "model_ids": [
+    "model_c5"
+   ],
+   "status": "completed",
+   "input_evidence_ids": [
+    "ev_xtb5"
+   ],
+   "output_evidence_ids": [
+    "ev_optlog5",
+    "ev_geom5",
+    "ev_dftsum5"
+   ],
+   "validation": {
+    "identity": "Final geometry VF2-verified against supplied graph (c7 via direct-from-start route).",
+    "convergence_or_analysis_integrity": "Optimization converged; harmonic spectrum has no imaginary frequencies (lowest 35.16/40.59/28.08/21.73 cm-1).",
+    "state_and_units": "Charge 0 multiplicity 1; energies Eh; frequencies cm-1; coordinates Angstrom (standard orientation).",
+    "claim_specific_checks": "c7 first corrected run collapsed to a wrong-topology structure and was discarded; the reported c7 minimum is the identity-verified direct run."
+   }
+  },
+  {
+   "id": "exec_polar5",
+   "kind": "calculation",
+   "method_id": "m_dft_beta",
+   "model_ids": [
+    "model_c5"
+   ],
+   "status": "completed",
+   "input_evidence_ids": [
+    "ev_geom5"
+   ],
+   "output_evidence_ids": [
+    "ev_polarlog5"
+   ],
+   "validation": {
+    "identity": "Same verified geometry as the minimum; composition unchanged.",
+    "convergence_or_analysis_integrity": "SCF and CPHF converged; normal termination.",
+    "state_and_units": "Charge 0 singlet; static omega=0; beta in atomic units, T convention.",
+    "claim_specific_checks": "10 independent Kleinman-symmetric components parsed from K-blocks."
+   }
+  },
+  {
+   "id": "exec_hrs5",
+   "kind": "analysis",
+   "method_id": "m_hrs",
+   "model_ids": [
+    "model_c5"
+   ],
+   "status": "completed",
+   "input_evidence_ids": [
+    "ev_polarlog5"
+   ],
+   "output_evidence_ids": [
+    "ev_hrs5"
+   ],
+   "validation": {
+    "identity": "Tensor reconstructed from the polar log of the verified geometry.",
+    "convergence_or_analysis_integrity": "Analytic isotropic averages match independent 96x96 SO(3) quadrature to <1e-13 relative; J=3 trace < 1e-9 au.",
+    "state_and_units": "beta_HRS in 1e-30 esu via 1 au = 8.6393e-33 esu; rho/DR dimensionless.",
+    "claim_specific_checks": "beta_HRS^2 = (2/9)||J1||^2 + (2/21)||J3||^2 verified against component averages."
+   }
+  },
+  {
+   "id": "exec_xtb7",
+   "kind": "calculation",
+   "method_id": "m_xtb",
+   "model_ids": [
+    "model_c7"
+   ],
+   "status": "completed",
+   "input_evidence_ids": [
+    "ev_start7"
+   ],
+   "output_evidence_ids": [
+    "ev_xtb7"
+   ],
+   "validation": {
+    "identity": "Composition preserved (element counts verified); perceived graph contains supplied graph.",
+    "convergence_or_analysis_integrity": "GFN2-xTB tight optimization converged (gnorm < 1e-3).",
+    "state_and_units": "Charge 0, uhf 0 (singlet); energies Eh, coordinates Angstrom.",
+    "claim_specific_checks": "Extra short C-C contacts at 1.65-1.75 A are nonbonded inner-rim contacts, not new bonds."
+   }
+  },
+  {
+   "id": "exec_opt7",
+   "kind": "calculation",
+   "method_id": "m_dft_geom",
+   "model_ids": [
+    "model_c7"
+   ],
+   "status": "completed",
+   "input_evidence_ids": [
+    "ev_start7"
+   ],
+   "output_evidence_ids": [
+    "ev_optlog7",
+    "ev_geom7",
+    "ev_dftsum7"
+   ],
+   "validation": {
+    "identity": "Final geometry VF2-verified against supplied graph (c7 via direct-from-start route).",
+    "convergence_or_analysis_integrity": "Optimization converged; harmonic spectrum has no imaginary frequencies (lowest 35.16/40.59/28.08/21.73 cm-1).",
+    "state_and_units": "Charge 0 multiplicity 1; energies Eh; frequencies cm-1; coordinates Angstrom (standard orientation).",
+    "claim_specific_checks": "c7 first corrected run collapsed to a wrong-topology structure and was discarded; the reported c7 minimum is the identity-verified direct run."
+   }
+  },
+  {
+   "id": "exec_polar7",
+   "kind": "calculation",
+   "method_id": "m_dft_beta",
+   "model_ids": [
+    "model_c7"
+   ],
+   "status": "completed",
+   "input_evidence_ids": [
+    "ev_geom7"
+   ],
+   "output_evidence_ids": [
+    "ev_polarlog7"
+   ],
+   "validation": {
+    "identity": "Same verified geometry as the minimum; composition unchanged.",
+    "convergence_or_analysis_integrity": "SCF and CPHF converged; normal termination.",
+    "state_and_units": "Charge 0 singlet; static omega=0; beta in atomic units, T convention.",
+    "claim_specific_checks": "10 independent Kleinman-symmetric components parsed from K-blocks."
+   }
+  },
+  {
+   "id": "exec_hrs7",
+   "kind": "analysis",
+   "method_id": "m_hrs",
+   "model_ids": [
+    "model_c7"
+   ],
+   "status": "completed",
+   "input_evidence_ids": [
+    "ev_polarlog7"
+   ],
+   "output_evidence_ids": [
+    "ev_hrs7"
+   ],
+   "validation": {
+    "identity": "Tensor reconstructed from the polar log of the verified geometry.",
+    "convergence_or_analysis_integrity": "Analytic isotropic averages match independent 96x96 SO(3) quadrature to <1e-13 relative; J=3 trace < 1e-9 au.",
+    "state_and_units": "beta_HRS in 1e-30 esu via 1 au = 8.6393e-33 esu; rho/DR dimensionless.",
+    "claim_specific_checks": "beta_HRS^2 = (2/9)||J1||^2 + (2/21)||J3||^2 verified against component averages."
+   }
+  },
+  {
+   "id": "exec_sensbasis",
+   "kind": "calculation",
+   "method_id": "m_sens",
+   "model_ids": [
+    "model_c1"
+   ],
+   "status": "completed",
+   "input_evidence_ids": [
+    "ev_geom1"
+   ],
+   "output_evidence_ids": [
+    "ev_sensbasis_log",
+    "ev_sensbasis"
+   ],
+   "validation": {
+    "identity": "Same geometry as baseline; only basis changed.",
+    "convergence_or_analysis_integrity": "SCF+CPHF converged.",
+    "state_and_units": "Static, singlet; au -> 1e-30 esu.",
+    "claim_specific_checks": "Isolates basis-set effect on beta_HRS and rho."
+   }
+  },
+  {
+   "id": "exec_sensgeom",
+   "kind": "calculation",
+   "method_id": "m_sens",
+   "model_ids": [
+    "model_c1"
+   ],
+   "status": "completed",
+   "input_evidence_ids": [
+    "ev_xtb1"
+   ],
+   "output_evidence_ids": [
+    "ev_sensgeom_log",
+    "ev_sensgeom"
+   ],
+   "validation": {
+    "identity": "xTB geometry of the same molecule; only geometry changed.",
+    "convergence_or_analysis_integrity": "SCF+CPHF converged.",
+    "state_and_units": "Static, singlet; au -> 1e-30 esu.",
+    "claim_specific_checks": "Isolates geometry effect on beta_HRS and rho."
+   }
+  },
+  {
+   "id": "exec_senscmp",
+   "kind": "analysis",
+   "method_id": "m_sens",
+   "model_ids": [
+    "model_c1",
+    "model_c3",
+    "model_c5",
+    "model_c7"
+   ],
+   "status": "completed",
+   "input_evidence_ids": [
+    "ev_hrs1",
+    "ev_hrs3",
+    "ev_hrs5",
+    "ev_hrs7",
+    "ev_sensbasis",
+    "ev_sensgeom"
+   ],
+   "output_evidence_ids": [
+    "ev_senscmp"
+   ],
+   "validation": {
+    "identity": "All inputs are the verified baseline/variant analyses.",
+    "convergence_or_analysis_integrity": "Deterministic comparison; robustness screen uses log-ratio vs log(1+max shift).",
+    "state_and_units": "Relative shifts dimensionless; explicitly NOT calibrated errors.",
+    "claim_specific_checks": "c3/c5 rho ordering flagged unresolved; all beta_HRS orderings robust."
+   }
+  },
+  {
+   "id": "exec_desc",
+   "kind": "analysis",
+   "method_id": "m_desc",
+   "model_ids": [
+    "model_c1",
+    "model_c3",
+    "model_c5",
+    "model_c7"
+   ],
+   "status": "completed",
+   "input_evidence_ids": [
+    "ev_systems",
+    "ev_geom1",
+    "ev_geom3",
+    "ev_geom5",
+    "ev_geom7"
+   ],
+   "output_evidence_ids": [
+    "ev_desc",
+    "ev_twistdiag"
+   ],
+   "validation": {
+    "identity": "Atom mapping via VF2 containment of supplied carbon graph; H by unique nearest carrier.",
+    "convergence_or_analysis_integrity": "Deterministic geometry analysis; ring planarity and twists reproducible.",
+    "state_and_units": "Angles deg; distances Angstrom.",
+    "claim_specific_checks": "Descriptors are associational; c7 flatness cross-checked by independent twist diagnostic."
+   }
+  },
+  {
+   "id": "exec_c7_wrongdeck",
+   "kind": "failed_attempt",
+   "method_id": "m_dft_geom",
+   "model_ids": [
+    "model_c3",
+    "model_c5",
+    "model_c7"
+   ],
+   "status": "failed",
+   "input_evidence_ids": [],
+   "output_evidence_ids": [
+    "ev_c7wrongdeck"
+   ],
+   "validation": {
+    "identity": "Decks truncated to 28/40/44 C by a shell header-rebuild bug; detected via NAtoms and energy inconsistency.",
+    "convergence_or_analysis_integrity": "Jobs cancelled before completion; no scientific output used.",
+    "state_and_units": "Would have been wrong compositions; discarded.",
+    "claim_specific_checks": "Corrected decks rebuilt with element-count verification."
+   }
+  },
+  {
+   "id": "exec_c7_collapse",
+   "kind": "failed_attempt",
+   "method_id": "m_dft_geom",
+   "model_ids": [
+    "model_c7"
+   ],
+   "status": "failed",
+   "input_evidence_ids": [
+    "ev_xtb7"
+   ],
+   "output_evidence_ids": [
+    "ev_c7wrong",
+    "ev_c7diag"
+   ],
+   "validation": {
+    "identity": "Converged stationary point FAILED graph identity (5 degree-4 carbons; supplied graph not contained).",
+    "convergence_or_analysis_integrity": "Optimization converged but to a collapsed-helix topology; discarded.",
+    "state_and_units": "Same nominal composition; wrong bonding topology.",
+    "claim_specific_checks": "Replaced by direct-from-start run which passed identity and lies 0.72 Eh lower."
+   }
+  }
+ ],
+ "measurements": [
+  {
+   "id": "meas_hrs1",
+   "model_ids": [
+    "model_c1"
+   ],
+   "method_id": "m_hrs",
+   "observable": "beta_HRS",
+   "definition_and_reference": "beta_HRS = sqrt(<beta_ZZZ^2>+<beta_XZZ^2>), isotropic SO(3) average; <ZZZ^2>=||J1||^2/5+2||J3||^2/35, <XZZ^2>=||J1||^2/45+4||J3||^2/105; 1 au = 8.6393e-33 esu.",
+   "value": 2.351,
+   "unit": "10^-30 esu",
+   "conditions": "Static (omega=0), gas phase, B3LYP/6-311+G(d,p) Polar at B3LYP/6-31G(d) minimum geometry; T convention; isotropic orientational average.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Single deterministic calculation; basis/geometry sensitivity demonstrated on compound_1 is a robustness screen, not a calibrated error."
+   },
+   "evidence_ids": [
+    "ev_hrs1",
+    "ev_polarlog1"
+   ]
+  },
+  {
+   "id": "meas_rho1",
+   "model_ids": [
+    "model_c1"
+   ],
+   "method_id": "m_hrs",
+   "observable": "rho = ||beta(J=3)||/||beta(J=1)||",
+   "definition_and_reference": "Irreducible decomposition of the Kleinman-symmetric static beta: J=1 vector part (delta*b)/5, J=3 symmetric traceless septor; Frobenius norms over all 27 components.",
+   "value": 0.4127,
+   "unit": "dimensionless",
+   "conditions": "Static (omega=0), gas phase, B3LYP/6-311+G(d,p) Polar at B3LYP/6-31G(d) minimum geometry; T convention; isotropic orientational average.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Single deterministic calculation; basis/geometry sensitivity demonstrated on compound_1 is a robustness screen, not a calibrated error."
+   },
+   "evidence_ids": [
+    "ev_hrs1"
+   ]
+  },
+  {
+   "id": "meas_dr1",
+   "model_ids": [
+    "model_c1"
+   ],
+   "method_id": "m_hrs",
+   "observable": "DR = <beta_ZZZ^2>/<beta_XZZ^2>",
+   "definition_and_reference": "Depolarization ratio from the same isotropic averages (analytic; quadrature-verified).",
+   "value": 7.3053,
+   "unit": "dimensionless",
+   "conditions": "Static (omega=0), gas phase, B3LYP/6-311+G(d,p) Polar at B3LYP/6-31G(d) minimum geometry; T convention; isotropic orientational average.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Single deterministic calculation; basis/geometry sensitivity demonstrated on compound_1 is a robustness screen, not a calibrated error."
+   },
+   "evidence_ids": [
+    "ev_hrs1"
+   ]
+  },
+  {
+   "id": "meas_j11",
+   "model_ids": [
+    "model_c1"
+   ],
+   "method_id": "m_hrs",
+   "observable": "||beta(J=1)||",
+   "definition_and_reference": "Frobenius norm of the vector (J=1) irreducible part, atomic units.",
+   "value": 557.29,
+   "unit": "au (beta)",
+   "conditions": "Static (omega=0), gas phase, B3LYP/6-311+G(d,p) Polar at B3LYP/6-31G(d) minimum geometry; T convention; isotropic orientational average.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Single deterministic calculation; basis/geometry sensitivity demonstrated on compound_1 is a robustness screen, not a calibrated error."
+   },
+   "evidence_ids": [
+    "ev_hrs1"
+   ]
+  },
+  {
+   "id": "meas_j31",
+   "model_ids": [
+    "model_c1"
+   ],
+   "method_id": "m_hrs",
+   "observable": "||beta(J=3)||",
+   "definition_and_reference": "Frobenius norm of the septor (J=3) irreducible part, atomic units.",
+   "value": 229.97,
+   "unit": "au (beta)",
+   "conditions": "Static (omega=0), gas phase, B3LYP/6-311+G(d,p) Polar at B3LYP/6-31G(d) minimum geometry; T convention; isotropic orientational average.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Single deterministic calculation; basis/geometry sensitivity demonstrated on compound_1 is a robustness screen, not a calibrated error."
+   },
+   "evidence_ids": [
+    "ev_hrs1"
+   ]
+  },
+  {
+   "id": "meas_f11",
+   "model_ids": [
+    "model_c1"
+   ],
+   "method_id": "m_hrs",
+   "observable": "HRS intensity fraction from J=1",
+   "definition_and_reference": "(2/9)||J1||^2 / beta_HRS^2; weights differ from amplitude fractions because <ZZZ^2>,<XZZ^2> weight J=1 and J=3 differently.",
+   "value": 0.932,
+   "unit": "dimensionless",
+   "conditions": "Static (omega=0), gas phase, B3LYP/6-311+G(d,p) Polar at B3LYP/6-31G(d) minimum geometry; T convention; isotropic orientational average.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Single deterministic calculation; basis/geometry sensitivity demonstrated on compound_1 is a robustness screen, not a calibrated error."
+   },
+   "evidence_ids": [
+    "ev_hrs1"
+   ]
+  },
+  {
+   "id": "meas_freq1",
+   "model_ids": [
+    "model_c1"
+   ],
+   "method_id": "m_dft_geom",
+   "observable": "lowest harmonic vibrational frequency",
+   "definition_and_reference": "Minimum of the B3LYP/6-31G(d) harmonic spectrum at the optimized geometry (minimum validation).",
+   "value": 35.1585,
+   "unit": "cm^-1",
+   "conditions": "B3LYP/6-31G(d) Freq, gas phase, singlet.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Single deterministic calculation; basis/geometry sensitivity demonstrated on compound_1 is a robustness screen, not a calibrated error."
+   },
+   "evidence_ids": [
+    "ev_dftsum1",
+    "ev_optlog1"
+   ]
+  },
+  {
+   "id": "meas_twist1",
+   "model_ids": [
+    "model_c1"
+   ],
+   "method_id": "m_desc",
+   "observable": "mean ring-plane twist between fused rings",
+   "definition_and_reference": "Mean angle between least-squares plane normals of SSSR rings sharing a fusion edge (geometry frame).",
+   "value": 54.27,
+   "unit": "deg",
+   "conditions": "B3LYP/6-31G(d) minimum geometry.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Single deterministic calculation; basis/geometry sensitivity demonstrated on compound_1 is a robustness screen, not a calibrated error."
+   },
+   "evidence_ids": [
+    "ev_desc",
+    "ev_geom1"
+   ]
+  },
+  {
+   "id": "meas_twistacc1",
+   "model_ids": [
+    "model_c1"
+   ],
+   "method_id": "m_desc",
+   "observable": "BFS accumulated ring twist",
+   "definition_and_reference": "Sum of fusion-edge twist angles along a BFS fusion tree from a terminal ring (helical winding estimate).",
+   "value": 325.6,
+   "unit": "deg",
+   "conditions": "B3LYP/6-31G(d) minimum geometry.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Single deterministic calculation; basis/geometry sensitivity demonstrated on compound_1 is a robustness screen, not a calibrated error."
+   },
+   "evidence_ids": [
+    "ev_desc",
+    "ev_geom1"
+   ]
+  },
+  {
+   "id": "meas_nb1",
+   "model_ids": [
+    "model_c1"
+   ],
+   "method_id": "m_desc",
+   "observable": "closest nonbonded C-C contact",
+   "definition_and_reference": "Shortest C-C distance not in the supplied bond graph (inner-rim strain proxy).",
+   "value": 1.655,
+   "unit": "Angstrom",
+   "conditions": "B3LYP/6-31G(d) minimum geometry.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Single deterministic calculation; basis/geometry sensitivity demonstrated on compound_1 is a robustness screen, not a calibrated error."
+   },
+   "evidence_ids": [
+    "ev_desc",
+    "ev_geom1"
+   ]
+  },
+  {
+   "id": "meas_hrs3",
+   "model_ids": [
+    "model_c3"
+   ],
+   "method_id": "m_hrs",
+   "observable": "beta_HRS",
+   "definition_and_reference": "beta_HRS = sqrt(<beta_ZZZ^2>+<beta_XZZ^2>), isotropic SO(3) average; <ZZZ^2>=||J1||^2/5+2||J3||^2/35, <XZZ^2>=||J1||^2/45+4||J3||^2/105; 1 au = 8.6393e-33 esu.",
+   "value": 74.0505,
+   "unit": "10^-30 esu",
+   "conditions": "Static (omega=0), gas phase, B3LYP/6-311+G(d,p) Polar at B3LYP/6-31G(d) minimum geometry; T convention; isotropic orientational average.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Single deterministic calculation; basis/geometry sensitivity demonstrated on compound_1 is a robustness screen, not a calibrated error."
+   },
+   "evidence_ids": [
+    "ev_hrs3",
+    "ev_polarlog3"
+   ]
+  },
+  {
+   "id": "meas_rho3",
+   "model_ids": [
+    "model_c3"
+   ],
+   "method_id": "m_hrs",
+   "observable": "rho = ||beta(J=3)||/||beta(J=1)||",
+   "definition_and_reference": "Irreducible decomposition of the Kleinman-symmetric static beta: J=1 vector part (delta*b)/5, J=3 symmetric traceless septor; Frobenius norms over all 27 components.",
+   "value": 0.9671,
+   "unit": "dimensionless",
+   "conditions": "Static (omega=0), gas phase, B3LYP/6-311+G(d,p) Polar at B3LYP/6-31G(d) minimum geometry; T convention; isotropic orientational average.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Single deterministic calculation; basis/geometry sensitivity demonstrated on compound_1 is a robustness screen, not a calibrated error."
+   },
+   "evidence_ids": [
+    "ev_hrs3"
+   ]
+  },
+  {
+   "id": "meas_dr3",
+   "model_ids": [
+    "model_c3"
+   ],
+   "method_id": "m_hrs",
+   "observable": "DR = <beta_ZZZ^2>/<beta_XZZ^2>",
+   "definition_and_reference": "Depolarization ratio from the same isotropic averages (analytic; quadrature-verified).",
+   "value": 4.381,
+   "unit": "dimensionless",
+   "conditions": "Static (omega=0), gas phase, B3LYP/6-311+G(d,p) Polar at B3LYP/6-31G(d) minimum geometry; T convention; isotropic orientational average.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Single deterministic calculation; basis/geometry sensitivity demonstrated on compound_1 is a robustness screen, not a calibrated error."
+   },
+   "evidence_ids": [
+    "ev_hrs3"
+   ]
+  },
+  {
+   "id": "meas_j13",
+   "model_ids": [
+    "model_c3"
+   ],
+   "method_id": "m_hrs",
+   "observable": "||beta(J=1)||",
+   "definition_and_reference": "Frobenius norm of the vector (J=1) irreducible part, atomic units.",
+   "value": 15362.64,
+   "unit": "au (beta)",
+   "conditions": "Static (omega=0), gas phase, B3LYP/6-311+G(d,p) Polar at B3LYP/6-31G(d) minimum geometry; T convention; isotropic orientational average.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Single deterministic calculation; basis/geometry sensitivity demonstrated on compound_1 is a robustness screen, not a calibrated error."
+   },
+   "evidence_ids": [
+    "ev_hrs3"
+   ]
+  },
+  {
+   "id": "meas_j33",
+   "model_ids": [
+    "model_c3"
+   ],
+   "method_id": "m_hrs",
+   "observable": "||beta(J=3)||",
+   "definition_and_reference": "Frobenius norm of the septor (J=3) irreducible part, atomic units.",
+   "value": 14856.73,
+   "unit": "au (beta)",
+   "conditions": "Static (omega=0), gas phase, B3LYP/6-311+G(d,p) Polar at B3LYP/6-31G(d) minimum geometry; T convention; isotropic orientational average.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Single deterministic calculation; basis/geometry sensitivity demonstrated on compound_1 is a robustness screen, not a calibrated error."
+   },
+   "evidence_ids": [
+    "ev_hrs3"
+   ]
+  },
+  {
+   "id": "meas_f13",
+   "model_ids": [
+    "model_c3"
+   ],
+   "method_id": "m_hrs",
+   "observable": "HRS intensity fraction from J=1",
+   "definition_and_reference": "(2/9)||J1||^2 / beta_HRS^2; weights differ from amplitude fractions because <ZZZ^2>,<XZZ^2> weight J=1 and J=3 differently.",
+   "value": 0.7139,
+   "unit": "dimensionless",
+   "conditions": "Static (omega=0), gas phase, B3LYP/6-311+G(d,p) Polar at B3LYP/6-31G(d) minimum geometry; T convention; isotropic orientational average.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Single deterministic calculation; basis/geometry sensitivity demonstrated on compound_1 is a robustness screen, not a calibrated error."
+   },
+   "evidence_ids": [
+    "ev_hrs3"
+   ]
+  },
+  {
+   "id": "meas_freq3",
+   "model_ids": [
+    "model_c3"
+   ],
+   "method_id": "m_dft_geom",
+   "observable": "lowest harmonic vibrational frequency",
+   "definition_and_reference": "Minimum of the B3LYP/6-31G(d) harmonic spectrum at the optimized geometry (minimum validation).",
+   "value": 40.5931,
+   "unit": "cm^-1",
+   "conditions": "B3LYP/6-31G(d) Freq, gas phase, singlet.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Single deterministic calculation; basis/geometry sensitivity demonstrated on compound_1 is a robustness screen, not a calibrated error."
+   },
+   "evidence_ids": [
+    "ev_dftsum3",
+    "ev_optlog3"
+   ]
+  },
+  {
+   "id": "meas_twist3",
+   "model_ids": [
+    "model_c3"
+   ],
+   "method_id": "m_desc",
+   "observable": "mean ring-plane twist between fused rings",
+   "definition_and_reference": "Mean angle between least-squares plane normals of SSSR rings sharing a fusion edge (geometry frame).",
+   "value": 28.29,
+   "unit": "deg",
+   "conditions": "B3LYP/6-31G(d) minimum geometry.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Single deterministic calculation; basis/geometry sensitivity demonstrated on compound_1 is a robustness screen, not a calibrated error."
+   },
+   "evidence_ids": [
+    "ev_desc",
+    "ev_geom3"
+   ]
+  },
+  {
+   "id": "meas_twistacc3",
+   "model_ids": [
+    "model_c3"
+   ],
+   "method_id": "m_desc",
+   "observable": "BFS accumulated ring twist",
+   "definition_and_reference": "Sum of fusion-edge twist angles along a BFS fusion tree from a terminal ring (helical winding estimate).",
+   "value": 243.9,
+   "unit": "deg",
+   "conditions": "B3LYP/6-31G(d) minimum geometry.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Single deterministic calculation; basis/geometry sensitivity demonstrated on compound_1 is a robustness screen, not a calibrated error."
+   },
+   "evidence_ids": [
+    "ev_desc",
+    "ev_geom3"
+   ]
+  },
+  {
+   "id": "meas_nb3",
+   "model_ids": [
+    "model_c3"
+   ],
+   "method_id": "m_desc",
+   "observable": "closest nonbonded C-C contact",
+   "definition_and_reference": "Shortest C-C distance not in the supplied bond graph (inner-rim strain proxy).",
+   "value": 2.278,
+   "unit": "Angstrom",
+   "conditions": "B3LYP/6-31G(d) minimum geometry.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Single deterministic calculation; basis/geometry sensitivity demonstrated on compound_1 is a robustness screen, not a calibrated error."
+   },
+   "evidence_ids": [
+    "ev_desc",
+    "ev_geom3"
+   ]
+  },
+  {
+   "id": "meas_hrs5",
+   "model_ids": [
+    "model_c5"
+   ],
+   "method_id": "m_hrs",
+   "observable": "beta_HRS",
+   "definition_and_reference": "beta_HRS = sqrt(<beta_ZZZ^2>+<beta_XZZ^2>), isotropic SO(3) average; <ZZZ^2>=||J1||^2/5+2||J3||^2/35, <XZZ^2>=||J1||^2/45+4||J3||^2/105; 1 au = 8.6393e-33 esu.",
+   "value": 6.0968,
+   "unit": "10^-30 esu",
+   "conditions": "Static (omega=0), gas phase, B3LYP/6-311+G(d,p) Polar at B3LYP/6-31G(d) minimum geometry; T convention; isotropic orientational average.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Single deterministic calculation; basis/geometry sensitivity demonstrated on compound_1 is a robustness screen, not a calibrated error."
+   },
+   "evidence_ids": [
+    "ev_hrs5",
+    "ev_polarlog5"
+   ]
+  },
+  {
+   "id": "meas_rho5",
+   "model_ids": [
+    "model_c5"
+   ],
+   "method_id": "m_hrs",
+   "observable": "rho = ||beta(J=3)||/||beta(J=1)||",
+   "definition_and_reference": "Irreducible decomposition of the Kleinman-symmetric static beta: J=1 vector part (delta*b)/5, J=3 symmetric traceless septor; Frobenius norms over all 27 components.",
+   "value": 1.0095,
+   "unit": "dimensionless",
+   "conditions": "Static (omega=0), gas phase, B3LYP/6-311+G(d,p) Polar at B3LYP/6-31G(d) minimum geometry; T convention; isotropic orientational average.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Single deterministic calculation; basis/geometry sensitivity demonstrated on compound_1 is a robustness screen, not a calibrated error."
+   },
+   "evidence_ids": [
+    "ev_hrs5"
+   ]
+  },
+  {
+   "id": "meas_dr5",
+   "model_ids": [
+    "model_c5"
+   ],
+   "method_id": "m_hrs",
+   "observable": "DR = <beta_ZZZ^2>/<beta_XZZ^2>",
+   "definition_and_reference": "Depolarization ratio from the same isotropic averages (analytic; quadrature-verified).",
+   "value": 4.2303,
+   "unit": "dimensionless",
+   "conditions": "Static (omega=0), gas phase, B3LYP/6-311+G(d,p) Polar at B3LYP/6-31G(d) minimum geometry; T convention; isotropic orientational average.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Single deterministic calculation; basis/geometry sensitivity demonstrated on compound_1 is a robustness screen, not a calibrated error."
+   },
+   "evidence_ids": [
+    "ev_hrs5"
+   ]
+  },
+  {
+   "id": "meas_j15",
+   "model_ids": [
+    "model_c5"
+   ],
+   "method_id": "m_hrs",
+   "observable": "||beta(J=1)||",
+   "definition_and_reference": "Frobenius norm of the vector (J=1) irreducible part, atomic units.",
+   "value": 1248.93,
+   "unit": "au (beta)",
+   "conditions": "Static (omega=0), gas phase, B3LYP/6-311+G(d,p) Polar at B3LYP/6-31G(d) minimum geometry; T convention; isotropic orientational average.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Single deterministic calculation; basis/geometry sensitivity demonstrated on compound_1 is a robustness screen, not a calibrated error."
+   },
+   "evidence_ids": [
+    "ev_hrs5"
+   ]
+  },
+  {
+   "id": "meas_j35",
+   "model_ids": [
+    "model_c5"
+   ],
+   "method_id": "m_hrs",
+   "observable": "||beta(J=3)||",
+   "definition_and_reference": "Frobenius norm of the septor (J=3) irreducible part, atomic units.",
+   "value": 1260.77,
+   "unit": "au (beta)",
+   "conditions": "Static (omega=0), gas phase, B3LYP/6-311+G(d,p) Polar at B3LYP/6-31G(d) minimum geometry; T convention; isotropic orientational average.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Single deterministic calculation; basis/geometry sensitivity demonstrated on compound_1 is a robustness screen, not a calibrated error."
+   },
+   "evidence_ids": [
+    "ev_hrs5"
+   ]
+  },
+  {
+   "id": "meas_f15",
+   "model_ids": [
+    "model_c5"
+   ],
+   "method_id": "m_hrs",
+   "observable": "HRS intensity fraction from J=1",
+   "definition_and_reference": "(2/9)||J1||^2 / beta_HRS^2; weights differ from amplitude fractions because <ZZZ^2>,<XZZ^2> weight J=1 and J=3 differently.",
+   "value": 0.696,
+   "unit": "dimensionless",
+   "conditions": "Static (omega=0), gas phase, B3LYP/6-311+G(d,p) Polar at B3LYP/6-31G(d) minimum geometry; T convention; isotropic orientational average.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Single deterministic calculation; basis/geometry sensitivity demonstrated on compound_1 is a robustness screen, not a calibrated error."
+   },
+   "evidence_ids": [
+    "ev_hrs5"
+   ]
+  },
+  {
+   "id": "meas_freq5",
+   "model_ids": [
+    "model_c5"
+   ],
+   "method_id": "m_dft_geom",
+   "observable": "lowest harmonic vibrational frequency",
+   "definition_and_reference": "Minimum of the B3LYP/6-31G(d) harmonic spectrum at the optimized geometry (minimum validation).",
+   "value": 28.0833,
+   "unit": "cm^-1",
+   "conditions": "B3LYP/6-31G(d) Freq, gas phase, singlet.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Single deterministic calculation; basis/geometry sensitivity demonstrated on compound_1 is a robustness screen, not a calibrated error."
+   },
+   "evidence_ids": [
+    "ev_dftsum5",
+    "ev_optlog5"
+   ]
+  },
+  {
+   "id": "meas_twist5",
+   "model_ids": [
+    "model_c5"
+   ],
+   "method_id": "m_desc",
+   "observable": "mean ring-plane twist between fused rings",
+   "definition_and_reference": "Mean angle between least-squares plane normals of SSSR rings sharing a fusion edge (geometry frame).",
+   "value": 46.87,
+   "unit": "deg",
+   "conditions": "B3LYP/6-31G(d) minimum geometry.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Single deterministic calculation; basis/geometry sensitivity demonstrated on compound_1 is a robustness screen, not a calibrated error."
+   },
+   "evidence_ids": [
+    "ev_desc",
+    "ev_geom5"
+   ]
+  },
+  {
+   "id": "meas_twistacc5",
+   "model_ids": [
+    "model_c5"
+   ],
+   "method_id": "m_desc",
+   "observable": "BFS accumulated ring twist",
+   "definition_and_reference": "Sum of fusion-edge twist angles along a BFS fusion tree from a terminal ring (helical winding estimate).",
+   "value": 544.8,
+   "unit": "deg",
+   "conditions": "B3LYP/6-31G(d) minimum geometry.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Single deterministic calculation; basis/geometry sensitivity demonstrated on compound_1 is a robustness screen, not a calibrated error."
+   },
+   "evidence_ids": [
+    "ev_desc",
+    "ev_geom5"
+   ]
+  },
+  {
+   "id": "meas_nb5",
+   "model_ids": [
+    "model_c5"
+   ],
+   "method_id": "m_desc",
+   "observable": "closest nonbonded C-C contact",
+   "definition_and_reference": "Shortest C-C distance not in the supplied bond graph (inner-rim strain proxy).",
+   "value": 1.665,
+   "unit": "Angstrom",
+   "conditions": "B3LYP/6-31G(d) minimum geometry.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Single deterministic calculation; basis/geometry sensitivity demonstrated on compound_1 is a robustness screen, not a calibrated error."
+   },
+   "evidence_ids": [
+    "ev_desc",
+    "ev_geom5"
+   ]
+  },
+  {
+   "id": "meas_hrs7",
+   "model_ids": [
+    "model_c7"
+   ],
+   "method_id": "m_hrs",
+   "observable": "beta_HRS",
+   "definition_and_reference": "beta_HRS = sqrt(<beta_ZZZ^2>+<beta_XZZ^2>), isotropic SO(3) average; <ZZZ^2>=||J1||^2/5+2||J3||^2/35, <XZZ^2>=||J1||^2/45+4||J3||^2/105; 1 au = 8.6393e-33 esu.",
+   "value": 1.5641,
+   "unit": "10^-30 esu",
+   "conditions": "Static (omega=0), gas phase, B3LYP/6-311+G(d,p) Polar at B3LYP/6-31G(d) minimum geometry; T convention; isotropic orientational average.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Single deterministic calculation; basis/geometry sensitivity demonstrated on compound_1 is a robustness screen, not a calibrated error."
+   },
+   "evidence_ids": [
+    "ev_hrs7",
+    "ev_polarlog7"
+   ]
+  },
+  {
+   "id": "meas_rho7",
+   "model_ids": [
+    "model_c7"
+   ],
+   "method_id": "m_hrs",
+   "observable": "rho = ||beta(J=3)||/||beta(J=1)||",
+   "definition_and_reference": "Irreducible decomposition of the Kleinman-symmetric static beta: J=1 vector part (delta*b)/5, J=3 symmetric traceless septor; Frobenius norms over all 27 components.",
+   "value": 4.0523,
+   "unit": "dimensionless",
+   "conditions": "Static (omega=0), gas phase, B3LYP/6-311+G(d,p) Polar at B3LYP/6-31G(d) minimum geometry; T convention; isotropic orientational average.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Single deterministic calculation; basis/geometry sensitivity demonstrated on compound_1 is a robustness screen, not a calibrated error."
+   },
+   "evidence_ids": [
+    "ev_hrs7"
+   ]
+  },
+  {
+   "id": "meas_dr7",
+   "model_ids": [
+    "model_c7"
+   ],
+   "method_id": "m_hrs",
+   "observable": "DR = <beta_ZZZ^2>/<beta_XZZ^2>",
+   "definition_and_reference": "Depolarization ratio from the same isotropic averages (analytic; quadrature-verified).",
+   "value": 1.7573,
+   "unit": "dimensionless",
+   "conditions": "Static (omega=0), gas phase, B3LYP/6-311+G(d,p) Polar at B3LYP/6-31G(d) minimum geometry; T convention; isotropic orientational average.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Single deterministic calculation; basis/geometry sensitivity demonstrated on compound_1 is a robustness screen, not a calibrated error."
+   },
+   "evidence_ids": [
+    "ev_hrs7"
+   ]
+  },
+  {
+   "id": "meas_j17",
+   "model_ids": [
+    "model_c7"
+   ],
+   "method_id": "m_hrs",
+   "observable": "||beta(J=1)||",
+   "definition_and_reference": "Frobenius norm of the vector (J=1) irreducible part, atomic units.",
+   "value": 135.46,
+   "unit": "au (beta)",
+   "conditions": "Static (omega=0), gas phase, B3LYP/6-311+G(d,p) Polar at B3LYP/6-31G(d) minimum geometry; T convention; isotropic orientational average.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Single deterministic calculation; basis/geometry sensitivity demonstrated on compound_1 is a robustness screen, not a calibrated error."
+   },
+   "evidence_ids": [
+    "ev_hrs7"
+   ]
+  },
+  {
+   "id": "meas_j37",
+   "model_ids": [
+    "model_c7"
+   ],
+   "method_id": "m_hrs",
+   "observable": "||beta(J=3)||",
+   "definition_and_reference": "Frobenius norm of the septor (J=3) irreducible part, atomic units.",
+   "value": 548.94,
+   "unit": "au (beta)",
+   "conditions": "Static (omega=0), gas phase, B3LYP/6-311+G(d,p) Polar at B3LYP/6-31G(d) minimum geometry; T convention; isotropic orientational average.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Single deterministic calculation; basis/geometry sensitivity demonstrated on compound_1 is a robustness screen, not a calibrated error."
+   },
+   "evidence_ids": [
+    "ev_hrs7"
+   ]
+  },
+  {
+   "id": "meas_f17",
+   "model_ids": [
+    "model_c7"
+   ],
+   "method_id": "m_hrs",
+   "observable": "HRS intensity fraction from J=1",
+   "definition_and_reference": "(2/9)||J1||^2 / beta_HRS^2; weights differ from amplitude fractions because <ZZZ^2>,<XZZ^2> weight J=1 and J=3 differently.",
+   "value": 0.1244,
+   "unit": "dimensionless",
+   "conditions": "Static (omega=0), gas phase, B3LYP/6-311+G(d,p) Polar at B3LYP/6-31G(d) minimum geometry; T convention; isotropic orientational average.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Single deterministic calculation; basis/geometry sensitivity demonstrated on compound_1 is a robustness screen, not a calibrated error."
+   },
+   "evidence_ids": [
+    "ev_hrs7"
+   ]
+  },
+  {
+   "id": "meas_freq7",
+   "model_ids": [
+    "model_c7"
+   ],
+   "method_id": "m_dft_geom",
+   "observable": "lowest harmonic vibrational frequency",
+   "definition_and_reference": "Minimum of the B3LYP/6-31G(d) harmonic spectrum at the optimized geometry (minimum validation).",
+   "value": 21.7252,
+   "unit": "cm^-1",
+   "conditions": "B3LYP/6-31G(d) Freq, gas phase, singlet.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Single deterministic calculation; basis/geometry sensitivity demonstrated on compound_1 is a robustness screen, not a calibrated error."
+   },
+   "evidence_ids": [
+    "ev_dftsum7",
+    "ev_optlog7"
+   ]
+  },
+  {
+   "id": "meas_twist7",
+   "model_ids": [
+    "model_c7"
+   ],
+   "method_id": "m_desc",
+   "observable": "mean ring-plane twist between fused rings",
+   "definition_and_reference": "Mean angle between least-squares plane normals of SSSR rings sharing a fusion edge (geometry frame).",
+   "value": 7.93,
+   "unit": "deg",
+   "conditions": "B3LYP/6-31G(d) minimum geometry.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Single deterministic calculation; basis/geometry sensitivity demonstrated on compound_1 is a robustness screen, not a calibrated error."
+   },
+   "evidence_ids": [
+    "ev_desc",
+    "ev_geom7"
+   ]
+  },
+  {
+   "id": "meas_twistacc7",
+   "model_ids": [
+    "model_c7"
+   ],
+   "method_id": "m_desc",
+   "observable": "BFS accumulated ring twist",
+   "definition_and_reference": "Sum of fusion-edge twist angles along a BFS fusion tree from a terminal ring (helical winding estimate).",
+   "value": 129.5,
+   "unit": "deg",
+   "conditions": "B3LYP/6-31G(d) minimum geometry.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Single deterministic calculation; basis/geometry sensitivity demonstrated on compound_1 is a robustness screen, not a calibrated error."
+   },
+   "evidence_ids": [
+    "ev_desc",
+    "ev_geom7"
+   ]
+  },
+  {
+   "id": "meas_nb7",
+   "model_ids": [
+    "model_c7"
+   ],
+   "method_id": "m_desc",
+   "observable": "closest nonbonded C-C contact",
+   "definition_and_reference": "Shortest C-C distance not in the supplied bond graph (inner-rim strain proxy).",
+   "value": 2.416,
+   "unit": "Angstrom",
+   "conditions": "B3LYP/6-31G(d) minimum geometry.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Single deterministic calculation; basis/geometry sensitivity demonstrated on compound_1 is a robustness screen, not a calibrated error."
+   },
+   "evidence_ids": [
+    "ev_desc",
+    "ev_geom7"
+   ]
+  },
+  {
+   "id": "meas_hrs1_sensbasis",
+   "model_ids": [
+    "model_c1"
+   ],
+   "method_id": "m_sens",
+   "observable": "beta_HRS (6-31G(d) basis variant)",
+   "definition_and_reference": "Same beta_HRS definition; Polar computed with 6-31G(d) instead of 6-311+G(d,p) at the same DFT geometry.",
+   "value": 1.6183,
+   "unit": "10^-30 esu",
+   "conditions": "Static, gas phase, B3LYP/6-31G(d) Polar at B3LYP/6-31G(d) geometry.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Single deterministic calculation; basis/geometry sensitivity demonstrated on compound_1 is a robustness screen, not a calibrated error."
+   },
+   "evidence_ids": [
+    "ev_sensbasis",
+    "ev_sensbasis_log"
+   ]
+  },
+  {
+   "id": "meas_rho1_sensbasis",
+   "model_ids": [
+    "model_c1"
+   ],
+   "method_id": "m_sens",
+   "observable": "rho (6-31G(d) basis variant)",
+   "definition_and_reference": "Same J=1/J=3 norm ratio; smaller-basis variant.",
+   "value": 0.7211,
+   "unit": "dimensionless",
+   "conditions": "Static, gas phase, B3LYP/6-31G(d) Polar at B3LYP/6-31G(d) geometry.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Single deterministic calculation; basis/geometry sensitivity demonstrated on compound_1 is a robustness screen, not a calibrated error."
+   },
+   "evidence_ids": [
+    "ev_sensbasis"
+   ]
+  },
+  {
+   "id": "meas_hrs1_sensgeom",
+   "model_ids": [
+    "model_c1"
+   ],
+   "method_id": "m_sens",
+   "observable": "beta_HRS (xTB-geometry variant)",
+   "definition_and_reference": "Same beta_HRS definition; 6-311+G(d,p) Polar at the GFN2-xTB geometry instead of the DFT geometry.",
+   "value": 2.3321,
+   "unit": "10^-30 esu",
+   "conditions": "Static, gas phase, B3LYP/6-311+G(d,p) Polar at GFN2-xTB tight geometry.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Single deterministic calculation; basis/geometry sensitivity demonstrated on compound_1 is a robustness screen, not a calibrated error."
+   },
+   "evidence_ids": [
+    "ev_sensgeom",
+    "ev_sensgeom_log"
+   ]
+  },
+  {
+   "id": "meas_rho1_sensgeom",
+   "model_ids": [
+    "model_c1"
+   ],
+   "method_id": "m_sens",
+   "observable": "rho (xTB-geometry variant)",
+   "definition_and_reference": "Same J=1/J=3 norm ratio; xTB-geometry variant.",
+   "value": 0.3946,
+   "unit": "dimensionless",
+   "conditions": "Static, gas phase, B3LYP/6-311+G(d,p) Polar at GFN2-xTB tight geometry.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Single deterministic calculation; basis/geometry sensitivity demonstrated on compound_1 is a robustness screen, not a calibrated error."
+   },
+   "evidence_ids": [
+    "ev_sensgeom"
+   ]
+  }
+ ],
+ "findings": [
+  {
+   "id": "find_series",
+   "claim": "Comparable static beta_HRS (1e-30 esu, B3LYP/6-311+G(d,p)//B3LYP/6-31G(d), omega=0, isotropic average): compound_3 = 74.05 > compound_5 = 6.10 > compound_1 = 2.35 > compound_7 = 1.56. The response is NOT monotonic in ring count: the 9-ring peri-fused c3 exceeds the 13-ring c5 by 12.1x and the 15-ring c7 by 47.3x; c1 ([7]helicene) exceeds c7 by 1.50x.",
+   "assessment": "supported",
+   "system_ids": [
+    "compound_1",
+    "compound_3",
+    "compound_5",
+    "compound_7"
+   ],
+   "measurement_ids": [
+    "meas_hrs1",
+    "meas_hrs3",
+    "meas_hrs5",
+    "meas_hrs7"
+   ],
+   "evidence_ids": [
+    "ev_hrs1",
+    "ev_hrs3",
+    "ev_hrs5",
+    "ev_hrs7",
+    "ev_senscmp"
+   ],
+   "reasoning_summary": "All four tensors computed with the identical verified pipeline; analytic and quadrature orientational averages agree to machine precision; every pairwise beta_HRS ordering survives the largest demonstrated basis/geometry sensitivity (31% shift).",
+   "scope_and_limitations": "Static electronic beta only, gas phase, one enantiomer, B3LYP; sensitivity screen demonstrated on compound_1 only and is not a calibrated error bound; larger peri systems could in principle respond differently to basis changes.",
+   "remaining_discrimination": "Absolute magnitudes carry unquantified functional/basis error; the c1-vs-c7 gap (1.50x) is the smallest and would be the first ordering at risk under larger-than-demonstrated perturbations."
+  },
+  {
+   "id": "find_tensor_character",
+   "claim": "Tensor character varies strongly across the series: rho = ||J3||/||J1|| = 0.413 (c1, vector-dominated), 0.967 (c3, near-balanced), 1.010 (c5, near-balanced), 4.052 (c7, septor-dominated). HRS intensity weights differ from amplitude weights: J=1 contributes 93.2% / 71.4% / 69.6% / 12.4% of beta_HRS^2 for c1/c3/c5/c7, so c7's HRS signal is 87.6% septor-derived even though its total tensor amplitude is small.",
+   "assessment": "supported",
+   "system_ids": [
+    "compound_1",
+    "compound_3",
+    "compound_5",
+    "compound_7"
+   ],
+   "measurement_ids": [
+    "meas_rho1",
+    "meas_rho3",
+    "meas_rho5",
+    "meas_rho7",
+    "meas_f11",
+    "meas_f13",
+    "meas_f15",
+    "meas_f17",
+    "meas_dr1",
+    "meas_dr3",
+    "meas_dr5",
+    "meas_dr7"
+   ],
+   "evidence_ids": [
+    "ev_hrs1",
+    "ev_hrs3",
+    "ev_hrs5",
+    "ev_hrs7",
+    "ev_parse_code"
+   ],
+   "reasoning_summary": "Irreducible decomposition with verified traceless J=3; beta_HRS^2=(2/9)||J1||^2+(2/21)||J3||^2 shows the different weighting explicitly; DR follows consistently (7.31/4.38/4.23/1.76).",
+   "scope_and_limitations": "rho near unity for c3/c5 is within demonstrated basis sensitivity (rho shifted +75% for c1 under basis change); the c3-vs-c5 rho ordering is unresolved. The qualitative regimes (c1 vector-dominated, c7 septor-dominated) are robust.",
+   "remaining_discrimination": "Whether c3 or c5 is marginally more septor-like cannot be decided at this level; a balanced J=1/J=3 assignment for either is sensitivity-limited."
+  },
+  {
+   "id": "find_structure_response",
+   "claim": "Structure-response association: peri-fusion converts the twisted cata ribbon into progressively flatter, more two-dimensional pi systems (c7: max ring nonplanarity 0.121 A and mean fusion twist 7.9 deg vs 0.38-0.40 A and 28-54 deg for c1/c3/c5), and this flattening accompanies suppression of the vector part (||J1||: 557 -> 15363 -> 1249 -> 135 au) and growth of septor character. The 9-ring c3 combines extended conjugation with retained helical twist and a large vector part, giving the largest beta_HRS; the 15-ring c7 is a flattened, nearly centrosymmetric-like ribbon whose response is small and septor-dominated.",
+   "assessment": "supported",
+   "system_ids": [
+    "compound_1",
+    "compound_3",
+    "compound_5",
+    "compound_7"
+   ],
+   "measurement_ids": [
+    "meas_hrs1",
+    "meas_hrs3",
+    "meas_hrs5",
+    "meas_hrs7",
+    "meas_j11",
+    "meas_j13",
+    "meas_j15",
+    "meas_j17",
+    "meas_twist1",
+    "meas_twist3",
+    "meas_twist5",
+    "meas_twist7",
+    "meas_nb1",
+    "meas_nb3",
+    "meas_nb5",
+    "meas_nb7"
+   ],
+   "evidence_ids": [
+    "ev_desc",
+    "ev_twistdiag",
+    "ev_hrs1",
+    "ev_hrs3",
+    "ev_hrs5",
+    "ev_hrs7",
+    "ev_graphchar"
+   ],
+   "reasoning_summary": "Descriptors computed on identity-mapped minima; the twist/planarity pattern and the J=1/J=3 pattern co-vary across the series; symmetry reasoning (flattened 2D ribbons approach centrosymmetric-like charge distributions that suppress the vector part) is consistent with the computed tensors.",
+   "scope_and_limitations": "Association across four molecules, not a uniquely isolated cause: ring count, peri-fusion, helicity and size co-vary; no controlled structural perturbation series was computed (out of scope).",
+   "remaining_discrimination": "Separating the causal contributions of peri-fusion vs helicity vs conjugation length would require designed derivatives or constrained geometries, which the task excludes."
+  },
+  {
+   "id": "find_sensitivity",
+   "claim": "Demonstrated sensitivity (compound_1): removing diffuse/polarization functions (6-311+G(d,p) -> 6-31G(d)) lowers beta_HRS by 31.2% and raises rho by 74.8% (0.413 -> 0.721); replacing the DFT geometry with the GFN2-xTB geometry changes beta_HRS by -0.8% and rho by -4.4%. All six pairwise beta_HRS orderings are robust to a uniform shift of the demonstrated magnitude; the c3/c5 rho ordering is not. These are robustness screens, NOT calibrated error bounds.",
+   "assessment": "supported",
+   "system_ids": [
+    "compound_1",
+    "compound_3",
+    "compound_5",
+    "compound_7"
+   ],
+   "measurement_ids": [
+    "meas_hrs1_sensbasis",
+    "meas_rho1_sensbasis",
+    "meas_hrs1_sensgeom",
+    "meas_rho1_sensgeom"
+   ],
+   "evidence_ids": [
+    "ev_sensbasis",
+    "ev_sensgeom",
+    "ev_senscmp",
+    "ev_sensbasis_log",
+    "ev_sensgeom_log"
+   ],
+   "reasoning_summary": "Two controlled single-variable variations on one member; relative shifts propagated as a worst-case uniform screen to all pairs; basis set dominates the sensitivity, geometry relaxation is minor.",
+   "scope_and_limitations": "Demonstrated on compound_1 only; transferability to the larger peri-fused members is assumed for the screen, not proven; no statistical or calibrated uncertainty is claimed.",
+   "remaining_discrimination": "Per-member basis sensitivity for c3/c5/c7 was not computed; the near-unity rho balance of c3/c5 remains unresolved."
+  },
+  {
+   "id": "find_balance_unresolved",
+   "claim": "The precise J=1/J=3 balance of compound_3 (rho=0.967) and compound_5 (rho=1.010) is unresolved: their rho ratio (1.044) is far inside the demonstrated basis sensitivity, so which member is more septor-like cannot be decided.",
+   "assessment": "unresolved",
+   "system_ids": [
+    "compound_3",
+    "compound_5"
+   ],
+   "measurement_ids": [
+    "meas_rho3",
+    "meas_rho5",
+    "meas_rho1_sensbasis"
+   ],
+   "evidence_ids": [
+    "ev_hrs3",
+    "ev_hrs5",
+    "ev_senscmp",
+    "ev_sensbasis"
+   ],
+   "reasoning_summary": "rho shifted +75% for c1 under a basis change; a 4.4% c3/c5 difference is not resolvable under that demonstrated sensitivity.",
+   "scope_and_limitations": "Both are clearly NOT strongly vector-dominated like c1 nor strongly septor-dominated like c7; only their mutual ordering is unresolved.",
+   "remaining_discrimination": "Would require per-member basis/functional convergence studies beyond the demonstrated screen."
+  }
+ ],
+ "evidence": [
+  {
+   "id": "ev_systems",
+   "path": "data/systems.json",
+   "sha256": "f566a78756b513f955e01054591a59bf16cc56412b9f23bd732d60c47db1d049",
+   "kind": "source_observation",
+   "origin": "supplied_public_data",
+   "description": "Supplied mapped molecular graphs, formulas, charge and multiplicity for the four helicenes."
+  },
+  {
+   "id": "ev_facts",
+   "path": "data/problem_facts.json",
+   "sha256": "89904530f5348c750716033d227f42f3c09d18bef7c4461d26189aea0d1a391d",
+   "kind": "source_observation",
+   "origin": "supplied_public_data",
+   "description": "Supplied problem facts: beta_HRS and DR definitions, static-limit requirement."
+  },
+  {
+   "id": "ev_graphchar",
+   "path": "outputs/execution_jobs/job_76c1605ca1b5411489205914f04124de/outputs/graph_characterization.json",
+   "sha256": "3d7693ca0785e29dceec4374350c05c55c4427693239a17b0fc72c24a031830e",
+   "kind": "numeric_table",
+   "origin": "agent_generated",
+   "description": "Graph characterization: ring counts, peri-internal carbons, fusion pairs, canonical SMILES."
+  },
+  {
+   "id": "ev_starts",
+   "path": "outputs/execution_jobs/job_908620f493824c9ba2f352f91927b44b/outputs/starts_summary.json",
+   "sha256": "592effdee7ed83929d9e792ab6aff18a41f4e4fad9bc848c8bf8d76344f12701",
+   "kind": "numeric_table",
+   "origin": "agent_generated",
+   "description": "Graph-driven helical start construction summary (all four graph-verified at 1.60 A)."
+  },
+  {
+   "id": "ev_start1",
+   "path": "outputs/execution_jobs/job_908620f493824c9ba2f352f91927b44b/outputs/starts/compound_1_start.xyz",
+   "sha256": "5ed99ae1ca7124ffc338605039ba7f4d693c4bfb85fda19fcd347c067a7942f5",
+   "kind": "structure",
+   "origin": "agent_generated",
+   "description": "compound_1 identity-verified 3D start geometry."
+  },
+  {
+   "id": "ev_start3",
+   "path": "outputs/execution_jobs/job_908620f493824c9ba2f352f91927b44b/outputs/starts/compound_3_start.xyz",
+   "sha256": "896e3d3c321c653909e1d91d7458ddb3165ea34a1e0b30c60050d61857234e4f",
+   "kind": "structure",
+   "origin": "agent_generated",
+   "description": "compound_3 identity-verified 3D start geometry."
+  },
+  {
+   "id": "ev_start5",
+   "path": "outputs/execution_jobs/job_908620f493824c9ba2f352f91927b44b/outputs/starts/compound_5_start.xyz",
+   "sha256": "c850a6e269c36d1769748a6dc9dce9546e95df2406f0499a9889ed67c6887a9d",
+   "kind": "structure",
+   "origin": "agent_generated",
+   "description": "compound_5 identity-verified 3D start geometry."
+  },
+  {
+   "id": "ev_start7",
+   "path": "outputs/execution_jobs/job_908620f493824c9ba2f352f91927b44b/outputs/starts/compound_7_start.xyz",
+   "sha256": "3bdfda7b69444b782e02515688800c2603da4030d7d9c4cad313d19546faf308",
+   "kind": "structure",
+   "origin": "agent_generated",
+   "description": "compound_7 identity-verified 3D start geometry."
+  },
+  {
+   "id": "ev_xtb1",
+   "path": "outputs/execution_jobs/job_bf1e050ffc6a409caab4a05e284b9d75/xtbopt.xyz",
+   "sha256": "0d54d09f32a5adb3c4e4a91b5a1de3c4432c80a7ee4be29f9f4193cf17c0b02e",
+   "kind": "structure",
+   "origin": "agent_generated",
+   "description": "compound_1 GFN2-xTB tight-optimized geometry (round 2, from graph-driven start)."
+  },
+  {
+   "id": "ev_xtb3",
+   "path": "outputs/execution_jobs/job_a5314d131fe3483db2e99f1b80a7887a/xtbopt.xyz",
+   "sha256": "538aa9c78d855ceb0fc9dbb712316e631c43a57df4f58743a7a3e53eefc98f4a",
+   "kind": "structure",
+   "origin": "agent_generated",
+   "description": "compound_3 GFN2-xTB tight-optimized geometry (round 2, from graph-driven start)."
+  },
+  {
+   "id": "ev_xtb5",
+   "path": "outputs/execution_jobs/job_eec28403cfc649fb8894a2a2350bafa2/xtbopt.xyz",
+   "sha256": "e159fa271c309c8be38632eb4f795c3b69abdbbbec77e32fa3969f167e774a6a",
+   "kind": "structure",
+   "origin": "agent_generated",
+   "description": "compound_5 GFN2-xTB tight-optimized geometry (round 2, from graph-driven start)."
+  },
+  {
+   "id": "ev_xtb7",
+   "path": "outputs/execution_jobs/job_f2998e38bc3541f69c1e7d5fd4016f9f/xtbopt.xyz",
+   "sha256": "ecbd309ae22c67b2685c22c97d8b984fa46ea2f4009713d9fc523fed16f8d9b6",
+   "kind": "structure",
+   "origin": "agent_generated",
+   "description": "compound_7 GFN2-xTB tight-optimized geometry (round 2, from graph-driven start)."
+  },
+  {
+   "id": "ev_optlog1",
+   "path": "outputs/execution_jobs/job_896743e0334145008b9b66118387e9aa/stdout.log",
+   "sha256": "8f70a7d5a28de45c7218faeca49c005db4e73f5788e37a342db971212eaa9ad8",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "compound_1 B3LYP/6-31G(d) Opt Freq Gaussian log (converged minimum)."
+  },
+  {
+   "id": "ev_geom1",
+   "path": "outputs/execution_jobs/job_83d59bf74b104c0fb99016e180905ce6/outputs/dft_geoms/compound_1_dft.xyz",
+   "sha256": "cc09090eaf873887fc6a68abec012dea16f3d431ace6fe77e84547f738078724",
+   "kind": "structure",
+   "origin": "agent_generated",
+   "description": "compound_1 final DFT geometry (standard orientation)."
+  },
+  {
+   "id": "ev_dftsum1",
+   "path": "outputs/execution_jobs/job_83d59bf74b104c0fb99016e180905ce6/outputs/dft_c1_summary.json",
+   "sha256": "ec2671f5b498332b1c600fb6db974f52675f79bdbd2316e565728d53d5e45caf",
+   "kind": "numeric_table",
+   "origin": "agent_generated",
+   "description": "compound_1 optimization/frequency summary: convergence, lowest frequency, energy, graph check."
+  },
+  {
+   "id": "ev_polarlog1",
+   "path": "outputs/execution_jobs/job_6f6e0776155f40238f2fe64b83ff3597/stdout.log",
+   "sha256": "fcd5f04c330e95145f7c8591b88089ffabb9a850a1ab71e38ee121e66655310e",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "compound_1 B3LYP/6-311+G(d,p) Polar Gaussian log (static beta tensor)."
+  },
+  {
+   "id": "ev_hrs1",
+   "path": "outputs/execution_jobs/job_6adeb04f870f4d71bc989586d814c830/outputs/hrs_c1.json",
+   "sha256": "57c930df67ef126af2f5e3adfaa04b365e0e6faa6dca229ca2aab97d7b8994d5",
+   "kind": "numeric_table",
+   "origin": "agent_generated",
+   "description": "compound_1 static HRS analysis: beta components, J=1/J=3 norms, rho, DR, quadrature cross-check."
+  },
+  {
+   "id": "ev_optlog3",
+   "path": "outputs/execution_jobs/job_8a451b71c1404b55928ae7e9cdc6a935/stdout.log",
+   "sha256": "02d0d15c96a52e3d0fe08c14eccd99e6b5b1682b39c4c648484e6e40b12d4539",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "compound_3 B3LYP/6-31G(d) Opt Freq Gaussian log (converged minimum)."
+  },
+  {
+   "id": "ev_geom3",
+   "path": "outputs/execution_jobs/job_6c4fc4dd0ffb42f0b54b6d989a496db2/outputs/dft_geoms/compound_3_dft.xyz",
+   "sha256": "f1fc43951ade12198543f0a2bf083402226fc76998fea1cfc7091d9b338f41e8",
+   "kind": "structure",
+   "origin": "agent_generated",
+   "description": "compound_3 final DFT geometry (standard orientation)."
+  },
+  {
+   "id": "ev_dftsum3",
+   "path": "outputs/execution_jobs/job_6c4fc4dd0ffb42f0b54b6d989a496db2/outputs/dft_c3_summary.json",
+   "sha256": "753b729ff8bfd9b16ac45e0005854237d7b71ab6d7f15c5aada7ad0be9a3ab93",
+   "kind": "numeric_table",
+   "origin": "agent_generated",
+   "description": "compound_3 optimization/frequency summary: convergence, lowest frequency, energy, graph check."
+  },
+  {
+   "id": "ev_polarlog3",
+   "path": "outputs/execution_jobs/job_396d6f0c53364e53b1348a35a26b2fa2/stdout.log",
+   "sha256": "d190ff1517879561ad10261aed8c507da49366897ad605e49e17c2ca4bfd1b81",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "compound_3 B3LYP/6-311+G(d,p) Polar Gaussian log (static beta tensor)."
+  },
+  {
+   "id": "ev_hrs3",
+   "path": "outputs/execution_jobs/job_3502ae10a43a4b23b1a57eca832974e9/outputs/hrs_c3.json",
+   "sha256": "4f860349f4271ecb20031651959669bcd2bfac7a4af9129fb5825e166f870a74",
+   "kind": "numeric_table",
+   "origin": "agent_generated",
+   "description": "compound_3 static HRS analysis: beta components, J=1/J=3 norms, rho, DR, quadrature cross-check."
+  },
+  {
+   "id": "ev_optlog5",
+   "path": "outputs/execution_jobs/job_e340db26183e485a8d2fd22d4a2e0840/stdout.log",
+   "sha256": "cf63ceb9d4129482468cecda9ae3e3ab472b596cfeada0f47bb444cc7e67b013",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "compound_5 B3LYP/6-31G(d) Opt Freq Gaussian log (converged minimum)."
+  },
+  {
+   "id": "ev_geom5",
+   "path": "outputs/execution_jobs/job_04ce68a4ea03427fb26785a6064d98d5/outputs/dft_geoms/compound_5_dft.xyz",
+   "sha256": "323ed4165494d5c02c660659c153f297b9e9c6f390734d6179368e4601d3f32f",
+   "kind": "structure",
+   "origin": "agent_generated",
+   "description": "compound_5 final DFT geometry (standard orientation)."
+  },
+  {
+   "id": "ev_dftsum5",
+   "path": "outputs/execution_jobs/job_04ce68a4ea03427fb26785a6064d98d5/outputs/dft_c5_summary.json",
+   "sha256": "07e0e87d0277993dd36fa9ba9f4265b4921f2cceaa54dacab3155abb3a6fa9d4",
+   "kind": "numeric_table",
+   "origin": "agent_generated",
+   "description": "compound_5 optimization/frequency summary: convergence, lowest frequency, energy, graph check."
+  },
+  {
+   "id": "ev_polarlog5",
+   "path": "outputs/execution_jobs/job_5d0a718be57242f584f6bd8572eb1072/stdout.log",
+   "sha256": "e7eb23538bd15d549de19f65f7f5de8b4b0c66b8dd58a791dd27f6ee39ed727f",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "compound_5 B3LYP/6-311+G(d,p) Polar Gaussian log (static beta tensor)."
+  },
+  {
+   "id": "ev_hrs5",
+   "path": "outputs/execution_jobs/job_4df1cc8896204b5c88d080a749c95a69/outputs/hrs_c5.json",
+   "sha256": "fa4d9ac41ecda7bced2765c3b9883f65cc737576c03fc0c81787fc9d73d8f1d4",
+   "kind": "numeric_table",
+   "origin": "agent_generated",
+   "description": "compound_5 static HRS analysis: beta components, J=1/J=3 norms, rho, DR, quadrature cross-check."
+  },
+  {
+   "id": "ev_optlog7",
+   "path": "outputs/execution_jobs/job_22f1283b87584c95833a94e949edc95c/stdout.log",
+   "sha256": "89dc3de7ac1a2075bfe98d6cc883ad790ebe250d37480fc8212d687398953825",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "compound_7 B3LYP/6-31G(d) Opt Freq Gaussian log (converged minimum)."
+  },
+  {
+   "id": "ev_geom7",
+   "path": "outputs/execution_jobs/job_b36790bfeb604647a701c2dacb24d5cb/outputs/dft_geoms/compound_7_dft_v3.xyz",
+   "sha256": "7efb35f762c1bb3c2c76d7f67c71cc7a75f1478c14d656b8ea971e8a52f6b155",
+   "kind": "structure",
+   "origin": "agent_generated",
+   "description": "compound_7 final DFT geometry (standard orientation)."
+  },
+  {
+   "id": "ev_dftsum7",
+   "path": "outputs/execution_jobs/job_b36790bfeb604647a701c2dacb24d5cb/outputs/dft_c7_summary_v3.json",
+   "sha256": "5909c74f210e54e7a70ec0f78f044a4a9f1b22c6685f28d64d00c7f96c6d2428",
+   "kind": "numeric_table",
+   "origin": "agent_generated",
+   "description": "compound_7 optimization/frequency summary: convergence, lowest frequency, energy, graph check."
+  },
+  {
+   "id": "ev_polarlog7",
+   "path": "outputs/execution_jobs/job_9c25c820f0764a299d2c0d14a393c9f9/stdout.log",
+   "sha256": "65c8020cd2ecfcc9ae18d4a4c43e7c22b240a0cb9a84494cf818a3e71ad32472",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "compound_7 B3LYP/6-311+G(d,p) Polar Gaussian log (static beta tensor)."
+  },
+  {
+   "id": "ev_hrs7",
+   "path": "outputs/execution_jobs/job_06651eed889746dbbd383daba8c64765/outputs/hrs_c7.json",
+   "sha256": "6e3154ad7f7e341fc6536d7af6ff5138ba2c75ef95195e0eebc582ce7ed294ec",
+   "kind": "numeric_table",
+   "origin": "agent_generated",
+   "description": "compound_7 static HRS analysis: beta components, J=1/J=3 norms, rho, DR, quadrature cross-check."
+  },
+  {
+   "id": "ev_sensbasis_log",
+   "path": "outputs/execution_jobs/job_0d3659511a9b4342b50480e123b8b0e0/stdout.log",
+   "sha256": "7b25f07f50f397a003c5053b4d50610e031c55a947c496777829f13b29b4ac73",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "compound_1 Polar at B3LYP/6-31G(d) (smaller-basis sensitivity variant)."
+  },
+  {
+   "id": "ev_sensbasis",
+   "path": "outputs/execution_jobs/job_b4a47ee79768412d8ed1ba3856f93cd1/outputs/hrs_c1_sensbasis.json",
+   "sha256": "6d73af0e1d7fb8c6c78bfad8392d32724c2a0a40bec4c50a823113d5925b75b2",
+   "kind": "numeric_table",
+   "origin": "agent_generated",
+   "description": "compound_1 HRS analysis, smaller-basis variant."
+  },
+  {
+   "id": "ev_sensgeom_log",
+   "path": "outputs/execution_jobs/job_f4436c8cd1b4419d9ec0371edb66a408/stdout.log",
+   "sha256": "5c8d35e8da7cf8e9481234ddf9dbbc7500e965ce4b00ae690f55df753c6d728b",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "compound_1 Polar at GFN2-xTB geometry (geometry sensitivity variant)."
+  },
+  {
+   "id": "ev_sensgeom",
+   "path": "outputs/execution_jobs/job_975441661412417aba17be2eb401a82c/outputs/hrs_c1_sensgeom.json",
+   "sha256": "441eb26d76d8b095bab430aa8c818dedcf2aae510a67e278fa73756a96c7c146",
+   "kind": "numeric_table",
+   "origin": "agent_generated",
+   "description": "compound_1 HRS analysis, xTB-geometry variant."
+  },
+  {
+   "id": "ev_senscmp",
+   "path": "outputs/execution_jobs/job_a23968ed65d34b83b81ea19b0fad3cc5/outputs/sensitivity.json",
+   "sha256": "8c205b1819f0eeb202dcce6e14d526afff24845371479299e770071127f50a71",
+   "kind": "numeric_table",
+   "origin": "agent_generated",
+   "description": "Sensitivity comparison: relative shifts and pairwise robustness screen (not calibrated errors)."
+  },
+  {
+   "id": "ev_desc",
+   "path": "outputs/execution_jobs/job_869f457d86a14a27b0de3bd205670a74/outputs/descriptors.json",
+   "sha256": "cf34ed4006fb99848d286916c0560f36e0971223b3cdc7109bc176a5b171055d",
+   "kind": "numeric_table",
+   "origin": "agent_generated",
+   "description": "Graph and geometry descriptors for all four systems (association analysis)."
+  },
+  {
+   "id": "ev_c7wrong",
+   "path": "outputs/execution_jobs/job_4a9d1fea45f44534b3d33de4611ef93a/outputs/dft_c7_summary.json",
+   "sha256": "0bcc074a4beb60a73bc675bf08b017768703020b7c8f231a2be00e6350ecf99c",
+   "kind": "failure_log",
+   "origin": "agent_generated",
+   "description": "compound_7 first corrected DFT run: converged but graph check FAILED (spurious inner-rim bonds)."
+  },
+  {
+   "id": "ev_c7diag",
+   "path": "outputs/execution_jobs/job_73daee144b55460cb34a8ba6dba3b857/outputs/diag_c7_dft.json",
+   "sha256": "942534fd0b3490fb635f6cd768b15424435ab9a45f33634397314ddd747de36c",
+   "kind": "failure_log",
+   "origin": "agent_generated",
+   "description": "Diagnostic of compound_7 collapsed-helix geometry: degree-4 carbons, 1.45 A nonbonded contacts."
+  },
+  {
+   "id": "ev_twistdiag",
+   "path": "outputs/execution_jobs/job_f639550c53a24dcdbc5a42b19aebcb80/outputs/diag_twist.json",
+   "sha256": "c7253ba039bc84304814115ce4c17fe45be56817a3560b18071eb379a596d4ee",
+   "kind": "numeric_table",
+   "origin": "agent_generated",
+   "description": "Ring planarity and BFS fusion-tree twist diagnostic for all four DFT geometries."
+  },
+  {
+   "id": "ev_c7wrongdeck",
+   "path": "outputs/execution_jobs/job_c204fac98ab64bee99498b6506ca0689/input.com",
+   "sha256": "aa0694dd23cfabcb5af1f5c79b1db8f802d889102a5c58bba2629cb5f7534148",
+   "kind": "failure_log",
+   "origin": "agent_generated",
+   "description": "Truncated compound_7 opt+freq deck (44 C instead of 52 C) from a shell header-rebuild bug; job cancelled, never used for science."
+  },
+  {
+   "id": "ev_parse_code",
+   "path": "outputs/execution_jobs/job_6adeb04f870f4d71bc989586d814c830/code/agent_program.py",
+   "sha256": "24244011acf23fdeef91e4c416635053194e81422beae85fc328a1469a5b6670",
+   "kind": "analysis_code",
+   "origin": "agent_generated",
+   "description": "Static-HRS analysis program: tensor reconstruction, J decomposition, analytic+quadrature averages."
+  },
+  {
+   "id": "ev_extract_code",
+   "path": "outputs/execution_jobs/job_83d59bf74b104c0fb99016e180905ce6/code/agent_program.py",
+   "sha256": "d9e51d3653160e0a3c12a9bd7573be59f9b825881b7bf8cff032a21c51d06ba2",
+   "kind": "analysis_code",
+   "origin": "agent_generated",
+   "description": "DFT geometry/frequency extraction and graph verification program."
+  },
+  {
+   "id": "ev_desc_code",
+   "path": "outputs/execution_jobs/job_869f457d86a14a27b0de3bd205670a74/code/agent_program.py",
+   "sha256": "ff9a06781ecd15c2d146f39443f16558d8368d4913a7587ab31833b7c5550a7a",
+   "kind": "analysis_code",
+   "origin": "agent_generated",
+   "description": "Structure descriptor program (graph + geometry, containment mapping)."
+  },
+  {
+   "id": "ev_sens_code",
+   "path": "outputs/execution_jobs/job_a23968ed65d34b83b81ea19b0fad3cc5/code/agent_program.py",
+   "sha256": "e4b65718ed3514be7f667c14f19ae4c1a4ab200f7f5142e18830f2958ca72854",
+   "kind": "analysis_code",
+   "origin": "agent_generated",
+   "description": "Sensitivity comparison program."
+  }
+ ],
+ "resources": {
+  "engine_calls": 35,
+  "wall_seconds": null,
+  "cpu_core_hours": null,
+  "peak_memory_MB": null,
+  "accounting_basis": "Managed-job records: 32 tracked jobs plus 3 cancelled wrong-composition opt+freq jobs; wall/cpu/memory are per-job sampled values in outputs/execution_jobs/*/status.json and collection.json (aggregate not summed here to avoid double-counting overlapping reservations)."
+ },
+ "conclusion": {
+  "answer": "Static beta_HRS (B3LYP/6-311+G(d,p)//B3LYP/6-31G(d), omega=0, isotropic HRS average, 1e-30 esu): compound_3 = 74.05, compound_5 = 6.10, compound_1 = 2.35, compound_7 = 1.56. The structure-response relationship is non-monotonic in size: the 9-ring peri-fused helicene (c3) has by far the largest response because it combines extended conjugation with a retained helical twist and a large vector (J=1) component; further peri-fusion flattens the ribbon (c5, c7), suppressing the vector part and shifting the tensor toward septor (J=3) character, with the 15-ring c7 nearly planar per ring, septor-dominated (rho=4.05) and weakly responding. Tensor character: rho = 0.413 (c1), 0.967 (c3), 1.010 (c5), 4.052 (c7); HRS intensity weights J=1 and J=3 differently ((2/9) vs (2/21) in beta_HRS^2), so amplitude dominance and intensity contribution are distinct (c7: 5.7% J=1 amplitude but 12.4% J=1 intensity). All beta_HRS pair orderings survive the demonstrated basis (-31%)/geometry (-0.8%) sensitivity; the c3/c5 near-unity rho balance is unresolved. Associations are not uniquely isolated causes.",
+  "assessment": "supported",
+  "finding_ids": [
+   "find_series",
+   "find_tensor_character",
+   "find_structure_response",
+   "find_sensitivity",
+   "find_balance_unresolved"
+  ],
+  "evidence_ids": [
+   "ev_hrs1",
+   "ev_hrs3",
+   "ev_hrs5",
+   "ev_hrs7",
+   "ev_senscmp",
+   "ev_desc",
+   "ev_twistdiag"
+  ],
+  "coverage_of_question": "All three required results addressed: (1) comparable static beta_HRS for all four with stated convention/units and quantified differences; (2) J=1/J=3 norms, rho, and the amplitude-vs-intensity distinction, with the c3/c5 balance left unresolved under demonstrated sensitivity; (3) structure-response physics connected via quantified descriptors, with sensitivity effects on comparisons reported and explicitly not calibrated.",
+  "limitations": "Single functional (B3LYP) and one response basis for the baseline; sensitivity demonstrated on compound_1 only; static electronic response only (no vibrational/finite-frequency contributions); gas phase, one enantiomer; four-member associational series cannot isolate a unique structural cause; c7 required a direct-from-start DFT route after an xTB-seeded collapse, documented as a failed attempt."
+ },
+ "incomplete_work": [
+  {
+   "missing": "Per-member basis/functional convergence for c3/c5/c7 (only compound_1 sensitivity was computed).",
+   "reason": "Resource/time prioritization: the four-member baseline series plus two controlled variants on c1 already resolve all beta_HRS orderings; the remaining unresolved item (c3/c5 rho balance) is flagged rather than forced.",
+   "attempt_evidence_ids": [
+    "ev_senscmp",
+    "ev_sensbasis"
+   ],
+   "recovery_condition": "Run 6-31G(d) and larger-basis Polar for c3/c5 (and c7) at their DFT minima; compare rho shifts per member."
+  },
+  {
+   "missing": "Unique causal isolation of peri-fusion vs helicity vs conjugation length.",
+   "reason": "Out of scope: the task excludes new derivatives and prescribed torsion grids; the four supplied systems co-vary in all three descriptors.",
+   "attempt_evidence_ids": [
+    "ev_desc"
+   ],
+   "recovery_condition": "Designed derivative series or constrained-geometry scans (outside this task's scope)."
+  },
+  {
+   "missing": "Vibrational (nuclear relaxation) and finite-frequency contributions to beta.",
+   "reason": "The question explicitly requires the static electronic limit at zero optical frequency; 4556 nm data are not static.",
+   "attempt_evidence_ids": [
+    "ev_facts"
+   ],
+   "recovery_condition": "Finite-field nuclear-relaxation or dynamic CPHF calculations if a non-static observable were requested."
+  }
+ ]
+}

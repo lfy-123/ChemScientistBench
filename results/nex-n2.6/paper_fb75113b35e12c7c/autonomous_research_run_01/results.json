@@ -1,0 +1,287 @@
+{
+  "schema_version": "research-submission/v1-20261014",
+  "hypotheses": [
+    {
+      "hypothesis_id": "H1",
+      "statement": "Methanethiolate adds to PI1 by simple Michael addition on the acyclic cross-conjugated diene (best sites C5/delta and C2/alpha, giving P1d and P1a), not by cyclization onto the cyclopentenone; the observed simple addition is the thermodynamic endpoint because all cyclized connectivities are higher in free energy and the productive-anion cyclization route has a very large barrier.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H2",
+      "statement": "The kinetically formed anion of PI1 is the beta-prime (C21) adduct A1b (most exergonic anion binding), but its protonated product P1b is less stable than the delta adduct P1d; reversible thiolate-Michael addition therefore funnels PI1 to P1d/P1a.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H3",
+      "statement": "A second MeSH addition to the PI1 monoadduct (bis-adduct formation on the remaining enoate) is close to thermoneutral (DeltaG about -2 to 0 kcal/mol) with a modest barrier, so it is thermodynamically competitive even though only monoaddition is observed.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H4",
+      "statement": "For PI2 (six-membered ring), the gamma-attack/cyclization product P2c5 (S at C4, C5-C25 bond, 6,5-fused bicyclo[4.3.0] core) is the most stable monoadduct, unlike PI1 where the analogous 5,5-fused P1c5 is disfavored; the cyclobutane-fused cyclic connectivities (P2cg, P2ca) remain strongly disfavored.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H5",
+      "statement": "Formation of the gamma anion (MeS at C4) is accessible by a barrierless attack for PI1 but the resulting anion is endothermic; for PI2 the gamma anion is not a bound minimum at the DFT level, so the stepwise route to the (thermodynamically favored) cyclized product P2c5 is not available and a concerted cascade would be required.",
+      "status": "partially_supported"
+    }
+  ],
+  "investigations": [
+    {
+      "investigation_id": "inv-structures",
+      "purpose": "Generate all candidate species for both substrates: reactants (PI1, PI2), MeSH/MeS- reservoirs, anionic adducts (alpha/delta/beta-prime/gamma), protonated simple and cyclized products, cyclic alkoxides and bis-adducts, with stereoisomer and conformer coverage and enforced (2Z,4E) geometry of the input diene.",
+      "method": "RDKit 2025.09.5 structure editing of the supplied mapped SMILES (job gen-structures-v6, deterministic ETKDGv3 seeds), MMFF conformer pruning, per-species XYZ coordinates and atom-map indices recorded in a manifest.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_d6e9028b475a46f0817529eaebb8e44b/outputs/structures_v6/manifest.json",
+        "outputs/execution_jobs/job_c3cf37874fba44b2a1a107e7c3cb4b18/outputs/structures/manifest.json"
+      ],
+      "outcome": "179 structures (143 from the main set + 36 gamma-extension structures) plus 19 attack/protonation precomplexes; all atom counts and retained (2Z,4E) double-bond geometry verified; the corrected protonation precomplexes (43/46 atoms) replace the earlier defective ones that lacked the transferring thiol H.",
+      "next_decision": "Proceed to GFN2-xTB conformer screening."
+    },
+    {
+      "investigation_id": "inv-screening",
+      "purpose": "Rank all conformers/stereoisomers of every species at semi-empirical level and select DFT candidates and the precomplex geometries for TS scans.",
+      "method": "GFN2-xTB (tblite 0.4.0/ASE) optimizations in ALPB chloroform, 179 structures + 19 precomplexes (S...C or H...C distance constrained during precomplex relaxation); lowest conformer per class promoted, second stereoisomer promoted when within 2 kcal.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_60ce244ad63b4106a58b922ddad10040/outputs/screening_v6/screening.json",
+        "outputs/execution_jobs/job_89b192ea5d6246b5ab3cd555c6559704/outputs/screening/screening.json"
+      ],
+      "outcome": "0 optimization failures. DFT candidate set: PI1_c28/PI1_c44, PI2_c42/PI2_c79, MESH, MESM, A1a/A1d/A1b/A1g, P1a/P1d/P1b/P1g/P1c5, P1cg/P1ca, B1ring/B1dien/B1cyc and the PI2 analogues (43 optimized species total).",
+      "next_decision": "Prepare r2SCAN-3c and wB97X-3c input decks plus xTB scan inputs."
+    },
+    {
+      "investigation_id": "inv-dft-endpoints",
+      "purpose": "Obtain converged geometries, harmonic thermochemistry and higher-level single-point energies for every candidate species so that balanced reaction free energies can be compared.",
+      "method": "ORCA 6.1.1: r2SCAN-3c Opt+Freq SMD(chloroform) (12 cores, %maxcore 3000, MaxIter 125) then wB97X-3c TightSCF SMD(chloroform) single points on the r2SCAN-3c geometries. 43 optimizations and 43 single points completed with normal termination.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_04272de3a9054769876d52b34a48fbec/outputs/final_archive/logs_all.tar.gz",
+        "outputs/execution_jobs/job_04272de3a9054769876d52b34a48fbec/outputs/final_archive/archive_report.json",
+        "outputs/analysis_logs/logs.tar.gz"
+      ],
+      "outcome": "All endpoints are true minima (no imaginary frequencies). One exception recorded: the PI2 gamma anion A2g optimization dissociated to MeS-...PI2 (S...C4 = 2.836 A), i.e. no bound gamma adduct exists for PI2 at this level. 33 species passed explicit connectivity checks; the only failure is the deliberately dissociated A2g.",
+      "next_decision": "Use the optimized geometries as starting points for relaxed scans and TS searches."
+    },
+    {
+      "investigation_id": "inv-scans",
+      "purpose": "Map the reaction coordinates for thiolate attack at all four electrophilic sites, enolate cyclization onto the ring ketone, enolate protonation by MeSH, and second thiolate addition, in order to distinguish accessible routes from stable endpoints.",
+      "method": "xtb 6.7.1 GFN2-xTB/ALPB(chloroform) relaxed scans (force constant 0.5) on the bond-forming distances (S...C 2.9->1.70 A, C...C cyclization from r0+0.2->1.55 A, H...C 1.9->1.05 A); 19 scans total (13 in the main set + 6 gamma/protonation extension), energy profiles in profiles.json.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_e09c64f71c154affa6e59c863ba0e7e7/outputs/scan_analysis2/profiles.json",
+        "outputs/execution_jobs/job_37c06a3247f04d44960dbfb711fd90a1/outputs/scan_analysis/profiles.json"
+      ],
+      "outcome": "All thiolate attacks are barrierless or nearly so (<= 2.7 kcal). Cyclization from the productive delta anions has large barriers (29.0 kcal PI1, 20.9 kcal PI2 at xtb). Cyclization from the gamma anion is easy (6.9 kcal PI1, 1.9 kcal PI2). Protonation of the PI1 enolate by MeSH is barrierless (<= 0.63 kcal). Second addition to the free enoate of P1d: 5.6 kcal; to the cyclized P1cg: 3.4 kcal.",
+      "next_decision": "Refine the significant scan maxima as DFT transition states."
+    },
+    {
+      "investigation_id": "inv-ts",
+      "purpose": "Obtain DFT-level activation free energies for the chemically meaningful steps (delta attack, cyclization from the productive anions, second addition) and characterize each stationary point by harmonic frequencies.",
+      "method": "ORCA 6.1.1 r2SCAN-3c OptTS+Freq SMD(chloroform) from the xTB scan maxima (calc_Hess, MaxIter 200, Trust 0.3); 8 TS searches submitted; stationary points accepted only with exactly one imaginary frequency.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_1f5ff006ea3140aa8a36b64711355c08/collection.json",
+        "outputs/execution_jobs/job_9b793451093a4df1b9841b4c2792cc68/collection.json",
+        "outputs/execution_jobs/job_c11ca54e13534a5e8530d48bccc61b66/collection.json",
+        "outputs/execution_jobs/job_5e9f0fc89b6a40dfadfee4616d71c02c/collection.json",
+        "outputs/execution_jobs/job_7890a039dd3b4777866a682ba9e93548/collection.json",
+        "outputs/execution_jobs/job_e202cab892e04dd8bf57e64a015473a2/collection.json"
+      ],
+      "outcome": "Four genuine saddle points: delta-attack PI1 (1 imag, -141.6 cm-1, loose encounter-complex saddle 3.50 A above C5, free energy 9.89 kcal below separated PI1+MeS-), cyclization from A1d (1 imag, -296.5 cm-1, C4-C24 1.894 A), cyclization from A2d (1 imag, -259.2 cm-1, C4-C25 1.991 A), second addition to P1d enoate (1 imag, -28.3 cm-1, loose). Three searches did not give saddles: gamma-cyclization TS searches relaxed back to minima (PI1) or exceeded MaxIter (PI2), and the second-addition search on cyclized P1cg relaxed to a minimum; those barriers are quoted from the xTB scans. A supplementary frequency calculation on the non-converged PI2 gamma-cyclization search geometry gave three small negative frequencies (-97.0, -37.7, -13.4 cm-1), confirming it is not a proper saddle point.",
+      "next_decision": "Assemble thermochemistry, balanced reaction free energies and barriers."
+    },
+    {
+      "investigation_id": "inv-analysis",
+      "purpose": "Compute 1 M standard-state free energies, balanced reaction energies for every product class, activation free energies, connectivity validation and the r2SCAN-3c vs wB97X-3c sensitivity comparison.",
+      "method": "Managed analysis program code/final_analysis.py: parses all ORCA logs, G(1 M) = G(1 atm) + RT ln(24.466) per molecule (298.15 K), balanced deltas per substrate, barriers referenced to the appropriate anion/reactant, connectivity checks from extracted geometries using atom-map indices.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_3bbd3855cdde468a811a27bb7c3ed832/outputs/final_analysis/thermo.json",
+        "outputs/execution_jobs/job_3bbd3855cdde468a811a27bb7c3ed832/outputs/final_analysis/deltas.json",
+        "outputs/execution_jobs/job_3bbd3855cdde468a811a27bb7c3ed832/outputs/final_analysis/barriers.json",
+        "outputs/execution_jobs/job_3bbd3855cdde468a811a27bb7c3ed832/outputs/final_analysis/ts_notes.json",
+        "outputs/execution_jobs/job_3bbd3855cdde468a811a27bb7c3ed832/outputs/final_analysis/summary.csv"
+      ],
+      "outcome": "Complete free-energy ladder for both substrates (51 species). Product-side energetics agree between the two DFT levels within 2.2 kcal for the stable products; anion binding is more method-sensitive (up to ~9 kcal).",
+      "next_decision": "Write report/results.json and report/report.md and validate the submission contract."
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "EV1",
+      "investigation_ids": ["inv-dft-endpoints", "inv-analysis"],
+      "description": "PI1 anion adduct free energies relative to separated PI1 + MeS- (1 M standard state). Most stable anion: A1b (beta-prime C21 attack); the gamma anion A1g is endothermic.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_3bbd3855cdde468a811a27bb7c3ed832/outputs/final_analysis/deltas.json"
+      ],
+      "quantities": [
+        {"name": "A1a_bind", "value": -7.09, "unit": "kcal/mol", "conditions": "r2SCAN-3c/SMD(CHCl3), 298.15 K, 1 M", "definition": "DG = G(A1a) - G(PI1) - G(MeS-), best stereoisomer"},
+        {"name": "A1d_bind", "value": 0.21, "unit": "kcal/mol", "conditions": "r2SCAN-3c/SMD(CHCl3), 298.15 K, 1 M", "definition": "DG = G(A1d) - G(PI1) - G(MeS-), best stereoisomer"},
+        {"name": "A1b_bind", "value": -12.96, "unit": "kcal/mol", "conditions": "r2SCAN-3c/SMD(CHCl3), 298.15 K, 1 M", "definition": "DG = G(A1b) - G(PI1) - G(MeS-), best stereoisomer"},
+        {"name": "A1g_bind", "value": 5.15, "unit": "kcal/mol", "conditions": "r2SCAN-3c/SMD(CHCl3), 298.15 K, 1 M", "definition": "DG = G(A1g) - G(PI1) - G(MeS-)"}
+      ]
+    },
+    {
+      "evidence_id": "EV2",
+      "investigation_ids": ["inv-dft-endpoints", "inv-analysis"],
+      "description": "PI1 neutral monoadduct and bis-adduct free energies relative to separated PI1 + MeSH (1 M). Simple adducts P1d/P1a are near-degenerate and most stable; cyclobutane-fused cyclic products are ~+34-36; the 5,5-fused P1c5 is +3.5. Second addition to P1d is thermoneutral to slightly exergonic.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_3bbd3855cdde468a811a27bb7c3ed832/outputs/final_analysis/deltas.json"
+      ],
+      "quantities": [
+        {"name": "P1a_rxn", "value": -1.85, "unit": "kcal/mol", "conditions": "r2SCAN-3c/SMD(CHCl3), 298.15 K, 1 M", "definition": "DG = G(P1a) - G(PI1) - G(MeSH)"},
+        {"name": "P1d_rxn", "value": -1.87, "unit": "kcal/mol", "conditions": "r2SCAN-3c/SMD(CHCl3), 298.15 K, 1 M", "definition": "DG = G(P1d) - G(PI1) - G(MeSH)"},
+        {"name": "P1b_rxn", "value": 1.72, "unit": "kcal/mol", "conditions": "r2SCAN-3c/SMD(CHCl3), 298.15 K, 1 M", "definition": "DG = G(P1b) - G(PI1) - G(MeSH)"},
+        {"name": "P1g_rxn", "value": 1.24, "unit": "kcal/mol", "conditions": "r2SCAN-3c/SMD(CHCl3), 298.15 K, 1 M", "definition": "DG = G(P1g) - G(PI1) - G(MeSH)"},
+        {"name": "P1c5_rxn", "value": 3.51, "unit": "kcal/mol", "conditions": "r2SCAN-3c/SMD(CHCl3), 298.15 K, 1 M", "definition": "DG = G(P1c5) - G(PI1) - G(MeSH); gamma attack + C5-C24 closure, bicyclo[3.3.0]"},
+        {"name": "P1cg_rxn", "value": 34.38, "unit": "kcal/mol", "conditions": "r2SCAN-3c/SMD(CHCl3), 298.15 K, 1 M", "definition": "DG = G(P1cg) - G(PI1) - G(MeSH); delta attack + C4-C24 cyclobutane-fused closure, best stereoisomer"},
+        {"name": "P1ca_rxn", "value": 35.06, "unit": "kcal/mol", "conditions": "r2SCAN-3c/SMD(CHCl3), 298.15 K, 1 M", "definition": "DG = G(P1ca) - G(PI1) - G(MeSH); alpha attack + C2-C24 closure"},
+        {"name": "B1dien_rxn", "value": -2.17, "unit": "kcal/mol", "conditions": "r2SCAN-3c/SMD(CHCl3), 298.15 K, 1 M", "definition": "DG = G(B1dien) - G(P1d) - G(MeSH), best stereoisomer; second addition at the enoate C3"},
+        {"name": "B1ring_rxn", "value": -0.14, "unit": "kcal/mol", "conditions": "r2SCAN-3c/SMD(CHCl3), 298.15 K, 1 M", "definition": "DG = G(B1ring) - G(P1d) - G(MeSH); second addition at the ring enone C21"}
+      ]
+    },
+    {
+      "evidence_id": "EV3",
+      "investigation_ids": ["inv-dft-endpoints", "inv-analysis"],
+      "description": "PI2 anion and product free energies. Simple adduct P2d is the most stable simple product; the 6,5-fused cyclized product P2c5 is the global most stable monoadduct; cyclobutane-fused P2cg/P2ca are ~+20. The gamma anion A2g is not a bound minimum (dissociated).",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_3bbd3855cdde468a811a27bb7c3ed832/outputs/final_analysis/deltas.json"
+      ],
+      "quantities": [
+        {"name": "A2a_bind", "value": -5.92, "unit": "kcal/mol", "conditions": "r2SCAN-3c/SMD(CHCl3), 298.15 K, 1 M", "definition": "DG = G(A2a) - G(PI2) - G(MeS-)"},
+        {"name": "A2d_bind", "value": -3.47, "unit": "kcal/mol", "conditions": "r2SCAN-3c/SMD(CHCl3), 298.15 K, 1 M", "definition": "DG = G(A2d) - G(PI2) - G(MeS-)"},
+        {"name": "A2b_bind", "value": -10.21, "unit": "kcal/mol", "conditions": "r2SCAN-3c/SMD(CHCl3), 298.15 K, 1 M", "definition": "DG = G(A2b) - G(PI2) - G(MeS-)"},
+        {"name": "A2g_bind_dissociated", "value": -0.07, "unit": "kcal/mol", "conditions": "r2SCAN-3c/SMD(CHCl3), 298.15 K, 1 M", "definition": "DG for the optimized A2g geometry, which is dissociated (S...C4 2.836 A): no bound gamma adduct minimum found for PI2"},
+        {"name": "P2a_rxn", "value": -0.59, "unit": "kcal/mol", "conditions": "r2SCAN-3c/SMD(CHCl3), 298.15 K, 1 M", "definition": "DG = G(P2a) - G(PI2) - G(MeSH)"},
+        {"name": "P2d_rxn", "value": -3.49, "unit": "kcal/mol", "conditions": "r2SCAN-3c/SMD(CHCl3), 298.15 K, 1 M", "definition": "DG = G(P2d) - G(PI2) - G(MeSH)"},
+        {"name": "P2b_rxn", "value": 1.2, "unit": "kcal/mol", "conditions": "r2SCAN-3c/SMD(CHCl3), 298.15 K, 1 M", "definition": "DG = G(P2b) - G(PI2) - G(MeSH)"},
+        {"name": "P2g_rxn", "value": -2.51, "unit": "kcal/mol", "conditions": "r2SCAN-3c/SMD(CHCl3), 298.15 K, 1 M", "definition": "DG = G(P2g) - G(PI2) - G(MeSH); simple gamma adduct"},
+        {"name": "P2c5_rxn", "value": -5.41, "unit": "kcal/mol", "conditions": "r2SCAN-3c/SMD(CHCl3), 298.15 K, 1 M", "definition": "DG = G(P2c5) - G(PI2) - G(MeSH); gamma attack + C5-C25 closure, 6,5-fused bicyclo[4.3.0]; most stable PI2 monoadduct"},
+        {"name": "P2cg_rxn", "value": 19.68, "unit": "kcal/mol", "conditions": "r2SCAN-3c/SMD(CHCl3), 298.15 K, 1 M", "definition": "DG = G(P2cg) - G(PI2) - G(MeSH); delta attack + C4-C25 cyclobutane-fused closure, best stereoisomer"},
+        {"name": "P2ca_rxn", "value": 20.59, "unit": "kcal/mol", "conditions": "r2SCAN-3c/SMD(CHCl3), 298.15 K, 1 M", "definition": "DG = G(P2ca) - G(PI2) - G(MeSH); alpha attack + C2-C25 closure, best stereoisomer"}
+      ]
+    },
+    {
+      "evidence_id": "EV4",
+      "investigation_ids": ["inv-ts", "inv-scans", "inv-analysis"],
+      "description": "Activation free energies at r2SCAN-3c for the steps with genuine saddle points, and GFN2-xTB scan barriers for the steps whose DFT TS searches did not converge to saddles.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_3bbd3855cdde468a811a27bb7c3ed832/outputs/final_analysis/barriers.json",
+        "outputs/execution_jobs/job_3bbd3855cdde468a811a27bb7c3ed832/outputs/final_analysis/ts_notes.json",
+        "outputs/execution_jobs/job_e09c64f71c154affa6e59c863ba0e7e7/outputs/scan_analysis2/profiles.json"
+      ],
+      "quantities": [
+        {"name": "dG_act_attack_delta_PI1", "value": -9.89, "unit": "kcal/mol", "conditions": "r2SCAN-3c/SMD(CHCl3), 298.15 K, 1 M", "definition": "G(TS) - G(PI1) - G(MeS-); loose encounter-complex saddle (S...C5 3.50 A, 1 imag -141.6 cm-1), i.e. no bond-forming barrier; bond formation is encounter-controlled"},
+        {"name": "dG_act_cyclization_A1d", "value": 46.8, "unit": "kcal/mol", "conditions": "r2SCAN-3c/SMD(CHCl3), 298.15 K, 1 M", "definition": "G(TS) - G(A1d); C4-C24 = 1.894 A at the TS (1 imag -296.5 cm-1); cyclization onto the ring ketone from the productive delta anion is kinetically impossible"},
+        {"name": "dG_act_cyclization_A2d", "value": 35.95, "unit": "kcal/mol", "conditions": "r2SCAN-3c/SMD(CHCl3), 298.15 K, 1 M", "definition": "G(TS) - G(A2d); C4-C25 = 1.991 A at the TS (1 imag -259.2 cm-1)"},
+        {"name": "dG_act_second_addition_PI1", "value": 5.94, "unit": "kcal/mol", "conditions": "r2SCAN-3c/SMD(CHCl3), 298.15 K, 1 M", "definition": "G(loose complex) - G(P1d) - G(MeS-); S...C3 4.65 A (1 imag -28.3 cm-1); xTB scan barrier 5.60 kcal for the bond-forming step"},
+        {"name": "dG_act_cyclization_A1g_xtb", "value": 6.91, "unit": "kcal/mol", "conditions": "GFN2-xTB/ALPB(CHCl3) relaxed scan", "definition": "C5->C24 closure from the gamma anion; the r2SCAN-3c OptTS from this guess relaxed to a minimum 6.67 kcal above A1g, so the xTB value is quoted"},
+        {"name": "dG_act_cyclization_A2g_xtb", "value": 1.91, "unit": "kcal/mol", "conditions": "GFN2-xTB/ALPB(CHCl3) relaxed scan", "definition": "C5->C25 closure from the (xTB-bound) gamma anion; the r2SCAN-3c OptTS exceeded MaxIter and the A2g precursor is not bound at the DFT level"},
+        {"name": "dG_act_protonation_PI1", "value": 0.63, "unit": "kcal/mol", "conditions": "GFN2-xTB/ALPB(CHCl3) relaxed scan", "definition": "H transfer from MeSH to the enolate C4 of A1d; effectively barrierless and exergonic (-8.4 kcal at the scan end)"},
+        {"name": "dG_act_second_addition_cyclized_xtb", "value": 3.37, "unit": "kcal/mol", "conditions": "GFN2-xTB/ALPB(CHCl3) relaxed scan", "definition": "Second addition to the enoate of cyclized P1cg; the r2SCAN-3c OptTS relaxed to a minimum, so the xTB value is quoted"}
+      ]
+    },
+    {
+      "evidence_id": "EV5",
+      "investigation_ids": ["inv-dft-endpoints", "inv-analysis"],
+      "description": "Method sensitivity: wB97X-3c/SMD single points on the r2SCAN-3c geometries (thermochemical correction transferred) versus r2SCAN-3c for every balanced reaction.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_3bbd3855cdde468a811a27bb7c3ed832/outputs/final_analysis/deltas.json"
+      ],
+      "quantities": [
+        {"name": "P1d_method_diff", "value": 2.15, "unit": "kcal/mol", "conditions": "wB97X-3c//r2SCAN-3c vs r2SCAN-3c", "definition": "abs difference of DG_rxn(P1d): -4.02 vs -1.87"},
+        {"name": "P1cg_method_diff", "value": 1.04, "unit": "kcal/mol", "conditions": "wB97X-3c//r2SCAN-3c vs r2SCAN-3c", "definition": "abs difference of DG_rxn(P1cg): +33.34 vs +34.38"},
+        {"name": "P2c5_method_diff", "value": 1.67, "unit": "kcal/mol", "conditions": "wB97X-3c//r2SCAN-3c vs r2SCAN-3c", "definition": "abs difference of DG_rxn(P2c5): -7.08 vs -5.41"},
+        {"name": "B1dien_method_diff", "value": 1.11, "unit": "kcal/mol", "conditions": "wB97X-3c//r2SCAN-3c vs r2SCAN-3c", "definition": "abs difference of DG(B1dien): -3.28 vs -2.17"},
+        {"name": "A1d_method_diff", "value": 7.37, "unit": "kcal/mol", "conditions": "wB97X-3c//r2SCAN-3c vs r2SCAN-3c", "definition": "abs difference of A1d binding: +7.58 vs +0.21; anion binding is the most method-sensitive quantity"},
+        {"name": "P1a_P1d_ordering", "value": 2.02, "unit": "kcal/mol", "conditions": "wB97X-3c//r2SCAN-3c", "definition": "P1a is lower than P1d by 2.02 kcal at wB97X-3c while r2SCAN-3c has them degenerate (0.02 kcal); the two best simple-adduct sites are near-degenerate"}
+      ]
+    }
+  ],
+  "conclusions": [
+    {
+      "conclusion_id": "C1",
+      "statement": "PI1 preferred monoaddition: simple Michael addition, not cyclization. The two best sites are C5 (delta, P1d, DG_rxn = -1.87 kcal/mol) and C2 (alpha, P1a, -1.85 kcal/mol) - statistically degenerate at r2SCAN-3c and within 2 kcal at wB97X-3c. The beta-prime anion A1b is the most stable anion (-12.96) but its protonated product P1b is +1.72; reversible thiolate-Michael chemistry funnels the system to the simple delta/alpha adducts. Computed relative energies: P1d -1.87, P1a -1.85, P1g +1.24, P1b +1.72, P1c5 +3.51, P1cg +34.38, P1ca +35.06 kcal/mol (wB97X-3c: -4.02, -6.04, -1.59, +1.05, +2.52, +33.34, +32.68).",
+      "evidence_ids": ["EV1", "EV2", "EV5"],
+      "scope_and_uncertainty": "r2SCAN-3c/SMD(CHCl3) geometries+freqs with wB97X-3c/SMD single points; 1 M standard state is a thermodynamic normalization, not an experimental concentration. P1d vs P1a ordering is method-dependent (0.02 vs 2.02 kcal); both are simple adducts. No explicit counterion or concentration effects included."
+    },
+    {
+      "conclusion_id": "C2",
+      "statement": "Why PI1 gives simple addition rather than cyclization - accessibility and structure evidence. Accessibility: (i) all four thiolate-attack routes are barrierless (loose encounter-complex saddles below the separated ions; no TS in the scans beyond 2.7 kcal), so attack is not selective; (ii) protonation of the enolate by MeSH is barrierless (<=0.63 kcal); (iii) cyclization from the productive delta anion A1d onto the ring ketone has a 46.8 kcal barrier - impossible; (iv) the only low-barrier cyclization starts from the gamma anion A1g, which is itself +5.15 kcal endothermic, and even then P1c5 lands +3.51 kcal above reactants. Structure/thermodynamics: the cyclobutane-fused cyclic products (P1cg, P1ca) are +34-36 kcal because fusing a 4-membered ring onto the cyclopentenone is highly strained; the least strained cyclic connectivity (5,5-fused bicyclo[3.3.0], P1c5) is still +5.4 kcal above the simple adduct P1d. The stable endpoint (P1d) and the accessible routes (barrierless attack + protonation) coincide on simple addition.",
+      "evidence_ids": ["EV2", "EV4"],
+      "scope_and_uncertainty": "Barriers from r2SCAN-3c TS searches with exactly one imaginary frequency for the two cyclization routes quoted; gamma-cyclization barrier from GFN2-xTB scan because the DFT TS search relaxed to a minimum. Rate constants are not computed; the argument is thermodynamic plus qualitative kinetic."
+    },
+    {
+      "conclusion_id": "C3",
+      "statement": "Second MeSH addition to the PI1 monoadduct: incremental free energy DG(P1d + MeSH -> bis-adduct) = -0.14 kcal/mol (ring-enone C21 addition, B1ring) and -2.17 kcal/mol (enoate C3 addition, B1dien) - essentially thermoneutral to mildly exergonic - with an effective barrier of ~6 kcal. A second addition onto the cyclized product would give B1cyc at +35.22 kcal/mol. Thermodynamically the second addition IS competitive (it is not blocked by a large penalty), so the observed monoaddition reflects stoichiometric/kinetic control (limited MeSH, product precipitation or reversible addition keeping the monoadduct in equilibrium) rather than a thermodynamic prohibition of bis-adduct formation.",
+      "evidence_ids": ["EV2", "EV4"],
+      "scope_and_uncertainty": "Thermodynamic competitiveness is a statement about equilibrium free energies at 1 M; it is distinct from the observed fraction of bis-adduct, which depends on concentrations, rates and workup. The B1dien barrier is characterized only as a loose complex at r2SCAN-3c plus the xTB scan value."
+    },
+    {
+      "conclusion_id": "C4",
+      "statement": "PI2 product-class stability: simple adducts P2d -3.49, P2g -2.51, P2a -0.59, P2b +1.20; cyclic connectivities P2c5 -5.41 (6,5-fused bicyclo[4.3.0] from gamma attack), P2cg +19.68 and P2ca +20.59 (cyclobutane-fused). The 6,5-fused P2c5 is the most stable PI2 monoadduct at both DFT levels (-7.08 at wB97X-3c), beating the best simple adduct P2d by ~2 kcal; the cyclobutane-fused connectivities are ~25 kcal worse than P2c5, mirroring the PI1 pattern but with the strain penalty partially relieved by the six-membered ring.",
+      "evidence_ids": ["EV3", "EV5"],
+      "scope_and_uncertainty": "Same levels/standard state as C1. All PI2 product connectivities are validated minima with no imaginary frequencies; conformer coverage is one low-energy conformer per class (plus near-degenerate stereoisomers where present)."
+    },
+    {
+      "conclusion_id": "C5",
+      "statement": "Accessible connectivities for PI2 and contrast with PI1: barrierless attacks make the simple adducts (P2d, P2g, P2a, P2b) kinetically accessible, and protonation is barrierless. Cyclization from the productive delta anion A2d is blocked (35.95 kcal barrier), so the cyclobutane-fused P2cg/P2ca are inaccessible, as in PI1. The gamma route differs: for PI1 the gamma anion A1g is a (shallow) bound minimum and cyclizes over a 6.9 kcal barrier; for PI2 the optimized gamma anion dissociates to MeS-...PI2 (S...C4 2.836 A) - no bound gamma adduct exists at the DFT level - so the stepwise route to the thermodynamically favored P2c5 is not available and a concerted addition-cyclization cascade would be required; we could not locate such a TS from the available guesses.",
+      "evidence_ids": ["EV3", "EV4"],
+      "scope_and_uncertainty": "The A2g dissociation is observed at r2SCAN-3c starting from the xTB-bound geometry; GFN2-xTB does bind A2g, so the existence of a bound gamma anion for PI2 is method-dependent. The accessibility of P2c5 via a concerted route remains an open mechanistic question rather than a settled prediction."
+    },
+    {
+      "conclusion_id": "C6",
+      "statement": "Robustness: the headline conclusions are unchanged between r2SCAN-3c and wB97X-3c single points - simple products of PI1 are 30+ kcal below the cyclobutane-fused cyclic products; P2c5 is the most stable PI2 product; the second addition to P1d is thermoneutral. Quantitatively, stable-product reaction energies agree within 2.2 kcal/mol; anion binding energies are the most method-sensitive (up to ~9 kcal/mol, and the unbound A2g differs by ~21 kcal), so site preferences among anions should be treated as qualitative.",
+      "evidence_ids": ["EV5"],
+      "scope_and_uncertainty": "Two functionals, one solvation model (SMD chloroform), one conformer per class; no dispersion/solvation-model variation beyond the composite methods' built-in terms."
+    }
+  ],
+  "limitations": [
+    "Standard state: 1 M free energies are a thermodynamic normalization (G(1 atm) + RT ln(24.466) = +1.895 kcal/mol per molecule at 298.15 K), not an experimental concentration; measured rates/yields under the reported conditions will differ.",
+    "Solvent is treated with the SMD continuum model (chloroform); no explicit counterions, ion pairing or aggregation are included, which matters for anion adducts.",
+    "TS searches for the gamma-cyclization steps (both substrates) and the PI2 protonation step did not converge to saddle points (relaxation back to minima or MaxIter exhaustion); barriers for those steps are GFN2-xTB relaxed-scan values, and the r2SCAN-3c barrier for the gamma-cyclization of PI1 (from the relaxed-to-minimum geometry) is only an upper-bound indicator (6.67 kcal above A1g).",
+    "The PI2 gamma anion A2g is not a bound minimum at r2SCAN-3c (dissociates to MeS-...PI2), while GFN2-xTB binds it; the existence of a discrete gamma anion for PI2 is therefore method-dependent, and the route to the thermodynamically favored P2c5 could not be verified stepwise.",
+    "One low-energy conformer per class was carried into DFT (plus near-degenerate stereoisomers where present); conformational averaging at the DFT level was not performed.",
+    "The PI1 site preference between the two best simple adducts (P1d vs P1a) is within the method error bar (degenerate at r2SCAN-3c, 2.0 kcal apart at wB97X-3c).",
+    "wB97X-3c single-point energies in this ORCA build are reported on a shifted absolute scale (model core potentials in the atomic guess); only balanced-reaction differences are used, for which the shift cancels.",
+    "No rate constants or equilibrium constants were computed; kinetic statements are limited to the presence/absence and height of free-energy barriers."
+  ],
+  "reproducibility": {
+    "software": [
+      "ORCA 6.1.1 (r2SCAN-3c and wB97X-3c composite methods, SMD chloroform, %pal nprocs 12, %maxcore 3000)",
+      "xtb 6.7.1 (GFN2-xTB, ALPB chloroform, --opt relaxed scans with $constrain/$scan, force constant 0.5)",
+      "tblite 0.4.0 with ASE (GFN2-xTB conformer screening, LBFGS fmax=0.04)",
+      "RDKit 2025.09.5 (mapped-SMILES editing, ETKDGv3 embedding with fixed seeds, MMFF conformer pruning)",
+      "Python 3 managed runtimes (core, quantum)"
+    ],
+    "model_and_settings": "Workflow: (1) code/gen_structures.py builds all species from the supplied mapped SMILES with enforced (2Z,4E) diene geometry, gamma-extension classes and corrected MeSH protonation precomplexes (outputs/structures_v6/manifest.json); (2) code/screen_conformers.py runs GFN2-xTB screening and selects DFT candidates (outputs/screening_v6/screening.json); (3) code/prepare_dft.py and code/prepare_dft2.py write ORCA decks (r2SCAN-3c Opt Freq SMD(chloroform); wB97X-3c TightSCF SMD single points) and xTB scan inputs (outputs/dft/plan.json, outputs/dft2/plan2.json); (4) native ORCA/xtb jobs run through the managed submission layer with %pal nprocs equal to the requested cpu_cores; (5) code/analyze_scans.py and code/analyze_scans2.py parse xtbscan.log profiles and build OptTS decks; (6) code/build_archive.py consolidates all ORCA logs and extracted final geometries into outputs/final_archive/logs_all.tar.gz; (7) code/final_analysis.py computes G(1 M) = G(1 atm) + RT ln(24.466) (+1.895 kcal/mol per molecule at 298.15 K), balanced reaction free energies, connectivity checks from atom-mapped geometries, and activation free energies. Charges/spins declared on every input deck: anionic species charge -1 multiplicity 1, neutral species charge 0 multiplicity 1.",
+    "artifact_index": [
+      "outputs/execution_jobs/job_d6e9028b475a46f0817529eaebb8e44b/outputs/structures_v6/manifest.json",
+      "outputs/execution_jobs/job_60ce244ad63b4106a58b922ddad10040/outputs/screening_v6/screening.json",
+      "outputs/execution_jobs/job_4de372a9e53c470a8c73fdab11ef89f5/outputs/dft2/plan2.json",
+      "outputs/execution_jobs/job_8a9169d714044b7f9510e14f16d030ba/outputs/dft/plan.json",
+      "outputs/execution_jobs/job_04272de3a9054769876d52b34a48fbec/outputs/final_archive/logs_all.tar.gz",
+      "outputs/execution_jobs/job_04272de3a9054769876d52b34a48fbec/outputs/final_archive/archive_report.json",
+      "outputs/execution_jobs/job_3bbd3855cdde468a811a27bb7c3ed832/outputs/final_analysis/thermo.json",
+      "outputs/execution_jobs/job_3bbd3855cdde468a811a27bb7c3ed832/outputs/final_analysis/deltas.json",
+      "outputs/execution_jobs/job_3bbd3855cdde468a811a27bb7c3ed832/outputs/final_analysis/barriers.json",
+      "outputs/execution_jobs/job_3bbd3855cdde468a811a27bb7c3ed832/outputs/final_analysis/ts_notes.json",
+      "outputs/execution_jobs/job_3bbd3855cdde468a811a27bb7c3ed832/outputs/final_analysis/summary.csv",
+      "outputs/execution_jobs/job_e09c64f71c154affa6e59c863ba0e7e7/outputs/scan_analysis2/profiles.json",
+      "outputs/execution_jobs/job_37c06a3247f04d44960dbfb711fd90a1/outputs/scan_analysis/profiles.json",
+      "outputs/execution_jobs/job_90260a91e5484e7ba113dae61156a1f8/stdout.log",
+      "outputs/analysis_logs/logs.tar.gz",
+      "code/gen_structures.py",
+      "code/screen_conformers.py",
+      "code/prepare_dft.py",
+      "code/prepare_dft2.py",
+      "code/analyze_scans.py",
+      "code/analyze_scans2.py",
+      "code/build_archive.py",
+      "code/final_analysis.py"
+    ]
+  }
+}

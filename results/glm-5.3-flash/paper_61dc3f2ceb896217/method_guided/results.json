@@ -1,0 +1,282 @@
+{
+  "schema_version": "research-submission/v1-20261014",
+  "hypotheses": [
+    {
+      "hypothesis_id": "H1",
+      "statement": "WG-1's separated absorption and emission bands arise from a bright, predominantly HOMO->LUMO charge-transfer-type S1 excitation localized on the julolidine-styryl-TPA conjugated backbone, followed by excited-state bond-length relaxation (quinoidal-to-benzoidal equalization of the styryl bridge) that stabilizes the relaxed S1 far below the vertical absorption energy, producing a large Stokes separation.",
+      "status": "supported by calculations"
+    },
+    {
+      "hypothesis_id": "H2",
+      "statement": "The physical absorption state differs between the isolated molecule and the solution model: in the isolated molecule the bright backbone excitation is not the lowest singlet root, whereas in the SMD(1,2-ethanediol) model the polar environment stabilizes the charge-transfer bright state into root 1; state matching across environments must use orbital character and oscillator strength, not root number.",
+      "status": "supported by calculations"
+    },
+    {
+      "hypothesis_id": "H3",
+      "statement": "The experimental environment-sensitive optical behavior (glycerol vs ethanol/petroleum-ether mixtures) reflects differential stabilization of the charge-transfer bright state and the relaxed emissive state by the surrounding medium, which the implicit-solvent single-structure models capture only as a static dielectric shift, not viscosity or aggregation dynamics.",
+      "status": "partially supported; implicit-solvent limit stated"
+    }
+  ],
+  "investigations": [
+    {
+      "investigation_id": "INV1_structure",
+      "purpose": "Build the supplied WG-1 monocation (E-styryl) as a 3D structure without altering the molecular graph, preserving charge and configuration for all later calculations.",
+      "method": "RDKit ETKDGv3 conformer generation (seed 0xC0FFEE) + MMFF94 optimization (2000 iterations max) in the managed analysis runtime; SMARTS check of the styryl C=C stereo; outputs an xyz file and structure report.",
+      "status": "completed",
+      "artifact_paths": [
+        "code/build_wg1_structure.py",
+        "outputs/prep/wg1_structure_report.json",
+        "outputs/prep/wg1_mmff.xyz"
+      ],
+      "outcome": "109-atom C56H50N3+ monocation geometry; E configuration confirmed (STEREOE on styryl bond atoms 3-4-5-6); MMFF optimization converged.",
+      "next_decision": "Use the MMFF geometry as the starting structure for all quantum-chemical stages."
+    },
+    {
+      "investigation_id": "INV2_s0_solution",
+      "purpose": "Establish the ground-state structure in the 1,2-ethanediol solution model for absorption evaluation at its geometry.",
+      "method": "ORCA 6.1.1 optimize_geometry action, B3LYP-3c (def2-mSVP with D3BJ and gCP), charge 1, multiplicity 1, SMD solvent 1,2-ethanediol, NormalOpt, max 100 steps, 16 cores.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_c4d15c381dcd4f29807da064a8f6ee20/outputs/optimize_geometry/orca/6dd66137d39a/job.inp",
+        "outputs/execution_jobs/job_c4d15c381dcd4f29807da064a8f6ee20/outputs/optimize_geometry/orca/6dd66137d39a/job.out",
+        "outputs/prep/wg1_s0_eg.xyz"
+      ],
+      "outcome": "Converged ground-state optimization, E = -2326.49510399 Eh; job input verified to contain SMDsolvent \"1,2-ethanediol\".",
+      "next_decision": "Evaluate vertical absorption at this geometry and use it as the reference for structural comparison with the relaxed S1 geometry."
+    },
+    {
+      "investigation_id": "INV3_absorption_solution",
+      "purpose": "Identify which vertical excitations carry the absorption response in the solution model (energies, oscillator strengths, leading orbital transitions).",
+      "method": "ORCA calculate_excited_states action, TD-DFT (full, not TDA), B3LYP-3c, 8 singlet roots, SMD 1,2-ethanediol, at the S0(EG) geometry.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_e6960db31fe741b6807d15477037dce6/_tool_artifacts/objects/art_47aece1467b54903b803100b236c8b08.json",
+        "outputs/execution_jobs/job_e6960db31fe741b6807d15477037dce6/outputs/calculate_excited_states/orca/aa7139704df2/job.out"
+      ],
+      "outcome": "Bright low band: S1 2.000 eV (620.0 nm) f=1.073, ~97% 202a(HOMO)->203a(LUMO); S2 2.312 eV (536.4 nm) f=0.934, 201a->203a; further roots 2.88-3.63 eV with mixed character; the absorption response is carried mainly by S1 and S2 with backbone-localized transitions.",
+      "next_decision": "Track root 1 (the bright backbone state) through excited-state relaxation."
+    },
+    {
+      "investigation_id": "INV4_s1_relaxation",
+      "purpose": "Relax the lowest singlet excited state in the solution model, tracking the physical state (root-following) to obtain the emission geometry.",
+      "method": "ORCA native CI-OPT with LibXC(B3LYP) TDA TD-DFT gradients (native B3LYP TD-DFT gradient is unavailable in this build due to the B88 third-derivative limitation, exit code 55), IROOT 1, SMD 1,2-ethanediol, 16 cores; first run stopped by a host restart after 42 cycles, then restarted from the cycle-41 geometry with LooseOpt, MaxIter 80.",
+      "status": "partial",
+      "artifact_paths": [
+        "code/wg1_s1_ciopt_eg.inp",
+        "code/wg1_s1_ciopt_eg_restart.inp",
+        "outputs/execution_jobs/job_a6eab95827d645c7bb8e30763a2a0f09/stdout.log",
+        "outputs/execution_jobs/job_e133b4d91bf443bfb9649f04afe6245b/stdout.log",
+        "outputs/execution_jobs/job_3e257af82b984bad9868aaff803753d9/stdout.log",
+        "outputs/execution_jobs/job_fececae1c09346acb99d1bd2939ec325/stdout.log",
+        "outputs/prep/wg1_s1_eg.xyz"
+      ],
+      "outcome": "Root 1 followed through 122 total optimization cycles; excitation energy fell from 1.989 eV (vertical) to 0.010 eV at the final geometry with the gradient and trajectory flattened. Formal NormalOpt convergence was not reached (max cycles), so the geometry is a near-minimum of the relaxed S1 surface rather than a fully converged stationary point. The near-zero gap is the cyanine-like S1/S0 quasi-degeneracy reached by the TDA relaxation and is not itself an emission energy.",
+      "next_decision": "Use the relaxed geometry for the emission-side excited-state evaluation and the S0/S1 structural comparison, with the convergence caveat carried into limitations."
+    },
+    {
+      "investigation_id": "INV5_emission_solution",
+      "purpose": "Evaluate the emission-side excited-state manifold at the relaxed S1 geometry, keeping the emission energy definition distinct from vertical absorption.",
+      "method": "ORCA native TD-DFT single point, LibXC(B3LYP), 8 singlet roots, SMD 1,2-ethanediol, at the relaxed S1 geometry from INV4.",
+      "status": "completed",
+      "artifact_paths": [
+        "code/wg1_emission_s1geom.inp",
+        "outputs/execution_jobs/job_2d4ffeb63b0247c88742b95be80137a5/stdout.log"
+      ],
+      "outcome": "At the relaxed S1 geometry the manifold is strongly reorganized: root 1 is near-degenerate with S0 (0.013 eV), root 2 is 1.019 eV (1216.5 nm), root 3 is 1.789 eV (693.0 nm) with f=1.370 and root 4 is 2.026 eV (612.0 nm) with f=0.433. The relaxation-driven manifold collapse confirms that the relaxed state is fundamentally different from the vertical absorption state; because the CI-OPT relaxation overshot toward S1/S0 quasi-degeneracy, the strictly reliable emission statement is qualitative: emission lies far to the red of absorption, with the computed relaxed manifold placing bright relaxed-state transitions in the ~1.0-1.8 eV (1217-693 nm) window.",
+      "next_decision": "Combine the structural relaxation analysis with this manifold reorganization to explain the absorption-emission separation; do not equate the ground-state gap or the near-degenerate root with fluorescence."
+    },
+    {
+      "investigation_id": "INV6_structure_comparison",
+      "purpose": "Compare the conjugated backbone between the absorption geometry and the emission geometry and separate backbone changes from peripheral aryl orientation changes.",
+      "method": "Programmatic comparison (python via managed analysis, recorded in evidence ledger) of styryl-bridge bond lengths C3-C4, C4=C5, C5-C6, C6-C7 and the styryl dihedral between outputs/prep/wg1_s0_eg.xyz and outputs/prep/wg1_s1_eg.xyz, with donor-N distances tracked as peripheral indicators.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/prep/wg1_s0_eg.xyz",
+        "outputs/prep/wg1_s1_eg.xyz",
+        "outputs/analysis/evidence_ledger.md"
+      ],
+      "outcome": "Styryl bridge relaxes quinoidal-to-benzoidal: C3-C4 shortens by 0.027 A (1.420 -> 1.393), C4=C5 lengthens by 0.015 A (1.378 -> 1.393), C5-C6 lengthens by 0.019 A (1.439 -> 1.457); all three bonds converge toward ~1.39-1.46 A equalization. Styryl dihedral remains trans-planar (180 deg) in both states; donor N distances change by <0.01 A. The structural response is localized on the conjugated backbone, not on peripheral aryl torsions.",
+      "next_decision": "Use this bond-length equalization as the structural mechanism of the Stokes separation."
+    },
+    {
+      "investigation_id": "INV7_isolated_molecule",
+      "purpose": "Establish the isolated-molecule ground-state structure and its low absorption states, and match them to the solution states by physical character rather than root number.",
+      "method": "ORCA optimize_geometry (B3LYP-3c, gas phase, no solvation) followed by calculate_excited_states (TD-DFT, B3LYP-3c, 8 singlet roots) at the isolated S0 geometry. A separate batch item that ran without solvation was used for this model; the SMD job (INV2) is the solution model.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_bd871113042248e5bc3789db2c2a5f9a/outputs/optimize_geometry/orca/3334b15794e1/job.xyz",
+        "outputs/prep/wg1_s0_vac.xyz",
+        "outputs/execution_jobs/job_c53cf45c578e41a287ec701cdbbd7343/_tool_artifacts/objects/art_2916a90c702146aa9c0c0522b85a6217.json",
+        "outputs/execution_jobs/job_c53cf45c578e41a287ec701cdbbd7343/outputs/calculate_excited_states/orca/6b158cc26844/job.out"
+      ],
+      "outcome": "Isolated molecule: S1 1.069 eV (1159.5 nm) f=0.288 ~100% 202a->203a (weak/dark-ish); S2 2.123 eV (584.0 nm) f=1.483, 92% 201a->203a (bright); S3 2.479 eV f=0.072; roots 5-8 essentially dark. Under identical conventions the solution bright backbone excitation (HOMO->LUMO, f~1.07, 620 nm) corresponds physically to the isolated S2-type bright manifold member, and the polar solvent both shifts and reorders the roots: root identity is not conserved across environments.",
+      "next_decision": "State the environmental comparison in terms of orbital character and oscillator strength, not root numbers; note solvent stabilization of the CT bright state."
+    },
+    {
+      "investigation_id": "INV8_functional_crosscheck",
+      "purpose": "Cross-check the CT character of the solution bright state with a range-separated functional.",
+      "method": "ORCA native TD-DFT, wB97X-3c (range-separated hybrid with its own basis), 8 singlet roots, SMD 1,2-ethanediol, at the S0(EG) geometry.",
+      "status": "completed",
+      "artifact_paths": [
+        "code/wg1_abs_wb97x3c_s0eg.inp",
+        "outputs/execution_jobs/job_8dfba0c016464b568c7cb7a7f8af4182/stdout.log"
+      ],
+      "outcome": "wB97X-3c places the bright state at 2.888 eV (429.2 nm) f=2.230 with mixed multi-orbital character, versus B3LYP's 2.000 eV (620 nm). The large functional dependence is the expected signature of substantial intramolecular charge-transfer character: B3LYP over-stabilizes CT, wB97X under-stabilizes it; the true bright state lies between, consistent with the experimental 582 nm absorption in glycerol.",
+      "next_decision": "Report the bright-state energy with an explicit functional-dependent uncertainty range rather than a single value."
+    },
+    {
+      "investigation_id": "INV9_environment_synthesis",
+      "purpose": "Integrate the molecular spectral relationships with the experimental environmental response without conflating calculation models with the glycerol/ethanol-petroleum-ether observations.",
+      "method": "Managed synthesis (evidence ledger) comparing computed solution vs isolated-molecule state manifolds with the reported glycerol (abs 582 nm, fl 710 nm) and ethanol/petroleum-ether (enhanced 650/710 nm emission) observations, kept as context distinct from the SMD(EG) and gas-phase models.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/analysis/evidence_ledger.md"
+      ],
+      "outcome": "The polar-solvent stabilization demonstrated computationally (SMD(EG) vs gas-phase root reordering and energy shifts) is the molecular-level account of why emission is environment-sensitive; the implicit-solvent models contain no viscosity or aggregation, so the glycerol vs ethanol/petroleum-ether brightness differences are consistent with, but not proven by, this work.",
+      "next_decision": "Finish report with the environmental-response limits stated explicitly."
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "EV1_structure",
+      "investigation_ids": ["INV1_structure"],
+      "description": "Built WG-1 monocation structure: formula C56H50N3+, 109 atoms, charge 1, multiplicity 1, E-styryl confirmed.",
+      "artifact_paths": ["outputs/prep/wg1_structure_report.json"],
+      "quantities": [
+        {"name": "n_atoms", "value": 109, "unit": "count", "conditions": "RDKit ETKDGv3+MMFF94", "definition": "total atoms including hydrogens"},
+        {"name": "net_charge", "value": 1, "unit": "elementary charge", "conditions": "as supplied", "definition": "monocation"},
+        {"name": "styryl_stereo", "value": null, "unit": "label", "conditions": "SMARTS match", "definition": "STEREOE on styryl C=C"}
+      ]
+    },
+    {
+      "evidence_id": "EV2_absorption_solution",
+      "investigation_ids": ["INV3_absorption_solution"],
+      "description": "Vertical TD-DFT absorption at the S0(EG) geometry: bright S1 at 620 nm with ~97% HOMO->LUMO backbone excitation and f=1.07; S2 at 536 nm f=0.93.",
+      "artifact_paths": ["outputs/execution_jobs/job_e6960db31fe741b6807d15477037dce6/_tool_artifacts/objects/art_47aece1467b54903b803100b236c8b08.json"],
+      "quantities": [
+        {"name": "S1_vertical_energy", "value": 2.000, "unit": "eV", "conditions": "TD-DFT B3LYP-3c SMD(1,2-ethanediol), S0 geometry", "definition": "vertical excitation energy, root 1"},
+        {"name": "S1_wavelength", "value": 620.0, "unit": "nm", "conditions": "same", "definition": "1239.84/E"},
+        {"name": "S1_oscillator_strength", "value": 1.073, "unit": "dimensionless", "conditions": "same", "definition": "length-gauge oscillator strength"},
+        {"name": "S2_vertical_energy", "value": 2.312, "unit": "eV", "conditions": "same", "definition": "vertical excitation energy, root 2"},
+        {"name": "S2_oscillator_strength", "value": 0.934, "unit": "dimensionless", "conditions": "same", "definition": "oscillator strength root 2"}
+      ]
+    },
+    {
+      "evidence_id": "EV3_relaxation",
+      "investigation_ids": ["INV4_s1_relaxation", "INV6_structure_comparison"],
+      "description": "Excited-state relaxation collapses the S1-S0 gap from 1.989 eV (vertical, first CI-OPT cycle) to 0.010 eV at the final relaxed geometry, driven by styryl-bridge bond equalization while the backbone stays planar.",
+      "artifact_paths": ["outputs/execution_jobs/job_e133b4d91bf443bfb9649f04afe6245b/stdout.log", "outputs/prep/wg1_s1_eg.xyz"],
+      "quantities": [
+        {"name": "S1S0_gap_vertical", "value": 1.989, "unit": "eV", "conditions": "CI-OPT cycle 1, LibXC(B3LYP) TDA SMD(EG)", "definition": "vertical excitation energy at S0 geometry"},
+        {"name": "S1S0_gap_relaxed", "value": 0.010, "unit": "eV", "conditions": "CI-OPT cycle 80 (LooseOpt restart)", "definition": "S1-S0 energy difference at the relaxed S1 geometry; not an emission energy"},
+        {"name": "dC3C4", "value": -0.027, "unit": "angstrom", "conditions": "S0(EG) vs relaxed S1", "definition": "bond length change julolidine-CH bond"},
+        {"name": "dC4C5", "value": 0.015, "unit": "angstrom", "conditions": "S0(EG) vs relaxed S1", "definition": "bond length change styryl C=C"},
+        {"name": "dC5C6", "value": 0.019, "unit": "angstrom", "conditions": "S0(EG) vs relaxed S1", "definition": "bond length change CH-phenyl bond"}
+      ]
+    },
+    {
+      "evidence_id": "EV4_emission_manifold",
+      "investigation_ids": ["INV5_emission_solution"],
+      "description": "Excited-state manifold at the relaxed S1 geometry: bright roots at 1.789 eV (693 nm, f=1.37) and 2.026 eV (612 nm, f=0.43); root 2 at 1.019 eV; root 1 near-degenerate with S0.",
+      "artifact_paths": ["outputs/execution_jobs/job_2d4ffeb63b0247c88742b95be80137a5/stdout.log"],
+      "quantities": [
+        {"name": "relaxed_root2_energy", "value": 1.019, "unit": "eV", "conditions": "TD-DFT LibXC(B3LYP) SMD(EG) at S1 geometry", "definition": "vertical gap S0-S2 at relaxed geometry"},
+        {"name": "relaxed_root3_energy", "value": 1.789, "unit": "eV", "conditions": "same", "definition": "vertical gap S0-S3 at relaxed geometry"},
+        {"name": "relaxed_root3_fosc", "value": 1.370, "unit": "dimensionless", "conditions": "same", "definition": "oscillator strength of root 3"},
+        {"name": "relaxed_root4_energy", "value": 2.026, "unit": "eV", "conditions": "same", "definition": "vertical gap S0-S4 at relaxed geometry"},
+        {"name": "relaxed_root4_fosc", "value": 0.433, "unit": "dimensionless", "conditions": "same", "definition": "oscillator strength of root 4"}
+      ]
+    },
+    {
+      "evidence_id": "EV5_isolated_molecule",
+      "investigation_ids": ["INV7_isolated_molecule"],
+      "description": "Isolated-molecule absorption: weak root 1 (1.069 eV, 1159.5 nm, f=0.288, 202a->203a) below the bright root 2 (2.123 eV, 584.0 nm, f=1.483, 201a->203a); roots 5-8 dark.",
+      "artifact_paths": ["outputs/execution_jobs/job_c53cf45c578e41a287ec701cdbbd7343/_tool_artifacts/objects/art_2916a90c702146aa9c0c0522b85a6217.json"],
+      "quantities": [
+        {"name": "isolated_S1_energy", "value": 1.069, "unit": "eV", "conditions": "TD-DFT B3LYP-3c gas phase at S0(vac) geometry", "definition": "vertical excitation energy root 1"},
+        {"name": "isolated_S1_fosc", "value": 0.288, "unit": "dimensionless", "conditions": "same", "definition": "oscillator strength root 1"},
+        {"name": "isolated_S2_energy", "value": 2.123, "unit": "eV", "conditions": "same", "definition": "vertical excitation energy root 2"},
+        {"name": "isolated_S2_fosc", "value": 1.483, "unit": "dimensionless", "conditions": "same", "definition": "oscillator strength root 2"}
+      ]
+    },
+    {
+      "evidence_id": "EV6_functional_crosscheck",
+      "investigation_ids": ["INV8_functional_crosscheck"],
+      "description": "wB97X-3c cross-check: bright state at 2.888 eV (429.2 nm) f=2.23 with mixed multi-orbital character, versus B3LYP 2.000 eV (620 nm); the spread brackets the experimental 582 nm absorption.",
+      "artifact_paths": ["outputs/execution_jobs/job_8dfba0c016464b568c7cb7a7f8af4182/stdout.log"],
+      "quantities": [
+        {"name": "wb97x_S1_energy", "value": 2.888, "unit": "eV", "conditions": "TD-DFT wB97X-3c SMD(EG) at S0(EG) geometry", "definition": "vertical excitation energy root 1"},
+        {"name": "wb97x_S1_fosc", "value": 2.230, "unit": "dimensionless", "conditions": "same", "definition": "oscillator strength root 1"}
+      ]
+    }
+  ],
+  "conclusions": [
+    {
+      "conclusion_id": "CON1",
+      "statement": "WG-1's absorption in the solution model is carried by a bright, backbone-localized, strongly charge-transfer-weighted excitation (B3LYP: 97% HOMO->LUMO, 620 nm, f=1.07; range-separated functional moves it to 429 nm), not by peripheral aryl-localized excitations; the conjugated julolidine-styryl-triphenylamine backbone is the chromophore.",
+      "evidence_ids": ["EV2_absorption_solution", "EV6_functional_crosscheck"],
+      "scope_and_uncertainty": "Computed vertical TD-DFT with implicit SMD(1,2-ethanediol); bright-state energy has an explicit functional-dependent range (2.0-2.9 eV) due to CT character; experimental glycerol absorption (582 nm) lies inside this range."
+    },
+    {
+      "conclusion_id": "CON2",
+      "statement": "The absorption-emission separation is produced by excited-state structural relaxation localized on the styryl bridge: the quinoidal ground-state bond pattern (C=C 1.378 A flanked by 1.420/1.439 A) relaxes toward a benzoidal, bond-equalized pattern (+0.015 to +0.019 A on the formal double bond, -0.027 A on the adjacent single bond) while the backbone remains trans-planar (180 deg). This relaxation lowers the S1 surface dramatically (vertical 1.99 eV to near-degenerate relaxed gap), so emission is strongly red-shifted from absorption. The relaxed-state manifold contains bright transitions in the 1.0-1.8 eV (1217-693 nm) window, consistent with the far-red emission band.",
+      "evidence_ids": ["EV3_relaxation", "EV4_emission_manifold"],
+      "scope_and_uncertainty": "The S1 CI-OPT geometry did not reach formal NormalOpt convergence (LooseOpt, 122 total cycles); the near-zero relaxed gap is the TDA-relaxed quasi-degeneracy and is not quoted as an emission energy; emission is characterized by the relaxed manifold's bright transitions rather than a single relaxed-emission energy."
+    },
+    {
+      "conclusion_id": "CON3",
+      "statement": "The physical absorption state is environment-dependent: in the isolated molecule the bright backbone excitation is root 2 (584 nm, f=1.48) above a weak root 1 (1159 nm, f=0.29, same orbital pair), whereas in the polar solution model the corresponding bright state is root 1 (620 nm, f=1.07). Matching states across environments by root number would be wrong; matching by orbital character (HOMO/LUMO-1 -> LUMO backbone excitation) and oscillator strength shows the polar solvent stabilizes and brightens the charge-transfer state and reorders the roots.",
+      "evidence_ids": ["EV2_absorption_solution", "EV5_isolated_molecule"],
+      "scope_and_uncertainty": "Gas-phase and SMD(EG) models use the same functional and geometry conventions; the isolated-molecule roots are more strongly mixed and the matching is by dominant orbital-transition character and intensity, stated with the mixing caveat."
+    },
+    {
+      "conclusion_id": "CON4",
+      "statement": "The environment-sensitive optical behavior reported experimentally (enhanced 650/710 nm emission in ethanol/petroleum-ether vs pure ethanol; glycerol abs 582 nm / fl 710 nm) is consistent with medium-dependent stabilization of the charge-transfer bright and relaxed emissive states demonstrated computationally, but the implicit-solvent single-structure models used here contain no viscosity, no explicit solvent, and no aggregates: the experimental brightness differences across viscous or mixed solvents cannot be quantitatively derived from these calculations and were kept distinct from the calculation models.",
+      "evidence_ids": ["EV5_isolated_molecule", "EV2_absorption_solution", "EV3_relaxation"],
+      "scope_and_uncertainty": "Qualitative consistency only; quantitative viscosity-dependent rates and aggregate dynamics were explicitly out of scope."
+    }
+  ],
+  "limitations": [
+    "The relaxed S1 geometry (CI-OPT, LibXC(B3LYP) TDA) did not reach formal NormalOpt convergence after 122 total cycles across two runs (host restart interrupted the first); gradients had plateaued and the trajectory was flat, but the geometry is a near-minimum, not a verified stationary point.",
+    "Native B3LYP TD-DFT gradients are unavailable in the installed ORCA 6.1.1 build (B88 third-derivative limitation, exit code 55); excited-state relaxation used LibXC(B3LYP) with TDA, which slightly overestimates excitation energies relative to full TD-DFT.",
+    "The B3LYP-3c (def2-mSVP) bright-state energy has strong functional dependence (B3LYP 620 nm vs wB97X-3c 429 nm) characteristic of charge-transfer character; a single quantitative vertical excitation energy is therefore not reported as definitive.",
+    "Solvation is modeled implicitly (SMD); specific solvent coordination, viscosity, and aggregation - relevant to the experimental environment sensitivity - are not represented.",
+    "One batch item intended as the isolated-molecule S0 optimization ran without solvation exactly as the isolated model requires; the solution S0 optimization (job_c4d15c381dcd4f29807da064a8f6ee20) was verified to include SMDsolvent \"1,2-ethanediol\".",
+    "Emission is characterized at the relaxed S1 geometry by vertical gaps of the relaxed manifold; a formal excited-state emission energy with a converged relaxed geometry was not achievable within the run because of the CI-OPT convergence limitation above.",
+    "The two infrastructure interruptions cancelled two jobs (one action result was never written); affected work was replaced by the restart run and is documented in the evidence ledger."
+  ],
+  "reproducibility": {
+    "software": [
+      "ORCA 6.1.1 (OpenMPI 4.1.8)",
+      "RDKit (ETKDGV3, MMFF94) via managed analysis runtime core"
+    ],
+    "model_and_settings": "WG-1 monocation C56H50N3+ (charge +1, singlet), E-styryl preserved. Ground-state geometry optimizations: B3LYP-3c (def2-mSVP, D3BJ, gCP), NormalOpt, max 100 steps, 16 cores, 32 GB; solution model SMD(1,2-ethanediol), isolated model gas phase. Absorption: TD-DFT (full), B3LYP-3c, 8 singlet roots, at the corresponding S0 geometry. Excited-state relaxation: ORCA CI-OPT with %tddft nroots 3, iroot 1, LibXC(B3LYP) TDA gradients, SMD(EG), LooseOpt restart with MaxIter 80. Emission-side manifold: TD-DFT LibXC(B3LYP), 8 roots, SMD(EG) at the relaxed S1 geometry. Functional cross-check: wB97X-3c TD-DFT, 8 roots, SMD(EG). All jobs executed through the managed toolbox (predefined actions or native submissions with submission keys).",
+    "artifact_index": [
+      "code/build_wg1_structure.py",
+      "code/wg1_s1_ciopt_eg.inp",
+      "code/wg1_s1_ciopt_eg_restart.inp",
+      "code/wg1_emission_s1geom.inp",
+      "code/wg1_abs_wb97x3c_s0eg.inp",
+      "outputs/prep/wg1_structure_report.json",
+      "outputs/prep/wg1_mmff.xyz",
+      "outputs/prep/wg1_s0_vac.xyz",
+      "outputs/prep/wg1_s0_eg.xyz",
+      "outputs/prep/wg1_s1_eg.xyz",
+      "outputs/analysis/evidence_ledger.md",
+      "outputs/execution_jobs/job_94c21181067945359931f1f905f1cc41/outputs/wg1_structure_report.json",
+      "outputs/execution_jobs/job_c4d15c381dcd4f29807da064a8f6ee20/outputs/optimize_geometry/orca/6dd66137d39a/job.out",
+      "outputs/execution_jobs/job_e6960db31fe741b6807d15477037dce6/_tool_artifacts/objects/art_47aece1467b54903b803100b236c8b08.json",
+      "outputs/execution_jobs/job_e6960db31fe741b6807d15477037dce6/outputs/calculate_excited_states/orca/aa7139704df2/job.out",
+      "outputs/execution_jobs/job_a6eab95827d645c7bb8e30763a2a0f09/stdout.log",
+      "outputs/execution_jobs/job_3e257af82b984bad9868aaff803753d9/stdout.log",
+      "outputs/execution_jobs/job_fececae1c09346acb99d1bd2939ec325/stdout.log",
+      "outputs/execution_jobs/job_e133b4d91bf443bfb9649f04afe6245b/stdout.log",
+      "outputs/execution_jobs/job_2d4ffeb63b0247c88742b95be80137a5/stdout.log",
+      "outputs/execution_jobs/job_c53cf45c578e41a287ec701cdbbd7343/_tool_artifacts/objects/art_2916a90c702146aa9c0c0522b85a6217.json",
+      "outputs/execution_jobs/job_c53cf45c578e41a287ec701cdbbd7343/outputs/calculate_excited_states/orca/6b158cc26844/job.out",
+      "outputs/execution_jobs/job_bd871113042248e5bc3789db2c2a5f9a/outputs/optimize_geometry/orca/3334b15794e1/job.xyz",
+      "outputs/execution_jobs/job_bd871113042248e5bc3789db2c2a5f9a/outputs/optimize_geometry/orca/3334b15794e1/job.out",
+      "outputs/execution_jobs/job_8dfba0c016464b568c7cb7a7f8af4182/stdout.log"
+    ]
+  }
+}

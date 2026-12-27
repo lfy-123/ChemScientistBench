@@ -1,0 +1,249 @@
+{
+  "schema_version": "research-submission/v1-20261014",
+  "hypotheses": [
+    {
+      "hypothesis_id": "H1_topology",
+      "statement": "Both intact cis-[Pd2(L)2(F)2]4+ cages (L=P,T) accommodate the specified cis-Pd2L4 topology with square-planar PdN4 nodes and outward-bowed bridging ligands.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H2_donor_acceptor",
+      "statement": "P and T are the ground-state electron donors (HOMO-localized) and F is the acceptor (LUMO-localized); T is the stronger donor (lower oxidation potential) owing to its methoxy-triarylamine core.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H3_F_plausible",
+      "statement": "Internal photoinduced charge separation to the F ligand (P*->F in C_P, T*->F in C_T) is thermodynamically plausible (exergonic) under the shared reference energy balance.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H4_Pd_uphill",
+      "statement": "Charge separation to a Pd-associated accepting state is nominally endergonic in both cages using a computed effective Pd reduction reference distinct from the F-associated experimental potential.",
+      "status": "supported_with_uncertainty"
+    },
+    {
+      "hypothesis_id": "H5_CT_stronger",
+      "statement": "T*->F has a stronger (more exergonic) driving tendency than P*->F, and the F-over-Pd preference within each cage is robust to the supplied input sensitivities.",
+      "status": "supported"
+    }
+  ],
+  "investigations": [
+    {
+      "investigation_id": "INV_build",
+      "purpose": "Construct validated ligand graphs and bent conformers and assemble the intact cis cages.",
+      "method": "RDKit ETKDG/UFF (runtime core); rigid-body cage assembly with cis azimuths and Pd-Pd scan; formula validation.",
+      "status": "completed",
+      "artifact_paths": ["outputs/ligand_rdkit_report.json", "outputs/bend_report.json", "outputs/assembly_report.json", "outputs/fragmap_C_P.json", "outputs/fragmap_C_T.json", "code/build_ligands_rdkit.py", "code/bend_ligands.py", "code/assemble_cages.py"],
+      "outcome": "Formulas P C27H17N3S, T C47H39N3O, F C23H14N2O confirmed; bent ligands (N-N 12-14 A) assembled into clash-minimized cis cages (178 atoms C_P, 262 atoms C_T).",
+      "next_decision": "Relax cages and free ligands with GFN2-xTB in acetonitrile."
+    },
+    {
+      "investigation_id": "INV_gfn2_opt",
+      "purpose": "Obtain relaxed intact-cage and free-ligand geometries and ground-state electronic/spatial evidence.",
+      "method": "Native xTB 6.7.1 GFN2 --opt normal --alpb acetonitrile; cages charge +4 uhf 0, ligands charge 0 uhf 0.",
+      "status": "completed",
+      "artifact_paths": ["outputs/cage_opt/C_P_gfn2.xyz", "outputs/cage_opt/C_T_gfn2.xyz", "outputs/gfn2_cage_analysis.json", "outputs/execution_jobs/job_811098a4c90440f398269b31f2ad5475/stdout.log", "outputs/execution_jobs/job_ba745baf1a6140eca8ff30305d07d453/stdout.log", "code/gfn2_cage_analysis.py"],
+      "outcome": "Cages converged (C_P 146 iter, C_T 302 iter). Square-planar PdN4 (Pd-N 1.99-2.02 A, cis 88-92 deg, trans 177-179 deg); Pd-Pd 13.69/13.96 A; donor-F centroid 9.26/11.24 A. GFN2 gaps 0.559/0.420 eV.",
+      "next_decision": "Compute cage redox single points and PBE0 electronic structure to localize donor/acceptor and Pd states."
+    },
+    {
+      "investigation_id": "INV_gfn2_redox",
+      "purpose": "Localize the added electron/removed hole across cage redox states to identify F vs Pd accepting destinations.",
+      "method": "Native xTB GFN2 ALPB MeCN single points: cage +3/+5 (uhf 1), free-ligand cation/anion; tight SCC --acc 0.5 for near-degenerate +3.",
+      "status": "completed",
+      "artifact_paths": ["outputs/consolidated_evidence.json", "outputs/execution_jobs/job_504ce8d5434f430987f4b0d748ef322f/stdout.log", "outputs/execution_jobs/job_eda1f80b73b54d85ae4e9fb54a50a44b/stdout.log"],
+      "outcome": "Reduction (+4->+3) localizes on F (F_0 charge 1.05->0.60 C_P, 1.02->0.55 C_T; Pd ~unchanged). Oxidation (+4->+5) localizes on donor (donor_0 1.05->1.56). Vertical cage EA 8.762/8.684 eV, IP 10.064/9.727 eV.",
+      "next_decision": "Use PBE0 to confirm frontier localization and obtain the Pd-associated accepting-orbital offset."
+    },
+    {
+      "investigation_id": "INV_pbe0",
+      "purpose": "Confirm donor/acceptor frontier localization and quantify the Pd-associated accepting state and free-ligand redox ordering.",
+      "method": "PySCF 2.13.1 PBE0/def2-SVP, Pd Stuttgart RSC ECP, ddCOSMO eps=37.5; cages +4 singlet (C_P density fit, C_T direct SCF); ligands 0/+1/-1.",
+      "status": "completed",
+      "artifact_paths": ["outputs/dft_cage_C_P.json", "outputs/dft_cage_C_T.json", "outputs/dft_ligand_redox.json", "code/dft_one_cage.py", "code/dft_cage_direct.py", "code/dft_ligand_redox.py", "outputs/execution_jobs/job_3d2309ca6a0140d99bd4828070c71f9d/stdout.log", "outputs/execution_jobs/job_39c46cac936d42229c04762637f8f2cc/stdout.log"],
+      "outcome": "HOMO ~100% donor, LUMO ~99.6-99.7% F in both cages. Pd-mixed virtual MO 0.92 eV (C_P) / 1.30 eV (C_T) above F LUMO. Free-ligand vertical IP T 4.81 < P 5.24 < F 6.32 eV; EA F 2.90 > P 2.03 > T 1.66 eV. All SCF converged.",
+      "next_decision": "Build the computed Pd effective reduction reference and evaluate the four-channel energy balance with sensitivity."
+    },
+    {
+      "investigation_id": "INV_pet",
+      "purpose": "Evaluate thermodynamic plausibility and comparative driving tendencies of all four channels with the shared balance and declared references.",
+      "method": "Managed analysis (core): DeltaG = E_ox - E_red - E_00 - E_C; Pd reference = E_red(F)_exp - computed F->Pd orbital offset; E_00 envelope, E_C convention, +/-0.3 eV Pd band sensitivity.",
+      "status": "completed",
+      "artifact_paths": ["outputs/pet_final.json", "code/pet_final_analysis.py", "outputs/execution_jobs/job_1e3384d44b984c2fb7224382c8e42944/collection.json"],
+      "outcome": "P*->F -0.707 eV, T*->F -1.090 eV (exergonic, robust); P*->Pd +0.209 eV, T*->Pd +0.214 eV (nominally endergonic). T*->F more exergonic than P*->F by 0.383 eV; F-over-Pd robust within each cage.",
+      "next_decision": "Report conditional thermodynamic conclusions with explicit model-transfer limitations; no kinetics."
+    },
+    {
+      "investigation_id": "INV_failed_dft",
+      "purpose": "Document and replace failed/cancelled DFT attempts without duplicating successful work.",
+      "method": "Inspected raw logs; corrected Mulliken post-processing (ddCOSMO DF intor attribute) and switched C_T to memory-bounded direct SCF.",
+      "status": "completed",
+      "artifact_paths": ["outputs/execution_jobs/job_202b6c03685540f3a423677bcdb7ca3c/stderr.log", "outputs/execution_jobs/job_7842decfefea4524a1395e356d84e7f9/activity.json"],
+      "outcome": "job_202b6c (C_P DF) failed at Mulliken step after SCF converged; job_7842de (combined) and job_f067a7 (C_T DF) cancelled for memory/runtime. Replaced by converged job_3d2309 (C_P) and job_39c46c (C_T direct).",
+      "next_decision": "Use only converged replacement results for conclusions."
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "EV_topology",
+      "investigation_ids": ["INV_gfn2_opt", "INV_build"],
+      "description": "GFN2-relaxed intact cages: square-planar PdN4 coordination and cis topology; donor-F spatial separations.",
+      "artifact_paths": ["outputs/gfn2_cage_analysis.json", "outputs/assembly_report.json", "outputs/cage_opt/C_P_gfn2.xyz", "outputs/cage_opt/C_T_gfn2.xyz"],
+      "quantities": [
+        {"name": "Pd_Pd_C_P", "value": 13.686, "unit": "angstrom", "conditions": "GFN2 ALPB MeCN, +4 cage", "definition": "Pd-Pd internuclear distance"},
+        {"name": "Pd_Pd_C_T", "value": 13.956, "unit": "angstrom", "conditions": "GFN2 ALPB MeCN, +4 cage", "definition": "Pd-Pd internuclear distance"},
+        {"name": "Pd_N_range", "value": 2.02, "unit": "angstrom", "conditions": "GFN2 relaxed cages", "definition": "maximum Pd-N coordination distance (range 1.99-2.02)"},
+        {"name": "donor_F_centroid_C_P", "value": 9.259, "unit": "angstrom", "conditions": "GFN2 C_P", "definition": "donor_0 to F_0 fragment centroid separation"},
+        {"name": "donor_F_centroid_C_T", "value": 11.244, "unit": "angstrom", "conditions": "GFN2 C_T", "definition": "donor_0 to F_0 fragment centroid separation"}
+      ]
+    },
+    {
+      "evidence_id": "EV_frontier",
+      "investigation_ids": ["INV_pbe0"],
+      "description": "PBE0 cage frontier-orbital fragment localization: HOMO donor, LUMO F; Pd-mixed virtual accepting state offset.",
+      "artifact_paths": ["outputs/dft_cage_C_P.json", "outputs/dft_cage_C_T.json"],
+      "quantities": [
+        {"name": "HOMO_donor_weight_C_P", "value": 0.999, "unit": "fraction", "conditions": "PBE0/def2-SVP ddCOSMO MeCN +4", "definition": "donor fragment weight of HOMO"},
+        {"name": "LUMO_F_weight_C_P", "value": 0.997, "unit": "fraction", "conditions": "PBE0 C_P", "definition": "F fragment weight of LUMO"},
+        {"name": "HOMO_donor_weight_C_T", "value": 1.0, "unit": "fraction", "conditions": "PBE0 C_T", "definition": "donor fragment weight of HOMO"},
+        {"name": "LUMO_F_weight_C_T", "value": 0.996, "unit": "fraction", "conditions": "PBE0 C_T", "definition": "F fragment weight of LUMO"},
+        {"name": "F_to_Pd_offset_C_P", "value": 0.916, "unit": "eV", "conditions": "PBE0 C_P virtual MOs", "definition": "Pd-richest virtual MO energy minus F LUMO energy"},
+        {"name": "F_to_Pd_offset_C_T", "value": 1.304, "unit": "eV", "conditions": "PBE0 C_T virtual MOs", "definition": "Pd-richest virtual MO energy minus F LUMO energy"},
+        {"name": "gap_C_P", "value": 2.834, "unit": "eV", "conditions": "PBE0 C_P", "definition": "HOMO-LUMO gap"},
+        {"name": "gap_C_T", "value": 2.302, "unit": "eV", "conditions": "PBE0 C_T", "definition": "HOMO-LUMO gap"}
+      ]
+    },
+    {
+      "evidence_id": "EV_ligand_redox",
+      "investigation_ids": ["INV_pbe0"],
+      "description": "PBE0 free-ligand vertical IP/EA reproducing donor/acceptor ordering and chemical origin.",
+      "artifact_paths": ["outputs/dft_ligand_redox.json"],
+      "quantities": [
+        {"name": "IP_P", "value": 5.238, "unit": "eV", "conditions": "PBE0 ddCOSMO MeCN, vertical", "definition": "E(cation)-E(neutral)"},
+        {"name": "IP_T", "value": 4.811, "unit": "eV", "conditions": "PBE0 ddCOSMO MeCN, vertical", "definition": "E(cation)-E(neutral)"},
+        {"name": "IP_F", "value": 6.319, "unit": "eV", "conditions": "PBE0 ddCOSMO MeCN, vertical", "definition": "E(cation)-E(neutral)"},
+        {"name": "EA_F", "value": 2.905, "unit": "eV", "conditions": "PBE0 ddCOSMO MeCN, vertical", "definition": "E(neutral)-E(anion)"},
+        {"name": "EA_P", "value": 2.029, "unit": "eV", "conditions": "PBE0 ddCOSMO MeCN, vertical", "definition": "E(neutral)-E(anion)"},
+        {"name": "EA_T", "value": 1.659, "unit": "eV", "conditions": "PBE0 ddCOSMO MeCN, vertical", "definition": "E(neutral)-E(anion)"}
+      ]
+    },
+    {
+      "evidence_id": "EV_charge_localization",
+      "investigation_ids": ["INV_gfn2_redox"],
+      "description": "GFN2 fragment charges across cage redox states: reduction F-centered, oxidation donor-centered.",
+      "artifact_paths": ["outputs/consolidated_evidence.json", "outputs/gfn2_cage_analysis.json"],
+      "quantities": [
+        {"name": "F0_charge_C_P_q4", "value": 1.053, "unit": "e", "conditions": "GFN2 ALPB MeCN +4", "definition": "F_0 fragment Mulliken charge"},
+        {"name": "F0_charge_C_P_q3", "value": 0.596, "unit": "e", "conditions": "GFN2 ALPB MeCN +3", "definition": "F_0 fragment Mulliken charge after reduction"},
+        {"name": "donor0_charge_C_P_q5", "value": 1.557, "unit": "e", "conditions": "GFN2 ALPB MeCN +5", "definition": "donor_0 fragment charge after oxidation"},
+        {"name": "cage_EA_C_P", "value": 8.762, "unit": "eV", "conditions": "GFN2 vertical +4->+3", "definition": "E(+4)-E(+3), absolute vertical (localization use only)"},
+        {"name": "cage_EA_C_T", "value": 8.684, "unit": "eV", "conditions": "GFN2 vertical +4->+3", "definition": "E(+4)-E(+3), absolute vertical (localization use only)"}
+      ]
+    },
+    {
+      "evidence_id": "EV_pet_channels",
+      "investigation_ids": ["INV_pet"],
+      "description": "Four-channel shared-reference PET energy balance and comparative driving tendencies.",
+      "artifact_paths": ["outputs/pet_final.json"],
+      "quantities": [
+        {"name": "DeltaG_P_to_F", "value": -0.707, "unit": "eV", "conditions": "E_ox 0.47 V, E_red(F) -1.60 V, E00 2.737 eV, E_C 0.04 eV; MeCN", "definition": "E_ox - E_red - E00 - E_C per event"},
+        {"name": "DeltaG_P_to_Pd", "value": 0.209, "unit": "eV", "conditions": "E_red(Pd) -2.516 V computed; MeCN", "definition": "E_ox - E_red(Pd) - E00 - E_C"},
+        {"name": "DeltaG_T_to_F", "value": -1.09, "unit": "eV", "conditions": "E_ox 0.34 V, E_red(F) -1.49 V, E00 2.880 eV, E_C 0.04 eV; DMSO", "definition": "E_ox - E_red - E00 - E_C per event"},
+        {"name": "DeltaG_T_to_Pd", "value": 0.214, "unit": "eV", "conditions": "E_red(Pd) -2.794 V computed; DMSO", "definition": "E_ox - E_red(Pd) - E00 - E_C"},
+        {"name": "F_channel_CT_minus_CP", "value": -0.383, "unit": "eV", "conditions": "nominal mixed-data model", "definition": "DeltaG(T*->F) - DeltaG(P*->F); negative = T more exergonic"},
+        {"name": "E_red_Pd_C_P", "value": -2.516, "unit": "V", "conditions": "vs Fc/Fc+, computed effective reference", "definition": "E_red(F)_exp - F->Pd orbital offset (0.916 eV)"},
+        {"name": "E_red_Pd_C_T", "value": -2.794, "unit": "V", "conditions": "vs Fc/Fc+, computed effective reference", "definition": "E_red(F)_exp - F->Pd orbital offset (1.304 eV)"}
+      ]
+    },
+    {
+      "evidence_id": "EV_sensitivity",
+      "investigation_ids": ["INV_pet"],
+      "description": "Input-sensitivity ranges and robustness of orderings (no invented total error bar).",
+      "artifact_paths": ["outputs/pet_final.json"],
+      "quantities": [
+        {"name": "DeltaG_P_to_F_E00_low", "value": -0.825, "unit": "eV", "conditions": "E00=2.855 eV envelope edge", "definition": "DeltaG at high E00"},
+        {"name": "DeltaG_P_to_F_E00_high", "value": -0.651, "unit": "eV", "conditions": "E00=2.681 eV envelope edge", "definition": "DeltaG at low E00"},
+        {"name": "DeltaG_P_to_Pd_refband_low", "value": -0.091, "unit": "eV", "conditions": "Pd reference +0.3 eV favorable edge", "definition": "most exergonic Pd-channel value in band"},
+        {"name": "DeltaG_P_to_Pd_refband_high", "value": 0.509, "unit": "eV", "conditions": "Pd reference -0.3 eV edge", "definition": "most endergonic Pd-channel value in band"},
+        {"name": "DeltaG_T_to_F_E00_low", "value": -1.1, "unit": "eV", "conditions": "E00=2.890 eV", "definition": "DeltaG at high E00"},
+        {"name": "DeltaG_T_to_F_E00_high", "value": -1.079, "unit": "eV", "conditions": "E00=2.869 eV", "definition": "DeltaG at low E00"}
+      ]
+    }
+  ],
+  "conclusions": [
+    {
+      "conclusion_id": "C1_topology",
+      "statement": "Both intact +4 cages accommodate the specified cis-Pd2L4 topology: square-planar PdN4 nodes (Pd-N 1.99-2.02 A), adjacent donor and adjacent F ligands, Pd-Pd 13.69 A (C_P) / 13.96 A (C_T), with outward-bowed bridges giving donor-F separations ~9-11 A.",
+      "evidence_ids": ["EV_topology"],
+      "scope_and_uncertainty": "GFN2-xTB relaxed geometries in implicit MeCN; starting cis assignment enforced by assembly. Structural accommodation only, not assembly kinetics or thermodynamic stability ranking."
+    },
+    {
+      "conclusion_id": "C2_donor_acceptor",
+      "statement": "P and T are ground-state donors (HOMO ~100% donor) and F is the acceptor (LUMO ~99.6-99.7% F). T is the stronger donor (IP 4.81 eV vs P 5.24 eV; cage E_ox +0.34 vs +0.47 V) due to its methoxy-triarylamine core; F's carbonyl pi* is the low-lying acceptor (EA 2.90 eV).",
+      "evidence_ids": ["EV_frontier", "EV_ligand_redox", "EV_charge_localization"],
+      "scope_and_uncertainty": "PBE0/def2-SVP ddCOSMO MeCN ground-state electronic structure; free-ligand vertical IP/EA are computed references, not solution potentials. Chemical origin interpreted from orbital localization and substituent electronics."
+    },
+    {
+      "conclusion_id": "C3_F_plausible",
+      "statement": "Internal charge separation to F is thermodynamically plausible in both cages: P*->F DeltaG = -0.707 eV and T*->F DeltaG = -1.090 eV, exergonic across the supplied E00 envelopes and E_C convention.",
+      "evidence_ids": ["EV_pet_channels", "EV_sensitivity"],
+      "scope_and_uncertainty": "Conditional on the shared mixed-data reference model (experimental cage CV + free-donor optical crossings + E_C=0.04 eV). Solvent mismatch (C_P MeCN, C_T DMSO), free-ligand->cage and N-hexyl->N-methyl transfer approximations retained; not exact solution free energies."
+    },
+    {
+      "conclusion_id": "C4_Pd_uphill",
+      "statement": "Charge separation to a Pd-associated accepting state is nominally endergonic: P*->Pd +0.209 eV, T*->Pd +0.214 eV, using computed effective Pd reduction references (-2.516 V C_P, -2.794 V C_T) distinct from the F-associated experimental potentials. The added electron in the first cage reduction is F-centered, not Pd-centered.",
+      "evidence_ids": ["EV_pet_channels", "EV_charge_localization", "EV_frontier", "EV_sensitivity"],
+      "scope_and_uncertainty": "Pd reference derived from a computed F->Pd virtual-orbital offset anchored to experiment, with +/-0.3 eV band; at the favorable band edge the Pd channel can become marginally exergonic (-0.09 eV). No pure Pd-centered low-lying acceptor exists; Pd character is mixed. Orbital-energy->redox approximation is the dominant unresolved uncertainty."
+    },
+    {
+      "conclusion_id": "C5_comparative",
+      "statement": "T*->F has a stronger driving tendency than P*->F (more exergonic by 0.383 eV nominal). Within each cage the F destination is more exergonic than Pd by 0.92 eV (C_P) / 1.30 eV (C_T), and this F-over-Pd preference is robust to E00 envelopes, E_C convention, and the Pd-reference band.",
+      "evidence_ids": ["EV_pet_channels", "EV_sensitivity"],
+      "scope_and_uncertainty": "The within-cage F-vs-Pd ordering is robust; the absolute cross-cage C_T-vs-C_P gap (0.38 eV) is less certain because the two E00 envelopes overlap and the solvents differ. No total error bar is invented. These are thermodynamic driving tendencies only; rates, branching, lifetimes and assembly kinetics are out of scope and were not computed."
+    }
+  ],
+  "limitations": [
+    "Mixed-data reference model: experimental cage CV in two solvents (C_P acetonitrile, C_T DMSO) combined with free-donor optical crossings; not a same-medium charge-separated-state free-energy calculation.",
+    "P optical and C_P electrochemistry refer to the N-hexyl analogue while the computed P is N-methyl (substituent-transfer approximation).",
+    "Free-ligand E00 applied to intact cages; cage excited-state relaxation and new spectra not computed.",
+    "Pd effective reduction reference derived from a computed orbital-energy offset anchored to the F-associated experimental reduction; carries a +/-0.3 eV band and an orbital-energy->redox-potential approximation.",
+    "GFN2 absolute vertical IP/EA for the +4 cage are large charged-system vertical values used only for charge localization/ordering, not as solution redox potentials.",
+    "Implicit solvent only (ALPB / ddCOSMO); no explicit counterions, crystal solvent, or solvent-correction calculation.",
+    "No transfer rates, branching fractions, recombination lifetimes, electronic couplings, or assembly kinetics (out of scope).",
+    "One DFT attempt failed at post-processing (corrected) and two memory-heavy density-fit jobs were cancelled and replaced by converged direct-SCF runs; conclusions use only converged results."
+  ],
+  "reproducibility": {
+    "software": ["xTB 6.7.1 (GFN2, ALPB)", "PySCF 2.13.1 (PBE0/def2-SVP, ddCOSMO, Stuttgart RSC ECP)", "RDKit 2025.09.5 (ETKDG/UFF)", "numpy 2.4.6"],
+    "model_and_settings": "GFN2-xTB geometry optimization (--opt normal --alpb acetonitrile; cages charge +4 uhf 0, ligands charge 0 uhf 0) and redox single points (uhf 1, --acc 0.5 for +3). PBE0/def2-SVP with Pd Stuttgart RSC 28-core ECP, ddCOSMO eps=37.5 (acetonitrile), cages +4 singlet (C_P density-fit, C_T direct SCF), free ligands 0/+1/-1. Shared PET balance DeltaG = E_ox - E_red - E00 - E_C with E_C=0.04 eV; Pd effective reference = E_red(F)_exp - computed F->Pd virtual-orbital offset (0.916 eV C_P, 1.304 eV C_T), +/-0.3 eV band. Electronic ground states (0 K); no thermal/kinetic sampling.",
+    "artifact_index": [
+      "outputs/pet_final.json",
+      "outputs/dft_cage_C_P.json",
+      "outputs/dft_cage_C_T.json",
+      "outputs/dft_ligand_redox.json",
+      "outputs/gfn2_cage_analysis.json",
+      "outputs/assembly_report.json",
+      "outputs/bend_report.json",
+      "outputs/ligand_rdkit_report.json",
+      "outputs/consolidated_evidence.json",
+      "outputs/fragmap_C_P.json",
+      "outputs/fragmap_C_T.json",
+      "outputs/cage_opt/C_P_gfn2.xyz",
+      "outputs/cage_opt/C_T_gfn2.xyz",
+      "code/build_ligands_rdkit.py",
+      "code/bend_ligands.py",
+      "code/assemble_cages.py",
+      "code/dft_one_cage.py",
+      "code/dft_cage_direct.py",
+      "code/dft_ligand_redox.py",
+      "code/gfn2_cage_analysis.py",
+      "code/pet_final_analysis.py",
+      "outputs/execution_jobs/job_811098a4c90440f398269b31f2ad5475/stdout.log",
+      "outputs/execution_jobs/job_ba745baf1a6140eca8ff30305d07d453/stdout.log",
+      "outputs/execution_jobs/job_3d2309ca6a0140d99bd4828070c71f9d/stdout.log",
+      "outputs/execution_jobs/job_39c46cac936d42229c04762637f8f2cc/stdout.log",
+      "outputs/execution_jobs/job_37bf0b741c3246828b6dafa146371c57/outputs/dft_ligand_redox.json",
+      "outputs/execution_jobs/job_1e3384d44b984c2fb7224382c8e42944/outputs/pet_final.json",
+      "report/report.md"
+    ]
+  }
+}

@@ -1,0 +1,407 @@
+{
+  "schema_version": "research-submission/v1-20261014",
+  "hypotheses": [
+    {
+      "hypothesis_id": "H1",
+      "statement": "The 3T-CN residue is intrinsically more polar than BDD: the isolated H-capped methyl-model 3T-CN unit carries a larger permanent dipole (2.262 D) than BDD (0.089 D) or BDT-F (1.249 D), driven by the carbon-bound C#N bond whose Mulliken population places +0.114 e on the nitrile C and -0.232 e on the nitrile N (GFN2-xTB).",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H2",
+      "statement": "The unit-intrinsic polarity difference survives incorporation into the PM6-derived backbone: replacing the fourth BDD by 3T-CN raises the whole four-unit finite-chain dipole from 0.622 D to 7.85 D (GFN2-xTB, matched methyl side chains and H caps).",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H3",
+      "statement": "The chain-dipole increase is attributable to the nitrile bond itself, not to a changed backbone conformation: a matched CN->CH variant of the identical chain drops the dipole to 2.35 D, and the terminal junction geometry (bond length, angles, inter-ring dihedral) is essentially unchanged by the substitution.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H4",
+      "statement": "The backbone electronic structure is nearly insensitive to the fourth-unit substitution: chain frontier levels change only marginally (delta HOMO -0.010 eV, delta LUMO -0.032 eV, delta gap -0.023 eV), consistent with the 3'-CN group acting mainly as an in-plane dipole source on the pendant terthiophene rather than as a strong backbone acceptor at this junction.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H5",
+      "statement": "Proposed bulk implication (not computed here): a larger repeat-unit dipole from 3T-CN substitution, aligned in-plane, plausibly strengthens dipole-dipole driven backbone co-facial aggregation; this remains a hypothesis because bulk aggregation thermodynamics and morphology are outside the computed scope.",
+      "status": "hypothesis_not_computed"
+    }
+  ],
+  "investigations": [
+    {
+      "investigation_id": "INV1",
+      "purpose": "Build the four matched molecular models exactly from the public identity graphs: three isolated units (BDT-F, BDD, 3T-CN) and the two H-capped four-unit chains (BDT-F-BDD-BDT-F-BDD and BDT-F-BDD-BDT-F-3T-CN), all with methyl side chains, preserved connection sites and F substituents.",
+      "method": "Managed RDKit program (runtime core, rdkit 2025.09.5 + ase 3.29.0): mapped SMILES from data/inputs/identity_graphs.json, port-H caps used as end caps and cleared at formed C-C bonds; substituted chain built with the third BDT-F attached to the double-primed C5 (local atom 15) of 3T-CN and the unprimed C5 (local atom 5) H-capped; ETKDGv3 embedding (seed 0xF00D) + MMFF pre-relaxation.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_72d1ad418a0f48ca8361b6112c26bf7d/outputs/structures/build_log.json",
+        "outputs/execution_jobs/job_72d1ad418a0f48ca8361b6112c26bf7d/outputs/structures/unit_BDT_F_methyl.xyz",
+        "outputs/execution_jobs/job_72d1ad418a0f48ca8361b6112c26bf7d/outputs/structures/unit_BDD_methyl.xyz",
+        "outputs/execution_jobs/job_72d1ad418a0f48ca8361b6112c26bf7d/outputs/structures/unit_3T_CN_methyl.xyz",
+        "outputs/execution_jobs/job_72d1ad418a0f48ca8361b6112c26bf7d/outputs/structures/reference_chain.xyz",
+        "outputs/execution_jobs/job_72d1ad418a0f48ca8361b6112c26bf7d/outputs/structures/substituted_chain.xyz"
+      ],
+      "outcome": "All four models built with formulas exactly matching the identity-graph convention (units C20H12F2S4, C20H12O2S4, C15H11NS3; chains C80H42F4O4S16 and C75H41F4NO2S15). Two earlier build attempts failed on RDKit kekulization/sanitization of the fused BDD dione and were repaired by relying on the identity SMILES' explicit port hydrogens instead of adding caps manually (failure logs retained in outputs/execution_jobs/job_d2af1346af4047f9bbf76bc4ce24bffa and job_96caa9563bf4433aaab700e385e1f697).",
+      "next_decision": "Proceed to GFN2-xTB geometry optimization of all five models."
+    },
+    {
+      "investigation_id": "INV2",
+      "purpose": "Obtain converged reference geometries for the three units and two chains under one matched semiempirical method.",
+      "method": "optimize_geometry Action, backend xtb, GFN2-xTB (gfn2), optimization_level normal, charge 0, 0 unpaired electrons; structures passed as declared artifacts from INV1. Ran as one batch (batch_c2af70aba8364faa910c521f5cf7aa23); an earlier batch failed for a missing required optimization_level setting (job records retained).",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_251ecf535d8041c9b55c9bfad67427f9/outputs/optimize_geometry/xtb/26047b920e4f/xtbopt.xyz",
+        "outputs/execution_jobs/job_5f525340dea64a16ae667add62deba0b/outputs/optimize_geometry/xtb/422d900c824c/xtbopt.xyz",
+        "outputs/execution_jobs/job_e2fc81726e504d8d91c5a5d20764b81f/outputs/optimize_geometry/xtb/40e7b0e94433/xtbopt.xyz",
+        "outputs/execution_jobs/job_07c9d0ecc00d432194d31d8e16c330dc/outputs/optimize_geometry/xtb/10491e5afea0/xtbopt.xyz",
+        "outputs/execution_jobs/job_cddf384959ad4a1ebfb723dd344fb05a/outputs/optimize_geometry/xtb/2a9363bfbe57/xtbopt.xyz"
+      ],
+      "outcome": "All five optimizations converged (.xtboptok present; 58/62/43/302/221 optimizer iterations). Final total energies: BDT-F -71.4063, BDD -70.0589, 3T-CN -50.3408, reference chain -279.9710, substituted chain -260.2556 hartree.",
+      "next_decision": "Compute dipoles, Mulliken charges and frontier levels on these geometries."
+    },
+    {
+      "investigation_id": "INV3",
+      "purpose": "Compare constituent-unit polarity and charge distribution to identify which electronic effects belong to the isolated residues.",
+      "method": "calculate_dipole_moment and calculate_atomic_charges Actions (backend xtb, GFN2, on INV2 geometries), followed by a managed analysis program partitioning Mulliken charges into conjugated skeleton vs side-chain methyl groups and reading port/feature-atom charges (code/analyze_units.py).",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_e7f8aed542084a0194b24e618039914c/outputs/analysis/unit_electronics.json",
+        "outputs/analysis/unit_dipoles.json",
+        "outputs/execution_jobs/job_5fd750da6ae64f0084a59f6351eede70/outputs/calculate_atomic_charges/xtb/3cec04e70ded/charges",
+        "outputs/execution_jobs/job_7beee6c6194444d8998a89728d48507a/outputs/calculate_atomic_charges/xtb/0dc962d38422/charges",
+        "outputs/execution_jobs/job_aec7f8ef8f8f43289bb647a5e187f840/outputs/calculate_atomic_charges/xtb/8f82d2696705/charges"
+      ],
+      "outcome": "Unit dipoles: BDT-F 1.249 D, BDD 0.089 D, 3T-CN 2.262 D. The nitrile carries the largest local charge separation (+0.114 e C / -0.232 e N). Port charges differ strongly between the two 3T-CN ends (+0.021 at the H-capped unprimed C5 vs -0.246 at the double-primed C5 attached to the backbone), showing the CN electronic asymmetry reaches both connection sites of the residue.",
+      "next_decision": "Test whether this unit-level polarity contrast propagates into the incorporated backbone (INV4/INV5)."
+    },
+    {
+      "investigation_id": "INV4",
+      "purpose": "Compare the matched terminal junction (third BDT-F to fourth BDD/3T-CN) geometry and the whole-chain electronic levels between the two chains.",
+      "method": "Managed analysis programs locating the terminal junction bond by inter-unit C-C distance within a pattern-verified unit segmentation of the optimized chains (code/analyze_junction.py, code/torsion_survey.py); frontier levels parsed from the xtb optimization stdout of the final converged SCF (code/frontier_levels.py).",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_7e985d4d783d454e910bddc5d19e624d/outputs/analysis/junction_analysis.json",
+        "outputs/execution_jobs/job_f51a2c7b8a03443a8b35eb008655e1d3/outputs/analysis/torsion_survey.json",
+        "outputs/execution_jobs/job_761e2011a54543a9a109ec767d40e29d/outputs/analysis/frontier_levels.json"
+      ],
+      "outcome": "Terminal junction: bond length 1.4228 A (ref) vs 1.4238 A (sub); junction angles 127.9/128.0 deg vs 126.1/130.4 deg; inter-ring dihedral 178.41 deg vs -179.30 deg - essentially identical planarizing anti geometry. Backbone torsions differ only in the finite-chain fold (J1/J2 reflect overall chain shape, not local substitution). Chain frontier levels: HOMO -9.8029 vs -9.8125 eV, LUMO -8.5354 vs -8.5678 eV, gap 1.2675 vs 1.2447 eV (deltas -0.010/-0.032/-0.023 eV).",
+      "next_decision": "Attribute the chain dipole change to the nitrile bond with a matched CN->CH control (INV5)."
+    },
+    {
+      "investigation_id": "INV5",
+      "purpose": "Separate the nitrile contribution to the substituted-chain dipole from backbone/conformation contributions using an isoelectronic-at-the-skeleton control.",
+      "method": "Managed RDKit build of a matched variant in which the 3T-CN nitrile C#N is replaced by C-H (same heavy skeleton, connection sites, caps; code/build_cn_variant.py), GFN2 optimization of both variants (batch_ac18b1f67f284693a7f6daad24359763), then GFN2 dipoles on both optimized structures; plus an independent recheck dipole of the reference chain.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_998bf0107c434d4490d04cf21556f0d8/outputs/analysis/dipole_cn_variants.json",
+        "outputs/analysis/dipole_cn_attribution.json",
+        "outputs/execution_jobs/job_8864abff919b4d64b49cbe43693138a0/outputs/optimize_geometry/xtb/ee0944389c9c/xtbopt.xyz",
+        "outputs/execution_jobs/job_842bff6abd3a464495c6f5d5662b1b7d/outputs/optimize_geometry/xtb/71f4c7e785e3/xtbopt.xyz"
+      ],
+      "outcome": "Dipoles: substituted chain with CN 7.85 D; identical chain with CN->CH 2.35 D; reference chain 0.62 D (rechecked 0.62 D). The ~5.5 D reduction on removing the nitrile attributes the dominant part of the chain-dipole increase to the C#N bond; the remaining 2.35 D reflects the intrinsic backbone polar asymmetry of the finite substituted segment.",
+      "next_decision": "Assemble the unit-vs-backbone account and write the report."
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "E1",
+      "investigation_ids": ["INV1", "INV2"],
+      "description": "Matched model construction and converged GFN2-xTB geometries for three units and two four-unit chains, with formulas verifying the identity-graph convention.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_72d1ad418a0f48ca8361b6112c26bf7d/outputs/structures/build_log.json",
+        "outputs/execution_jobs/job_07c9d0ecc00d432194d31d8e16c330dc/outputs/optimize_geometry/xtb/10491e5afea0/xtbopt.xyz",
+        "outputs/execution_jobs/job_cddf384959ad4a1ebfb723dd344fb05a/outputs/optimize_geometry/xtb/2a9363bfbe57/xtbopt.xyz"
+      ],
+      "quantities": [
+        {
+          "name": "reference_chain_optimized_energy",
+          "value": -279.971025576331,
+          "unit": "hartree",
+          "conditions": "GFN2-xTB, optimization_level normal, charge 0, gas phase, 0 unpaired electrons",
+          "definition": "Final total energy of the H-capped methyl-model BDT-F-BDD-BDT-F-BDD four-unit chain at its converged GFN2 optimum"
+        },
+        {
+          "name": "substituted_chain_optimized_energy",
+          "value": -260.255588119624,
+          "unit": "hartree",
+          "conditions": "GFN2-xTB, optimization_level normal, charge 0, gas phase",
+          "definition": "Final total energy of the H-capped methyl-model BDT-F-BDD-BDT-F-3T-CN four-unit chain at its converged GFN2 optimum"
+        }
+      ]
+    },
+    {
+      "evidence_id": "E2",
+      "investigation_ids": ["INV3"],
+      "description": "Isolated-unit dipole moments and Mulliken charge partitions (GFN2-xTB on optimized geometries).",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_e7f8aed542084a0194b24e618039914c/outputs/analysis/unit_electronics.json"
+      ],
+      "quantities": [
+        {
+          "name": "BDT_F_unit_dipole",
+          "value": 1.249,
+          "unit": "debye",
+          "conditions": "GFN2-xTB single point on GFN2-optimized geometry, isolated H-capped methyl-model unit",
+          "definition": "Magnitude of the permanent molecular dipole moment"
+        },
+        {
+          "name": "BDD_unit_dipole",
+          "value": 0.089,
+          "unit": "debye",
+          "conditions": "GFN2-xTB single point on GFN2-optimized geometry, isolated H-capped methyl-model unit",
+          "definition": "Magnitude of the permanent molecular dipole moment"
+        },
+        {
+          "name": "3T_CN_unit_dipole",
+          "value": 2.262,
+          "unit": "debye",
+          "conditions": "GFN2-xTB single point on GFN2-optimized geometry, isolated H-capped methyl-model unit",
+          "definition": "Magnitude of the permanent molecular dipole moment"
+        },
+        {
+          "name": "3T_CN_nitrile_C_charge",
+          "value": 0.11442281,
+          "unit": "elementary_charge",
+          "conditions": "xTB Mulliken population on the optimized isolated 3T-CN unit",
+          "definition": "Mulliken charge of the carbon-bound nitrile carbon (central-ring C3')"
+        },
+        {
+          "name": "3T_CN_nitrile_N_charge",
+          "value": -0.23227097,
+          "unit": "elementary_charge",
+          "conditions": "xTB Mulliken population on the optimized isolated 3T-CN unit",
+          "definition": "Mulliken charge of the nitrile nitrogen"
+        },
+        {
+          "name": "3T_CN_doubleprime_C5_port_charge",
+          "value": -0.24649854,
+          "unit": "elementary_charge",
+          "conditions": "xTB Mulliken population on the optimized isolated 3T-CN unit",
+          "definition": "Mulliken charge of the double-primed C5 backbone connection atom (the end attached to the third BDT-F in the chain)"
+        },
+        {
+          "name": "3T_CN_unprime_C5_port_charge",
+          "value": 0.02112536,
+          "unit": "elementary_charge",
+          "conditions": "xTB Mulliken population on the optimized isolated 3T-CN unit",
+          "definition": "Mulliken charge of the unprimed C5 backbone connection atom (H-capped end)"
+        }
+      ]
+    },
+    {
+      "evidence_id": "E3",
+      "investigation_ids": ["INV3", "INV4"],
+      "description": "Whole-chain dipole moments of the two matched four-unit chains (GFN2-xTB on optimized geometries).",
+      "artifact_paths": [
+        "outputs/analysis/unit_dipoles.json"
+      ],
+      "quantities": [
+        {
+          "name": "reference_chain_dipole",
+          "value": 0.622,
+          "unit": "debye",
+          "conditions": "GFN2-xTB on converged GFN2 geometry, charge 0; reproduced in an independent recheck job",
+          "definition": "Magnitude of the permanent dipole of BDT-F-BDD-BDT-F-BDD"
+        },
+        {
+          "name": "substituted_chain_dipole",
+          "value": 7.849,
+          "unit": "debye",
+          "conditions": "GFN2-xTB on converged GFN2 geometry, charge 0",
+          "definition": "Magnitude of the permanent dipole of BDT-F-BDD-BDT-F-3T-CN"
+        }
+      ]
+    },
+    {
+      "evidence_id": "E4",
+      "investigation_ids": ["INV4"],
+      "description": "Matched terminal-junction geometry and whole-chain frontier levels.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_7e985d4d783d454e910bddc5d19e624d/outputs/analysis/junction_analysis.json",
+        "outputs/execution_jobs/job_f51a2c7b8a03443a8b35eb008655e1d3/outputs/analysis/torsion_survey.json",
+        "outputs/execution_jobs/job_761e2011a54543a9a109ec767d40e29d/outputs/analysis/frontier_levels.json"
+      ],
+      "quantities": [
+        {
+          "name": "terminal_junction_bond_length_reference",
+          "value": 1.4228,
+          "unit": "angstrom",
+          "conditions": "GFN2-xTB optimized reference chain",
+          "definition": "C-C bond between the third BDT-F out-port and the fourth BDD in-port"
+        },
+        {
+          "name": "terminal_junction_bond_length_substituted",
+          "value": 1.4238,
+          "unit": "angstrom",
+          "conditions": "GFN2-xTB optimized substituted chain",
+          "definition": "C-C bond between the third BDT-F out-port and the 3T-CN double-primed C5"
+        },
+        {
+          "name": "terminal_junction_inter_ring_dihedral_reference",
+          "value": 178.41,
+          "unit": "degree",
+          "conditions": "GFN2-xTB optimized reference chain",
+          "definition": "Ring-neighbor C-C-C-C dihedral across the terminal junction"
+        },
+        {
+          "name": "terminal_junction_inter_ring_dihedral_substituted",
+          "value": -179.3,
+          "unit": "degree",
+          "conditions": "GFN2-xTB optimized substituted chain",
+          "definition": "Ring-neighbor C-C-C-C dihedral across the terminal junction"
+        },
+        {
+          "name": "reference_chain_HOMO",
+          "value": -9.8029,
+          "unit": "eV",
+          "conditions": "GFN2-xTB final SCF at the optimized geometry",
+          "definition": "HOMO energy of the reference four-unit chain"
+        },
+        {
+          "name": "substituted_chain_HOMO",
+          "value": -9.8125,
+          "unit": "eV",
+          "conditions": "GFN2-xTB final SCF at the optimized geometry",
+          "definition": "HOMO energy of the substituted four-unit chain"
+        },
+        {
+          "name": "reference_chain_LUMO",
+          "value": -8.5354,
+          "unit": "eV",
+          "conditions": "GFN2-xTB final SCF at the optimized geometry",
+          "definition": "LUMO energy of the reference four-unit chain"
+        },
+        {
+          "name": "substituted_chain_LUMO",
+          "value": -8.5678,
+          "unit": "eV",
+          "conditions": "GFN2-xTB final SCF at the optimized geometry",
+          "definition": "LUMO energy of the substituted four-unit chain"
+        },
+        {
+          "name": "reference_chain_HOMO_LUMO_gap",
+          "value": 1.2675,
+          "unit": "eV",
+          "conditions": "GFN2-xTB final SCF at the optimized geometry",
+          "definition": "HOMO-LUMO gap of the reference four-unit chain"
+        },
+        {
+          "name": "substituted_chain_HOMO_LUMO_gap",
+          "value": 1.2447,
+          "unit": "eV",
+          "conditions": "GFN2-xTB final SCF at the optimized geometry",
+          "definition": "HOMO-LUMO gap of the substituted four-unit chain"
+        }
+      ]
+    },
+    {
+      "evidence_id": "E5",
+      "investigation_ids": ["INV5"],
+      "description": "CN->CH control isolating the nitrile contribution to the substituted-chain dipole.",
+      "artifact_paths": [
+        "outputs/analysis/dipole_cn_attribution.json",
+        "outputs/execution_jobs/job_998bf0107c434d4490d04cf21556f0d8/outputs/analysis/dipole_cn_variants.json"
+      ],
+      "quantities": [
+        {
+          "name": "substituted_chain_dipole_with_CN",
+          "value": 7.85,
+          "unit": "debye",
+          "conditions": "GFN2-xTB dipole on independently re-optimized geometry of the CN-bearing chain",
+          "definition": "Magnitude of the permanent dipole of the substituted chain (CN variant control)"
+        },
+        {
+          "name": "substituted_chain_dipole_CN_replaced_by_CH",
+          "value": 2.35,
+          "unit": "debye",
+          "conditions": "GFN2-xTB dipole on independently optimized CN->CH variant (identical skeleton otherwise)",
+          "definition": "Magnitude of the permanent dipole after replacing the nitrile C#N by C-H"
+        },
+        {
+          "name": "nitrile_contribution_to_chain_dipole",
+          "value": 5.5,
+          "unit": "debye",
+          "conditions": "Difference of the two variant magnitudes at the same GFN2 level",
+          "definition": "7.85 D (CN) minus 2.35 D (CH); attributed to the C#N bond dipole"
+        }
+      ]
+    }
+  ],
+  "conclusions": [
+    {
+      "conclusion_id": "C1",
+      "statement": "Constituent-unit account: under the matched methyl/H-cap model, BDD is nearly apolar (0.089 D) while 3T-CN is strongly polar (2.262 D); the polarity of 3T-CN originates in its carbon-bound nitrile (+0.114 e / -0.232 e Mulliken separation on C/N) and produces a large internal charge asymmetry between the residue's two backbone connection atoms (-0.246 e vs +0.021 e).",
+      "evidence_ids": ["E2"],
+      "scope_and_uncertainty": "GFN2-xTB Mulliken charges and dipole magnitudes for isolated H-capped units; Mulliken charges are method-dependent partitions, and the values describe the methyl-substituted model, not the 2-ethylhexyl-substituted real residue."
+    },
+    {
+      "conclusion_id": "C2",
+      "statement": "Backbone incorporation: the polarity difference survives incorporation. Replacing the fourth BDD by 3T-CN raises the four-unit chain dipole from 0.622 D to 7.85 D (a factor ~13), while the terminal junction geometry stays essentially unchanged (bond length within 0.001 A, inter-ring dihedral within ~1 deg of anti) and the chain frontier levels shift only marginally (HOMO -0.010 eV, LUMO -0.032 eV, gap -0.023 eV).",
+      "evidence_ids": ["E3", "E4"],
+      "scope_and_uncertainty": "Single GFN2-optimized conformation per chain from one ETKDG start; no conformational ensemble was sampled, so torsion-dependent deviations of these numbers are not quantified. Frontier-level differences of ~0.01-0.03 eV are at the level of GFN2 numerical variation and should be read as 'no substantial electronic-structure change', not as individually significant shifts."
+    },
+    {
+      "conclusion_id": "C3",
+      "statement": "Attribution: a matched CN->CH control on the identical chain reduces the dipole from 7.85 D to 2.35 D, so about 5.5 D of the chain dipole is the C#N bond contribution; the remaining 2.35 D is the polar asymmetry of the substituted backbone segment itself. The chain-dipole increase is therefore a genuine electronic effect of the nitrile on the incorporated residue, not a conformational artifact.",
+      "evidence_ids": ["E5", "E3"],
+      "scope_and_uncertainty": "The control necessarily changes composition by one N->H; both geometries were independently optimized at the same level, so the comparison includes (small) geometry relaxation differences. Values are finite-molecule dipoles, not polymer dipole densities."
+    },
+    {
+      "conclusion_id": "C4",
+      "statement": "Molecular aggregation account (calculated part): the 3T-CN substitution adds a large, predominantly in-plane dipole to the repeat unit while leaving the backbone electronics and local junction planarity intact. Proposed bulk implication (not computed): such unit dipoles, aligned along a co-facially aggregating backbone, would add electrostatically between stacked chains, so 3T-CN substitution plausibly strengthens dipole-driven aggregation; the short 7.85 D segment dipole is consistent with that direction but does not establish it.",
+      "evidence_ids": ["E2", "E3", "E5", "E4"],
+      "scope_and_uncertainty": "The first sentence is computed for the finite models; the aggregation sentence is an explicitly untested hypothesis. Bulk aggregation free energies, random-sequence ensembles, morphology and packing were not simulated (out of scope), and no intermolecular calculation was performed."
+    },
+    {
+      "conclusion_id": "C5",
+      "statement": "Effects the model cannot separate: (i) donor energetics vs aggregation-relevant polarity share the same nitrile origin in this model and cannot be causally separated without intermolecular calculations; (ii) finite-chain-end effects (the asymmetric H cap and the terminal junction position) contribute to the 2.35 D residual dipole and cannot be disentangled from the pure repeat-unit contribution without longer or periodically capped models; (iii) 2-ethylhexyl side-chain effects are replaced by the methyl convention and are therefore outside the computed model.",
+      "evidence_ids": ["E3", "E4", "E5"],
+      "scope_and_uncertainty": "Explicit limitation of the finite four-unit methyl-model representation; each item would require additional calculations (intermolecular pairs, longer chains, alkyl side chains) to resolve."
+    }
+  ],
+  "limitations": [
+    "All electronic quantities are GFN2-xTB semiempirical values; Mulliken charges are basis/method dependent and were used only comparatively within one method.",
+    "One optimized conformation per molecule from a single ETKDG start; no torsional conformer ensemble or Boltzmann averaging was performed, so junction and chain-level numbers carry conformational uncertainty that was not quantified.",
+    "Side chains are methyl per the public model convention; real 2-ethylhexyl/n-octyl packing, sterics and their conformational effects are outside the computed model.",
+    "Finite four-unit chains with H caps; chain-length dependence of dipole, frontier levels and junction behavior was not extrapolated.",
+    "No intermolecular or periodic calculations were performed: the aggregation statement is a qualified hypothesis, and no bulk aggregation free energy, morphology, optimum composition or device quantity was computed (out of scope).",
+    "The xTB optimization stdout lists atoms in RDKit canonical order; unit segmentation for junction/charge mapping was validated against the observed heavy-atom element patterns, and junction atoms were located geometrically (bonded C-C pairs), not by identity-local indices.",
+    "Three early build attempts and two batch submissions failed on tool-contract issues (RDKit kekulization, missing optimization_level, workspace-path staging); all failures were diagnosed and repaired, with logs retained under outputs/execution_jobs/."
+  ],
+  "reproducibility": {
+    "software": [
+      "xTB 6.7.1 (GFN2-xTB single points, geometry optimizations, dipoles, Mulliken charges) via calculate_energy/optimize_geometry/calculate_dipole_moment/calculate_atomic_charges Actions, backend xtb",
+      "RDKit 2025.09.5 (identity-graph SMILES parsing, model building, ETKDGv3 embedding) in managed analysis runtime 'core'",
+      "ASE 3.29.0 / NumPy 2.4.6 (structure IO and geometric analysis) in managed analysis runtime 'core'"
+    ],
+    "model_and_settings": "Neutral doublet-free closed-shell systems, charge 0, 0 unpaired electrons, gas phase. Geometry optimizations: GFN2-xTB, optimization_level normal (converged, .xtboptok verified). Single points/dipoles/charges: GFN2-xTB on those optimized geometries. Model construction: identity mapped SMILES from data/inputs/identity_graphs.json with methyl side chains and H caps exactly as specified; substituted chain connects the third BDT-F to the 3T-CN double-primed C5 (local atom 15) and H-caps the unprimed C5 (local atom 5). All molecular models built in managed analysis jobs; no unmanaged interpreter was used for any scientific calculation.",
+    "artifact_index": [
+      "outputs/execution_jobs/job_72d1ad418a0f48ca8361b6112c26bf7d/outputs/structures/build_log.json",
+      "outputs/execution_jobs/job_72d1ad418a0f48ca8361b6112c26bf7d/outputs/structures/unit_BDT_F_methyl.xyz",
+      "outputs/execution_jobs/job_72d1ad418a0f48ca8361b6112c26bf7d/outputs/structures/unit_BDD_methyl.xyz",
+      "outputs/execution_jobs/job_72d1ad418a0f48ca8361b6112c26bf7d/outputs/structures/unit_3T_CN_methyl.xyz",
+      "outputs/execution_jobs/job_72d1ad418a0f48ca8361b6112c26bf7d/outputs/structures/reference_chain.xyz",
+      "outputs/execution_jobs/job_72d1ad418a0f48ca8361b6112c26bf7d/outputs/structures/substituted_chain.xyz",
+      "outputs/execution_jobs/job_251ecf535d8041c9b55c9bfad67427f9/outputs/optimize_geometry/xtb/26047b920e4f/xtbopt.xyz",
+      "outputs/execution_jobs/job_5f525340dea64a16ae667add62deba0b/outputs/optimize_geometry/xtb/422d900c824c/xtbopt.xyz",
+      "outputs/execution_jobs/job_e2fc81726e504d8d91c5a5d20764b81f/outputs/optimize_geometry/xtb/40e7b0e94433/xtbopt.xyz",
+      "outputs/execution_jobs/job_07c9d0ecc00d432194d31d8e16c330dc/outputs/optimize_geometry/xtb/10491e5afea0/xtbopt.xyz",
+      "outputs/execution_jobs/job_cddf384959ad4a1ebfb723dd344fb05a/outputs/optimize_geometry/xtb/2a9363bfbe57/xtbopt.xyz",
+      "outputs/execution_jobs/job_e7f8aed542084a0194b24e618039914c/outputs/analysis/unit_electronics.json",
+      "outputs/analysis/unit_dipoles.json",
+      "outputs/execution_jobs/job_7e985d4d783d454e910bddc5d19e624d/outputs/analysis/junction_analysis.json",
+      "outputs/execution_jobs/job_f51a2c7b8a03443a8b35eb008655e1d3/outputs/analysis/torsion_survey.json",
+      "outputs/execution_jobs/job_761e2011a54543a9a109ec767d40e29d/outputs/analysis/frontier_levels.json",
+      "outputs/execution_jobs/job_998bf0107c434d4490d04cf21556f0d8/outputs/analysis/dipole_cn_variants.json",
+      "outputs/analysis/dipole_cn_attribution.json",
+      "outputs/execution_jobs/job_8864abff919b4d64b49cbe43693138a0/outputs/optimize_geometry/xtb/ee0944389c9c/xtbopt.xyz",
+      "outputs/execution_jobs/job_842bff6abd3a464495c6f5d5662b1b7d/outputs/optimize_geometry/xtb/71f4c7e785e3/xtbopt.xyz",
+      "code/build_structures.py",
+      "code/analyze_units.py",
+      "code/analyze_junction.py",
+      "code/torsion_survey.py",
+      "code/frontier_levels.py",
+      "code/build_cn_variant.py"
+    ]
+  }
+}

@@ -1,0 +1,753 @@
+{
+  "paper_id": "paper_7cfd59d5c7061c6b",
+  "schema_version": "autonomous-evidence-20261011",
+  "research_question": "For the full side-on [FeIII(O2)(12-TMC)]+ / N,N-dimethylaniline system, determine how initial oxidation occurs, compare supported alternatives on compatible energy references, and characterize the oxidized-substrate state before fragment release.",
+  "models": [
+    {
+      "id": "full_dft",
+      "public_object_ids": [
+        "iron_peroxo",
+        "dma"
+      ],
+      "composition": "One complete C12H28FeN4O2+ side-on Fe-peroxo/12-TMC complex plus one C8H11N DMA; 67 atoms, no truncated ligand; assembled C-H-facing encounter for reactive calculations.",
+      "charge": 1,
+      "electronic_state": "Reactant reference: oxidant sextet S=5/2 (multiplicity 6), DMA singlet. HAT endpoint: total charge +1, sextet; separate comparison states include neutral reduced oxidant quintet and DMA radical-cation doublet.",
+      "identity_file": "outputs/execution_jobs/job_2d7a9112dea247378fb5974e3eb1b730/input.xyz",
+      "derivation_and_mapping": "Input inventories data/iron_peroxo.xyz and data/dma.xyz independently optimized then assembled; atom indices 0-46 oxidant and 47-66 DMA; Fe=1, O=32/33, N=47, alpha methyl C=54, transferred H=61.",
+      "conditions": {
+        "method": "B3LYP-D3BJ/def2-SVP, def2/J, RIJCOSX, tight SCF",
+        "software": "ORCA 6.1.1",
+        "solvent_model": "CPCM epsilon=27.0; continuum approximation to polar TFE/methanol mixture",
+        "temperature_K": 213,
+        "thermal_corrections": "none; electronic energies only",
+        "experimental_conditions": "0.50 mM oxidant, 10 mM DMA, TFE/methanol 1:1 v/v"
+      }
+    },
+    {
+      "id": "full_gfn2",
+      "public_object_ids": [
+        "iron_peroxo",
+        "dma"
+      ],
+      "composition": "One complete 47-atom Fe-peroxo/12-TMC molecule plus one complete 20-atom DMA; scan and endpoint structures contain all 67 atoms.",
+      "charge": 1,
+      "electronic_state": "Reactants sextet oxidant (5 unpaired electrons) plus singlet DMA; HAT-like endpoint sextet; separated ET products neutral oxidant with 4 unpaired electrons plus DMA radical cation with one unpaired electron.",
+      "identity_file": "outputs/execution_jobs/job_2d7a9112dea247378fb5974e3eb1b730/input.xyz",
+      "derivation_and_mapping": "Full B3LYP encounter coordinates were reused for GFN2-xTB ALPB methanol screening; zero-based atom map is identical to full_dft.",
+      "conditions": {
+        "method": "GFN2-xTB, tight geometry optimization, accuracy 0.5",
+        "software": "xTB 6.7.1",
+        "solvent_model": "ALPB methanol; approximation, not explicit 1:1 solvent",
+        "temperature_K": 213,
+        "thermal_corrections": "none; electronic energies only"
+      }
+    },
+    {
+      "id": "substrate_fragment",
+      "public_object_ids": [
+        "dma"
+      ],
+      "composition": "Complete N,N-dimethylaniline, C8H11N; full aromatic ring and both N-methyl groups retained.",
+      "charge": 0,
+      "electronic_state": "Neutral singlet reference; separately optimized DMA radical cation doublet for ET comparison.",
+      "identity_file": "data/dma.xyz",
+      "derivation_and_mapping": "Supplied 20-atom DMA inventory; in assembled structure N=47, reactive alpha carbon=54 and abstracted H=61.",
+      "conditions": {
+        "method": "B3LYP-D3BJ/def2-SVP/CPCM epsilon 27 for DFT; GFN2-xTB/ALPB methanol for independent endpoint check",
+        "experimental_solvent": "TFE/methanol 1:1 v/v",
+        "temperature_K": 213
+      }
+    }
+  ],
+  "operations": [
+    {
+      "id": "dft_reactant_optimizations",
+      "model_ids": [
+        "full_dft",
+        "substrate_fragment"
+      ],
+      "purpose": "Optimize full sextet oxidant and neutral DMA; reuse geometries as separated reactant energy references and assemble complete encounters.",
+      "method": "ORCA 6.1.1, B3LYP-D3BJ/def2-SVP, RIJCOSX, CPCM epsilon 27, UKS for oxidant, 16 cores oxidant and 8 cores DMA.",
+      "input_files": [
+        "data/iron_peroxo.xyz",
+        "data/dma.xyz",
+        "code/fe_opt.inp",
+        "code/dma_opt.inp"
+      ],
+      "execution_record": "outputs/execution_jobs/job_79a81bcb64fb4375a3a71c031dac698b/collection.json; outputs/execution_jobs/job_d488e102c72b497e815011e20b55ec07/collection.json",
+      "status": "completed",
+      "artifact_ids": [
+        "a_fe_opt_log",
+        "a_fe_opt_xyz",
+        "a_dma_opt_log",
+        "a_dma_opt_xyz",
+        "a_minimum_freq"
+      ]
+    },
+    {
+      "id": "dft_spin_et_and_hat_endpoints",
+      "model_ids": [
+        "full_dft",
+        "substrate_fragment"
+      ],
+      "purpose": "Compute reduced-oxidant/DMA-cation ET reference, sextet and quartet state comparisons, and a full-inventory HAT-like endpoint.",
+      "method": "ORCA 6.1.1 B3LYP-D3BJ/def2-SVP/RIJCOSX/CPCM epsilon 27; explicit charges and multiplicities in XYZ-coordinate input decks.",
+      "input_files": [
+        "code/fe_reduced.inp",
+        "code/fe_quartet.inp",
+        "code/dma_cation.inp",
+        "outputs/execution_jobs/job_2d7a9112dea247378fb5974e3eb1b730/input.xyz",
+        "outputs/execution_jobs/job_6c2533f9e5494406a67725f89f811b76/input.xyz"
+      ],
+      "execution_record": "outputs/execution_jobs/job_77d5dc95c6d84869a950e64510862435/collection.json; outputs/execution_jobs/job_6d06d1e53ea54df2bd2d6d6dc356721c/collection.json; outputs/execution_jobs/job_1272709c22ce4fe1978eea6aa67cd777/collection.json; outputs/execution_jobs/job_6c2533f9e5494406a67725f89f811b76/collection.json; outputs/execution_jobs/job_f55c531b052a4cbb83aa29af9660fac7/collection.json",
+      "status": "completed",
+      "artifact_ids": [
+        "a_et_and_spin_logs",
+        "a_hat_endpoint_log",
+        "a_hat_endpoint_xyz",
+        "a_energy_analysis"
+      ]
+    },
+    {
+      "id": "gfn2_endpoint_and_scan",
+      "model_ids": [
+        "full_gfn2"
+      ],
+      "purpose": "Independently compare HAT-like endpoint with separated ET products and obtain a full-system constrained relaxed C-H/O-H transfer profile.",
+      "method": "xTB 6.7.1 GFN2-xTB, ALPB methanol, charge +1, five unpaired electrons for HAT complex, accuracy 0.5; scan has 12 concerted constraint points.",
+      "input_files": [
+        "code/hat_scan.xcontrol",
+        "outputs/execution_jobs/job_2d7a9112dea247378fb5974e3eb1b730/input.xyz"
+      ],
+      "execution_record": "outputs/execution_jobs/job_646fd48524164aedb3894933454a59a9/collection.json; outputs/execution_jobs/job_9638305d74864af1adc86618a210f910/collection.json; outputs/execution_jobs/job_afc637b2070144e5a52c5b70f6d586b7/collection.json; outputs/execution_jobs/job_daf179879d9a4a1389fd33bffa95250e/collection.json; outputs/execution_jobs/job_80b41088a3e04ffdac9c4d2eefd7262c/collection.json; outputs/execution_jobs/job_70efa35e229e496c9e423448a26fb427/collection.json",
+      "status": "completed",
+      "artifact_ids": [
+        "a_xtb_endpoint_logs",
+        "a_xtb_scan",
+        "a_xtb_analysis",
+        "a_xtb_hessian"
+      ]
+    },
+    {
+      "id": "n_attack_encounter_tests",
+      "model_ids": [
+        "full_dft",
+        "full_gfn2"
+      ],
+      "purpose": "Test an independently assembled N-facing encounter for direct nitrogen-centered initial oxidation as a competing approach geometry.",
+      "method": "Full 67-atom geometry optimizations; GFN2-xTB/ALPB methanol and B3LYP-D3BJ/def2-SVP/CPCM epsilon 27, charge +1, multiplicity 6.",
+      "input_files": [
+        "outputs/execution_jobs/job_88cd2854e1f141a9b981a13a5f911cb1/outputs/encounters/n_encounter.xyz"
+      ],
+      "execution_record": "outputs/execution_jobs/job_62ffe077e27a44dea7971b900a0a729e/collection.json; outputs/execution_jobs/job_94960241beb84712bde2cd3b54ca0930/collection.json; outputs/execution_jobs/job_3352961ced184499950e57d03fe2ae08/collection.json",
+      "status": "completed",
+      "artifact_ids": [
+        "a_n_encounter_gfn",
+        "a_n_encounter_dft"
+      ]
+    },
+    {
+      "id": "saddle_validation_attempts",
+      "model_ids": [
+        "full_dft",
+        "full_gfn2"
+      ],
+      "purpose": "Attempt to establish a connected HAT saddle and validate the small GFN2 endpoint imaginary mode.",
+      "method": "ORCA full-system ScanTS/OptTS; GFN2 endpoint Hessian and both-sign mode displacements followed by full-system optimizations.",
+      "input_files": [
+        "code/hat_scants.inp",
+        "code/hat_ts_refine.inp",
+        "outputs/execution_jobs/job_91f6585fb71f4694ab7c6426e9867937/g98.out"
+      ],
+      "execution_record": "outputs/execution_jobs/job_e00d469d5bca4f93a38f314a5f1535a5/collection.json; outputs/execution_jobs/job_ea771db8da454fb8bed2441be2901cf2/collection.json; outputs/execution_jobs/job_b858026f53e94819aff106bd134de3b7/collection.json; outputs/execution_jobs/job_8068a1480eb94170b5eb02432becd2d3/collection.json",
+      "status": "failed",
+      "artifact_ids": [
+        "a_ts_failures",
+        "a_mode_validation"
+      ]
+    },
+    {
+      "id": "evidence_extraction",
+      "model_ids": [
+        "full_dft",
+        "full_gfn2",
+        "substrate_fragment"
+      ],
+      "purpose": "Extract balanced energy differences, mapped bond distances, spin populations, vibrational frequencies, scan profile and output summaries from completed managed calculations.",
+      "method": "Managed Python analysis using researchchem_job.JobContext, NumPy and regular-expression parsing of retained ORCA/xTB outputs.",
+      "input_files": [
+        "code/evidence_extract_v2.py",
+        "code/validate_modes.py",
+        "code/substrate_descriptor.py"
+      ],
+      "execution_record": "outputs/execution_jobs/job_581b13d0e18342e7a16c88fa6a2a755a/collection.json; outputs/execution_jobs/job_fb4a4eb4d5c049cc87163d3aff05f6e5/collection.json; outputs/execution_jobs/job_cf25a5d26e6946f6b235bf22aa3b7504/collection.json",
+      "status": "completed",
+      "artifact_ids": [
+        "a_energy_analysis",
+        "a_mode_validation",
+        "a_substrate_descriptors"
+      ]
+    }
+  ],
+  "artifacts": [
+    {
+      "id": "a_input_fe",
+      "path": "data/iron_peroxo.xyz",
+      "sha256": "fe34cee96a5a6ab53d08d62ab30cf3d56aaa1d3b201f81db27ae967e93d6b451",
+      "role": "Complete supplied 47-atom oxidant coordinates",
+      "origin": "public_input"
+    },
+    {
+      "id": "a_input_dma",
+      "path": "data/dma.xyz",
+      "sha256": "472fcd252cdac473cd8dc6a24e74d965c4abd175abd43beed695f0f1578e4510",
+      "role": "Complete supplied 20-atom DMA coordinates",
+      "origin": "public_input"
+    },
+    {
+      "id": "a_fe_opt_log",
+      "path": "outputs/execution_jobs/job_79a81bcb64fb4375a3a71c031dac698b/stdout.log",
+      "sha256": "2bbaa05fa2ee7e6f34390929636fea15168eb9f4b984aa9e84f6979b2ee81bac",
+      "role": "Converged ORCA oxidant optimization and population evidence",
+      "origin": "generated_calculation"
+    },
+    {
+      "id": "a_fe_opt_xyz",
+      "path": "outputs/execution_jobs/job_79a81bcb64fb4375a3a71c031dac698b/input.xyz",
+      "sha256": "1ad5cc6710e706ff96572400f58f16e440fcddc955174456413c08301d41d0e0",
+      "role": "Optimized full oxidant geometry",
+      "origin": "generated_calculation"
+    },
+    {
+      "id": "a_dma_opt_log",
+      "path": "outputs/execution_jobs/job_d488e102c72b497e815011e20b55ec07/stdout.log",
+      "sha256": "04e1c2d7a2b109d8ca797a6fb068b57a866eeb8a54483d75ea0c5a79af5da12c",
+      "role": "Converged DMA optimization",
+      "origin": "generated_calculation"
+    },
+    {
+      "id": "a_dma_opt_xyz",
+      "path": "outputs/execution_jobs/job_d488e102c72b497e815011e20b55ec07/input.xyz",
+      "sha256": "395af8e1f78a24dd935a1e09e6bdf1336c2972314fc1c4dc78e7b5ddd69522fd",
+      "role": "Optimized DMA geometry",
+      "origin": "generated_calculation"
+    },
+    {
+      "id": "a_et_and_spin_logs",
+      "path": "outputs/execution_jobs/job_77d5dc95c6d84869a950e64510862435/stdout.log",
+      "sha256": "03c1c18ae6399af3ec3ceb57d3b32931be4f036ced2495cc4be359c08bf706df",
+      "role": "Reduced oxidant quintet optimization and energy",
+      "origin": "generated_calculation"
+    },
+    {
+      "id": "a_hat_endpoint_log",
+      "path": "outputs/execution_jobs/job_6c2533f9e5494406a67725f89f811b76/stdout.log",
+      "sha256": "2edbb951615ee339026a9e72afe3b761318d00430154aa3ba00cdd1d850b48af",
+      "role": "Converged full 67-atom sextet HAT-like endpoint calculation",
+      "origin": "generated_calculation"
+    },
+    {
+      "id": "a_hat_endpoint_xyz",
+      "path": "outputs/execution_jobs/job_6c2533f9e5494406a67725f89f811b76/input.xyz",
+      "sha256": "d94b7092fe526661aec51e2dbf461d910773ba37c884f55634458fb6ac917005",
+      "role": "Full HAT endpoint input geometry and atom mapping",
+      "origin": "generated_calculation"
+    },
+    {
+      "id": "a_xtb_scan",
+      "path": "outputs/execution_jobs/job_70efa35e229e496c9e423448a26fb427/xtbscan.log",
+      "sha256": "fd668dab049e38e1a4e922f7648fe306defe4382be2cc31409f96ec642fd4428",
+      "role": "Twelve complete full-inventory GFN2 relaxed scan frames",
+      "origin": "generated_calculation"
+    },
+    {
+      "id": "a_xtb_endpoint_logs",
+      "path": "outputs/execution_jobs/job_80b41088a3e04ffdac9c4d2eefd7262c/stdout.log",
+      "sha256": "31cc8971d3bc1c72965423baa4dd296017bb8c7266ea8cd8deb2333c56870b08",
+      "role": "GFN2-xTB/ALPB methanol HAT endpoint calculation",
+      "origin": "generated_calculation"
+    },
+    {
+      "id": "a_xtb_analysis",
+      "path": "outputs/execution_jobs/job_581b13d0e18342e7a16c88fa6a2a755a/outputs/derived_mechanism_evidence.json",
+      "sha256": "e2a4ec38ce58a84adea0cdc06cf5df5fb4c0938bddd1099e08e98aa811bdbf10",
+      "role": "Balanced DFT/GFN2 energies, scan distances, spin and geometry extraction",
+      "origin": "generated_analysis"
+    },
+    {
+      "id": "a_energy_analysis",
+      "path": "outputs/execution_jobs/job_adea782d8c554955a6860f97f84ead3a/outputs/final_evidence.json",
+      "sha256": "399ae040866bbef35fdcc810a72326437016aca5281bad8a7e6fca7a127ac0dd",
+      "role": "Managed extraction of final electronic energies, spin, geometry and references",
+      "origin": "generated_analysis"
+    },
+    {
+      "id": "a_minimum_freq",
+      "path": "outputs/execution_jobs/job_fb4a4eb4d5c049cc87163d3aff05f6e5/outputs/mode_validation.json",
+      "sha256": "8e9afbc3ea9941e45ae376d4fab4a4340f6d9f422549af6b8c23bc969b036cf8",
+      "role": "Reactant frequency minima check and scan maximum geometry extraction",
+      "origin": "generated_analysis"
+    },
+    {
+      "id": "a_xtb_hessian",
+      "path": "outputs/execution_jobs/job_91f6585fb71f4694ab7c6426e9867937/vibspectrum",
+      "sha256": "d00c3ad0b8c477d56fac878434de05da1e0a5f6a80cc0e49d9dd622b7098dfab",
+      "role": "GFN2 HAT endpoint frequency spectrum; small mode at -20.34 cm-1",
+      "origin": "generated_calculation"
+    },
+    {
+      "id": "a_n_encounter_dft",
+      "path": "outputs/execution_jobs/job_3352961ced184499950e57d03fe2ae08/outputs/n_encounter_b3lyp_summary.json",
+      "sha256": "e968bfba2bbff47e35cbccc341718090feb432caa874b7df607d5c3f4aa0d610",
+      "role": "B3LYP optimized N-facing encounter geometry, distances and spin populations",
+      "origin": "generated_analysis"
+    },
+    {
+      "id": "a_ts_failures",
+      "path": "outputs/execution_jobs/job_e00d469d5bca4f93a38f314a5f1535a5/collection.json",
+      "sha256": "e331f47de33ff0dac78db488c0888524bf6ca61d985437d43b23ef554a372da9",
+      "role": "ORCA ScanTS did not produce a validated saddle; optimization maximum-cycle/property-stage error",
+      "origin": "execution_record"
+    },
+    {
+      "id": "a_mode_validation",
+      "path": "outputs/execution_jobs/job_fb4a4eb4d5c049cc87163d3aff05f6e5/outputs/mode_validation.json",
+      "sha256": "8e9afbc3ea9941e45ae376d4fab4a4340f6d9f422549af6b8c23bc969b036cf8",
+      "role": "Small-imaginary-mode and relaxed scan checks; no validated TS connection",
+      "origin": "generated_analysis"
+    },
+    {
+      "id": "a_substrate_descriptors",
+      "path": "outputs/execution_jobs/job_cf25a5d26e6946f6b235bf22aa3b7504/outputs/substrate_descriptors.json",
+      "sha256": "b0e3887ca039a5950026c10d58360aa4651d22b59680e4c009ccee9e544245af",
+      "role": "DMA C-N and C-H bonds; endpoint alpha-carbon spin population",
+      "origin": "generated_analysis"
+    },
+    {
+      "id": "a_gfn_n_approach",
+      "path": "outputs/execution_jobs/job_62ffe077e27a44dea7971b900a0a729e/collection.json",
+      "sha256": "73127b7f5731c69de320c3e64cb283660557fc5eeb4388941c30710671eb351e",
+      "role": "GFN2/ALPB N-facing encounter geometry job",
+      "origin": "execution_record"
+    },
+    {
+      "id": "a_n_encounter_gfn",
+      "path": "outputs/execution_jobs/job_62ffe077e27a44dea7971b900a0a729e/collection.json",
+      "sha256": "73127b7f5731c69de320c3e64cb283660557fc5eeb4388941c30710671eb351e",
+      "role": "GFN2-xTB/ALPB methanol N-facing encounter optimization record",
+      "origin": "execution_record"
+    }
+  ],
+  "results": [
+    {
+      "id": "r_dft_hat_delta",
+      "quantity": "HAT-like associated endpoint electronic energy relative to separated sextet oxidant + singlet DMA",
+      "value": 11.2753,
+      "unit": "kcal/mol",
+      "model_ids": [
+        "full_dft"
+      ],
+      "operation_ids": [
+        "dft_spin_et_and_hat_endpoints",
+        "evidence_extraction"
+      ],
+      "artifact_ids": [
+        "a_energy_analysis"
+      ],
+      "state_definition": "Complete 67-atom complex, charge +1, multiplicity 6; one H atom transferred C54-H61 to O33; no fragment release.",
+      "reference_definition": "E(endpoint) - E(optimized full 47-atom sextet oxidant) - E(optimized singlet DMA); B3LYP-D3BJ/def2-SVP/CPCM epsilon 27 throughout.",
+      "conditions": {
+        "quantity_type": "electronic energy, no thermal correction",
+        "Hartree_to_kcal_mol": 627.509474
+      },
+      "extraction_locator": "outputs/execution_jobs/job_adea782d8c554955a6860f97f84ead3a/outputs/final_evidence.json#/reactions/HAT_deltaE_kcal_mol"
+    },
+    {
+      "id": "r_dft_et_delta",
+      "quantity": "Separated electron-transfer radical-ion pair electronic energy relative to same reactants",
+      "value": 48.6656,
+      "unit": "kcal/mol",
+      "model_ids": [
+        "full_dft",
+        "substrate_fragment"
+      ],
+      "operation_ids": [
+        "dft_spin_et_and_hat_endpoints",
+        "evidence_extraction"
+      ],
+      "artifact_ids": [
+        "a_energy_analysis",
+        "a_et_and_spin_logs"
+      ],
+      "state_definition": "Reduced oxidant charge 0, multiplicity 5 plus DMA radical cation charge +1, doublet; pair sextet-coupled asymptote.",
+      "reference_definition": "E(reduced oxidant quintet) + E(DMA radical cation doublet) - E(optimized oxidant sextet) - E(optimized DMA singlet), same DFT method and CPCM epsilon 27.",
+      "conditions": {
+        "quantity_type": "separated product electronic energy, not ET barrier",
+        "Hartree_to_kcal_mol": 627.509474
+      },
+      "extraction_locator": "outputs/execution_jobs/job_adea782d8c554955a6860f97f84ead3a/outputs/final_evidence.json#/reactions/ET_separated_deltaE_kcal_mol"
+    },
+    {
+      "id": "r_gfn_hat_delta",
+      "quantity": "GFN2-xTB/ALPB methanol optimized HAT-like endpoint delta electronic energy",
+      "value": 3.6851,
+      "unit": "kcal/mol",
+      "model_ids": [
+        "full_gfn2"
+      ],
+      "operation_ids": [
+        "gfn2_endpoint_and_scan",
+        "evidence_extraction"
+      ],
+      "artifact_ids": [
+        "a_xtb_endpoint_logs",
+        "a_xtb_analysis"
+      ],
+      "state_definition": "Full 67-atom charge +1 multiplicity 6 endpoint; H61 bound to O33 and C54-N47 contracted.",
+      "reference_definition": "Endpoint energy minus GFN2/ALPB methanol optimized full oxidant sextet and singlet DMA energies.",
+      "conditions": {
+        "quantity_type": "electronic energy; no thermal correction",
+        "Hartree_to_kcal_mol": 627.509474
+      },
+      "extraction_locator": "outputs/execution_jobs/job_581b13d0e18342e7a16c88fa6a2a755a/outputs/derived_mechanism_evidence.json#/GFN2_xTB_ALPB_methanol/HAT_deltaE_kcal_mol"
+    },
+    {
+      "id": "r_gfn_et_delta",
+      "quantity": "GFN2-xTB/ALPB methanol separated ET pair delta electronic energy",
+      "value": 32.1139,
+      "unit": "kcal/mol",
+      "model_ids": [
+        "full_gfn2",
+        "substrate_fragment"
+      ],
+      "operation_ids": [
+        "gfn2_endpoint_and_scan",
+        "evidence_extraction"
+      ],
+      "artifact_ids": [
+        "a_xtb_endpoint_logs",
+        "a_xtb_analysis"
+      ],
+      "state_definition": "Full reduced oxidant quintet (charge 0, four unpaired electrons) plus DMA radical-cation doublet (charge +1), total sextet-coupled asymptote.",
+      "reference_definition": "Sum of separated GFN2/ALPB methanol reduced-oxidant and DMA-cation energies minus the same-method optimized full oxidant sextet plus neutral DMA singlet.",
+      "conditions": {
+        "quantity_type": "separated product electronic energy, not ET barrier",
+        "Hartree_to_kcal_mol": 627.509474
+      },
+      "extraction_locator": "outputs/execution_jobs/job_581b13d0e18342e7a16c88fa6a2a755a/outputs/derived_mechanism_evidence.json#/GFN2_xTB_ALPB_methanol/ET_separated_deltaE_kcal_mol"
+    },
+    {
+      "id": "r_gfn_scan_max",
+      "quantity": "Maximum of 12-frame relaxed concerted C-H/O-H constrained GFN2 scan relative to separated reactants",
+      "value": 16.4925,
+      "unit": "kcal/mol",
+      "model_ids": [
+        "full_gfn2"
+      ],
+      "operation_ids": [
+        "gfn2_endpoint_and_scan",
+        "evidence_extraction"
+      ],
+      "artifact_ids": [
+        "a_xtb_scan",
+        "a_xtb_analysis"
+      ],
+      "state_definition": "Complete 67-atom charge +1 sextet surface; scan coordinates C54-H61 and O33-H61, one fixed H atom indexed 61.",
+      "reference_definition": "Each scan total electronic energy minus same-method GFN2/ALPB methanol optimized oxidant sextet plus DMA singlet energies.",
+      "conditions": {
+        "quantity_type": "constrained relaxed scan maximum; not a validated activation barrier",
+        "frame_count": 12,
+        "maximum_frame_1_based": 8
+      },
+      "extraction_locator": "outputs/execution_jobs/job_581b13d0e18342e7a16c88fa6a2a755a/outputs/derived_mechanism_evidence.json#/scan/scan_max_deltaE_kcal_mol"
+    },
+    {
+      "id": "r_spin_density",
+      "quantity": "Mulliken spin populations on optimized sextet oxidant Fe/O/O",
+      "value": [
+        3.7657,
+        0.5082,
+        0.5084
+      ],
+      "unit": "electron spin population",
+      "model_ids": [
+        "full_dft"
+      ],
+      "operation_ids": [
+        "dft_reactant_optimizations",
+        "evidence_extraction"
+      ],
+      "artifact_ids": [
+        "a_fe_opt_log",
+        "a_energy_analysis"
+      ],
+      "state_definition": "B3LYP UKS sextet full 47-atom oxidant; listed atom order Fe1/O32/O33.",
+      "reference_definition": "Mulliken spin population of the computed full oxidant; qualitative population descriptor, not oxidation-state determination.",
+      "conditions": {
+        "method": "B3LYP-D3BJ/def2-SVP/CPCM epsilon 27"
+      },
+      "extraction_locator": "outputs/execution_jobs/job_adea782d8c554955a6860f97f84ead3a/outputs/final_evidence.json#/oxidant_sextet/charge_spin_populations"
+    },
+    {
+      "id": "r_hat_bond_changes",
+      "quantity": "Optimized HAT-endpoint key distances O33-H61, C54-H61, N47-C54 and O33-C54",
+      "value": [
+        0.9912,
+        1.9919,
+        1.3789,
+        2.9644
+      ],
+      "unit": "angstrom",
+      "model_ids": [
+        "full_dft"
+      ],
+      "operation_ids": [
+        "dft_spin_et_and_hat_endpoints",
+        "evidence_extraction"
+      ],
+      "artifact_ids": [
+        "a_hat_endpoint_xyz",
+        "a_energy_analysis",
+        "a_substrate_descriptors"
+      ],
+      "state_definition": "Full 67-atom B3LYP sextet endpoint, zero-based mapped atoms O33/H61/C54/N47.",
+      "reference_definition": "Same atom mapping in neutral optimized DMA has C54-H61=1.0970 Å and N47-C54=1.4494 Å.",
+      "conditions": {
+        "chemical_interpretation": "O-H formation, C-H cleavage, C-N contraction; no new C-O bond"
+      },
+      "extraction_locator": "outputs/execution_jobs/job_adea782d8c554955a6860f97f84ead3a/outputs/final_evidence.json#/geometry_validation/HAT_67_atom_distances_A"
+    },
+    {
+      "id": "r_n_encounter",
+      "quantity": "Optimized full B3LYP N-facing encounter nearest N47-O33 separation",
+      "value": 3.8642,
+      "unit": "angstrom",
+      "model_ids": [
+        "full_dft"
+      ],
+      "operation_ids": [
+        "n_attack_encounter_tests",
+        "evidence_extraction"
+      ],
+      "artifact_ids": [
+        "a_n_encounter_dft"
+      ],
+      "state_definition": "Complete 67-atom charge +1 multiplicity 6 approach geometry.",
+      "reference_definition": "Nearest peroxide O to DMA N in this optimized N-oriented encounter; not a reaction energy or bond dissociation result.",
+      "conditions": {
+        "method": "B3LYP-D3BJ/def2-SVP/CPCM epsilon 27"
+      },
+      "extraction_locator": "outputs/execution_jobs/job_3352961ced184499950e57d03fe2ae08/outputs/n_encounter_b3lyp_summary.json#/distances_A/N47-O33"
+    },
+    {
+      "id": "r_minima_frequency",
+      "quantity": "Lowest nonzero reactant frequencies; count of modes below -10 cm-1",
+      "value": [
+        32.62,
+        14.84,
+        0
+      ],
+      "unit": "cm-1; cm-1; count",
+      "model_ids": [
+        "full_dft",
+        "substrate_fragment"
+      ],
+      "operation_ids": [
+        "dft_reactant_optimizations",
+        "saddle_validation_attempts"
+      ],
+      "artifact_ids": [
+        "a_minimum_freq"
+      ],
+      "state_definition": "B3LYP frequency runs on optimized full sextet oxidant and DMA singlet, respectively.",
+      "reference_definition": "Harmonic frequencies from same DFT method and CPCM model; threshold below -10 cm-1 used for meaningful imaginary modes.",
+      "conditions": {
+        "thermal_use": "frequencies used only to assess local minimum; no thermochemistry applied"
+      },
+      "extraction_locator": "outputs/execution_jobs/job_fb4a4eb4d5c049cc87163d3aff05f6e5/outputs/mode_validation.json#/B3LYP_reactant_frequencies"
+    }
+  ],
+  "claims": [
+    {
+      "id": "c_hatsupported",
+      "statement": "Alpha-methyl C-H HAT is energetically supported over separated outer-sphere ET as the initial DMA oxidation pathway within the investigated models.",
+      "result_ids": [
+        "r_dft_hat_delta",
+        "r_dft_et_delta",
+        "r_gfn_hat_delta",
+        "r_gfn_et_delta",
+        "r_gfn_scan_max"
+      ],
+      "outcome": "supported",
+      "inference": "Compatible product-minus-reactant references put separated ET products 37.39 kcal/mol above the HAT-like endpoint in DFT and 28.43 kcal/mol above it in GFN2; the GFN2 constrained HAT path maximum (+16.49) is below the ET product endpoint (+32.11). The scan maximum is not a validated activation barrier.",
+      "scope": "Electronic energetics of full 67-atom models in continuum solvent approximations; no solution Gibbs barrier or kinetics."
+    },
+    {
+      "id": "c_peroxide_reactive",
+      "statement": "The side-on peroxide has substantial oxygen-centered spin character capable of supporting H-atom abstraction from DMA.",
+      "result_ids": [
+        "r_spin_density",
+        "r_hat_bond_changes"
+      ],
+      "outcome": "supported",
+      "inference": "B3LYP sextet population analysis distributes about one spin unit over the two peroxide O atoms while Fe carries most remaining spin; an optimized HAT-like geometry exchanges C-H for O-H and contracts C-N.",
+      "scope": "Qualitative B3LYP Mulliken spin and structural evidence; no definitive oxidation state or experimentally validated radical assignment beyond supplied starting S=5/2."
+    },
+    {
+      "id": "c_initial_outcome",
+      "statement": "The initial substrate product is a full-inventory, alpha-oxidized DMA-derived aminal/radical or iminium-like bound state before final C-N release.",
+      "result_ids": [
+        "r_hat_bond_changes",
+        "r_dft_hat_delta",
+        "r_gfn_hat_delta"
+      ],
+      "outcome": "supported",
+      "inference": "C54-H61 is broken, O33-H61 forms, C54-N47 contracts, C54 remains in the 67-atom complex and C54-O33 remains long; spin is concentrated on C54. This differs from released N-methylaniline plus formaldehyde.",
+      "scope": "Optimized HAT-like endpoint structure/electronic populations; later rebound, C-N cleavage and release are outside validated scope."
+    },
+    {
+      "id": "c_noxidation",
+      "statement": "The investigated N-facing encounter calculations do not support direct N-oxygen bond formation as the initial event.",
+      "result_ids": [
+        "r_n_encounter"
+      ],
+      "outcome": "partial",
+      "inference": "Both N-facing approaches relaxed away from N-O bonding; B3LYP optimized nearest N-O distance is 3.86 Å and GFN2 is 4.42 Å.",
+      "scope": "Only these two constructed encounter geometries; other N-centered paths are not excluded."
+    },
+    {
+      "id": "c_barrier",
+      "statement": "A numerical HAT activation barrier and connected transition state have been established.",
+      "result_ids": [
+        "r_gfn_scan_max"
+      ],
+      "outcome": "unresolved",
+      "inference": "The constrained scan maximum and a small endpoint imaginary mode are not sufficient; ORCA ScanTS failed to converge and mode-displaced optimization attempts failed. No validated saddle/IRC connection was obtained.",
+      "scope": "Activation barrier remains unresolved."
+    }
+  ],
+  "validations": [
+    {
+      "id": "v_inventory",
+      "claim_ids": [
+        "c_initial_outcome",
+        "c_hatsupported"
+      ],
+      "question": "Were all supplied nuclei retained and mapped through the full-system chemistry?",
+      "procedure": "Checked complete 67-atom optimized/input XYZ files and zero-based Fe/O/N/C/H atom map; computed reaction analyses assert 67 atoms and retain the entire ligand and DMA ring.",
+      "artifact_ids": [
+        "a_input_fe",
+        "a_input_dma",
+        "a_hat_endpoint_xyz",
+        "a_xtb_scan"
+      ],
+      "result_ids": [
+        "r_hat_bond_changes"
+      ],
+      "outcome": "Full molecular inventory retained in HAT endpoint and all scan frames."
+    },
+    {
+      "id": "v_local_minima",
+      "claim_ids": [
+        "c_hatsupported"
+      ],
+      "question": "Are the DFT reactant references local minima?",
+      "procedure": "Independent harmonic frequency jobs on optimized full oxidant sextet and neutral singlet DMA; no modes below -10 cm-1.",
+      "artifact_ids": [
+        "a_minimum_freq"
+      ],
+      "result_ids": [
+        "r_minima_frequency"
+      ],
+      "outcome": "Both reactant structures pass this local-minimum check at the selected DFT level."
+    },
+    {
+      "id": "v_no_barrier",
+      "claim_ids": [
+        "c_barrier"
+      ],
+      "question": "Is a HAT saddle point and pathway connection established?",
+      "procedure": "Reviewed full ScanTS ORCA output and max-cycle termination, ORCA OptTS process exit 126, GFN2 HAT endpoint spectrum (-20.34 cm-1), its weak H-transfer displacement derivatives, and failed plus/minus mode optimizations.",
+      "artifact_ids": [
+        "a_ts_failures",
+        "a_xtb_hessian",
+        "a_mode_validation"
+      ],
+      "result_ids": [
+        "r_gfn_scan_max"
+      ],
+      "outcome": "No. Scan maximum and endpoint imaginary mode are not accepted as a validated barrier."
+    }
+  ],
+  "hypotheses": [
+    {
+      "id": "h_hat",
+      "proposition": "The peroxide abstracts an alpha N-methyl hydrogen from DMA, producing an alpha-aminoalkyl radical/iminium-like bound substrate state.",
+      "status": "energetically supported; pathway-shaped scan, no validated saddle"
+    },
+    {
+      "id": "h_et",
+      "proposition": "Initial outer-sphere electron transfer produces separated oxidant-reduced/DMA-radical-cation products.",
+      "status": "strongly uphill relative to HAT-like endpoint in both compared electronic-energy models"
+    },
+    {
+      "id": "h_nattack",
+      "proposition": "Direct initial attack at the DMA nitrogen gives an N-oxygenated intermediate.",
+      "status": "not supported by tested N-facing encounter geometries; not excluded universally"
+    },
+    {
+      "id": "h_rebound",
+      "proposition": "Oxygen rebound after HAT immediately yields a stable hemiaminal endpoint.",
+      "status": "unresolved; constructed GFN2 rebound guesses relaxed back to C-H/reactant-like connectivity"
+    }
+  ],
+  "decisions": [
+    {
+      "purpose": "Compare pathways without deleting ligand atoms or mismatching energy references.",
+      "action": "Use one full oxidant plus one full DMA as the reference for separately computed HAT-like, ET and state endpoints; retain full 67-atom HAT scans."
+    },
+    {
+      "purpose": "Represent the mixed experimental solvent tractably.",
+      "action": "Use CPCM epsilon 27 as a polar-mixture continuum approximation and GFN2 ALPB methanol only as a separate robustness model; no claim of explicit mixture fidelity."
+    },
+    {
+      "purpose": "Select plausible spin states after oxidation.",
+      "action": "Compare sextet HAT endpoint and quartet alternative explicitly; use quintet reduced oxidant and doublet DMA radical cation for separated ET channel. Do not transfer experimental starting spin to all products."
+    }
+  ],
+  "conclusion": {
+    "answer": "The energetically supported initial route is alpha-methyl C-H hydrogen-atom transfer from DMA to the side-on Fe-peroxo unit, not initial separated outer-sphere electron transfer. The full oxidant has significant peroxide-O spin character (about 0.51 each by B3LYP Mulliken population) alongside Fe-centered spin, consistent with a reactive, polarized O2 unit. H transfer yields an intact, associated alpha-oxidized DMA radical/aminal with O-H formation, C-H cleavage and C-N contraction; it is not yet N-methylaniline plus formaldehyde. The HAT endpoint lies +11.28 kcal/mol by B3LYP/CPCM and +3.69 by GFN2/ALPB, compared with ET endpoints +48.67 and +32.11 on their respective balanced references. The GFN2 relaxed path maximum is +16.49 kcal/mol but is not a validated barrier. A connected saddle and downstream rebound/release remain unresolved.",
+    "claim_ids": [
+      "c_hatsupported",
+      "c_peroxide_reactive",
+      "c_initial_outcome",
+      "c_noxidation",
+      "c_barrier"
+    ],
+    "coverage": "Completes compatible electronic-energy comparison, full-inventory endpoint bond/spin analysis, solvent/state assumptions, and N-facing encounter screening. Does not establish a true activation free energy, direct oxygen-transfer/rebound minimum, or final N-demethylation/release sequence."
+  },
+  "failure_report": {
+    "cause": "ORCA ScanTS exhausted its geometry cycles and terminated in property processing; subsequent ORCA OptTS process exited 126 before computation; GFN2 endpoint mode displacements failed electronic convergence/native execution.",
+    "affected_scope": "No validated HAT transition-state energy, vibrationally characterized saddle, IRC connection or activation barrier. Failed calculations do not invalidate optimized endpoint electronic energies or constrained scan records.",
+    "evidence_files": [
+      "outputs/execution_jobs/job_e00d469d5bca4f93a38f314a5f1535a5/collection.json",
+      "outputs/execution_jobs/job_ea771db8da454fb8bed2441be2901cf2/collection.json",
+      "outputs/execution_jobs/job_b858026f53e94819aff106bd134de3b7/collection.json",
+      "outputs/execution_jobs/job_8068a1480eb94170b5eb02432becd2d3/collection.json"
+    ]
+  },
+  "resources": {
+    "cpu_budget_cores": 48,
+    "memory_budget_mb": 204800,
+    "native_software": "ORCA 6.1.1, xTB 6.7.1",
+    "analysis_runtime": "core",
+    "research_completion": "partial: mechanism comparison and substrate outcome supported; transition-state/barrier validation unresolved"
+  },
+  "limitations": [
+    "Electronic energies are not thermal or Gibbs free energies; no 213 K corrections, concentrations, standard-state corrections or explicit solvent molecules are included.",
+    "The CPCM epsilon 27 and ALPB methanol models approximate rather than reproduce TFE/methanol 1:1 solvent structure and hydrogen bonding.",
+    "The HAT endpoint has optimized geometry and bond/electronic descriptors but no full DFT frequency validation.",
+    "No validated connected transition state, activation barrier, IRC, spin-crossover rate, direct rebound/O-atom transfer barrier, or final fragmentation/release sequence was obtained.",
+    "Mulliken spin/charge populations and one optimized encounter geometry are method/model-dependent descriptors; the tested N-facing encounters do not exclude all nitrogen-initiated routes."
+  ]
+}

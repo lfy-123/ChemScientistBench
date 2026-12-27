@@ -1,0 +1,535 @@
+{
+  "schema_version": "research-submission/v1-20261014",
+  "hypotheses": [
+    {
+      "hypothesis_id": "H1_bisulfite_addition",
+      "statement": "Bisulfite responds by nucleophilic (Michael-type) addition of HSO3- to the electrophilic chromene/pyranium part of the hemicyanine bridge, giving a net-neutral sulfonate zwitterion in which an sp3 centre interrupts the donor-to-quinolinium conjugation; the truncated chromophore absorbs/emits at higher energy (green channel) than the intact red-emitting parent.",
+      "status": "supported_with_regiochemical_caveat"
+    },
+    {
+      "hypothesis_id": "H2_peroxide_self_immolation",
+      "statement": "H2O2 oxidizes the N-benzyl boronate ester to a phenol, which undergoes 1,6-elimination (self-immolation) releasing p-quinone methide and the N-debenzylated neutral merocyanine dye; loss of the cationic quinolinium acceptor and shortening of the effective conjugation blue-shift the lowest bright transition relative to the parent, consistent with an orange rather than red emission channel.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H3_viscosity_planarity",
+      "statement": "Increasing glycerol viscosity acts on the chemically intact parent cation: restricting torsional sampling about the vinylene linker keeps the molecule near its planar minimum, which carries the bright red-shifted donor-to-acceptor charge-transfer transition; twisted conformations are dark or strongly weakened, so the red channel is enhanced without any chemical change.",
+      "status": "supported_static_evidence"
+    },
+    {
+      "hypothesis_id": "H4_common_axis",
+      "statement": "A single common molecular explanation - modulation of the same TPA/chromene-donor to quinolinium-acceptor intramolecular charge-transfer (ICT) axis - accounts for all three responses, two by covalent modification of the pi bridge/acceptor and one by conformational control of bridge planarity.",
+      "status": "partially_supported_common_axis_distinct_mechanisms"
+    }
+  ],
+  "investigations": [
+    {
+      "investigation_id": "I1_species_preparation",
+      "purpose": "Identify and construct the responsive species with correct connectivity, charge and spin from the atom-mapped probe definition; generate 3D starting geometries.",
+      "method": "RDKit graph edits on the mapped parent SMILES (ETKDGv3 multi-strategy embedding, MMFF94s with UFF fallback for B-containing species), explicit transferred-H atoms for adducts, E-linker stereo re-imposition, independent formula/charge bookkeeping; managed Python job (runtime core).",
+      "status": "completed",
+      "artifact_paths": [
+        "code/prep_species_v3.py",
+        "outputs/execution_jobs/job_74bd3d96499a4f17ae7e0e7e14487fe5/outputs/species_summary_v3.json",
+        "outputs/execution_jobs/job_74bd3d96499a4f17ae7e0e7e14487fe5/outputs/species_structures_v3",
+        "outputs/execution_jobs/job_3c7ea815bae442928f32f8c58035385e/stderr.log",
+        "outputs/execution_jobs/job_a441c3095f95405d90127ae45dacbc18/outputs/species_summary.json"
+      ],
+      "outcome": "Seven dye species plus four small molecules prepared and validated: parent C55H50BN2O3+ (+1), adduct_C10/adduct_C10_H11/adduct_C34 C55H51BN2O6S (0), phenol C49H39N2O2+ (+1), phenolate C49H38N2O2 (0), merocyanine C42H32N2O (0); all charge and formula checks passed; Br- omitted as dissociated counterion. Failed attempts preserved: v1 (job_3c7ea815) crashed because MMFF94s has no parameters for boron (UFF fallback added); v2 (job_a441c309) ran but produced adducts missing the transferred H (C55H50BN2O6S), detected by formula bookkeeping; three running v2 adduct optimizations were cancelled and v3 added explicit H atoms.",
+      "next_decision": "Use v3 structures for all B97-3c optimizations; treat adduct_C10 (H at C9), adduct_C10_H11 (H at C11, C8=C9 shift) and adduct_C34 (addition across the vinylene) as competing regiochemistries to be ranked by energy and optical response."
+    },
+    {
+      "investigation_id": "I2_ground_states_reactions",
+      "purpose": "Optimize ground-state geometries of all species and compute endpoint reaction energies for the bisulfite addition, boronate oxidation and self-immolation steps, plus adduct isomer ranking.",
+      "method": "ORCA 6.1.1 B97-3c composite-method geometry optimizations (gas phase, DEFGRID2, singlet, explicit charges +1/0/-1); small-molecule single points at the same level; electronic-energy arithmetic without ZPE/thermal corrections (frequencies out of scope).",
+      "status": "completed",
+      "artifact_paths": [
+        "code/opt_b973c.inp",
+        "code/opt_b973c_neutral.inp",
+        "code/reaction_arithmetic.py",
+        "code/rxn_index_full.json",
+        "outputs/execution_jobs/job_7bac35fb90aa4806b77d7e0cb92ad1cc/stdout.log",
+        "outputs/execution_jobs/job_7bac35fb90aa4806b77d7e0cb92ad1cc/input.xyz",
+        "outputs/execution_jobs/job_8bee4729ebdd4cd48ecf6a8f9d0e4708/stdout.log",
+        "outputs/execution_jobs/job_4f1f15cf3b3a421c9d767ac1a2b75022/stdout.log",
+        "outputs/execution_jobs/job_8f889fd7b9cf4707a8bcb551902dbac9/stdout.log",
+        "outputs/execution_jobs/job_e5d731a5c89a4ecfa48044d6b3492725/stdout.log",
+        "outputs/execution_jobs/job_536ace4565234042b703aacb1acd7acf/stdout.log",
+        "outputs/execution_jobs/job_4d64bde15bc84106ae68da05cb906111/stdout.log",
+        "outputs/execution_jobs/job_86ae92adf6024ff4bd9e585b7eb725e0/outputs/reaction_energies_full.json",
+        "outputs/execution_jobs/job_2a5dc9c36739401ea0f05e910b98f339/stderr.log"
+      ],
+      "outcome": "All optimizations converged (parent, phenol, phenolate, merocyanine, three adducts, four small molecules). Reaction energies (kcal/mol): R1 parent+ + HSO3- -> adduct_C10 -76.25, -> adduct_C10_H11 -63.12, -> adduct_C34 -87.35; R2a parent+ + H2O2 -> phenol+ + pinB-OH -44.51; R2b phenolate -> merocyanine + p-quinone methide +6.39; isomerization adduct_C10 -> adduct_C10_H11 +13.13, -> adduct_C34 -11.10. All addition/oxidation endpoints strongly exoergic; the elimination step is mildly endoergic as an isolated gas-phase electronic-energy difference (driven in solution by quinone-methide trapping/aromatization and solvation, not modelled here). Failed attempt preserved: merocyanine optimization v1 (job_2a5dc9c3) aborted on charge/multiplicity mismatch (cation deck used for a neutral species); resubmitted with the neutral deck.",
+      "next_decision": "Both chemical responses are thermodynamically plausible at endpoint level. adduct_C34 is the most stable addition isomer at this level, so the green-channel assignment must be decided by the optical response, not stability alone; proceed to TDA excitations for all species."
+    },
+    {
+      "investigation_id": "I3_parent_phenol_merocyanine_tda",
+      "purpose": "Compute vertical excited states of the parent cation, the phenol intermediate and the merocyanine product with adequate coverage of the 400-750 nm window and beyond, and quantify functional/basis sensitivity of the charge-transfer states.",
+      "method": "ORCA 6.1.1 TDA-TDDFT, 24 singlet roots, CPCM(water), RIJCOSX def2/J, TightSCF, DEFGRID2; primary CAM-B3LYP/def2-SVP (range-separated, CT-safe), secondary B3LYP/def2-SVP (+D4) and B3LYP/def2-TZVP basis check on the parent; geometries from I2.",
+      "status": "completed",
+      "artifact_paths": [
+        "code/tda_cam_cation.inp",
+        "code/tda_cam_neutral.inp",
+        "code/tda_b3lyp_cation.inp",
+        "code/tda_b3lyp_neutral.inp",
+        "code/tda_b3lyp_tzvp_cation.inp",
+        "outputs/execution_jobs/job_b5311f2bbafc428882e572fb960109d6/stdout.log",
+        "outputs/execution_jobs/job_7bfe23420ff64aee832c45a47a2218f5/stdout.log",
+        "outputs/execution_jobs/job_c4dcc037314b4975bf1196eace905674/stdout.log",
+        "outputs/execution_jobs/job_afd2c5d844524909a03ef6bc1d0bdbbf/stdout.log",
+        "outputs/execution_jobs/job_24077c6b243840af958539d42644ae8a/stdout.log",
+        "outputs/execution_jobs/job_447e257eda2944ef9e24f23273f15fdf/stdout.log",
+        "outputs/execution_jobs/job_60da3d1512b04344a10fd5e98f94311c/stdout.log",
+        "outputs/execution_jobs/job_0a43d812a961416f9825c38467da0eb7/outputs/tda_main1_states.json",
+        "outputs/execution_jobs/job_ad80c5171bc141b582d1b601b41493c4/outputs/tda_secondary_states.json"
+      ],
+      "outcome": "All TDA jobs converged normally (24 roots, highest roots 4.0-4.9 eV, i.e. coverage well past the 400 nm boundary). Parent CAM: S1 2.200 eV (563.5 nm) f=0.963, the only visible root; strong UV roots at 389 nm (f=0.518) and 342 nm (f=1.004). Parent B3LYP: multi-state visible band, S1 690.2 nm f=0.358, S2 535.4 nm f=0.794, S3 415.9 nm f=0.773; TZVP confirms (692.9/542.6/420.7 nm). Phenol CAM S1 549.1 nm f=1.733 (B3LYP S1 671.3 nm f=0.702, bright S2 521.4 nm f=1.356). Merocyanine CAM S1 434.4 nm f=1.472 (B3LYP 511.6 nm f=1.073). Large functional sensitivity of the parent CT manifold is established and retained in the comparison.",
+      "next_decision": "Use CAM-B3LYP as primary for chemical trends and B3LYP as secondary; compare species under one broadened-envelope definition rather than S1 alone (I5)."
+    },
+    {
+      "investigation_id": "I4_adduct_tda",
+      "purpose": "Compute vertical excitations of the three bisulfite-addition regioisomers to determine which adduct carries a bright green-region visible band and which are optically silent in the visible.",
+      "method": "ORCA 6.1.1 TDA-TDDFT, 24 singlet roots, CPCM(water), CAM-B3LYP/def2-SVP and B3LYP/def2-SVP (+D4) on the B97-3c optimized neutral zwitterions (charge 0, multiplicity 1).",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_0434dfe21e374cda9be75744c818905f/stdout.log",
+        "outputs/execution_jobs/job_6676aced582245cbbbe38a536aebcc60/stdout.log",
+        "outputs/execution_jobs/job_8efe59daecc24e5c968b4124b4cb7ab3/stdout.log",
+        "outputs/execution_jobs/job_b800c2edbb0d4711a1a718efccc09691/stdout.log",
+        "outputs/execution_jobs/job_bb0cbbf07cee4b83a32150bf209d1655/stdout.log",
+        "outputs/execution_jobs/job_b03d35413ccf4efaa5cfea735dc01b79/stdout.log",
+        "outputs/execution_jobs/job_66e8329181f144e9861fc336b5a826c9/outputs/tda_adductC10_cam_states.json",
+        "outputs/execution_jobs/job_16dfece9f7ab484596b795335c3e0b88/outputs/tda_adductC10H11_cam_states.json",
+        "outputs/execution_jobs/job_d2c1af52c7904c01b1f03e8787bde581/outputs/tda_adductC34_states.json"
+      ],
+      "outcome": "adduct_C10: CAM S1 486.0 nm f=0.815 (only visible root; bright UV at 300.8 nm f=0.754); B3LYP bright S2 508.4 nm f=0.698 with a weak dark S1 at 668.8 nm f=0.002 retained. adduct_C10_H11: visible region essentially dark at both levels (CAM S1 428.5 nm f=0.019; B3LYP S1 792.9 nm f=0.011, S2 688.3 nm f=0.016); bright bands are in the UV (CAM 306.3 nm f=1.167; B3LYP 362.7 nm f=0.471). adduct_C34: CAM S1 477.0 nm f=0.059 (weak), bright UV 361.3 nm f=0.744; B3LYP gives a moderate 424.8 nm band f=0.636 with weak S1 685.6 nm f=0.047 and S2 560.0 nm f=0.030.",
+      "next_decision": "The bright green-region band belongs to adduct_C10 (486-508 nm). adduct_C10_H11 is excluded as the green emitter; adduct_C34, although thermodynamically most stable, has only a weak CAM visible transition, so the green channel is assigned to C10 addition with an explicit regiochemical caveat (endpoint energies without solvation/kinetics cannot fully decide regiochemistry)."
+    },
+    {
+      "investigation_id": "I5_band_envelopes",
+      "purpose": "Compare the principal absorption band within 400-750 nm for all species under one explicit, identical broadened-envelope definition, retaining weak low-energy and strong out-of-window states.",
+      "method": "Gaussian-broadened envelope eps(E) = sum_i f_i * G(E-E_i), FWHM 0.30 eV (sigma = FWHM/2.3548), grid 1.0-6.5 eV step 0.005 eV, all computed roots included before any window restriction; main visible band = envelope maximum restricted to 400-750 nm (1.6531-3.0996 eV); global maximum, S1, strongest in-window root and sub-750 nm weak roots also reported. Managed numpy analysis.",
+      "status": "completed",
+      "artifact_paths": [
+        "code/band_envelopes.py",
+        "code/final_consolidate.py",
+        "code/species_list_all.json",
+        "outputs/execution_jobs/job_abbc17c598ef45629968951f02511f0f/outputs/merged_states_all.json",
+        "outputs/execution_jobs/job_e3762b5655be46b9a34a33a666e7f92a/outputs/final_bands.json",
+        "outputs/execution_jobs/job_e3762b5655be46b9a34a33a666e7f92a/outputs/final_summary.json",
+        "outputs/execution_jobs/job_e3762b5655be46b9a34a33a666e7f92a/outputs/final_bands.csv"
+      ],
+      "outcome": "Main visible bands (nm, envelope intensity arb.): parent CAM 563.6 (3.02), parent B3LYP 414.0 (2.55) with a near-degenerate secondary maximum at 535.6 nm (2.49) and weak red S1 690.2 nm; parent TZVP 418.9 (2.49); phenol CAM 548.6 (5.43), B3LYP 520.9 (4.24); merocyanine CAM 434.3 (4.61), B3LYP 511.3 (3.37); adduct_C10 CAM 486.2 (2.55), B3LYP 508.1 (2.19); adduct_C10_H11 visible envelope essentially flat (edge max 400.6 nm, I=0.07 CAM / 0.23 B3LYP); adduct_C34 CAM 476.9 (0.19), B3LYP 423.9 (2.05). The parent B3LYP main-band position is sensitive to the 414/536 nm near-degeneracy (2.4% intensity difference), and the parent->merocyanine main-band shift direction is functional-dependent (CAM blue-shift 563.6->434.3; B3LYP 414.0->511.3), while the lowest bright S1 blue-shifts at both levels (CAM 563.5->434.4; B3LYP 690.2->511.6).",
+      "next_decision": "Report both functionals with the single envelope definition; base the chemical trend (red parent -> green adduct -> orange merocyanine emission channels) on the ordering of the lowest bright singlets, which is functional-robust, and state the main-band ambiguity explicitly."
+    },
+    {
+      "investigation_id": "I6_spatial_character",
+      "purpose": "Compare the spatial electronic character of frontier orbitals and the lowest/visible transitions across parent, phenol, merocyanine, the three adducts and the twisted parent geometries.",
+      "method": "orca_2json GBW export (MO coefficients, basis, overlap); Lowdin population analysis (S^{1/2}C)^2 per atom; fragment weights over atom-map-defined fragments (TPA donor, core benzene, pyran O/C8/C9/C10, fused carbocycle, vinylene linker, quinoline, N-benzyl, Bpin); TDA amplitude-weighted hole/electron fragment distributions for each state. Managed numpy analysis.",
+      "status": "completed",
+      "artifact_paths": [
+        "code/spatial_character.py",
+        "code/orca_json.conf",
+        "outputs/execution_jobs/job_56903d30132349218c65a5887f20c838/input.json",
+        "outputs/execution_jobs/job_82166075ea8e430d8fcac9cc5c5c20e7/input.json",
+        "outputs/execution_jobs/job_c5a2da5642144f99aae1ff4b96f2641a/input.json",
+        "outputs/execution_jobs/job_bae89e1720d740feb0da15c10edc048b/input.json",
+        "outputs/execution_jobs/job_28da41eae6214a41973d295d3f3dfac6/input.json",
+        "outputs/execution_jobs/job_e8326fe77fc645439bf4f6efdc858a1c/input.json",
+        "outputs/execution_jobs/job_df8fb973549b4aeba9aaf7b6e6abe8ae/input.json",
+        "outputs/execution_jobs/job_2426ef55d20d4396a1be57fce74634a5/input.json",
+        "outputs/execution_jobs/job_20a8747e879d4b3db4fd67421b92f8ca/outputs/spatial_three.json",
+        "outputs/execution_jobs/job_15ed388d65c64e30ba18a3101eb33e14/outputs/spatial_adductC10.json",
+        "outputs/execution_jobs/job_609c602ae31e4056a8c1cd5b1c54c4b8/outputs/spatial_adductC10H11.json",
+        "outputs/execution_jobs/job_4b91ba2f61b44e85bba0d119937bb539/outputs/spatial_adductC34.json",
+        "outputs/execution_jobs/job_329f8bb275f046e48bae757814f9b890/outputs/spatial_twist90.json",
+        "outputs/execution_jobs/job_91e6b2d21b6448f79112b912e38913df/stderr.log"
+      ],
+      "outcome": "Parent and phenol share the same ICT pattern (HOMO on TPA/core, LUMO on quinoline+pyran+linker; S1 hole TPA 0.38/0.37 -> electron quinoline 0.43/0.42; gaps 4.052/4.060 eV): remote Bpin->OH substitution barely perturbs the chromophore. Merocyanine: gap widens to 4.832 eV, HOMO moves off TPA onto pyran/core (TPA 0.17), S1 remains donor->quinoline ICT but over a shorter effective bridge. adduct_C10: HOMO becomes 92% TPA-localized (decoupled donor); the bright S1 is HOMO-1->LUMO (weight 0.928), a truncated local ICT with hole on core/pyran/linker (TPA only 0.03) and electron on quinoline 0.56. adduct_C10_H11 and adduct_C34: S1 is a long-range TPA/core->quinolinium CT across the saturated centre with poor overlap (f=0.019/0.059), LUMO quinoline 0.83/0.90. Twisted parent: theta1=90 relaxed gives dark TPA->quinoline CT (f=0.031); theta2=90 relaxed reverses the CT direction (HOMO quinoline 0.39/linker 0.28, LUMO pyran 0.43; S1 hole quinoline -> electron pyran/core, 649 nm f=0.388). Failed attempts preserved: spatial pilot v1 (job_90c7f1c4) and three-species v1 (job_91e6b2d2) raised KeyError 'states' because state-table keys carry method suffixes; fixed with an explicit alias input and resubmitted (v2 success).",
+      "next_decision": "The common ICT axis is confirmed but its character changes qualitatively per response: bridge saturation localizes/truncates the transition (bisulfite), acceptor neutralization shortens it (H2O2), and torsion decouples or reverses it (viscosity)."
+    },
+    {
+      "investigation_id": "I7_torsion_static_viscosity",
+      "purpose": "Build the static conformation-conjugation account of the viscosity response: identify which torsional coordinates control the visible band, quantify twist costs and the optical response along rigid and relaxed torsion cuts.",
+      "method": "Rigid-rotation geometries about theta1 (C8-C11-C34-C35, core-vinylene), theta2 (C11-C34-C35-C36, vinylene-quinoline), theta3 (C3-C4-C15-C16, TPA-core) at 0-180 deg step 30 from the B97-3c parent minimum; CAM-B3LYP/def2-SVP TDA 12 roots CPCM(water) at each grid point; xtb 6.7.1 GFN2/ALPB(water) constrained relaxations at 90 deg (force constant 1.0); CAM and B3LYP TDA at the relaxed-90 geometries; B97-3c single points at relaxed-90 for twist costs; key bond lengths at minimum vs twisted. No transition states, frequencies, excited-state torsional surfaces or trajectories (out of scope).",
+      "status": "completed",
+      "artifact_paths": [
+        "code/build_torsions.py",
+        "code/twist_analysis.py",
+        "code/tda_cam_cation_12.inp",
+        "outputs/execution_jobs/job_04cfa811e3d74638b754e5e816784ea8/outputs/torsion_report.json",
+        "outputs/execution_jobs/job_b9d4b57dcd6240108c53a89b4b5c144d/xtbopt.xyz",
+        "outputs/execution_jobs/job_d24f3283531945f5aa7212a9e1eb9a01/xtbopt.xyz",
+        "outputs/execution_jobs/job_454474857ff44489aca5f32848c13684/xtbopt.xyz",
+        "outputs/execution_jobs/job_afd07acc36f14badbef75c4054bd66a1/stdout.log",
+        "outputs/execution_jobs/job_46c83ff2b78344c9ac0c75a3c2e8100a/stdout.log",
+        "outputs/execution_jobs/job_ad10d332226643f5ad9214e9066c611e/stdout.log",
+        "outputs/execution_jobs/job_3272595250be4b22aa06c48baa874056/stdout.log",
+        "outputs/execution_jobs/job_98c03bd52eb44316a812eacb50f1d48c/stdout.log",
+        "outputs/execution_jobs/job_d2198154d8374c56a4b310f80997866d/stdout.log",
+        "outputs/execution_jobs/job_696caf8a6f1646f3b3782f0164576c15/stdout.log",
+        "outputs/execution_jobs/job_906e3e9ae3d74f0bac1df2224c9cbde7/stdout.log",
+        "outputs/execution_jobs/job_b56972b76ac64f3887b1e5f4c8a47ea8/stdout.log",
+        "outputs/execution_jobs/job_584cf389d9c64079b5d9d35eaa61a5ba/outputs/merged_torsion_states.json",
+        "outputs/execution_jobs/job_1320bf3107f2431f879f428f4c3fabd8/outputs/twist_analysis.json",
+        "outputs/execution_jobs/job_e3762b5655be46b9a34a33a666e7f92a/outputs/final_torsion.json",
+        "outputs/execution_jobs/job_e3762b5655be46b9a34a33a666e7f92a/outputs/final_torsion.csv"
+      ],
+      "outcome": "Reference dihedrals at the minimum: theta1 -13.1, theta2 175.4 (near-planar trans), theta3 29.1, theta4 (N-benzyl) -111.8 deg. Rigid CAM grid: theta2 rotation collapses the bright visible ICT (S1 f=0.979 at 180 deg -> 0.001-0.022 for 0-120 deg; at 120 deg the strongest visible root is only S9 491 nm f=0.213); theta1 rotation weakens but does not extinguish the band (f 0.51-1.76); theta3 (TPA) rotation is optically benign (S1 2.17-2.28 eV, f 0.95-1.09). Relaxed-90: theta1 S1 456 nm f=0.031 (dark, blue-shifted), theta2 S1 649 nm f=0.388 (red-shifted, reversed CT, 94% HOMO->LUMO), theta3 S1 521 nm f=1.152 (bright). B3LYP cross-checks agree qualitatively (theta2 relaxed S1 663 nm f=0.360; theta1 relaxed bright band moves to 406 nm with dark low states). Twist costs (B97-3c SP at GFN2-relaxed 90 minus minimum): theta1 24.05, theta2 86.69, theta3 10.08 kcal/mol; the large theta2 cost includes pronounced bond-alternation reversal (C34=C35 1.381->1.421 A, C35-C36 1.405->1.384 A), i.e. full relaxation at 90 deg reorganizes the pi system rather than being a pure torsion. All 24 torsion TDA jobs converged.",
+      "next_decision": "Static viscosity account: the viscosity-sensitive coordinates are the linker torsions theta1/theta2, not the soft TPA rotor. Near the planar minimum the bright red ICT survives; deviation from planarity (sampled freely in fluid solution, restricted in glycerol) quenches or redistributes its intensity. Fully relaxed 90 deg theta2 is thermally inaccessible (87 kcal/mol), so the account rests on the modest-amplitude rigid-grid intensity collapse, not on population of the fully twisted minimum."
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "E1_species_identity",
+      "investigation_ids": ["I1_species_preparation"],
+      "description": "Responsive species identities, net charges and formulas validated by independent bookkeeping; E linker preserved wherever C34=C35 remains a double bond; Br- omitted (dissociated salt, continuum solvation).",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_74bd3d96499a4f17ae7e0e7e14487fe5/outputs/species_summary_v3.json",
+        "data/molecules.json"
+      ],
+      "quantities": [
+        {"name": "parent_net_charge", "value": 1, "unit": "e", "conditions": "dye cation, Br- omitted", "definition": "sum of formal charges on the mapped dye fragment (C55H50BN2O3+)"},
+        {"name": "adduct_net_charge", "value": 0, "unit": "e", "conditions": "all three HSO3- addition zwitterions", "definition": "quinolinium +1 plus sulfonate -1; formula C55H51BN2O6S (transferred H included)"},
+        {"name": "phenol_net_charge", "value": 1, "unit": "e", "conditions": "boronate->phenol oxidation intermediate", "definition": "Bpin replaced by OH, quinolinium retained; C49H39N2O2+"},
+        {"name": "merocyanine_net_charge", "value": 0, "unit": "e", "conditions": "N-debenzylated self-immolation product", "definition": "neutral quinoline N, benzyl-Bpin removed; C42H32N2O"},
+        {"name": "phenolate_net_charge", "value": 0, "unit": "e", "conditions": "deprotonated phenol for elimination arithmetic", "definition": "phenol minus H+; C49H38N2O2"}
+      ]
+    },
+    {
+      "evidence_id": "E2_reaction_energies",
+      "investigation_ids": ["I2_ground_states_reactions"],
+      "description": "Endpoint electronic-energy arithmetic for the two chemical responses and adduct isomer ranking (B97-3c, gas phase, no ZPE/thermal/solvation corrections).",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_86ae92adf6024ff4bd9e585b7eb725e0/outputs/reaction_energies_full.json",
+        "code/rxn_index_full.json"
+      ],
+      "quantities": [
+        {"name": "R1_adduct_C10", "value": -76.25, "unit": "kcal/mol", "conditions": "B97-3c gas-phase electronic energies", "definition": "E(adduct_C10) - E(parent+) - E(HSO3-)"},
+        {"name": "R1_adduct_C10_H11", "value": -63.12, "unit": "kcal/mol", "conditions": "B97-3c gas-phase electronic energies", "definition": "E(adduct_C10_H11) - E(parent+) - E(HSO3-)"},
+        {"name": "R1_adduct_C34", "value": -87.35, "unit": "kcal/mol", "conditions": "B97-3c gas-phase electronic energies", "definition": "E(adduct_C34) - E(parent+) - E(HSO3-)"},
+        {"name": "R2a_oxidation", "value": -44.51, "unit": "kcal/mol", "conditions": "B97-3c gas-phase electronic energies", "definition": "E(phenol+) + E(pinB-OH) - E(parent+) - E(H2O2)"},
+        {"name": "R2b_elimination", "value": 6.39, "unit": "kcal/mol", "conditions": "B97-3c gas-phase electronic energies, phenolate route", "definition": "E(merocyanine) + E(p-quinone methide) - E(phenolate)"},
+        {"name": "isomer_C10_to_C10H11", "value": 13.13, "unit": "kcal/mol", "conditions": "B97-3c gas-phase electronic energies", "definition": "E(adduct_C10_H11) - E(adduct_C10), identical stoichiometry"},
+        {"name": "isomer_C10_to_C34", "value": -11.1, "unit": "kcal/mol", "conditions": "B97-3c gas-phase electronic energies", "definition": "E(adduct_C34) - E(adduct_C10), identical stoichiometry"}
+      ]
+    },
+    {
+      "evidence_id": "E3_parent_visible_band",
+      "investigation_ids": ["I3_parent_phenol_merocyanine_tda", "I5_band_envelopes"],
+      "description": "Parent cation visible-band structure under the single envelope definition: CAM-B3LYP gives one bright visible root (S1 = main band); B3LYP gives a multi-state visible band whose main maximum is NOT S1 and is near-degenerate between 414 and 536 nm; TZVP confirms the B3LYP picture. Strong out-of-window UV roots and the weak low-energy B3LYP S1 are retained.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_e3762b5655be46b9a34a33a666e7f92a/outputs/final_bands.json",
+        "outputs/execution_jobs/job_e3762b5655be46b9a34a33a666e7f92a/outputs/final_bands.csv",
+        "outputs/execution_jobs/job_b5311f2bbafc428882e572fb960109d6/stdout.log",
+        "outputs/execution_jobs/job_7bfe23420ff64aee832c45a47a2218f5/stdout.log",
+        "outputs/execution_jobs/job_c4dcc037314b4975bf1196eace905674/stdout.log"
+      ],
+      "quantities": [
+        {"name": "parent_cam_main_visible_band", "value": 563.56, "unit": "nm", "conditions": "CAM-B3LYP/def2-SVP TDA, CPCM(water), 24 roots, B97-3c geometry", "definition": "envelope max within 400-750 nm, FWHM 0.30 eV; intensity 3.015 arb.; equals S1 (f=0.963)"},
+        {"name": "parent_cam_global_envelope_max", "value": 342.03, "unit": "nm", "conditions": "same", "definition": "global envelope max over 1.0-6.5 eV (out-of-window UV root S3 f=1.004)"},
+        {"name": "parent_b3lyp_main_visible_band", "value": 413.97, "unit": "nm", "conditions": "B3LYP/def2-SVP TDA, CPCM(water), 24 roots", "definition": "envelope max within 400-750 nm; intensity 2.548 arb.; NOT S1"},
+        {"name": "parent_b3lyp_secondary_visible_max", "value": 535.57, "unit": "nm", "conditions": "same", "definition": "second local envelope max; intensity 2.488 arb. (2.4% below main; near-degenerate double band)"},
+        {"name": "parent_b3lyp_S1", "value": 690.2, "unit": "nm", "conditions": "same", "definition": "lowest root, f=0.358 (weak red shoulder retained)"},
+        {"name": "parent_tzvp_main_visible_band", "value": 418.87, "unit": "nm", "conditions": "B3LYP/def2-TZVP TDA, CPCM(water), 24 roots", "definition": "envelope max within 400-750 nm; intensity 2.493 arb.; S1 692.9 nm f=0.387 (basis-set robustness check)"}
+      ]
+    },
+    {
+      "evidence_id": "E4_adduct_C10_green_band",
+      "investigation_ids": ["I4_adduct_tda", "I5_band_envelopes"],
+      "description": "The C10 Michael adduct (S at C10, H at C9, C9=C10 saturated) carries the bright green-region visible band at both functional levels; its weak low-energy B3LYP S1 is retained.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_e3762b5655be46b9a34a33a666e7f92a/outputs/final_bands.json",
+        "outputs/execution_jobs/job_66e8329181f144e9861fc336b5a826c9/outputs/tda_adductC10_cam_states.json",
+        "outputs/execution_jobs/job_0434dfe21e374cda9be75744c818905f/stdout.log",
+        "outputs/execution_jobs/job_6676aced582245cbbbe38a536aebcc60/stdout.log"
+      ],
+      "quantities": [
+        {"name": "adduct_C10_cam_main_visible_band", "value": 486.21, "unit": "nm", "conditions": "CAM-B3LYP/def2-SVP TDA, CPCM(water), 24 roots, neutral zwitterion", "definition": "envelope max within 400-750 nm; intensity 2.553 arb.; S1 f=0.815, only visible root"},
+        {"name": "adduct_C10_b3lyp_main_visible_band", "value": 508.13, "unit": "nm", "conditions": "B3LYP/def2-SVP TDA, CPCM(water), 24 roots", "definition": "envelope max within 400-750 nm; intensity 2.189 arb.; bright root S2 f=0.698"},
+        {"name": "adduct_C10_b3lyp_S1", "value": 668.81, "unit": "nm", "conditions": "same", "definition": "lowest root, f=0.00234 (dark state retained, not the main band)"},
+        {"name": "adduct_C10_cam_global_max", "value": 300.93, "unit": "nm", "conditions": "CAM-B3LYP/def2-SVP TDA, CPCM(water)", "definition": "global envelope max (out-of-window UV root S5 f=0.754)"}
+      ]
+    },
+    {
+      "evidence_id": "E5_peroxide_route_bands",
+      "investigation_ids": ["I3_parent_phenol_merocyanine_tda", "I5_band_envelopes"],
+      "description": "Phenol intermediate retains a parent-like bright visible band; the merocyanine product's lowest bright transition is blue-shifted relative to the parent at both functional levels (CAM 563.5->434.4 nm; B3LYP S1 690.2->511.6 nm), consistent with an orange rather than red emission channel. The B3LYP main-envelope comparison (414->511 nm) shifts the other way because the parent B3LYP band is multi-state; this ambiguity is reported, not hidden.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_e3762b5655be46b9a34a33a666e7f92a/outputs/final_bands.json",
+        "outputs/execution_jobs/job_afd2c5d844524909a03ef6bc1d0bdbbf/stdout.log",
+        "outputs/execution_jobs/job_24077c6b243840af958539d42644ae8a/stdout.log",
+        "outputs/execution_jobs/job_447e257eda2944ef9e24f23273f15fdf/stdout.log",
+        "outputs/execution_jobs/job_60da3d1512b04344a10fd5e98f94311c/stdout.log"
+      ],
+      "quantities": [
+        {"name": "phenol_cam_main_visible_band", "value": 548.6, "unit": "nm", "conditions": "CAM-B3LYP/def2-SVP TDA, CPCM(water), cation +1", "definition": "envelope max within 400-750 nm; intensity 5.427 arb.; S1 f=1.733"},
+        {"name": "phenol_b3lyp_main_visible_band", "value": 520.94, "unit": "nm", "conditions": "B3LYP/def2-SVP TDA, CPCM(water), cation +1", "definition": "envelope max within 400-750 nm; intensity 4.245 arb.; S1 671.3 nm f=0.702"},
+        {"name": "merocyanine_cam_main_visible_band", "value": 434.27, "unit": "nm", "conditions": "CAM-B3LYP/def2-SVP TDA, CPCM(water), neutral", "definition": "envelope max within 400-750 nm; intensity 4.609 arb.; S1 f=1.472"},
+        {"name": "merocyanine_b3lyp_main_visible_band", "value": 511.28, "unit": "nm", "conditions": "B3LYP/def2-SVP TDA, CPCM(water), neutral", "definition": "envelope max within 400-750 nm; intensity 3.374 arb.; S1 f=1.073"}
+      ]
+    },
+    {
+      "evidence_id": "E6_dark_isomers",
+      "investigation_ids": ["I4_adduct_tda", "I5_band_envelopes"],
+      "description": "The alternative addition regioisomers are not green emitters: adduct_C10_H11 has no bright visible transition at either level; adduct_C34 has only a weak CAM visible transition (its B3LYP 424 nm band is moderate). Their bright bands lie in the UV.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_e3762b5655be46b9a34a33a666e7f92a/outputs/final_bands.json",
+        "outputs/execution_jobs/job_16dfece9f7ab484596b795335c3e0b88/outputs/tda_adductC10H11_cam_states.json",
+        "outputs/execution_jobs/job_d2c1af52c7904c01b1f03e8787bde581/outputs/tda_adductC34_states.json",
+        "outputs/execution_jobs/job_8efe59daecc24e5c968b4124b4cb7ab3/stdout.log",
+        "outputs/execution_jobs/job_bb0cbbf07cee4b83a32150bf209d1655/stdout.log",
+        "outputs/execution_jobs/job_b03d35413ccf4efaa5cfea735dc01b79/stdout.log"
+      ],
+      "quantities": [
+        {"name": "adduct_C10_H11_cam_S1_f", "value": 0.0186, "unit": "dimensionless", "conditions": "CAM-B3LYP/def2-SVP TDA, CPCM(water), S1 428.5 nm", "definition": "oscillator strength of lowest root; visible envelope max only 0.068 arb. at the 400.6 nm window edge"},
+        {"name": "adduct_C10_H11_cam_bright_band", "value": 306.3, "unit": "nm", "conditions": "same", "definition": "brightest root S4 f=1.167 (UV, out of window)"},
+        {"name": "adduct_C34_cam_S1_f", "value": 0.0592, "unit": "dimensionless", "conditions": "CAM-B3LYP/def2-SVP TDA, CPCM(water), S1 477.0 nm", "definition": "oscillator strength of lowest root; visible envelope intensity 0.185 arb."},
+        {"name": "adduct_C34_b3lyp_main_visible_band", "value": 423.88, "unit": "nm", "conditions": "B3LYP/def2-SVP TDA, CPCM(water)", "definition": "envelope max within 400-750 nm; intensity 2.046 arb. (S3 424.8 nm f=0.636); S1 685.6 nm f=0.047 retained"}
+      ]
+    },
+    {
+      "evidence_id": "E7_spatial_parent_phenol_merocyanine",
+      "investigation_ids": ["I6_spatial_character"],
+      "description": "Lowdin fragment populations and TDA hole/electron weights (CAM-B3LYP): parent and phenol share a TPA/core -> quinolinium ICT; merocyanine's HOMO moves off TPA and its gap widens by ~0.78 eV, shortening the effective conjugation.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_20a8747e879d4b3db4fd67421b92f8ca/outputs/spatial_three.json"
+      ],
+      "quantities": [
+        {"name": "parent_homo_lumo_gap", "value": 4.052, "unit": "eV", "conditions": "CAM-B3LYP/def2-SVP, CPCM(water), Lowdin populations", "definition": "KS HOMO-LUMO eigenvalue difference (not the excitation energy)"},
+        {"name": "parent_S1_hole_TPA_weight", "value": 0.38, "unit": "fraction", "conditions": "same", "definition": "amplitude-weighted hole population on TPA_donor fragment for S1"},
+        {"name": "parent_S1_electron_quinoline_weight", "value": 0.43, "unit": "fraction", "conditions": "same", "definition": "amplitude-weighted electron population on quinoline fragment for S1"},
+        {"name": "phenol_homo_lumo_gap", "value": 4.06, "unit": "eV", "conditions": "same", "definition": "KS gap; S1 hole TPA 0.37, electron quinoline 0.42 (parent-like)"},
+        {"name": "merocyanine_homo_lumo_gap", "value": 4.832, "unit": "eV", "conditions": "same", "definition": "KS gap; +0.78 eV vs parent"},
+        {"name": "merocyanine_HOMO_TPA_weight", "value": 0.17, "unit": "fraction", "conditions": "same", "definition": "Lowdin HOMO population on TPA (0.35 in parent); HOMO now pyran 0.23/core 0.17"},
+        {"name": "merocyanine_S1_electron_quinoline_weight", "value": 0.34, "unit": "fraction", "conditions": "same", "definition": "S1 electron on quinoline; hole pyran 0.22/TPA 0.19 (ICT retained over shorter bridge)"}
+      ]
+    },
+    {
+      "evidence_id": "E8_spatial_adducts",
+      "investigation_ids": ["I6_spatial_character"],
+      "description": "Bridge saturation changes the transition character qualitatively: in adduct_C10 the TPA donor is decoupled (HOMO 92% TPA) and the bright S1 is a truncated local ICT (HOMO-1->LUMO); in adduct_C10_H11 and adduct_C34 the S1 is a long-range, poorly overlapping TPA/core->quinolinium CT (dark).",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_15ed388d65c64e30ba18a3101eb33e14/outputs/spatial_adductC10.json",
+        "outputs/execution_jobs/job_609c602ae31e4056a8c1cd5b1c54c4b8/outputs/spatial_adductC10H11.json",
+        "outputs/execution_jobs/job_4b91ba2f61b44e85bba0d119937bb539/outputs/spatial_adductC34.json"
+      ],
+      "quantities": [
+        {"name": "adduct_C10_HOMO_TPA_weight", "value": 0.92, "unit": "fraction", "conditions": "CAM-B3LYP/def2-SVP, CPCM(water), Lowdin", "definition": "HOMO localized on the decoupled TPA donor"},
+        {"name": "adduct_C10_S1_HOMOminus1_to_LUMO_weight", "value": 0.928, "unit": "fraction", "conditions": "same", "definition": "dominant TDA amplitude of the bright S1 (486 nm, f=0.815)"},
+        {"name": "adduct_C10_S1_hole_TPA_weight", "value": 0.026, "unit": "fraction", "conditions": "same", "definition": "S1 hole barely involves TPA; hole spread over core/pyran/linker/quinoline"},
+        {"name": "adduct_C10_S1_electron_quinoline_weight", "value": 0.558, "unit": "fraction", "conditions": "same", "definition": "S1 electron on quinoline+linker+pyran (truncated acceptor axis)"},
+        {"name": "adduct_C10_H11_LUMO_quinoline_weight", "value": 0.83, "unit": "fraction", "conditions": "same", "definition": "LUMO almost pure quinolinium; S1 TPA(0.55 hole)->quinolinium(0.83) long-range CT, f=0.019"},
+        {"name": "adduct_C34_LUMO_quinoline_weight", "value": 0.9, "unit": "fraction", "conditions": "same", "definition": "LUMO pure quinolinium; S1 hole TPA 0.40 -> quinolinium 0.90 across saturated linker, f=0.059"}
+      ]
+    },
+    {
+      "evidence_id": "E9_torsion_grid_optics",
+      "investigation_ids": ["I7_torsion_static_viscosity"],
+      "description": "Rigid CAM torsion grids (12 roots, CPCM water) identify the vinylene-quinoline torsion theta2 as the intensity switch: rotating it away from the planar trans reference (175 deg) collapses the bright visible ICT, while TPA rotation (theta3) is optically benign and core-vinylene rotation (theta1) only weakens the band.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_e3762b5655be46b9a34a33a666e7f92a/outputs/final_torsion.json",
+        "outputs/execution_jobs/job_e3762b5655be46b9a34a33a666e7f92a/outputs/final_torsion.csv",
+        "outputs/execution_jobs/job_584cf389d9c64079b5d9d35eaa61a5ba/outputs/merged_torsion_states.json",
+        "outputs/execution_jobs/job_04cfa811e3d74638b754e5e816784ea8/outputs/torsion_report.json"
+      ],
+      "quantities": [
+        {"name": "theta2_reference_dihedral", "value": 175.36, "unit": "deg", "conditions": "B97-3c optimized parent", "definition": "C11-C34-C35-C36 dihedral at the minimum (near-planar trans); theta1 -13.13, theta3 29.05, theta4 -111.83"},
+        {"name": "theta2_180_S1_f", "value": 0.979, "unit": "dimensionless", "conditions": "CAM-B3LYP/def2-SVP TDA, CPCM(water), rigid grid, S1 2.206 eV", "definition": "oscillator strength at planar trans grid point"},
+        {"name": "theta2_120_S1_f", "value": 0.0015, "unit": "dimensionless", "conditions": "same, S1 0.488 eV", "definition": "lowest root becomes dark on twisting; strongest visible root at 120 deg is S9 491.1 nm f=0.213"},
+        {"name": "theta2_000_S1_energy", "value": 0.941, "unit": "eV", "conditions": "same, cis-like grid point", "definition": "dark low-energy state (f=0.0026) at the cis planar geometry"},
+        {"name": "theta3_S1_f_range_max", "value": 1.092, "unit": "dimensionless", "conditions": "CAM rigid grid 0-180 deg", "definition": "TPA-core rotation keeps S1 bright (f 0.946-1.092, S1 2.170-2.278 eV): optically benign soft rotor"},
+        {"name": "theta1_060_S1_f", "value": 0.51, "unit": "dimensionless", "conditions": "CAM rigid grid", "definition": "core-vinylene twist weakens S1 (0.96 at 0 deg) but does not extinguish it; f rises again toward 180 deg (1.758)"}
+      ]
+    },
+    {
+      "evidence_id": "E10_relaxed90_twisted_states",
+      "investigation_ids": ["I7_torsion_static_viscosity", "I6_spatial_character"],
+      "description": "At GFN2/ALPB-relaxed 90 deg geometries the twisted parent's electronic character changes: theta1 twist gives a dark blue-shifted TPA->quinolinium CT; theta2 twist reverses the CT direction (quinoline/linker hole -> pyran/core electron) and red-shifts a moderately bright state; theta3 twist stays bright. B3LYP cross-checks agree qualitatively.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_329f8bb275f046e48bae757814f9b890/outputs/spatial_twist90.json",
+        "outputs/execution_jobs/job_3272595250be4b22aa06c48baa874056/stdout.log",
+        "outputs/execution_jobs/job_98c03bd52eb44316a812eacb50f1d48c/stdout.log",
+        "outputs/execution_jobs/job_d2198154d8374c56a4b310f80997866d/stdout.log",
+        "outputs/execution_jobs/job_696caf8a6f1646f3b3782f0164576c15/stdout.log",
+        "outputs/execution_jobs/job_906e3e9ae3d74f0bac1df2224c9cbde7/stdout.log",
+        "outputs/execution_jobs/job_b56972b76ac64f3887b1e5f4c8a47ea8/stdout.log"
+      ],
+      "quantities": [
+        {"name": "theta1_090_relaxed_cam_S1", "value": 2.717, "unit": "eV", "conditions": "CAM-B3LYP/def2-SVP TDA, CPCM(water), xtb GFN2/ALPB(water) constrained 90 deg geometry", "definition": "456.3 nm, f=0.031 (dark, blue-shifted vs 2.200 eV planar); HOMO TPA 0.57, LUMO quinoline 0.81"},
+        {"name": "theta2_090_relaxed_cam_S1", "value": 1.911, "unit": "eV", "conditions": "same", "definition": "648.8 nm, f=0.388, 94.5% HOMO->LUMO; red-shifted twisted CT with reversed direction (hole quinoline 0.39/linker 0.28, electron pyran 0.43)"},
+        {"name": "theta3_090_relaxed_cam_S1", "value": 2.381, "unit": "eV", "conditions": "same", "definition": "520.8 nm, f=1.152 (bright; TPA twist blue-shifts but does not quench)"},
+        {"name": "theta2_090_relaxed_b3lyp_S1", "value": 1.871, "unit": "eV", "conditions": "B3LYP/def2-SVP TDA, CPCM(water), same geometry", "definition": "662.8 nm, f=0.360 (functional-robust red-shifted twisted state)"},
+        {"name": "theta1_090_relaxed_b3lyp_bright_root", "value": 3.055, "unit": "eV", "conditions": "same", "definition": "405.9 nm f=0.952; low roots dark (S1 1.558 eV f=0.016, S2 1.941 eV f=0.005): bright band expelled from the red on twisting"}
+      ]
+    },
+    {
+      "evidence_id": "E11_twist_costs_bonds",
+      "investigation_ids": ["I7_torsion_static_viscosity"],
+      "description": "Static twist costs (B97-3c single points at GFN2-relaxed 90 deg minus the B97-3c minimum) and conjugation-path bond lengths: TPA rotation is soft (10 kcal/mol), core-vinylene intermediate (24), vinylene-quinoline very stiff (87, including bond-alternation reorganization). The planar minimum has delocalized bond lengths along the bridge.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_1320bf3107f2431f879f428f4c3fabd8/outputs/twist_analysis.json",
+        "outputs/execution_jobs/job_afd07acc36f14badbef75c4054bd66a1/stdout.log",
+        "outputs/execution_jobs/job_46c83ff2b78344c9ac0c75a3c2e8100a/stdout.log",
+        "outputs/execution_jobs/job_ad10d332226643f5ad9214e9066c611e/stdout.log",
+        "outputs/execution_jobs/job_7bac35fb90aa4806b77d7e0cb92ad1cc/input.xyz"
+      ],
+      "quantities": [
+        {"name": "parent_reference_energy", "value": -2484.76241, "unit": "hartree", "conditions": "B97-3c gas-phase optimized minimum", "definition": "final single-point energy of the parent optimization"},
+        {"name": "theta1_twist_cost", "value": 24.05, "unit": "kcal/mol", "conditions": "B97-3c SP at GFN2/ALPB relaxed 90 deg minus minimum", "definition": "E(90 relaxed) - E(min), core-vinylene torsion"},
+        {"name": "theta2_twist_cost", "value": 86.69, "unit": "kcal/mol", "conditions": "same", "definition": "vinylene-quinoline torsion; includes bond-alternation reversal, thermally inaccessible at 298 K"},
+        {"name": "theta3_twist_cost", "value": 10.08, "unit": "kcal/mol", "conditions": "same", "definition": "TPA-core torsion (soft rotor, optically benign)"},
+        {"name": "C34_C35_bond_at_minimum", "value": 1.381, "unit": "angstrom", "conditions": "B97-3c minimum", "definition": "vinylene double bond; at theta2=90 relaxed it lengthens to 1.421 while C35-C36 shortens 1.405->1.384 (pi bond-order migration)"},
+        {"name": "C4_C15_bond_at_minimum", "value": 1.456, "unit": "angstrom", "conditions": "B97-3c minimum", "definition": "core-TPA single bond (1.479 at theta3=90 relaxed)"}
+      ]
+    }
+  ],
+  "conclusions": [
+    {
+      "conclusion_id": "C1_bisulfite_green",
+      "statement": "The bisulfite response is a covalent Michael-type addition of HSO3- to the chromene part of the bridge. The C10 adduct (S at C10, H at C9, C9=C10 saturated; net-neutral quinolinium/sulfonate zwitterion) is strongly exoergic (-76 kcal/mol endpoint) and is the only addition isomer with a bright green-region visible band (CAM 486 nm f=0.82; B3LYP 508 nm f=0.70). Saturation decouples the TPA donor (HOMO 92% TPA) and converts the parent's full-axis ICT into a truncated local core->quinolinium transition, blue-shifting the absorption/emission from red to green. The H11 isomer is 13 kcal/mol higher and visible-dark; the C34 isomer is 11 kcal/mol lower but has only a weak CAM visible transition (f=0.059), so the green channel is assigned to C10 addition.",
+      "evidence_ids": ["E1_species_identity", "E2_reaction_energies", "E4_adduct_C10_green_band", "E6_dark_isomers", "E8_spatial_adducts"],
+      "scope_and_uncertainty": "Regiochemistry is inferred from endpoint energies plus optical response, not from kinetics or solvated free energies: at the gas-phase B97-3c level the C34 isomer is actually the most stable, and its B3LYP 424 nm band is moderate, so a C34 contribution cannot be excluded. Vertical absorption only; the green emission channel is inferred from the lowest bright singlet ordering plus Stokes shift, not from computed fluorescence."
+    },
+    {
+      "conclusion_id": "C2_peroxide_orange",
+      "statement": "The H2O2 response is boronate oxidation to the phenol (still cationic, parent-like spectrum: CAM 549 nm f=1.73) followed by self-immolative 1,6-elimination/debenzylation to the neutral merocyanine dye plus p-quinone methide. Oxidation is exoergic (-44.5 kcal/mol); the isolated elimination step is mildly endoergic (+6.4 kcal/mol gas-phase electronic energy) and is expected to be driven in solution by solvation and quinone-methide trapping. Removing the benzyl group neutralizes the quinolinium acceptor and shortens the effective conjugation: the KS gap widens 4.05->4.83 eV, the HOMO moves off TPA, and the lowest bright transition blue-shifts at both functional levels (CAM 563.5->434.4 nm; B3LYP S1 690.2->511.6 nm), consistent with an orange rather than red emission channel.",
+      "evidence_ids": ["E1_species_identity", "E2_reaction_energies", "E5_peroxide_route_bands", "E7_spatial_parent_phenol_merocyanine"],
+      "scope_and_uncertainty": "The phenolate route was used for elimination arithmetic (phenol pKa at pH 7.4 not computed); the +6.4 kcal/mol endpoint does not include solvation, proton transfer to buffer, or QM trapping. The parent->merocyanine main-envelope shift direction is functional-dependent (B3LYP main band 414->511 nm) because the parent B3LYP visible band is multi-state; the robust statement is the blue-shift of the lowest bright singlet. Orange emission is inferred, not computed."
+    },
+    {
+      "conclusion_id": "C3_viscosity_red",
+      "statement": "The viscosity response involves no chemical change: it is conformational control of the intact parent cation's donor-acceptor axis. The B97-3c minimum is near-planar along the bridge (theta1 -13 deg, theta2 175 deg) and carries the bright red ICT (CAM S1 563.5 nm f=0.96; B3LYP weak red S1 690 nm plus bright 535/416 nm roots). Rigid rotation about the vinylene-quinoline bond theta2 collapses the bright visible intensity (S1 f 0.98 at 180 deg -> 0.001-0.02 at 0-120 deg), and relaxed theta1=90 gives a dark blue-shifted CT (456 nm f=0.03); the soft TPA rotor (10 kcal/mol) is optically benign. In fluid solution these torsional deviations are sampled freely and quench/redistribute the red emission; increasing glycerol viscosity restricts them, locking the planar bright conformation and enhancing the red channel. This is a static conformation-conjugation account, as required.",
+      "evidence_ids": ["E3_parent_visible_band", "E9_torsion_grid_optics", "E10_relaxed90_twisted_states", "E11_twist_costs_bonds"],
+      "scope_and_uncertainty": "No excited-state torsional surfaces, dynamics, quantum yields or viscosity law were computed (out of scope); the account rests on ground-state conformer energetics and vertical spectra. The fully relaxed theta2=90 structure lies 87 kcal/mol above the minimum (it includes bond-alternation reorganization) and is thermally inaccessible, so the quenching argument uses the modest-amplitude rigid-grid intensity collapse, not population of that geometry. The relaxed theta2=90 state is red-shifted (649 nm f=0.39) with reversed CT direction, showing that large twists redistribute rather than uniformly blue-shift intensity; glycerol's effect is assigned to restriction of small-to-moderate deviations that preserve the planar bright band."
+    },
+    {
+      "conclusion_id": "C4_common_explanation_scope",
+      "statement": "A common molecular explanation applies at the level of the electronic axis, not the mechanism: all three responses modulate the same TPA/chromene-donor -> quinolinium-acceptor ICT transition. Bisulfite interrupts the pi bridge covalently (sp3 centre), truncating and localizing the transition (green); H2O2 removes the cationic acceptor's benzyl protection and shortens the conjugated acceptor system (orange); viscosity preserves the planar conjugated geometry of the intact cation (red). The spatial-character analysis shows the same fragments (TPA, pyran/core, vinylene, quinoline) reorganizing in all three cases, but the chemical responses create new chromophores with qualitatively different transition character (localized/truncated or long-range dark CT), whereas viscosity only selects among conformers of one chromophore. The common explanation therefore covers the 'why these colors' ordering (extent and planarity of donor-acceptor conjugation) but not a single shared chemical mechanism.",
+      "evidence_ids": ["E7_spatial_parent_phenol_merocyanine", "E8_spatial_adducts", "E9_torsion_grid_optics", "E10_relaxed90_twisted_states", "E3_parent_visible_band", "E4_adduct_C10_green_band", "E5_peroxide_route_bands"],
+      "scope_and_uncertainty": "The ordering of emission channels is inferred from vertical absorption and the lowest bright singlets; no emission energies were computed. Functional sensitivity (CAM vs B3LYP) is large for the parent CT manifold and is reported explicitly rather than averaged away."
+    },
+    {
+      "conclusion_id": "C5_main_band_methodology",
+      "statement": "Under the single broadened-envelope definition (FWHM 0.30 eV, all roots, 400-750 nm window), the main visible band is not automatically S1: the parent B3LYP main band is at 414 nm (with a near-degenerate 536 nm secondary maximum) while its S1 is a weak 690 nm root; adduct_C10 B3LYP has a dark 669 nm S1 below its bright 508 nm band; adduct_C10_H11 has dark sub-visible roots and only UV bright bands. Weak low-energy and strong out-of-window states were retained throughout, and 24-root coverage extends to ~4.0-4.9 eV, well past the 400 nm boundary.",
+      "evidence_ids": ["E3_parent_visible_band", "E4_adduct_C10_green_band", "E6_dark_isomers"],
+      "scope_and_uncertainty": "Envelope intensities are in arbitrary units (sum of oscillator strengths broadened in energy); no experimental molar absorptivities or vibronic structure were modelled. The 414/536 nm near-degeneracy (2.4% intensity difference) means the B3LYP parent main-band position is definition-sensitive at the few-nm level."
+    }
+  ],
+  "limitations": [
+    "Vertical absorption only (TDA-TDDFT): no excited-state geometry optimization, emission energies, Stokes shifts, quantum yields or kinetics were computed; fluorescence channel assignments (green/orange/red) are inferred from the ordering and character of the lowest bright singlets together with the reported solution observations.",
+    "Strong functional sensitivity of the parent charge-transfer manifold: CAM-B3LYP gives a single bright visible root (563 nm) while B3LYP gives a multi-state band (690/535/416 nm); both are reported under one envelope definition, with CAM-B3LYP (range-separated) as primary for chemical trends. The parent->merocyanine main-envelope shift direction differs between functionals; the lowest-bright-singlet blue-shift is functional-robust.",
+    "Geometries optimized in the gas phase at B97-3c; excited states and single points use CPCM(water), not the experimental 50% DMSO/PBS or PBS-glycerol media; specific solvation, ion pairing with Br- (omitted as dissociated) and glycerol hydrogen bonding are not modelled.",
+    "Reaction energies are gas-phase electronic-energy differences without ZPE, thermal, entropic or solvation corrections; they establish endpoint plausibility only. The +6.4 kcal/mol elimination step and the C34-vs-C10 regiochemical preference (C34 more stable at this level) would both be modified by solvation and by trapping of the quinone methide; no transition states or barriers were computed (out of scope).",
+    "Bisulfite was modelled as the H-on-O tautomer [O-]S(=O)O; addition regiochemistry was screened over three candidate sites rather than derived from a reaction-path search.",
+    "The viscosity account is static: rigid torsion grids plus constrained 90 deg relaxations and single-point twist costs. The fully relaxed theta2=90 geometry (87 kcal/mol above the minimum, with bond-alternation reversal) is thermally inaccessible; no excited-state torsional surfaces, trajectories, frequencies or viscosity law were computed, as specified by the task scope.",
+    "def2-SVP is the primary basis; a def2-TZVP check was performed for the parent B3LYP spectrum only (main band 414->419 nm, S1 690->693 nm), not for all species.",
+    "TDA excludes double-excitation character; dark states with possible multireference character (e.g. the very low-energy rigid theta2 roots at 0.3-0.9 eV) are reported as computed but their physical relevance near the planar minimum is limited.",
+    "Lowdin fragment populations and amplitude-weighted hole/electron weights are basis- and partition-dependent descriptors; fragment definitions follow the atom maps of the input and are kept fixed across species.",
+    "Failed attempts are preserved in the record: prep v1 MMFF boron failure (job_3c7ea815), prep v2 missing transferred H (job_a441c309, three optimizations cancelled), merocyanine charge/multiplicity mismatch (job_2a5dc9c3), spatial-analysis KeyError 'states' twice (job_90c7f1c4, job_91e6b2d2) fixed by an alias mechanism, and ORCA nprocs/cpu_cores mismatch rejections corrected by matching resource limits."
+  ],
+  "reproducibility": {
+    "software": [
+      "ORCA 6.1.1 (B97-3c optimizations/single points; TDA-TDDFT CAM-B3LYP and B3LYP; orca_2json GBW export)",
+      "xtb 6.7.1 (GFN2/ALPB(water) constrained dihedral relaxations)",
+      "RDKit (ETKDGv3 embedding, MMFF94s/UFF, graph edits; managed core Python runtime)",
+      "numpy 2.4.6 (Lowdin populations, band envelopes, consolidation; managed core Python runtime)",
+      "researchchem_toolbox managed execution (submit_native_job / submit_analysis_program / wait_execution_jobs; stable submission keys)"
+    ],
+    "model_and_settings": "Ground states: B97-3c composite method, gas phase, DEFGRID2, singlet, explicit charges (parent/phenol +1; adducts/phenolate/merocyanine 0; bisulfite -1; small molecules 0), TightSCF-equivalent composite defaults; 8 MPI processes for optimizations. Excited states: TDA-TDDFT, 24 singlet roots (12 for torsion grid), CPCM(water), RIJCOSX def2/J, DEFGRID2, TightSCF, MaxIter 300; primary CAM-B3LYP/def2-SVP, secondary B3LYP/def2-SVP with D4, basis check B3LYP/def2-TZVP on parent; %pal nprocs matched to requested cpu_cores (8 or 4), %maxcore 1500 MiB per process. Torsions: rigid rotations 0-180 deg step 30 about theta1 (maps 8-11-34-35), theta2 (11-34-35-36), theta3 (3-4-15-16) from the optimized parent; xtb GFN2 ALPB(water) constrained relaxations at 90 deg ($constrain force constant 1.0, 1-based indices); B97-3c single points at relaxed-90 for twist costs. Band definition: eps(E)=sum_i f_i*G(E-E_i), Gaussian FWHM 0.30 eV, grid 1.0-6.5 eV step 0.005 eV, all roots retained; main visible band = envelope max within 400-750 nm (1.6531-3.0996 eV). Spatial character: Lowdin (S^{1/2}C)^2 atom populations from orca_2json exports (MOCoefficients, Basisset, S-Matrix), fragment weights by atom map, TDA amplitude-weighted hole/electron distributions. Reaction arithmetic: electronic-energy differences, KCAL=627.5094740631. All computations ran as managed jobs within the 48-core/204800-MiB envelope (peak observed reservation 48 cores / 98304 MiB); per-job resource usage is recorded in each outputs/execution_jobs/<job_id>/collection.json. Representative costs: adduct_C10 optimization 16840 s wall (8 cores, ~1.23e5 CPU s), adduct_C34 optimization 7384 s (8 cores), rigid theta2=60 TDA 6634 s (4 cores), CAM adduct TDA jobs ~2400-3200 s (8 cores), analysis jobs 1-6 s.",
+    "artifact_index": [
+      "data/system.json",
+      "data/molecules.json",
+      "code/prep_species_v3.py",
+      "code/opt_b973c.inp",
+      "code/opt_b973c_neutral.inp",
+      "code/tda_cam_cation.inp",
+      "code/tda_cam_neutral.inp",
+      "code/tda_cam_cation_12.inp",
+      "code/tda_b3lyp_cation.inp",
+      "code/tda_b3lyp_neutral.inp",
+      "code/tda_b3lyp_neutral_24_p4.inp",
+      "code/tda_b3lyp_tzvp_cation.inp",
+      "code/orca_json.conf",
+      "code/parse_tddft.py",
+      "code/spatial_character.py",
+      "code/band_envelopes.py",
+      "code/final_consolidate.py",
+      "code/reaction_arithmetic.py",
+      "code/twist_analysis.py",
+      "code/build_torsions.py",
+      "code/merge_states.py",
+      "code/rxn_index_full.json",
+      "code/species_list_all.json",
+      "code/job_registry.md",
+      "code/working_notes.md",
+      "outputs/execution_jobs/job_74bd3d96499a4f17ae7e0e7e14487fe5/outputs/species_summary_v3.json",
+      "outputs/execution_jobs/job_74bd3d96499a4f17ae7e0e7e14487fe5/outputs/species_structures_v3",
+      "outputs/execution_jobs/job_3c7ea815bae442928f32f8c58035385e/stderr.log",
+      "outputs/execution_jobs/job_a441c3095f95405d90127ae45dacbc18/outputs/species_summary.json",
+      "outputs/execution_jobs/job_2a5dc9c36739401ea0f05e910b98f339/stderr.log",
+      "outputs/execution_jobs/job_7bac35fb90aa4806b77d7e0cb92ad1cc/stdout.log",
+      "outputs/execution_jobs/job_7bac35fb90aa4806b77d7e0cb92ad1cc/input.xyz",
+      "outputs/execution_jobs/job_8bee4729ebdd4cd48ecf6a8f9d0e4708/stdout.log",
+      "outputs/execution_jobs/job_4f1f15cf3b3a421c9d767ac1a2b75022/stdout.log",
+      "outputs/execution_jobs/job_8f889fd7b9cf4707a8bcb551902dbac9/stdout.log",
+      "outputs/execution_jobs/job_e5d731a5c89a4ecfa48044d6b3492725/stdout.log",
+      "outputs/execution_jobs/job_536ace4565234042b703aacb1acd7acf/stdout.log",
+      "outputs/execution_jobs/job_4d64bde15bc84106ae68da05cb906111/stdout.log",
+      "outputs/execution_jobs/job_86ae92adf6024ff4bd9e585b7eb725e0/outputs/reaction_energies_full.json",
+      "outputs/execution_jobs/job_b5311f2bbafc428882e572fb960109d6/stdout.log",
+      "outputs/execution_jobs/job_7bfe23420ff64aee832c45a47a2218f5/stdout.log",
+      "outputs/execution_jobs/job_c4dcc037314b4975bf1196eace905674/stdout.log",
+      "outputs/execution_jobs/job_afd2c5d844524909a03ef6bc1d0bdbbf/stdout.log",
+      "outputs/execution_jobs/job_24077c6b243840af958539d42644ae8a/stdout.log",
+      "outputs/execution_jobs/job_447e257eda2944ef9e24f23273f15fdf/stdout.log",
+      "outputs/execution_jobs/job_60da3d1512b04344a10fd5e98f94311c/stdout.log",
+      "outputs/execution_jobs/job_0434dfe21e374cda9be75744c818905f/stdout.log",
+      "outputs/execution_jobs/job_6676aced582245cbbbe38a536aebcc60/stdout.log",
+      "outputs/execution_jobs/job_8efe59daecc24e5c968b4124b4cb7ab3/stdout.log",
+      "outputs/execution_jobs/job_b800c2edbb0d4711a1a718efccc09691/stdout.log",
+      "outputs/execution_jobs/job_bb0cbbf07cee4b83a32150bf209d1655/stdout.log",
+      "outputs/execution_jobs/job_b03d35413ccf4efaa5cfea735dc01b79/stdout.log",
+      "outputs/execution_jobs/job_0a43d812a961416f9825c38467da0eb7/outputs/tda_main1_states.json",
+      "outputs/execution_jobs/job_ad80c5171bc141b582d1b601b41493c4/outputs/tda_secondary_states.json",
+      "outputs/execution_jobs/job_66e8329181f144e9861fc336b5a826c9/outputs/tda_adductC10_cam_states.json",
+      "outputs/execution_jobs/job_16dfece9f7ab484596b795335c3e0b88/outputs/tda_adductC10H11_cam_states.json",
+      "outputs/execution_jobs/job_d2c1af52c7904c01b1f03e8787bde581/outputs/tda_adductC34_states.json",
+      "outputs/execution_jobs/job_abbc17c598ef45629968951f02511f0f/outputs/merged_states_all.json",
+      "outputs/execution_jobs/job_e3762b5655be46b9a34a33a666e7f92a/outputs/final_bands.json",
+      "outputs/execution_jobs/job_e3762b5655be46b9a34a33a666e7f92a/outputs/final_torsion.json",
+      "outputs/execution_jobs/job_e3762b5655be46b9a34a33a666e7f92a/outputs/final_summary.json",
+      "outputs/execution_jobs/job_e3762b5655be46b9a34a33a666e7f92a/outputs/final_bands.csv",
+      "outputs/execution_jobs/job_e3762b5655be46b9a34a33a666e7f92a/outputs/final_torsion.csv",
+      "outputs/execution_jobs/job_56903d30132349218c65a5887f20c838/input.json",
+      "outputs/execution_jobs/job_82166075ea8e430d8fcac9cc5c5c20e7/input.json",
+      "outputs/execution_jobs/job_c5a2da5642144f99aae1ff4b96f2641a/input.json",
+      "outputs/execution_jobs/job_bae89e1720d740feb0da15c10edc048b/input.json",
+      "outputs/execution_jobs/job_28da41eae6214a41973d295d3f3dfac6/input.json",
+      "outputs/execution_jobs/job_e8326fe77fc645439bf4f6efdc858a1c/input.json",
+      "outputs/execution_jobs/job_df8fb973549b4aeba9aaf7b6e6abe8ae/input.json",
+      "outputs/execution_jobs/job_2426ef55d20d4396a1be57fce74634a5/input.json",
+      "outputs/execution_jobs/job_20a8747e879d4b3db4fd67421b92f8ca/outputs/spatial_three.json",
+      "outputs/execution_jobs/job_15ed388d65c64e30ba18a3101eb33e14/outputs/spatial_adductC10.json",
+      "outputs/execution_jobs/job_609c602ae31e4056a8c1cd5b1c54c4b8/outputs/spatial_adductC10H11.json",
+      "outputs/execution_jobs/job_4b91ba2f61b44e85bba0d119937bb539/outputs/spatial_adductC34.json",
+      "outputs/execution_jobs/job_329f8bb275f046e48bae757814f9b890/outputs/spatial_twist90.json",
+      "outputs/execution_jobs/job_91e6b2d21b6448f79112b912e38913df/stderr.log",
+      "outputs/execution_jobs/job_04cfa811e3d74638b754e5e816784ea8/outputs/torsion_report.json",
+      "outputs/execution_jobs/job_b9d4b57dcd6240108c53a89b4b5c144d/xtbopt.xyz",
+      "outputs/execution_jobs/job_d24f3283531945f5aa7212a9e1eb9a01/xtbopt.xyz",
+      "outputs/execution_jobs/job_454474857ff44489aca5f32848c13684/xtbopt.xyz",
+      "outputs/execution_jobs/job_afd07acc36f14badbef75c4054bd66a1/stdout.log",
+      "outputs/execution_jobs/job_46c83ff2b78344c9ac0c75a3c2e8100a/stdout.log",
+      "outputs/execution_jobs/job_ad10d332226643f5ad9214e9066c611e/stdout.log",
+      "outputs/execution_jobs/job_3272595250be4b22aa06c48baa874056/stdout.log",
+      "outputs/execution_jobs/job_98c03bd52eb44316a812eacb50f1d48c/stdout.log",
+      "outputs/execution_jobs/job_d2198154d8374c56a4b310f80997866d/stdout.log",
+      "outputs/execution_jobs/job_696caf8a6f1646f3b3782f0164576c15/stdout.log",
+      "outputs/execution_jobs/job_906e3e9ae3d74f0bac1df2224c9cbde7/stdout.log",
+      "outputs/execution_jobs/job_b56972b76ac64f3887b1e5f4c8a47ea8/stdout.log",
+      "outputs/execution_jobs/job_584cf389d9c64079b5d9d35eaa61a5ba/outputs/merged_torsion_states.json",
+      "outputs/execution_jobs/job_1320bf3107f2431f879f428f4c3fabd8/outputs/twist_analysis.json"
+    ]
+  }
+}

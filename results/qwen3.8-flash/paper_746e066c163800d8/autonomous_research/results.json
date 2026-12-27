@@ -1,0 +1,3931 @@
+{
+ "paper_id": "paper_746e066c163800d8",
+ "research_question": "Establish a structure-response relationship for the four supplied helicenes (C30H18, C36H20, C48H24, C52H24) from static nonlinear-optical response and tensor character: provide comparable static first-hyperpolarizability responses beta_HRS(0;0,0) in 10^-30 esu for all four with the derivative convention and unit conversion stated, resolve which pairwise comparisons the evidence supports, characterize the tensor through the irreducible norms rho = ||beta(J=3)||/||beta(J=1)|| while distinguishing tensor-amplitude dominance from the differently weighted J=1/J=3 contributions to the orientationally averaged HRS intensity, connect structure to response physics, report how the assessed geometrical and numerical variations affect the comparisons, and leave any balance that sensitivity cannot resolve unresolved - all within these four members only.",
+ "methods": [
+  {
+   "id": "meth_overview",
+   "software_and_version": "ORCA 6.1.1 RELEASE (libXC 7.0.0); Python 3.11.15 with RDKit 2025.09.5 and numpy 2.4.6 in managed analysis runtime 'core'",
+   "model_and_settings": "Deterministic helical-z seed geometries + guarded ETKDGv3 conformers ranked by MMFF94; r2SCAN-3c geometry optimization (Tight) and analytic harmonic frequencies; static first hyperpolarizability from %elprop Hyperpol (analytic CP-SCF, omega=0) at PBE0/def2-SVP/DEFGRID3 (reference) plus CAM-B3LYP/def2-SVP and PBE0/def2-TZVP (sensitivity); TD-DFT PBE0/def2-SVP nroots=10; all tensor post-processing in numpy.",
+   "domain_of_validity": "Isolated, neutral, closed-shell singlet helicenes at 0 K equilibrium geometries; purely electronic (static, zero-frequency) quadratic-response regime.",
+   "reason_for_choice": "The frozen 94-Action catalog contains no static hyperpolarizability Action, so the native ORCA layer was used with fully explicit decks; a global hybrid with a modest basis plus a range-separated and a larger-basis control gives a genuine, affordable sensitivity band for a structure-response claim.",
+   "evidence_ids": [
+    "ev_facts",
+    "ev_table_json"
+   ]
+  },
+  {
+   "id": "meth_geom_pipeline",
+   "software_and_version": "RDKit (managed analysis runtime) + ORCA 6.1.1 optimize_geometry Action (backend orca)",
+   "model_and_settings": "3 candidate conformers per system from helical-z seeds (pitch/amplitude variants) plus ETKDGv3; MMFF94 ranking; conf1/conf2 seeds optimized with r2SCAN-3c, optimization_convergence Tight, max_steps 400, method_spec charge 0 / multiplicity 1 (batch_40b5420caba44dbabd2fc815a90c1e53).",
+   "domain_of_validity": "Conformer search limited to the seeded helical family; no exhaustive torsional enumeration.",
+   "reason_for_choice": "Only SMILES were supplied, so a reproducible 3-D structure had to be built before any response property is meaningful; r2SCAN-3c is a robust composite method for large fused polyaromatics.",
+   "evidence_ids": [
+    "ev_init_code",
+    "ev_init_summary",
+    "ev_opt_compound_1",
+    "ev_opt_compound_3",
+    "ev_opt_compound_5",
+    "ev_opt_compound_7",
+    "ev_opt_energies"
+   ]
+  },
+  {
+   "id": "meth_freq",
+   "software_and_version": "ORCA 6.1.1",
+   "model_and_settings": "'! r2SCAN-3c Freq' analytic Hessian at each optimized geometry, 12-way parallel.",
+   "domain_of_validity": "Harmonic, 0 K; verifies stationary-point character only.",
+   "reason_for_choice": "An NLO comparison between saddle points or strained artifacts would be meaningless; zero imaginary frequencies establish genuine minima.",
+   "evidence_ids": [
+    "ev_deck_freq_compound_1",
+    "ev_deck_freq_compound_3",
+    "ev_deck_freq_compound_5",
+    "ev_deck_freq_compound_7",
+    "ev_log_freq_compound_1"
+   ]
+  },
+  {
+   "id": "meth_beta_ref",
+   "software_and_version": "ORCA 6.1.1",
+   "model_and_settings": "'! PBE0 def2-SVP TightSCF RIJCOSX DEFGRID3' with %elprop Dipole true / Polar true / Hyperpol true (static, omega = 0), '* xyz 0 1', %pal nprocs 8, %maxcore 1500. beta_ijk = d^2 mu_i / dF_j dF_k = -d^3E/dF_i dF_j dF_k, fully permuted-symmetric, printed in atomic units.",
+   "domain_of_validity": "Static (zero-frequency) electronic response of the gas-phase neutral singlet ground state at the r2SCAN-3c geometry; no solvent, no vibrational contribution.",
+   "reason_for_choice": "A global-hybrid GGA with a double-zeta basis is the standard, well-characterized baseline for static hyperpolarizabilities of polyaromatics and is affordable for C30-C52 systems.",
+   "evidence_ids": [
+    "ev_deck_compound_1_PBE0_def2-SVP_r2SCAN-3c_opt",
+    "ev_log_compound_1_PBE0_def2-SVP_r2SCAN-3c_opt"
+   ]
+  },
+  {
+   "id": "meth_beta_camb",
+   "software_and_version": "ORCA 6.1.1",
+   "model_and_settings": "As meth_beta_ref but 'CAM-B3LYP def2-SVP' (range-separated hybrid, 65 % long-range HF exchange).",
+   "domain_of_validity": "Same static gas-phase limit; a range-separated control probing delocalization error.",
+   "reason_for_choice": "Excitations in extended pi systems are functional-sensitive; a range-separated hybrid is the recognised diagnostic for that sensitivity.",
+   "evidence_ids": [
+    "ev_deck_compound_1_CAM-B3LYP_def2-SVP_r2SCAN-3c_opt",
+    "ev_log_compound_5_CAM-B3LYP_def2-SVP_r2SCAN-3c_opt"
+   ]
+  },
+  {
+   "id": "meth_beta_tzvp",
+   "software_and_version": "ORCA 6.1.1",
+   "model_and_settings": "As meth_beta_ref but 'PBE0 def2-TZVP'.",
+   "domain_of_validity": "Same limit; probes basis-set completeness of the diffuse response.",
+   "reason_for_choice": "Hyperpolarizabilities converge slowly with basis; a triple-zeta control bounds the basis error without changing the functional.",
+   "evidence_ids": [
+    "ev_deck_compound_3_PBE0_def2-TZVP_r2SCAN-3c_opt",
+    "ev_log_compound_7_PBE0_def2-TZVP_r2SCAN-3c_opt"
+   ]
+  },
+  {
+   "id": "meth_beta_mirror",
+   "software_and_version": "ORCA 6.1.1",
+   "model_and_settings": "Reference protocol applied to z -> -z inverted coordinates of compounds 1 and 5.",
+   "domain_of_validity": "Tests enantiomer invariance of rotationally averaged observables.",
+   "reason_for_choice": "Helicenes are chiral; the reported orientationally averaged quantities must be handedness-independent, and any dependence would indicate an alignment or parsing artifact.",
+   "evidence_ids": [
+    "ev_mirror_1",
+    "ev_mirror_5",
+    "ev_mirror_json"
+   ]
+  },
+  {
+   "id": "meth_tensor_post",
+   "software_and_version": "Python 3 (managed analysis runtime 'core', numpy 2.4.6)",
+   "model_and_settings": "Permutation average of the 27 printed components; Tr_i = sum_j b_ijj, ||b||^2 = sum b_ijk^2; <ZZZ^2> = (2/35)||b||^2 + (3/35)Tr2, <XZZ^2> = (4/105)||b||^2 - (1/105)Tr2; ||J1||^2 = (3/5)Tr2, ||J3||^2 = ||b||^2 - ||J1||^2, rho = ||J3||/||J1||; beta_HRS = sqrt(<ZZZ^2>+<XZZ^2>), DR = <ZZZ^2>/<XZZ^2>; unit conversion 1 a.u. = e^3 a0^3 / Eh^2 = 8.639219e-33 statC^2 cm^2 erg^-1 = 8.639219e-3 x 10^-30 esu.",
+   "domain_of_validity": "Closed forms assume a fully permutation-symmetric rank-3 tensor (verified: raw-vs-symmetrized deviation <= 6.7e-7 a.u. per component, observable deviations <= 7.3e-8 relative).",
+   "reason_for_choice": "Keeps the tensor-amplitude analysis and the HRS intensity weighting explicitly separate and independently checkable against quadrature.",
+   "evidence_ids": [
+    "ev_table_code",
+    "ev_table_json",
+    "ev_asym_json",
+    "ev_tensor_json_v4"
+   ]
+  },
+  {
+   "id": "meth_struct_desc",
+   "software_and_version": "Python 3 (managed analysis runtime 'core') + ORCA 6.1.1 TD-DFT",
+   "model_and_settings": "Kabsch RMSD; principal-axis/Rg/length/rms-out-of-plane/pitch descriptors; permutation-based C2 involution + bond test; TD-DFT (PBE0/def2-SVP, nroots 10) excitation energies and transition-dipole alignment.",
+   "domain_of_validity": "Geometrical and excited-state classification of the optimized structures only.",
+   "reason_for_choice": "Required to connect structure and response without appealing to any external reference data.",
+   "evidence_ids": [
+    "ev_final_json",
+    "ev_rmsd_json",
+    "ev_c2_json",
+    "ev_sym_json",
+    "ev_tddft_log_compound_3"
+   ]
+  }
+ ],
+ "models": [
+  {
+   "id": "model_compound_1",
+   "source_system_id": "compound_1",
+   "representation": "Explicit all-atom Cartesian geometry (C30H18, all hydrogens included), built from the mapped SMILES in data/systems.json",
+   "composition": "C30H18, neutral closed-shell singlet",
+   "charge": 0,
+   "multiplicity": 1,
+   "environment": "gas phase / isolated molecule, no solvent model, 0 K equilibrium geometry",
+   "state_or_configuration": "electronic ground state S0 at an r2SCAN-3c stationary point confirmed as a minimum (0 imaginary frequencies); one representative minimum per helical family, plus one alternative minimum and its mirror where tested",
+   "mapping_and_approximations": "SMILES -> RDKit deterministic helical-z/ETKDGv3 seeds -> MMFF94 ranking -> r2SCAN-3c/Tight optimization; single-determinant Kohn-Sham DFT for geometry and response; clamped nuclei (no vibrational contribution to beta); Born-Oppenheimer, static perturbation",
+   "evidence_ids": [
+    "ev_systems",
+    "ev_init_compound_1",
+    "ev_opt_compound_1",
+    "ev_opt_1_alt",
+    "ev_mirror_1"
+   ]
+  },
+  {
+   "id": "model_compound_3",
+   "source_system_id": "compound_3",
+   "representation": "Explicit all-atom Cartesian geometry (C36H20, all hydrogens included), built from the mapped SMILES in data/systems.json",
+   "composition": "C36H20, neutral closed-shell singlet",
+   "charge": 0,
+   "multiplicity": 1,
+   "environment": "gas phase / isolated molecule, no solvent model, 0 K equilibrium geometry",
+   "state_or_configuration": "electronic ground state S0 at an r2SCAN-3c stationary point confirmed as a minimum (0 imaginary frequencies); one representative minimum per helical family, plus one alternative minimum and its mirror where tested",
+   "mapping_and_approximations": "SMILES -> RDKit deterministic helical-z/ETKDGv3 seeds -> MMFF94 ranking -> r2SCAN-3c/Tight optimization; single-determinant Kohn-Sham DFT for geometry and response; clamped nuclei (no vibrational contribution to beta); Born-Oppenheimer, static perturbation",
+   "evidence_ids": [
+    "ev_systems",
+    "ev_init_compound_3",
+    "ev_opt_compound_3"
+   ]
+  },
+  {
+   "id": "model_compound_5",
+   "source_system_id": "compound_5",
+   "representation": "Explicit all-atom Cartesian geometry (C48H24, all hydrogens included), built from the mapped SMILES in data/systems.json",
+   "composition": "C48H24, neutral closed-shell singlet",
+   "charge": 0,
+   "multiplicity": 1,
+   "environment": "gas phase / isolated molecule, no solvent model, 0 K equilibrium geometry",
+   "state_or_configuration": "electronic ground state S0 at an r2SCAN-3c stationary point confirmed as a minimum (0 imaginary frequencies); one representative minimum per helical family, plus one alternative minimum and its mirror where tested",
+   "mapping_and_approximations": "SMILES -> RDKit deterministic helical-z/ETKDGv3 seeds -> MMFF94 ranking -> r2SCAN-3c/Tight optimization; single-determinant Kohn-Sham DFT for geometry and response; clamped nuclei (no vibrational contribution to beta); Born-Oppenheimer, static perturbation",
+   "evidence_ids": [
+    "ev_systems",
+    "ev_init_compound_5",
+    "ev_opt_compound_5",
+    "ev_mirror_5"
+   ]
+  },
+  {
+   "id": "model_compound_7",
+   "source_system_id": "compound_7",
+   "representation": "Explicit all-atom Cartesian geometry (C52H24, all hydrogens included), built from the mapped SMILES in data/systems.json",
+   "composition": "C52H24, neutral closed-shell singlet",
+   "charge": 0,
+   "multiplicity": 1,
+   "environment": "gas phase / isolated molecule, no solvent model, 0 K equilibrium geometry",
+   "state_or_configuration": "electronic ground state S0 at an r2SCAN-3c stationary point confirmed as a minimum (0 imaginary frequencies); one representative minimum per helical family, plus one alternative minimum and its mirror where tested",
+   "mapping_and_approximations": "SMILES -> RDKit deterministic helical-z/ETKDGv3 seeds -> MMFF94 ranking -> r2SCAN-3c/Tight optimization; single-determinant Kohn-Sham DFT for geometry and response; clamped nuclei (no vibrational contribution to beta); Born-Oppenheimer, static perturbation",
+   "evidence_ids": [
+    "ev_systems",
+    "ev_init_compound_7",
+    "ev_opt_compound_7",
+    "ev_opt_7_alt"
+   ]
+  }
+ ],
+ "ideas": [
+  {
+   "id": "idea_size_monotonic",
+   "proposition": "beta_HRS(0;0,0) increases monotonically with helicene size / pi-electron count.",
+   "status": "withdrawn",
+   "evidence_ids": [
+    "ev_table_json",
+    "ev_table_csv",
+    "ev_log_compound_7_PBE0_def2-SVP_r2SCAN-3c_opt"
+   ]
+  },
+  {
+   "id": "idea_octupolar_c3",
+   "proposition": "The exactly C2-symmetric member (compound_3) is dominated by the J=3 (octupolar) part of beta.",
+   "status": "tested",
+   "evidence_ids": [
+    "ev_c2_json",
+    "ev_table_json"
+   ]
+  },
+  {
+   "id": "idea_c7_octupolar",
+   "proposition": "compound_7's strongly reduced J1 norm at the triple-zeta level makes it a J=3-dominated (octupolar) case.",
+   "status": "unresolved",
+   "evidence_ids": [
+    "ev_table_json",
+    "ev_log_compound_7_PBE0_def2-TZVP_r2SCAN-3c_opt",
+    "ev_log_compound_7_PBE0_def2-SVP_r2SCAN-3c_opt"
+   ]
+  },
+  {
+   "id": "idea_conformer_noise",
+   "proposition": "Conformer/geometry choice perturbs the orientationally averaged observables more than the electronic-method choice.",
+   "status": "tested",
+   "evidence_ids": [
+    "ev_rmsd_json",
+    "ev_table_json",
+    "ev_mirror_json"
+   ]
+  },
+  {
+   "id": "idea_polar_axis",
+   "proposition": "Alignment of the beta trace vector with the polar/C2 principal axis, together with a small longitudinal excitation gap, distinguishes the J1-dominant from the J3-dominant members.",
+   "status": "tested",
+   "evidence_ids": [
+    "ev_final_json",
+    "ev_sym_json",
+    "ev_c2_json"
+   ]
+  }
+ ],
+ "research_log": [
+  {
+   "id": "log_01_scope",
+   "purpose": "Determine exactly what the supplied inputs fix and what must be produced.",
+   "basis_available_at_decision": "data/systems.json gives mapped SMILES and formulas for compounds 1/3/5/7, neutral singlet, and explicitly no geometries and no response ordering; data/problem_facts.json fixes beta_HRS = sqrt(<ZZZ^2>+<XZZ^2>), DR = <ZZZ^2>/<XZZ^2>, the static limit, and requires stating the derivative convention and unit conversion.",
+   "chosen_action": "Plan a workflow that first generates and validates geometries, then computes analytic static beta tensors with explicitly declared methods, then post-processes tensor invariants and sensitivity.",
+   "method_ids": [
+    "meth_overview"
+   ],
+   "outcome": "Geometry, electronic method and unit conversion identified as the three open variables that must be pinned down and then sensitivity-tested.",
+   "consequence_or_next_decision": "Search the Action catalog for a hyperpolarizability capability before authoring any input.",
+   "evidence_ids": [
+    "ev_systems",
+    "ev_facts"
+   ],
+   "trace_references": [
+    "data/systems.json",
+    "data/problem_facts.json"
+   ]
+  },
+  {
+   "id": "log_02_catalog",
+   "purpose": "Find a predefined NLO Action.",
+   "basis_available_at_decision": "Catalog audit returned 94 Actions (86 scientific, 8 data) over 71 backends; searches by 'hyperpolarizability', 'NLO', 'beta', 'response' produced no static first-hyperpolarizability Action.",
+   "chosen_action": "Use the peer native software layer: author complete ORCA input decks and submit them with submit_native_job.",
+   "method_ids": [
+    "meth_beta_ref"
+   ],
+   "outcome": "Every beta calculation became a fully explicit native job with the deck recorded as evidence; no dispatcher default could silently alter the method.",
+   "consequence_or_next_decision": "Need valid 3-D structures, since only SMILES were supplied.",
+   "evidence_ids": [
+    "ev_facts"
+   ],
+   "trace_references": [
+    "_toolbox_catalog.json"
+   ]
+  },
+  {
+   "id": "log_03_confgen",
+   "purpose": "Generate reproducible initial geometries.",
+   "basis_available_at_decision": "First attempts failed (implicit-hydrogen MMFF properties; EmbedMultipleConfs keyword misuse) and a 90-conformer x MMFF sweep ran > 2 h without finishing (job_d2da804809d54ba78c8f5d96df477a67).",
+   "chosen_action": "Cancel that job and implement deterministic helical-z seeds (pitch/amplitude variants) plus a small guarded ETKDGv3 set, ranked by MMFF94, keeping 3 conformers per system.",
+   "method_ids": [
+    "meth_geom_pipeline"
+   ],
+   "outcome": "job_a073e217dba04643aba1bc0b0bfeccda finished in about 19 min with 12 conformers and verified formula round-trip.",
+   "consequence_or_next_decision": "Re-optimize every seed at the DFT level so the seed heuristic cannot bias the response claim.",
+   "evidence_ids": [
+    "ev_init_code",
+    "ev_init_summary"
+   ],
+   "trace_references": [
+    "outputs/execution_jobs/job_a073e217dba04643aba1bc0b0bfeccda"
+   ]
+  },
+  {
+   "id": "log_04_opt",
+   "purpose": "Obtain equilibrium geometries.",
+   "basis_available_at_decision": "12 seeds, no information about which are distinct minima; resource envelope 48 CPUs.",
+   "chosen_action": "Group the shared setup into one submit_action_batch_async of optimize_geometry (r2SCAN-3c, Tight, charge 0 / multiplicity 1) instead of separate execute_action calls.",
+   "method_ids": [
+    "meth_geom_pipeline"
+   ],
+   "outcome": "batch_40b5420caba44dbabd2fc815a90c1e53: all children converged; compounds 1 and 7 each yielded a second, near-identical minimum.",
+   "consequence_or_next_decision": "Confirm minimum character by frequency analysis before computing any response.",
+   "evidence_ids": [
+    "ev_opt_compound_1",
+    "ev_opt_compound_3",
+    "ev_opt_compound_5",
+    "ev_opt_compound_7",
+    "ev_rmsd_json"
+   ],
+   "trace_references": [
+    "outputs/action_batches/batch_40b5420caba44dbabd2fc815a90c1e53/events.jsonl"
+   ]
+  },
+  {
+   "id": "log_05_grid",
+   "purpose": "Fix the numerical integration grid used for the response.",
+   "basis_available_at_decision": "Five decks aborted with 'UNRECOGNIZED OR DUPLICATED KEYWORD(S) IN SIMPLE INPUT LINE DEFGRID5'; local documentation search showed ORCA 6.1 accepts only DEFGRID1/2/3 as simple keywords and recommends DEFGRID3 for large polyaromatics.",
+   "chosen_action": "Standardize all decks on DEFGRID3 and record every deck as evidence.",
+   "method_ids": [
+    "meth_beta_ref"
+   ],
+   "outcome": "Decks validated and executed; the grid ceiling is documented as an assessed numerical variation rather than hidden.",
+   "consequence_or_next_decision": "Run the reference beta calculations.",
+   "evidence_ids": [
+    "ev_failed_grid5_log",
+    "ev_log_compound_1_PBE0_def2-SVP_r2SCAN-3c_opt"
+   ],
+   "trace_references": [
+    "outputs/execution_jobs/job_7c43b4e97de046ff883259da984fb87c/stdout.log"
+   ]
+  },
+  {
+   "id": "log_06_units",
+   "purpose": "Convert the tensors to the requested 10^-30 esu.",
+   "basis_available_at_decision": "An early analysis pass used e a0^2/Eh and produced values orders of magnitude off the scale expected for helicenes.",
+   "chosen_action": "Re-derive the conversion from beta = d^2mu/dF^2 with mu in e a0 and F in Eh/(e a0): 1 a.u. = e^3 a0^3 Eh^-2 = 8.639219e-33 statC^2 cm^2 erg^-1 = 8.639219e-3 x 10^-30 esu, and recompute.",
+   "method_ids": [
+    "meth_tensor_post"
+   ],
+   "outcome": "beta_HRS values landed on 0.57-1.30 x10^-30 esu, the magnitude range expected for helicenes.",
+   "consequence_or_next_decision": "The printed tensors are not exactly permuted-symmetric, so the symmetrization convention had to be justified numerically.",
+   "evidence_ids": [
+    "ev_table_json",
+    "ev_asym_json"
+   ],
+   "trace_references": [
+    "outputs/evidence_table_v8.json"
+   ]
+  },
+  {
+   "id": "log_07_closedforms",
+   "purpose": "Obtain <ZZZ^2> and <XZZ^2> without angular-quadrature error.",
+   "basis_available_at_decision": "Guessed closed forms disagreed with direct orientational integration by 0.6-55 %.",
+   "chosen_action": "Derive the rank-3 isotropic invariants from first principles (<ZZZ^2> = (2/35)||b||^2 + (3/35)Tr2, <XZZ^2> = (4/105)||b||^2 - (1/105)Tr2) and validate against degree-6-exact Gauss-Legendre quadrature and Monte-Carlo averaging.",
+   "method_ids": [
+    "meth_tensor_post"
+   ],
+   "outcome": "Agreement at the 1e-15 level (quadrature) and about 0.5 % (Monte-Carlo); the J=1 projector was verified orthogonal to the J=3 part to 1e-15, and the formulas were adopted.",
+   "consequence_or_next_decision": "Additionally verify that the raw-vs-symmetrized tensor difference cannot move any reported number.",
+   "evidence_ids": [
+    "ev_tensor_json_v4",
+    "ev_asym_json"
+   ],
+   "trace_references": [
+    "outputs/execution_jobs/job_91f4d33db4e64ca993b0e9fc722ce0d1/outputs/tensor_analysis_pbe0svp_v4.json"
+   ]
+  },
+  {
+   "id": "log_08_sensitivity",
+   "purpose": "Quantify how much of each comparison is method- or geometry-driven.",
+   "basis_available_at_decision": "Reference values alone cannot separate a genuine ordering from a functional artifact in an extended pi system.",
+   "chosen_action": "Add CAM-B3LYP/def2-SVP and PBE0/def2-TZVP for all four members, a second optimized geometry for compounds 1 and 7, and z -> -z mirror runs for compounds 1 and 5.",
+   "method_ids": [
+    "meth_beta_camb",
+    "meth_beta_tzvp",
+    "meth_beta_mirror"
+   ],
+   "outcome": "Sensitivity band established: beta_HRS shifts by up to 32 % (compound_1 +22 % at TZVP, compound_5 -32 % at CAM-B3LYP), and both the 3-vs-5 and 1-vs-7 orderings and compound_7's rho flip or span the band.",
+   "consequence_or_next_decision": "Report those items as unresolved instead of changing the classification convention.",
+   "evidence_ids": [
+    "ev_table_json",
+    "ev_mirror_json",
+    "ev_rmsd_json"
+   ],
+   "trace_references": [
+    "outputs/evidence_table_v8.csv"
+   ]
+  },
+  {
+   "id": "log_09_c2",
+   "purpose": "Test whether point-group character explains the tensor balance.",
+   "basis_available_at_decision": "An eigenvalue/spectrum-based C2 test returned 0.0 for every axis because any orthogonal similarity leaves the spectrum invariant - it could not discriminate at all.",
+   "chosen_action": "Replace it with a permutation-based involution + covalent-bond-preservation test reporting the maximum atom deviation, and add TD-DFT transition-dipole alignment.",
+   "method_ids": [
+    "meth_struct_desc"
+   ],
+   "outcome": "compound_3 is exactly C2 (0.0117 A) about principal axis 1; compounds 1/5/7 are quasi-C2 (0.037/0.096/0.075 A); the trace vector lies on axis 0 for 1 and 5 and on axis 1 for 3 and 7; S1 = 3.15/1.37/1.64/1.32 eV with 47/87/92/89 % axis-0 transition-dipole weight.",
+   "consequence_or_next_decision": "State the mechanism as an association across four co-varying members, not an isolated cause.",
+   "evidence_ids": [
+    "ev_c2_json",
+    "ev_sym_json",
+    "ev_final_json"
+   ],
+   "trace_references": [
+    "outputs/c2_result.json"
+   ]
+  },
+  {
+   "id": "log_10_assemble",
+   "purpose": "Assemble the deliverables.",
+   "basis_available_at_decision": "All computation complete: 16-row consolidated table, mirror and RMSD checks, four frequency validations, four TD-DFT runs, C2 test, symmetrization audit, 50 managed jobs.",
+   "chosen_action": "Hash every referenced artifact into outputs/evidence_hashes.json, then generate report/results.json and report/report.md from those files only.",
+   "method_ids": [
+    "meth_tensor_post"
+   ],
+   "outcome": "Every numerical claim carries a job_id, an output path and a SHA-256.",
+   "consequence_or_next_decision": "Validate the deliverables against the submission schema.",
+   "evidence_ids": [
+    "ev_table_json",
+    "ev_asym_json",
+    "ev_versions_json"
+   ],
+   "trace_references": [
+    "outputs/evidence_hashes.json"
+   ]
+  }
+ ],
+ "executions": [
+  {
+   "id": "exe_initial_structures",
+   "kind": "calculation",
+   "method_id": "meth_geom_pipeline",
+   "model_ids": [
+    "model_compound_1",
+    "model_compound_3",
+    "model_compound_5",
+    "model_compound_7"
+   ],
+   "status": "completed",
+   "input_evidence_ids": [
+    "ev_systems"
+   ],
+   "output_evidence_ids": [
+    "ev_init_code",
+    "ev_init_summary",
+    "ev_init_compound_1",
+    "ev_init_compound_3",
+    "ev_init_compound_5",
+    "ev_init_compound_7"
+   ],
+   "validation": {
+    "identity": "Managed analysis job_a073e217dba04643aba1bc0b0bfeccda (submission_key init-structs-v6, runtime core, Python 3.11.15 / RDKit 2025.09.5).",
+    "convergence_or_analysis_integrity": "Formula round-trip verified per system (C30H18/C36H20/C48H24/C52H24); 6 candidates built and MMFF94 ranked per system, 3 kept; no MMFF property failure.",
+    "state_and_units": "Neutral singlet connectivity from the supplied SMILES; coordinates in Angstrom.",
+    "claim_specific_checks": "Seed heuristics cannot bias the response claim because every seed was subsequently fully re-optimized with DFT and two independent seeds converged to RMSD-identical optima."
+   }
+  },
+  {
+   "id": "exe_versions_probe",
+   "kind": "analysis",
+   "method_id": "meth_geom_pipeline",
+   "model_ids": [],
+   "status": "completed",
+   "input_evidence_ids": [],
+   "output_evidence_ids": [
+    "ev_versions_json",
+    "ev_versions_code"
+   ],
+   "validation": {
+    "identity": "Managed analysis job_4ddcb2dba77149c0aa2ab466ed5e0caf (submission_key runtime-versions-v1).",
+    "convergence_or_analysis_integrity": "Direct import of rdkit/numpy and platform.python_version(); values 2025.09.5 / 2.4.6 / 3.11.15.",
+    "state_and_units": "Version strings; no physical quantity.",
+    "claim_specific_checks": "Pins the exact library builds behind the reported geometry pipeline."
+   }
+  },
+  {
+   "id": "exe_opt_compound_1",
+   "kind": "calculation",
+   "method_id": "meth_geom_pipeline",
+   "model_ids": [
+    "model_compound_1"
+   ],
+   "status": "completed",
+   "input_evidence_ids": [
+    "ev_init_compound_1"
+   ],
+   "output_evidence_ids": [
+    "ev_opt_compound_1",
+    "ev_opt_1_alt",
+    "ev_opt_energies"
+   ],
+   "validation": {
+    "identity": "Predefined Action optimize_geometry, backend orca, inside batch_40b5420caba44dbabd2fc815a90c1e53; job ids job_76fc48554d5c45a4aced2953040a3c53, job_6b75a9fd74fa4d79b55686dbb5230e96; method_spec {method: r2SCAN-3c, charge: 0, multiplicity: 1}, action_settings optimization_convergence=Tight, max_steps=400.",
+    "convergence_or_analysis_integrity": "Batch event log reports action_status success and convergence_status converged for every child (outputs/action_batches/batch_40b5420caba44dbabd2fc815a90c1e53/events.jsonl).",
+    "state_and_units": "Neutral singlet (0, 1); energies in Hartree recorded in outputs/opt_energies.json, coordinates in Angstrom.",
+    "claim_specific_checks": "These are the exact geometries on which every beta tensor was evaluated; all are hashed in outputs/evidence_hashes.json."
+   }
+  },
+  {
+   "id": "exe_opt_compound_3",
+   "kind": "calculation",
+   "method_id": "meth_geom_pipeline",
+   "model_ids": [
+    "model_compound_3"
+   ],
+   "status": "completed",
+   "input_evidence_ids": [
+    "ev_init_compound_3"
+   ],
+   "output_evidence_ids": [
+    "ev_opt_compound_3",
+    "ev_opt_energies"
+   ],
+   "validation": {
+    "identity": "Predefined Action optimize_geometry, backend orca, inside batch_40b5420caba44dbabd2fc815a90c1e53; job ids job_cc3fce6758254239a4adbfff55175967; method_spec {method: r2SCAN-3c, charge: 0, multiplicity: 1}, action_settings optimization_convergence=Tight, max_steps=400.",
+    "convergence_or_analysis_integrity": "Batch event log reports action_status success and convergence_status converged for every child (outputs/action_batches/batch_40b5420caba44dbabd2fc815a90c1e53/events.jsonl).",
+    "state_and_units": "Neutral singlet (0, 1); energies in Hartree recorded in outputs/opt_energies.json, coordinates in Angstrom.",
+    "claim_specific_checks": "These are the exact geometries on which every beta tensor was evaluated; all are hashed in outputs/evidence_hashes.json."
+   }
+  },
+  {
+   "id": "exe_opt_compound_5",
+   "kind": "calculation",
+   "method_id": "meth_geom_pipeline",
+   "model_ids": [
+    "model_compound_5"
+   ],
+   "status": "completed",
+   "input_evidence_ids": [
+    "ev_init_compound_5"
+   ],
+   "output_evidence_ids": [
+    "ev_opt_compound_5",
+    "ev_opt_energies"
+   ],
+   "validation": {
+    "identity": "Predefined Action optimize_geometry, backend orca, inside batch_40b5420caba44dbabd2fc815a90c1e53; job ids job_5cad8ab55ecd461aa7ccf90afa13daa3; method_spec {method: r2SCAN-3c, charge: 0, multiplicity: 1}, action_settings optimization_convergence=Tight, max_steps=400.",
+    "convergence_or_analysis_integrity": "Batch event log reports action_status success and convergence_status converged for every child (outputs/action_batches/batch_40b5420caba44dbabd2fc815a90c1e53/events.jsonl).",
+    "state_and_units": "Neutral singlet (0, 1); energies in Hartree recorded in outputs/opt_energies.json, coordinates in Angstrom.",
+    "claim_specific_checks": "These are the exact geometries on which every beta tensor was evaluated; all are hashed in outputs/evidence_hashes.json."
+   }
+  },
+  {
+   "id": "exe_opt_compound_7",
+   "kind": "calculation",
+   "method_id": "meth_geom_pipeline",
+   "model_ids": [
+    "model_compound_7"
+   ],
+   "status": "completed",
+   "input_evidence_ids": [
+    "ev_init_compound_7"
+   ],
+   "output_evidence_ids": [
+    "ev_opt_compound_7",
+    "ev_opt_7_alt",
+    "ev_opt_energies"
+   ],
+   "validation": {
+    "identity": "Predefined Action optimize_geometry, backend orca, inside batch_40b5420caba44dbabd2fc815a90c1e53; job ids job_ffa8bce531ab490fa57011ef95f1964d, job_b681f73a3e4b4605a499967d247fd703; method_spec {method: r2SCAN-3c, charge: 0, multiplicity: 1}, action_settings optimization_convergence=Tight, max_steps=400.",
+    "convergence_or_analysis_integrity": "Batch event log reports action_status success and convergence_status converged for every child (outputs/action_batches/batch_40b5420caba44dbabd2fc815a90c1e53/events.jsonl).",
+    "state_and_units": "Neutral singlet (0, 1); energies in Hartree recorded in outputs/opt_energies.json, coordinates in Angstrom.",
+    "claim_specific_checks": "These are the exact geometries on which every beta tensor was evaluated; all are hashed in outputs/evidence_hashes.json."
+   }
+  },
+  {
+   "id": "exe_freq_compound_1",
+   "kind": "calculation",
+   "method_id": "meth_freq",
+   "model_ids": [
+    "model_compound_1"
+   ],
+   "status": "completed",
+   "input_evidence_ids": [
+    "ev_opt_compound_1",
+    "ev_deck_freq_compound_1"
+   ],
+   "output_evidence_ids": [
+    "ev_log_freq_compound_1"
+   ],
+   "validation": {
+    "identity": "ORCA 6.1.1 native job job_297e84e52d934e7d9e310bd17046d2f6 ('! r2SCAN-3c Freq') on the converged optimum.",
+    "convergence_or_analysis_integrity": "Analytic Hessian diagonalized; 0 imaginary frequencies (meas_nimag_compound_1); normal run termination.",
+    "state_and_units": "Neutral singlet; frequencies in cm^-1.",
+    "claim_specific_checks": "Establishes that every compared response refers to a genuine minimum rather than a saddle point."
+   }
+  },
+  {
+   "id": "exe_freq_compound_3",
+   "kind": "calculation",
+   "method_id": "meth_freq",
+   "model_ids": [
+    "model_compound_3"
+   ],
+   "status": "completed",
+   "input_evidence_ids": [
+    "ev_opt_compound_3",
+    "ev_deck_freq_compound_3"
+   ],
+   "output_evidence_ids": [
+    "ev_log_freq_compound_3"
+   ],
+   "validation": {
+    "identity": "ORCA 6.1.1 native job job_58959db72826450a921f27faa61a35cd ('! r2SCAN-3c Freq') on the converged optimum.",
+    "convergence_or_analysis_integrity": "Analytic Hessian diagonalized; 0 imaginary frequencies (meas_nimag_compound_3); normal run termination.",
+    "state_and_units": "Neutral singlet; frequencies in cm^-1.",
+    "claim_specific_checks": "Establishes that every compared response refers to a genuine minimum rather than a saddle point."
+   }
+  },
+  {
+   "id": "exe_freq_compound_5",
+   "kind": "calculation",
+   "method_id": "meth_freq",
+   "model_ids": [
+    "model_compound_5"
+   ],
+   "status": "completed",
+   "input_evidence_ids": [
+    "ev_opt_compound_5",
+    "ev_deck_freq_compound_5"
+   ],
+   "output_evidence_ids": [
+    "ev_log_freq_compound_5"
+   ],
+   "validation": {
+    "identity": "ORCA 6.1.1 native job job_78fb9a2cc7ce445385ddee65a65382c3 ('! r2SCAN-3c Freq') on the converged optimum.",
+    "convergence_or_analysis_integrity": "Analytic Hessian diagonalized; 0 imaginary frequencies (meas_nimag_compound_5); normal run termination.",
+    "state_and_units": "Neutral singlet; frequencies in cm^-1.",
+    "claim_specific_checks": "Establishes that every compared response refers to a genuine minimum rather than a saddle point."
+   }
+  },
+  {
+   "id": "exe_freq_compound_7",
+   "kind": "calculation",
+   "method_id": "meth_freq",
+   "model_ids": [
+    "model_compound_7"
+   ],
+   "status": "completed",
+   "input_evidence_ids": [
+    "ev_opt_compound_7",
+    "ev_deck_freq_compound_7"
+   ],
+   "output_evidence_ids": [
+    "ev_log_freq_compound_7"
+   ],
+   "validation": {
+    "identity": "ORCA 6.1.1 native job job_8a971516f3884f8199e3089d2f09dc0d ('! r2SCAN-3c Freq') on the converged optimum.",
+    "convergence_or_analysis_integrity": "Analytic Hessian diagonalized; 0 imaginary frequencies (meas_nimag_compound_7); normal run termination.",
+    "state_and_units": "Neutral singlet; frequencies in cm^-1.",
+    "claim_specific_checks": "Establishes that every compared response refers to a genuine minimum rather than a saddle point."
+   }
+  },
+  {
+   "id": "exe_beta_ref_compound_1",
+   "kind": "calculation",
+   "method_id": "meth_beta_ref",
+   "model_ids": [
+    "model_compound_1"
+   ],
+   "status": "completed",
+   "input_evidence_ids": [
+    "ev_opt_compound_1",
+    "ev_deck_compound_1_PBE0_def2-SVP_r2SCAN-3c_opt"
+   ],
+   "output_evidence_ids": [
+    "ev_log_compound_1_PBE0_def2-SVP_r2SCAN-3c_opt"
+   ],
+   "validation": {
+    "identity": "ORCA 6.1.1 native job job_671968be75ab4eee93d8c98797e3746c with the staged deck ev_deck_compound_1_PBE0_def2-SVP_r2SCAN-3c_opt ('! PBE0 def2-SVP TightSCF RIJCOSX DEFGRID3', %elprop Dipole/Polar/Hyperpol true, '* xyz 0 1').",
+    "convergence_or_analysis_integrity": "TightSCF converged; analytic CP-SCF beta printed as 27 raw Cartesian components; permutation-symmetrization deviation <= 6.7e-7 a.u. (ev_asym_json).",
+    "state_and_units": "Neutral singlet ground state, static limit omega=0; beta in atomic units e^3 a0^3 Eh^-2 converted with 1 a.u. = 8.639219e-3 x 10^-30 esu.",
+    "claim_specific_checks": "Enantiomer invariance verified (compounds 1, 5) and an identical-identity alternative geometry reproduces beta_HRS to 0.4 % (compound_1) / 7.6 % (compound_7)."
+   }
+  },
+  {
+   "id": "exe_beta_ref_compound_3",
+   "kind": "calculation",
+   "method_id": "meth_beta_ref",
+   "model_ids": [
+    "model_compound_3"
+   ],
+   "status": "completed",
+   "input_evidence_ids": [
+    "ev_opt_compound_3",
+    "ev_deck_compound_3_PBE0_def2-SVP_r2SCAN-3c_opt"
+   ],
+   "output_evidence_ids": [
+    "ev_log_compound_3_PBE0_def2-SVP_r2SCAN-3c_opt"
+   ],
+   "validation": {
+    "identity": "ORCA 6.1.1 native job job_181de29224974f18b90f31c2f682a3a4 with the staged deck ev_deck_compound_3_PBE0_def2-SVP_r2SCAN-3c_opt ('! PBE0 def2-SVP TightSCF RIJCOSX DEFGRID3', %elprop Dipole/Polar/Hyperpol true, '* xyz 0 1').",
+    "convergence_or_analysis_integrity": "TightSCF converged; analytic CP-SCF beta printed as 27 raw Cartesian components; permutation-symmetrization deviation <= 6.7e-7 a.u. (ev_asym_json).",
+    "state_and_units": "Neutral singlet ground state, static limit omega=0; beta in atomic units e^3 a0^3 Eh^-2 converted with 1 a.u. = 8.639219e-3 x 10^-30 esu.",
+    "claim_specific_checks": "Enantiomer invariance verified (compounds 1, 5) and an identical-identity alternative geometry reproduces beta_HRS to 0.4 % (compound_1) / 7.6 % (compound_7)."
+   }
+  },
+  {
+   "id": "exe_beta_ref_compound_5",
+   "kind": "calculation",
+   "method_id": "meth_beta_ref",
+   "model_ids": [
+    "model_compound_5"
+   ],
+   "status": "completed",
+   "input_evidence_ids": [
+    "ev_opt_compound_5",
+    "ev_deck_compound_5_PBE0_def2-SVP_r2SCAN-3c_opt"
+   ],
+   "output_evidence_ids": [
+    "ev_log_compound_5_PBE0_def2-SVP_r2SCAN-3c_opt"
+   ],
+   "validation": {
+    "identity": "ORCA 6.1.1 native job job_fede442957394971868278e38b4f6535 with the staged deck ev_deck_compound_5_PBE0_def2-SVP_r2SCAN-3c_opt ('! PBE0 def2-SVP TightSCF RIJCOSX DEFGRID3', %elprop Dipole/Polar/Hyperpol true, '* xyz 0 1').",
+    "convergence_or_analysis_integrity": "TightSCF converged; analytic CP-SCF beta printed as 27 raw Cartesian components; permutation-symmetrization deviation <= 6.7e-7 a.u. (ev_asym_json).",
+    "state_and_units": "Neutral singlet ground state, static limit omega=0; beta in atomic units e^3 a0^3 Eh^-2 converted with 1 a.u. = 8.639219e-3 x 10^-30 esu.",
+    "claim_specific_checks": "Enantiomer invariance verified (compounds 1, 5) and an identical-identity alternative geometry reproduces beta_HRS to 0.4 % (compound_1) / 7.6 % (compound_7)."
+   }
+  },
+  {
+   "id": "exe_beta_ref_compound_7",
+   "kind": "calculation",
+   "method_id": "meth_beta_ref",
+   "model_ids": [
+    "model_compound_7"
+   ],
+   "status": "completed",
+   "input_evidence_ids": [
+    "ev_opt_compound_7",
+    "ev_deck_compound_7_PBE0_def2-SVP_r2SCAN-3c_opt"
+   ],
+   "output_evidence_ids": [
+    "ev_log_compound_7_PBE0_def2-SVP_r2SCAN-3c_opt"
+   ],
+   "validation": {
+    "identity": "ORCA 6.1.1 native job job_117051b33f84408e8281a36213733c7e with the staged deck ev_deck_compound_7_PBE0_def2-SVP_r2SCAN-3c_opt ('! PBE0 def2-SVP TightSCF RIJCOSX DEFGRID3', %elprop Dipole/Polar/Hyperpol true, '* xyz 0 1').",
+    "convergence_or_analysis_integrity": "TightSCF converged; analytic CP-SCF beta printed as 27 raw Cartesian components; permutation-symmetrization deviation <= 6.7e-7 a.u. (ev_asym_json).",
+    "state_and_units": "Neutral singlet ground state, static limit omega=0; beta in atomic units e^3 a0^3 Eh^-2 converted with 1 a.u. = 8.639219e-3 x 10^-30 esu.",
+    "claim_specific_checks": "Enantiomer invariance verified (compounds 1, 5) and an identical-identity alternative geometry reproduces beta_HRS to 0.4 % (compound_1) / 7.6 % (compound_7)."
+   }
+  },
+  {
+   "id": "exe_beta_camb_compound_1",
+   "kind": "calculation",
+   "method_id": "meth_beta_camb",
+   "model_ids": [
+    "model_compound_1"
+   ],
+   "status": "completed",
+   "input_evidence_ids": [
+    "ev_opt_compound_1",
+    "ev_deck_compound_1_CAM-B3LYP_def2-SVP_r2SCAN-3c_opt"
+   ],
+   "output_evidence_ids": [
+    "ev_log_compound_1_CAM-B3LYP_def2-SVP_r2SCAN-3c_opt"
+   ],
+   "validation": {
+    "identity": "ORCA native job job_b36d2cea4a254687865b93d57755207c ('! CAM-B3LYP def2-SVP TightSCF RIJCOSX DEFGRID3').",
+    "convergence_or_analysis_integrity": "TightSCF converged; identical parse and symmetrization path as the reference.",
+    "state_and_units": "Neutral singlet, static limit, same conversion constant.",
+    "claim_specific_checks": "Functional-sensitivity control for the size ordering and the J=1/J=3 balance."
+   }
+  },
+  {
+   "id": "exe_beta_tzvp_compound_1",
+   "kind": "calculation",
+   "method_id": "meth_beta_tzvp",
+   "model_ids": [
+    "model_compound_1"
+   ],
+   "status": "completed",
+   "input_evidence_ids": [
+    "ev_opt_compound_1",
+    "ev_deck_compound_1_PBE0_def2-TZVP_r2SCAN-3c_opt"
+   ],
+   "output_evidence_ids": [
+    "ev_log_compound_1_PBE0_def2-TZVP_r2SCAN-3c_opt"
+   ],
+   "validation": {
+    "identity": "ORCA native job job_c70c2d6a816b4efbb16333a949efe108 ('! PBE0 def2-TZVP TightSCF RIJCOSX DEFGRID3').",
+    "convergence_or_analysis_integrity": "TightSCF converged; DEFGRID3 is the finest grid addressable by an ORCA 6.1 simple keyword.",
+    "state_and_units": "Neutral singlet, static limit, atomic units.",
+    "claim_specific_checks": "Basis-completeness control; for compound_7 it changes ||J1|| by more than an order of magnitude, which is why that balance is reported unresolved."
+   }
+  },
+  {
+   "id": "exe_beta_camb_compound_3",
+   "kind": "calculation",
+   "method_id": "meth_beta_camb",
+   "model_ids": [
+    "model_compound_3"
+   ],
+   "status": "completed",
+   "input_evidence_ids": [
+    "ev_opt_compound_3",
+    "ev_deck_compound_3_CAM-B3LYP_def2-SVP_r2SCAN-3c_opt"
+   ],
+   "output_evidence_ids": [
+    "ev_log_compound_3_CAM-B3LYP_def2-SVP_r2SCAN-3c_opt"
+   ],
+   "validation": {
+    "identity": "ORCA native job job_c753a66f79f54e1693bf30658aca30ed ('! CAM-B3LYP def2-SVP TightSCF RIJCOSX DEFGRID3').",
+    "convergence_or_analysis_integrity": "TightSCF converged; identical parse and symmetrization path as the reference.",
+    "state_and_units": "Neutral singlet, static limit, same conversion constant.",
+    "claim_specific_checks": "Functional-sensitivity control for the size ordering and the J=1/J=3 balance."
+   }
+  },
+  {
+   "id": "exe_beta_tzvp_compound_3",
+   "kind": "calculation",
+   "method_id": "meth_beta_tzvp",
+   "model_ids": [
+    "model_compound_3"
+   ],
+   "status": "completed",
+   "input_evidence_ids": [
+    "ev_opt_compound_3",
+    "ev_deck_compound_3_PBE0_def2-TZVP_r2SCAN-3c_opt"
+   ],
+   "output_evidence_ids": [
+    "ev_log_compound_3_PBE0_def2-TZVP_r2SCAN-3c_opt"
+   ],
+   "validation": {
+    "identity": "ORCA native job job_93b6ae1d97774c9eae64f440fb8adb04 ('! PBE0 def2-TZVP TightSCF RIJCOSX DEFGRID3').",
+    "convergence_or_analysis_integrity": "TightSCF converged; DEFGRID3 is the finest grid addressable by an ORCA 6.1 simple keyword.",
+    "state_and_units": "Neutral singlet, static limit, atomic units.",
+    "claim_specific_checks": "Basis-completeness control; for compound_7 it changes ||J1|| by more than an order of magnitude, which is why that balance is reported unresolved."
+   }
+  },
+  {
+   "id": "exe_beta_camb_compound_5",
+   "kind": "calculation",
+   "method_id": "meth_beta_camb",
+   "model_ids": [
+    "model_compound_5"
+   ],
+   "status": "completed",
+   "input_evidence_ids": [
+    "ev_opt_compound_5",
+    "ev_deck_compound_5_CAM-B3LYP_def2-SVP_r2SCAN-3c_opt"
+   ],
+   "output_evidence_ids": [
+    "ev_log_compound_5_CAM-B3LYP_def2-SVP_r2SCAN-3c_opt"
+   ],
+   "validation": {
+    "identity": "ORCA native job job_e7e68467fef64ba7811917b3f6a00792 ('! CAM-B3LYP def2-SVP TightSCF RIJCOSX DEFGRID3').",
+    "convergence_or_analysis_integrity": "TightSCF converged; identical parse and symmetrization path as the reference.",
+    "state_and_units": "Neutral singlet, static limit, same conversion constant.",
+    "claim_specific_checks": "Functional-sensitivity control for the size ordering and the J=1/J=3 balance."
+   }
+  },
+  {
+   "id": "exe_beta_tzvp_compound_5",
+   "kind": "calculation",
+   "method_id": "meth_beta_tzvp",
+   "model_ids": [
+    "model_compound_5"
+   ],
+   "status": "completed",
+   "input_evidence_ids": [
+    "ev_opt_compound_5",
+    "ev_deck_compound_5_PBE0_def2-TZVP_r2SCAN-3c_opt"
+   ],
+   "output_evidence_ids": [
+    "ev_log_compound_5_PBE0_def2-TZVP_r2SCAN-3c_opt"
+   ],
+   "validation": {
+    "identity": "ORCA native job job_0df01903f8ae492a82dd32e3d7d156c5 ('! PBE0 def2-TZVP TightSCF RIJCOSX DEFGRID3').",
+    "convergence_or_analysis_integrity": "TightSCF converged; DEFGRID3 is the finest grid addressable by an ORCA 6.1 simple keyword.",
+    "state_and_units": "Neutral singlet, static limit, atomic units.",
+    "claim_specific_checks": "Basis-completeness control; for compound_7 it changes ||J1|| by more than an order of magnitude, which is why that balance is reported unresolved."
+   }
+  },
+  {
+   "id": "exe_beta_camb_compound_7",
+   "kind": "calculation",
+   "method_id": "meth_beta_camb",
+   "model_ids": [
+    "model_compound_7"
+   ],
+   "status": "completed",
+   "input_evidence_ids": [
+    "ev_opt_compound_7",
+    "ev_deck_compound_7_CAM-B3LYP_def2-SVP_r2SCAN-3c_opt"
+   ],
+   "output_evidence_ids": [
+    "ev_log_compound_7_CAM-B3LYP_def2-SVP_r2SCAN-3c_opt"
+   ],
+   "validation": {
+    "identity": "ORCA native job job_d8b27ea38fe74b1ca763b1c056ca71fa ('! CAM-B3LYP def2-SVP TightSCF RIJCOSX DEFGRID3').",
+    "convergence_or_analysis_integrity": "TightSCF converged; identical parse and symmetrization path as the reference.",
+    "state_and_units": "Neutral singlet, static limit, same conversion constant.",
+    "claim_specific_checks": "Functional-sensitivity control for the size ordering and the J=1/J=3 balance."
+   }
+  },
+  {
+   "id": "exe_beta_tzvp_compound_7",
+   "kind": "calculation",
+   "method_id": "meth_beta_tzvp",
+   "model_ids": [
+    "model_compound_7"
+   ],
+   "status": "completed",
+   "input_evidence_ids": [
+    "ev_opt_compound_7",
+    "ev_deck_compound_7_PBE0_def2-TZVP_r2SCAN-3c_opt"
+   ],
+   "output_evidence_ids": [
+    "ev_log_compound_7_PBE0_def2-TZVP_r2SCAN-3c_opt"
+   ],
+   "validation": {
+    "identity": "ORCA native job job_bd07e55e39a54a9e964ba7fb09e7f64d ('! PBE0 def2-TZVP TightSCF RIJCOSX DEFGRID3').",
+    "convergence_or_analysis_integrity": "TightSCF converged; DEFGRID3 is the finest grid addressable by an ORCA 6.1 simple keyword.",
+    "state_and_units": "Neutral singlet, static limit, atomic units.",
+    "claim_specific_checks": "Basis-completeness control; for compound_7 it changes ||J1|| by more than an order of magnitude, which is why that balance is reported unresolved."
+   }
+  },
+  {
+   "id": "exe_beta_altgeom_compound_1",
+   "kind": "calculation",
+   "method_id": "meth_beta_ref",
+   "model_ids": [
+    "model_compound_1"
+   ],
+   "status": "completed",
+   "input_evidence_ids": [
+    "ev_opt_1_alt",
+    "ev_deck_compound_1_PBE0_def2-SVP_r2SCAN-3c_opt_alt"
+   ],
+   "output_evidence_ids": [
+    "ev_log_compound_1_PBE0_def2-SVP_r2SCAN-3c_opt_alt"
+   ],
+   "validation": {
+    "identity": "ORCA native job job_fb3882ed96e54d99ba3c50e894c601da on the second independent r2SCAN-3c optimum of compound_1.",
+    "convergence_or_analysis_integrity": "Same deck template as the reference; Kabsch RMSD to the reference optimum 0.0026 A.",
+    "state_and_units": "Neutral singlet, static limit, atomic units.",
+    "claim_specific_checks": "Quantifies the geometrical (conformer-selection) sensitivity of each comparison."
+   }
+  },
+  {
+   "id": "exe_beta_altgeom_compound_7",
+   "kind": "calculation",
+   "method_id": "meth_beta_ref",
+   "model_ids": [
+    "model_compound_7"
+   ],
+   "status": "completed",
+   "input_evidence_ids": [
+    "ev_opt_7_alt",
+    "ev_deck_compound_7_PBE0_def2-SVP_r2SCAN-3c_opt_alt"
+   ],
+   "output_evidence_ids": [
+    "ev_log_compound_7_PBE0_def2-SVP_r2SCAN-3c_opt_alt"
+   ],
+   "validation": {
+    "identity": "ORCA native job job_3170858779a34b7bb4e24d4e4659bb67 on the second independent r2SCAN-3c optimum of compound_7.",
+    "convergence_or_analysis_integrity": "Same deck template as the reference; Kabsch RMSD to the reference optimum 0.0112 A.",
+    "state_and_units": "Neutral singlet, static limit, atomic units.",
+    "claim_specific_checks": "Quantifies the geometrical (conformer-selection) sensitivity of each comparison."
+   }
+  },
+  {
+   "id": "exe_beta_mirror_compound_1",
+   "kind": "calculation",
+   "method_id": "meth_beta_mirror",
+   "model_ids": [
+    "model_compound_1"
+   ],
+   "status": "completed",
+   "input_evidence_ids": [
+    "ev_mirror_1",
+    "ev_deck_compound_1_mirror_PBE0_def2-SVP_r2SCAN-3c_opt_mirror"
+   ],
+   "output_evidence_ids": [
+    "ev_log_compound_1_mirror_PBE0_def2-SVP_r2SCAN-3c_opt_mirror"
+   ],
+   "validation": {
+    "identity": "ORCA native job job_38608d6576874457a0d6b09363c39dd9 on the z -> -z inverted geometry of compound_1.",
+    "convergence_or_analysis_integrity": "Identical protocol to the reference; component-wise parity pattern checked.",
+    "state_and_units": "Neutral singlet, static limit.",
+    "claim_specific_checks": "beta_HRS agrees with the original to 3.8e-6 (compound_1) and 2.0e-6 (compound_5) relative, confirming handedness independence of the averaged observables."
+   }
+  },
+  {
+   "id": "exe_beta_mirror_compound_5",
+   "kind": "calculation",
+   "method_id": "meth_beta_mirror",
+   "model_ids": [
+    "model_compound_5"
+   ],
+   "status": "completed",
+   "input_evidence_ids": [
+    "ev_mirror_5",
+    "ev_deck_compound_5_mirror_PBE0_def2-SVP_r2SCAN-3c_opt_mirror"
+   ],
+   "output_evidence_ids": [
+    "ev_log_compound_5_mirror_PBE0_def2-SVP_r2SCAN-3c_opt_mirror"
+   ],
+   "validation": {
+    "identity": "ORCA native job job_85977359774b46cbb5ead88ba23d4169 on the z -> -z inverted geometry of compound_5.",
+    "convergence_or_analysis_integrity": "Identical protocol to the reference; component-wise parity pattern checked.",
+    "state_and_units": "Neutral singlet, static limit.",
+    "claim_specific_checks": "beta_HRS agrees with the original to 3.8e-6 (compound_1) and 2.0e-6 (compound_5) relative, confirming handedness independence of the averaged observables."
+   }
+  },
+  {
+   "id": "exe_tddft_compound_1",
+   "kind": "calculation",
+   "method_id": "meth_struct_desc",
+   "model_ids": [
+    "model_compound_1"
+   ],
+   "status": "completed",
+   "input_evidence_ids": [
+    "ev_opt_compound_1",
+    "ev_tddft_deck_compound_1"
+   ],
+   "output_evidence_ids": [
+    "ev_tddft_log_compound_1",
+    "ev_sym_json"
+   ],
+   "validation": {
+    "identity": "ORCA native job job_70d6e5f771d04757bca3a521fa17ed83 ('! PBE0 def2-SVP TightSCF RIJCOSX DEFGRID3' + %tddft nroots 10) for compound_1.",
+    "convergence_or_analysis_integrity": "10 excited singlets converged; excitation energies, oscillator strengths and transition dipole vectors printed.",
+    "state_and_units": "Neutral singlet; energies in eV, transition dipoles in e*bohr.",
+    "claim_specific_checks": "Used only to associate the response with excitation energetics and dipole alignment; beta itself comes from the analytic static derivative, not from these states."
+   }
+  },
+  {
+   "id": "exe_tddft_compound_3",
+   "kind": "calculation",
+   "method_id": "meth_struct_desc",
+   "model_ids": [
+    "model_compound_3"
+   ],
+   "status": "completed",
+   "input_evidence_ids": [
+    "ev_opt_compound_3",
+    "ev_tddft_deck_compound_3"
+   ],
+   "output_evidence_ids": [
+    "ev_tddft_log_compound_3",
+    "ev_sym_json"
+   ],
+   "validation": {
+    "identity": "ORCA native job job_7f2879c75c61459fb311209b6bdba6ab ('! PBE0 def2-SVP TightSCF RIJCOSX DEFGRID3' + %tddft nroots 10) for compound_3.",
+    "convergence_or_analysis_integrity": "10 excited singlets converged; excitation energies, oscillator strengths and transition dipole vectors printed.",
+    "state_and_units": "Neutral singlet; energies in eV, transition dipoles in e*bohr.",
+    "claim_specific_checks": "Used only to associate the response with excitation energetics and dipole alignment; beta itself comes from the analytic static derivative, not from these states."
+   }
+  },
+  {
+   "id": "exe_tddft_compound_5",
+   "kind": "calculation",
+   "method_id": "meth_struct_desc",
+   "model_ids": [
+    "model_compound_5"
+   ],
+   "status": "completed",
+   "input_evidence_ids": [
+    "ev_opt_compound_5",
+    "ev_tddft_deck_compound_5"
+   ],
+   "output_evidence_ids": [
+    "ev_tddft_log_compound_5",
+    "ev_sym_json"
+   ],
+   "validation": {
+    "identity": "ORCA native job job_a90eb647d1c7448eb0a759d78bdfa515 ('! PBE0 def2-SVP TightSCF RIJCOSX DEFGRID3' + %tddft nroots 10) for compound_5.",
+    "convergence_or_analysis_integrity": "10 excited singlets converged; excitation energies, oscillator strengths and transition dipole vectors printed.",
+    "state_and_units": "Neutral singlet; energies in eV, transition dipoles in e*bohr.",
+    "claim_specific_checks": "Used only to associate the response with excitation energetics and dipole alignment; beta itself comes from the analytic static derivative, not from these states."
+   }
+  },
+  {
+   "id": "exe_tddft_compound_7",
+   "kind": "calculation",
+   "method_id": "meth_struct_desc",
+   "model_ids": [
+    "model_compound_7"
+   ],
+   "status": "completed",
+   "input_evidence_ids": [
+    "ev_opt_compound_7",
+    "ev_tddft_deck_compound_7"
+   ],
+   "output_evidence_ids": [
+    "ev_tddft_log_compound_7",
+    "ev_sym_json"
+   ],
+   "validation": {
+    "identity": "ORCA native job job_9c71fbcd9f3a4362a3de47b6faf6f98a ('! PBE0 def2-SVP TightSCF RIJCOSX DEFGRID3' + %tddft nroots 10) for compound_7.",
+    "convergence_or_analysis_integrity": "10 excited singlets converged; excitation energies, oscillator strengths and transition dipole vectors printed.",
+    "state_and_units": "Neutral singlet; energies in eV, transition dipoles in e*bohr.",
+    "claim_specific_checks": "Used only to associate the response with excitation energetics and dipole alignment; beta itself comes from the analytic static derivative, not from these states."
+   }
+  },
+  {
+   "id": "exe_table_v8",
+   "kind": "analysis",
+   "method_id": "meth_tensor_post",
+   "model_ids": [
+    "model_compound_1",
+    "model_compound_3",
+    "model_compound_5",
+    "model_compound_7"
+   ],
+   "status": "completed",
+   "input_evidence_ids": [
+    "ev_log_compound_1_PBE0_def2-SVP_r2SCAN-3c_opt",
+    "ev_log_compound_3_PBE0_def2-SVP_r2SCAN-3c_opt",
+    "ev_log_compound_5_PBE0_def2-SVP_r2SCAN-3c_opt",
+    "ev_log_compound_7_PBE0_def2-SVP_r2SCAN-3c_opt",
+    "ev_log_compound_1_CAM-B3LYP_def2-SVP_r2SCAN-3c_opt",
+    "ev_log_compound_3_CAM-B3LYP_def2-SVP_r2SCAN-3c_opt",
+    "ev_log_compound_5_CAM-B3LYP_def2-SVP_r2SCAN-3c_opt",
+    "ev_log_compound_7_CAM-B3LYP_def2-SVP_r2SCAN-3c_opt",
+    "ev_log_compound_1_PBE0_def2-TZVP_r2SCAN-3c_opt",
+    "ev_log_compound_3_PBE0_def2-TZVP_r2SCAN-3c_opt",
+    "ev_log_compound_5_PBE0_def2-TZVP_r2SCAN-3c_opt",
+    "ev_log_compound_7_PBE0_def2-TZVP_r2SCAN-3c_opt",
+    "ev_log_compound_1_PBE0_def2-SVP_r2SCAN-3c_opt_alt",
+    "ev_log_compound_7_PBE0_def2-SVP_r2SCAN-3c_opt_alt",
+    "ev_log_compound_1_mirror_PBE0_def2-SVP_r2SCAN-3c_opt_mirror",
+    "ev_log_compound_5_mirror_PBE0_def2-SVP_r2SCAN-3c_opt_mirror"
+   ],
+   "output_evidence_ids": [
+    "ev_table_json",
+    "ev_table_csv",
+    "ev_table_code"
+   ],
+   "validation": {
+    "identity": "Managed analysis job_e0c64ccf868747b6a6b6c3bc4c67b8f9 (submission_key evidence-table-v8, runtime core, numpy 2.4.6).",
+    "convergence_or_analysis_integrity": "Parser asserts exactly 27 components per file; 16 rows produced, each carrying its native job_id and output path; no row left unfilled.",
+    "state_and_units": "Conversion constant stored in the JSON (0.008639218575152999); all derived quantities recomputed from the same symmetrized tensor.",
+    "claim_specific_checks": "Closed forms cross-checked against degree-6-exact quadrature and Monte-Carlo orientational averaging (ev_tensor_json_v4)."
+   }
+  },
+  {
+   "id": "exe_symmetry_audit",
+   "kind": "analysis",
+   "method_id": "meth_tensor_post",
+   "model_ids": [
+    "model_compound_1",
+    "model_compound_3",
+    "model_compound_5",
+    "model_compound_7"
+   ],
+   "status": "completed",
+   "input_evidence_ids": [
+    "ev_log_compound_1_PBE0_def2-SVP_r2SCAN-3c_opt",
+    "ev_log_compound_3_PBE0_def2-SVP_r2SCAN-3c_opt",
+    "ev_log_compound_5_PBE0_def2-SVP_r2SCAN-3c_opt",
+    "ev_log_compound_7_PBE0_def2-SVP_r2SCAN-3c_opt",
+    "ev_log_compound_1_CAM-B3LYP_def2-SVP_r2SCAN-3c_opt",
+    "ev_log_compound_3_CAM-B3LYP_def2-SVP_r2SCAN-3c_opt",
+    "ev_log_compound_5_CAM-B3LYP_def2-SVP_r2SCAN-3c_opt",
+    "ev_log_compound_7_CAM-B3LYP_def2-SVP_r2SCAN-3c_opt",
+    "ev_log_compound_1_PBE0_def2-TZVP_r2SCAN-3c_opt",
+    "ev_log_compound_3_PBE0_def2-TZVP_r2SCAN-3c_opt",
+    "ev_log_compound_5_PBE0_def2-TZVP_r2SCAN-3c_opt",
+    "ev_log_compound_7_PBE0_def2-TZVP_r2SCAN-3c_opt",
+    "ev_log_compound_1_PBE0_def2-SVP_r2SCAN-3c_opt_alt",
+    "ev_log_compound_7_PBE0_def2-SVP_r2SCAN-3c_opt_alt",
+    "ev_log_compound_1_mirror_PBE0_def2-SVP_r2SCAN-3c_opt_mirror",
+    "ev_log_compound_5_mirror_PBE0_def2-SVP_r2SCAN-3c_opt_mirror"
+   ],
+   "output_evidence_ids": [
+    "ev_asym_json",
+    "ev_asym_csv",
+    "ev_asym_code"
+   ],
+   "validation": {
+    "identity": "Managed analysis job_f68fdc8625694a119705a414f300fe9a (submission_key xyz-asym-v10).",
+    "convergence_or_analysis_integrity": "Identical parse as the table; max raw-vs-permutation-average component deviation 6.7e-7 a.u., max relative deviation of any reported observable 7.3e-8.",
+    "state_and_units": "Component deviations in atomic units; relative deviations dimensionless.",
+    "claim_specific_checks": "Justifies applying the symmetric closed forms for <ZZZ^2> and <XZZ^2> to the printed tensors."
+   }
+  },
+  {
+   "id": "exe_mirror_and_rmsd",
+   "kind": "analysis",
+   "method_id": "meth_struct_desc",
+   "model_ids": [
+    "model_compound_1",
+    "model_compound_5",
+    "model_compound_7"
+   ],
+   "status": "completed",
+   "input_evidence_ids": [
+    "ev_log_compound_1_mirror_PBE0_def2-SVP_r2SCAN-3c_opt_mirror",
+    "ev_log_compound_5_mirror_PBE0_def2-SVP_r2SCAN-3c_opt_mirror",
+    "ev_opt_1_alt",
+    "ev_opt_7_alt"
+   ],
+   "output_evidence_ids": [
+    "ev_mirror_json",
+    "ev_mirror_code",
+    "ev_rmsd_json",
+    "ev_rmsd_code"
+   ],
+   "validation": {
+    "identity": "Managed analysis jobs job_46e31878548240e398a4b26981dff8f8 (mirror parity + HRS weighting) and job_1af26003d5984eee965168cc80889453 (Kabsch RMSD).",
+    "convergence_or_analysis_integrity": "Mirror parity checked component-wise; RMSD computed with atom-order-preserving Kabsch alignment.",
+    "state_and_units": "Deviations in atomic units / Angstrom; observables dimensionless.",
+    "claim_specific_checks": "Enantiomer pairs must give identical rotationally averaged observables; opt-vs-mirror RMSD 2.4-2.8 A confirms the mirrors are genuine enantiomers rather than duplicates."
+   }
+  },
+  {
+   "id": "exe_geometry_descriptors",
+   "kind": "analysis",
+   "method_id": "meth_struct_desc",
+   "model_ids": [
+    "model_compound_1",
+    "model_compound_3",
+    "model_compound_5",
+    "model_compound_7"
+   ],
+   "status": "completed",
+   "input_evidence_ids": [
+    "ev_opt_compound_1",
+    "ev_opt_compound_3",
+    "ev_opt_compound_5",
+    "ev_opt_compound_7"
+   ],
+   "output_evidence_ids": [
+    "ev_final_json",
+    "ev_final_code"
+   ],
+   "validation": {
+    "identity": "Managed analysis job_73b9f3051d994989b3893d90e2876376.",
+    "convergence_or_analysis_integrity": "Descriptors computed from the hashed .xyz files; inertia tensor diagonalized to orthonormal principal axes.",
+    "state_and_units": "Lengths in Angstrom, angles in degrees, polarizability converted a0^3 -> A^3.",
+    "claim_specific_checks": "Supplies the structural variables used in the structure-response association."
+   }
+  },
+  {
+   "id": "exe_c2_test",
+   "kind": "analysis",
+   "method_id": "meth_struct_desc",
+   "model_ids": [
+    "model_compound_1",
+    "model_compound_3",
+    "model_compound_5",
+    "model_compound_7"
+   ],
+   "status": "completed",
+   "input_evidence_ids": [
+    "ev_opt_compound_1",
+    "ev_opt_compound_3",
+    "ev_opt_compound_5",
+    "ev_opt_compound_7",
+    "ev_sym_json"
+   ],
+   "output_evidence_ids": [
+    "ev_c2_json",
+    "ev_c2_code",
+    "ev_sym_json",
+    "ev_sym_code"
+   ],
+   "validation": {
+    "identity": "Managed analysis jobs job_7f4cc94136fb48a1840a0ee46e193c04 (C2 test) and job_6a8797d7f12a4fd1983efe56ca29e510 (summary join).",
+    "convergence_or_analysis_integrity": "Permutation-based involution plus covalent-radius bond preservation; reported value is the maximum atom displacement after the optimal C2 rotation, threshold 0.02 A.",
+    "state_and_units": "Deviations in Angstrom.",
+    "claim_specific_checks": "Replaces an earlier eigenvalue-based test that returned 0.0 for every axis (trivially invariant) and therefore carried no information."
+   }
+  },
+  {
+   "id": "exe_failed_conformer_sweep",
+   "kind": "failed_attempt",
+   "method_id": "meth_geom_pipeline",
+   "model_ids": [
+    "model_compound_1",
+    "model_compound_3",
+    "model_compound_5",
+    "model_compound_7"
+   ],
+   "status": "failed",
+   "input_evidence_ids": [
+    "ev_systems"
+   ],
+   "output_evidence_ids": [
+    "ev_init_code"
+   ],
+   "validation": {
+    "identity": "Cancelled managed analysis job_d2da804809d54ba78c8f5d96df477a67 (90 ETKDG conformers x MMFF94 cleaning per system).",
+    "convergence_or_analysis_integrity": "No result produced: single-threaded MMFF cleaning on fused helicenes ran > 2 h without completing; cancelled to release capacity.",
+    "state_and_units": "Not applicable.",
+    "claim_specific_checks": "Replaced by the deterministic seed strategy (job_a073e217dba04643aba1bc0b0bfeccda); no conclusion depends on the cancelled run."
+   }
+  },
+  {
+   "id": "exe_failed_grid_keyword",
+   "kind": "failed_attempt",
+   "method_id": "meth_beta_ref",
+   "model_ids": [
+    "model_compound_1",
+    "model_compound_3",
+    "model_compound_5",
+    "model_compound_7"
+   ],
+   "status": "failed",
+   "input_evidence_ids": [
+    "ev_opt_compound_1",
+    "ev_opt_compound_3",
+    "ev_opt_compound_5",
+    "ev_opt_compound_7"
+   ],
+   "output_evidence_ids": [
+    "ev_failed_grid5_log"
+   ],
+   "validation": {
+    "identity": "ORCA native jobs job_7c43b4e97de046ff883259da984fb87c, job_c74da172d67d49d0aa8b13470cea6014, job_c8d4dd8cd9c24d9a85cf76f6d8a6b036, job_f19191433fef4277809dbbb53ff91c59, job_109a3682ce034a0489cfddbbef24530e.",
+    "convergence_or_analysis_integrity": "No SCF performed: ORCA 6.1.1 aborted with 'UNRECOGNIZED OR DUPLICATED KEYWORD(S) IN SIMPLE INPUT LINE' for the DEFGRID5 keyword (Grid5/TightGrid rejected as well).",
+    "state_and_units": "Not applicable.",
+    "claim_specific_checks": "Fixed by moving every deck to DEFGRID3, the highest keyword-addressable grid, so the numerical integration setting of all reported values is unambiguous."
+   }
+  }
+ ],
+ "measurements": [
+  {
+   "id": "meas_betaHRS_compound_1",
+   "model_ids": [
+    "model_compound_1"
+   ],
+   "method_id": "meth_beta_ref",
+   "observable": "beta_HRS(0;0,0), orientationally averaged static first hyperpolarizability",
+   "definition_and_reference": "beta_HRS = sqrt(<beta_ZZZ^2> + <beta_XZZ^2>) with the isotropic averages defined in data/problem_facts.json, evaluated from the analytic CP-SCF static (omega = 0) beta tensor of ORCA job job_671968be75ab4eee93d8c98797e3746c; convention beta_ijk = d^2 mu_i/dF_j dF_k = -d^3E/dF_i dF_j dF_k, 1 a.u. = 8.639219e-3 x 10^-30 esu.",
+   "value": 0.7248,
+   "unit": "1e-30 statC^2 cm^2 erg^-1 (1e-30 esu)",
+   "conditions": "Neutral singlet compound_1, gas phase, 0 K r2SCAN-3c equilibrium geometry, PBE0/def2-SVP/DEFGRID3 reference; assessed variant range 0.531-0.884.",
+   "uncertainty": {
+    "kind": "estimated",
+    "magnitude": 0.1769,
+    "basis": "Half-range of the explicitly assessed variants (CAM-B3LYP/def2-SVP, PBE0/def2-TZVP, and a second r2SCAN-3c minimum where available). This is a method/geometry sensitivity band, not a calibrated confidence interval."
+   },
+   "evidence_ids": [
+    "ev_log_compound_1_PBE0_def2-SVP_r2SCAN-3c_opt",
+    "ev_table_json",
+    "ev_deck_compound_1_PBE0_def2-SVP_r2SCAN-3c_opt"
+   ]
+  },
+  {
+   "id": "meas_DR_compound_1",
+   "model_ids": [
+    "model_compound_1"
+   ],
+   "method_id": "meth_beta_ref",
+   "observable": "DR = <beta_ZZZ^2>/<beta_XZZ^2>",
+   "definition_and_reference": "Ratio of the two isotropically averaged squared components defined in data/problem_facts.json, from the same tensor as meas_betaHRS_compound_1.",
+   "value": 5.572,
+   "unit": "dimensionless",
+   "conditions": "compound_1 reference (PBE0/def2-SVP); across the three assessed methods 4.63-5.57.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Single deterministic DFT evaluation; no calibrated error model exists for the functional/basis/geometry approximations used, and the task forbids claiming calibrated bounds. Sensitivity is reported separately as explicit method/geometry variants."
+   },
+   "evidence_ids": [
+    "ev_log_compound_1_PBE0_def2-SVP_r2SCAN-3c_opt",
+    "ev_table_json"
+   ]
+  },
+  {
+   "id": "meas_rho_compound_1",
+   "model_ids": [
+    "model_compound_1"
+   ],
+   "method_id": "meth_tensor_post",
+   "observable": "rho = ||beta(J=3)|| / ||beta(J=1)||",
+   "definition_and_reference": "Irreducible rank-3 decomposition of the symmetric static beta tensor: ||J1||^2 = (3/5) sum_i (sum_j b_ijj)^2, ||J3||^2 = sum_ijk b_ijk^2 - ||J1||^2; computed in job_e0c64ccf868747b6a6b6c3bc4c67b8f9 from ORCA job job_671968be75ab4eee93d8c98797e3746c.",
+   "value": 0.701,
+   "unit": "dimensionless",
+   "conditions": "compound_1 reference; values over the assessed variants: 0.701, 0.903, 0.733, 0.698.",
+   "uncertainty": {
+    "kind": "estimated",
+    "magnitude": 0.102,
+    "basis": "Half-range over the assessed variants; a sensitivity, not a calibrated error."
+   },
+   "evidence_ids": [
+    "ev_log_compound_1_PBE0_def2-SVP_r2SCAN-3c_opt",
+    "ev_table_json",
+    "ev_asym_json"
+   ]
+  },
+  {
+   "id": "meas_norm_J1_compound_1",
+   "model_ids": [
+    "model_compound_1"
+   ],
+   "method_id": "meth_tensor_post",
+   "observable": "||beta(J=1)|| dipolar irreducible-part norm",
+   "definition_and_reference": "Norm of BJ1_ijk = (delta_ij Tr_k + delta_ik Tr_j + delta_jk Tr_i)/5 (projector verified orthogonal to the J=3 part).",
+   "value": 1.3975,
+   "unit": "1e-30 esu",
+   "conditions": "compound_1 reference; CAM-B3LYP 0.9691, def2-TZVP 1.6916.",
+   "uncertainty": {
+    "kind": "estimated",
+    "magnitude": 0.3612,
+    "basis": "Half-range over the two assessed method variants."
+   },
+   "evidence_ids": [
+    "ev_log_compound_1_PBE0_def2-SVP_r2SCAN-3c_opt",
+    "ev_table_json"
+   ]
+  },
+  {
+   "id": "meas_norm_J3_compound_1",
+   "model_ids": [
+    "model_compound_1"
+   ],
+   "method_id": "meth_tensor_post",
+   "observable": "||beta(J=3)|| octupolar irreducible-part norm",
+   "definition_and_reference": "Norm of the complementary fully symmetric traceless part, ||J3||^2 = ||beta||^2 - ||J1||^2.",
+   "value": 0.9792,
+   "unit": "1e-30 esu",
+   "conditions": "compound_1 reference; CAM-B3LYP 0.8747, def2-TZVP 1.2397.",
+   "uncertainty": {
+    "kind": "estimated",
+    "magnitude": 0.1825,
+    "basis": "Half-range over the two assessed method variants."
+   },
+   "evidence_ids": [
+    "ev_log_compound_1_PBE0_def2-SVP_r2SCAN-3c_opt",
+    "ev_table_json"
+   ]
+  },
+  {
+   "id": "meas_normBeta_compound_1",
+   "model_ids": [
+    "model_compound_1"
+   ],
+   "method_id": "meth_tensor_post",
+   "observable": "||beta|| full tensor Frobenius norm",
+   "definition_and_reference": "sqrt(sum_ijk b_ijk^2) of the permutation-symmetrized static beta tensor.",
+   "value": 1.7064,
+   "unit": "1e-30 esu",
+   "conditions": "compound_1 reference; CAM-B3LYP 1.3055, def2-TZVP 2.0972.",
+   "uncertainty": {
+    "kind": "estimated",
+    "magnitude": 0.3958,
+    "basis": "Half-range over the two assessed method variants."
+   },
+   "evidence_ids": [
+    "ev_log_compound_1_PBE0_def2-SVP_r2SCAN-3c_opt",
+    "ev_table_json"
+   ]
+  },
+  {
+   "id": "meas_fracJ1_HRS_compound_1",
+   "model_ids": [
+    "model_compound_1"
+   ],
+   "method_id": "meth_tensor_post",
+   "observable": "Fraction of the <beta_ZZZ^2> HRS intensity supplied by the J=1 part",
+   "definition_and_reference": "Explicit projection share_J1 = <ZZZ^2>(J=1 part) / <ZZZ^2>(full tensor), computed component-wise in job_e0c64ccf868747b6a6b6c3bc4c67b8f9; distinguishes tensor-amplitude dominance from the different weighting of the two parts in the orientationally averaged intensity.",
+   "value": 0.877,
+   "unit": "dimensionless",
+   "conditions": "compound_1 reference; J1-only beta_HRS = 0.6588, J3-only beta_HRS = 0.3022 (1e-30 esu); <XZZ^2> share from J=1 is 0.5430.",
+   "uncertainty": {
+    "kind": "bounded",
+    "magnitude": 0.0,
+    "basis": "Exact algebraic decomposition of one and the same tensor (the difference full - J1 - J3 is zero to 1e-13 in the mirror analysis); the underlying tensor uncertainty is reported in meas_betaHRS_compound_1."
+   },
+   "evidence_ids": [
+    "ev_table_json",
+    "ev_tensor_json_v4"
+   ]
+  },
+  {
+   "id": "meas_alpha_iso_compound_1",
+   "model_ids": [
+    "model_compound_1"
+   ],
+   "method_id": "meth_beta_ref",
+   "observable": "Static isotropic polarizability alpha_iso",
+   "definition_and_reference": "alpha_iso = (alpha_xx + alpha_yy + alpha_zz)/3 from the same %elprop Polar calculation (job job_671968be75ab4eee93d8c98797e3746c).",
+   "value": 48.28,
+   "unit": "Angstrom^3",
+   "conditions": "compound_1 reference (PBE0/def2-SVP); 1 a0^3 = 0.148185 A^3.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Single deterministic DFT evaluation; no calibrated error model exists for the functional/basis/geometry approximations used, and the task forbids claiming calibrated bounds. Sensitivity is reported separately as explicit method/geometry variants."
+   },
+   "evidence_ids": [
+    "ev_log_compound_1_PBE0_def2-SVP_r2SCAN-3c_opt",
+    "ev_table_json"
+   ]
+  },
+  {
+   "id": "meas_s1gap_compound_1",
+   "model_ids": [
+    "model_compound_1"
+   ],
+   "method_id": "meth_struct_desc",
+   "observable": "Lowest singlet excitation energy S1 (TD-DFT)",
+   "definition_and_reference": "First excited singlet from TD-DFT (PBE0/def2-SVP, nroots = 10), job job_70d6e5f771d04757bca3a521fa17ed83.",
+   "value": 3.151,
+   "unit": "electron volt",
+   "conditions": "compound_1 at its r2SCAN-3c geometry; used as an energetic descriptor associated with the response, not as an input to beta.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Single deterministic DFT evaluation; no calibrated error model exists for the functional/basis/geometry approximations used, and the task forbids claiming calibrated bounds. Sensitivity is reported separately as explicit method/geometry variants."
+   },
+   "evidence_ids": [
+    "ev_tddft_log_compound_1",
+    "ev_sym_json"
+   ]
+  },
+  {
+   "id": "meas_traxis_compound_1",
+   "model_ids": [
+    "model_compound_1"
+   ],
+   "method_id": "meth_struct_desc",
+   "observable": "Angle between the beta trace vector and each principal axis of inertia",
+   "definition_and_reference": "Angles of Tr_i = sum_j b_ijj with the principal axes (ordered by increasing moment of inertia; axis 0 is the helical/polar axis for the [7]-type skeletons), job_73b9f3051d994989b3893d90e2876376.",
+   "value": [
+    0.17,
+    89.84,
+    89.93
+   ],
+   "unit": "degree",
+   "conditions": "compound_1 reference geometry (PBE0/def2-SVP trace at the r2SCAN-3c structure).",
+   "uncertainty": {
+    "kind": "bounded",
+    "magnitude": 0.0,
+    "basis": "Exact geometric computation from the hashed optimized coordinates."
+   },
+   "evidence_ids": [
+    "ev_final_json",
+    "ev_table_json"
+   ]
+  },
+  {
+   "id": "meas_nimag_compound_1",
+   "model_ids": [
+    "model_compound_1"
+   ],
+   "method_id": "meth_freq",
+   "observable": "Number of imaginary harmonic frequencies",
+   "definition_and_reference": "Count of negative eigenvalues of the analytic r2SCAN-3c Hessian at the optimized geometry (job job_297e84e52d934e7d9e310bd17046d2f6).",
+   "value": 0,
+   "unit": "count",
+   "conditions": "compound_1 r2SCAN-3c equilibrium geometry.",
+   "uncertainty": {
+    "kind": "bounded",
+    "magnitude": 0.0,
+    "basis": "Deterministic analytic-Hessian eigenvalue count; zero imaginary modes establish a minimum."
+   },
+   "evidence_ids": [
+    "ev_log_freq_compound_1"
+   ]
+  },
+  {
+   "id": "meas_eopt_compound_1",
+   "model_ids": [
+    "model_compound_1"
+   ],
+   "method_id": "meth_geom_pipeline",
+   "observable": "r2SCAN-3c optimized electronic energy",
+   "definition_and_reference": "Final converged SCF energy of the reference optimum (outputs/opt_energies.json).",
+   "value": -1153.827126173212,
+   "unit": "Hartree",
+   "conditions": "compound_1, neutral singlet, r2SCAN-3c.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Single deterministic DFT evaluation; no calibrated error model exists for the functional/basis/geometry approximations used, and the task forbids claiming calibrated bounds. Sensitivity is reported separately as explicit method/geometry variants."
+   },
+   "evidence_ids": [
+    "ev_opt_energies",
+    "ev_opt_compound_1"
+   ]
+  },
+  {
+   "id": "meas_c2dev_compound_1",
+   "model_ids": [
+    "model_compound_1"
+   ],
+   "method_id": "meth_struct_desc",
+   "observable": "Maximum atom deviation from an exact C2 rotation about the best principal axis",
+   "definition_and_reference": "Permutation-based involution + covalent-bond-preservation test over the 3 principal axes (job_7f4cc94136fb48a1840a0ee46e193c04); 0.02 A threshold declared in the program.",
+   "value": 0.0372,
+   "unit": "Angstrom",
+   "conditions": "compound_1 r2SCAN-3c geometry; best axis = axis0; exact C2 requires deviation ~ 0.",
+   "uncertainty": {
+    "kind": "bounded",
+    "magnitude": 0.0,
+    "basis": "Deterministic geometric test."
+   },
+   "evidence_ids": [
+    "ev_c2_json"
+   ]
+  },
+  {
+   "id": "meas_betaHRS_compound_3",
+   "model_ids": [
+    "model_compound_3"
+   ],
+   "method_id": "meth_beta_ref",
+   "observable": "beta_HRS(0;0,0), orientationally averaged static first hyperpolarizability",
+   "definition_and_reference": "beta_HRS = sqrt(<beta_ZZZ^2> + <beta_XZZ^2>) with the isotropic averages defined in data/problem_facts.json, evaluated from the analytic CP-SCF static (omega = 0) beta tensor of ORCA job job_181de29224974f18b90f31c2f682a3a4; convention beta_ijk = d^2 mu_i/dF_j dF_k = -d^3E/dF_i dF_j dF_k, 1 a.u. = 8.639219e-3 x 10^-30 esu.",
+   "value": 1.2916,
+   "unit": "1e-30 statC^2 cm^2 erg^-1 (1e-30 esu)",
+   "conditions": "Neutral singlet compound_3, gas phase, 0 K r2SCAN-3c equilibrium geometry, PBE0/def2-SVP/DEFGRID3 reference; assessed variant range 1.136-1.292.",
+   "uncertainty": {
+    "kind": "estimated",
+    "magnitude": 0.078,
+    "basis": "Half-range of the explicitly assessed variants (CAM-B3LYP/def2-SVP, PBE0/def2-TZVP, and a second r2SCAN-3c minimum where available). This is a method/geometry sensitivity band, not a calibrated confidence interval."
+   },
+   "evidence_ids": [
+    "ev_log_compound_3_PBE0_def2-SVP_r2SCAN-3c_opt",
+    "ev_table_json",
+    "ev_deck_compound_3_PBE0_def2-SVP_r2SCAN-3c_opt"
+   ]
+  },
+  {
+   "id": "meas_DR_compound_3",
+   "model_ids": [
+    "model_compound_3"
+   ],
+   "method_id": "meth_beta_ref",
+   "observable": "DR = <beta_ZZZ^2>/<beta_XZZ^2>",
+   "definition_and_reference": "Ratio of the two isotropically averaged squared components defined in data/problem_facts.json, from the same tensor as meas_betaHRS_compound_3.",
+   "value": 1.917,
+   "unit": "dimensionless",
+   "conditions": "compound_3 reference (PBE0/def2-SVP); across the three assessed methods 1.62-1.92.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Single deterministic DFT evaluation; no calibrated error model exists for the functional/basis/geometry approximations used, and the task forbids claiming calibrated bounds. Sensitivity is reported separately as explicit method/geometry variants."
+   },
+   "evidence_ids": [
+    "ev_log_compound_3_PBE0_def2-SVP_r2SCAN-3c_opt",
+    "ev_table_json"
+   ]
+  },
+  {
+   "id": "meas_rho_compound_3",
+   "model_ids": [
+    "model_compound_3"
+   ],
+   "method_id": "meth_tensor_post",
+   "observable": "rho = ||beta(J=3)|| / ||beta(J=1)||",
+   "definition_and_reference": "Irreducible rank-3 decomposition of the symmetric static beta tensor: ||J1||^2 = (3/5) sum_i (sum_j b_ijj)^2, ||J3||^2 = sum_ijk b_ijk^2 - ||J1||^2; computed in job_e0c64ccf868747b6a6b6c3bc4c67b8f9 from ORCA job job_181de29224974f18b90f31c2f682a3a4.",
+   "value": 3.149,
+   "unit": "dimensionless",
+   "conditions": "compound_3 reference; values over the assessed variants: 3.15, 4.91, 6.",
+   "uncertainty": {
+    "kind": "estimated",
+    "magnitude": 1.428,
+    "basis": "Half-range over the assessed variants; a sensitivity, not a calibrated error."
+   },
+   "evidence_ids": [
+    "ev_log_compound_3_PBE0_def2-SVP_r2SCAN-3c_opt",
+    "ev_table_json",
+    "ev_asym_json"
+   ]
+  },
+  {
+   "id": "meas_norm_J1_compound_3",
+   "model_ids": [
+    "model_compound_3"
+   ],
+   "method_id": "meth_tensor_post",
+   "observable": "||beta(J=1)|| dipolar irreducible-part norm",
+   "definition_and_reference": "Norm of BJ1_ijk = (delta_ij Tr_k + delta_ik Tr_j + delta_jk Tr_i)/5 (projector verified orthogonal to the J=3 part).",
+   "value": 1.1959,
+   "unit": "1e-30 esu",
+   "conditions": "compound_3 reference; CAM-B3LYP 0.7193, def2-TZVP 0.5940.",
+   "uncertainty": {
+    "kind": "estimated",
+    "magnitude": 0.301,
+    "basis": "Half-range over the two assessed method variants."
+   },
+   "evidence_ids": [
+    "ev_log_compound_3_PBE0_def2-SVP_r2SCAN-3c_opt",
+    "ev_table_json"
+   ]
+  },
+  {
+   "id": "meas_norm_J3_compound_3",
+   "model_ids": [
+    "model_compound_3"
+   ],
+   "method_id": "meth_tensor_post",
+   "observable": "||beta(J=3)|| octupolar irreducible-part norm",
+   "definition_and_reference": "Norm of the complementary fully symmetric traceless part, ||J3||^2 = ||beta||^2 - ||J1||^2.",
+   "value": 3.7655,
+   "unit": "1e-30 esu",
+   "conditions": "compound_3 reference; CAM-B3LYP 3.5283, def2-TZVP 3.5663.",
+   "uncertainty": {
+    "kind": "estimated",
+    "magnitude": 0.1186,
+    "basis": "Half-range over the two assessed method variants."
+   },
+   "evidence_ids": [
+    "ev_log_compound_3_PBE0_def2-SVP_r2SCAN-3c_opt",
+    "ev_table_json"
+   ]
+  },
+  {
+   "id": "meas_normBeta_compound_3",
+   "model_ids": [
+    "model_compound_3"
+   ],
+   "method_id": "meth_tensor_post",
+   "observable": "||beta|| full tensor Frobenius norm",
+   "definition_and_reference": "sqrt(sum_ijk b_ijk^2) of the permutation-symmetrized static beta tensor.",
+   "value": 3.9509,
+   "unit": "1e-30 esu",
+   "conditions": "compound_3 reference; CAM-B3LYP 3.6009, def2-TZVP 3.6155.",
+   "uncertainty": {
+    "kind": "estimated",
+    "magnitude": 0.175,
+    "basis": "Half-range over the two assessed method variants."
+   },
+   "evidence_ids": [
+    "ev_log_compound_3_PBE0_def2-SVP_r2SCAN-3c_opt",
+    "ev_table_json"
+   ]
+  },
+  {
+   "id": "meas_fracJ1_HRS_compound_3",
+   "model_ids": [
+    "model_compound_3"
+   ],
+   "method_id": "meth_tensor_post",
+   "observable": "Fraction of the <beta_ZZZ^2> HRS intensity supplied by the J=1 part",
+   "definition_and_reference": "Explicit projection share_J1 = <ZZZ^2>(J=1 part) / <ZZZ^2>(full tensor), computed component-wise in job_e0c64ccf868747b6a6b6c3bc4c67b8f9; distinguishes tensor-amplitude dominance from the different weighting of the two parts in the orientationally averaged intensity.",
+   "value": 0.2609,
+   "unit": "dimensionless",
+   "conditions": "compound_3 reference; J1-only beta_HRS = 0.5637, J3-only beta_HRS = 1.1621 (1e-30 esu); <XZZ^2> share from J=1 is 0.0556.",
+   "uncertainty": {
+    "kind": "bounded",
+    "magnitude": 0.0,
+    "basis": "Exact algebraic decomposition of one and the same tensor (the difference full - J1 - J3 is zero to 1e-13 in the mirror analysis); the underlying tensor uncertainty is reported in meas_betaHRS_compound_3."
+   },
+   "evidence_ids": [
+    "ev_table_json",
+    "ev_tensor_json_v4"
+   ]
+  },
+  {
+   "id": "meas_alpha_iso_compound_3",
+   "model_ids": [
+    "model_compound_3"
+   ],
+   "method_id": "meth_beta_ref",
+   "observable": "Static isotropic polarizability alpha_iso",
+   "definition_and_reference": "alpha_iso = (alpha_xx + alpha_yy + alpha_zz)/3 from the same %elprop Polar calculation (job job_181de29224974f18b90f31c2f682a3a4).",
+   "value": 74.75,
+   "unit": "Angstrom^3",
+   "conditions": "compound_3 reference (PBE0/def2-SVP); 1 a0^3 = 0.148185 A^3.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Single deterministic DFT evaluation; no calibrated error model exists for the functional/basis/geometry approximations used, and the task forbids claiming calibrated bounds. Sensitivity is reported separately as explicit method/geometry variants."
+   },
+   "evidence_ids": [
+    "ev_log_compound_3_PBE0_def2-SVP_r2SCAN-3c_opt",
+    "ev_table_json"
+   ]
+  },
+  {
+   "id": "meas_s1gap_compound_3",
+   "model_ids": [
+    "model_compound_3"
+   ],
+   "method_id": "meth_struct_desc",
+   "observable": "Lowest singlet excitation energy S1 (TD-DFT)",
+   "definition_and_reference": "First excited singlet from TD-DFT (PBE0/def2-SVP, nroots = 10), job job_7f2879c75c61459fb311209b6bdba6ab.",
+   "value": 1.369,
+   "unit": "electron volt",
+   "conditions": "compound_3 at its r2SCAN-3c geometry; used as an energetic descriptor associated with the response, not as an input to beta.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Single deterministic DFT evaluation; no calibrated error model exists for the functional/basis/geometry approximations used, and the task forbids claiming calibrated bounds. Sensitivity is reported separately as explicit method/geometry variants."
+   },
+   "evidence_ids": [
+    "ev_tddft_log_compound_3",
+    "ev_sym_json"
+   ]
+  },
+  {
+   "id": "meas_traxis_compound_3",
+   "model_ids": [
+    "model_compound_3"
+   ],
+   "method_id": "meth_struct_desc",
+   "observable": "Angle between the beta trace vector and each principal axis of inertia",
+   "definition_and_reference": "Angles of Tr_i = sum_j b_ijj with the principal axes (ordered by increasing moment of inertia; axis 0 is the helical/polar axis for the [7]-type skeletons), job_73b9f3051d994989b3893d90e2876376.",
+   "value": [
+    88.45,
+    1.67,
+    89.37
+   ],
+   "unit": "degree",
+   "conditions": "compound_3 reference geometry (PBE0/def2-SVP trace at the r2SCAN-3c structure).",
+   "uncertainty": {
+    "kind": "bounded",
+    "magnitude": 0.0,
+    "basis": "Exact geometric computation from the hashed optimized coordinates."
+   },
+   "evidence_ids": [
+    "ev_final_json",
+    "ev_table_json"
+   ]
+  },
+  {
+   "id": "meas_nimag_compound_3",
+   "model_ids": [
+    "model_compound_3"
+   ],
+   "method_id": "meth_freq",
+   "observable": "Number of imaginary harmonic frequencies",
+   "definition_and_reference": "Count of negative eigenvalues of the analytic r2SCAN-3c Hessian at the optimized geometry (job job_58959db72826450a921f27faa61a35cd).",
+   "value": 0,
+   "unit": "count",
+   "conditions": "compound_3 r2SCAN-3c equilibrium geometry.",
+   "uncertainty": {
+    "kind": "bounded",
+    "magnitude": 0.0,
+    "basis": "Deterministic analytic-Hessian eigenvalue count; zero imaginary modes establish a minimum."
+   },
+   "evidence_ids": [
+    "ev_log_freq_compound_3"
+   ]
+  },
+  {
+   "id": "meas_eopt_compound_3",
+   "model_ids": [
+    "model_compound_3"
+   ],
+   "method_id": "meth_geom_pipeline",
+   "observable": "r2SCAN-3c optimized electronic energy",
+   "definition_and_reference": "Final converged SCF energy of the reference optimum (outputs/opt_energies.json).",
+   "value": -1383.621583049713,
+   "unit": "Hartree",
+   "conditions": "compound_3, neutral singlet, r2SCAN-3c.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Single deterministic DFT evaluation; no calibrated error model exists for the functional/basis/geometry approximations used, and the task forbids claiming calibrated bounds. Sensitivity is reported separately as explicit method/geometry variants."
+   },
+   "evidence_ids": [
+    "ev_opt_energies",
+    "ev_opt_compound_3"
+   ]
+  },
+  {
+   "id": "meas_c2dev_compound_3",
+   "model_ids": [
+    "model_compound_3"
+   ],
+   "method_id": "meth_struct_desc",
+   "observable": "Maximum atom deviation from an exact C2 rotation about the best principal axis",
+   "definition_and_reference": "Permutation-based involution + covalent-bond-preservation test over the 3 principal axes (job_7f4cc94136fb48a1840a0ee46e193c04); 0.02 A threshold declared in the program.",
+   "value": 0.0117,
+   "unit": "Angstrom",
+   "conditions": "compound_3 r2SCAN-3c geometry; best axis = axis1; exact C2 requires deviation ~ 0.",
+   "uncertainty": {
+    "kind": "bounded",
+    "magnitude": 0.0,
+    "basis": "Deterministic geometric test."
+   },
+   "evidence_ids": [
+    "ev_c2_json"
+   ]
+  },
+  {
+   "id": "meas_betaHRS_compound_5",
+   "model_ids": [
+    "model_compound_5"
+   ],
+   "method_id": "meth_beta_ref",
+   "observable": "beta_HRS(0;0,0), orientationally averaged static first hyperpolarizability",
+   "definition_and_reference": "beta_HRS = sqrt(<beta_ZZZ^2> + <beta_XZZ^2>) with the isotropic averages defined in data/problem_facts.json, evaluated from the analytic CP-SCF static (omega = 0) beta tensor of ORCA job job_fede442957394971868278e38b4f6535; convention beta_ijk = d^2 mu_i/dF_j dF_k = -d^3E/dF_i dF_j dF_k, 1 a.u. = 8.639219e-3 x 10^-30 esu.",
+   "value": 1.3043,
+   "unit": "1e-30 statC^2 cm^2 erg^-1 (1e-30 esu)",
+   "conditions": "Neutral singlet compound_5, gas phase, 0 K r2SCAN-3c equilibrium geometry, PBE0/def2-SVP/DEFGRID3 reference; assessed variant range 0.887-1.371.",
+   "uncertainty": {
+    "kind": "estimated",
+    "magnitude": 0.2423,
+    "basis": "Half-range of the explicitly assessed variants (CAM-B3LYP/def2-SVP, PBE0/def2-TZVP, and a second r2SCAN-3c minimum where available). This is a method/geometry sensitivity band, not a calibrated confidence interval."
+   },
+   "evidence_ids": [
+    "ev_log_compound_5_PBE0_def2-SVP_r2SCAN-3c_opt",
+    "ev_table_json",
+    "ev_deck_compound_5_PBE0_def2-SVP_r2SCAN-3c_opt"
+   ]
+  },
+  {
+   "id": "meas_DR_compound_5",
+   "model_ids": [
+    "model_compound_5"
+   ],
+   "method_id": "meth_beta_ref",
+   "observable": "DR = <beta_ZZZ^2>/<beta_XZZ^2>",
+   "definition_and_reference": "Ratio of the two isotropically averaged squared components defined in data/problem_facts.json, from the same tensor as meas_betaHRS_compound_5.",
+   "value": 4.634,
+   "unit": "dimensionless",
+   "conditions": "compound_5 reference (PBE0/def2-SVP); across the three assessed methods 3.80-5.19.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Single deterministic DFT evaluation; no calibrated error model exists for the functional/basis/geometry approximations used, and the task forbids claiming calibrated bounds. Sensitivity is reported separately as explicit method/geometry variants."
+   },
+   "evidence_ids": [
+    "ev_log_compound_5_PBE0_def2-SVP_r2SCAN-3c_opt",
+    "ev_table_json"
+   ]
+  },
+  {
+   "id": "meas_rho_compound_5",
+   "model_ids": [
+    "model_compound_5"
+   ],
+   "method_id": "meth_tensor_post",
+   "observable": "rho = ||beta(J=3)|| / ||beta(J=1)||",
+   "definition_and_reference": "Irreducible rank-3 decomposition of the symmetric static beta tensor: ||J1||^2 = (3/5) sum_i (sum_j b_ijj)^2, ||J3||^2 = sum_ijk b_ijk^2 - ||J1||^2; computed in job_e0c64ccf868747b6a6b6c3bc4c67b8f9 from ORCA job job_fede442957394971868278e38b4f6535.",
+   "value": 0.901,
+   "unit": "dimensionless",
+   "conditions": "compound_5 reference; values over the assessed variants: 0.901, 0.776, 1.15.",
+   "uncertainty": {
+    "kind": "estimated",
+    "magnitude": 0.186,
+    "basis": "Half-range over the assessed variants; a sensitivity, not a calibrated error."
+   },
+   "evidence_ids": [
+    "ev_log_compound_5_PBE0_def2-SVP_r2SCAN-3c_opt",
+    "ev_table_json",
+    "ev_asym_json"
+   ]
+  },
+  {
+   "id": "meas_norm_J1_compound_5",
+   "model_ids": [
+    "model_compound_5"
+   ],
+   "method_id": "meth_tensor_post",
+   "observable": "||beta(J=1)|| dipolar irreducible-part norm",
+   "definition_and_reference": "Norm of BJ1_ijk = (delta_ij Tr_k + delta_ik Tr_j + delta_jk Tr_i)/5 (projector verified orthogonal to the J=3 part).",
+   "value": 2.3828,
+   "unit": "1e-30 esu",
+   "conditions": "compound_5 reference; CAM-B3LYP 1.6773, def2-TZVP 2.3259.",
+   "uncertainty": {
+    "kind": "estimated",
+    "magnitude": 0.3528,
+    "basis": "Half-range over the two assessed method variants."
+   },
+   "evidence_ids": [
+    "ev_log_compound_5_PBE0_def2-SVP_r2SCAN-3c_opt",
+    "ev_table_json"
+   ]
+  },
+  {
+   "id": "meas_norm_J3_compound_5",
+   "model_ids": [
+    "model_compound_5"
+   ],
+   "method_id": "meth_tensor_post",
+   "observable": "||beta(J=3)|| octupolar irreducible-part norm",
+   "definition_and_reference": "Norm of the complementary fully symmetric traceless part, ||J3||^2 = ||beta||^2 - ||J1||^2.",
+   "value": 2.148,
+   "unit": "1e-30 esu",
+   "conditions": "compound_5 reference; CAM-B3LYP 1.3009, def2-TZVP 2.6693.",
+   "uncertainty": {
+    "kind": "estimated",
+    "magnitude": 0.6842,
+    "basis": "Half-range over the two assessed method variants."
+   },
+   "evidence_ids": [
+    "ev_log_compound_5_PBE0_def2-SVP_r2SCAN-3c_opt",
+    "ev_table_json"
+   ]
+  },
+  {
+   "id": "meas_normBeta_compound_5",
+   "model_ids": [
+    "model_compound_5"
+   ],
+   "method_id": "meth_tensor_post",
+   "observable": "||beta|| full tensor Frobenius norm",
+   "definition_and_reference": "sqrt(sum_ijk b_ijk^2) of the permutation-symmetrized static beta tensor.",
+   "value": 3.208,
+   "unit": "1e-30 esu",
+   "conditions": "compound_5 reference; CAM-B3LYP 2.1227, def2-TZVP 3.5405.",
+   "uncertainty": {
+    "kind": "estimated",
+    "magnitude": 0.7089,
+    "basis": "Half-range over the two assessed method variants."
+   },
+   "evidence_ids": [
+    "ev_log_compound_5_PBE0_def2-SVP_r2SCAN-3c_opt",
+    "ev_table_json"
+   ]
+  },
+  {
+   "id": "meas_fracJ1_HRS_compound_5",
+   "model_ids": [
+    "model_compound_5"
+   ],
+   "method_id": "meth_tensor_post",
+   "observable": "Fraction of the <beta_ZZZ^2> HRS intensity supplied by the J=1 part",
+   "definition_and_reference": "Explicit projection share_J1 = <ZZZ^2>(J=1 part) / <ZZZ^2>(full tensor), computed component-wise in job_e0c64ccf868747b6a6b6c3bc4c67b8f9; distinguishes tensor-amplitude dominance from the different weighting of the two parts in the orientationally averaged intensity.",
+   "value": 0.8116,
+   "unit": "dimensionless",
+   "conditions": "compound_5 reference; J1-only beta_HRS = 1.1233, J3-only beta_HRS = 0.6629 (1e-30 esu); <XZZ^2> share from J=1 is 0.4179.",
+   "uncertainty": {
+    "kind": "bounded",
+    "magnitude": 0.0,
+    "basis": "Exact algebraic decomposition of one and the same tensor (the difference full - J1 - J3 is zero to 1e-13 in the mirror analysis); the underlying tensor uncertainty is reported in meas_betaHRS_compound_5."
+   },
+   "evidence_ids": [
+    "ev_table_json",
+    "ev_tensor_json_v4"
+   ]
+  },
+  {
+   "id": "meas_alpha_iso_compound_5",
+   "model_ids": [
+    "model_compound_5"
+   ],
+   "method_id": "meth_beta_ref",
+   "observable": "Static isotropic polarizability alpha_iso",
+   "definition_and_reference": "alpha_iso = (alpha_xx + alpha_yy + alpha_zz)/3 from the same %elprop Polar calculation (job job_fede442957394971868278e38b4f6535).",
+   "value": 85.7,
+   "unit": "Angstrom^3",
+   "conditions": "compound_5 reference (PBE0/def2-SVP); 1 a0^3 = 0.148185 A^3.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Single deterministic DFT evaluation; no calibrated error model exists for the functional/basis/geometry approximations used, and the task forbids claiming calibrated bounds. Sensitivity is reported separately as explicit method/geometry variants."
+   },
+   "evidence_ids": [
+    "ev_log_compound_5_PBE0_def2-SVP_r2SCAN-3c_opt",
+    "ev_table_json"
+   ]
+  },
+  {
+   "id": "meas_s1gap_compound_5",
+   "model_ids": [
+    "model_compound_5"
+   ],
+   "method_id": "meth_struct_desc",
+   "observable": "Lowest singlet excitation energy S1 (TD-DFT)",
+   "definition_and_reference": "First excited singlet from TD-DFT (PBE0/def2-SVP, nroots = 10), job job_a90eb647d1c7448eb0a759d78bdfa515.",
+   "value": 1.638,
+   "unit": "electron volt",
+   "conditions": "compound_5 at its r2SCAN-3c geometry; used as an energetic descriptor associated with the response, not as an input to beta.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Single deterministic DFT evaluation; no calibrated error model exists for the functional/basis/geometry approximations used, and the task forbids claiming calibrated bounds. Sensitivity is reported separately as explicit method/geometry variants."
+   },
+   "evidence_ids": [
+    "ev_tddft_log_compound_5",
+    "ev_sym_json"
+   ]
+  },
+  {
+   "id": "meas_traxis_compound_5",
+   "model_ids": [
+    "model_compound_5"
+   ],
+   "method_id": "meth_struct_desc",
+   "observable": "Angle between the beta trace vector and each principal axis of inertia",
+   "definition_and_reference": "Angles of Tr_i = sum_j b_ijj with the principal axes (ordered by increasing moment of inertia; axis 0 is the helical/polar axis for the [7]-type skeletons), job_73b9f3051d994989b3893d90e2876376.",
+   "value": [
+    0.33,
+    89.76,
+    89.77
+   ],
+   "unit": "degree",
+   "conditions": "compound_5 reference geometry (PBE0/def2-SVP trace at the r2SCAN-3c structure).",
+   "uncertainty": {
+    "kind": "bounded",
+    "magnitude": 0.0,
+    "basis": "Exact geometric computation from the hashed optimized coordinates."
+   },
+   "evidence_ids": [
+    "ev_final_json",
+    "ev_table_json"
+   ]
+  },
+  {
+   "id": "meas_nimag_compound_5",
+   "model_ids": [
+    "model_compound_5"
+   ],
+   "method_id": "meth_freq",
+   "observable": "Number of imaginary harmonic frequencies",
+   "definition_and_reference": "Count of negative eigenvalues of the analytic r2SCAN-3c Hessian at the optimized geometry (job job_78fb9a2cc7ce445385ddee65a65382c3).",
+   "value": 0,
+   "unit": "count",
+   "conditions": "compound_5 r2SCAN-3c equilibrium geometry.",
+   "uncertainty": {
+    "kind": "bounded",
+    "magnitude": 0.0,
+    "basis": "Deterministic analytic-Hessian eigenvalue count; zero imaginary modes establish a minimum."
+   },
+   "evidence_ids": [
+    "ev_log_freq_compound_5"
+   ]
+  },
+  {
+   "id": "meas_eopt_compound_5",
+   "model_ids": [
+    "model_compound_5"
+   ],
+   "method_id": "meth_geom_pipeline",
+   "observable": "r2SCAN-3c optimized electronic energy",
+   "definition_and_reference": "Final converged SCF energy of the reference optimum (outputs/opt_energies.json).",
+   "value": -1843.310285473302,
+   "unit": "Hartree",
+   "conditions": "compound_5, neutral singlet, r2SCAN-3c.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Single deterministic DFT evaluation; no calibrated error model exists for the functional/basis/geometry approximations used, and the task forbids claiming calibrated bounds. Sensitivity is reported separately as explicit method/geometry variants."
+   },
+   "evidence_ids": [
+    "ev_opt_energies",
+    "ev_opt_compound_5"
+   ]
+  },
+  {
+   "id": "meas_c2dev_compound_5",
+   "model_ids": [
+    "model_compound_5"
+   ],
+   "method_id": "meth_struct_desc",
+   "observable": "Maximum atom deviation from an exact C2 rotation about the best principal axis",
+   "definition_and_reference": "Permutation-based involution + covalent-bond-preservation test over the 3 principal axes (job_7f4cc94136fb48a1840a0ee46e193c04); 0.02 A threshold declared in the program.",
+   "value": 0.0963,
+   "unit": "Angstrom",
+   "conditions": "compound_5 r2SCAN-3c geometry; best axis = axis0; exact C2 requires deviation ~ 0.",
+   "uncertainty": {
+    "kind": "bounded",
+    "magnitude": 0.0,
+    "basis": "Deterministic geometric test."
+   },
+   "evidence_ids": [
+    "ev_c2_json"
+   ]
+  },
+  {
+   "id": "meas_betaHRS_compound_7",
+   "model_ids": [
+    "model_compound_7"
+   ],
+   "method_id": "meth_beta_ref",
+   "observable": "beta_HRS(0;0,0), orientationally averaged static first hyperpolarizability",
+   "definition_and_reference": "beta_HRS = sqrt(<beta_ZZZ^2> + <beta_XZZ^2>) with the isotropic averages defined in data/problem_facts.json, evaluated from the analytic CP-SCF static (omega = 0) beta tensor of ORCA job job_117051b33f84408e8281a36213733c7e; convention beta_ijk = d^2 mu_i/dF_j dF_k = -d^3E/dF_i dF_j dF_k, 1 a.u. = 8.639219e-3 x 10^-30 esu.",
+   "value": 0.5719,
+   "unit": "1e-30 statC^2 cm^2 erg^-1 (1e-30 esu)",
+   "conditions": "Neutral singlet compound_7, gas phase, 0 K r2SCAN-3c equilibrium geometry, PBE0/def2-SVP/DEFGRID3 reference; assessed variant range 0.572-0.659.",
+   "uncertainty": {
+    "kind": "estimated",
+    "magnitude": 0.0435,
+    "basis": "Half-range of the explicitly assessed variants (CAM-B3LYP/def2-SVP, PBE0/def2-TZVP, and a second r2SCAN-3c minimum where available). This is a method/geometry sensitivity band, not a calibrated confidence interval."
+   },
+   "evidence_ids": [
+    "ev_log_compound_7_PBE0_def2-SVP_r2SCAN-3c_opt",
+    "ev_table_json",
+    "ev_deck_compound_7_PBE0_def2-SVP_r2SCAN-3c_opt"
+   ]
+  },
+  {
+   "id": "meas_DR_compound_7",
+   "model_ids": [
+    "model_compound_7"
+   ],
+   "method_id": "meth_beta_ref",
+   "observable": "DR = <beta_ZZZ^2>/<beta_XZZ^2>",
+   "definition_and_reference": "Ratio of the two isotropically averaged squared components defined in data/problem_facts.json, from the same tensor as meas_betaHRS_compound_7.",
+   "value": 3.075,
+   "unit": "dimensionless",
+   "conditions": "compound_7 reference (PBE0/def2-SVP); across the three assessed methods 1.50-3.07.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Single deterministic DFT evaluation; no calibrated error model exists for the functional/basis/geometry approximations used, and the task forbids claiming calibrated bounds. Sensitivity is reported separately as explicit method/geometry variants."
+   },
+   "evidence_ids": [
+    "ev_log_compound_7_PBE0_def2-SVP_r2SCAN-3c_opt",
+    "ev_table_json"
+   ]
+  },
+  {
+   "id": "meas_rho_compound_7",
+   "model_ids": [
+    "model_compound_7"
+   ],
+   "method_id": "meth_tensor_post",
+   "observable": "rho = ||beta(J=3)|| / ||beta(J=1)||",
+   "definition_and_reference": "Irreducible rank-3 decomposition of the symmetric static beta tensor: ||J1||^2 = (3/5) sum_i (sum_j b_ijj)^2, ||J3||^2 = sum_ijk b_ijk^2 - ||J1||^2; computed in job_e0c64ccf868747b6a6b6c3bc4c67b8f9 from ORCA job job_117051b33f84408e8281a36213733c7e.",
+   "value": 1.481,
+   "unit": "dimensionless",
+   "conditions": "compound_7 reference; values over the assessed variants: 1.48, 1.77, 48, 1.29.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Single deterministic DFT evaluation; no calibrated error model exists for the functional/basis/geometry approximations used, and the task forbids claiming calibrated bounds. Sensitivity is reported separately as explicit method/geometry variants."
+   },
+   "evidence_ids": [
+    "ev_log_compound_7_PBE0_def2-SVP_r2SCAN-3c_opt",
+    "ev_table_json",
+    "ev_asym_json"
+   ]
+  },
+  {
+   "id": "meas_norm_J1_compound_7",
+   "model_ids": [
+    "model_compound_7"
+   ],
+   "method_id": "meth_tensor_post",
+   "observable": "||beta(J=1)|| dipolar irreducible-part norm",
+   "definition_and_reference": "Norm of BJ1_ijk = (delta_ij Tr_k + delta_ik Tr_j + delta_jk Tr_i)/5 (projector verified orthogonal to the J=3 part).",
+   "value": 0.8708,
+   "unit": "1e-30 esu",
+   "conditions": "compound_7 reference; CAM-B3LYP 0.9141, def2-TZVP 0.0441.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Single deterministic DFT evaluation; no calibrated error model exists for the functional/basis/geometry approximations used, and the task forbids claiming calibrated bounds. Sensitivity is reported separately as explicit method/geometry variants."
+   },
+   "evidence_ids": [
+    "ev_log_compound_7_PBE0_def2-SVP_r2SCAN-3c_opt",
+    "ev_table_json"
+   ]
+  },
+  {
+   "id": "meas_norm_J3_compound_7",
+   "model_ids": [
+    "model_compound_7"
+   ],
+   "method_id": "meth_tensor_post",
+   "observable": "||beta(J=3)|| octupolar irreducible-part norm",
+   "definition_and_reference": "Norm of the complementary fully symmetric traceless part, ||J3||^2 = ||beta||^2 - ||J1||^2.",
+   "value": 1.2901,
+   "unit": "1e-30 esu",
+   "conditions": "compound_7 reference; CAM-B3LYP 1.6150, def2-TZVP 2.1168.",
+   "uncertainty": {
+    "kind": "estimated",
+    "magnitude": 0.4133,
+    "basis": "Half-range over the two assessed method variants."
+   },
+   "evidence_ids": [
+    "ev_log_compound_7_PBE0_def2-SVP_r2SCAN-3c_opt",
+    "ev_table_json"
+   ]
+  },
+  {
+   "id": "meas_normBeta_compound_7",
+   "model_ids": [
+    "model_compound_7"
+   ],
+   "method_id": "meth_tensor_post",
+   "observable": "||beta|| full tensor Frobenius norm",
+   "definition_and_reference": "sqrt(sum_ijk b_ijk^2) of the permutation-symmetrized static beta tensor.",
+   "value": 1.5565,
+   "unit": "1e-30 esu",
+   "conditions": "compound_7 reference; CAM-B3LYP 1.8558, def2-TZVP 2.1172.",
+   "uncertainty": {
+    "kind": "estimated",
+    "magnitude": 0.2804,
+    "basis": "Half-range over the two assessed method variants."
+   },
+   "evidence_ids": [
+    "ev_log_compound_7_PBE0_def2-SVP_r2SCAN-3c_opt",
+    "ev_table_json"
+   ]
+  },
+  {
+   "id": "meas_fracJ1_HRS_compound_7",
+   "model_ids": [
+    "model_compound_7"
+   ],
+   "method_id": "meth_tensor_post",
+   "observable": "Fraction of the <beta_ZZZ^2> HRS intensity supplied by the J=1 part",
+   "definition_and_reference": "Explicit projection share_J1 = <ZZZ^2>(J=1 part) / <ZZZ^2>(full tensor), computed component-wise in job_e0c64ccf868747b6a6b6c3bc4c67b8f9; distinguishes tensor-amplitude dominance from the different weighting of the two parts in the orientationally averaged intensity.",
+   "value": 0.6146,
+   "unit": "dimensionless",
+   "conditions": "compound_7 reference; J1-only beta_HRS = 0.4105, J3-only beta_HRS = 0.3981 (1e-30 esu); <XZZ^2> share from J=1 is 0.2100.",
+   "uncertainty": {
+    "kind": "bounded",
+    "magnitude": 0.0,
+    "basis": "Exact algebraic decomposition of one and the same tensor (the difference full - J1 - J3 is zero to 1e-13 in the mirror analysis); the underlying tensor uncertainty is reported in meas_betaHRS_compound_7."
+   },
+   "evidence_ids": [
+    "ev_table_json",
+    "ev_tensor_json_v4"
+   ]
+  },
+  {
+   "id": "meas_alpha_iso_compound_7",
+   "model_ids": [
+    "model_compound_7"
+   ],
+   "method_id": "meth_beta_ref",
+   "observable": "Static isotropic polarizability alpha_iso",
+   "definition_and_reference": "alpha_iso = (alpha_xx + alpha_yy + alpha_zz)/3 from the same %elprop Polar calculation (job job_117051b33f84408e8281a36213733c7e).",
+   "value": 100.0,
+   "unit": "Angstrom^3",
+   "conditions": "compound_7 reference (PBE0/def2-SVP); 1 a0^3 = 0.148185 A^3.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Single deterministic DFT evaluation; no calibrated error model exists for the functional/basis/geometry approximations used, and the task forbids claiming calibrated bounds. Sensitivity is reported separately as explicit method/geometry variants."
+   },
+   "evidence_ids": [
+    "ev_log_compound_7_PBE0_def2-SVP_r2SCAN-3c_opt",
+    "ev_table_json"
+   ]
+  },
+  {
+   "id": "meas_s1gap_compound_7",
+   "model_ids": [
+    "model_compound_7"
+   ],
+   "method_id": "meth_struct_desc",
+   "observable": "Lowest singlet excitation energy S1 (TD-DFT)",
+   "definition_and_reference": "First excited singlet from TD-DFT (PBE0/def2-SVP, nroots = 10), job job_9c71fbcd9f3a4362a3de47b6faf6f98a.",
+   "value": 1.318,
+   "unit": "electron volt",
+   "conditions": "compound_7 at its r2SCAN-3c geometry; used as an energetic descriptor associated with the response, not as an input to beta.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Single deterministic DFT evaluation; no calibrated error model exists for the functional/basis/geometry approximations used, and the task forbids claiming calibrated bounds. Sensitivity is reported separately as explicit method/geometry variants."
+   },
+   "evidence_ids": [
+    "ev_tddft_log_compound_7",
+    "ev_sym_json"
+   ]
+  },
+  {
+   "id": "meas_traxis_compound_7",
+   "model_ids": [
+    "model_compound_7"
+   ],
+   "method_id": "meth_struct_desc",
+   "observable": "Angle between the beta trace vector and each principal axis of inertia",
+   "definition_and_reference": "Angles of Tr_i = sum_j b_ijj with the principal axes (ordered by increasing moment of inertia; axis 0 is the helical/polar axis for the [7]-type skeletons), job_73b9f3051d994989b3893d90e2876376.",
+   "value": [
+    88.61,
+    1.67,
+    89.08
+   ],
+   "unit": "degree",
+   "conditions": "compound_7 reference geometry (PBE0/def2-SVP trace at the r2SCAN-3c structure).",
+   "uncertainty": {
+    "kind": "bounded",
+    "magnitude": 0.0,
+    "basis": "Exact geometric computation from the hashed optimized coordinates."
+   },
+   "evidence_ids": [
+    "ev_final_json",
+    "ev_table_json"
+   ]
+  },
+  {
+   "id": "meas_nimag_compound_7",
+   "model_ids": [
+    "model_compound_7"
+   ],
+   "method_id": "meth_freq",
+   "observable": "Number of imaginary harmonic frequencies",
+   "definition_and_reference": "Count of negative eigenvalues of the analytic r2SCAN-3c Hessian at the optimized geometry (job job_8a971516f3884f8199e3089d2f09dc0d).",
+   "value": 0,
+   "unit": "count",
+   "conditions": "compound_7 r2SCAN-3c equilibrium geometry.",
+   "uncertainty": {
+    "kind": "bounded",
+    "magnitude": 0.0,
+    "basis": "Deterministic analytic-Hessian eigenvalue count; zero imaginary modes establish a minimum."
+   },
+   "evidence_ids": [
+    "ev_log_freq_compound_7"
+   ]
+  },
+  {
+   "id": "meas_eopt_compound_7",
+   "model_ids": [
+    "model_compound_7"
+   ],
+   "method_id": "meth_geom_pipeline",
+   "observable": "r2SCAN-3c optimized electronic energy",
+   "definition_and_reference": "Final converged SCF energy of the reference optimum (outputs/opt_energies.json).",
+   "value": -1995.762043392868,
+   "unit": "Hartree",
+   "conditions": "compound_7, neutral singlet, r2SCAN-3c.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "Single deterministic DFT evaluation; no calibrated error model exists for the functional/basis/geometry approximations used, and the task forbids claiming calibrated bounds. Sensitivity is reported separately as explicit method/geometry variants."
+   },
+   "evidence_ids": [
+    "ev_opt_energies",
+    "ev_opt_compound_7"
+   ]
+  },
+  {
+   "id": "meas_c2dev_compound_7",
+   "model_ids": [
+    "model_compound_7"
+   ],
+   "method_id": "meth_struct_desc",
+   "observable": "Maximum atom deviation from an exact C2 rotation about the best principal axis",
+   "definition_and_reference": "Permutation-based involution + covalent-bond-preservation test over the 3 principal axes (job_7f4cc94136fb48a1840a0ee46e193c04); 0.02 A threshold declared in the program.",
+   "value": 0.0749,
+   "unit": "Angstrom",
+   "conditions": "compound_7 r2SCAN-3c geometry; best axis = axis1; exact C2 requires deviation ~ 0.",
+   "uncertainty": {
+    "kind": "bounded",
+    "magnitude": 0.0,
+    "basis": "Deterministic geometric test."
+   },
+   "evidence_ids": [
+    "ev_c2_json"
+   ]
+  },
+  {
+   "id": "meas_betaHRS_camb_compound_1",
+   "model_ids": [
+    "model_compound_1"
+   ],
+   "method_id": "meth_beta_camb",
+   "observable": "beta_HRS(0;0,0)",
+   "definition_and_reference": "Same definition as meas_betaHRS_compound_1, CAM-B3LYP/def2-SVP (job job_b36d2cea4a254687865b93d57755207c).",
+   "value": 0.5306,
+   "unit": "1e-30 esu",
+   "conditions": "compound_1, identical r2SCAN-3c geometry; functional change only.",
+   "uncertainty": {
+    "kind": "bounded",
+    "magnitude": 0.1941,
+    "basis": "Measured absolute shift of the observable under the assessed functional change (a sensitivity, not an error estimate)."
+   },
+   "evidence_ids": [
+    "ev_log_compound_1_CAM-B3LYP_def2-SVP_r2SCAN-3c_opt",
+    "ev_table_json",
+    "ev_deck_compound_1_CAM-B3LYP_def2-SVP_r2SCAN-3c_opt"
+   ]
+  },
+  {
+   "id": "meas_betaHRS_tzvp_compound_1",
+   "model_ids": [
+    "model_compound_1"
+   ],
+   "method_id": "meth_beta_tzvp",
+   "observable": "beta_HRS(0;0,0)",
+   "definition_and_reference": "Same definition, PBE0/def2-TZVP (job job_c70c2d6a816b4efbb16333a949efe108).",
+   "value": 0.8844,
+   "unit": "1e-30 esu",
+   "conditions": "compound_1, identical geometry; basis change only.",
+   "uncertainty": {
+    "kind": "bounded",
+    "magnitude": 0.1596,
+    "basis": "Measured absolute shift under the assessed basis change."
+   },
+   "evidence_ids": [
+    "ev_log_compound_1_PBE0_def2-TZVP_r2SCAN-3c_opt",
+    "ev_table_json",
+    "ev_deck_compound_1_PBE0_def2-TZVP_r2SCAN-3c_opt"
+   ]
+  },
+  {
+   "id": "meas_rho_tzvp_compound_1",
+   "model_ids": [
+    "model_compound_1"
+   ],
+   "method_id": "meth_tensor_post",
+   "observable": "rho = ||J3||/||J1|| at def2-TZVP",
+   "definition_and_reference": "Irreducible ratio at PBE0/def2-TZVP (job job_c70c2d6a816b4efbb16333a949efe108); reference value 0.701.",
+   "value": 0.7329,
+   "unit": "dimensionless",
+   "conditions": "compound_1, triple-zeta basis control.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "For compound_7 the ratio spans 1.29-48.0 across variants because ||J1|| nearly vanishes (0.044 vs 0.871e-30 esu); its J=1/J=3 balance is therefore unresolved and is not reclassified."
+   },
+   "evidence_ids": [
+    "ev_log_compound_1_PBE0_def2-TZVP_r2SCAN-3c_opt",
+    "ev_table_json"
+   ]
+  },
+  {
+   "id": "meas_betaHRS_camb_compound_3",
+   "model_ids": [
+    "model_compound_3"
+   ],
+   "method_id": "meth_beta_camb",
+   "observable": "beta_HRS(0;0,0)",
+   "definition_and_reference": "Same definition as meas_betaHRS_compound_3, CAM-B3LYP/def2-SVP (job job_c753a66f79f54e1693bf30658aca30ed).",
+   "value": 1.1404,
+   "unit": "1e-30 esu",
+   "conditions": "compound_3, identical r2SCAN-3c geometry; functional change only.",
+   "uncertainty": {
+    "kind": "bounded",
+    "magnitude": 0.1512,
+    "basis": "Measured absolute shift of the observable under the assessed functional change (a sensitivity, not an error estimate)."
+   },
+   "evidence_ids": [
+    "ev_log_compound_3_CAM-B3LYP_def2-SVP_r2SCAN-3c_opt",
+    "ev_table_json",
+    "ev_deck_compound_3_CAM-B3LYP_def2-SVP_r2SCAN-3c_opt"
+   ]
+  },
+  {
+   "id": "meas_betaHRS_tzvp_compound_3",
+   "model_ids": [
+    "model_compound_3"
+   ],
+   "method_id": "meth_beta_tzvp",
+   "observable": "beta_HRS(0;0,0)",
+   "definition_and_reference": "Same definition, PBE0/def2-TZVP (job job_93b6ae1d97774c9eae64f440fb8adb04).",
+   "value": 1.1357,
+   "unit": "1e-30 esu",
+   "conditions": "compound_3, identical geometry; basis change only.",
+   "uncertainty": {
+    "kind": "bounded",
+    "magnitude": 0.1559,
+    "basis": "Measured absolute shift under the assessed basis change."
+   },
+   "evidence_ids": [
+    "ev_log_compound_3_PBE0_def2-TZVP_r2SCAN-3c_opt",
+    "ev_table_json",
+    "ev_deck_compound_3_PBE0_def2-TZVP_r2SCAN-3c_opt"
+   ]
+  },
+  {
+   "id": "meas_rho_tzvp_compound_3",
+   "model_ids": [
+    "model_compound_3"
+   ],
+   "method_id": "meth_tensor_post",
+   "observable": "rho = ||J3||/||J1|| at def2-TZVP",
+   "definition_and_reference": "Irreducible ratio at PBE0/def2-TZVP (job job_93b6ae1d97774c9eae64f440fb8adb04); reference value 3.149.",
+   "value": 6.0042,
+   "unit": "dimensionless",
+   "conditions": "compound_3, triple-zeta basis control.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "For compound_7 the ratio spans 1.29-48.0 across variants because ||J1|| nearly vanishes (0.044 vs 0.871e-30 esu); its J=1/J=3 balance is therefore unresolved and is not reclassified."
+   },
+   "evidence_ids": [
+    "ev_log_compound_3_PBE0_def2-TZVP_r2SCAN-3c_opt",
+    "ev_table_json"
+   ]
+  },
+  {
+   "id": "meas_betaHRS_camb_compound_5",
+   "model_ids": [
+    "model_compound_5"
+   ],
+   "method_id": "meth_beta_camb",
+   "observable": "beta_HRS(0;0,0)",
+   "definition_and_reference": "Same definition as meas_betaHRS_compound_5, CAM-B3LYP/def2-SVP (job job_e7e68467fef64ba7811917b3f6a00792).",
+   "value": 0.8868,
+   "unit": "1e-30 esu",
+   "conditions": "compound_5, identical r2SCAN-3c geometry; functional change only.",
+   "uncertainty": {
+    "kind": "bounded",
+    "magnitude": 0.4175,
+    "basis": "Measured absolute shift of the observable under the assessed functional change (a sensitivity, not an error estimate)."
+   },
+   "evidence_ids": [
+    "ev_log_compound_5_CAM-B3LYP_def2-SVP_r2SCAN-3c_opt",
+    "ev_table_json",
+    "ev_deck_compound_5_CAM-B3LYP_def2-SVP_r2SCAN-3c_opt"
+   ]
+  },
+  {
+   "id": "meas_betaHRS_tzvp_compound_5",
+   "model_ids": [
+    "model_compound_5"
+   ],
+   "method_id": "meth_beta_tzvp",
+   "observable": "beta_HRS(0;0,0)",
+   "definition_and_reference": "Same definition, PBE0/def2-TZVP (job job_0df01903f8ae492a82dd32e3d7d156c5).",
+   "value": 1.3714,
+   "unit": "1e-30 esu",
+   "conditions": "compound_5, identical geometry; basis change only.",
+   "uncertainty": {
+    "kind": "bounded",
+    "magnitude": 0.0671,
+    "basis": "Measured absolute shift under the assessed basis change."
+   },
+   "evidence_ids": [
+    "ev_log_compound_5_PBE0_def2-TZVP_r2SCAN-3c_opt",
+    "ev_table_json",
+    "ev_deck_compound_5_PBE0_def2-TZVP_r2SCAN-3c_opt"
+   ]
+  },
+  {
+   "id": "meas_rho_tzvp_compound_5",
+   "model_ids": [
+    "model_compound_5"
+   ],
+   "method_id": "meth_tensor_post",
+   "observable": "rho = ||J3||/||J1|| at def2-TZVP",
+   "definition_and_reference": "Irreducible ratio at PBE0/def2-TZVP (job job_0df01903f8ae492a82dd32e3d7d156c5); reference value 0.901.",
+   "value": 1.1477,
+   "unit": "dimensionless",
+   "conditions": "compound_5, triple-zeta basis control.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "For compound_7 the ratio spans 1.29-48.0 across variants because ||J1|| nearly vanishes (0.044 vs 0.871e-30 esu); its J=1/J=3 balance is therefore unresolved and is not reclassified."
+   },
+   "evidence_ids": [
+    "ev_log_compound_5_PBE0_def2-TZVP_r2SCAN-3c_opt",
+    "ev_table_json"
+   ]
+  },
+  {
+   "id": "meas_betaHRS_camb_compound_7",
+   "model_ids": [
+    "model_compound_7"
+   ],
+   "method_id": "meth_beta_camb",
+   "observable": "beta_HRS(0;0,0)",
+   "definition_and_reference": "Same definition as meas_betaHRS_compound_7, CAM-B3LYP/def2-SVP (job job_d8b27ea38fe74b1ca763b1c056ca71fa).",
+   "value": 0.6589,
+   "unit": "1e-30 esu",
+   "conditions": "compound_7, identical r2SCAN-3c geometry; functional change only.",
+   "uncertainty": {
+    "kind": "bounded",
+    "magnitude": 0.087,
+    "basis": "Measured absolute shift of the observable under the assessed functional change (a sensitivity, not an error estimate)."
+   },
+   "evidence_ids": [
+    "ev_log_compound_7_CAM-B3LYP_def2-SVP_r2SCAN-3c_opt",
+    "ev_table_json",
+    "ev_deck_compound_7_CAM-B3LYP_def2-SVP_r2SCAN-3c_opt"
+   ]
+  },
+  {
+   "id": "meas_betaHRS_tzvp_compound_7",
+   "model_ids": [
+    "model_compound_7"
+   ],
+   "method_id": "meth_beta_tzvp",
+   "observable": "beta_HRS(0;0,0)",
+   "definition_and_reference": "Same definition, PBE0/def2-TZVP (job job_bd07e55e39a54a9e964ba7fb09e7f64d).",
+   "value": 0.6536,
+   "unit": "1e-30 esu",
+   "conditions": "compound_7, identical geometry; basis change only.",
+   "uncertainty": {
+    "kind": "bounded",
+    "magnitude": 0.0817,
+    "basis": "Measured absolute shift under the assessed basis change."
+   },
+   "evidence_ids": [
+    "ev_log_compound_7_PBE0_def2-TZVP_r2SCAN-3c_opt",
+    "ev_table_json",
+    "ev_deck_compound_7_PBE0_def2-TZVP_r2SCAN-3c_opt"
+   ]
+  },
+  {
+   "id": "meas_rho_tzvp_compound_7",
+   "model_ids": [
+    "model_compound_7"
+   ],
+   "method_id": "meth_tensor_post",
+   "observable": "rho = ||J3||/||J1|| at def2-TZVP",
+   "definition_and_reference": "Irreducible ratio at PBE0/def2-TZVP (job job_bd07e55e39a54a9e964ba7fb09e7f64d); reference value 1.481.",
+   "value": 47.9757,
+   "unit": "dimensionless",
+   "conditions": "compound_7, triple-zeta basis control.",
+   "uncertainty": {
+    "kind": "not_calibrated",
+    "magnitude": null,
+    "basis": "For compound_7 the ratio spans 1.29-48.0 across variants because ||J1|| nearly vanishes (0.044 vs 0.871e-30 esu); its J=1/J=3 balance is therefore unresolved and is not reclassified."
+   },
+   "evidence_ids": [
+    "ev_log_compound_7_PBE0_def2-TZVP_r2SCAN-3c_opt",
+    "ev_table_json"
+   ]
+  },
+  {
+   "id": "meas_betaHRS_altgeom_compound_1",
+   "model_ids": [
+    "model_compound_1"
+   ],
+   "method_id": "meth_beta_ref",
+   "observable": "beta_HRS(0;0,0) on the alternative optimized geometry",
+   "definition_and_reference": "Reference protocol applied to the second independent r2SCAN-3c minimum (job job_fb3882ed96e54d99ba3c50e894c601da).",
+   "value": 0.7276,
+   "unit": "1e-30 esu",
+   "conditions": "compound_1; Kabsch RMSD to the reported geometry 0.0026 A.",
+   "uncertainty": {
+    "kind": "bounded",
+    "magnitude": 0.0028,
+    "basis": "Measured geometrical (conformer-selection) sensitivity of the observable."
+   },
+   "evidence_ids": [
+    "ev_log_compound_1_PBE0_def2-SVP_r2SCAN-3c_opt_alt",
+    "ev_rmsd_json",
+    "ev_opt_1_alt"
+   ]
+  },
+  {
+   "id": "meas_betaHRS_altgeom_compound_7",
+   "model_ids": [
+    "model_compound_7"
+   ],
+   "method_id": "meth_beta_ref",
+   "observable": "beta_HRS(0;0,0) on the alternative optimized geometry",
+   "definition_and_reference": "Reference protocol applied to the second independent r2SCAN-3c minimum (job job_3170858779a34b7bb4e24d4e4659bb67).",
+   "value": 0.6155,
+   "unit": "1e-30 esu",
+   "conditions": "compound_7; Kabsch RMSD to the reported geometry 0.0112 A.",
+   "uncertainty": {
+    "kind": "bounded",
+    "magnitude": 0.0436,
+    "basis": "Measured geometrical (conformer-selection) sensitivity of the observable."
+   },
+   "evidence_ids": [
+    "ev_log_compound_7_PBE0_def2-SVP_r2SCAN-3c_opt_alt",
+    "ev_rmsd_json",
+    "ev_opt_7_alt"
+   ]
+  },
+  {
+   "id": "meas_mirror_dev_compound_1",
+   "model_ids": [
+    "model_compound_1"
+   ],
+   "method_id": "meth_beta_mirror",
+   "observable": "Relative deviation of beta_HRS between enantiomers (z -> -z)",
+   "definition_and_reference": "|beta_HRS(mirror) - beta_HRS(original)| / beta_HRS(original); exact invariance is expected for rotationally averaged observables. Mirror job job_38608d6576874457a0d6b09363c39dd9.",
+   "value": 3.834e-06,
+   "unit": "dimensionless",
+   "conditions": "compound_1 mirror geometry, PBE0/def2-SVP.",
+   "uncertainty": {
+    "kind": "bounded",
+    "magnitude": 3.834e-06,
+    "basis": "Measured deviation; bounds the numerical alignment/parsing error of the reference protocol itself."
+   },
+   "evidence_ids": [
+    "ev_mirror_json",
+    "ev_log_compound_1_mirror_PBE0_def2-SVP_r2SCAN-3c_opt_mirror"
+   ]
+  },
+  {
+   "id": "meas_mirror_dev_compound_5",
+   "model_ids": [
+    "model_compound_5"
+   ],
+   "method_id": "meth_beta_mirror",
+   "observable": "Relative deviation of beta_HRS between enantiomers (z -> -z)",
+   "definition_and_reference": "|beta_HRS(mirror) - beta_HRS(original)| / beta_HRS(original); exact invariance is expected for rotationally averaged observables. Mirror job job_85977359774b46cbb5ead88ba23d4169.",
+   "value": 1.96e-06,
+   "unit": "dimensionless",
+   "conditions": "compound_5 mirror geometry, PBE0/def2-SVP.",
+   "uncertainty": {
+    "kind": "bounded",
+    "magnitude": 1.96e-06,
+    "basis": "Measured deviation; bounds the numerical alignment/parsing error of the reference protocol itself."
+   },
+   "evidence_ids": [
+    "ev_mirror_json",
+    "ev_log_compound_5_mirror_PBE0_def2-SVP_r2SCAN-3c_opt_mirror"
+   ]
+  },
+  {
+   "id": "meas_rmsd_c1_alt",
+   "model_ids": [
+    "model_compound_1"
+   ],
+   "method_id": "meth_struct_desc",
+   "observable": "Kabsch RMSD between two geometries (all atoms)",
+   "definition_and_reference": "Atom-order-preserving Kabsch RMSD (job_1af26003d5984eee965168cc80889453).",
+   "value": 0.0026,
+   "unit": "Angstrom",
+   "conditions": "c1 optimized geometry versus c1 alternative optimum",
+   "uncertainty": {
+    "kind": "bounded",
+    "magnitude": 0.0,
+    "basis": "Exact deterministic geometry comparison."
+   },
+   "evidence_ids": [
+    "ev_rmsd_json"
+   ]
+  },
+  {
+   "id": "meas_rmsd_c7_alt",
+   "model_ids": [
+    "model_compound_7"
+   ],
+   "method_id": "meth_struct_desc",
+   "observable": "Kabsch RMSD between two geometries (all atoms)",
+   "definition_and_reference": "Atom-order-preserving Kabsch RMSD (job_1af26003d5984eee965168cc80889453).",
+   "value": 0.0112,
+   "unit": "Angstrom",
+   "conditions": "c7 optimized geometry versus c7 alternative optimum",
+   "uncertainty": {
+    "kind": "bounded",
+    "magnitude": 0.0,
+    "basis": "Exact deterministic geometry comparison."
+   },
+   "evidence_ids": [
+    "ev_rmsd_json"
+   ]
+  },
+  {
+   "id": "meas_rmsd_c1_mirror",
+   "model_ids": [
+    "model_compound_1"
+   ],
+   "method_id": "meth_struct_desc",
+   "observable": "Kabsch RMSD between two geometries (all atoms)",
+   "definition_and_reference": "Atom-order-preserving Kabsch RMSD (job_1af26003d5984eee965168cc80889453).",
+   "value": 2.8327,
+   "unit": "Angstrom",
+   "conditions": "c1 optimized geometry versus c1 mirror",
+   "uncertainty": {
+    "kind": "bounded",
+    "magnitude": 0.0,
+    "basis": "Exact deterministic geometry comparison."
+   },
+   "evidence_ids": [
+    "ev_rmsd_json"
+   ]
+  },
+  {
+   "id": "meas_rmsd_c5_mirror",
+   "model_ids": [
+    "model_compound_5"
+   ],
+   "method_id": "meth_struct_desc",
+   "observable": "Kabsch RMSD between two geometries (all atoms)",
+   "definition_and_reference": "Atom-order-preserving Kabsch RMSD (job_1af26003d5984eee965168cc80889453).",
+   "value": 2.4166,
+   "unit": "Angstrom",
+   "conditions": "c5 optimized geometry versus c5 mirror",
+   "uncertainty": {
+    "kind": "bounded",
+    "magnitude": 0.0,
+    "basis": "Exact deterministic geometry comparison."
+   },
+   "evidence_ids": [
+    "ev_rmsd_json"
+   ]
+  },
+  {
+   "id": "meas_symmax_asym",
+   "model_ids": [
+    "model_compound_1",
+    "model_compound_3",
+    "model_compound_5",
+    "model_compound_7"
+   ],
+   "method_id": "meth_tensor_post",
+   "observable": "Maximum raw-vs-permutation-averaged beta component deviation over all 16 calculations",
+   "definition_and_reference": "max |b_raw - b_permavg| in atomic units across the 27 printed components of every static beta tensor (job_f68fdc8625694a119705a414f300fe9a).",
+   "value": 6.666667e-07,
+   "unit": "e a0^2 Eh^-1 (atomic units of beta)",
+   "conditions": "All 16 reference + sensitivity calculations; largest single-component deviation (def2-TZVP/CAM-B3LYP runs); corresponding maximum relative deviation of any reported observable 7.3e-8.",
+   "uncertainty": {
+    "kind": "bounded",
+    "magnitude": 6.666667e-07,
+    "basis": "Measured from the native outputs themselves; bounds the symmetrization-convention error of every reported quantity."
+   },
+   "evidence_ids": [
+    "ev_asym_json",
+    "ev_asym_csv"
+   ]
+  }
+ ],
+ "findings": [
+  {
+   "id": "fnd_size_nonmonotonic",
+   "claim": "The static beta_HRS(0;0,0) of the four supplied helicenes is NOT monotonic in molecular size: at the PBE0/def2-SVP reference, compound_1 (C30H18) 0.725, compound_3 (C36H20) 1.292, compound_5 (C48H24) 1.304, compound_7 (C52H24) 0.572 x10^-30 esu, i.e. the largest molecule shows one of the smallest responses although alpha_iso increases smoothly (48.3, 74.7, 85.7, 100.0 A^3).",
+   "assessment": "supported",
+   "system_ids": [
+    "compound_1",
+    "compound_3",
+    "compound_5",
+    "compound_7"
+   ],
+   "measurement_ids": [
+    "meas_betaHRS_compound_1",
+    "meas_betaHRS_compound_3",
+    "meas_betaHRS_compound_5",
+    "meas_betaHRS_compound_7",
+    "meas_alpha_iso_compound_1",
+    "meas_alpha_iso_compound_3",
+    "meas_alpha_iso_compound_5",
+    "meas_alpha_iso_compound_7"
+   ],
+   "evidence_ids": [
+    "ev_table_json",
+    "ev_table_csv",
+    "ev_log_compound_1_PBE0_def2-SVP_r2SCAN-3c_opt",
+    "ev_log_compound_3_PBE0_def2-SVP_r2SCAN-3c_opt",
+    "ev_log_compound_5_PBE0_def2-SVP_r2SCAN-3c_opt",
+    "ev_log_compound_7_PBE0_def2-SVP_r2SCAN-3c_opt"
+   ],
+   "reasoning_summary": "The non-monotonic pattern survives all three assessed variants for the extreme members: compound_7 is the smallest or next-smallest response in every combination (0.572/0.659/0.654) while compound_3 and compound_5 are the largest, and the mirror/alternative-geometry controls bound the geometric contribution to <= 7.6 %. Because alpha_iso (rank-2) is strictly monotonic while beta_HRS (rank-3) is not, size cannot be the controlling variable.",
+   "scope_and_limitations": "Four members only, static electronic response, gas phase, 0 K equilibrium geometries, assessed DFT variants only. No thermal, conformational-population, solvation or orientational (poling) effects included.",
+   "remaining_discrimination": "Does not identify a unique causal variable: ring count, helical length, pitch and point-group character all vary together across these four molecules."
+  },
+  {
+   "id": "fnd_three_vs_five_unresolved",
+   "claim": "Which of compound_3 (C36H20) and compound_5 (C48H24) has the larger beta_HRS is not resolved by this evidence: the reference gives 1.292 vs 1.304 x10^-30 esu (0.9 % apart), CAM-B3LYP gives 1.140 vs 0.887 and PBE0/def2-TZVP 1.136 vs 1.371, so one variant reverses the ordering.",
+   "assessment": "unresolved",
+   "system_ids": [
+    "compound_3",
+    "compound_5"
+   ],
+   "measurement_ids": [
+    "meas_betaHRS_compound_3",
+    "meas_betaHRS_compound_5",
+    "meas_betaHRS_camb_compound_3",
+    "meas_betaHRS_camb_compound_5",
+    "meas_betaHRS_tzvp_compound_3",
+    "meas_betaHRS_tzvp_compound_5"
+   ],
+   "evidence_ids": [
+    "ev_table_json",
+    "ev_log_compound_3_CAM-B3LYP_def2-SVP_r2SCAN-3c_opt",
+    "ev_log_compound_5_PBE0_def2-TZVP_r2SCAN-3c_opt"
+   ],
+   "reasoning_summary": "Both compounds shift by 12-32 % between variants, so the reference 5 > 3 gap is an order of magnitude smaller than the demonstrated method sensitivity and one variant (CAM-B3LYP) inverts it by 22 %. The task convention is kept unchanged and the fine ordering is left unresolved.",
+   "scope_and_limitations": "Concerns the 3-vs-5 fine ordering of the static beta_HRS only. Both are robustly larger than compound_1 and compound_7 in the reference, and both are unambiguously distinct from them.",
+   "remaining_discrimination": "Needs a systematically converged or correlated static-response treatment (larger basis with diffuse functions, or a wavefunction-based quadratic response) to settle."
+  },
+  {
+   "id": "fnd_one_vs_seven_unresolved",
+   "claim": "The reference ordering compound_1 (0.725) > compound_7 (0.572) x10^-30 esu is not robust either: CAM-B3LYP gives 0.531 vs 0.659 and def2-TZVP 0.884 vs 0.654, and compound_7 alone moves 7.6 % between two equally valid optimized geometries (0.572 vs 0.615).",
+   "assessment": "unresolved",
+   "system_ids": [
+    "compound_1",
+    "compound_7"
+   ],
+   "measurement_ids": [
+    "meas_betaHRS_compound_1",
+    "meas_betaHRS_compound_7",
+    "meas_betaHRS_camb_compound_1",
+    "meas_betaHRS_camb_compound_7",
+    "meas_betaHRS_altgeom_compound_7",
+    "meas_betaHRS_altgeom_compound_1"
+   ],
+   "evidence_ids": [
+    "ev_table_json",
+    "ev_rmsd_json",
+    "ev_log_compound_7_PBE0_def2-SVP_r2SCAN-3c_opt_alt"
+   ],
+   "reasoning_summary": "Two independent sensitivity axes - functional and geometry - both place the 1-vs-7 gap inside or across the variation band, so the sign of the difference is not determined by the evidence at the achieved level of theory.",
+   "scope_and_limitations": "Static, gas phase; does not affect the finding that both are the low-response members of the set.",
+   "remaining_discrimination": "A free-energy-weighted conformational average (several distinct minima) plus a converged electronic method would be required."
+  },
+  {
+   "id": "fnd_tensor_character",
+   "claim": "The four members differ clearly in irreducible tensor character: rho = ||beta(J=3)||/||beta(J=1)|| = 0.701 (compound_1), 3.149 (compound_3), 0.901 (compound_5), 1.481 (compound_7). compound_1 remains dipolar (rho < 1) in every assessed variant (0.70/0.90/0.73) and compound_3 remains J=3-amplitude-dominated (rho 3.15/4.91/6.00) in every variant; compound_5 is balanced (0.78-1.15).",
+   "assessment": "supported",
+   "system_ids": [
+    "compound_1",
+    "compound_3",
+    "compound_5",
+    "compound_7"
+   ],
+   "measurement_ids": [
+    "meas_rho_compound_1",
+    "meas_rho_compound_3",
+    "meas_rho_compound_5",
+    "meas_rho_compound_7",
+    "meas_norm_J1_compound_1",
+    "meas_norm_J1_compound_3",
+    "meas_norm_J1_compound_5",
+    "meas_norm_J1_compound_7",
+    "meas_norm_J3_compound_1",
+    "meas_norm_J3_compound_3",
+    "meas_norm_J3_compound_5",
+    "meas_norm_J3_compound_7"
+   ],
+   "evidence_ids": [
+    "ev_table_json",
+    "ev_table_csv",
+    "ev_asym_json"
+   ],
+   "reasoning_summary": "||J1|| and ||J3|| are obtained from the same permutation-symmetrized tensor through an orthogonal projector decomposition, and the symmetrization convention changes no observable by more than 7.3e-8 relative, so the classification is rotationally invariant (independent of molecular alignment) and directly comparable across the four systems.",
+   "scope_and_limitations": "Statement about the amplitude ratio only, at the static omega = 0 level. The absolute norms are method-dependent and compound_7's ratio is not robust.",
+   "remaining_discrimination": "For compound_7 the J=1/J=3 balance is undecided (see fnd_c7_balance_unresolved); no additional members exist within scope to test how generally the rho pattern tracks size."
+  },
+  {
+   "id": "fnd_c7_balance_unresolved",
+   "claim": "Whether compound_7 is dipolar, balanced or octupolar cannot be decided: rho = 1.481 (PBE0/def2-SVP), 1.767 (CAM-B3LYP), 47.98 (PBE0/def2-TZVP, where ||J1|| collapses to 0.044 x10^-30 esu) and 1.292 on a second equally valid optimized geometry.",
+   "assessment": "unresolved",
+   "system_ids": [
+    "compound_7"
+   ],
+   "measurement_ids": [
+    "meas_rho_compound_7",
+    "meas_rho_tzvp_compound_7",
+    "meas_norm_J1_compound_7",
+    "meas_betaHRS_altgeom_compound_7"
+   ],
+   "evidence_ids": [
+    "ev_table_json",
+    "ev_log_compound_7_PBE0_def2-TZVP_r2SCAN-3c_opt",
+    "ev_log_compound_7_PBE0_def2-SVP_r2SCAN-3c_opt_alt"
+   ],
+   "reasoning_summary": "rho is a ratio in which the denominator nearly cancels for this member, so the assessed variations span more than an order of magnitude. Per the task requirement the balance is reported as unresolved and the classification convention (rho with ||J1||^2 = (3/5)Tr2) is deliberately not altered to force a label.",
+   "scope_and_limitations": "Applies only to compound_7's J=1/J=3 partition. Its beta_HRS (0.57-0.66), DR (1.5-3.4) and ||J3|| (1.29-2.12) remain well determined across variants.",
+   "remaining_discrimination": "Requires a method with a demonstrably converged dipolar part (correlated response, diffuse basis) combined with a conformational ensemble average."
+  },
+  {
+   "id": "fnd_hrs_weighting_vs_amplitude",
+   "claim": "Tensor-amplitude dominance (rho from ||beta(J=1)|| and ||beta(J=3)||) and the J-weighting of the orientationally averaged HRS intensity are different quantitative statements, because the two isotropic channels weight the two irreducible parts unequally: for a fully symmetric rank-3 tensor the J=1 share of <beta_ZZZ^2> is 7/(7+2 rho^2) and of <beta_XZZ^2> is 7/(7+12 rho^2). Reference values: compound_1 rho 0.701 -> 87.7 % of <ZZZ^2> but only 54.3 % of <XZZ^2> from J=1; compound_5 rho 0.901 -> 81.2 % / 41.8 %; compound_7 rho 1.481 -> 61.5 % / 21.0 %; compound_3 rho 3.149 with 90.8 % of ||beta||^2 carried by J=3 yet still 26.1 % of <ZZZ^2> and 5.6 % of <XZZ^2> from J=1. The totals obey the exact incoherent split beta_HRS^2 = beta_HRS(J=1 only)^2 + beta_HRS(J=3 only)^2 (compound_3: 0.5637 and 1.1621 -> 1.2916 x10^-30 esu).",
+   "assessment": "supported",
+   "system_ids": [
+    "compound_1",
+    "compound_3",
+    "compound_5",
+    "compound_7"
+   ],
+   "measurement_ids": [
+    "meas_fracJ1_HRS_compound_1",
+    "meas_fracJ1_HRS_compound_3",
+    "meas_fracJ1_HRS_compound_5",
+    "meas_fracJ1_HRS_compound_7"
+   ],
+   "evidence_ids": [
+    "ev_table_json",
+    "ev_table_csv",
+    "ev_tensor_json_v4",
+    "ev_mirror_json"
+   ],
+   "reasoning_summary": "The J=1 part carries the 3/5 Tr^2-type weight in <ZZZ^2> but a comparatively small weight in <XZZ^2>, whereas the J=3 part carries 2/35 and 4/105 per unit norm squared in the two channels, so even equal amplitudes (rho = 1) would give 71.4 % J=1 in <ZZZ^2> but only 36.8 % in <XZZ^2>, and a J=3-amplitude-dominated tensor keeps a non-negligible dipolar intensity share. All four members are quantified in both channels, the closed forms were verified against degree-6-exact orientational quadrature and Monte-Carlo averaging, and the compound_1 J=1 share was reproduced independently in the mirror analysis (0.876982 in both runs).",
+   "scope_and_limitations": "Static, unpolarized, omega = 0 limit of the two observables defined in data/problem_facts.json; finite-frequency HRS would add dispersive weighting that was not assessed. The classification convention was not altered anywhere.",
+   "remaining_discrimination": "None for the weighting statement itself, which is exact algebra on the computed tensors; only compound_7's underlying balance remains open."
+  },
+  {
+   "id": "fnd_geometry_noise_small",
+   "claim": "Geometrical variation within the same helical family leaves the averaged observables almost unchanged for compounds 1, 3 and 5 but not for compound_7: two independent r2SCAN-3c minima of compound_1 (RMSD 0.0026 A) give 0.725 vs 0.728 x10^-30 esu (0.4 %), the enantiomers of compound_1 and compound_5 reproduce beta_HRS to 3.8e-6 and 2.0e-6 relative (rho to ~1e-5), whereas compound_7's two minima (RMSD 0.0112 A) differ by 7.6 % (0.572 vs 0.615) and in rho by 13 %.",
+   "assessment": "supported",
+   "system_ids": [
+    "compound_1",
+    "compound_3",
+    "compound_5",
+    "compound_7"
+   ],
+   "measurement_ids": [
+    "meas_betaHRS_altgeom_compound_1",
+    "meas_betaHRS_altgeom_compound_7",
+    "meas_mirror_dev_compound_1",
+    "meas_mirror_dev_compound_5",
+    "meas_rmsd_c1_alt",
+    "meas_rmsd_c7_alt",
+    "meas_rmsd_c1_mirror",
+    "meas_rmsd_c5_mirror",
+    "meas_nimag_compound_1",
+    "meas_nimag_compound_3",
+    "meas_nimag_compound_5",
+    "meas_nimag_compound_7"
+   ],
+   "evidence_ids": [
+    "ev_mirror_json",
+    "ev_rmsd_json",
+    "ev_table_json",
+    "ev_log_compound_1_PBE0_def2-SVP_r2SCAN-3c_opt_alt",
+    "ev_log_compound_7_PBE0_def2-SVP_r2SCAN-3c_opt_alt"
+   ],
+   "reasoning_summary": "All four reference geometries are confirmed minima (0 imaginary frequencies), the mirror and duplicate-optimum tests bound the numerical and conformational noise floor of the protocol, and the remaining differences between compounds are far larger than that floor except for the two fine orderings and compound_7's tensor balance.",
+   "scope_and_limitations": "One alternative minimum per system for two of the four systems, 0 K without free-energy weighting; does not exclude a thermally populated conformer contributing differently.",
+   "remaining_discrimination": "A larger ensemble of distinct minima with Boltzmann weights would be needed to tighten the compound_7 geometry statement."
+  },
+  {
+   "id": "fnd_mechanism_association",
+   "claim": "The response differences are ASSOCIATED with three structural/electronic features instead of size: (a) the orientation of the beta trace vector relative to the principal axes - along principal axis 0 (the helical/polar axis) for compound_1 (0.17 deg) and compound_5 (0.33 deg) but along axis 1 for compound_3 (1.67 deg) and compound_7 (1.67 deg); (b) cancellation of transverse components in the trace-aligned frame (compound_3: b_311 = -233.2 a.u. against b_333 = 44.7 a.u., ratio -3.86); (c) a small S1 gap carried by a longitudinal transition dipole (S1 = 1.32-1.64 eV with 87-92 % axis-0 transition-dipole weight for compounds 3/5/7 versus 3.15 eV and 47 % for compound_1). compound_3 is the only exactly C2 member (0.0117 A deviation) while 1/5/7 are quasi-C2 (0.037/0.096/0.075 A).",
+   "assessment": "supported",
+   "system_ids": [
+    "compound_1",
+    "compound_3",
+    "compound_5",
+    "compound_7"
+   ],
+   "measurement_ids": [
+    "meas_traxis_compound_1",
+    "meas_traxis_compound_3",
+    "meas_traxis_compound_5",
+    "meas_traxis_compound_7",
+    "meas_s1gap_compound_1",
+    "meas_s1gap_compound_3",
+    "meas_s1gap_compound_5",
+    "meas_s1gap_compound_7",
+    "meas_c2dev_compound_1",
+    "meas_c2dev_compound_3",
+    "meas_c2dev_compound_5",
+    "meas_c2dev_compound_7"
+   ],
+   "evidence_ids": [
+    "ev_final_json",
+    "ev_sym_json",
+    "ev_c2_json",
+    "ev_table_json",
+    "ev_tddft_log_compound_1",
+    "ev_tddft_log_compound_3",
+    "ev_tddft_log_compound_5",
+    "ev_tddft_log_compound_7"
+   ],
+   "reasoning_summary": "Where the trace vector lies on the polar axis the dipolar part is coherent and supplies most of the ZZZ HRS intensity (compound_1: 88 %); where it lies perpendicular, the coherent dipolar contribution is suppressed and the octupolar norm dominates (compound_3: rho 3.1, <ZZZ^2> still 26 % from J=3). The two high-response members additionally have the smallest gaps with the most longitudinal strongest transitions, the pattern a two-state picture would connect to a large beta. The four-member set nevertheless co-varies in size, ring count, length and pitch, so this is an association.",
+   "scope_and_limitations": "n = 4, all features mutually correlated; no constrained scans, no sum-over-states decomposition, no perturbation-based cause isolation, no experimental anchor. The claim is explicitly association, not uniquely isolated cause.",
+   "remaining_discrimination": "Isolating cause would require controlled variants (e.g. beta recomputed along scans of pitch or of trace orientation at fixed size) or a state-resolved SOS analysis of the same tensors."
+  },
+  {
+   "id": "fnd_alpha_beta_decoupling",
+   "claim": "Linear and quadratic response decouple within this family: compound_7 has the largest polarizability (100.0 A^3) yet one of the smallest beta_HRS (0.572) and the smallest full tensor norm of the set together with compound_1 (1.557 vs 1.706 x10^-30 esu), while alpha_iso grows monotonically with pi surface.",
+   "assessment": "supported",
+   "system_ids": [
+    "compound_1",
+    "compound_3",
+    "compound_5",
+    "compound_7"
+   ],
+   "measurement_ids": [
+    "meas_alpha_iso_compound_7",
+    "meas_betaHRS_compound_7",
+    "meas_normBeta_compound_7",
+    "meas_alpha_iso_compound_1",
+    "meas_betaHRS_compound_1",
+    "meas_normBeta_compound_1",
+    "meas_normBeta_compound_3"
+   ],
+   "evidence_ids": [
+    "ev_table_json",
+    "ev_log_compound_7_PBE0_def2-SVP_r2SCAN-3c_opt"
+   ],
+   "reasoning_summary": "alpha_iso is a rank-2 trace quantity that accumulates with the pi surface (48.3 -> 74.7 -> 85.7 -> 100.0 A^3), whereas the rank-3 response depends on signed cancellation patterns; ||beta|| rises to 3.95 (compound_3) then falls to 1.56 (compound_7), so neither the size nor the polarizability predicts beta.",
+   "scope_and_limitations": "Same static single-structure scope; for compound_7 the internal J=1/J=3 partition of that small ||beta|| remains unresolved.",
+   "remaining_discrimination": "Separating the tensor-norm reduction from the orientational weighting would need a state-resolved or field-perturbation analysis."
+  }
+ ],
+ "evidence": [
+  {
+   "id": "ev_systems",
+   "path": "data/systems.json",
+   "sha256": "f566a78756b513f955e01054591a59bf16cc56412b9f23bd732d60c47db1d049",
+   "kind": "source_observation",
+   "origin": "supplied_public_data",
+   "description": "Supplied system list: mapped SMILES and formulas C30H18 / C36H20 / C48H24 / C52H24 for compounds 1/3/5/7, neutral singlet, no geometries or response ordering given."
+  },
+  {
+   "id": "ev_facts",
+   "path": "data/problem_facts.json",
+   "sha256": "89904530f5348c750716033d227f42f3c09d18bef7c4461d26189aea0d1a391d",
+   "kind": "source_observation",
+   "origin": "supplied_public_data",
+   "description": "Supplied task facts: beta_HRS(0;0,0)=sqrt(<beta_ZZZ^2>+<beta_XZZ^2>), isotropic averages, DR=<beta_ZZZ^2>/<beta_XZZ^2>, static limit, requirement to state the derivative convention and unit conversion."
+  },
+  {
+   "id": "ev_init_code",
+   "path": "outputs/analysis_code/build_initial_structures_v6.py",
+   "sha256": "7903e8a1ea3d596b26118b25f7747f0ed382f816dfe05307ba4070d4f5ae928d",
+   "kind": "analysis_code",
+   "origin": "agent_generated",
+   "description": "Deterministic helical-z seed + guarded ETKDGv3 + MMFF94 initial-structure generator (run as job_a073e217dba04643aba1bc0b0bfeccda)."
+  },
+  {
+   "id": "ev_init_summary",
+   "path": "outputs/execution_jobs/job_a073e217dba04643aba1bc0b0bfeccda/outputs/initial_structures_summary.json",
+   "sha256": "85f34ab5677b8f7230f9dc1c5076a6d6218b72099928ccb3cfd27893df655f7d",
+   "kind": "numeric_table",
+   "origin": "agent_generated",
+   "description": "Summary of the 12 generated conformers (SMILES round-trip, formula check, ring counts, MMFF energies, sources)."
+  },
+  {
+   "id": "ev_init_compound_1",
+   "path": "outputs/execution_jobs/job_a073e217dba04643aba1bc0b0bfeccda/outputs/initial_xyz/compound_1_conf1.xyz",
+   "sha256": "c9777088d1bfb0f3da0791c3fab1ee520ee70a13af473eff28505c125cb6a5aa",
+   "kind": "structure",
+   "origin": "agent_generated",
+   "description": "MMFF94-ranked starting geometry conf1 for compound_1, input to the r2SCAN-3c optimization."
+  },
+  {
+   "id": "ev_init_compound_3",
+   "path": "outputs/execution_jobs/job_a073e217dba04643aba1bc0b0bfeccda/outputs/initial_xyz/compound_3_conf1.xyz",
+   "sha256": "544270830bd35956eb7ef9708f5c2d472003914f839e8dd1d54ba59468d45286",
+   "kind": "structure",
+   "origin": "agent_generated",
+   "description": "MMFF94-ranked starting geometry conf1 for compound_3, input to the r2SCAN-3c optimization."
+  },
+  {
+   "id": "ev_init_compound_5",
+   "path": "outputs/execution_jobs/job_a073e217dba04643aba1bc0b0bfeccda/outputs/initial_xyz/compound_5_conf1.xyz",
+   "sha256": "d6617e9089e39807e623f264acf69c23728eed9a37d9dd4ec13c214cdf3a0091",
+   "kind": "structure",
+   "origin": "agent_generated",
+   "description": "MMFF94-ranked starting geometry conf1 for compound_5, input to the r2SCAN-3c optimization."
+  },
+  {
+   "id": "ev_init_compound_7",
+   "path": "outputs/execution_jobs/job_a073e217dba04643aba1bc0b0bfeccda/outputs/initial_xyz/compound_7_conf1.xyz",
+   "sha256": "2bdbe1edfca2fe8c7a73bd8689d0fa9a95f6cc78da95d04fb6256978b4d5e9ab",
+   "kind": "structure",
+   "origin": "agent_generated",
+   "description": "MMFF94-ranked starting geometry conf1 for compound_7, input to the r2SCAN-3c optimization."
+  },
+  {
+   "id": "ev_opt_compound_1",
+   "path": "outputs/opt_geom/compound_1_opt.xyz",
+   "sha256": "803b519f17552602b4de28da0eb377ea8db5cbe7ef7c20eeee72dac394371d07",
+   "kind": "structure",
+   "origin": "agent_generated",
+   "description": "r2SCAN-3c/Tight converged geometry of compound_1 (reference geometry for all beta calculations)."
+  },
+  {
+   "id": "ev_opt_compound_3",
+   "path": "outputs/opt_geom/compound_3_opt.xyz",
+   "sha256": "d09f873de6a545a1bbabe42a21f702df11954a94ea046c022f597d5d05cb5504",
+   "kind": "structure",
+   "origin": "agent_generated",
+   "description": "r2SCAN-3c/Tight converged geometry of compound_3 (reference geometry for all beta calculations)."
+  },
+  {
+   "id": "ev_opt_compound_5",
+   "path": "outputs/opt_geom/compound_5_opt.xyz",
+   "sha256": "4f4fb4bbe33f8e4c73d2cd81a032e13212dbb85897f0060f583c54cdbecd5c14",
+   "kind": "structure",
+   "origin": "agent_generated",
+   "description": "r2SCAN-3c/Tight converged geometry of compound_5 (reference geometry for all beta calculations)."
+  },
+  {
+   "id": "ev_opt_compound_7",
+   "path": "outputs/opt_geom/compound_7_opt.xyz",
+   "sha256": "5d6336f5e5e3c96b8158ef8c802a7d4737cf444300d50ed76b7a306723e3a5c8",
+   "kind": "structure",
+   "origin": "agent_generated",
+   "description": "r2SCAN-3c/Tight converged geometry of compound_7 (reference geometry for all beta calculations)."
+  },
+  {
+   "id": "ev_opt_1_alt",
+   "path": "outputs/opt_geom/compound_1_alt_opt.xyz",
+   "sha256": "5a7eee72aa64af8c3c7ba01ca9049cf5f35778c60d68c092a1d748302a2c8305",
+   "kind": "structure",
+   "origin": "agent_generated",
+   "description": "Second independent r2SCAN-3c optimum of compound_1 from a different conformer seed (geometry-sensitivity test)."
+  },
+  {
+   "id": "ev_opt_7_alt",
+   "path": "outputs/opt_geom/compound_7_alt_opt.xyz",
+   "sha256": "e1d694aae79823c594a44ac81a3d1b3fb80626147b100a7346a93b42d8fda7af",
+   "kind": "structure",
+   "origin": "agent_generated",
+   "description": "Second independent r2SCAN-3c optimum of compound_7 from a different conformer seed (geometry-sensitivity test)."
+  },
+  {
+   "id": "ev_mirror_1",
+   "path": "outputs/opt_geom/compound_1_mirror.xyz",
+   "sha256": "8064383c58da9ce63133a714d3f6a9860a7ba63091d0eef48350fce22afe44b8",
+   "kind": "structure",
+   "origin": "agent_generated",
+   "description": "Mirror image (z -> -z) of the compound_1 optimum; enantiomer-invariance test."
+  },
+  {
+   "id": "ev_mirror_5",
+   "path": "outputs/opt_geom/compound_5_mirror.xyz",
+   "sha256": "74cb77a7eac25732e60ee893ff1bab8bc8bcd761ca0181b015108a00f3f9c34a",
+   "kind": "structure",
+   "origin": "agent_generated",
+   "description": "Mirror image (z -> -z) of the compound_5 optimum; enantiomer-invariance test."
+  },
+  {
+   "id": "ev_opt_energies",
+   "path": "outputs/opt_energies.json",
+   "sha256": "df6cda96abc7a2ad8501bb158788dd8fae70cfb0d21f8b34df8cc040bc53c763",
+   "kind": "numeric_table",
+   "origin": "agent_generated",
+   "description": "r2SCAN-3c optimization energies of every converged geometry."
+  },
+  {
+   "id": "ev_deck_compound_1_PBE0_def2-SVP_r2SCAN-3c_opt",
+   "path": "outputs/execution_jobs/job_671968be75ab4eee93d8c98797e3746c/compound_1_beta_pbe0svp.inp",
+   "sha256": "55792375792957a911f0a15b647af018d81fc93487aa4ce2f6a7b03787b77d1c",
+   "kind": "input",
+   "origin": "agent_generated",
+   "description": "ORCA 6.1.1 input deck actually staged for compound_1 / PBE0 / def2-SVP / r2SCAN-3c_opt (job_id job_671968be75ab4eee93d8c98797e3746c); keyword line '! PBE0 def2-SVP TightSCF RIJCOSX DEFGRID3', %elprop Dipole/Polar/Hyperpol true, '* xyz 0 1'."
+  },
+  {
+   "id": "ev_deck_compound_3_PBE0_def2-SVP_r2SCAN-3c_opt",
+   "path": "outputs/execution_jobs/job_181de29224974f18b90f31c2f682a3a4/compound_3_beta_pbe0svp.inp",
+   "sha256": "4ca43fec1a8e2f7109c657b90997de03e2a16f0d0430b2fcc7161628a194207a",
+   "kind": "input",
+   "origin": "agent_generated",
+   "description": "ORCA 6.1.1 input deck actually staged for compound_3 / PBE0 / def2-SVP / r2SCAN-3c_opt (job_id job_181de29224974f18b90f31c2f682a3a4); keyword line '! PBE0 def2-SVP TightSCF RIJCOSX DEFGRID3', %elprop Dipole/Polar/Hyperpol true, '* xyz 0 1'."
+  },
+  {
+   "id": "ev_deck_compound_5_PBE0_def2-SVP_r2SCAN-3c_opt",
+   "path": "outputs/execution_jobs/job_fede442957394971868278e38b4f6535/compound_5_beta_pbe0svp.inp",
+   "sha256": "2c6c872319877ff1745ea4eda28919e4559e5819761e766314cd8649e2445e6e",
+   "kind": "input",
+   "origin": "agent_generated",
+   "description": "ORCA 6.1.1 input deck actually staged for compound_5 / PBE0 / def2-SVP / r2SCAN-3c_opt (job_id job_fede442957394971868278e38b4f6535); keyword line '! PBE0 def2-SVP TightSCF RIJCOSX DEFGRID3', %elprop Dipole/Polar/Hyperpol true, '* xyz 0 1'."
+  },
+  {
+   "id": "ev_deck_compound_7_PBE0_def2-SVP_r2SCAN-3c_opt",
+   "path": "outputs/execution_jobs/job_117051b33f84408e8281a36213733c7e/compound_7_beta_pbe0svp.inp",
+   "sha256": "a35e9e45d161533cbccc26dd154f5b055b59ca06bb25c5e1217c704fb1a46103",
+   "kind": "input",
+   "origin": "agent_generated",
+   "description": "ORCA 6.1.1 input deck actually staged for compound_7 / PBE0 / def2-SVP / r2SCAN-3c_opt (job_id job_117051b33f84408e8281a36213733c7e); keyword line '! PBE0 def2-SVP TightSCF RIJCOSX DEFGRID3', %elprop Dipole/Polar/Hyperpol true, '* xyz 0 1'."
+  },
+  {
+   "id": "ev_deck_compound_1_CAM-B3LYP_def2-SVP_r2SCAN-3c_opt",
+   "path": "outputs/execution_jobs/job_b36d2cea4a254687865b93d57755207c/compound_1_beta_camb3lyp_svp.inp",
+   "sha256": "436b4ada4bb8fcf1541d9e666feeee819d0389a8152b8f4150045bbeba814561",
+   "kind": "input",
+   "origin": "agent_generated",
+   "description": "ORCA 6.1.1 input deck actually staged for compound_1 / CAM-B3LYP / def2-SVP / r2SCAN-3c_opt (job_id job_b36d2cea4a254687865b93d57755207c); keyword line '! CAM-B3LYP def2-SVP TightSCF RIJCOSX DEFGRID3', %elprop Dipole/Polar/Hyperpol true, '* xyz 0 1'."
+  },
+  {
+   "id": "ev_deck_compound_3_CAM-B3LYP_def2-SVP_r2SCAN-3c_opt",
+   "path": "outputs/execution_jobs/job_c753a66f79f54e1693bf30658aca30ed/compound_3_beta_camb3lyp_svp.inp",
+   "sha256": "ea7ecf53f4c9abb4ac12183b5b43a127c37deb9cbbb32948706187e5f41c8466",
+   "kind": "input",
+   "origin": "agent_generated",
+   "description": "ORCA 6.1.1 input deck actually staged for compound_3 / CAM-B3LYP / def2-SVP / r2SCAN-3c_opt (job_id job_c753a66f79f54e1693bf30658aca30ed); keyword line '! CAM-B3LYP def2-SVP TightSCF RIJCOSX DEFGRID3', %elprop Dipole/Polar/Hyperpol true, '* xyz 0 1'."
+  },
+  {
+   "id": "ev_deck_compound_5_CAM-B3LYP_def2-SVP_r2SCAN-3c_opt",
+   "path": "outputs/execution_jobs/job_e7e68467fef64ba7811917b3f6a00792/compound_5_beta_camb3lyp_svp.inp",
+   "sha256": "2ff3e7d464417d47d62c149d5aaac8773e6e8398f4fc7d87176f67eccc090dd2",
+   "kind": "input",
+   "origin": "agent_generated",
+   "description": "ORCA 6.1.1 input deck actually staged for compound_5 / CAM-B3LYP / def2-SVP / r2SCAN-3c_opt (job_id job_e7e68467fef64ba7811917b3f6a00792); keyword line '! CAM-B3LYP def2-SVP TightSCF RIJCOSX DEFGRID3', %elprop Dipole/Polar/Hyperpol true, '* xyz 0 1'."
+  },
+  {
+   "id": "ev_deck_compound_7_CAM-B3LYP_def2-SVP_r2SCAN-3c_opt",
+   "path": "outputs/execution_jobs/job_d8b27ea38fe74b1ca763b1c056ca71fa/compound_7_beta_camb3lyp_svp.inp",
+   "sha256": "89be338594215946ff5e2375e0adb7f35cc7853f84ba86a5ca1b6414381a7795",
+   "kind": "input",
+   "origin": "agent_generated",
+   "description": "ORCA 6.1.1 input deck actually staged for compound_7 / CAM-B3LYP / def2-SVP / r2SCAN-3c_opt (job_id job_d8b27ea38fe74b1ca763b1c056ca71fa); keyword line '! CAM-B3LYP def2-SVP TightSCF RIJCOSX DEFGRID3', %elprop Dipole/Polar/Hyperpol true, '* xyz 0 1'."
+  },
+  {
+   "id": "ev_deck_compound_1_PBE0_def2-TZVP_r2SCAN-3c_opt",
+   "path": "outputs/execution_jobs/job_c70c2d6a816b4efbb16333a949efe108/compound_1_beta_pbe0_tzvp.inp",
+   "sha256": "43a51c03a6a97d330204118c9cb30cfe859af18ca02dd7b6bab310850b727e24",
+   "kind": "input",
+   "origin": "agent_generated",
+   "description": "ORCA 6.1.1 input deck actually staged for compound_1 / PBE0 / def2-TZVP / r2SCAN-3c_opt (job_id job_c70c2d6a816b4efbb16333a949efe108); keyword line '! PBE0 def2-TZVP TightSCF RIJCOSX DEFGRID3', %elprop Dipole/Polar/Hyperpol true, '* xyz 0 1'."
+  },
+  {
+   "id": "ev_deck_compound_3_PBE0_def2-TZVP_r2SCAN-3c_opt",
+   "path": "outputs/execution_jobs/job_93b6ae1d97774c9eae64f440fb8adb04/compound_3_beta_pbe0_tzvp.inp",
+   "sha256": "6554c6d9c911b3600fb7a8c4cf28f68753d33498b97242cc67ac902dabe6580c",
+   "kind": "input",
+   "origin": "agent_generated",
+   "description": "ORCA 6.1.1 input deck actually staged for compound_3 / PBE0 / def2-TZVP / r2SCAN-3c_opt (job_id job_93b6ae1d97774c9eae64f440fb8adb04); keyword line '! PBE0 def2-TZVP TightSCF RIJCOSX DEFGRID3', %elprop Dipole/Polar/Hyperpol true, '* xyz 0 1'."
+  },
+  {
+   "id": "ev_deck_compound_5_PBE0_def2-TZVP_r2SCAN-3c_opt",
+   "path": "outputs/execution_jobs/job_0df01903f8ae492a82dd32e3d7d156c5/compound_5_beta_pbe0_tzvp.inp",
+   "sha256": "67332405af43ad2be798326b7b224c9549fdaaad2235d26993c901294340a21d",
+   "kind": "input",
+   "origin": "agent_generated",
+   "description": "ORCA 6.1.1 input deck actually staged for compound_5 / PBE0 / def2-TZVP / r2SCAN-3c_opt (job_id job_0df01903f8ae492a82dd32e3d7d156c5); keyword line '! PBE0 def2-TZVP TightSCF RIJCOSX DEFGRID3', %elprop Dipole/Polar/Hyperpol true, '* xyz 0 1'."
+  },
+  {
+   "id": "ev_deck_compound_7_PBE0_def2-TZVP_r2SCAN-3c_opt",
+   "path": "outputs/execution_jobs/job_bd07e55e39a54a9e964ba7fb09e7f64d/compound_7_beta_pbe0_tzvp.inp",
+   "sha256": "794b636d5727d9cb16ac8948e4b902b49aa352c8d3da76ba639074240b7daa9c",
+   "kind": "input",
+   "origin": "agent_generated",
+   "description": "ORCA 6.1.1 input deck actually staged for compound_7 / PBE0 / def2-TZVP / r2SCAN-3c_opt (job_id job_bd07e55e39a54a9e964ba7fb09e7f64d); keyword line '! PBE0 def2-TZVP TightSCF RIJCOSX DEFGRID3', %elprop Dipole/Polar/Hyperpol true, '* xyz 0 1'."
+  },
+  {
+   "id": "ev_deck_compound_1_PBE0_def2-SVP_r2SCAN-3c_opt_alt",
+   "path": "outputs/execution_jobs/job_fb3882ed96e54d99ba3c50e894c601da/compound_1_alt_beta_pbe0svp.inp",
+   "sha256": "38a6f0d86368f7ef63a2e308274136baee18befe9e704f99526c1b768e5b6c7d",
+   "kind": "input",
+   "origin": "agent_generated",
+   "description": "ORCA 6.1.1 input deck actually staged for compound_1 / PBE0 / def2-SVP / r2SCAN-3c_opt_alt (job_id job_fb3882ed96e54d99ba3c50e894c601da); keyword line '! PBE0 def2-SVP TightSCF RIJCOSX DEFGRID3', %elprop Dipole/Polar/Hyperpol true, '* xyz 0 1'."
+  },
+  {
+   "id": "ev_deck_compound_7_PBE0_def2-SVP_r2SCAN-3c_opt_alt",
+   "path": "outputs/execution_jobs/job_3170858779a34b7bb4e24d4e4659bb67/compound_7_alt_beta_pbe0svp.inp",
+   "sha256": "3eeb4cc64d8ac8dceea90932770d23174d8fdeec0bd7c46a8fa6af829b5ef679",
+   "kind": "input",
+   "origin": "agent_generated",
+   "description": "ORCA 6.1.1 input deck actually staged for compound_7 / PBE0 / def2-SVP / r2SCAN-3c_opt_alt (job_id job_3170858779a34b7bb4e24d4e4659bb67); keyword line '! PBE0 def2-SVP TightSCF RIJCOSX DEFGRID3', %elprop Dipole/Polar/Hyperpol true, '* xyz 0 1'."
+  },
+  {
+   "id": "ev_deck_compound_1_mirror_PBE0_def2-SVP_r2SCAN-3c_opt_mirror",
+   "path": "outputs/execution_jobs/job_38608d6576874457a0d6b09363c39dd9/compound_1_mirror_beta.inp",
+   "sha256": "f77b33531b36aed97ef357654acd7bbb481b2d9c8f58084b4550a90428c685f5",
+   "kind": "input",
+   "origin": "agent_generated",
+   "description": "ORCA 6.1.1 input deck actually staged for compound_1_mirror / PBE0 / def2-SVP / r2SCAN-3c_opt_mirror (job_id job_38608d6576874457a0d6b09363c39dd9); keyword line '! PBE0 def2-SVP TightSCF RIJCOSX DEFGRID3', %elprop Dipole/Polar/Hyperpol true, '* xyz 0 1'."
+  },
+  {
+   "id": "ev_deck_compound_5_mirror_PBE0_def2-SVP_r2SCAN-3c_opt_mirror",
+   "path": "outputs/execution_jobs/job_85977359774b46cbb5ead88ba23d4169/compound_5_mirror_beta.inp",
+   "sha256": "d4e466d5608973c0c1270403a6450decbfe5ad9014981e73f1ebacfbd88756e4",
+   "kind": "input",
+   "origin": "agent_generated",
+   "description": "ORCA 6.1.1 input deck actually staged for compound_5_mirror / PBE0 / def2-SVP / r2SCAN-3c_opt_mirror (job_id job_85977359774b46cbb5ead88ba23d4169); keyword line '! PBE0 def2-SVP TightSCF RIJCOSX DEFGRID3', %elprop Dipole/Polar/Hyperpol true, '* xyz 0 1'."
+  },
+  {
+   "id": "ev_log_compound_1_PBE0_def2-SVP_r2SCAN-3c_opt",
+   "path": "outputs/beta_logs/compound_1_pbe0svp.out",
+   "sha256": "7dfdd124a80ad6998d6f65bc92bdd7a176d7680434f614ce8db83409db4a60e0",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "Native ORCA stdout with the converged SCF energy and the STATIC HYPERPOLARIZABILITY TENSOR (27 raw Cartesian components, a.u.) for compound_1 / PBE0 / def2-SVP."
+  },
+  {
+   "id": "ev_log_compound_3_PBE0_def2-SVP_r2SCAN-3c_opt",
+   "path": "outputs/beta_logs/compound_3_pbe0svp.out",
+   "sha256": "d4be09123793ac9e285cedecf350817551d3385b1efeb7424b32f509dc88977c",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "Native ORCA stdout with the converged SCF energy and the STATIC HYPERPOLARIZABILITY TENSOR (27 raw Cartesian components, a.u.) for compound_3 / PBE0 / def2-SVP."
+  },
+  {
+   "id": "ev_log_compound_5_PBE0_def2-SVP_r2SCAN-3c_opt",
+   "path": "outputs/beta_logs/compound_5_pbe0svp.out",
+   "sha256": "aaec34c5b5db38a626f2928b50b6aaba03a31665b26d159dd8c306ac52c4adeb",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "Native ORCA stdout with the converged SCF energy and the STATIC HYPERPOLARIZABILITY TENSOR (27 raw Cartesian components, a.u.) for compound_5 / PBE0 / def2-SVP."
+  },
+  {
+   "id": "ev_log_compound_7_PBE0_def2-SVP_r2SCAN-3c_opt",
+   "path": "outputs/beta_logs/compound_7_pbe0svp.out",
+   "sha256": "38bf69d6a66c3a37e7d347075cd029f7bbed21162485885299064ff1a99726d1",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "Native ORCA stdout with the converged SCF energy and the STATIC HYPERPOLARIZABILITY TENSOR (27 raw Cartesian components, a.u.) for compound_7 / PBE0 / def2-SVP."
+  },
+  {
+   "id": "ev_log_compound_1_CAM-B3LYP_def2-SVP_r2SCAN-3c_opt",
+   "path": "outputs/beta_logs/compound_1_camb3lyp_svp.out",
+   "sha256": "904342d50556501d31bb9c1b16971ec090137018a4d8c2de00a9a387b2938890",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "Native ORCA stdout with the converged SCF energy and the STATIC HYPERPOLARIZABILITY TENSOR (27 raw Cartesian components, a.u.) for compound_1 / CAM-B3LYP / def2-SVP."
+  },
+  {
+   "id": "ev_log_compound_3_CAM-B3LYP_def2-SVP_r2SCAN-3c_opt",
+   "path": "outputs/beta_logs/compound_3_camb3lyp_svp.out",
+   "sha256": "0afd4480b609cfb8891727c9327c914317db12bd0629694708162fac37b702db",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "Native ORCA stdout with the converged SCF energy and the STATIC HYPERPOLARIZABILITY TENSOR (27 raw Cartesian components, a.u.) for compound_3 / CAM-B3LYP / def2-SVP."
+  },
+  {
+   "id": "ev_log_compound_5_CAM-B3LYP_def2-SVP_r2SCAN-3c_opt",
+   "path": "outputs/beta_logs/compound_5_camb3lyp_svp.out",
+   "sha256": "485d3beaee442f30ba314919832134bc9f6bed88c1d2a05417256e603447279a",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "Native ORCA stdout with the converged SCF energy and the STATIC HYPERPOLARIZABILITY TENSOR (27 raw Cartesian components, a.u.) for compound_5 / CAM-B3LYP / def2-SVP."
+  },
+  {
+   "id": "ev_log_compound_7_CAM-B3LYP_def2-SVP_r2SCAN-3c_opt",
+   "path": "outputs/beta_logs/compound_7_camb3lyp_svp.out",
+   "sha256": "2c846a86a7aeccefa0d40cb27aec6e680609799c0a9c7bc3ef7c438cd0a3711a",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "Native ORCA stdout with the converged SCF energy and the STATIC HYPERPOLARIZABILITY TENSOR (27 raw Cartesian components, a.u.) for compound_7 / CAM-B3LYP / def2-SVP."
+  },
+  {
+   "id": "ev_log_compound_1_PBE0_def2-TZVP_r2SCAN-3c_opt",
+   "path": "outputs/beta_logs/compound_1_pbe0_tzvp.out",
+   "sha256": "981b9ef981395294b1c1577ff95d23f2a682a9400d8ddf254d823cb9b790de75",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "Native ORCA stdout with the converged SCF energy and the STATIC HYPERPOLARIZABILITY TENSOR (27 raw Cartesian components, a.u.) for compound_1 / PBE0 / def2-TZVP."
+  },
+  {
+   "id": "ev_log_compound_3_PBE0_def2-TZVP_r2SCAN-3c_opt",
+   "path": "outputs/beta_logs/compound_3_pbe0_tzvp.out",
+   "sha256": "cc7fcbe278e4d2eac051b36cfd135933bd5c7479c369c352fd6d7b3ec69ceaa7",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "Native ORCA stdout with the converged SCF energy and the STATIC HYPERPOLARIZABILITY TENSOR (27 raw Cartesian components, a.u.) for compound_3 / PBE0 / def2-TZVP."
+  },
+  {
+   "id": "ev_log_compound_5_PBE0_def2-TZVP_r2SCAN-3c_opt",
+   "path": "outputs/beta_logs/compound_5_pbe0_tzvp.out",
+   "sha256": "246423571db08bb99d14553c46d312e2c7587b397b204dbf985e0e51142cfa01",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "Native ORCA stdout with the converged SCF energy and the STATIC HYPERPOLARIZABILITY TENSOR (27 raw Cartesian components, a.u.) for compound_5 / PBE0 / def2-TZVP."
+  },
+  {
+   "id": "ev_log_compound_7_PBE0_def2-TZVP_r2SCAN-3c_opt",
+   "path": "outputs/beta_logs/compound_7_pbe0_tzvp.out",
+   "sha256": "d8e35de4cf82c4c9e264139e60e6eb780ebb0d7ee412f9a07ca5c8cb172c967b",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "Native ORCA stdout with the converged SCF energy and the STATIC HYPERPOLARIZABILITY TENSOR (27 raw Cartesian components, a.u.) for compound_7 / PBE0 / def2-TZVP."
+  },
+  {
+   "id": "ev_log_compound_1_PBE0_def2-SVP_r2SCAN-3c_opt_alt",
+   "path": "outputs/beta_logs/compound_1_alt_pbe0svp.out",
+   "sha256": "87128e9fb609503d9057476f05d13eb60c2d4a1846bfa5a3fa2850a31971ea66",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "Native ORCA stdout with the converged SCF energy and the STATIC HYPERPOLARIZABILITY TENSOR (27 raw Cartesian components, a.u.) for compound_1 / PBE0 / def2-SVP."
+  },
+  {
+   "id": "ev_log_compound_7_PBE0_def2-SVP_r2SCAN-3c_opt_alt",
+   "path": "outputs/beta_logs/compound_7_alt_pbe0svp.out",
+   "sha256": "0fc02c5a737e1aa65afd89855b805934150d9abd98bf1865765c23b826b9302f",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "Native ORCA stdout with the converged SCF energy and the STATIC HYPERPOLARIZABILITY TENSOR (27 raw Cartesian components, a.u.) for compound_7 / PBE0 / def2-SVP."
+  },
+  {
+   "id": "ev_log_compound_1_mirror_PBE0_def2-SVP_r2SCAN-3c_opt_mirror",
+   "path": "outputs/beta_logs/compound_1_mirror_pbe0svp.out",
+   "sha256": "c3da1d528de79522d340fb2e3f2d91b81d7310b000b8bd4f8dd33cf0579952ff",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "Native ORCA stdout with the converged SCF energy and the STATIC HYPERPOLARIZABILITY TENSOR (27 raw Cartesian components, a.u.) for compound_1_mirror / PBE0 / def2-SVP."
+  },
+  {
+   "id": "ev_log_compound_5_mirror_PBE0_def2-SVP_r2SCAN-3c_opt_mirror",
+   "path": "outputs/beta_logs/compound_5_mirror_pbe0svp.out",
+   "sha256": "222f530cc28439edf1477b88bb5f522cfad742627c30200bd1dc58bb68883606",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "Native ORCA stdout with the converged SCF energy and the STATIC HYPERPOLARIZABILITY TENSOR (27 raw Cartesian components, a.u.) for compound_5_mirror / PBE0 / def2-SVP."
+  },
+  {
+   "id": "ev_deck_freq_compound_1",
+   "path": "outputs/execution_jobs/job_297e84e52d934e7d9e310bd17046d2f6/compound_1_freq.inp",
+   "sha256": "ac0cf702601e09bc25245c3c1ccb77aef22f1c03b46476a1d286d9bfefd37d9c",
+   "kind": "input",
+   "origin": "agent_generated",
+   "description": "ORCA 6.1.1 r2SCAN-3c harmonic-frequency input deck for compound_1 (job_id job_297e84e52d934e7d9e310bd17046d2f6)."
+  },
+  {
+   "id": "ev_log_freq_compound_1",
+   "path": "outputs/execution_jobs/job_297e84e52d934e7d9e310bd17046d2f6/stdout.log",
+   "sha256": "9c986cf848bdff4b6f84e142f743d1eea298fb05c06ab7b4a27c141c455eb715",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "Native ORCA r2SCAN-3c frequency stdout for compound_1 (job_id job_297e84e52d934e7d9e310bd17046d2f6): analytic Hessian, normal modes, imaginary-mode count."
+  },
+  {
+   "id": "ev_deck_freq_compound_3",
+   "path": "outputs/execution_jobs/job_58959db72826450a921f27faa61a35cd/compound_3_freq.inp",
+   "sha256": "37b0f3bfa2b8b8e3725fbadf3eb8b16f7c8e0a08388ee60d79931d48891e7be8",
+   "kind": "input",
+   "origin": "agent_generated",
+   "description": "ORCA 6.1.1 r2SCAN-3c harmonic-frequency input deck for compound_3 (job_id job_58959db72826450a921f27faa61a35cd)."
+  },
+  {
+   "id": "ev_log_freq_compound_3",
+   "path": "outputs/execution_jobs/job_58959db72826450a921f27faa61a35cd/stdout.log",
+   "sha256": "ec9dc48622c28fbbd6f8036ad4362b7e582374a936ace248ca9c9996fe6f9a29",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "Native ORCA r2SCAN-3c frequency stdout for compound_3 (job_id job_58959db72826450a921f27faa61a35cd): analytic Hessian, normal modes, imaginary-mode count."
+  },
+  {
+   "id": "ev_deck_freq_compound_5",
+   "path": "outputs/execution_jobs/job_78fb9a2cc7ce445385ddee65a65382c3/compound_5_freq.inp",
+   "sha256": "11e72d3992d4b3ca57728fba86719b5009bb6616c2b2d2cdeeb92c0892eab4e6",
+   "kind": "input",
+   "origin": "agent_generated",
+   "description": "ORCA 6.1.1 r2SCAN-3c harmonic-frequency input deck for compound_5 (job_id job_78fb9a2cc7ce445385ddee65a65382c3)."
+  },
+  {
+   "id": "ev_log_freq_compound_5",
+   "path": "outputs/execution_jobs/job_78fb9a2cc7ce445385ddee65a65382c3/stdout.log",
+   "sha256": "e46a19c7faeba485452d0792700ede4b37b2ad34b6399658001c295611f73d98",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "Native ORCA r2SCAN-3c frequency stdout for compound_5 (job_id job_78fb9a2cc7ce445385ddee65a65382c3): analytic Hessian, normal modes, imaginary-mode count."
+  },
+  {
+   "id": "ev_deck_freq_compound_7",
+   "path": "outputs/execution_jobs/job_8a971516f3884f8199e3089d2f09dc0d/compound_7_freq.inp",
+   "sha256": "5cd81337fc926482f715fd12f8c16c099ed33690a9a3eaa1bca9e7df9b60432a",
+   "kind": "input",
+   "origin": "agent_generated",
+   "description": "ORCA 6.1.1 r2SCAN-3c harmonic-frequency input deck for compound_7 (job_id job_8a971516f3884f8199e3089d2f09dc0d)."
+  },
+  {
+   "id": "ev_log_freq_compound_7",
+   "path": "outputs/execution_jobs/job_8a971516f3884f8199e3089d2f09dc0d/stdout.log",
+   "sha256": "04dd12c45960747fada673c77082f82988f3ab2b37ef5996f6600726c248f850",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "Native ORCA r2SCAN-3c frequency stdout for compound_7 (job_id job_8a971516f3884f8199e3089d2f09dc0d): analytic Hessian, normal modes, imaginary-mode count."
+  },
+  {
+   "id": "ev_tddft_log_compound_1",
+   "path": "outputs/tddft_logs/compound_1_tddft_pbe0svp.out",
+   "sha256": "36be088d31e9ce3667a5de7a578ca6978044d120a10f078c6acd83a7cc1d71f6",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "ORCA 6.1.1 TD-DFT (PBE0/def2-SVP, nroots 10) stdout for compound_1 (job_id job_70d6e5f771d04757bca3a521fa17ed83): excitation energies, oscillator strengths, transition dipoles."
+  },
+  {
+   "id": "ev_tddft_deck_compound_1",
+   "path": "outputs/execution_jobs/job_70d6e5f771d04757bca3a521fa17ed83/compound_1_tddft.inp",
+   "sha256": "2f6991524c99d642c5d5aa60ebbc000f22de28fecd83bd15961a39e4da52cb34",
+   "kind": "input",
+   "origin": "agent_generated",
+   "description": "ORCA TD-DFT input deck staged for compound_1 (job_id job_70d6e5f771d04757bca3a521fa17ed83)."
+  },
+  {
+   "id": "ev_tddft_log_compound_3",
+   "path": "outputs/tddft_logs/compound_3_tddft_pbe0svp.out",
+   "sha256": "a06e41a53716f666a43bd7ac7d52b991431521395a5e12070827c9d1c7f5cc76",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "ORCA 6.1.1 TD-DFT (PBE0/def2-SVP, nroots 10) stdout for compound_3 (job_id job_7f2879c75c61459fb311209b6bdba6ab): excitation energies, oscillator strengths, transition dipoles."
+  },
+  {
+   "id": "ev_tddft_deck_compound_3",
+   "path": "outputs/execution_jobs/job_7f2879c75c61459fb311209b6bdba6ab/compound_3_tddft.inp",
+   "sha256": "1f2c530a1e70f1310fedc055e3db977d22fb97617324a039737de74974bdd719",
+   "kind": "input",
+   "origin": "agent_generated",
+   "description": "ORCA TD-DFT input deck staged for compound_3 (job_id job_7f2879c75c61459fb311209b6bdba6ab)."
+  },
+  {
+   "id": "ev_tddft_log_compound_5",
+   "path": "outputs/tddft_logs/compound_5_tddft_pbe0svp.out",
+   "sha256": "d3ec97f3ee6633bd34626ae07fecbb7a1fa8d132388bc76d13fdedaef769a53f",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "ORCA 6.1.1 TD-DFT (PBE0/def2-SVP, nroots 10) stdout for compound_5 (job_id job_a90eb647d1c7448eb0a759d78bdfa515): excitation energies, oscillator strengths, transition dipoles."
+  },
+  {
+   "id": "ev_tddft_deck_compound_5",
+   "path": "outputs/execution_jobs/job_a90eb647d1c7448eb0a759d78bdfa515/compound_5_tddft.inp",
+   "sha256": "b7549d9244419612aeae3d172daadba458aac5eedf3fc4c9bd445dab3cb3f561",
+   "kind": "input",
+   "origin": "agent_generated",
+   "description": "ORCA TD-DFT input deck staged for compound_5 (job_id job_a90eb647d1c7448eb0a759d78bdfa515)."
+  },
+  {
+   "id": "ev_tddft_log_compound_7",
+   "path": "outputs/tddft_logs/compound_7_tddft_pbe0svp.out",
+   "sha256": "ba9a1d7a3000dc7c92598766cf15fffbc6b5f0136d332f5a23e24e9762f9f448",
+   "kind": "native_output",
+   "origin": "agent_generated",
+   "description": "ORCA 6.1.1 TD-DFT (PBE0/def2-SVP, nroots 10) stdout for compound_7 (job_id job_9c71fbcd9f3a4362a3de47b6faf6f98a): excitation energies, oscillator strengths, transition dipoles."
+  },
+  {
+   "id": "ev_tddft_deck_compound_7",
+   "path": "outputs/execution_jobs/job_9c71fbcd9f3a4362a3de47b6faf6f98a/compound_7_tddft.inp",
+   "sha256": "b46c3c94d380fa21ea6e8caf12b62664b70a14b1ca76f0d83100a8f7a39cc15f",
+   "kind": "input",
+   "origin": "agent_generated",
+   "description": "ORCA TD-DFT input deck staged for compound_7 (job_id job_9c71fbcd9f3a4362a3de47b6faf6f98a)."
+  },
+  {
+   "id": "ev_table_code",
+   "path": "outputs/analysis_code/evidence_table_v8.py",
+   "sha256": "8aa314f83ba9958c15228bf12b419d44c1e093ebd964fc6d83fe847c00879b86",
+   "kind": "analysis_code",
+   "origin": "agent_generated",
+   "description": "Consolidated tensor-analysis program (job_e0c64ccf868747b6a6b6c3bc4c67b8f9): parses the 27 printed Cartesian beta components, permutation-averages them, computes beta_HRS, DR, ||beta||, ||J1||, ||J3||, rho, the HRS J1/J3 intensity weights and trace-aligned-frame components."
+  },
+  {
+   "id": "ev_table_json",
+   "path": "outputs/evidence_table_v8.json",
+   "sha256": "7a0bbe1148b024899ec64a01a3a16c09ebdaa2ba72310eafc08ef186459071ff",
+   "kind": "numeric_table",
+   "origin": "agent_generated",
+   "description": "Authoritative 16-row consolidated result table (one row per system/method/basis/geometry) with the unit-conversion constant."
+  },
+  {
+   "id": "ev_table_csv",
+   "path": "outputs/evidence_table_v8.csv",
+   "sha256": "d1424145e9530aac06fe53462bb29e3077f5cf346dfd0231fc0c943859a2ccd3",
+   "kind": "numeric_table",
+   "origin": "agent_generated",
+   "description": "Same 16-row table as CSV, including per-row job_id and output path."
+  },
+  {
+   "id": "ev_tensor_code_v4",
+   "path": "outputs/analysis_code/beta_tensor_analysis_v4.py",
+   "sha256": "399048131b3ed450fb268d13f6d28ed9f04681008b51056c58fe80298bd8aa35",
+   "kind": "analysis_code",
+   "origin": "agent_generated",
+   "description": "Standalone tensor analysis (job_91f4d33db4e64ca993b0e9fc722ce0d1) validating the isotropic-average closed forms against degree-6-exact quadrature and Monte-Carlo orientational averaging."
+  },
+  {
+   "id": "ev_tensor_json_v4",
+   "path": "outputs/execution_jobs/job_91f4d33db4e64ca993b0e9fc722ce0d1/outputs/tensor_analysis_pbe0svp_v4.json",
+   "sha256": "e972e35ef1d653488cadbdede245de57c65ef41926bcbc37346beebd6477e239",
+   "kind": "numeric_table",
+   "origin": "agent_generated",
+   "description": "Quadrature/Monte-Carlo validation of <beta_ZZZ^2> and <beta_XZZ^2> for the four reference tensors (agreement ~1e-15 / ~0.5%)."
+  },
+  {
+   "id": "ev_mirror_code",
+   "path": "outputs/analysis_code/mirror_check_v1.py",
+   "sha256": "4ca86dea16dfd08807647717e51ccee62e38c399d827e36bcbf1be3f2f17e9a2",
+   "kind": "analysis_code",
+   "origin": "agent_generated",
+   "description": "Mirror-enantiomer invariance program (job_46e31878548240e398a4b26981dff8f8): z -> -z parity of beta components plus observable comparison and the J1 share of <beta_ZZZ^2>."
+  },
+  {
+   "id": "ev_mirror_json",
+   "path": "outputs/mirror_analysis.json",
+   "sha256": "6f5ea3390dc7affb37af2c0d00da5379054b56e7e1377a33e5ab042c5b07625b",
+   "kind": "numeric_table",
+   "origin": "agent_generated",
+   "description": "Mirror-check results: identical rotationally averaged observables for the compound_1 and compound_5 enantiomers."
+  },
+  {
+   "id": "ev_rmsd_code",
+   "path": "outputs/analysis_code/kabsch_rmsd.py",
+   "sha256": "eee899e29239451bcc3bfbcfdd3716e01a9b0c1e4e8b9210d62c67cb58921fc9",
+   "kind": "analysis_code",
+   "origin": "agent_generated",
+   "description": "Kabsch RMSD program (job_1af26003d5984eee965168cc80889453)."
+  },
+  {
+   "id": "ev_rmsd_json",
+   "path": "outputs/rmsd_pairs.json",
+   "sha256": "0437dc99938f1ac42d72a2a75942edaf45095c9a3d2b1bbefab2b6dd11572f2d",
+   "kind": "numeric_table",
+   "origin": "agent_generated",
+   "description": "Pair RMSDs: alt-vs-opt geometries (0.0026 A / 0.0112 A) and opt-vs-mirror (2.83 A / 2.42 A, as expected for enantiomers)."
+  },
+  {
+   "id": "ev_final_code",
+   "path": "outputs/analysis_code/final_analysis_v6b.py",
+   "sha256": "76cc85f5df948125430db63ca3c4b9885b15797a8cdeb30a54c7feb21c656888",
+   "kind": "analysis_code",
+   "origin": "agent_generated",
+   "description": "Geometry-descriptor program (job_73b9f3051d994989b3893d90e2876376): radius of gyration, end-to-end length, rms out-of-plane, helical pitch, trace-vector/principal-axis angles."
+  },
+  {
+   "id": "ev_final_json",
+   "path": "outputs/final_analysis_v6b.json",
+   "sha256": "d9a15193b495a231f7de144b0eb4c13cc9cb0b7307cfaec029813d59a46d4576",
+   "kind": "numeric_table",
+   "origin": "agent_generated",
+   "description": "Per-geometry structural descriptors and polar-axis alignment used in the structure-response discussion."
+  },
+  {
+   "id": "ev_c2_code",
+   "path": "outputs/analysis_code/c2_symmetry_test.py",
+   "sha256": "40f6c14e5cb0b91371333a6d45fad9bb56389514b0187ab9bf9127d72e641d8a",
+   "kind": "analysis_code",
+   "origin": "agent_generated",
+   "description": "C2 point-group test (job_7f4cc94136fb48a1840a0ee46e193c04): permutation-based involution + bond preservation + max atom deviation about each principal axis."
+  },
+  {
+   "id": "ev_c2_json",
+   "path": "outputs/c2_result.json",
+   "sha256": "a85483d923022774ddcdcaac6d3373bee9c587ee26ce1fb386022f53bd79a4e4",
+   "kind": "numeric_table",
+   "origin": "agent_generated",
+   "description": "C2 test results: compound_3 is exactly C2 about principal axis 1 to 0.0117 A; compounds 1/5/7 are only quasi-C2 (0.037/0.096/0.075 A)."
+  },
+  {
+   "id": "ev_sym_code",
+   "path": "outputs/analysis_code/symmetry_summary_v9.py",
+   "sha256": "2884fca1e0daf09a9bee37bdcedff8dd34518ef82b44a0bd313c37ae08ae636a",
+   "kind": "analysis_code",
+   "origin": "agent_generated",
+   "description": "Program joining the C2 data with TD-DFT transition dipoles and the reference tensor table (job_6a8797d7f12a4fd1983efe56ca29e510)."
+  },
+  {
+   "id": "ev_sym_json",
+   "path": "outputs/symmetry_summary.json",
+   "sha256": "f93b991d28a320d57bf06d0e98bd952ab2a2be01a2f725b97f1a0a14d8b4c348",
+   "kind": "numeric_table",
+   "origin": "agent_generated",
+   "description": "Combined symmetry + TD-DFT summary used for the mechanism association."
+  },
+  {
+   "id": "ev_asym_code",
+   "path": "outputs/analysis_code/xyz_asymmetry_v10.py",
+   "sha256": "b56c20cdda80c34a65076049e6e49679f1cd031c9ef1ac1b56b4d171554fc785",
+   "kind": "analysis_code",
+   "origin": "agent_generated",
+   "description": "Numerical-integrity audit of the symmetrization convention (job_f68fdc8625694a119705a414f300fe9a)."
+  },
+  {
+   "id": "ev_asym_json",
+   "path": "outputs/execution_jobs/job_f68fdc8625694a119705a414f300fe9a/outputs/xyz_asymmetry.json",
+   "sha256": "a1dc0acfd2bbf098a6eb49480540666988d1f5f0db7c6aabbcbe392260fa0208",
+   "kind": "numeric_table",
+   "origin": "agent_generated",
+   "description": "Raw-vs-permutation-averaged beta tensors for all 16 calculations: max component deviation <= 6.7e-7 a.u., max observable relative deviation 7.3e-8."
+  },
+  {
+   "id": "ev_asym_csv",
+   "path": "outputs/execution_jobs/job_f68fdc8625694a119705a414f300fe9a/outputs/xyz_asymmetry.csv",
+   "sha256": "6d9eb7e365819314c466855333705586fd1c512cfc3a07121fd13001145a2f09",
+   "kind": "numeric_table",
+   "origin": "agent_generated",
+   "description": "CSV form of the symmetrization-convention audit."
+  },
+  {
+   "id": "ev_failed_grid5_log",
+   "path": "outputs/execution_jobs/job_7c43b4e97de046ff883259da984fb87c/stdout.log",
+   "sha256": "0b2a6c54a8f898fbb3035d4a6da8251fa87ac3bba113c5a70b95750968c73a5b",
+   "kind": "failure_log",
+   "origin": "agent_generated",
+   "description": "ORCA abort 'UNRECOGNIZED OR DUPLICATED KEYWORD(S) IN SIMPLE INPUT LINE' for the rejected DEFGRID5 keyword (job_7c43b4e97de046ff883259da984fb87c); same failure class in job_c74da172d67d49d0aa8b13470cea6014, job_c8d4dd8cd9c24d9a85cf76f6d8a6b036, job_f19191433fef4277809dbbb53ff91c59, job_109a3682ce034a0489cfddbbef24530e."
+  },
+  {
+   "id": "ev_versions_json",
+   "path": "outputs/execution_jobs/job_4ddcb2dba77149c0aa2ab466ed5e0caf/outputs/runtime_versions.json",
+   "sha256": "e8c5efa7618b8cadfb1a60ceb9250826561a14bded13b40ad815f37079d491f4",
+   "kind": "numeric_table",
+   "origin": "agent_generated",
+   "description": "Managed analysis runtime version probe (job_4ddcb2dba77149c0aa2ab466ed5e0caf): Python 3.11.15, RDKit 2025.09.5, numpy 2.4.6."
+  },
+  {
+   "id": "ev_versions_code",
+   "path": "outputs/analysis_code/runtime_versions_v1.py",
+   "sha256": "44384c4362325e0b81d048bfc1c07c6dc6766b6dbb4cd0c803e92f5b0bb05096",
+   "kind": "analysis_code",
+   "origin": "agent_generated",
+   "description": "Version-probe program used to record the exact RDKit/numpy builds behind the geometry pipeline."
+  }
+ ],
+ "resources": {
+  "engine_calls": 50,
+  "wall_seconds": 58150.4,
+  "cpu_core_hours": 118.172,
+  "peak_memory_MB": 108998.6,
+  "accounting_basis": "Sum over all 50 managed job records in outputs/execution_jobs/*/status.json (29 native ORCA jobs, 15 programmable analysis jobs, 6 predefined optimize_geometry children of batch_40b5420caba44dbabd2fc815a90c1e53): wall_seconds is the sum of per-job duration_seconds (not elapsed run time), cpu_core_hours is the sum of recorded user+system CPU seconds (core-seconds), and peak_memory_MB is the maximum recorded peak_process_group_rss (compound_7 frequency job job_8a971516f3884f8199e3089d2f09dc0d). The cancelled conformer sweep job_d2da804809d54ba78c8f5d96df477a67 is included. GPU usage was zero throughout; the per-task envelope 48 CPUs / 204800 MiB was never exceeded because concurrency was capacity-derived."
+ },
+ "conclusion": {
+  "answer": "Size is not the ordering principle for the static response of these four helicenes. With beta_ijk = d^2 mu_i/dF_j dF_k = -d^3E/dF_i dF_j dF_k evaluated analytically at omega = 0 (ORCA 6.1.1 %elprop Hyperpol, atomic units) and 1 a.u. = e^3 a0^3 Eh^-2 = 8.639219e-3 x 10^-30 esu, the reference PBE0/def2-SVP/DEFGRID3 values of beta_HRS(0;0,0) = sqrt(<ZZZ^2>+<XZZ^2>) are 0.725 (compound_1, C30H18), 1.292 (compound_3, C36H20), 1.304 (compound_5, C48H24) and 0.572 (compound_7, C52H24) x10^-30 esu, with assessed variant ranges 0.531-0.884, 1.136-1.292, 0.887-1.371 and 0.572-0.659, while alpha_iso increases monotonically (48.3/74.7/85.7/100.0 A^3). The evidence resolves that the two central members 3 and 5 clearly exceed the extremes 1 and 7 in every variant, and that the tensor characters differ: rho = ||J=3||/||J=1|| = 0.70, 3.15, 0.90, 1.48, with compound_1 robustly J=1-dominated, compound_3 robustly J=3-amplitude-dominated and compound_5 balanced. It does not resolve the 3-vs-5 ordering, the 1-vs-7 ordering, or compound_7's J=1/J=3 balance (rho 1.29-48.0), all of which are left unresolved under the demonstrated sensitivity with the classification convention unchanged. Amplitude dominance and HRS intensity weighting must be kept apart: compound_3 is 74 % J=3 in amplitude but the differently weighted averages still leave compound_1's <ZZZ^2> 87.7 % and compound_5's 81.2 % supplied by J=1, while compound_3's <XZZ^2> is only 5.6 % J=1. Structurally the pattern associates with the trace vector lying on the polar/C2 principal axis (axis 0 for 1 and 5, axis 1 for 3 and 7), transverse-component cancellation in the trace-aligned frame, and small longitudinal S1 gaps (1.32-1.64 eV, 87-92 % axis-0 dipole) for the high-response members - an association among four co-varying molecules, not a uniquely isolated cause.",
+  "assessment": "mixed",
+  "finding_ids": [
+   "fnd_size_nonmonotonic",
+   "fnd_tensor_character",
+   "fnd_hrs_weighting_vs_amplitude",
+   "fnd_geometry_noise_small",
+   "fnd_mechanism_association",
+   "fnd_alpha_beta_decoupling",
+   "fnd_three_vs_five_unresolved",
+   "fnd_one_vs_seven_unresolved",
+   "fnd_c7_balance_unresolved"
+  ],
+  "evidence_ids": [
+   "ev_systems",
+   "ev_facts",
+   "ev_table_json",
+   "ev_table_csv",
+   "ev_asym_json",
+   "ev_mirror_json",
+   "ev_rmsd_json",
+   "ev_final_json",
+   "ev_c2_json",
+   "ev_sym_json",
+   "ev_tensor_json_v4"
+  ],
+  "coverage_of_question": "(1) comparable static responses for all four members, the structure-response relationship and an explicit resolved/unresolved split of the pairwise comparisons: covered. (2) tensor character through rho = ||beta(J=3)||/||beta(J=1)|| with the amplitude-versus-HRS-weighting distinction made quantitative, and with the sensitivity-unresolved balance of compound_7 left unresolved: covered. (3) connection of structure to response physics, quantified effect of the assessed geometrical and numerical variations, and association-versus-isolated-cause: covered as an association with measured sensitivity bounds and no calibrated error model.",
+  "limitations": "Only the four supplied members, so every structure-response statement is within-family and mutually confounded (ring count, helical length, pitch and point-group character vary together). Static omega = 0 electronic response only: no dispersive, vibrational or solvation contributions, no finite-frequency HRS modelling. Gas-phase 0 K single minima with one alternative minimum tested for two of the four systems and no free-energy-weighted ensemble. Single-determinant DFT (r2SCAN-3c geometries and frequencies, PBE0/def2-SVP/DEFGRID3 reference with CAM-B3LYP/def2-SVP and PBE0/def2-TZVP controls); DEFGRID3 is the finest keyword-addressable grid in ORCA 6.1. Internal consistency is established by enantiomer-invariance, duplicate-geometry, Hessian and orientational-quadrature checks, which bound parsing and alignment error but do not establish absolute accuracy; no benchmark or experimental data were available or used, so no calibrated error bounds are attached to any value."
+ },
+ "incomplete_work": [
+  {
+   "missing": "Boltzmann/conformational-ensemble averaged response for compound_7, and a broader conformer set for the other three members.",
+   "reason": "Only two converged minima were characterized for compounds 1 and 7 and one each for 3 and 5 within the available runtime; compound_7's 7.6 % geometry sensitivity (0.572 vs 0.615 x10^-30 esu for structures differing by 0.0112 A) could therefore not be closed.",
+   "attempt_evidence_ids": [
+    "ev_rmsd_json",
+    "ev_opt_7_alt",
+    "ev_opt_1_alt",
+    "ev_table_json",
+    "ev_log_compound_7_PBE0_def2-SVP_r2SCAN-3c_opt_alt"
+   ],
+   "recovery_condition": "Characterize at least five distinct r2SCAN-3c minima per system with harmonic free energies and recompute the averaged observables; roughly a factor 3-5 more frequency plus beta jobs within the same envelope."
+  },
+  {
+   "missing": "Decisions on compound_7's J=1/J=3 balance and on the 3-vs-5 and 1-vs-7 beta_HRS orderings.",
+   "reason": "The assessed sensitivity band spans or reverses each of them; rho for compound_7 is a ratio whose denominator nearly vanishes (||J1|| = 0.044-1.00 x10^-30 esu).",
+   "attempt_evidence_ids": [
+    "ev_table_json",
+    "ev_log_compound_7_PBE0_def2-TZVP_r2SCAN-3c_opt",
+    "ev_log_compound_3_CAM-B3LYP_def2-SVP_r2SCAN-3c_opt",
+    "ev_log_compound_5_PBE0_def2-TZVP_r2SCAN-3c_opt"
+   ],
+   "recovery_condition": "A correlated or systematically converged static-response calculation (diffuse functions, quadruple-zeta or CCSD-level response) combined with the ensemble average above."
+  },
+  {
+   "missing": "Causal isolation of the structural driver of the response differences.",
+   "reason": "Only ground-state static tensors, geometric descriptors and single TD-DFT spectra were computed, so the mechanism is reported strictly as an association across four co-varying molecules.",
+   "attempt_evidence_ids": [
+    "ev_sym_json",
+    "ev_final_json",
+    "ev_c2_json",
+    "ev_tddft_log_compound_1",
+    "ev_tddft_log_compound_3",
+    "ev_tddft_log_compound_5",
+    "ev_tddft_log_compound_7"
+   ],
+   "recovery_condition": "A state-resolved sum-over-states or frequency-dependent decomposition of beta, and/or beta recomputed along constrained scans of pitch or trace-vector orientation at fixed molecular size."
+  },
+  {
+   "missing": "Solvent, finite-frequency and vibrational contributions to beta_HRS.",
+   "reason": "The task defines the comparison in the static electronic gas-phase limit, so none of these channels were computed and the HRS values are strictly omega = 0 electronic quantities.",
+   "attempt_evidence_ids": [
+    "ev_facts",
+    "ev_table_json"
+   ],
+   "recovery_condition": "An explicit solvation model plus frequency-dependent hyperpolarizability and vibrational (field-induced nuclear-displacement) contributions at the same geometries."
+  },
+  {
+   "missing": "A finer numerical-integration control than DEFGRID3.",
+   "reason": "ORCA 6.1 rejects Grid5/TightGrid/DEFGRID5 as simple-input keywords, so the finest grid reachable by the keyword line was used; tighter per-block grids were not assessed.",
+   "attempt_evidence_ids": [
+    "ev_failed_grid5_log",
+    "ev_deck_compound_1_PBE0_def2-SVP_r2SCAN-3c_opt"
+   ],
+   "recovery_condition": "Repeat the reference runs with %dft GridX/IntAccX blocks (Lebedev 434/590/770) and compare beta_HRS shifts against the reported functional/basis sensitivity."
+  }
+ ]
+}

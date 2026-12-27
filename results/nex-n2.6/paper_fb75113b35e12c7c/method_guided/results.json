@@ -1,0 +1,316 @@
+{
+  "schema_version": "research-submission/v1-20261014",
+  "hypotheses": [
+    {
+      "hypothesis_id": "H1",
+      "statement": "For PI1 (cyclopentenone [3]dendralene), MeS- monoaddition is competitive at the alpha(C2) and beta'(C21) electrophilic sites (near-degenerate anion adducts, |dDeltaG| <= ~2 kcal/mol), while delta(C5) is disfavored; the most stable neutral monoadduct is the alpha-site simple (non-cyclized) adduct P1_aH.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H2",
+      "statement": "For PI1, simple addition dominates over cyclization: the 5-endo O-C2 cyclization of the beta'-adduct enolate carries a large along-scan barrier (~29 kcal/mol) and every cyclized neutral product lies above the simple products; the 5-exo O-C4 route is exergonic at the anion level but its neutral product cGH remains 5-8 kcal/mol above the simple alpha-adduct.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H3",
+      "statement": "A second MeSH addition to a PI1 monoadduct (reference P1_bH) is thermodynamically competitive: two of the four regioisomeric bis-adducts (bis2: SMe at C4/H at C5; bis3: SMe at C2/H at C3) are exergonic by ~3.5-9.6 kcal/mol.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H4",
+      "statement": "For PI2 (cyclohexenone [3]dendralene), the O-C4-cyclized product P2_cGH is the global minimum among all candidate products and is reachable through a barrierless 5-exo cyclization of the beta'-adduct enolate, in contrast to PI1 where the simple alpha-adduct is the global minimum.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H5",
+      "statement": "The PI1-vs-PI2 contrast (simple vs cyclic product preference) is robust across three electronic treatments: B3LYP-D3BJ/def2-TZVPD, wB97X-D3/def2-TZVPD (both // B3LYP-D3BJ/def2-SVP geometries) and B3LYP-D3BJ/def2-SVP.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H6",
+      "statement": "Absolute anion-addition free energies are strongly basis-set sensitive (def2-SVP, which lacks diffuse functions, makes anionic adducts ~15-20 kcal/mol too stable relative to separated ions), so only def2-TZVPD refined values are used for primary conclusions; relative contrasts are far less sensitive.",
+      "status": "supported"
+    }
+  ],
+  "investigations": [
+    {
+      "investigation_id": "inv-01-structure-screening",
+      "purpose": "Build and relax 3D structures for PI1, PI2 and all candidate mono-adducts (3 sites), cyclized products (O-C2 and O-C4 ring closures, both protonation states) and bis-adducts (4 regioisomers), select low-energy conformers and probe the approach faces of each MeS- addition site; also repair the PI1/PI2 identity mix-up discovered in the initial screening manifest.",
+      "method": "GFN2-xTB with CPCM (chloroform, eps=4.81) inside the managed analysis runtime: SMILES->3D embedding, isomer enumeration, 16-conformer screening with LBFGS optimization (fmax 0.06 eV/A); crude single-point face probe (MeS- placed 3.2 A from each site on both faces). PI1 was re-screened from its true mapped SMILES after the PARENT-key bug (k.startswith('P1') is False for 'PI1') swapped the two substrates.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_65a89935dd0544ba98fda3b9069a5a5a/outputs/screen_manifest.json",
+        "outputs/execution_jobs/job_a76b6df6be82456f9a7efa18b0c6ba27/outputs/screen_manifest_fixed.json",
+        "outputs/execution_jobs/job_a76b6df6be82456f9a7efa18b0c6ba27/outputs/pi1_fix_report.json",
+        "code/build_and_screen.py",
+        "code/fix_pi1_and_decks.py"
+      ],
+      "outcome": "42 ORCA input decks generated (30 species opt+freq + 12 ScanTS). PI1 verified as C13H14O5 (32 atoms). Approach faces: alpha(C2) face -1 favored by 4.6 kcal/mol; delta(C5) face +1 by 5.6 kcal/mol; beta'(C21) face +1 strongly preferred (the opposite face clashes by ~99 kcal/mol at the crude encounter geometry).",
+      "next_decision": "Run B3LYP-D3BJ/def2-SVP opt+freq on all 30 species and ScanTS relaxed scans on 12 reaction coordinates with ORCA."
+    },
+    {
+      "investigation_id": "inv-02-optfreq",
+      "purpose": "Obtain optimized geometries, harmonic frequencies and thermal corrections for every species at the route's screening level.",
+      "method": "ORCA 6.1.1: B3LYP-D3BJ/def2-SVP with def2-SVP/C RIJCOSX, TightSCF, Opt Freq, SMD chloroform, 8 cores per job; one job per species (30 jobs).",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_a76b6df6be82456f9a7efa18b0c6ba27/outputs/orca_inputs2",
+        "outputs/execution_jobs/job_0834f82e8ca143e48cea3a9d1ab3ca9c/outputs/orca_energies.json",
+        "outputs/geom_spec_opt.json",
+        "outputs/parse_spec_opt.json"
+      ],
+      "outcome": "30/30 jobs terminated normally and were parsed. 29 species are clean minima; P2_cG shows one very small imaginary frequency (-29.2 cm-1, a floppy near-degenerate mode) and is retained with a caveat.",
+      "next_decision": "Refine electronic energies at def2-TZVPD with two functionals on the frozen def2-SVP geometries."
+    },
+    {
+      "investigation_id": "inv-03-singlepoint-refinement",
+      "purpose": "Refine the electronic energies of all 30 species with a triple-zeta basis including diffuse functions, with two functionals for sensitivity, as required by the G-assembly route (G_i = E_refined + (G_geom - E_geom)).",
+      "method": "ORCA 6.1.1 single points on the frozen opt geometries: B3LYP-D3BJ/def2-TZVPD with def2-TZVPD/C RIJCOSX (primary) and wB97X-D3/def2-TZVPD with def2-TZVPD/C (sensitivity), TightSCF, SMD chloroform; 60 jobs, 8 cores each.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_aabed2819fe345f89f9fbdcaa592eb2a/outputs/sp_inputs",
+        "outputs/execution_jobs/job_aabed2819fe345f89f9fbdcaa592eb2a/outputs/sp_joblist.json",
+        "outputs/execution_jobs/job_7ec06d7e96aa4f8787c0bafa0eaa2a9e/outputs/orca_energies.json",
+        "outputs/parse_spec_sp.json"
+      ],
+      "outcome": "60/60 single-point jobs terminated normally and were parsed.",
+      "next_decision": "Parse the 12 ScanTS logs for scan surfaces and assemble the thermodynamic analysis."
+    },
+    {
+      "investigation_id": "inv-04-scants-barriers",
+      "purpose": "Obtain kinetic evidence for the three competing fates of the anionic adducts: direct protonation (simple addition), 5-endo O-C2 and 5-exo O-C4 cyclization, plus the C-S bond-forming addition coordinates themselves.",
+      "method": "ORCA 6.1.1 relaxed scans (B3LYP-D3BJ/def2-SVP/C, TightSCF, RIJCOSX, SMD chloroform) with the ScanTS keyword, TS_Active_Atoms on the scanning pair and Trust 0.2: S...C scans for the three addition sites of each substrate (3.2->1.9 A), O...C2 and O...C4 cyclization coordinates from the beta'-adduct enolate (->1.5 A), and H...C20 proton-transfer scans from the enolate+MeSH complex (1.7->1.02 A).",
+      "status": "partial",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_826c576e24fd4a148140a86e2366c5a5/outputs/orca_energies.json",
+        "outputs/parse_spec_ts.json"
+      ],
+      "outcome": "10 of 12 logs yielded usable scan surfaces. ts_add_PI1_5 and ts_add_PI2_21 produced no surface table; ts_add_PI1_2 (5 points) and ts_add_PI2_2 (4 points) terminated before the full coordinate range. ScanTS refinements converged to stationary points with 0 imaginary modes for PI1 alpha-addition and all cyclization/protonation coordinates (i.e. minima, not true saddles); only the PI2 delta- and beta'-addition refinements retained one imaginary mode (~-60 cm-1), confirming genuine transition states there. Exit 55 (highest-energy point at a scan endpoint) identified the PI1 beta'-addition and PI2 delta-addition and PI2 O-C4 cyclization as barrierless along their scans.",
+      "next_decision": "Use the scan profiles as along-scan electronic barrier estimates with explicit caveats; do not claim exact Gibbs barriers (per computational_route.md)."
+    },
+    {
+      "investigation_id": "inv-05-thermodynamic-assembly",
+      "purpose": "Assemble solution free energies and all requested reaction quantities with the 1 atm -> 1 M standard-state correction, and quantify method sensitivity.",
+      "method": "Managed analysis program (code/analyze.py): G_i = E_refined,solution,i + (G_geometry,i - E_geometry,i); G(1 M) = G(1 atm) + RT ln(C0RT/p0) = +1.8943 kcal/mol per molecule at 298.15 K; association reactions (2->1) receive the net -1.8943 kcal/mol correction, isomerizations none. DeltaG_anion = G(adduct-) - G(substrate) - G(MeS-); DeltaG_neutral = G(product) - G(substrate) - G(MeSH); DeltaG_second = G(bis) - G(P1_bH) - G(MeSH).",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_c7bb9d9ff9674d01b686ad3200461d91/outputs/analysis.json",
+        "code/analyze.py",
+        "code/parse_orca.py",
+        "code/gen_sp_decks.py"
+      ],
+      "outcome": "Complete G table (3 levels x 30 species), all reaction energies, along-scan barriers and robustness spreads; no missing species.",
+      "next_decision": "Write report/results.json and report/report.md and validate against the submission contract."
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "ev-01-anion-addition",
+      "investigation_ids": ["inv-01-structure-screening", "inv-02-optfreq", "inv-03-singlepoint-refinement", "inv-05-thermodynamic-assembly"],
+      "description": "Anionic MeS- monoaddition free energies DeltaG_anion = G(adduct-) - G(substrate) - G(MeS-) at the 1 M standard state (net -1.8943 kcal/mol 1 atm->1 M correction applied). Negative = exergonic. The two def2-TZVPD treatments are the primary values; the def2-SVP column illustrates the strong basis-set sensitivity of anion energies (H6).",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_c7bb9d9ff9674d01b686ad3200461d91/outputs/analysis.json",
+        "outputs/execution_jobs/job_0834f82e8ca143e48cea3a9d1ab3ca9c/outputs/orca_energies.json"
+      ],
+      "quantities": [
+        {"name": "dG_anion_PI1_alphaC2_B3LYP-TZVPD", "value": 0.94, "unit": "kcal/mol", "conditions": "SMD chloroform, 298.15 K, 1 M; B3LYP-D3BJ/def2-TZVPD//B3LYP-D3BJ/def2-SVP", "definition": "G(P1_a-) - G(PI1) - G(MeS-) at 1 M"},
+        {"name": "dG_anion_PI1_alphaC2_wB97X-TZVPD", "value": 0.18, "unit": "kcal/mol", "conditions": "SMD chloroform, 298.15 K, 1 M; wB97X-D3/def2-TZVPD//B3LYP-D3BJ/def2-SVP", "definition": "G(P1_a-) - G(PI1) - G(MeS-) at 1 M"},
+        {"name": "dG_anion_PI1_deltaC5_B3LYP-TZVPD", "value": 6.56, "unit": "kcal/mol", "conditions": "SMD chloroform, 298.15 K, 1 M; B3LYP-D3BJ/def2-TZVPD//B3LYP-D3BJ/def2-SVP", "definition": "G(P1_d-) - G(PI1) - G(MeS-) at 1 M"},
+        {"name": "dG_anion_PI1_deltaC5_wB97X-TZVPD", "value": 4.67, "unit": "kcal/mol", "conditions": "SMD chloroform, 298.15 K, 1 M; wB97X-D3/def2-TZVPD//B3LYP-D3BJ/def2-SVP", "definition": "G(P1_d-) - G(PI1) - G(MeS-) at 1 M"},
+        {"name": "dG_anion_PI1_betaC21_B3LYP-TZVPD", "value": 0.22, "unit": "kcal/mol", "conditions": "SMD chloroform, 298.15 K, 1 M; B3LYP-D3BJ/def2-TZVPD//B3LYP-D3BJ/def2-SVP", "definition": "G(P1_b-) - G(PI1) - G(MeS-) at 1 M"},
+        {"name": "dG_anion_PI1_betaC21_wB97X-TZVPD", "value": 1.91, "unit": "kcal/mol", "conditions": "SMD chloroform, 298.15 K, 1 M; wB97X-D3/def2-TZVPD//B3LYP-D3BJ/def2-SVP", "definition": "G(P1_b-) - G(PI1) - G(MeS-) at 1 M"},
+        {"name": "dG_anion_PI2_alphaC2_B3LYP-TZVPD", "value": 5.9, "unit": "kcal/mol", "conditions": "SMD chloroform, 298.15 K, 1 M; B3LYP-D3BJ/def2-TZVPD//B3LYP-D3BJ/def2-SVP", "definition": "G(P2_a-) - G(PI2) - G(MeS-) at 1 M"},
+        {"name": "dG_anion_PI2_alphaC2_wB97X-TZVPD", "value": 4.9, "unit": "kcal/mol", "conditions": "SMD chloroform, 298.15 K, 1 M; wB97X-D3/def2-TZVPD//B3LYP-D3BJ/def2-SVP", "definition": "G(P2_a-) - G(PI2) - G(MeS-) at 1 M"},
+        {"name": "dG_anion_PI2_deltaC5_B3LYP-TZVPD", "value": 4.86, "unit": "kcal/mol", "conditions": "SMD chloroform, 298.15 K, 1 M; B3LYP-D3BJ/def2-TZVPD//B3LYP-D3BJ/def2-SVP", "definition": "G(P2_d-) - G(PI2) - G(MeS-) at 1 M"},
+        {"name": "dG_anion_PI2_deltaC5_wB97X-TZVPD", "value": 3.81, "unit": "kcal/mol", "conditions": "SMD chloroform, 298.15 K, 1 M; wB97X-D3/def2-TZVPD//B3LYP-D3BJ/def2-SVP", "definition": "G(P2_d-) - G(PI2) - G(MeS-) at 1 M"},
+        {"name": "dG_anion_PI2_betaC21_B3LYP-TZVPD", "value": 7.14, "unit": "kcal/mol", "conditions": "SMD chloroform, 298.15 K, 1 M; B3LYP-D3BJ/def2-TZVPD//B3LYP-D3BJ/def2-SVP", "definition": "G(P2_b-) - G(PI2) - G(MeS-) at 1 M"},
+        {"name": "dG_anion_PI2_betaC21_wB97X-TZVPD", "value": 8.15, "unit": "kcal/mol", "conditions": "SMD chloroform, 298.15 K, 1 M; wB97X-D3/def2-TZVPD//B3LYP-D3BJ/def2-SVP", "definition": "G(P2_b-) - G(PI2) - G(MeS-) at 1 M"}
+      ]
+    },
+    {
+      "evidence_id": "ev-02-neutral-addition",
+      "investigation_ids": ["inv-01-structure-screening", "inv-02-optfreq", "inv-03-singlepoint-refinement", "inv-05-thermodynamic-assembly"],
+      "description": "Neutral (MeSH) addition free energies DeltaG_neutral = G(product) - G(substrate) - G(MeSH) at 1 M for the three simple (protonated) adducts aH/dH/bH and the three cyclized products cAH (O-C2, protonated at C3), cAH2 (O-C2 tautomer) and cGH (O-C4, protonated at C5).",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_c7bb9d9ff9674d01b686ad3200461d91/outputs/analysis.json"
+      ],
+      "quantities": [
+        {"name": "dG_neutral_PI1_aH_B3LYP-TZVPD", "value": 1.66, "unit": "kcal/mol", "conditions": "SMD chloroform, 298.15 K, 1 M; B3LYP-D3BJ/def2-TZVPD//def2-SVP", "definition": "G(P1_aH) - G(PI1) - G(MeSH) at 1 M"},
+        {"name": "dG_neutral_PI1_aH_wB97X-TZVPD", "value": -3.56, "unit": "kcal/mol", "conditions": "SMD chloroform, 298.15 K, 1 M; wB97X-D3/def2-TZVPD//def2-SVP", "definition": "G(P1_aH) - G(PI1) - G(MeSH) at 1 M"},
+        {"name": "dG_neutral_PI1_dH_B3LYP-TZVPD", "value": 4.18, "unit": "kcal/mol", "conditions": "SMD chloroform, 298.15 K, 1 M; B3LYP-D3BJ/def2-TZVPD//def2-SVP", "definition": "G(P1_dH) - G(PI1) - G(MeSH) at 1 M"},
+        {"name": "dG_neutral_PI1_dH_wB97X-TZVPD", "value": -0.42, "unit": "kcal/mol", "conditions": "SMD chloroform, 298.15 K, 1 M; wB97X-D3/def2-TZVPD//def2-SVP", "definition": "G(P1_dH) - G(PI1) - G(MeSH) at 1 M"},
+        {"name": "dG_neutral_PI1_bH_B3LYP-TZVPD", "value": 7.75, "unit": "kcal/mol", "conditions": "SMD chloroform, 298.15 K, 1 M; B3LYP-D3BJ/def2-TZVPD//def2-SVP", "definition": "G(P1_bH) - G(PI1) - G(MeSH) at 1 M"},
+        {"name": "dG_neutral_PI1_bH_wB97X-TZVPD", "value": 4.75, "unit": "kcal/mol", "conditions": "SMD chloroform, 298.15 K, 1 M; wB97X-D3/def2-TZVPD//def2-SVP", "definition": "G(P1_bH) - G(PI1) - G(MeSH) at 1 M"},
+        {"name": "dG_neutral_PI1_cGH_B3LYP-TZVPD", "value": 9.97, "unit": "kcal/mol", "conditions": "SMD chloroform, 298.15 K, 1 M; B3LYP-D3BJ/def2-TZVPD//def2-SVP", "definition": "G(P1_cGH) - G(PI1) - G(MeSH) at 1 M"},
+        {"name": "dG_neutral_PI1_cGH_wB97X-TZVPD", "value": 2.73, "unit": "kcal/mol", "conditions": "SMD chloroform, 298.15 K, 1 M; wB97X-D3/def2-TZVPD//def2-SVP", "definition": "G(P1_cGH) - G(PI1) - G(MeSH) at 1 M"},
+        {"name": "dG_neutral_PI1_cAH_B3LYP-TZVPD", "value": 23.9, "unit": "kcal/mol", "conditions": "SMD chloroform, 298.15 K, 1 M; B3LYP-D3BJ/def2-TZVPD//def2-SVP", "definition": "G(P1_cAH) - G(PI1) - G(MeSH) at 1 M"},
+        {"name": "dG_neutral_PI1_cAH_wB97X-TZVPD", "value": 15.25, "unit": "kcal/mol", "conditions": "SMD chloroform, 298.15 K, 1 M; wB97X-D3/def2-TZVPD//def2-SVP", "definition": "G(P1_cAH) - G(PI1) - G(MeSH) at 1 M"},
+        {"name": "dG_neutral_PI2_aH_B3LYP-TZVPD", "value": 3.46, "unit": "kcal/mol", "conditions": "SMD chloroform, 298.15 K, 1 M; B3LYP-D3BJ/def2-TZVPD//def2-SVP", "definition": "G(P2_aH) - G(PI2) - G(MeSH) at 1 M"},
+        {"name": "dG_neutral_PI2_aH_wB97X-TZVPD", "value": -1.19, "unit": "kcal/mol", "conditions": "SMD chloroform, 298.15 K, 1 M; wB97X-D3/def2-TZVPD//def2-SVP", "definition": "G(P2_aH) - G(PI2) - G(MeSH) at 1 M"},
+        {"name": "dG_neutral_PI2_dH_B3LYP-TZVPD", "value": 1.61, "unit": "kcal/mol", "conditions": "SMD chloroform, 298.15 K, 1 M; B3LYP-D3BJ/def2-TZVPD//def2-SVP", "definition": "G(P2_dH) - G(PI2) - G(MeSH) at 1 M"},
+        {"name": "dG_neutral_PI2_dH_wB97X-TZVPD", "value": -2.81, "unit": "kcal/mol", "conditions": "SMD chloroform, 298.15 K, 1 M; wB97X-D3/def2-TZVPD//def2-SVP", "definition": "G(P2_dH) - G(PI2) - G(MeSH) at 1 M"},
+        {"name": "dG_neutral_PI2_bH_B3LYP-TZVPD", "value": 3.19, "unit": "kcal/mol", "conditions": "SMD chloroform, 298.15 K, 1 M; B3LYP-D3BJ/def2-TZVPD//def2-SVP", "definition": "G(P2_bH) - G(PI2) - G(MeSH) at 1 M"},
+        {"name": "dG_neutral_PI2_bH_wB97X-TZVPD", "value": -0.1, "unit": "kcal/mol", "conditions": "SMD chloroform, 298.15 K, 1 M; wB97X-D3/def2-TZVPD//def2-SVP", "definition": "G(P2_bH) - G(PI2) - G(MeSH) at 1 M"},
+        {"name": "dG_neutral_PI2_cGH_B3LYP-TZVPD", "value": 0.86, "unit": "kcal/mol", "conditions": "SMD chloroform, 298.15 K, 1 M; B3LYP-D3BJ/def2-TZVPD//def2-SVP", "definition": "G(P2_cGH) - G(PI2) - G(MeSH) at 1 M"},
+        {"name": "dG_neutral_PI2_cGH_wB97X-TZVPD", "value": -6.05, "unit": "kcal/mol", "conditions": "SMD chloroform, 298.15 K, 1 M; wB97X-D3/def2-TZVPD//def2-SVP", "definition": "G(P2_cGH) - G(PI2) - G(MeSH) at 1 M"},
+        {"name": "dG_neutral_PI2_cAH_B3LYP-TZVPD", "value": 13.49, "unit": "kcal/mol", "conditions": "SMD chloroform, 298.15 K, 1 M; B3LYP-D3BJ/def2-TZVPD//def2-SVP", "definition": "G(P2_cAH) - G(PI2) - G(MeSH) at 1 M"},
+        {"name": "dG_neutral_PI2_cAH_wB97X-TZVPD", "value": 4.94, "unit": "kcal/mol", "conditions": "SMD chloroform, 298.15 K, 1 M; wB97X-D3/def2-TZVPD//def2-SVP", "definition": "G(P2_cAH) - G(PI2) - G(MeSH) at 1 M"}
+      ]
+    },
+    {
+      "evidence_id": "ev-03-cyclic-vs-simple",
+      "investigation_ids": ["inv-02-optfreq", "inv-03-singlepoint-refinement", "inv-05-thermodynamic-assembly"],
+      "description": "Isomerization free energies (cyclic minus simple; no standard-state correction) that define the PI1-vs-PI2 product flip. Ranges span the three electronic treatments (B3LYP-D3BJ/def2-TZVPD, wB97X-D3/def2-TZVPD, B3LYP-D3BJ/def2-SVP).",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_c7bb9d9ff9674d01b686ad3200461d91/outputs/analysis.json"
+      ],
+      "quantities": [
+        {"name": "dG_cGH_minus_aH_PI1_range", "value": 6.8, "unit": "kcal/mol", "conditions": "SMD chloroform, 298.15 K, 1 M; range over B3LYP-TZVPD (+8.31), wB97X-TZVPD (+6.29), B3LYP-SVP (+5.31)", "definition": "G(P1_cGH) - G(P1_aH); positive = simple alpha-adduct favored"},
+        {"name": "dG_cAH_minus_aH_PI1_range", "value": 20.5, "unit": "kcal/mol", "conditions": "SMD chloroform, 298.15 K, 1 M; range over three treatments (+22.24 B3LYP-TZVPD to +18.81 wB97X-TZVPD)", "definition": "G(P1_cAH) - G(P1_aH); positive = simple favored"},
+        {"name": "dG_cGH_minus_aH_PI2_range", "value": -4.2, "unit": "kcal/mol", "conditions": "SMD chloroform, 298.15 K, 1 M; range over three treatments (-2.60 B3LYP-TZVPD to -5.92 B3LYP-SVP)", "definition": "G(P2_cGH) - G(P2_aH); negative = cyclic favored"},
+        {"name": "dG_cGH_minus_dH_PI2_range", "value": -2.3, "unit": "kcal/mol", "conditions": "SMD chloroform, 298.15 K, 1 M; range over three treatments (-0.74 to -3.94)", "definition": "G(P2_cGH) - G(P2_dH); negative = cyclic favored"},
+        {"name": "dG_cGH_minus_bH_PI2_range", "value": -4.1, "unit": "kcal/mol", "conditions": "SMD chloroform, 298.15 K, 1 M; range over three treatments (-2.33 to -5.95)", "definition": "G(P2_cGH) - G(P2_bH); negative = cyclic favored"},
+        {"name": "dG_cG_anion_minus_b_anion_PI1_range", "value": -5.3, "unit": "kcal/mol", "conditions": "SMD chloroform, 298.15 K, 1 M; range over three treatments (-4.56 to -6.28)", "definition": "G(P1_cG-) - G(P1_b-); the cyclized anion is the most stable PI1 anion even though its neutral product is not the global minimum"}
+      ]
+    },
+    {
+      "evidence_id": "ev-04-second-addition",
+      "investigation_ids": ["inv-02-optfreq", "inv-03-singlepoint-refinement", "inv-05-thermodynamic-assembly"],
+      "description": "Incremental free energy of a second MeSH addition to the PI1 beta'-monoadduct: DeltaG_second = G(bis) - G(P1_bH) - G(MeSH) at 1 M. bis1: SMe at C3/H at C2; bis2: SMe at C4/H at C5; bis3: SMe at C2/H at C3; bis4: SMe at C5/H at C4.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_c7bb9d9ff9674d01b686ad3200461d91/outputs/analysis.json"
+      ],
+      "quantities": [
+        {"name": "dG_second_bis1_B3LYP-TZVPD", "value": 6.8, "unit": "kcal/mol", "conditions": "SMD chloroform, 298.15 K, 1 M; B3LYP-D3BJ/def2-TZVPD//def2-SVP", "definition": "G(P1_bis1) - G(P1_bH) - G(MeSH)"},
+        {"name": "dG_second_bis1_wB97X-TZVPD", "value": 2.21, "unit": "kcal/mol", "conditions": "SMD chloroform, 298.15 K, 1 M; wB97X-D3/def2-TZVPD//def2-SVP", "definition": "G(P1_bis1) - G(P1_bH) - G(MeSH)"},
+        {"name": "dG_second_bis2_B3LYP-TZVPD", "value": -4.83, "unit": "kcal/mol", "conditions": "SMD chloroform, 298.15 K, 1 M; B3LYP-D3BJ/def2-TZVPD//def2-SVP", "definition": "G(P1_bis2) - G(P1_bH) - G(MeSH)"},
+        {"name": "dG_second_bis2_wB97X-TZVPD", "value": -9.58, "unit": "kcal/mol", "conditions": "SMD chloroform, 298.15 K, 1 M; wB97X-D3/def2-TZVPD//def2-SVP", "definition": "G(P1_bis2) - G(P1_bH) - G(MeSH)"},
+        {"name": "dG_second_bis3_B3LYP-TZVPD", "value": -3.53, "unit": "kcal/mol", "conditions": "SMD chloroform, 298.15 K, 1 M; B3LYP-D3BJ/def2-TZVPD//def2-SVP", "definition": "G(P1_bis3) - G(P1_bH) - G(MeSH)"},
+        {"name": "dG_second_bis3_wB97X-TZVPD", "value": -9.09, "unit": "kcal/mol", "conditions": "SMD chloroform, 298.15 K, 1 M; wB97X-D3/def2-TZVPD//def2-SVP", "definition": "G(P1_bis3) - G(P1_bH) - G(MeSH)"},
+        {"name": "dG_second_bis4_B3LYP-TZVPD", "value": 1.22, "unit": "kcal/mol", "conditions": "SMD chloroform, 298.15 K, 1 M; B3LYP-D3BJ/def2-TZVPD//def2-SVP", "definition": "G(P1_bis4) - G(P1_bH) - G(MeSH)"},
+        {"name": "dG_second_bis4_wB97X-TZVPD", "value": -3.84, "unit": "kcal/mol", "conditions": "SMD chloroform, 298.15 K, 1 M; wB97X-D3/def2-TZVPD//def2-SVP", "definition": "G(P1_bis4) - G(P1_bH) - G(MeSH)"}
+      ]
+    },
+    {
+      "evidence_id": "ev-05-along-scan-barriers",
+      "investigation_ids": ["inv-04-scants-barriers"],
+      "description": "Electronic barrier estimates taken along the relaxed-scan profiles at B3LYP-D3BJ/def2-SVP (max of the scan surface minus the scan's first point). These are profile-relative estimates, not exact Gibbs barriers: the manually assembled scan starting geometries lie above the fully optimized minima, and ScanTS refinements of the cyclization/protonation coordinates relaxed to minima (0 imaginary modes). 'approx 0' marks scans whose highest-energy point is the first point (monotonic descent, exit 55).",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_826c576e24fd4a148140a86e2366c5a5/outputs/orca_energies.json"
+      ],
+      "quantities": [
+        {"name": "barrier_along_scan_S_C2_PI1", "value": 5.42, "unit": "kcal/mol", "conditions": "B3LYP-D3BJ/def2-SVP/C, SMD chloroform; relaxed scan S...C2 3.2->1.9 A (5 completed points, max at 2.85 A)", "definition": "max(E_scan) - E_scan(start) along the alpha-addition coordinate"},
+        {"name": "barrier_along_scan_S_C21_PI1", "value": 0.01, "unit": "kcal/mol", "conditions": "B3LYP-D3BJ/def2-SVP/C, SMD chloroform; relaxed scan S...C21 3.2->1.9 A (12 points, monotonic descent)", "definition": "max(E_scan) - E_scan(start); beta'-addition is barrierless along the scan"},
+        {"name": "barrier_along_scan_S_C2_PI2", "value": 1.82, "unit": "kcal/mol", "conditions": "B3LYP-D3BJ/def2-SVP/C, SMD chloroform; relaxed scan S...C2 3.2->1.9 A (4 completed points)", "definition": "max(E_scan) - E_scan(start) along the alpha-addition coordinate"},
+        {"name": "barrier_along_scan_S_C5_PI2", "value": 0.0, "unit": "kcal/mol", "conditions": "B3LYP-D3BJ/def2-SVP/C, SMD chloroform; relaxed scan S...C5 3.2->1.9 A (9 points, monotonic descent)", "definition": "max(E_scan) - E_scan(start); delta-addition is barrierless along the scan"},
+        {"name": "barrier_along_scan_O_C2_cyclization_PI1", "value": 28.94, "unit": "kcal/mol", "conditions": "B3LYP-D3BJ/def2-SVP/C, SMD chloroform; relaxed scan O25...C2 3.3->1.5 A (12 points, max at 1.92 A)", "definition": "max(E_scan) - E_scan(start) along the 5-endo O-C2 cyclization coordinate from the P1_b enolate"},
+        {"name": "barrier_along_scan_O_C2_cyclization_PI2", "value": 22.02, "unit": "kcal/mol", "conditions": "B3LYP-D3BJ/def2-SVP/C, SMD chloroform; relaxed scan O26...C2 2.94->1.5 A (11 points, max at 1.94 A)", "definition": "max(E_scan) - E_scan(start) along the 5-endo O-C2 cyclization coordinate from the P2_b enolate"},
+        {"name": "barrier_along_scan_O_C4_cyclization_PI2", "value": 0.0, "unit": "kcal/mol", "conditions": "B3LYP-D3BJ/def2-SVP/C, SMD chloroform; relaxed scan O26...C4 3.3->1.5 A (8 points, monotonic descent)", "definition": "max(E_scan) - E_scan(start); the 5-exo O-C4 cyclization is barrierless along the scan"},
+        {"name": "barrier_along_scan_O_C4_cyclization_PI1", "value": 0.55, "unit": "kcal/mol", "conditions": "B3LYP-D3BJ/def2-SVP/C, SMD chloroform; relaxed scan O25...C4 3.06->1.5 A (only 3 completed points - inconclusive)", "definition": "max(E_scan) - E_scan(start) along the 5-exo O-C4 cyclization coordinate"},
+        {"name": "barrier_along_scan_protonation_PI1", "value": 7.31, "unit": "kcal/mol", "conditions": "B3LYP-D3BJ/def2-SVP/C, SMD chloroform; relaxed scan H...C20 1.7->1.02 A (7 points, max at 1.32 A)", "definition": "max(E_scan) - E_scan(start) for MeSH -> enolate proton transfer (P1_b + MeSH)"},
+        {"name": "barrier_along_scan_protonation_PI2", "value": 5.45, "unit": "kcal/mol", "conditions": "B3LYP-D3BJ/def2-SVP/C, SMD chloroform; relaxed scan H...C20 1.7->1.02 A (6 points, max at 1.40 A)", "definition": "max(E_scan) - E_scan(start) for MeSH -> enolate proton transfer (P2_b + MeSH)"}
+      ]
+    },
+    {
+      "evidence_id": "ev-06-robustness-and-structures",
+      "investigation_ids": ["inv-03-singlepoint-refinement", "inv-05-thermodynamic-assembly", "inv-01-structure-screening"],
+      "description": "Method sensitivity of the key contrasts and the structural accessibility data. The PI1/PI2 product flip is sign-consistent across all three treatments; absolute anion additions are not (def2-SVP error ~15-20 kcal/mol).",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_c7bb9d9ff9674d01b686ad3200461d91/outputs/analysis.json",
+        "outputs/execution_jobs/job_a76b6df6be82456f9a7efa18b0c6ba27/outputs/pi1_fix_report.json"
+      ],
+      "quantities": [
+        {"name": "robustness_spread_cGH_minus_aH_PI1", "value": 3.0, "unit": "kcal/mol", "conditions": "max-min across B3LYP-TZVPD, wB97X-TZVPD, B3LYP-SVP (values +8.31/+6.29/+5.31)", "definition": "spread of G(P1_cGH)-G(P1_aH); sign consistently positive"},
+        {"name": "robustness_spread_cGH_minus_aH_PI2", "value": 3.32, "unit": "kcal/mol", "conditions": "max-min across the three treatments (values -2.60/-4.86/-5.92)", "definition": "spread of G(P2_cGH)-G(P2_aH); sign consistently negative"},
+        {"name": "robustness_spread_anion_addition_PI1_beta", "value": 19.5, "unit": "kcal/mol", "conditions": "max-min across the three treatments (+0.22/+1.91/-17.60)", "definition": "spread of DeltaG_anion for PI1 beta'(C21); illustrates the def2-SVP diffuse-function failure for anions"},
+        {"name": "pi1_site21_face_selectivity", "value": 99.1, "unit": "kcal/mol", "conditions": "GFN2-xTB/CPCM encounter single points at 3.2 A on the two faces of C21", "definition": "E(face -1) - E(face +1) for MeS- approach to PI1 C21; the + face is the only accessible approach"},
+        {"name": "standard_state_correction_1atm_to_1M", "value": 1.8943, "unit": "kcal/mol", "conditions": "298.15 K, ideal gas 1 atm -> 1 mol/L solution standard state", "definition": "RT ln(C0 R T / p0) per molecule; applied as -1.8943 net to every 2->1 association"}
+      ]
+    }
+  ],
+  "conclusions": [
+    {
+      "conclusion_id": "C1",
+      "statement": "PI1 monoaddition site and product: MeS- adds competitively at the alpha(C2) and beta'(C21) positions - the two anion adducts are near-degenerate (DeltaG_anion +0.94/+0.18 and +0.22/+1.91 kcal/mol for B3LYP/wB97X at def2-TZVPD; |dDeltaG| <= 1.7) while delta(C5) is clearly disfavored (+4.67 to +6.56). Among protonated (neutral) monoadducts the ordering is unambiguous at every level: alpha-adduct P1_aH < delta-adduct P1_dH < beta'-adduct P1_bH, with P1_aH the most stable PI1 product overall (-3.56 kcal/mol vs separated PI1 + MeSH at wB97X-D3/def2-TZVPD).",
+      "evidence_ids": ["ev-01-anion-addition", "ev-02-neutral-addition", "ev-06-robustness-and-structures"],
+      "scope_and_uncertainty": "1 M standard state, SMD chloroform, 298.15 K. Alpha/beta' ordering of the anions flips between functionals (<=1.7 kcal/mol), so the anionic site preference should be treated as statistically degenerate; the neutral-product ranking (aH lowest) is consistent at all three levels. Conformational sampling was xTB-based."
+    },
+    {
+      "conclusion_id": "C2",
+      "statement": "PI1 gives simple addition rather than cyclization. (i) Thermodynamics: every cyclized neutral product lies above the simple products - cGH (the best cyclic) is +5.3 to +8.3 kcal/mol above the alpha-adduct aH, and the O-C2 cyclized products cAH/cAH2 are +13 to +24 kcal/mol above aH. (ii) Kinetics: the 5-endo O-C2 cyclization of the beta'-adduct enolate has a large along-scan barrier (~29 kcal/mol; ~22 kcal/mol for PI2) and is kinetically inaccessible, whereas enolate protonation by MeSH has a small along-scan barrier (~7.3 kcal/mol). (iii) Stable endpoint != accessible route: the O-C4-cyclized anion P1_cG is in fact the most stable PI1 anion (4.6-6.3 kcal/mol below the open-chain adducts), but stability of that endpoint does not make it the observable product - its formation (5-exo cyclization) competes with fast protonation and with the alpha-addition channel, and once protonated the cyclic product cGH is 5-8 kcal/mol less stable than the simple aH. The Baldwin-disfavored 5-endo ring closure is blocked both kinetically and thermodynamically.",
+      "evidence_ids": ["ev-02-neutral-addition", "ev-03-cyclic-vs-simple", "ev-05-along-scan-barriers"],
+      "scope_and_uncertainty": "Barrier values are along-scan electronic estimates at def2-SVP, not exact Gibbs barriers; the O-C4 scan for PI1 completed only 3 points and is inconclusive on its own, so the 5-exo cyclization accessibility for PI1 rests on the descending profile plus the ScanTS endpoint falling below the open enolate. The conclusion that PI1 products are simple rests primarily on the robust thermodynamic ordering."
+    },
+    {
+      "conclusion_id": "C3",
+      "statement": "A second MeSH addition to the PI1 beta'-monoadduct is thermodynamically competitive: it is exergonic for two of the four regioisomers (bis2, SMe at C4/H at C5: -4.83 kcal/mol at B3LYP and -9.58 at wB97X; bis3, SMe at C2/H at C3: -3.53/-9.09), while bis1 (SMe at C3) is endergonic (+6.80/+2.21) and bis4 (SMe at C5) is marginal (+1.22/-3.84). The remaining side-chain C=C bonds of the monoadduct are therefore still electrophilic enough to capture a second MeSH, with DeltaG_second down to about -5 to -10 kcal/mol.",
+      "evidence_ids": ["ev-04-second-addition"],
+      "scope_and_uncertainty": "Energies referenced to P1_bH + MeSH at 1 M. The functional dependence is sizable (up to ~6 kcal/mol) but the sign of the two exergonic isomers (bis2, bis3) is consistent across all three levels (svp: -10.12 and -7.76). Entropic effects of the second association are included via the 1 M correction."
+    },
+    {
+      "conclusion_id": "C4",
+      "statement": "PI2 relative stability: the cyclic product P2_cGH (O-C4 ring closure of the beta'-adduct enolate, protonated at C5) is the global minimum among all PI2 products, 2.3-6.0 kcal/mol below the best simple adducts (dH is the best simple product at -2.81 kcal/mol wB97X; aH -1.19; bH -0.10), while the O-C2 cyclized products cAH/cAH2 are +2.7 to +13.5 kcal/mol above the simple adducts. This is the mirror image of PI1, where the simple alpha-adduct is the global minimum.",
+      "evidence_ids": ["ev-02-neutral-addition", "ev-03-cyclic-vs-simple"],
+      "scope_and_uncertainty": "The cGH preference holds at all three electronic levels but the margin over dH is small at B3LYP/def2-TZVPD (0.74 kcal/mol) and larger at wB97X-D3 (3.24) and def2-SVP (3.94); P2_cG itself carries a very small imaginary frequency (-29.2 cm-1) so its harmonic free energy carries extra uncertainty, although the neutral P2_cGH is a clean minimum."
+    },
+    {
+      "conclusion_id": "C5",
+      "statement": "Accessible connectivities: for PI2 the observable product is the cyclic cGH connectivity, reached by beta'(C21) MeS- addition -> ring-enolate -> barrierless 5-exo O-C4 cyclization (scan descends monotonically; exit 55) -> protonation (along-scan barrier ~5.5 kcal/mol). The 5-endo O-C2 cyclization (~22 kcal/mol along-scan barrier) and its cA/cAH/cAH2 connectivities are not accessible for PI2. For PI1 the same 5-endo route is blocked (~29 kcal/mol) and the simple aH/dH/bH connectivities dominate; PI1's 5-exo O-C4 route is not ruled out by its (truncated) scan, but the resulting neutral product is thermodynamically disfavored relative to aH. Thus the ring-size change (cyclopentenone -> cyclohexenone) flips the accessible, lowest-free-energy connectivity from simple open-chain addition to the O-C4-cyclized product.",
+      "evidence_ids": ["ev-03-cyclic-vs-simple", "ev-05-along-scan-barriers", "ev-02-neutral-addition"],
+      "scope_and_uncertainty": "Accessibility statements rest on relaxed-scan profiles at the def2-SVP level with the caveats of inv-04; no exact transition states were located for the cyclization coordinates (ScanTS refinements relaxed to minima). The beta'-addition TS for PI2 could not be characterized (no scan surface), but its refined structure shows one imaginary mode (~-60 cm-1) and lies ~5 kcal/mol above the PI2 delta-addition TS at the same level."
+    },
+    {
+      "conclusion_id": "C6",
+      "statement": "Robustness: the chemically decisive contrasts are quantitative and sign-consistent across B3LYP-D3BJ/def2-TZVPD, wB97X-D3/def2-TZVPD and B3LYP-D3BJ/def2-SVP - PI1: cGH - aH = +5.3 to +8.3 kcal/mol (simple favored); PI2: cGH - aH = -2.6 to -5.9 kcal/mol (cyclic favored). Absolute anion-addition free energies are NOT robust (spread up to 19.5 kcal/mol; def2-SVP without diffuse functions overstabilizes anions by ~15-20 kcal/mol), which is why the route's TZVPD refinement is essential; neutral-product and isomerization contrasts are much less sensitive (spreads 2.0-8.7 kcal/mol).",
+      "evidence_ids": ["ev-06-robustness-and-structures", "ev-01-anion-addition", "ev-03-cyclic-vs-simple"],
+      "scope_and_uncertainty": "Three electronic treatments, one solvation model (SMD chloroform), one conformational source (GFN2-xTB screening). A systematic wB97X-D3 vs B3LYP offset of ~4-5 kcal/mol exists for neutral addition energies but cancels in the within-substrate contrasts quoted above."
+    }
+  ],
+  "limitations": [
+    "Transition states were not exactly located for most coordinates: the ScanTS refinements of the cyclization and protonation scans converged to stationary points with zero imaginary frequencies (minima), so kinetic conclusions rely on along-scan electronic barrier estimates from relaxed scans, which computational_route.md explicitly flags as not establishing exact Gibbs barriers.",
+    "The scan starting geometries were assembled by hand (GFN2-xTB conformers with fragments placed at fixed distances) and sit well above the corresponding optimized minima at the B3LYP/def2-SVP level, so scan profiles are only interpreted relative to their own start points, never against optimized reactant energies.",
+    "Several scans are incomplete: ts_add_PI1_5 and ts_add_PI2_21 produced no scan-surface table; ts_add_PI1_2 and ts_add_PI2_2 stopped after 5 and 4 points; ts_cyc_PI1_4 stopped after 3 points, leaving the PI1 5-exo O-C4 cyclization kinetically inconclusive.",
+    "P2_cG (cyclized anion) retains one very small imaginary harmonic frequency (-29.2 cm-1), indicating a floppy mode; its harmonic free energy is correspondingly uncertain (the neutral P2_cGH is a clean minimum).",
+    "Anionic species are strongly basis-sensitive: def2-SVP (no diffuse functions) overstabilizes the anionic adducts relative to separated MeS- by ~15-20 kcal/mol; only def2-TZVPD values are used for primary conclusions.",
+    "Solvation is modeled with SMD (implicit chloroform) only; no explicit solvent or ion-pairing with the counterion (e.g. Na+) is included, although ion pairing could shift anion addition energies.",
+    "Conformational sampling relies on GFN2-xTB/CPCM screening (16 conformers per species); lower-energy conformers missed by xTB would shift absolute free energies, though likely by small amounts for these rigid frameworks.",
+    "The second MeSH addition was studied only for PI1 (per the task definition) and only from the P1_bH monoadduct as the reference; branches from other monoadducts were not computed.",
+    "All results are computational predictions at defined model-chemistry levels; no comparison to experimental product ratios was attempted within this run."
+  ],
+  "reproducibility": {
+    "software": [
+      "ORCA 6.1.1 (DFT: B3LYP-D3BJ, wB97X-D3; def2-SVP, def2-TZVPD, def2-SVP/C, def2-TZVPD/C; RIJCOSX; SMD; Opt/Freq/ScanTS)",
+      "xtb - GFN2-xTB with CPCM (structure screening and face probes, run inside the managed analysis runtime)",
+      "Python 3 (managed 'core' analysis runtime; numpy for geometry handling)"
+    ],
+    "model_and_settings": "All electronic-structure calculations used SMD chloroform, charge/spin as declared per species (anionic adducts charge -1, neutral products charge 0, all closed-shell singlets), %pal nprocs 8, %maxcore 2400. Screening level: B3LYP-D3BJ/def2-SVP with def2-SVP/C RIJCOSX, TightSCF, Opt Freq. Refinement: single points at B3LYP-D3BJ/def2-TZVPD/def2-TZVPD/C (primary) and wB97X-D3/def2-TZVPD/def2-TZVPD/C (sensitivity) on frozen screening geometries. Free energies: G_i = E_refined + (G_freq - E_freq); 1 atm -> 1 M correction +RT ln(C0RT/p0) = +1.8943 kcal/mol per molecule at 298.15 K, applied as net -1.8943 to 2->1 associations. Relaxed scans: B3LYP-D3BJ/def2-SVP/C with %geom Scan B i j = d0,d1,npts, TS_Active_Atoms {i j}, Trust 0.2 (0-based atom indices). Atom maps: alpha=C2, beta=C3, gamma=C4, delta=C5, ring carbonyl C=20/C24 (PI1) and 20/C25 (PI2), ring O=25 (PI1) / 26 (PI2), beta'=C21. Every ORCA job is retained with its native stdout.log and inputs under outputs/execution_jobs/<job_id>/; submission keys and job IDs are listed in the artifact index and in outputs/parse_spec_*.json.",
+    "artifact_index": [
+      "computational_route.md",
+      "data/molecular_structures.json",
+      "code/build_and_screen.py",
+      "code/fix_pi1_and_decks.py",
+      "code/parse_orca.py",
+      "code/gen_sp_decks.py",
+      "code/analyze.py",
+      "outputs/execution_jobs/job_65a89935dd0544ba98fda3b9069a5a5a/outputs/screen_manifest.json",
+      "outputs/execution_jobs/job_a76b6df6be82456f9a7efa18b0c6ba27/outputs/screen_manifest_fixed.json",
+      "outputs/execution_jobs/job_a76b6df6be82456f9a7efa18b0c6ba27/outputs/pi1_fix_report.json",
+      "outputs/execution_jobs/job_a76b6df6be82456f9a7efa18b0c6ba27/outputs/orca_inputs2",
+      "outputs/geom_spec_opt.json",
+      "outputs/parse_spec_opt.json",
+      "outputs/parse_spec_ts.json",
+      "outputs/parse_spec_sp.json",
+      "outputs/execution_jobs/job_0834f82e8ca143e48cea3a9d1ab3ca9c/outputs/orca_energies.json",
+      "outputs/execution_jobs/job_aabed2819fe345f89f9fbdcaa592eb2a/outputs/sp_inputs",
+      "outputs/execution_jobs/job_aabed2819fe345f89f9fbdcaa592eb2a/outputs/sp_joblist.json",
+      "outputs/execution_jobs/job_7ec06d7e96aa4f8787c0bafa0eaa2a9e/outputs/orca_energies.json",
+      "outputs/execution_jobs/job_826c576e24fd4a148140a86e2366c5a5/outputs/orca_energies.json",
+      "outputs/execution_jobs/job_c7bb9d9ff9674d01b686ad3200461d91/outputs/analysis.json",
+      "outputs/execution_jobs/job_583bf56edb014fed840c97038088391f/stdout.log",
+      "outputs/execution_jobs/job_1397dc8bf71b4b3ab3472782212151a2/stdout.log",
+      "outputs/execution_jobs/job_dcaf3ca5fa134e64a2c388ac40ac9565/stdout.log",
+      "outputs/execution_jobs/job_c7d68a1dea5c49cda91cf5fd0e179c4e/stdout.log",
+      "outputs/execution_jobs/job_34b76b5c0750421c976d0b0f2dc9480e/stdout.log"
+    ]
+  }
+}

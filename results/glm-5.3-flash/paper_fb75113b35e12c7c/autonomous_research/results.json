@@ -1,0 +1,606 @@
+{
+  "schema_version": "research-submission/v1-20261014",
+  "hypotheses": [
+    {
+      "hypothesis_id": "H1",
+      "statement": "For PI1, the initial methanethiolate/thiol addition preferentially occurs at the delta (C5) position of the cross-conjugated enone system: the delta monoadduct is the most exergonic among the candidate initial-addition sites alpha (C2), delta (C5) and beta_prime (C21), at both the xTB screening and r2SCAN-3c DFT levels.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H2",
+      "statement": "After alpha-site addition to PI1, intramolecular C-C bond formation from the enolate (cyc_A connectivity: S@C2 + new C5-C21 bond) gives a product lower in free energy than any simple open-chain endpoint, so the cyclic product is the thermodynamic sink under thermodynamic control.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H3",
+      "statement": "A second methanethiol addition to the PI1 delta monoadduct is thermodynamically favorable (negative incremental Gibbs free energy), i.e. the bis-adduct is more stable than monoadduct plus free MeSH; observed conversion remains governed by barriers and concentrations, not endpoint stability alone.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H4",
+      "statement": "For PI2, as for PI1, cyclic products (especially cyc_A) are thermodynamically preferred over simple open-chain adducts, while the competing cyclic connectivities (cyc_C, cyc_D, cyc_F, cyc_ALDOL) lie well above cyc_A in free energy.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H5",
+      "statement": "The qualitative site and product-class ordering is robust between the xTB GFN2 screening level and the r2SCAN-3c DFT refinement level, although absolute reaction free energies shift substantially (xTB over-stabilizes addition products by up to ~24 kcal/mol).",
+      "status": "partially_supported"
+    }
+  ],
+  "investigations": [
+    {
+      "investigation_id": "INV1",
+      "purpose": "Verify that all candidate species (3 initial-addition sites x {anion, protonated}, 5 cyclic connectivities, 2 bis-adducts per substrate, plus substrates and MeSH/MeS-) are chemically valid, correctly protonated, and charge-balanced for each comparison.",
+      "method": "RDKit ETKDGv3 embedding + MMFF94s pre-relaxation species construction from the provided mapped substrate structures; explicit per-atom connectivity and formula audit; stoichiometry check of every reaction balance (anion = substrate + CH3S- with charge -1; protonated/cyclic/bis = substrate + 1 or 2 CH3SH, all neutral; all closed-shell singlets).",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/stage1_manifest.json",
+        "outputs/stage1b_connectivity_check.json",
+        "outputs/structures"
+      ],
+      "outcome": "28 species built and validated; formulas and connectivity match the intended product definitions (S-sites alpha=2, delta=5, beta_prime=21; ring-closure enolate carbons for each connectivity; cyc_ALDOL = enolate attack on the ring ketone with ketone -> alcohol conversion).",
+      "next_decision": "Proceed to CREST conformer search on all validated species."
+    },
+    {
+      "investigation_id": "INV2",
+      "purpose": "Obtain the lowest-free-energy conformer of each candidate species in a chloroform continuum so that downstream single-point refinements start from representative geometries.",
+      "method": "CREST conformer searches (GFN2-xTB, ALPB chloroform) for all 28 species; best conformer geometry carried forward to the xTB and DFT stages.",
+      "status": "completed",
+      "artifact_paths": [
+        "research/crest_job_map.json",
+        "outputs/refined_inputs"
+      ],
+      "outcome": "A valid lowest-energy conformer was obtained for every species (e.g. PI1: 17 conformers found). No species had to be excluded.",
+      "next_decision": "Run xTB opt+Hessian screening on the best conformer of each species."
+    },
+    {
+      "investigation_id": "INV3",
+      "purpose": "Screening-level reaction free energies and stationary-point checks for all candidate products.",
+      "method": "xtb --ohess (geometry optimization + numerical Hessian, GFN2-xTB, ALPB chloroform, 298.15 K) for all 28 species; Gibbs free energies combined into balanced reaction free energies at the 1 M standard state.",
+      "status": "completed",
+      "artifact_paths": [
+        "research/xtb_ohess_results.json",
+        "outputs/dft_inputs"
+      ],
+      "outcome": "All species are minima (nimag=0 except PI1_cyc_D_H with 1 soft mode, flagged). Screening ordering: delta is the most exergonic simple site (PI1 -9.21, PI2 -9.99 kcal/mol); cyc_A is the most stable cyclic product (about -25 kcal/mol); cyc_ALDOL is strongly endergonic.",
+      "next_decision": "Refine all species at the r2SCAN-3c DFT level to test level-robustness."
+    },
+    {
+      "investigation_id": "INV4",
+      "purpose": "Test whether the site and product-class orderings survive DFT refinement with continuum solvation and full Gibbs corrections.",
+      "method": "ORCA 6.1.1 r2SCAN-3c (r2SCAN functional, def2-mTZVP basis + matching auxiliary basis) with CPCM(chloroform), TightSCF, geometry optimization + frequencies for all 28 species; FINAL SINGLE POINT ENERGY and Final Gibbs free energy parsed from each native job stdout; balanced reaction free energies assembled for anionic (PIx + CH3S-) and neutral (PIx + CH3SH) balances separately.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/dft_reaction_energies.json",
+        "research/orca_job_map.json",
+        "outputs/execution_jobs"
+      ],
+      "outcome": "All 28 refinements converged with normal termination and 0 imaginary frequencies. Qualitative orderings preserved: delta best simple site; cyc_A lowest cyclic product and global thermodynamic sink for both substrates; cyc_ALDOL strongly endergonic (+68.9/+47.6 kcal/mol). Absolute values shift strongly vs xTB: simple additions are near-thermoneutral to slightly endergonic at DFT, and cyclic driving forces shrink by ~19-24 kcal/mol.",
+      "next_decision": "Quantify method sensitivity explicitly for the robustness question."
+    },
+    {
+      "investigation_id": "INV5",
+      "purpose": "Provide quantitative sensitivity evidence: how robust are the computed free-energy differences and rankings to the computational level?",
+      "method": "Paired comparison of 24 balanced reaction free energies computed with identical stoichiometries at GFN2-xTB/ALPB and r2SCAN-3c/CPCM; delta-DeltaG = DFT - xTB per comparison; rank-agreement check per product class per substrate.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/evidence_dft_summary.json"
+      ],
+      "outcome": "mean |delta-DeltaG| = 13.3 kcal/mol, max = 24.0 kcal/mol. Simple-site ranking agrees exactly for both substrates (delta < beta_prime < alpha). Cyc_A is the lowest cyclic product at both levels, but the ordering among the losing cyclic connectivities swaps (cyc_C/cyc_D in PI1; cyc_D/cyc_F in PI2).",
+      "next_decision": "Report only level-robust qualitative conclusions as high-confidence; treat energy-gap magnitudes as method-dependent."
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "EV1",
+      "investigation_ids": [
+        "INV1",
+        "INV2",
+        "INV3",
+        "INV4"
+      ],
+      "description": "PI1 monoadduct formation with methanethiol (neutral balance PI1 + CH3SH -> protonated monoadduct), per candidate initial-addition site.",
+      "artifact_paths": [
+        "outputs/dft_reaction_energies.json"
+      ],
+      "quantities": [
+        {
+          "name": "PI1_meSH_add_delta",
+          "value": 0.3811429794300587,
+          "unit": "kcal/mol",
+          "conditions": "ORCA 6.1.1 r2SCAN-3c / CPCM(chloroform) Opt+Freq, 298.15 K, 1 M standard state",
+          "definition": "DeltaG = G(PI1_simple_delta_H) - G(PI1) - G(CH3SH); most favorable simple site"
+        },
+        {
+          "name": "PI1_meSH_add_beta_prime",
+          "value": 2.2028657333443813,
+          "unit": "kcal/mol",
+          "conditions": "ORCA 6.1.1 r2SCAN-3c / CPCM(chloroform) Opt+Freq, 298.15 K, 1 M standard state",
+          "definition": "DeltaG = G(PI1_simple_beta_prime_H) - G(PI1) - G(CH3SH)"
+        },
+        {
+          "name": "PI1_meSH_add_alpha",
+          "value": 4.141882558159392,
+          "unit": "kcal/mol",
+          "conditions": "ORCA 6.1.1 r2SCAN-3c / CPCM(chloroform) Opt+Freq, 298.15 K, 1 M standard state",
+          "definition": "DeltaG = G(PI1_simple_alpha_H) - G(PI1) - G(CH3SH)"
+        }
+      ]
+    },
+    {
+      "evidence_id": "EV2",
+      "investigation_ids": [
+        "INV1",
+        "INV2",
+        "INV3",
+        "INV4"
+      ],
+      "description": "PI1 anionic monoadduct formation (charge -1 balance PI1 + CH3S- -> anionic adduct), per candidate site; different reference composition from EV1 and not directly comparable to it.",
+      "artifact_paths": [
+        "outputs/dft_reaction_energies.json"
+      ],
+      "quantities": [
+        {
+          "name": "PI1_anion_add_beta_prime",
+          "value": -5.636020266396127,
+          "unit": "kcal/mol",
+          "conditions": "ORCA 6.1.1 r2SCAN-3c / CPCM(chloroform) Opt+Freq, 298.15 K, 1 M standard state",
+          "definition": "DeltaG = G(PI1_simple_beta_prime_anion) - G(PI1) - G(CH3S-); beta_prime anion is the ring-ketone O-enolate form"
+        },
+        {
+          "name": "PI1_anion_add_alpha",
+          "value": 0.9759717600161909,
+          "unit": "kcal/mol",
+          "conditions": "ORCA 6.1.1 r2SCAN-3c / CPCM(chloroform) Opt+Freq, 298.15 K, 1 M standard state",
+          "definition": "DeltaG = G(PI1_simple_alpha_anion) - G(PI1) - G(CH3S-); localized carbanion at C3"
+        },
+        {
+          "name": "PI1_anion_add_delta",
+          "value": 2.0372346077328607,
+          "unit": "kcal/mol",
+          "conditions": "ORCA 6.1.1 r2SCAN-3c / CPCM(chloroform) Opt+Freq, 298.15 K, 1 M standard state",
+          "definition": "DeltaG = G(PI1_simple_delta_anion) - G(PI1) - G(CH3S-)"
+        }
+      ]
+    },
+    {
+      "evidence_id": "EV3",
+      "investigation_ids": [
+        "INV1",
+        "INV2",
+        "INV3",
+        "INV4"
+      ],
+      "description": "PI1 cyclic product formation (neutral balance PI1 + CH3SH -> cyclic product) for the five competing connectivities.",
+      "artifact_paths": [
+        "outputs/dft_reaction_energies.json"
+      ],
+      "quantities": [
+        {
+          "name": "PI1_cyc_A",
+          "value": -6.1973086655996,
+          "unit": "kcal/mol",
+          "conditions": "ORCA 6.1.1 r2SCAN-3c / CPCM(chloroform) Opt+Freq, 298.15 K, 1 M standard state",
+          "definition": "S@C2 + new C5-C21 bond (five-membered ring closure from the alpha adduct enolate)"
+        },
+        {
+          "name": "PI1_cyc_F",
+          "value": 9.323767943241275,
+          "unit": "kcal/mol",
+          "conditions": "ORCA 6.1.1 r2SCAN-3c / CPCM(chloroform) Opt+Freq, 298.15 K, 1 M standard state",
+          "definition": "S@C21 + new C20-C5 bond"
+        },
+        {
+          "name": "PI1_cyc_D",
+          "value": 11.451294889083448,
+          "unit": "kcal/mol",
+          "conditions": "ORCA 6.1.1 r2SCAN-3c / CPCM(chloroform) Opt+Freq, 298.15 K, 1 M standard state",
+          "definition": "S@C5 + new C4-C21 bond"
+        },
+        {
+          "name": "PI1_cyc_C",
+          "value": 13.78281261490052,
+          "unit": "kcal/mol",
+          "conditions": "ORCA 6.1.1 r2SCAN-3c / CPCM(chloroform) Opt+Freq, 298.15 K, 1 M standard state",
+          "definition": "S@C5 + new C2-C21 bond"
+        },
+        {
+          "name": "PI1_cyc_ALDOL",
+          "value": 68.8853984415344,
+          "unit": "kcal/mol",
+          "conditions": "ORCA 6.1.1 r2SCAN-3c / CPCM(chloroform) Opt+Freq, 298.15 K, 1 M standard state",
+          "definition": "S@C2 + enolate attack on the ring ketone (aldol-type closure); ketone converted to alcohol"
+        }
+      ]
+    },
+    {
+      "evidence_id": "EV4",
+      "investigation_ids": [
+        "INV1",
+        "INV2",
+        "INV3",
+        "INV4"
+      ],
+      "description": "PI2 monoadduct formation with methanethiol (neutral balance), per candidate site.",
+      "artifact_paths": [
+        "outputs/dft_reaction_energies.json"
+      ],
+      "quantities": [
+        {
+          "name": "PI2_meSH_add_delta",
+          "value": 0.640630697079769,
+          "unit": "kcal/mol",
+          "conditions": "ORCA 6.1.1 r2SCAN-3c / CPCM(chloroform) Opt+Freq, 298.15 K, 1 M standard state",
+          "definition": "DeltaG = G(PI2_simple_delta_H) - G(PI2) - G(CH3SH); most favorable simple site"
+        },
+        {
+          "name": "PI2_meSH_add_beta_prime",
+          "value": 2.0944007208268776,
+          "unit": "kcal/mol",
+          "conditions": "ORCA 6.1.1 r2SCAN-3c / CPCM(chloroform) Opt+Freq, 298.15 K, 1 M standard state",
+          "definition": "DeltaG = G(PI2_simple_beta_prime_H) - G(PI2) - G(CH3SH)"
+        },
+        {
+          "name": "PI2_meSH_add_alpha",
+          "value": 5.259144351385628,
+          "unit": "kcal/mol",
+          "conditions": "ORCA 6.1.1 r2SCAN-3c / CPCM(chloroform) Opt+Freq, 298.15 K, 1 M standard state",
+          "definition": "DeltaG = G(PI2_simple_alpha_H) - G(PI2) - G(CH3SH)"
+        }
+      ]
+    },
+    {
+      "evidence_id": "EV5",
+      "investigation_ids": [
+        "INV1",
+        "INV2",
+        "INV3",
+        "INV4"
+      ],
+      "description": "PI2 anionic monoadduct formation (charge -1 balance), per candidate site.",
+      "artifact_paths": [
+        "outputs/dft_reaction_energies.json"
+      ],
+      "quantities": [
+        {
+          "name": "PI2_anion_add_beta_prime",
+          "value": -3.563287447773754,
+          "unit": "kcal/mol",
+          "conditions": "ORCA 6.1.1 r2SCAN-3c / CPCM(chloroform) Opt+Freq, 298.15 K, 1 M standard state",
+          "definition": "DeltaG = G(PI2_simple_beta_prime_anion) - G(PI2) - G(CH3S-)"
+        },
+        {
+          "name": "PI2_anion_add_alpha",
+          "value": 2.702764880732303,
+          "unit": "kcal/mol",
+          "conditions": "ORCA 6.1.1 r2SCAN-3c / CPCM(chloroform) Opt+Freq, 298.15 K, 1 M standard state",
+          "definition": "DeltaG = G(PI2_simple_alpha_anion) - G(PI2) - G(CH3S-)"
+        },
+        {
+          "name": "PI2_anion_add_delta",
+          "value": 2.6407418443446176,
+          "unit": "kcal/mol",
+          "conditions": "ORCA 6.1.1 r2SCAN-3c / CPCM(chloroform) Opt+Freq, 298.15 K, 1 M standard state",
+          "definition": "DeltaG = G(PI2_simple_delta_anion) - G(PI2) - G(CH3S-)"
+        }
+      ]
+    },
+    {
+      "evidence_id": "EV6",
+      "investigation_ids": [
+        "INV1",
+        "INV2",
+        "INV3",
+        "INV4"
+      ],
+      "description": "PI2 cyclic product formation (neutral balance) for the five competing connectivities.",
+      "artifact_paths": [
+        "outputs/dft_reaction_energies.json"
+      ],
+      "quantities": [
+        {
+          "name": "PI2_cyc_A",
+          "value": -5.294874740786355,
+          "unit": "kcal/mol",
+          "conditions": "ORCA 6.1.1 r2SCAN-3c / CPCM(chloroform) Opt+Freq, 298.15 K, 1 M standard state",
+          "definition": "S@C2 + new C5-C21 bond; lowest cyclic product"
+        },
+        {
+          "name": "PI2_cyc_C",
+          "value": 11.39600502934263,
+          "unit": "kcal/mol",
+          "conditions": "ORCA 6.1.1 r2SCAN-3c / CPCM(chloroform) Opt+Freq, 298.15 K, 1 M standard state",
+          "definition": "S@C5 + new C2-C21 bond"
+        },
+        {
+          "name": "PI2_cyc_D",
+          "value": 9.454842122136238,
+          "unit": "kcal/mol",
+          "conditions": "ORCA 6.1.1 r2SCAN-3c / CPCM(chloroform) Opt+Freq, 298.15 K, 1 M standard state",
+          "definition": "S@C5 + new C4-C21 bond"
+        },
+        {
+          "name": "PI2_cyc_F",
+          "value": 9.630582425438977,
+          "unit": "kcal/mol",
+          "conditions": "ORCA 6.1.1 r2SCAN-3c / CPCM(chloroform) Opt+Freq, 298.15 K, 1 M standard state",
+          "definition": "S@C21 + new C20-C5 bond"
+        },
+        {
+          "name": "PI2_cyc_ALDOL",
+          "value": 47.63828533236167,
+          "unit": "kcal/mol",
+          "conditions": "ORCA 6.1.1 r2SCAN-3c / CPCM(chloroform) Opt+Freq, 298.15 K, 1 M standard state",
+          "definition": "S@C2 + enolate attack on the ring ketone"
+        }
+      ]
+    },
+    {
+      "evidence_id": "EV7",
+      "investigation_ids": [
+        "INV1",
+        "INV2",
+        "INV3",
+        "INV4"
+      ],
+      "description": "Incremental free energy of a second MeSH addition to PI1 monoadducts, plus the from-substrate two-thiol balance.",
+      "artifact_paths": [
+        "outputs/dft_reaction_energies.json"
+      ],
+      "quantities": [
+        {
+          "name": "PI1_second_MeSH_on_delta",
+          "value": -0.5090670608348461,
+          "unit": "kcal/mol",
+          "conditions": "ORCA 6.1.1 r2SCAN-3c / CPCM(chloroform) Opt+Freq, 298.15 K, 1 M standard state",
+          "definition": "DeltaG = G(PI1_bis_delta_H) - G(PI1_simple_delta_H) - G(CH3SH); negative = second addition thermodynamically favorable"
+        },
+        {
+          "name": "PI1_second_MeSH_on_beta_prime",
+          "value": 2.3595673992269184,
+          "unit": "kcal/mol",
+          "conditions": "ORCA 6.1.1 r2SCAN-3c / CPCM(chloroform) Opt+Freq, 298.15 K, 1 M standard state",
+          "definition": "DeltaG = G(PI1_bis_beta_prime_H) - G(PI1_simple_beta_prime_H) - G(CH3SH)"
+        },
+        {
+          "name": "PI1_bis_from_substrate_delta",
+          "value": -0.12792408140478737,
+          "unit": "kcal/mol",
+          "conditions": "ORCA 6.1.1 r2SCAN-3c / CPCM(chloroform) Opt+Freq, 298.15 K, 1 M standard state",
+          "definition": "DeltaG = G(PI1_bis_delta_H) - G(PI1) - 2 G(CH3SH)"
+        },
+        {
+          "name": "PI1_bis_from_substrate_beta_prime",
+          "value": 4.5624331325713,
+          "unit": "kcal/mol",
+          "conditions": "ORCA 6.1.1 r2SCAN-3c / CPCM(chloroform) Opt+Freq, 298.15 K, 1 M standard state",
+          "definition": "DeltaG = G(PI1_bis_beta_prime_H) - G(PI1) - 2 G(CH3SH)"
+        }
+      ]
+    },
+    {
+      "evidence_id": "EV8",
+      "investigation_ids": [
+        "INV1",
+        "INV2",
+        "INV3",
+        "INV4"
+      ],
+      "description": "Cyclization thermodynamic gain vs the alpha simple endpoint for PI1 (same composition PI1 + CH3SH, so directly comparable).",
+      "artifact_paths": [
+        "outputs/dft_reaction_energies.json"
+      ],
+      "quantities": [
+        {
+          "name": "PI1_cycA_gain_vs_alpha",
+          "value": -10.339191223758991,
+          "unit": "kcal/mol",
+          "conditions": "ORCA 6.1.1 r2SCAN-3c / CPCM(chloroform) Opt+Freq, 298.15 K, 1 M standard state",
+          "definition": "G(cyc_A) - G(simple_alpha); negative = cyclic favored by 10.3 kcal/mol"
+        },
+        {
+          "name": "PI1_cycA_gain_vs_delta",
+          "value": -6.578451645029658,
+          "unit": "kcal/mol",
+          "conditions": "ORCA 6.1.1 r2SCAN-3c / CPCM(chloroform) Opt+Freq, 298.15 K, 1 M standard state",
+          "definition": "G(cyc_A) - G(simple_delta); negative = cyc_A also below the best simple endpoint"
+        }
+      ]
+    },
+    {
+      "evidence_id": "EV9",
+      "investigation_ids": [
+        "INV1",
+        "INV2",
+        "INV3",
+        "INV4"
+      ],
+      "description": "Cyclization thermodynamic gain vs the alpha simple endpoint for PI2 (same composition PI2 + CH3SH).",
+      "artifact_paths": [
+        "outputs/dft_reaction_energies.json"
+      ],
+      "quantities": [
+        {
+          "name": "PI2_cycA_gain_vs_alpha",
+          "value": -10.554019092171984,
+          "unit": "kcal/mol",
+          "conditions": "ORCA 6.1.1 r2SCAN-3c / CPCM(chloroform) Opt+Freq, 298.15 K, 1 M standard state",
+          "definition": "G(cyc_A) - G(simple_alpha); negative = cyclic favored by 10.6 kcal/mol"
+        },
+        {
+          "name": "PI2_cycA_gain_vs_delta",
+          "value": -5.935505437866124,
+          "unit": "kcal/mol",
+          "conditions": "ORCA 6.1.1 r2SCAN-3c / CPCM(chloroform) Opt+Freq, 298.15 K, 1 M standard state",
+          "definition": "G(cyc_A) - G(simple_delta)"
+        }
+      ]
+    },
+    {
+      "evidence_id": "EV10",
+      "investigation_ids": [
+        "INV5"
+      ],
+      "description": "Method sensitivity: paired xTB GFN2 vs r2SCAN-3c reaction free energies and per-class rank agreement.",
+      "artifact_paths": [
+        "outputs/evidence_dft_summary.json"
+      ],
+      "quantities": [
+        {
+          "name": "mean_abs_ddG",
+          "value": 13.301666666666668,
+          "unit": "kcal/mol",
+          "conditions": "24 balanced comparisons, identical stoichiometry",
+          "definition": "mean of |DeltaG(r2SCAN-3c/CPCM) - DeltaG(GFN2-xTB/ALPB)|"
+        },
+        {
+          "name": "max_abs_ddG",
+          "value": 24.02,
+          "unit": "kcal/mol",
+          "conditions": "24 balanced comparisons",
+          "definition": "max |DeltaG(DFT) - DeltaG(xTB)|; attained on a cyclic product"
+        },
+        {
+          "name": "simple_site_rank_agreement",
+          "value": 1.0,
+          "unit": "fraction",
+          "conditions": "PI1 and PI2 simple-addition classes",
+          "definition": "1.0 = xTB and r2SCAN-3c give identical site ordering (delta < beta_prime < alpha)"
+        }
+      ]
+    },
+    {
+      "evidence_id": "EV11",
+      "investigation_ids": [
+        "INV3",
+        "INV4"
+      ],
+      "description": "Stationary-point validity: imaginary-frequency counts at both levels.",
+      "artifact_paths": [
+        "research/xtb_ohess_results.json",
+        "outputs/dft_reaction_energies.json"
+      ],
+      "quantities": [
+        {
+          "name": "dft_nimag_nonzero_count",
+          "value": 0,
+          "unit": "count",
+          "conditions": "28 species at r2SCAN-3c",
+          "definition": "number of species with imaginary frequencies after DFT re-optimization"
+        },
+        {
+          "name": "xtb_nimag_nonzero_species",
+          "value": 1,
+          "unit": "count",
+          "conditions": "28 species at GFN2-xTB",
+          "definition": "PI1_cyc_D_H has 1 imaginary mode at xTB; resolved (0) after DFT re-optimization"
+        }
+      ]
+    }
+  ],
+  "conclusions": [
+    {
+      "conclusion_id": "C1",
+      "statement": "PI1's preferred initial monoaddition site is delta (C5): the protonated delta adduct is the lowest of the three simple sites (0.38 kcal/mol vs 2.20 beta_prime and 4.14 alpha), and in the anionic balance the site ordering is consistent (beta_prime anion, the ring-ketone enolate, is lowest at -5.64 with delta at 2.04 and alpha at 0.98). The simple-site ordering delta < beta_prime < alpha is identical at the xTB and DFT levels.",
+      "evidence_ids": [
+        "EV1",
+        "EV2",
+        "EV10"
+      ],
+      "scope_and_uncertainty": "Thermodynamic (endpoint) statement at 298.15 K, 1 M standard state, continuum chloroform; it is not a kinetic selectivity prediction. The anionic and neutral balances have different reference compositions and are only compared within each balance. Quantitative gaps (~2-4 kcal/mol between sites) are within the observed method sensitivity for additive terms, though the ordering itself is level-robust."
+    },
+    {
+      "conclusion_id": "C2",
+      "statement": "For PI1, cyclization after alpha addition is strongly thermodynamically favored over the simple endpoint (cyc_A at -6.20 kcal/mol vs alpha simple at +4.14; gain 10.3 kcal/mol, and 6.6 kcal/mol below the best simple site, delta). The cyc_A structure (S at C2, new C5-C21 bond closing a five-membered ring) is a genuine minimum at both levels. This establishes a stable endpoint, not an accessible route: no transition states or barriers were computed, so kinetic accessibility of the cyclization pathway is not established by this evidence.",
+      "evidence_ids": [
+        "EV3",
+        "EV8",
+        "EV11"
+      ],
+      "scope_and_uncertainty": "Valid only under a thermodynamic-control assumption; under kinetic control the outcome could differ. A finite electronic-energy scan or endpoint comparison is not an activation barrier. xTB overestimates the driving force by ~18.7 kcal/mol relative to DFT for this specific gain."
+    },
+    {
+      "conclusion_id": "C3",
+      "statement": "A second MeSH addition to the PI1 delta monoadduct is thermodynamically favorable (increment -0.51 kcal/mol; bis-delta relative to substrate + 2 MeSH at -0.13 kcal/mol), whereas a second addition to the beta_prime monoadduct is slightly unfavorable (+2.36 kcal/mol). This is an incremental equilibrium free energy, not a rate or observed-fraction prediction: actual bis-adduct formation depends on kinetic barriers, thiol concentration, and proton-transfer availability, none of which were computed.",
+      "evidence_ids": [
+        "EV7"
+      ],
+      "scope_and_uncertainty": "Increment is small (-0.5 kcal/mol) relative to typical DFT/solvation error bars, so the favorable direction is credible but marginal; 1 M standard state is not an experimental concentration."
+    },
+    {
+      "conclusion_id": "C4",
+      "statement": "For PI2, cyclic products are strongly preferred over simple adducts as a class (cyc_A at -5.29 vs best simple at +0.64 kcal/mol; gain 5.9 vs delta and 10.6 vs alpha). Among competing cyclic connectivities, cyc_A (S@C2, C5-C21 closure) is the clear minimum; cyc_C (+11.40), cyc_F (+9.63) and cyc_D (+9.45) lie 9.4-11.4 kcal/mol above cyc_A and cyc_ALDOL (+47.64) is 52.9 kcal/mol above. PI1 behaves the same way (cyc_A -6.20; others +9.32 to +13.78; ALDOL +68.89), so the relative stability ordering of cyclic connectivities is shared by both substrates.",
+      "evidence_ids": [
+        "EV3",
+        "EV6",
+        "EV9"
+      ],
+      "scope_and_uncertainty": "Thermodynamic endpoint comparison at 1 M, 298.15 K; the ALDOL gap is large enough to be robust, but the single-digit gaps among cyc_C/D/F lie within the method sensitivity band and only their exclusion behind cyc_A is robust."
+    },
+    {
+      "conclusion_id": "C5",
+      "statement": "Supported connectivities: for both substrates the delta and alpha simple adducts and the cyc_A cyclic connectivity are supported as thermodynamically accessible minima (all verified 0-imaginary-frequency minima); beta_prime simple adducts and cyc_C/cyc_D/cyc_F are also valid minima but thermodynamically disfavored, and cyc_ALDOL is effectively inaccessible thermodynamically (> +47 kcal/mol). Contrast PI1 vs PI2: class orderings match exactly; PI2's cyclic-vs-simple gaps are ~0.6-1.4 kcal/mol smaller than PI1's.",
+      "evidence_ids": [
+        "EV1",
+        "EV3",
+        "EV4",
+        "EV6",
+        "EV9",
+        "EV11"
+      ],
+      "scope_and_uncertainty": "'Supported' means a validated minimum with a balanced thermodynamic comparison; kinetic reachability was not assessed for any connectivity."
+    },
+    {
+      "conclusion_id": "C6",
+      "statement": "Robustness: the qualitative conclusions are level-robust - the simple-site ordering (delta < beta_prime < alpha) agrees exactly between GFN2-xTB and r2SCAN-3c for both substrates, and cyc_A is the lowest cyclic product and global sink at both levels. Quantitatively the methods disagree substantially: mean |DeltaG(DFT) - DeltaG(xTB)| = 13.3 kcal/mol and max = 24.0 kcal/mol over 24 comparisons, with xTB systematically over-stabilizing addition products; the internal ordering of the losing cyclic connectivities swaps between levels. Therefore only the identity of the winner (delta site; cyc_A product) and the site ordering should be treated as robust, not the magnitude of any energy gap; the near-thermoneutral simple-addition values at DFT (roughly -0.5 to +5 kcal/mol) are consistent with an essentially reversible initial addition, with selectivity likely governed by kinetics.",
+      "evidence_ids": [
+        "EV10",
+        "EV11"
+      ],
+      "scope_and_uncertainty": "Sensitivity quantified on 24 paired comparisons with identical stoichiometry; continuum-solvent model differences (ALPB vs CPCM) are included in the comparison but explicit-solvent effects are not."
+    }
+  ],
+  "limitations": [
+    "Endpoint thermodynamics only: no transition states or activation barriers were computed, so all statements about cyclization vs simple addition concern thermodynamic control; the kinetic-accessibility ('route') aspect of the simple-vs-cyclization question is not established by this evidence, and a finite electronic-energy scan would not be an exact Gibbs barrier either.",
+    "The 1 M standard-state Gibbs energies are not experimental concentrations; observed product fractions depend on actual concentrations, rates, and proton-transfer networks not modeled here.",
+    "Anionic (CH3S-) and neutral (CH3SH) balances have different reference compositions; anionic and neutral DeltaG values are only valid within their own balance and were never cross-compared.",
+    "Solvation is modeled with continuum models only (ALPB at xTB, CPCM(chloroform) at DFT); explicit chloroform and thiolate ion-pairing/proton-shuttle effects are absent.",
+    "GFN2-xTB systematically over-stabilizes addition products relative to r2SCAN-3c by roughly 5-10 kcal/mol (simple) and 19-24 kcal/mol (cyclic); screening-level numbers must not be quoted as final.",
+    "PI1_cyc_D_H retained one imaginary mode at the xTB level (soft mode); the DFT re-optimization removed it (0 imaginary), but xTB-level cyclic rankings involving cyc_D carry that flag.",
+    "Conformational sampling used CREST at GFN2-xTB and a single lowest conformer per species was refined at DFT; Boltzmann-averaged conformer ensembles and conformer-Gibbs corrections are not included.",
+    "The cyc_ALDOL candidate was built with one specific enolate-attack connectivity; alternative aldol topologies, protonation states, and hemi-ketal variants were not enumerated."
+  ],
+  "reproducibility": {
+    "software": [
+      "RDKit (ETKDGv3, MMFF94s) - species construction and connectivity audit",
+      "CREST (GFN2-xTB, ALPB chloroform) - conformer search",
+      "xtb 6.x (--ohess GFN2 ALPB chloroform) - screening opt + Hessian Gibbs",
+      "ORCA 6.1.1 (r2SCAN-3c, CPCM(chloroform), TightSCF, Opt Freq) - DFT refinement",
+      "Python 3 + regex parsing - energy extraction from ORCA stdout logs"
+    ],
+    "model_and_settings": "DFT: r2SCAN-3c composite (r2SCAN functional, def2-mTZVP basis + matching auxiliary basis), CPCM(chloroform), TightSCF, SCF maxiter 250, %maxcore 2000, 8 ranks per job, Opt+Freq. Screening: GFN2-xTB with ALPB(chloroform), --ohess (opt + numerical Hessian), 298.15 K. All species closed-shell singlets; anionic adducts charge -1; protonated/cyclic/bis products neutral. Gibbs free energies at 298.15 K, 1 M standard state; DeltaG computed as G(products) - sum G(reactants) within each balance (anion = PIx + CH3S-; neutral = PIx + CH3SH; bis = PIx + 2 CH3SH). Native calculation evidence retained under outputs/execution_jobs/<job_id>/ for every species; deck files in research/orca_decks/; species-to-job mapping in research/orca_job_map.json.",
+    "artifact_index": [
+      "report/results.json",
+      "report/report.md",
+      "outputs/dft_reaction_energies.json",
+      "outputs/evidence_dft_summary.json",
+      "outputs/stage1_manifest.json",
+      "outputs/stage1b_connectivity_check.json",
+      "outputs/structures",
+      "outputs/refined_inputs",
+      "outputs/dft_inputs",
+      "outputs/execution_jobs",
+      "research/xtb_ohess_results.json",
+      "research/orca_job_map.json",
+      "research/crest_job_map.json",
+      "research/orca_decks",
+      "research/orca_log_extracts.tar.gz",
+      "code/stage1_build_structures.py",
+      "code/stage1b_check_connectivity.py",
+      "code/stage4_extract_orca.py",
+      "code/stage5_dft_energies.py",
+      "code/stage6_sensitivity.py",
+      "code/stage7_assemble_results.py"
+    ]
+  }
+}

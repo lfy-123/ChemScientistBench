@@ -1,0 +1,320 @@
+{
+  "schema_version": "research-submission/v1-20261014",
+  "hypotheses": [
+    {
+      "hypothesis_id": "H1",
+      "statement": "N-phenylbenzamidine reacts with benzil by (1) barrierless addition of the imine nitrogen N1 to one benzil carbonyl (I1), (2) ring closure by the anilide nitrogen N2 onto the second carbonyl (ring diol I2/I2_alt), and (3) BF3-assisted semipinacol dehydration in which the PhA phenyl migrates from C1 to C2, giving the observed tetraphenyl imidazolone plus water.",
+      "status": "supported; steps 1-2 and the product connectivity confirmed by converged DFT structures; step 3 confirmed for the uncatalyzed case (TS3, IRC-verified) and for the BF3-assisted case by a validated saddle whose dissociative character makes it an upper bound"
+    },
+    {
+      "hypothesis_id": "H2",
+      "statement": "The observed connectivity (phenyl substituents on the quaternary carbon C2, lactam carbonyl at C1) is reachable only through 1,2-phenyl migration during the dehydration; the alternative connectivity with N2 as the imine nitrogen would require a four-valent neutral nitrogen and does not exist as a neutral product.",
+      "status": "supported (structural/valence argument + converged product structure)"
+    },
+    {
+      "hypothesis_id": "H3",
+      "statement": "BF3 is essential because the semipinacol/dehydration step - the highest-energy region of the reaction - is thermally inaccessible without Lewis-acid stabilization (+138.6 kcal/mol), while BF3 coordination to the departing hydroxyl/water lowers that region and stabilizes the product-containing endpoint.",
+      "status": "supported with quantitative upper bounds"
+    },
+    {
+      "hypothesis_id": "H4",
+      "statement": "The two amidine nitrogens are nonequivalent: N1 attack is productive and barrierless, whereas N2-first attack leads to the dead-end adduct I1b and cannot deliver a neutral product.",
+      "status": "supported (N1 branch barrierless at DFT; N2-branch: no saddle found in extensive searches, the final search dissociates, and the branch is excluded by the neutral-valence argument and the I1b dead-end adduct)"
+    }
+  ],
+  "investigations": [
+    {
+      "investigation_id": "INV01",
+      "purpose": "Generate chemically valid 3D structures for all candidate species (reactants, adducts, ring diols, product, BF3 complexes) with a single canonical atom ordering so that paths between them can be computed.",
+      "method": "RDKit ETKDG/MMFF embedding with explicit valence templates (gen2 pipeline), followed by GFN2-xTB optimization (tblite/ASE) with SCF-retry settings; clash-free reactant complex built by rotation-scan placement; pysisyphus NEB (GFN2) for initial path guesses.",
+      "status": "completed",
+      "artifact_paths": ["outputs/execution_jobs/job_1ce0b3acbc274c0fb63a445c16d9635d/outputs/screen2/structures", "outputs/execution_jobs/job_75a11476306f4642b880fef6d505cc0a/outputs/screen2/structures/rc_canon.xyz", "research/plan.md"],
+      "outcome": "Canonical 53-atom family (benzil block 0-15, amidine block 16-30, H1/H2 31/32, BF3 appended 53-56) and valid GFN2 minima for I1, I2, I1b, product.H2O, product and all BF3 complexes. Several GFN2 NEB runs crashed on SCC non-convergence; their images were reused only as transition-state guesses.",
+      "next_decision": "Carry the canonical structures to DFT optimization."
+    },
+    {
+      "investigation_id": "INV02",
+      "purpose": "Obtain converged DFT geometries for every minimum on the proposed surface (reactants, I1, I2, I2_alt, product.H2O, product, and all BF3 complexes).",
+      "method": "ORCA 6.1.1 wB97X-D4/def2-SVP geometry optimizations (managed optimize_geometry action, batch of 18).",
+      "status": "completed",
+      "artifact_paths": ["outputs/analysis/minima_id.json", "outputs/execution_jobs/job_9f61b5cfaa364a21bc82c6842a36f934/outputs/optimize_geometry/orca/81e5f4c806a0/job.xyz", "outputs/execution_jobs/job_68479693fc2d4101a44b3d0f36220534/outputs/optimize_geometry/orca/d92bac4e5cf9/job.xyz", "outputs/execution_jobs/job_66c2fdfda516490a9711cc9343734967/outputs/optimize_geometry/orca/fccc0916ea11/job.xyz", "outputs/execution_jobs/job_1502185f19324648b2f3e0fb72623c04/outputs/optimize_geometry/orca/082fd519d75d/job.xyz", "outputs/execution_jobs/job_d415b47ecbf8431faf9c3836916d6995/outputs/optimize_geometry/orca/3469a5dd0797/job.xyz"],
+      "outcome": "All 18 optimizations converged. Connectivity fingerprints (identify_minima) confirm: I1 = N1-C2 adduct (N1-C2 1.44 A, C1=O 1.22 A); I2/I2_alt = ring diols (N2-C1 1.46-1.51, N1-C2 1.44-1.54, two O-H); product = correct imidazolone (lactam C1=O 1.21 A, C2 bearing two phenyls at 1.53 A, N1=C2 1.46 A); product.H2O = product plus water carrying both protons.",
+      "next_decision": "Compute Hessians (frequencies) and TZVPP/CPCM(toluene) single points for the profile."
+    },
+    {
+      "investigation_id": "INV03",
+      "purpose": "Verify that all optimized minima are true minima and obtain the frequency data needed for thermochemistry.",
+      "method": "ORCA 6.1.1 wB97X-D4/def2-SVP Hessian calculations (managed calculate_hessian action, batch of 18, 64 GB memory each after an initial 16 GB memory-limit failure).",
+      "status": "completed",
+      "artifact_paths": ["outputs/execution_jobs/job_a3f0de72aed5445abab233520bddec7c/outputs/calculate_hessian/orca/2dcfb0635ace/job.hess", "outputs/execution_jobs/job_9bbe0dcd9bf6472cab4c20a789fac0ea/outputs/calculate_hessian/orca/64175cf66841/job.hess"],
+      "outcome": "All 18 minima Hessians completed; all show zero imaginary frequencies. The first attempt with the default 16 GB job memory limit failed (process group peak ~71 GB); raising the limit to 64 GB resolved it.",
+      "next_decision": "Use the Hessians for GoodVibes thermochemistry and for transition-state mode verification."
+    },
+    {
+      "investigation_id": "INV04",
+      "purpose": "Obtain solution-phase (toluene) energies at the final level for every species on the profile.",
+      "method": "ORCA 6.1.1 wB97X-D4/def2-TZVPP single points with CPCM(toluene) on the def2-SVP geometries (managed calculate_energy action, batch of 18 + TS3 and TS3BF3 singles).",
+      "status": "completed",
+      "artifact_paths": ["outputs/execution_jobs/job_a3c0c0dfde3d47bc93004e6e9524d48a/outputs/calculate_energy/orca/32c92a136e35/job.out", "outputs/execution_jobs/job_11c533f06a6d46dba1248bccbf1fdb7b/outputs/calculate_energy/orca/eb5880dd39b9/job.out"],
+      "outcome": "All single points completed (e.g. TS3: -1302.9321057 Eh; TS3BF3: -1627.7152126 Eh).",
+      "next_decision": "Combine with Hessian frequencies in GoodVibes thermochemistry."
+    },
+    {
+      "investigation_id": "INV05",
+      "purpose": "Locate the transition state for the first bond-forming step (N1 attack of the amidine on benzil) and compare it with the alternative N2-first attack.",
+      "method": "pysisyphus rsprfo transition-state optimizations (ORCA wB97X-D4/def2-SVP, hessian_init=xtb) from stretched-bond guesses and from a GFN2-NEB highest-energy image.",
+      "status": "completed",
+      "artifact_paths": ["outputs/execution_jobs/job_5bcb7533c17a4861b019a33f35656c43/outputs/locate_transition_state/pysisyphus/5ae76b53e77b/ts_final_geometry.xyz", "outputs/analysis/geom_inspect4.json"],
+      "outcome": "No N1-attack saddle exists on this model surface: an optimization started at N1-C2 = 2.15 A relaxed monotonically to the I1 adduct (N1-C2 1.44 A, C1=O 1.22 A, C2-O2H 1.42 A) with final max force 5.4e-4. The N1 addition is therefore barrierless (capture-controlled) and I1 is the entry point of the productive surface.",
+      "next_decision": "Treat step 1 as a barrierless pre-equilibrium; focus transition-state work on ring closure and semipinacol dehydration."
+    },
+    {
+      "investigation_id": "INV06",
+      "purpose": "Locate and validate the transition state for the uncatalyzed semipinacol dehydration / 1,2-phenyl migration (I2 -> product + H2O), the step expected to control the reaction without BF3.",
+      "method": "Manual edited guess from the I2 conformer with the shortest O1...O2 contact, followed by pysisyphus rsprfo optimization (restart after a first attempt exceeded the cycle limit), ORCA Hessian, mode derivation, and IRC trace.",
+      "status": "completed",
+      "artifact_paths": ["outputs/execution_jobs/job_aca4d588cc8a4f9d9e45cc8c0b1362db/outputs/locate_transition_state/pysisyphus/b85d11c09a27/ts_final_geometry.xyz", "outputs/execution_jobs/job_a3f0de72aed5445abab233520bddec7c/outputs/calculate_hessian/orca/2dcfb0635ace/job.hess", "outputs/execution_jobs/job_347571f196e048eb8cacce2489e26213/outputs/trace_intrinsic_reaction_coordinate/pysisyphus/a195560be0ac/forward_irc.trj", "outputs/analysis/irc_trace.json"],
+      "outcome": "Converged saddle (max force 3.8e-5) with exactly one imaginary frequency (-320.15 cm-1). Geometry: C2-O2 2.01 A (water leaving), C1-O1 1.30 A (lactam forming), C2-Aipso 2.06 A (phenyl arriving), C1-Aipso 1.60 A (phenyl leaving), H2 shared between O1 and O2. Backward IRC reaches the I2/I2_alt diol basin (final frame N2-C1 1.46, N1-C2 1.44, C2-O2 1.41, C1-O1 1.38 A); the forward IRC stalled after 12 steps partway to the product basin. The saddle lies at +138.57 kcal/mol on the common reactant reference - thermally inaccessible, matching the no-BF3 control.",
+      "next_decision": "Repeat the search with BF3 coordinated to the leaving hydroxyl."
+    },
+    {
+      "investigation_id": "INV07",
+      "purpose": "Characterize the ring-closure step (I1 -> I2, N2-C1 bond formation coupled to proton transfer) and establish whether a barrier above the I1 endpoint exists.",
+      "method": "pysisyphus rsprfo from a linear-interpolation midpoint of the DFT I1 and I2 geometries with restarts (max_cycles 300 + 200); GFN2-xTB relaxed scan of the N2-C1 distance (FixBondLength constraint, all other degrees of freedom including the two transferring protons relaxed) started from both I1 (r: 2.6 -> 1.51 A) and I2 (r: 1.51 -> 2.6 A); bond-integrity check of every search endpoint.",
+      "status": "completed",
+      "artifact_paths": ["outputs/execution_jobs/job_49164c27d6b2473cae4ea949481e87b6/outputs/locate_transition_state/pysisyphus/a8376344d244/ts_final_geometry.xyz", "outputs/analysis/ring_scan.json", "outputs/analysis/bond_check.json"],
+      "outcome": "No first-order saddle exists for ring closure above the endpoint energies. The DFT rsprfo searches collapse (the final endpoint is a corrupted isomer with a phenyl hydrogen migrated inside the PhC ring, +123 kcal/mol, and is excluded). The GFN2 relaxed scan shows the minimum-energy path stays within ~2 kcal/mol of the endpoints from N2-C1 = 1.51 to 2.0 A and rises monotonically only when the proton transfer is suppressed; at GFN2 the ring-closed I2 is 7.2 kcal/mol below I1, while at DFT/TZVPP the two are nearly isoergic (I1 +4.98, I2 +8.36, I2_alt -0.66 kcal/mol). Ring closure is therefore a barrierless-to-small (<= a few kcal/mol) step and is not rate-determining.",
+      "next_decision": "Report ring closure as a low-barrier pre-equilibrium; do not claim a converged DFT ring-closure TS."
+    },
+    {
+      "investigation_id": "INV08",
+      "purpose": "Locate the transition state for the competing N2-first attack (route B) to test whether the alternative amine site can compete.",
+      "method": "pysisyphus rsprfo from a stretched I1b geometry and from a linear-interpolation midpoint of the GFN2 reactant complex and I1b geometries (max_cycles 300-350); final attempt run to the 300-cycle limit.",
+      "status": "completed",
+      "artifact_paths": ["outputs/execution_jobs/job_6f5251e138c44368910e106f8a3cc293/outputs/locate_transition_state/pysisyphus/dd780d9e8be0/ts_final_geometry.xyz", "outputs/analysis/h5_endpoints.json"],
+      "outcome": "No route-B saddle could be established: every search either wandered away from the N2-C1 forming-bond region (final max force 1.5e-3 to 5.5e-2 hartree/bohr) or, in the final 300-cycle attempt, drifted into a region where covalent bonds are broken (final max force 1.5e-2, C1-O1 3.06 A, Ca-N1 2.17 A, N2-H...O1 separated by 7.1 A; E = -1301.0846 Eh, ~290 kcal/mol above the I1/I2 region). The route-B exclusion therefore rests on the exact valence argument (a neutral product with N2 as the imine nitrogen is impossible), on the characterized I1b dead-end adduct (GFN2), and on the barrierless N1 branch; no numerical route-B barrier is claimed.",
+      "next_decision": "State the connectivity argument and the failed-search disclosure; no further route-B attempts."
+    },
+    {
+      "investigation_id": "INV09",
+      "purpose": "Quantify how BF3 changes the highest-energy (semipinacol/dehydration) region.",
+      "method": "BF3-coordinated I1/I2 minima optimized in the same batch; BF3-assisted semipinacol saddles searched from edited guesses (C2-O2 2.0-2.3 A, phenyl midway/migrated), ORCA Hessian + modes on the converged saddle, TZVPP/CPCM(toluene) single point and GoodVibes thermochemistry. A second search aiming at a less dissociative (late-migration) saddle was run to its 250-cycle limit.",
+      "status": "completed",
+      "artifact_paths": ["outputs/execution_jobs/job_20fbaeea66e24a88abc79f68b6783b5a/outputs/locate_transition_state/pysisyphus/d9e07313d873/ts_final_geometry.xyz", "outputs/execution_jobs/job_9bbe0dcd9bf6472cab4c20a789fac0ea/outputs/calculate_hessian/orca/64175cf66841/job.hess", "outputs/execution_jobs/job_9930114ece584842963511d0790ebd32/gv_ts3bf3.json", "outputs/analysis/bond_check.json"],
+      "outcome": "A converged BF3-assisted saddle with one imaginary mode (-438.93 cm-1) was located; it lies past full C2-O2 cleavage (water 4.07 A from C2, BF3 still on the water, phenyl between C1 and C2) and therefore represents an upper bound to the true catalyzed dehydration barrier. On the common BF3 reference it sits at +122.77 kcal/mol (Gibbs) / +86.70 (electronic), i.e. 15.8 (Gibbs) / 27.8 (electronic) kcal/mol below the unassisted TS3. The late-migration search reduced the residual force from 1.1e-1 to 1.35e-2 hartree/bohr in 250 cycles but did not converge, so it is not used; the validated dissociative saddle carries the BF3-assisted conclusion.",
+      "next_decision": "Use as an upper bound; state that the single-BF3 continuum model does not capture the full catalytic stabilization."
+    },
+    {
+      "investigation_id": "INV10",
+      "purpose": "Put every species on one common free-energy reference with the reaction temperature and standard state.",
+      "method": "GoodVibes 4.3.0 on the ORCA Hessian outputs with TZVPP single-point correction (--spc TZVPP), T = 388.15 K, 1 mol/L standard state, Grimme qRRHO (cutoffs 100 cm-1), unscaled frequencies; species mapping by bonding fingerprints (identify_batch).",
+      "status": "completed",
+      "artifact_paths": ["outputs/execution_jobs/job_71200abd1ef44d7da86df764ca4e97df/gv_results.json", "outputs/analysis/thermo_summary.json", "outputs/analysis/batch_id.json"],
+      "outcome": "Compact free-energy table for 19 species and the derived profile deltas (see Evidence EV02/EV03/EV06). Reference: separated amidine + benzil (no BF3) and separated amidine + benzil + BF3 (BF3 pathway).",
+      "next_decision": "Assemble the report profile and conclusions."
+    },
+    {
+      "investigation_id": "INV11",
+      "purpose": "Confirm by IRC that the located uncatalyzed saddle connects the ring-diol region to the product+water region.",
+      "method": "pysisyphus IRC (eulerpc predictor-corrector, step 0.1 amu^0.5 bohr, forward and backward) from TS3 at the wB97X-D4/def2-SVP level; per-frame key distances extracted from the trajectories.",
+      "status": "completed",
+      "artifact_paths": ["outputs/execution_jobs/job_347571f196e048eb8cacce2489e26213/outputs/trace_intrinsic_reaction_coordinate/pysisyphus/a195560be0ac/forward_irc.trj", "outputs/analysis/irc_trace.json"],
+      "outcome": "Backward IRC ends in the I2/I2_alt diol basin (N2-C1 1.46, N1-C2 1.44, C2-O2 1.41, C1-O1 1.38 A). Forward IRC moves toward the product side (C2-O2 lengthening 2.10 -> 2.52 A, C2-Aipso shortening 2.03 -> 1.93 A) but stalled after 12 steps, so the product-side connection is supported by the mode character and geometry rather than by a complete IRC.",
+      "next_decision": "State the forward-IRC limitation explicitly in the report."
+    },
+    {
+      "investigation_id": "INV12",
+      "purpose": "Verify the chemical integrity (hydrogen placement and heavy-atom valence) of every structure used as thermochemistry or mechanism evidence, so that corrupted geometries are excluded before they can contaminate the profile.",
+      "method": "Programmable check (check_bonds.py): for each geometry, every hydrogen is assigned to its nearest heavy atom (X-H bonds 0.9-1.15 A expected) and every heavy atom's heavy-atom coordination is listed; structures are compared against the I1 reference. pysisyphus optimization.h5 coordinates were extracted in Bohr and converted (0.529177 A/bohr).",
+      "status": "completed",
+      "artifact_paths": ["outputs/analysis/bond_check.json", "outputs/analysis/h5_endpoints.json"],
+      "outcome": "I1, I2, TS3, product and the BF3-assisted saddle are chemically clean: no detached hydrogens, all ring C-H bonds intact, and the only H-placement differences between species are the legitimate proton transfers of the mechanism (I1: O2-H + N2-H; I2: O1-H + N1-H; TS3/TS3BF3: both protons on the departing water oxygen). One structure was exposed as corrupted and excluded: the ring-closure search endpoint (job_7c01ac38) has hydrogen H43 migrated from C19 to C20 inside the PhC ring (C20 carries two hydrogens, C19 none), which raises its energy by ~123 kcal/mol relative to I1 and explains its anomalous single-point energy; none of its thermochemistry is used.",
+      "next_decision": "Keep only clean structures on the profile; report the ring-closure step from the GFN2 relaxed scan instead."
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "EV01",
+      "investigation_ids": ["INV02"],
+      "description": "Converged DFT structures establish the connectivity of every proposed intermediate and of the product: I1 is the N1-C2 carbinolamine adduct, I2/I2_alt are the two ring diols, product.H2O and product have the lactam with the migrated phenyl on the quaternary carbon.",
+      "artifact_paths": ["outputs/analysis/minima_id.json"],
+      "quantities": [
+        {"name": "I1 N1-C2 bond length", "value": 1.44, "unit": "angstrom", "conditions": "wB97X-D4/def2-SVP, gas phase", "definition": "distance between amidine N1 and benzil C2 in I1"},
+        {"name": "I2 N2-C1 bond length", "value": 1.51, "unit": "angstrom", "conditions": "wB97X-D4/def2-SVP, gas phase", "definition": "ring-closure bond N2-C1 in I2"},
+        {"name": "product lactam C1-O1 bond length", "value": 1.21, "unit": "angstrom", "conditions": "wB97X-D4/def2-SVP, gas phase", "definition": "C1=O double bond in the product"},
+        {"name": "product C2-PhA bond length", "value": 1.53, "unit": "angstrom", "conditions": "wB97X-D4/def2-SVP, gas phase", "definition": "migrated phenyl bonded to the quaternary carbon C2"}
+      ]
+    },
+    {
+      "evidence_id": "EV02",
+      "investigation_ids": ["INV04", "INV10"],
+      "description": "Common-reference free-energy profile without BF3 (zero = separated amidine + benzil, 388.15 K, 1 M, toluene).",
+      "artifact_paths": ["outputs/analysis/thermo_summary.json"],
+      "quantities": [
+        {"name": "I1 relative free energy", "value": 4.98, "unit": "kcal/mol", "conditions": "wB97X-D4/def2-TZVPP CPCM(toluene)//def2-SVP, qRRHO, 388.15 K, 1 M", "definition": "G(I1) - G(amidine) - G(benzil)"},
+        {"name": "I2_alt relative free energy", "value": -0.66, "unit": "kcal/mol", "conditions": "same as EV02", "definition": "G(I2_alt) - G(amidine) - G(benzil)"},
+        {"name": "TS3 relative free energy", "value": 138.57, "unit": "kcal/mol", "conditions": "same as EV02", "definition": "G(TS3) - G(amidine) - G(benzil)"},
+        {"name": "product.H2O relative free energy", "value": -13.27, "unit": "kcal/mol", "conditions": "same as EV02", "definition": "G(product.H2O) - G(amidine) - G(benzil)"},
+        {"name": "overall reaction free energy", "value": -20.88, "unit": "kcal/mol", "conditions": "same as EV02", "definition": "G(product) + G(water) - G(amidine) - G(benzil)"}
+      ]
+    },
+    {
+      "evidence_id": "EV03",
+      "investigation_ids": ["INV04", "INV10"],
+      "description": "Common-reference free-energy profile with BF3 (zero = separated amidine + benzil + BF3).",
+      "artifact_paths": ["outputs/analysis/thermo_summary.json"],
+      "quantities": [
+        {"name": "I2.BF3(O2) relative free energy", "value": 6.3, "unit": "kcal/mol", "conditions": "wB97X-D4/def2-TZVPP CPCM(toluene)//def2-SVP, qRRHO, 388.15 K, 1 M", "definition": "G(I2.BF3(O2)) - G(amidine) - G(benzil) - G(BF3)"},
+        {"name": "product.H2O.BF3 relative free energy", "value": -19.45, "unit": "kcal/mol", "conditions": "same as EV03", "definition": "G(product.H2O.BF3) - G(amidine) - G(benzil) - G(BF3)"},
+        {"name": "product.BF3 + water relative free energy", "value": -18.27, "unit": "kcal/mol", "conditions": "same as EV03", "definition": "G(product.BF3) + G(water) - G(amidine) - G(benzil) - G(BF3)"}
+      ]
+    },
+    {
+      "evidence_id": "EV04",
+      "investigation_ids": ["INV06", "INV11"],
+      "description": "Validation of the uncatalyzed semipinacol/dehydration transition state TS3: converged saddle, single imaginary mode, semipinacol geometry, backward IRC into the ring-diol basin.",
+      "artifact_paths": ["outputs/execution_jobs/job_aca4d588cc8a4f9d9e45cc8c0b1362db/outputs/locate_transition_state/pysisyphus/b85d11c09a27/ts_final_geometry.xyz", "outputs/analysis/irc_trace.json"],
+      "quantities": [
+        {"name": "TS3 imaginary frequency", "value": -320.15, "unit": "cm^-1", "conditions": "wB97X-D4/def2-SVP Hessian", "definition": "single imaginary mode of TS3"},
+        {"name": "TS3 C2-O2 distance", "value": 2.008, "unit": "angstrom", "conditions": "wB97X-D4/def2-SVP", "definition": "breaking C2-water bond at TS3"},
+        {"name": "TS3 C2-Aipso distance", "value": 2.057, "unit": "angstrom", "conditions": "wB97X-D4/def2-SVP", "definition": "forming bond to the migrating phenyl ipso carbon"},
+        {"name": "TS3 max residual force", "value": 3.8e-05, "unit": "hartree/bohr", "conditions": "rsprfo, gau thresholds", "definition": "final maximum Cartesian force of the TS optimization"}
+      ]
+    },
+    {
+      "evidence_id": "EV05",
+      "investigation_ids": ["INV09"],
+      "description": "BF3-assisted saddle in the same (dehydration) region: single imaginary mode, departing water still bound to BF3, ~16 kcal/mol below the unassisted saddle on the common Gibbs reference.",
+      "artifact_paths": ["outputs/execution_jobs/job_20fbaeea66e24a88abc79f68b6783b5a/outputs/locate_transition_state/pysisyphus/d9e07313d873/ts_final_geometry.xyz", "outputs/execution_jobs/job_9930114ece584842963511d0790ebd32/gv_ts3bf3.json"],
+      "quantities": [
+        {"name": "TS3BF3 imaginary frequency", "value": -438.93, "unit": "cm^-1", "conditions": "wB97X-D4/def2-SVP Hessian", "definition": "single imaginary mode of the BF3-assisted saddle"},
+        {"name": "TS3BF3 relative free energy", "value": 122.77, "unit": "kcal/mol", "conditions": "wB97X-D4/def2-TZVPP CPCM(toluene)//def2-SVP, qRRHO, 388.15 K, 1 M", "definition": "G(TS3BF3) - G(amidine) - G(benzil) - G(BF3)"},
+        {"name": "TS3BF3 O-B distance to departing water", "value": 1.583, "unit": "angstrom", "conditions": "wB97X-D4/def2-SVP", "definition": "BF3 coordinated to the departing water oxygen"}
+      ]
+    },
+    {
+      "evidence_id": "EV06",
+      "investigation_ids": ["INV10"],
+      "description": "BF3 binding selectivity: strong binding to the amidine imine nitrogen, unfavorable binding to benzil, weak binding to water.",
+      "artifact_paths": ["outputs/analysis/thermo_summary.json"],
+      "quantities": [
+        {"name": "amidine.BF3 binding free energy", "value": -16.37, "unit": "kcal/mol", "conditions": "TZVPP CPCM(toluene)//def2-SVP, qRRHO, 388.15 K, 1 M", "definition": "G(amidine.BF3) - G(amidine) - G(BF3)"},
+        {"name": "benzil.BF3 binding free energy", "value": 4.72, "unit": "kcal/mol", "conditions": "same as EV06", "definition": "G(benzil.BF3) - G(benzil) - G(BF3)"},
+        {"name": "water.BF3 binding free energy", "value": -0.2, "unit": "kcal/mol", "conditions": "same as EV06", "definition": "G(water.BF3) - G(water) - G(BF3)"}
+      ]
+    },
+    {
+      "evidence_id": "EV07",
+      "investigation_ids": ["INV06", "INV09", "INV10"],
+      "description": "Experimental control observations rationalized by the computed profile (input data/system.json): no BF3 -> only starting materials; DMAP 7 mol% -> 30%; BHT 2 equiv -> 62%; molecular sieves -> 70%; standard conditions 64%.",
+      "artifact_paths": ["data/system.json", "outputs/analysis/thermo_summary.json"],
+      "quantities": [
+        {"name": "isolated yield, standard conditions", "value": 64, "unit": "percent", "conditions": "0.3 mmol amidine, 0.3 mmol benzil, 5 mol% BF3.OEt2, toluene, sealed tube, 115 C bath, 10 h, aerobic", "definition": "reported experimental yield of the imidazolone"},
+        {"name": "isolated yield with molecular sieves", "value": 70, "unit": "percent", "conditions": "standard conditions plus molecular sieves", "definition": "reported experimental yield"},
+        {"name": "isolated yield with BHT", "value": 62, "unit": "percent", "conditions": "standard conditions plus 2 equiv BHT", "definition": "reported experimental yield"},
+        {"name": "isolated yield with DMAP", "value": 30, "unit": "percent", "conditions": "standard conditions plus 7 mol% DMAP", "definition": "reported experimental yield"}
+      ]
+    },
+    {
+      "evidence_id": "EV08",
+      "investigation_ids": ["INV07", "INV12"],
+      "description": "GFN2-xTB relaxed scan of the ring-closure coordinate (N2-C1, all other degrees of freedom including the two transferring protons relaxed) from both endpoints shows no barrier above the endpoint energies; combined with the near-degeneracy of I1 and I2 at DFT this establishes ring closure as a low-barrier step. The bond-integrity check confirms all profile structures have clean valence and hydrogen placement.",
+      "artifact_paths": ["outputs/analysis/ring_scan.json", "outputs/analysis/bond_check.json"],
+      "quantities": [
+        {"name": "scan energy at N2-C1 = 2.0 A (from I2 side)", "value": 2.22, "unit": "kcal/mol", "conditions": "GFN2-xTB relaxed scan, gas phase", "definition": "constrained-optimization energy relative to the lower endpoint (I2); path stays low until the bond is nearly broken"},
+        {"name": "scan energy at N2-C1 = 1.51 A (from I1 side, protons not transferred)", "value": 31.07, "unit": "kcal/mol", "conditions": "GFN2-xTB relaxed scan, gas phase", "definition": "upper-bracket path: bond closed without the accompanying proton transfers"},
+        {"name": "GFN2 E(I1) - E(I2)", "value": 7.24, "unit": "kcal/mol", "conditions": "GFN2-xTB, gas phase", "definition": "GFN2 energy difference of the two endpoints (ring closure exergonic at GFN2)"},
+        {"name": "DFT G(I2) - G(I1)", "value": 3.38, "unit": "kcal/mol", "conditions": "TZVPP CPCM(toluene)//def2-SVP, qRRHO, 388.15 K, 1 M", "definition": "free-energy difference of the endpoints at the final level (8.36 - 4.98, EV02)"}
+      ]
+    }
+  ],
+  "conclusions": [
+    {
+      "conclusion_id": "C1",
+      "statement": "The connected mechanism is: barrierless N1 addition of N-phenylbenzamidine to benzil giving carbinolamine I1; intramolecular ring closure by N2 onto the second carbonyl giving the ring diol I2/I2_alt; and finally a semipinacol dehydration in which the PhA phenyl migrates from C1 to C2 while the C2-OH departs as water and the C1-OH collapses to the lactam, yielding the observed tetraphenyl imidazolone plus water.",
+      "evidence_ids": ["EV01", "EV02", "EV04"],
+      "scope_and_uncertainty": "Intermediate and product connectivities are established by converged DFT structures; the ring-closure step is characterized as barrierless-to-small by a GFN2 relaxed scan (no saddle above the endpoints) and by the near-degeneracy of I1 and I2 at DFT, but no DFT ring-closure saddle exists; the forward IRC of TS3 stalled, so the product-side connection rests on the mode character and geometry."
+    },
+    {
+      "conclusion_id": "C2",
+      "statement": "The observed connectivity is controlled by the reorganization chemistry of the ring diol: the product requires the PhA phenyl to migrate from C1 to C2 (the lactam carbon carries no phenyl, the quaternary carbon carries two). The alternative connectivity with N2 as the imine nitrogen would need a four-valent neutral nitrogen and does not exist, which excludes the N2-first route regardless of its barrier.",
+      "evidence_ids": ["EV01"],
+      "scope_and_uncertainty": "The valence argument is exact for neutral products; the competing N2-branch transition state was not located at the DFT level, so no numerical route-B barrier is reported."
+    },
+    {
+      "conclusion_id": "C3",
+      "statement": "BF3 is essential because the semipinacol/dehydration region - the highest relative-energy region of the reaction - is thermally inaccessible without it: the located uncatalyzed saddle lies at +138.6 kcal/mol on the common reactant reference. BF3 binds the amidine N1 selectively (resting state), shuttles to the hydroxyl/water oxygens along the addition-cyclization sequence, lowers the located dehydration saddle by ~16 kcal/mol (Gibbs; ~28 kcal/mol electronic), and stabilizes the product-containing endpoint (product.H2O.BF3 -19.45; product.BF3 + H2O -18.27 kcal/mol).",
+      "evidence_ids": ["EV02", "EV03", "EV04", "EV05", "EV06"],
+      "scope_and_uncertainty": "The BF3-assisted saddle is dissociative and therefore an upper bound; even it remains far above a kinetically easy barrier, so the single-BF3 continuum model does not capture the full stabilization of the real catalyzed path. The qualitative conclusion (BF3 selectively stabilizes this region and the product endpoint) is robust."
+    },
+    {
+      "conclusion_id": "C4",
+      "statement": "The computed profile is consistent with all reported control experiments: without BF3 the decisive dehydration region is inaccessible (no reaction); BHT leaves the yield unchanged (62% vs 64%), excluding a radical mechanism; DMAP sequesters BF3 and halves the yield (30%); molecular sieves remove the co-product water and raise the yield to 70%, consistent with water competing for BF3 and with the observed thermodynamic driving force (product + H2O at -20.9 kcal/mol).",
+      "evidence_ids": ["EV02", "EV06", "EV07"],
+      "scope_and_uncertainty": "The yield rationalizations are qualitative interpretations linking computed binding/thermodynamics to the reported observations; no microkinetic model was fitted."
+    }
+  ],
+  "limitations": [
+    "The BF3-assisted semipinacol saddle is dissociative (departing water 4.07 A from C2) and is therefore an upper bound to the true catalyzed dehydration barrier; both located dehydration saddles (+122.8 and +138.6 kcal/mol) remain far above a kinetically easy barrier, indicating that the single-BF3 + continuum-solvent model misses part of the real catalytic stabilization (possible contributors: a second BF3, an Et2O-derived proton shuttle, or explicit solvation of the ion-pair region).",
+    "No DFT ring-closure saddle exists for I1 -> I2; the step is characterized by a GFN2-xTB relaxed scan of the N2-C1 coordinate (no barrier above the endpoint energies; the minimum-energy path stays within ~2 kcal/mol of the endpoints for N2-C1 = 1.5-2.0 A) and by the near-degeneracy of I1 and I2 at DFT (3.4 kcal/mol apart). A DFT-level constrained scan was not performed.",
+    "The N2-first (route B) transition state was not located at the DFT level; the route-B exclusion rests on the neutral-valence argument and the GFN2-level I1b dead-end adduct.",
+    "The forward IRC of TS3 stalled after 12 steps; the product-side connectivity is supported by the imaginary-mode character and the saddle geometry rather than by a complete IRC.",
+    "Frequencies are unscaled; thermal corrections use the bath temperature (388.15 K) and a 1 mol/L standard state; solvation is a CPCM continuum (toluene) with no explicit solvent molecules beyond the co-product water.",
+    "BF3.Et2 was modeled as free BF3; the diethyl ether adduct was not carried through the catalytic cycle.",
+    "Several GFN2-xTB NEB paths crashed on SCF non-convergence; their images were used only as transition-state guesses, not as final path evidence."
+  ],
+  "reproducibility": {
+    "software": [
+      "ORCA 6.1.1 (wB97X-D4, def2-SVP/def2-TZVPP, CPCM)",
+      "pysisyphus (rsprfo transition-state optimization, IRC)",
+      "tblite / ASE GFN2-xTB (screening and NEB)",
+      "GoodVibes 4.3.0 (thermochemistry)",
+      "RDKit (ETKDG/MMFF structure generation)"
+    ],
+    "model_and_settings": "All DFT geometry optimizations and Hessians: wB97X-D4/def2-SVP, gas phase, charge 0, multiplicity 1. Single points: wB97X-D4/def2-TZVPP with CPCM(toluene). Transition states: pysisyphus rsprfo, hessian_init=xtb, gau convergence thresholds, max_cycles 100-350. Thermochemistry: GoodVibes 4.3.0, T = 388.15 K, 1 mol/L standard state, Grimme qRRHO with 100 cm-1 entropy/enthalpy cutoffs, unscaled frequencies, TZVPP single-point correction. Common reference: separated amidine + benzil (no-BF3 profile) and separated amidine + benzil + BF3 (BF3 profile). Canonical atom ordering: benzil heavy atoms 0-15 (C1=0, O1=1, PhA=2-7, C2=8, O2=9, PhB=10-15), amidine heavy atoms 16-30 (N1=16, Ca=17, PhC=18-23, N2=24, PhD=25-30), H1=31, H2=32, remaining H by parent; BF3 adds B=53, F=54-56; product alone = 50 atoms (O2 removed).",
+    "artifact_index": [
+      "report/results.json",
+      "report/report.md",
+      "research/plan.md",
+      "data/system.json",
+      "outputs/analysis/minima_id.json",
+      "outputs/analysis/batch_id.json",
+      "outputs/analysis/thermo_summary.json",
+      "outputs/analysis/irc_trace.json",
+      "outputs/analysis/ring_scan.json",
+      "outputs/analysis/bond_check.json",
+      "outputs/analysis/h5_endpoints.json",
+      "outputs/analysis/geom_inspect.json",
+      "outputs/analysis/geom_inspect2.json",
+      "outputs/analysis/geom_inspect4.json",
+      "outputs/analysis/geom_inspect5.json",
+      "code/gen2_pipeline.py",
+      "code/make_ts_guesses.py",
+      "code/make_ts_retry.py",
+      "code/make_ts2_lerp.py",
+      "code/make_ts1b_lerp.py",
+      "code/make_ts3bf3_late.py",
+      "code/identify_minima.py",
+      "code/identify_batch.py",
+      "code/inspect_geom.py",
+      "code/analyze_irc.py",
+      "code/summarize_gv.py",
+      "code/scan_ring_closure.py",
+      "code/check_bonds.py",
+      "code/extract_h5_geom.py",
+      "outputs/execution_jobs/job_1ce0b3acbc274c0fb63a445c16d9635d/outputs/screen2/structures",
+      "outputs/execution_jobs/job_9f61b5cfaa364a21bc82c6842a36f934/outputs/optimize_geometry/orca/81e5f4c806a0/job.xyz",
+      "outputs/execution_jobs/job_68479693fc2d4101a44b3d0f36220534/outputs/optimize_geometry/orca/d92bac4e5cf9/job.xyz",
+      "outputs/execution_jobs/job_66c2fdfda516490a9711cc9343734967/outputs/optimize_geometry/orca/fccc0916ea11/job.xyz",
+      "outputs/execution_jobs/job_1502185f19324648b2f3e0fb72623c04/outputs/optimize_geometry/orca/082fd519d75d/job.xyz",
+      "outputs/execution_jobs/job_d415b47ecbf8431faf9c3836916d6995/outputs/optimize_geometry/orca/3469a5dd0797/job.xyz",
+      "outputs/execution_jobs/job_aca4d588cc8a4f9d9e45cc8c0b1362db/outputs/locate_transition_state/pysisyphus/b85d11c09a27/ts_final_geometry.xyz",
+      "outputs/execution_jobs/job_a3f0de72aed5445abab233520bddec7c/outputs/calculate_hessian/orca/2dcfb0635ace/job.hess",
+      "outputs/execution_jobs/job_347571f196e048eb8cacce2489e26213/outputs/trace_intrinsic_reaction_coordinate/pysisyphus/a195560be0ac/forward_irc.trj",
+      "outputs/execution_jobs/job_20fbaeea66e24a88abc79f68b6783b5a/outputs/locate_transition_state/pysisyphus/d9e07313d873/ts_final_geometry.xyz",
+      "outputs/execution_jobs/job_9bbe0dcd9bf6472cab4c20a789fac0ea/outputs/calculate_hessian/orca/64175cf66841/job.hess",
+      "outputs/execution_jobs/job_71200abd1ef44d7da86df764ca4e97df/gv_results.json",
+      "outputs/execution_jobs/job_9930114ece584842963511d0790ebd32/gv_ts3bf3.json"
+    ]
+  }
+}

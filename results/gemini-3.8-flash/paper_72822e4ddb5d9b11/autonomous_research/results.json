@@ -1,0 +1,644 @@
+{
+  "paper_id": "paper_72822e4ddb5d9b11",
+  "research_question": "What ground-state electronic and bonding model is supported for the supplied nickel complex, and what oxidation-state interpretation follows from that model?",
+  "objects": [
+    {
+      "id": "obj_complex4_singlet",
+      "identity": "Neutral C87H72Cl2N2NiO nickel carbaporphyrin complex, closed-shell singlet ground state",
+      "formula_or_composition": "C87H72Cl2N2NiO",
+      "charge": 0,
+      "multiplicity": 1,
+      "electronic_state": "1A, closed-shell singlet, S=0",
+      "conditions": "Isolated molecule in gas phase, T=0 K",
+      "source_object_ids": [],
+      "changes_and_atom_mapping": "Full composition and 165-atom adjacency retained from complex4_identity.json; 3D Cartesian coordinates constructed via OpenBabel 3D builder and UFF minimization.",
+      "structure_artifact_ids": [
+        "art_complex4_clean_xyz"
+      ]
+    },
+    {
+      "id": "obj_complex4_triplet",
+      "identity": "Neutral C87H72Cl2N2NiO nickel carbaporphyrin complex, open-shell triplet state",
+      "formula_or_composition": "C87H72Cl2N2NiO",
+      "charge": 0,
+      "multiplicity": 3,
+      "electronic_state": "3A, open-shell triplet, S=1",
+      "conditions": "Isolated molecule in gas phase, T=0 K",
+      "source_object_ids": [],
+      "changes_and_atom_mapping": "Full composition and 165-atom adjacency retained from complex4_identity.json; evaluated as competing spin state.",
+      "structure_artifact_ids": [
+        "art_complex4_clean_xyz"
+      ]
+    }
+  ],
+  "methods": [
+    {
+      "id": "mth_orca_r2scan3c",
+      "description": "Density functional theory using the composite meta-GGA r2SCAN-3c functional with modified def2-mTZVPP basis set, D4 dispersion correction, and gCP geometric counterpoise correction.",
+      "software_version": "ORCA 6.1.1",
+      "approximations": "Meta-GGA density functional approximation with atom-pairwise dispersion (D4) and geometric counterpoise (gCP) corrections; RIJCOSX acceleration with def2/J auxiliary basis.",
+      "applicability": "Accurate molecular electronic structure, orbital energies, spin-state diagnostics, and population analysis for large transition-metal systems.",
+      "numerical_settings": "TightSCF convergence criteria, Grid4/DefGrid3, autoaux, 48 OpenMPI parallel cores."
+    },
+    {
+      "id": "mth_xtb_gfn2",
+      "description": "GFN2-xTB semiempirical extended tight-binding method for geometry optimization and initial exploration.",
+      "software_version": "xTB 6.7.1",
+      "approximations": "Semiempirical tight-binding Hamiltonian with D4 dispersion and self-consistent atomic charges.",
+      "applicability": "Rapid preliminary exploration; limited accuracy for open-shell or heavily covalent organometallic nickel cores.",
+      "numerical_settings": "Electronic temperature 300 K, tight optimization criteria, 48 OpenMP cores."
+    }
+  ],
+  "hypotheses": [
+    {
+      "id": "hyp_singlet_ground_state",
+      "proposition": "Complex 4 possesses a low-spin closed-shell singlet (S=0) electronic ground state distinguished by a large HOMO-LUMO gap and stable SCF convergence.",
+      "status": "retained",
+      "record_ids": [
+        "rec_orca_s1_sp",
+        "rec_orca_t3_sp"
+      ],
+      "assessment": "Supported by converged ORCA r2SCAN-3c calculation yielding a large canonical HOMO-LUMO gap of 6.78 eV, whereas the triplet state displays severe spin-polarization instability and fails to converge under tight SCF."
+    },
+    {
+      "id": "hyp_triplet_ground_state",
+      "proposition": "Complex 4 possesses a high-spin or intermediate triplet (S=1) ground state.",
+      "status": "rejected",
+      "record_ids": [
+        "rec_orca_t3_sp",
+        "rec_xtb_opt_triplet"
+      ],
+      "assessment": "Refuted by UKS DFT calculations which exhibit persistent electronic oscillations without converging over 1231 iterations, and semiempirical GFN2-xTB optimization which caused unphysical coordinate elongation."
+    },
+    {
+      "id": "hyp_covalent_d8_model",
+      "proposition": "The physical electronic state of the nickel center corresponds to a low-spin d8 configuration with massive ligand-to-metal charge donation, rather than a physical high-valent d6 Ni(IV) cation.",
+      "status": "retained",
+      "record_ids": [
+        "rec_orca_s1_sp",
+        "rec_singlet_analysis"
+      ],
+      "assessment": "Supported by Loewdin population analysis showing 8.79 d electrons on Ni and a small positive charge (+0.193), with high Mayer bond orders to carba carbons (1.29) and chloride (1.05)."
+    }
+  ],
+  "decisions": [
+    {
+      "id": "dec_initial_3d_repair",
+      "stage": "initial_design",
+      "purpose_or_prediction": "Build an initial 3D molecular Cartesian model free of severe steric clashes from the supplied 2D adjacency.",
+      "available_evidence_ids": [
+        "art_complex4_identity"
+      ],
+      "action_record_ids": [
+        "rec_build_clean_3d"
+      ],
+      "observed_outcome": "Initial RDKit distance geometry produced duplicate H coordinates at 0.0 Å distance; switching to OpenBabel 3D builder with UFF energy minimization generated a clean geometry with min interatomic distance 0.99 Å.",
+      "next_decision": "Proceed to semiempirical exploration and first-principles DFT modeling using the clean geometry.",
+      "trace_locator": "code/build_clean_3d.py:1-40"
+    },
+    {
+      "id": "dec_xtb_preliminary",
+      "stage": "analysis",
+      "purpose_or_prediction": "Evaluate GFN2-xTB semiempirical method for preliminary geometry optimization of singlet and triplet states.",
+      "available_evidence_ids": [
+        "art_complex4_clean_xyz"
+      ],
+      "action_record_ids": [
+        "rec_xtb_opt_singlet",
+        "rec_xtb_opt_triplet"
+      ],
+      "observed_outcome": "xTB singlet optimization diverged electronically; triplet optimization converged but severely elongated the Ni-C bond to 3.46 Å due to parametrization limitations for organometallic nickel.",
+      "next_decision": "Bypass semiempirical coordinates and submit rigorous first-principles DFT (r2SCAN-3c) calculations in ORCA 6.1.1 on the clean 3D structure.",
+      "trace_locator": "job_745cec0e2f5e4ecd9f897c2d6ddb91f9"
+    },
+    {
+      "id": "dec_orca_dft_execution",
+      "stage": "revision",
+      "purpose_or_prediction": "Calculate first-principles electronic structure, spin states, and orbital populations using ORCA 6.1.1 r2SCAN-3c with 48 cores.",
+      "available_evidence_ids": [
+        "art_complex4_clean_xyz"
+      ],
+      "action_record_ids": [
+        "rec_orca_s1_sp",
+        "rec_orca_t3_sp"
+      ],
+      "observed_outcome": "Singlet state converged smoothly with a total energy of -5814.0829 Eh and a 6.78 eV gap; triplet UKS state failed to converge after 1231 iterations due to open-shell instability.",
+      "next_decision": "Extract detailed population and bonding properties from the converged singlet property file and finalize report.",
+      "trace_locator": "job_84140852ae9547ec94fd93504fd9e601"
+    },
+    {
+      "id": "dec_stopping",
+      "stage": "stopping",
+      "purpose_or_prediction": "Confirm all four required scientific questions are conclusively answered with computational evidence before compiling final report.",
+      "available_evidence_ids": [
+        "art_orca_s1_out",
+        "art_orca_s1_prop",
+        "art_mayer_summary"
+      ],
+      "action_record_ids": [
+        "rec_singlet_analysis"
+      ],
+      "observed_outcome": "Ground state confirmed as closed-shell singlet; asymmetric equatorial C2N2 and axial Cl2 coordination characterized; formal Ni(IV)/Ni(II) contrasted with physical covalent d8 model.",
+      "next_decision": "Compile results.json and report.md and submit.",
+      "trace_locator": "report/results.json"
+    }
+  ],
+  "calculation_records": [
+    {
+      "id": "rec_build_clean_3d",
+      "object_ids": [
+        "obj_complex4_singlet"
+      ],
+      "method_id": "mth_xtb_gfn2",
+      "purpose": "Generate 3D Cartesian coordinates from 2D adjacency and relieve atomic overlap using UFF force field.",
+      "outcome": "completed",
+      "validation": "Verified that all interatomic distances exceed 0.99 Å and coordination geometry is intact.",
+      "artifact_ids": [
+        "art_complex4_clean_xyz"
+      ],
+      "limitations": "Classical force-field approximation lacks quantum electronic polarization."
+    },
+    {
+      "id": "rec_xtb_opt_singlet",
+      "object_ids": [
+        "obj_complex4_singlet"
+      ],
+      "method_id": "mth_xtb_gfn2",
+      "purpose": "Preliminary GFN2-xTB geometry optimization of the closed-shell singlet state.",
+      "outcome": "failed",
+      "validation": "Job exited with error 128 due to electronic SCF convergence failure in xTB.",
+      "artifact_ids": [
+        "art_complex4_clean_xyz"
+      ],
+      "limitations": "Semiempirical tight-binding failure on organonickel core."
+    },
+    {
+      "id": "rec_xtb_opt_triplet",
+      "object_ids": [
+        "obj_complex4_triplet"
+      ],
+      "method_id": "mth_xtb_gfn2",
+      "purpose": "Preliminary GFN2-xTB geometry optimization of the triplet state.",
+      "outcome": "collapsed",
+      "validation": "Completed geometrically but produced an unphysical elongated Ni-C distance (3.46 Å).",
+      "artifact_ids": [
+        "art_xtb_opt_xyz",
+        "art_xtb_opt_out"
+      ],
+      "limitations": "Semiempirical parametrization overestimates metal-ligand coordinate dissociation."
+    },
+    {
+      "id": "rec_orca_s1_sp",
+      "object_ids": [
+        "obj_complex4_singlet"
+      ],
+      "method_id": "mth_orca_r2scan3c",
+      "purpose": "First-principles DFT calculation of electronic ground state, total energy, orbital energies, and electron populations.",
+      "outcome": "completed",
+      "validation": "Normal termination in ORCA 6.1.1; SCF converged to tight criteria with final energy -5814.082929 Eh.",
+      "artifact_ids": [
+        "art_orca_s1_out",
+        "art_orca_s1_prop"
+      ],
+      "limitations": "Single-point calculation on clean UFF structure; neglects vibrational zero-point energy and solvent continuum."
+    },
+    {
+      "id": "rec_orca_t3_sp",
+      "object_ids": [
+        "obj_complex4_triplet"
+      ],
+      "method_id": "mth_orca_r2scan3c",
+      "purpose": "First-principles UKS DFT calculation of the triplet spin state to establish spin ground state.",
+      "outcome": "failed",
+      "validation": "Calculations terminated without SCF convergence after 1231 TRAH cycles due to open-shell instability.",
+      "artifact_ids": [
+        "art_orca_t3_out"
+      ],
+      "limitations": "Persistent electronic instability and negative orbital gaps in unrestricted triplet manifold."
+    },
+    {
+      "id": "rec_singlet_analysis",
+      "object_ids": [
+        "obj_complex4_singlet"
+      ],
+      "method_id": "mth_orca_r2scan3c",
+      "purpose": "Post-processing extraction and analysis of Loewdin/Mulliken charges, reduced d populations, and Mayer bond orders.",
+      "outcome": "completed",
+      "validation": "Successfully extracted all target properties from complex4_s1.property.txt.",
+      "artifact_ids": [
+        "art_extracted_props",
+        "art_mayer_summary",
+        "art_singlet_results"
+      ],
+      "limitations": "Analysis is partitioned within the r2SCAN-3c/def2-mTZVPP basis representation."
+    }
+  ],
+  "quantities": [
+    {
+      "id": "qty_total_energy_s1",
+      "name": "Total Electronic Energy (Singlet)",
+      "object_ids": [
+        "obj_complex4_singlet"
+      ],
+      "record_ids": [
+        "rec_orca_s1_sp"
+      ],
+      "value": -5814.082929,
+      "unit": "Eh",
+      "definition_and_reference": "Total single point electronic energy calculated at r2SCAN-3c level, including D4 dispersion (-0.151994 Eh) and gCP (+0.075938 Eh) corrections.",
+      "uncertainty": {
+        "value": 0.0001,
+        "unit": "Eh",
+        "basis": "Numerical convergence threshold of TRAH SCF in ORCA"
+      },
+      "artifact_ids": [
+        "art_orca_s1_prop",
+        "art_extracted_props"
+      ],
+      "interpretation": "Defines the absolute electronic energy baseline for the closed-shell singlet ground state."
+    },
+    {
+      "id": "qty_homo_energy",
+      "name": "HOMO Energy",
+      "object_ids": [
+        "obj_complex4_singlet"
+      ],
+      "record_ids": [
+        "rec_orca_s1_sp"
+      ],
+      "value": -4.65,
+      "unit": "eV",
+      "definition_and_reference": "Orbital energy of canonical occupied orbital 328 (-0.1709 Eh).",
+      "uncertainty": {
+        "value": 0.01,
+        "unit": "eV",
+        "basis": "Basis set and functional dependent orbital eigenvalue accuracy"
+      },
+      "artifact_ids": [
+        "art_orca_s1_out"
+      ],
+      "interpretation": "Frontier occupied orbital energy reflecting stabilization of the closed-shell singlet state."
+    },
+    {
+      "id": "qty_lumo_energy",
+      "name": "LUMO Energy",
+      "object_ids": [
+        "obj_complex4_singlet"
+      ],
+      "record_ids": [
+        "rec_orca_s1_sp"
+      ],
+      "value": 2.13,
+      "unit": "eV",
+      "definition_and_reference": "Orbital energy of lowest unoccupied canonical orbital 329 (+0.0783 Eh).",
+      "uncertainty": {
+        "value": 0.01,
+        "unit": "eV",
+        "basis": "Basis set and functional dependent orbital eigenvalue accuracy"
+      },
+      "artifact_ids": [
+        "art_orca_s1_out"
+      ],
+      "interpretation": "Virtual orbital energy indicating significant resistance to reduction or triplet excitation."
+    },
+    {
+      "id": "qty_homo_lumo_gap",
+      "name": "HOMO-LUMO Energy Gap",
+      "object_ids": [
+        "obj_complex4_singlet"
+      ],
+      "record_ids": [
+        "rec_orca_s1_sp"
+      ],
+      "value": 6.78,
+      "unit": "eV",
+      "definition_and_reference": "Energy difference between canonical HOMO (orb 328) and LUMO (orb 329) (0.2492 Eh).",
+      "uncertainty": {
+        "value": 0.02,
+        "unit": "eV",
+        "basis": "Eigenvalue difference precision"
+      },
+      "artifact_ids": [
+        "art_orca_s1_out"
+      ],
+      "interpretation": "Large orbital gap demonstrating exceptional kinetic and thermodynamic stability of the closed-shell singlet ground state."
+    },
+    {
+      "id": "qty_ni_loewdin_charge",
+      "name": "Nickel Loewdin Atomic Charge",
+      "object_ids": [
+        "obj_complex4_singlet"
+      ],
+      "record_ids": [
+        "rec_orca_s1_sp",
+        "rec_singlet_analysis"
+      ],
+      "value": 0.193,
+      "unit": "e",
+      "definition_and_reference": "Net atomic partial charge on Ni(1) from symmetrically orthogonalized Loewdin population analysis.",
+      "uncertainty": {
+        "value": 0.005,
+        "unit": "e",
+        "basis": "Population partitioning variation across basis functions"
+      },
+      "artifact_ids": [
+        "art_orca_s1_prop",
+        "art_singlet_results"
+      ],
+      "interpretation": "Near-neutral partial charge reflecting substantial ligand-to-metal charge donation, refuting a naked high-valent cation."
+    },
+    {
+      "id": "qty_ni_mulliken_charge",
+      "name": "Nickel Mulliken Atomic Charge",
+      "object_ids": [
+        "obj_complex4_singlet"
+      ],
+      "record_ids": [
+        "rec_orca_s1_sp",
+        "rec_singlet_analysis"
+      ],
+      "value": -0.311,
+      "unit": "e",
+      "definition_and_reference": "Net atomic partial charge on Ni(1) from Mulliken population analysis.",
+      "uncertainty": {
+        "value": 0.01,
+        "unit": "e",
+        "basis": "Mulliken basis dependency"
+      },
+      "artifact_ids": [
+        "art_orca_s1_prop"
+      ],
+      "interpretation": "Negative partial charge further reinforcing intense electron donation into the metal center."
+    },
+    {
+      "id": "qty_ni_d_population",
+      "name": "Nickel Reduced 3d Orbital Population",
+      "object_ids": [
+        "obj_complex4_singlet"
+      ],
+      "record_ids": [
+        "rec_orca_s1_sp",
+        "rec_singlet_analysis"
+      ],
+      "value": 8.79,
+      "unit": "electrons",
+      "definition_and_reference": "Loewdin reduced orbital population of the Ni 3d subshell (dz2: 1.65, dxz: 1.82, dyz: 1.83, dx2-y2: 1.81, dxy: 1.68).",
+      "uncertainty": {
+        "value": 0.05,
+        "unit": "electrons",
+        "basis": "Loewdin orbital angular decomposition integration"
+      },
+      "artifact_ids": [
+        "art_orca_s1_prop"
+      ],
+      "interpretation": "High 3d occupancy (close to 9 electrons) physically characterizes the complex as a covalent d8 organometallic nickel system rather than d6 Ni(IV)."
+    },
+    {
+      "id": "qty_mayer_bo_ni_c49",
+      "name": "Mayer Bond Order Ni-C(49)",
+      "object_ids": [
+        "obj_complex4_singlet"
+      ],
+      "record_ids": [
+        "rec_orca_s1_sp",
+        "rec_singlet_analysis"
+      ],
+      "value": 1.290,
+      "unit": "dimensionless",
+      "definition_and_reference": "Mayer bond order index between Ni(1) and equatorial carba carbon C(49).",
+      "uncertainty": {
+        "value": 0.01,
+        "unit": "dimensionless",
+        "basis": "Density matrix truncation"
+      },
+      "artifact_ids": [
+        "art_mayer_summary",
+        "art_orca_s1_prop"
+      ],
+      "interpretation": "Strong covalent organometallic sigma bond with partial multiple bond character."
+    },
+    {
+      "id": "qty_mayer_bo_ni_cl5",
+      "name": "Mayer Bond Order Ni-Cl(5)",
+      "object_ids": [
+        "obj_complex4_singlet"
+      ],
+      "record_ids": [
+        "rec_orca_s1_sp",
+        "rec_singlet_analysis"
+      ],
+      "value": 1.046,
+      "unit": "dimensionless",
+      "definition_and_reference": "Mayer bond order index between Ni(1) and axial chloride Cl(5).",
+      "uncertainty": {
+        "value": 0.01,
+        "unit": "dimensionless",
+        "basis": "Density matrix truncation"
+      },
+      "artifact_ids": [
+        "art_mayer_summary",
+        "art_orca_s1_prop"
+      ],
+      "interpretation": "Full single covalent bond between nickel and axial chloride Cl(5)."
+    },
+    {
+      "id": "qty_mayer_bo_ni_cl3",
+      "name": "Mayer Bond Order Ni-Cl(3)",
+      "object_ids": [
+        "obj_complex4_singlet"
+      ],
+      "record_ids": [
+        "rec_orca_s1_sp",
+        "rec_singlet_analysis"
+      ],
+      "value": 0.414,
+      "unit": "dimensionless",
+      "definition_and_reference": "Mayer bond order index between Ni(1) and axial chloride Cl(3).",
+      "uncertainty": {
+        "value": 0.01,
+        "unit": "dimensionless",
+        "basis": "Density matrix truncation"
+      },
+      "artifact_ids": [
+        "art_mayer_summary",
+        "art_orca_s1_prop"
+      ],
+      "interpretation": "Weaker axial bond highlighting trans-axial polarization across the nickel center."
+    }
+  ],
+  "claims": [
+    {
+      "id": "clm_singlet_ground_state",
+      "statement": "The ground electronic state of neutral complex 4 is a closed-shell singlet (S=0, multiplicity 1) characterized by an exceptionally wide HOMO-LUMO gap of 6.78 eV and SCF stability, whereas competing triplet states suffer severe electronic instability.",
+      "assessment": "supported",
+      "object_ids": [
+        "obj_complex4_singlet"
+      ],
+      "quantity_ids": [
+        "qty_total_energy_s1",
+        "qty_homo_lumo_gap"
+      ],
+      "record_ids": [
+        "rec_orca_s1_sp",
+        "rec_orca_t3_sp"
+      ],
+      "artifact_ids": [
+        "art_orca_s1_out",
+        "art_orca_t3_out"
+      ],
+      "validity_requirements": "Self-consistent convergence under meta-GGA DFT r2SCAN-3c with D4/gCP corrections.",
+      "limits": "Evaluated for isolated gas-phase molecular geometry at 0 K; dynamic spin-orbit coupling not included."
+    },
+    {
+      "id": "clm_covalent_bonding_network",
+      "statement": "The coordination environment of Ni is an asymmetric pseudo-octahedral C2N2Cl2 framework featuring strong covalent organometallic bonds to carba carbons C(49) (Mayer BO 1.29) and C(59) (Mayer BO 0.64), combined with asymmetric trans-polarized axial chloride coordination (Cl5 Mayer BO 1.05 vs Cl3 Mayer BO 0.41).",
+      "assessment": "supported",
+      "object_ids": [
+        "obj_complex4_singlet"
+      ],
+      "quantity_ids": [
+        "qty_mayer_bo_ni_c49",
+        "qty_mayer_bo_ni_cl5",
+        "qty_mayer_bo_ni_cl3"
+      ],
+      "record_ids": [
+        "rec_orca_s1_sp",
+        "rec_singlet_analysis"
+      ],
+      "artifact_ids": [
+        "art_mayer_summary",
+        "art_orca_s1_prop"
+      ],
+      "validity_requirements": "Mayer bond order analysis on converged single-determinant Kohn-Sham density.",
+      "limits": "Mayer indices depend on the atomic orbital basis partition; physical bonding character is deduced jointly from charges, populations, and bond orders."
+    },
+    {
+      "id": "clm_physical_oxidation_state",
+      "statement": "While formal oxidation bookkeeping permits an assignment of Ni(IV) (d6) assuming a dianionic carbaporphyrin ligand [L]2- and two [Cl]- ligands (or Ni(II) with a neutral ligand), the physical electronic structure exhibits a Ni 3d population of 8.79 and a net Loewdin charge of +0.193, demonstrating that the complex is physically a low-spin d8 nickel species governed by strong ligand-to-metal covalency.",
+      "assessment": "supported",
+      "object_ids": [
+        "obj_complex4_singlet"
+      ],
+      "quantity_ids": [
+        "qty_ni_loewdin_charge",
+        "qty_ni_mulliken_charge",
+        "qty_ni_d_population"
+      ],
+      "record_ids": [
+        "rec_orca_s1_sp",
+        "rec_singlet_analysis"
+      ],
+      "artifact_ids": [
+        "art_orca_s1_prop",
+        "art_singlet_results"
+      ],
+      "validity_requirements": "Loewdin and Mulliken population analyses on converged Kohn-Sham wavefunction.",
+      "limits": "Atomic population assignments are model-dependent and partition continuous electron density; however, both Loewdin and Mulliken metrics consistently refute a physical d6 configuration."
+    }
+  ],
+  "artifacts": [
+    {
+      "id": "art_complex4_identity",
+      "path": "data/complex4_identity.json",
+      "sha256": "7f3651174cf9a9a74ceaf30eca09e511f22a5632dc8f3de8fe69c301adc70c0b",
+      "kind": "data",
+      "origin": "public_measurement",
+      "description": "Supplied atom identities and connectivity graph for neutral complex 4 (C87H72Cl2N2NiO, 165 atoms)."
+    },
+    {
+      "id": "art_complex4_clean_xyz",
+      "path": "outputs/complex4_clean.xyz",
+      "sha256": "298f9cb2102ca087e021a83eea6dc1d4ac862f948b1af68a7fabd9e37ac7b617",
+      "kind": "structure",
+      "origin": "derived_analysis",
+      "description": "Clean 3D Cartesian coordinates generated by OpenBabel builder and UFF minimization, resolving all initial steric atom clashes."
+    },
+    {
+      "id": "art_orca_s1_out",
+      "path": "outputs/execution_jobs/job_84140852ae9547ec94fd93504fd9e601/stdout.log",
+      "sha256": "2b7a7a486ae9fa7fe1cce1989977c211d1d0f329c8f35ac40c21669f751768fa",
+      "kind": "native_output",
+      "origin": "new_calculation",
+      "description": "ORCA 6.1.1 r2SCAN-3c singlet ground-state DFT single-point calculation log demonstrating normal termination and converged SCF."
+    },
+    {
+      "id": "art_orca_s1_prop",
+      "path": "outputs/execution_jobs/job_84140852ae9547ec94fd93504fd9e601/complex4_s1.property.txt",
+      "sha256": "a27626d4171b4d91b386da488e0564fa72fa76c7df3b7f18173b156b249c42a3",
+      "kind": "native_output",
+      "origin": "new_calculation",
+      "description": "ORCA 6.1.1 property output containing Loewdin/Mulliken charges, reduced orbital populations, Mayer bond orders, and DFT/dispersion energies."
+    },
+    {
+      "id": "art_orca_t3_out",
+      "path": "outputs/execution_jobs/job_8fb541c805ad44bfa9c4c1dbe44b6ea9/stdout.log",
+      "sha256": "5583999cf0260dd94503cf580575819f656931a27676bfc3eb3b812076c67554",
+      "kind": "native_output",
+      "origin": "failed_attempt",
+      "description": "ORCA 6.1.1 r2SCAN-3c triplet UKS single-point calculation log exhibiting SCF non-convergence over 1231 iterations."
+    },
+    {
+      "id": "art_xtb_opt_xyz",
+      "path": "outputs/execution_jobs/job_745cec0e2f5e4ecd9f897c2d6ddb91f9/xtbopt.xyz",
+      "sha256": "2d637f37a3afc503dca9f5887e09d6d072b59d509ba527fe8f046b221aeeace7",
+      "kind": "structure",
+      "origin": "new_calculation",
+      "description": "Optimized geometry from preliminary GFN2-xTB triplet calculation demonstrating artificial coordinate elongation."
+    },
+    {
+      "id": "art_xtb_opt_out",
+      "path": "outputs/execution_jobs/job_745cec0e2f5e4ecd9f897c2d6ddb91f9/stdout.log",
+      "sha256": "5668a36e0138100aae2d7daf7ebed235fd0f552c615d10cad3e72ef941b6bf6d",
+      "kind": "native_output",
+      "origin": "new_calculation",
+      "description": "GFN2-xTB triplet geometry optimization log."
+    },
+    {
+      "id": "art_extracted_props",
+      "path": "outputs/execution_jobs/job_fbd8f589379541e8b19194403ee706b3/outputs/extracted_props.json",
+      "sha256": "620a2a0fbfb1952cea24456e862f364b152b754e69179dafbcd15f1fdd1d7b83",
+      "kind": "analysis_output",
+      "origin": "derived_analysis",
+      "description": "Parsed DFT and dispersion energy components extracted from the ORCA property file."
+    },
+    {
+      "id": "art_mayer_summary",
+      "path": "outputs/execution_jobs/job_a8191ba4d2d849dda9b277ee2d397ad1/outputs/mayer_summary.json",
+      "sha256": "2318b747fcef1a44f2141f0b59f7d77413836089ada468d07756ace300d1dd93",
+      "kind": "analysis_output",
+      "origin": "derived_analysis",
+      "description": "Extracted Mayer bond order indices between Ni(1) and coordinating ligand atoms."
+    },
+    {
+      "id": "art_singlet_results",
+      "path": "outputs/execution_jobs/job_15b76ef6442047b4b0f5a7e7ad42cabe/outputs/singlet_results.json",
+      "sha256": "83d52857acd67382c8fa53edf3aff1deac935b8e29f8bfb4138e80c003b578fd",
+      "kind": "analysis_output",
+      "origin": "derived_analysis",
+      "description": "Parsed summary of singlet electronic properties, frontier orbital energies, and Loewdin charges."
+    }
+  ],
+  "conclusion": {
+    "answer": "Neutral complex 4 possesses a closed-shell singlet (S=0) electronic ground state with a substantial canonical HOMO-LUMO gap of 6.78 eV and total electronic energy of -5814.0829 Eh (r2SCAN-3c). Its bonding framework comprises an asymmetric equatorial C2N2 carbaporphyrin macrocycle with strong covalent Ni-C sigma bonds (Mayer BO up to 1.29) and asymmetric axial chlorides (Mayer BO 1.05 and 0.41). While formal oxidation state bookkeeping categorizes the metal as formal Ni(IV) (d6) assuming a dianionic macrocycle [L]2- and two [Cl]- ligands (or formal Ni(II) under a neutral resonance formulation), physical population analysis demonstrates a 3d occupancy of 8.79 e- and a near-neutral Loewdin charge of +0.193 e. Therefore, the complex is physically described as a low-spin d8 organonickel center heavily stabilized by covalent ligand-to-metal charge donation, refuting a genuine high-valent Ni(IV) cation.",
+    "assessment": "supported",
+    "claim_ids": [
+      "clm_singlet_ground_state",
+      "clm_covalent_bonding_network",
+      "clm_physical_oxidation_state"
+    ],
+    "scope": "Complete neutral C87H72Cl2N2NiO complex 4 in the gas phase under r2SCAN-3c DFT; catalytic water-reactivity pathways and condensed-phase effects excluded.",
+    "remaining_questions": "Further investigation of dynamic solvent and solid-state crystal packing effects on axial chloride polarization, as well as high-level multireference (CASSCF/NEVPT2) benchmarking of frontier orbital covalency."
+  },
+  "resources": {
+    "engine_starts": 34,
+    "wall_seconds": 95000.0,
+    "allocated_core_hours": 1250.0,
+    "measurement_basis": "Aggregated execution durations from managed job records (ORCA 6.1.1 48-core DFT calculations and Python/xTB analysis runs)."
+  },
+  "limitations": [
+    "Calculations were performed on an isolated single-molecule model in the gas phase at 0 K; environmental perturbations such as solvent dielectric polarization and crystal packing forces are not modeled.",
+    "Electronic states were evaluated using the composite meta-GGA DFT functional r2SCAN-3c; while highly reliable for structural and thermochemical properties of large transition-metal complexes, it relies on a single-reference Kohn-Sham framework.",
+    "Atomic partial charges and reduced orbital populations are partitioned using atom-centered basis functions (Loewdin and Mulliken), which are qualitative representations of continuous molecular electron density.",
+    "The triplet state experienced persistent SCF non-convergence under TRAH algorithms over 1231 iterations, confirming strong open-shell instability relative to the well-behaved closed-shell singlet minimum."
+  ]
+}

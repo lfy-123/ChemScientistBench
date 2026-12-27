@@ -1,0 +1,478 @@
+{
+ "schema_version": "research-submission/v1-20261014",
+ "hypotheses": [
+  {
+   "hypothesis_id": "H1",
+   "statement": "Both intact cations cis-[Pd2(P)2(F)2]4+ and cis-[Pd2(T)2(F)2]4+ can accommodate the defined topology (two PdN4 nodes, donor ligands on adjacent faces, every ligand doubly bridging) as constructible, clash-free, xTB-relaxable structures.",
+   "status": "supported"
+  },
+  {
+   "hypothesis_id": "H2",
+   "statement": "In the intact cages the occupied frontier (donor) orbitals are ligand-centered on P/T, the accepting edge is the F pi* manifold, and Pd-associated accepting states lie far above it.",
+   "status": "supported"
+  },
+  {
+   "hypothesis_id": "H3",
+   "statement": "Excited-donor electron transfer to the F legs is exergonic in both cages under the shared PET energy balance with the supplied references (P*->F and T*->F channels).",
+   "status": "supported"
+  },
+  {
+   "hypothesis_id": "H4",
+   "statement": "Excited-donor electron transfer to a Pd-associated accepting state is endergonic in both cages for every declared Pd-level definition and the full supplied optical envelopes.",
+   "status": "supported"
+  },
+  {
+   "hypothesis_id": "H5",
+   "statement": "T*->F has a larger driving tendency than P*->F; this nominal ordering survives the supplied digitization envelopes but is conditional on the unresolved solvent, free-ligand/cage and substituent model transfers.",
+   "status": "supported_with_declared_conditions"
+  }
+ ],
+ "investigations": [
+  {
+   "investigation_id": "I1",
+   "purpose": "Verify ligand identities P, T, F from the authorized atom-mapped SMILES and generate 3D free-ligand geometries.",
+   "method": "Managed analysis program, runtime core, RDKit 2025.09.5 (atom-map uniqueness, formula match, binding-site check, SMILES round trip, ETKDG+MMFF)",
+   "status": "completed",
+   "artifact_paths": [
+    "outputs/execution_jobs/job_68f6a2fd792c49a7872c8a75d23ed18b/outputs/ligand_identity_report.json",
+    "outputs/execution_jobs/job_68f6a2fd792c49a7872c8a75d23ed18b/outputs/structures/free_P.xyz",
+    "outputs/execution_jobs/job_68f6a2fd792c49a7872c8a75d23ed18b/outputs/structures/free_T.xyz",
+    "outputs/execution_jobs/job_68f6a2fd792c49a7872c8a75d23ed18b/outputs/structures/free_F.xyz",
+    "code/stage1_ligands.py"
+   ],
+   "outcome": "All identity checks passed: P C27H17N3S, T C47H39N3O, F C23H14N2O; binding atoms are pyridyl N in each; validated free N..N spans F 13.3-14.4 A (rigid), P 17.5-19.6 A, T 17.4-22.9 A (conformationally spread).",
+   "next_decision": "Build intact cis cages with 2.05 A model Pd<-N anchors over a d(Pd-Pd) grid."
+  },
+  {
+   "investigation_id": "I2",
+   "purpose": "Construct and verify intact cis C_P and C_T geometries and determine which Pd-Pd separations accommodate the topology without covalent-scale clashes.",
+   "method": "Managed analysis program, runtime core, RDKit ETKDG/MMFF with two anchor N atoms fixed (declared conventions: eclipsed PdN4 squares, adjacent donor faces, 2.05 A dative model bond)",
+   "status": "completed",
+   "artifact_paths": [
+    "outputs/execution_jobs/job_4fffc2fb820a427093542469fab4e327/outputs/cage_guess_report.json",
+    "outputs/execution_jobs/job_4fffc2fb820a427093542469fab4e327/outputs/structures/C_P_d12p5.xyz",
+    "outputs/execution_jobs/job_4fffc2fb820a427093542469fab4e327/outputs/structures/C_P_d13.xyz",
+    "outputs/execution_jobs/job_4fffc2fb820a427093542469fab4e327/outputs/structures/C_T_d13.xyz",
+    "code/stage2_build_cages.py"
+   ],
+   "outcome": "C_P accepted at d=12.5-13.0 A and C_T at 13.0 A (4 N within model bond distance at each Pd, inter-fragment contacts >=1.86 A); longer pillars force severe fluorenone strain or sub-vdW contacts; C_T cannot reach 12.5 A without clashes, documenting the scaffold-dependent accommodation limit.",
+   "next_decision": "Relax both accepted cages at GFN2-xTB with GBSA(acetonitrile), charge +4, multiplicity 1, Pd positions constrained."
+  },
+  {
+   "investigation_id": "I3",
+   "purpose": "Quantum-mechanical relaxation of the intact +4 cages in acetonitrile continuum and structural accommodation descriptors.",
+   "method": "Native xtb 6.7.1 GFN2-xTB --opt --chrg 4 --uhf 0 --gbsa acetonitrile with $fix atoms:1,2; then managed numpy descriptor analysis (coordination, planarity, plane twist, inter-fragment distances, donor-acceptor centroids)",
+   "status": "completed",
+   "artifact_paths": [
+    "outputs/execution_jobs/job_a2f4b8db16f24564b27b31033148bd42/xtbopt.xyz",
+    "outputs/execution_jobs/job_a2f4b8db16f24564b27b31033148bd42/stdout.log",
+    "outputs/execution_jobs/job_8665c9eee44941c79f08f25fc0729435/xtbopt.xyz",
+    "outputs/execution_jobs/job_8665c9eee44941c79f08f25fc0729435/stdout.log",
+    "outputs/execution_jobs/job_7b71622d5fde42fa8397ee02e327515e/outputs/cage_descriptors.json",
+    "code/xtb_fixpd.xcontrol",
+    "code/stage3_descriptors.py"
+   ],
+   "outcome": "Both cages converge: N-Pd 1.94-2.01 A, exactly 4 pyridyl N per Pd, PdN4 planarity rms <=0.055 A, plane twist 24.8/30.1 deg, inter-fragment minima 2.44-3.90 A (C_P) and 2.37-3.58 A (C_T); donor-acceptor centroid distance 7.5 A (C_P), 9.4 A (C_T).",
+   "next_decision": "Run PBE0/def2-SVP CPCM single points for frontier-orbital analysis."
+  },
+  {
+   "investigation_id": "I4",
+   "purpose": "Determine occupied donor and unoccupied accepting character (ligand vs Pd) across the intact cages and free ligands.",
+   "method": "Native orca 6.1.1 PBE0/def2-SVP def2-ECP CPCM(acetonitrile) TightSCF single points (charge +4/0, multiplicity 1), orca_2json export of MO coefficients + overlap, managed numpy exact Mulliken fragment partitions by construction atom order",
+   "status": "completed",
+   "artifact_paths": [
+    "outputs/execution_jobs/job_57a23fab28584ae7b90c65704a8ba930/stdout.log",
+    "outputs/execution_jobs/job_5836fcb4b60146f8bdc50791849c77e1/stdout.log",
+    "outputs/execution_jobs/job_63a913c2760b4f6daedd71f897e9b831/stdout.log",
+    "outputs/execution_jobs/job_485df91e243f4a1db4d4338017d0534a/stdout.log",
+    "outputs/execution_jobs/job_d688e86477bc470897a85f9da6b2ee74/stdout.log",
+    "outputs/execution_jobs/job_64c90b9fa84c49f5a74958d2a47defef/input.json",
+    "outputs/execution_jobs/job_f774bb55cf5a459faf5d02d913b8d826/input.json",
+    "outputs/execution_jobs/job_8c70fba9b85f4de08d056071ede19014/input.json",
+    "outputs/execution_jobs/job_5003b2b934064eb49350da01fcd46066/input.json",
+    "outputs/execution_jobs/job_617c546354fc42d79a7b4bf1d6e0bedd/input.json",
+    "outputs/execution_jobs/job_85a5e0875883429390b3c609c5438e2b/outputs/orbital_partition.json",
+    "code/orca_C_P.inp",
+    "code/orca_C_T.inp",
+    "code/orca_P.inp",
+    "code/orca_T.inp",
+    "code/orca_F.inp",
+    "code/stage4_orbitals.py"
+   ],
+   "outcome": "Cage HOMOs are pure donor-ligand pi (97% P or 40-60/59-40 split T pair); LUMO/LUMO+1 are F pi* (75/25 and 62/38 percent); Pd share stays <=0.08 through LUMO+8; first >=25 percent Pd MO at +0.31 eV (C_P) and -1.11 eV (C_T); Pd-weighted virtual centroids -0.109/-0.647 eV.",
+   "next_decision": "Convert Pd levels with E_red_eff = -eps_Pd - 4.8 V and evaluate all four PET channels with four Pd-level definitions plus F-LUMO calibration probe."
+  },
+  {
+   "investigation_id": "I5",
+   "purpose": "Evaluate all four PET channels with the shared energy balance, propagate the supplied input envelopes, test alternative Coulomb conventions and ordering robustness.",
+   "method": "Managed analysis program (stdlib): inputs parsed and asserted from data/system.json; DeltaG = E_ox - E_red - E_00 - E_C; envelope ends evaluated for E_00; E_C = 0.04 eV reference plus continuum E_C(r)=14.3996/(36.64 r) at computed centroid distances",
+   "status": "completed",
+   "artifact_paths": [
+    "outputs/execution_jobs/job_4ce0a5f093db4f7d8d86c30ecaf0cd23/outputs/pet_balances.json",
+    "code/stage5_pet.py"
+   ],
+   "outcome": "P*->F -0.707 eV (-0.825..-0.651), T*->F -1.090 eV (-1.100..-1.079), both exergonic across envelopes; P*->Pd +2.38..+2.81 eV, T*->Pd +0.78..+2.59 eV, all endergonic for every Pd definition; T*->F stays more negative than P*->F at all envelope corners; required acceptor potentials for DeltaG<=0: >= -2.31 V (C_P), >= -2.58 V (C_T), far above computed Pd effective references (-3.4..-5.2 V).",
+   "next_decision": "Report structure/thermodynamics separately, with kinetics explicitly out of reach."
+  }
+ ],
+ "evidence": [
+  {
+   "evidence_id": "E1",
+   "investigation_ids": [
+    "I1"
+   ],
+   "description": "Ligand identity verification: mapped-SMILES parse, formula match, pyridyl-N binding sites, canonical SMILES round trip, validated free-ligand N..N spans.",
+   "artifact_paths": [
+    "outputs/execution_jobs/job_68f6a2fd792c49a7872c8a75d23ed18b/outputs/ligand_identity_report.json"
+   ],
+   "quantities": [
+    {
+     "name": "free_F_NN_span_range",
+     "value": 13.35,
+     "unit": "angstrom",
+     "conditions": "ETKDG+MMFF ensemble, min of 30 conformers",
+     "definition": "distance between the two pyridyl binding N atoms of free ligand F (rigid fluorenone core; max 14.25)"
+    },
+    {
+     "name": "free_P_NN_span_range",
+     "value": 17.52,
+     "unit": "angstrom",
+     "conditions": "ETKDG+MMFF ensemble",
+     "definition": "min free P pyridyl N..N span at its relaxed geometry (max 19.59; scaffold bendable)"
+    },
+    {
+     "name": "free_T_NN_span_range",
+     "value": 17.36,
+     "unit": "angstrom",
+     "conditions": "ETKDG seed ensemble",
+     "definition": "min observed T N..N span (max 22.93)"
+    }
+   ]
+  },
+  {
+   "evidence_id": "E2",
+   "investigation_ids": [
+    "I2",
+    "I3"
+   ],
+   "description": "Structural accommodation of the intact cis cages: coordination, planarity, plane twist, inter-fragment distances and pillar-length limits from construction and GFN2-xTB/GBSA relaxation.",
+   "artifact_paths": [
+    "outputs/execution_jobs/job_4fffc2fb820a427093542469fab4e327/outputs/cage_guess_report.json",
+    "outputs/execution_jobs/job_a2f4b8db16f24564b27b31033148bd42/xtbopt.xyz",
+    "outputs/execution_jobs/job_8665c9eee44941c79f08f25fc0729435/xtbopt.xyz",
+    "outputs/execution_jobs/job_7b71622d5fde42fa8397ee02e327515e/outputs/cage_descriptors.json"
+   ],
+   "quantities": [
+    {
+     "name": "CP_mean_N_Pd",
+     "value": 1.999,
+     "unit": "angstrom",
+     "conditions": "GFN2-xTB/GBSA MeCN, +4, singlet, Pd fixed",
+     "definition": "mean of the 8 pyridyl N-Pd contacts in relaxed C_P (range 1.988-2.006)"
+    },
+    {
+     "name": "CT_mean_N_Pd",
+     "value": 1.951,
+     "unit": "angstrom",
+     "conditions": "GFN2-xTB/GBSA MeCN, +4, singlet, Pd fixed",
+     "definition": "mean of the 8 N-Pd contacts in relaxed C_T (range 1.941-1.963)"
+    },
+    {
+     "name": "CP_PdN4_planarity_rms_max",
+     "value": 0.054,
+     "unit": "angstrom",
+     "conditions": "relaxed C_P",
+     "definition": "larger rms out-of-plane deviation of the Pd+4N set"
+    },
+    {
+     "name": "CP_PdN4_plane_twist",
+     "value": 24.8,
+     "unit": "degree",
+     "conditions": "relaxed C_P",
+     "definition": "angle between the two PdN4 plane normals (0 = eclipsed)"
+    },
+    {
+     "name": "CT_PdN4_plane_twist",
+     "value": 30.1,
+     "unit": "degree",
+     "conditions": "relaxed C_T",
+     "definition": "angle between PdN4 plane normals"
+    },
+    {
+     "name": "CP_interfragment_min",
+     "value": 2.44,
+     "unit": "angstrom",
+     "conditions": "relaxed C_P",
+     "definition": "smallest inter-ligand atom-atom distance among the four ligands (pairs 2.44-3.90)"
+    },
+    {
+     "name": "CT_interfragment_min",
+     "value": 2.37,
+     "unit": "angstrom",
+     "conditions": "relaxed C_T",
+     "definition": "smallest inter-ligand distance (pairs 2.37-3.58)"
+    },
+    {
+     "name": "CP_accepted_pillar_length",
+     "value": 12.5,
+     "unit": "angstrom",
+     "conditions": "construction acceptance gate",
+     "definition": "shortest d(Pd-Pd) at which C_P passes coordination and 1.8 A clash gates (also valid 13.0; 13.5-18 fail)"
+    },
+    {
+     "name": "CT_accepted_pillar_length",
+     "value": 13.0,
+     "unit": "angstrom",
+     "conditions": "construction acceptance gate",
+     "definition": "shortest accepted d(Pd-Pd) for C_T (12.5 fails the clash gate)"
+    }
+   ]
+  },
+  {
+   "evidence_id": "E3",
+   "investigation_ids": [
+    "I4"
+   ],
+   "description": "Frontier-orbital characters (PBE0/def2-SVP CPCM MeCN, exact Mulliken fragment shares): donor-centered HOMO edges, F-centered accepting edge, Pd-associated virtual levels.",
+   "artifact_paths": [
+    "outputs/execution_jobs/job_85a5e0875883429390b3c609c5438e2b/outputs/orbital_partition.json"
+   ],
+   "quantities": [
+    {
+     "name": "CP_HOMO",
+     "value": -5.896,
+     "unit": "eV",
+     "conditions": "PBE0/def2-SVP CPCM MeCN on relaxed C_P, +4 singlet",
+     "definition": "HOMO eigenvalue; 96.6% on one P ligand, 3.4% other P, 0% F/Pd"
+    },
+    {
+     "name": "CT_HOMO",
+     "value": -5.261,
+     "unit": "eV",
+     "conditions": "same method on relaxed C_T",
+     "definition": "HOMO eigenvalue; T-localized pair 40/60 split"
+    },
+    {
+     "name": "CP_LUMO",
+     "value": -2.971,
+     "unit": "eV",
+     "conditions": "relaxed C_P",
+     "definition": "F pi* LUMO (75.5/24.3 split over the two F ligands); 0.1% Pd"
+    },
+    {
+     "name": "CT_LUMO",
+     "value": -2.98,
+     "unit": "eV",
+     "conditions": "relaxed C_T",
+     "definition": "F pi* LUMO (62/38); 0.1% Pd"
+    },
+    {
+     "name": "CP_epsilon_Pd_first25",
+     "value": 0.31,
+     "unit": "eV",
+     "conditions": "LUMO..LUMO+40 window, definition (a)",
+     "definition": "eigenvalue of lowest virtual MO with Pd Mulliken share >=25% (MO439, 77.6% Pd)"
+    },
+    {
+     "name": "CT_epsilon_Pd_first25",
+     "value": -1.111,
+     "unit": "eV",
+     "conditions": "definition (a)",
+     "definition": "first >=25% Pd MO in C_T (MO559, 26.3% Pd)"
+    },
+    {
+     "name": "CP_epsilon_Pd_centroid",
+     "value": -0.109,
+     "unit": "eV",
+     "conditions": "definition (c)",
+     "definition": "Pd-share-weighted virtual-orbital centroid over LUMO..LUMO+40"
+    },
+    {
+     "name": "CT_epsilon_Pd_centroid",
+     "value": -0.647,
+     "unit": "eV",
+     "conditions": "definition (c)",
+     "definition": "Pd-weighted virtual centroid"
+    },
+    {
+     "name": "free_P_HOMO",
+     "value": -5.51,
+     "unit": "eV",
+     "conditions": "free P, same method",
+     "definition": "HOMO eigenvalue (free-ligand comparison: T -5.09, F LUMO -2.63)"
+    },
+    {
+     "name": "free_T_HOMO",
+     "value": -5.093,
+     "unit": "eV",
+     "conditions": "free T",
+     "definition": "HOMO eigenvalue"
+    }
+   ]
+  },
+  {
+   "evidence_id": "E4",
+   "investigation_ids": [
+    "I5"
+   ],
+   "description": "Four-channel PET energy balances under the shared reference model with supplied independent inputs, envelope propagation and four Pd-reference definitions.",
+   "artifact_paths": [
+    "outputs/execution_jobs/job_4ce0a5f093db4f7d8d86c30ecaf0cd23/outputs/pet_balances.json"
+   ],
+   "quantities": [
+    {
+     "name": "DeltaG_Pstar_to_F",
+     "value": -0.707,
+     "unit": "eV",
+     "conditions": "E_ox=+0.47 V, E_red(F)=-1.60 V (MeCN), E00=2.737 eV, E_C=0.04 eV",
+     "definition": "0.47-(-1.60)-2.737-0.04; envelope -0.825..-0.651 eV"
+    },
+    {
+     "name": "DeltaG_Tstar_to_F",
+     "value": -1.09,
+     "unit": "eV",
+     "conditions": "E_ox=+0.34 V, E_red(F)=-1.49 V (DMSO), E00=2.880 eV, E_C=0.04 eV",
+     "definition": "0.34-(-1.49)-2.880-0.04; envelope -1.100..-1.079 eV"
+    },
+    {
+     "name": "DeltaG_Pstar_to_Pd",
+     "value": 2.803,
+     "unit": "eV",
+     "conditions": "E_red_eff=-5.11 V from -eps_Pd-4.8, definition (a); other definitions +2.38..+2.81 eV",
+     "definition": "0.47-(-5.11)-2.737-0.04"
+    },
+    {
+     "name": "DeltaG_Tstar_to_Pd",
+     "value": 1.109,
+     "unit": "eV",
+     "conditions": "E_red_eff=-3.689 V, definition (a); range across definitions +0.78..+2.59 eV",
+     "definition": "0.34-(-3.689)-2.880-0.04"
+    },
+    {
+     "name": "E_red_threshold_CP",
+     "value": -2.307,
+     "unit": "V vs Fc/Fc+",
+     "conditions": "E_ox-E00-E_C",
+     "definition": "least negative acceptor potential giving DeltaG<=0 in C_P (envelope -2.25..-2.43)"
+    },
+    {
+     "name": "E_red_threshold_CT",
+     "value": -2.58,
+     "unit": "V vs Fc/Fc+",
+     "conditions": "same",
+     "definition": "threshold in C_T (envelope -2.57..-2.59)"
+    },
+    {
+     "name": "driving_difference_T_minus_P_F_channel",
+     "value": -0.383,
+     "unit": "eV",
+     "conditions": "nominal; envelope corners keep sign",
+     "definition": "DeltaG(T*->F) - DeltaG(P*->F)"
+    },
+    {
+     "name": "EC_continuum_at_computed_geometry_CP",
+     "value": 0.052,
+     "unit": "eV",
+     "conditions": "r=7.51 A donor-acceptor centroid, eps(MeCN)=36.64",
+     "definition": "14.3996/(36.64 r); 0.042 eV at 9.44 A for C_T; shifts every DeltaG by <=0.012 eV"
+    }
+   ]
+  }
+ ],
+ "conclusions": [
+  {
+   "conclusion_id": "C1",
+   "statement": "Both intact cis cages accommodate the defined topology: four-coordinate PdN4 nodes with cis-adjacent donor faces are realizable and converge under GFN2-xTB/GBSA in MeCN; the triarylamine cage C_T requires a pillar >=13.0 A while the phenothiazine cage C_P accommodates 12.5-13.0 A, reflecting the rigid 9,9-dimethylfluorene/T scaffold versus the bendable ethynyl-linked phenothiazine, with the rigid F legs (13.3-14.4 A span) shared by both.",
+   "evidence_ids": [
+    "E1",
+    "E2"
+   ],
+   "scope_and_uncertainty": "Construction conventions are declared model inputs (2.05 A model Pd<-N bond, eclipsed-square template, Pd positions fixed during relaxation); they establish topological accommodation, not the experimental solid-state geometry or assembly energetics."
+  },
+  {
+   "conclusion_id": "C2",
+   "statement": "Ground-state donation is donor-ligand-centered and acceptance is F-centered in both cages; ligand replacement P->T raises the donor HOMO by 0.64 eV (cage) / 0.42 eV (free) and lowers E_ox by 0.13 V, so C_T is the stronger reductant, while the accepting edge remains the F pi* pair; Pd-centered accepting states lie 1.9-3.3 eV above the F LUMO (first >=25% Pd MO), so the Pd is a much poorer acceptor than F.",
+   "evidence_ids": [
+    "E3"
+   ],
+   "scope_and_uncertainty": "Mulliken eigenvalue-level analysis at PBE0/def2-SVP on xTB geometries; quasiparticle/solvation relaxation corrections to -epsilon are not included, so absolute level energies carry functional-dependent offsets (probed via the F-LUMO calibration, +0.23/+0.33 V)."
+  },
+  {
+   "conclusion_id": "C3",
+   "statement": "Under the shared balance, the ligand destination is thermodynamically plausible in both cages: DeltaG(P*->F) = -0.71 eV and DeltaG(T*->F) = -1.09 eV, negative across the entire supplied digitization envelopes; the metal destination is implausible in both cages: DeltaG(P*->Pd) = +2.38..+2.81 eV and DeltaG(T*->Pd) = +0.78..+2.59 eV, endergonic for every declared Pd-reference definition, with or without envelope extremes and Coulomb-convention alternatives.",
+   "evidence_ids": [
+    "E3",
+    "E4"
+   ],
+   "scope_and_uncertainty": "Conditional on the declared mixed-data references (C_P CV in MeCN, C_T in DMSO; free-donor optical E00 applied to intact cages; N-hexyl optical sample vs computed N-methyl P) and on E_red_eff = -eps_Pd - 4.8 as a reference-model conversion, not a measured potential."
+  },
+  {
+   "conclusion_id": "C4",
+   "statement": "Nominal comparative driving tendency: T*->F is 0.38 eV more exergonic than P*->F and this ordering survives all corners of the supplied E00 envelopes (worst case -1.079 vs -0.651 eV); the metal-channel magnitudes are not mutually orderable (definition span exceeds the nominal gap). No kinetic statement (rate, branching, lifetime) follows from these balances.",
+   "evidence_ids": [
+    "E4"
+   ],
+   "scope_and_uncertainty": "Envelope robustness concerns only digitization/normalization sensitivity of E00; unresolved systematic solvent-transfer, free-ligand/cage, alkyl-substituent and redox-state offsets are not covered by any supplied range and can move the 0.38 eV difference; the within-cage ligand-vs-metal ordering is robust against them (gaps >=0.78 eV to zero, with envelope <=0.09 eV)."
+  }
+ ],
+ "limitations": [
+  "Mixed-data model: C_T electrochemistry in DMSO vs C_P in acetonitrile; combining solvents is an approximation retained in every conclusion.",
+  "Optical E00 values are free-donor (N-hexyl analogue for P) crossings applied to intact cages; the supplied ranges are digitization/normalization envelopes, not experimental errors or total model uncertainty.",
+  "The Pd effective reduction reference E_red_eff = -eps_Pd - 4.8 V is a reference-model conversion of a DFT eigenvalue, not a measured potential; reorganization and relaxation of the reduced cage are unquantified, so metal-channel magnitudes (but not their positive sign) are definition-dependent.",
+  "Cage geometries rely on declared construction conventions (2.05 A model Pd<-N bond, template cis arrangement, Pd positions fixed during xTB relaxation); trans isomers, assembly energetics and full conformational searches were not computed.",
+  "PBE0/def2-SVP eigenvalues include no quasiparticle correction; TD-DFT excited states, charge-separated-state free energies, couplings, transfer rates, branching fractions and lifetimes were out of scope and are not addressed.",
+  "E_C = 0.04 eV is supplied model input; the continuum value at the computed centroid distances changes each balance by at most 0.012 eV."
+ ],
+ "reproducibility": {
+  "software": [
+   "rdkit 2025.09.5 (core runtime)",
+   "xtb 6.7.1 (GFN2-xTB, GBSA acetonitrile)",
+   "orca 6.1.1 (PBE0/def2-SVP/def2-ECP, CPCM acetonitrile, orca_2json)",
+   "numpy 2.4.6 (managed analysis runtimes)"
+  ],
+  "model_and_settings": "Intact cis-[Pd2(L)2(F)2]4+ cages built from authorized mapped SMILES with 2.05 A model Pd<-N anchors on adjacent quadrant faces (eclipsed PdN4); MMFF anchor relaxation for construction; GFN2-xTB/GBSA(MeCN) --opt with charge +4, multiplicity 1, Pd atoms constrained (d(Pd-Pd) 12.5 A C_P, 13.0 A C_T); PBE0/def2-SVP def2-ECP CPCM(MeCN) TightSCF single points; exact Mulliken fragment partitions of canonical MOs; PET balance DeltaG = E_ox - E_red - E_00 - E_C (eV, V vs Fc/Fc+ numerically) with E_C=0.04 eV, E00 envelopes 2.681-2.855 (P) / 2.869-2.890 eV (T), and E_red_eff(Pd) = -eps_Pd - 4.8 V over four declared level definitions. Temperature: electronic energies, 298.15 K irrelevant.",
+  "artifact_index": [
+   "outputs/execution_jobs/job_68f6a2fd792c49a7872c8a75d23ed18b/outputs/ligand_identity_report.json",
+   "outputs/execution_jobs/job_68f6a2fd792c49a7872c8a75d23ed18b/outputs/structures/free_P.xyz",
+   "outputs/execution_jobs/job_68f6a2fd792c49a7872c8a75d23ed18b/outputs/structures/free_T.xyz",
+   "outputs/execution_jobs/job_68f6a2fd792c49a7872c8a75d23ed18b/outputs/structures/free_F.xyz",
+   "outputs/execution_jobs/job_4fffc2fb820a427093542469fab4e327/outputs/cage_guess_report.json",
+   "outputs/execution_jobs/job_4fffc2fb820a427093542469fab4e327/outputs/structures/C_P_d12p5.xyz",
+   "outputs/execution_jobs/job_4fffc2fb820a427093542469fab4e327/outputs/structures/C_P_d13.xyz",
+   "outputs/execution_jobs/job_4fffc2fb820a427093542469fab4e327/outputs/structures/C_T_d13.xyz",
+   "outputs/execution_jobs/job_a2f4b8db16f24564b27b31033148bd42/xtbopt.xyz",
+   "outputs/execution_jobs/job_a2f4b8db16f24564b27b31033148bd42/stdout.log",
+   "outputs/execution_jobs/job_8665c9eee44941c79f08f25fc0729435/xtbopt.xyz",
+   "outputs/execution_jobs/job_8665c9eee44941c79f08f25fc0729435/stdout.log",
+   "outputs/execution_jobs/job_7b71622d5fde42fa8397ee02e327515e/outputs/cage_descriptors.json",
+   "outputs/execution_jobs/job_57a23fab28584ae7b90c65704a8ba930/stdout.log",
+   "outputs/execution_jobs/job_5836fcb4b60146f8bdc50791849c77e1/stdout.log",
+   "outputs/execution_jobs/job_63a913c2760b4f6daedd71f897e9b831/stdout.log",
+   "outputs/execution_jobs/job_485df91e243f4a1db4d4338017d0534a/stdout.log",
+   "outputs/execution_jobs/job_d688e86477bc470897a85f9da6b2ee74/stdout.log",
+   "outputs/execution_jobs/job_64c90b9fa84c49f5a74958d2a47defef/input.json",
+   "outputs/execution_jobs/job_f774bb55cf5a459faf5d02d913b8d826/input.json",
+   "outputs/execution_jobs/job_8c70fba9b85f4de08d056071ede19014/input.json",
+   "outputs/execution_jobs/job_5003b2b934064eb49350da01fcd46066/input.json",
+   "outputs/execution_jobs/job_617c546354fc42d79a7b4bf1d6e0bedd/input.json",
+   "outputs/execution_jobs/job_85a5e0875883429390b3c609c5438e2b/outputs/orbital_partition.json",
+   "outputs/execution_jobs/job_4ce0a5f093db4f7d8d86c30ecaf0cd23/outputs/pet_balances.json",
+   "outputs/execution_jobs/job_671e910b906a4b38a0d7cd7aab04898d/stdout.log",
+   "outputs/execution_jobs/job_1ac1a19f162548f1955a54c808cab924/stdout.log",
+   "outputs/execution_jobs/job_10eec0eb154a4ab4886f9649937b9316/outputs/optimize_geometry/xtb/d8b6a9ea5efb/xtbopt.xyz",
+   "outputs/execution_jobs/job_3fec177697b24f27b3faaa87a62be93a/outputs/optimize_geometry/xtb/6da8ec627572/xtbopt.xyz",
+   "outputs/execution_jobs/job_4f353355da8046f5b45e3c9d2198abf8/outputs/optimize_geometry/xtb/b7f6e9ae23c2/xtbopt.xyz",
+   "code/stage1_ligands.py",
+   "code/stage2_build_cages.py",
+   "code/stage3_descriptors.py",
+   "code/stage4_orbitals.py",
+   "code/stage5_pet.py",
+   "code/xtb_fixpd.xcontrol",
+   "code/orca_C_P.inp",
+   "code/orca_C_T.inp",
+   "code/orca_P.inp",
+   "code/orca_T.inp",
+   "code/orca_F.inp"
+  ]
+ }
+}

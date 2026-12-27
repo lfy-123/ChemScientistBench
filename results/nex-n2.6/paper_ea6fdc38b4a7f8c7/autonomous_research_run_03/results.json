@@ -1,0 +1,301 @@
+{
+  "schema_version": "research-submission/v1-20261014",
+  "hypotheses": [
+    {
+      "hypothesis_id": "H1",
+      "statement": "Initial one-electron oxidation does not control the yield differences: all seven alpha-carbonyl TEMPO alkoxyamines oxidize at nearly the same potential (computed DeltaG_ox 5.10-5.20 eV; calibrated E_calc 0.86-0.95 V vs Fc/Fc+, RMSE 0.031 V against the four reversible/quasi-reversible E1/2 values).",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H2",
+      "statement": "The carbonyl-function dependence arises after oxidation: the free energy to form the alpha-oxocarbenium ion (S.+ -> C+ + TEMPO.) spans ~28 kcal/mol across the seven substrates (Weinreb amides easiest, aldehyde hardest), and the aldehyde-derived formyl oxocarbenium is not even a stationary point, rearranging exergonically (-45.5 kcal/mol) to the propionyl acylium.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H3",
+      "statement": "Wherever the oxocarbenium ion is viable, benzoate trapping is strongly exergonic (-36.8 to -65.6 kcal/mol) and outcompetes water capture by 26-30 kcal/mol, so the alpha-benzoyloxy product forms efficiently once C+ is accessible.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H4",
+      "statement": "The methyl-vs-butyl Weinreb-amide difference (S3 44% vs S4 0%) is not thermodynamic in origin: oxidation, fragmentation and capture free energies are nearly identical; the computed differences are a 3.0 kcal/mol benzoate-capture penalty and a flatter conformer landscape for the butyl substrate, pointing to steric/kinetic inhibition of the trapping step.",
+      "status": "partially_supported"
+    },
+    {
+      "hypothesis_id": "H5",
+      "statement": "The primary ketone S7 is harder to oxidize than the secondary ketone S1 (DeltaG_ox +0.060 eV), pays +5.0 kcal/mol more to form its primary oxocarbenium ion, and its alpha-carbonyl radical dimerizes 15 kcal/mol more exergonically, accounting for its low yield (12% under DCM screening conditions) and reversible CV at higher potential.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H6",
+      "statement": "The carboxylic acid S6 diverts the chemistry: deprotonation is nearly thermoneutral (DeltaG +1.6 kcal/mol vs benzoate/benzoic acid), the carboxylate oxidizes 0.57 eV before the neutral substrate, decarboxylates exergonically (-7.3 kcal/mol), and the resulting alkoxyalkyl radical oxidizes at only 3.72 eV, so a Kolbe-type sequence replaces productive oxocarbenium trapping.",
+      "status": "supported"
+    }
+  ],
+  "investigations": [
+    {
+      "investigation_id": "inv-01",
+      "purpose": "Build all molecular species required by the proposed mechanisms (neutral substrates, radical cations, alpha-carbonyl radicals, oxocarbenium ions, TEMPO nitroxide/oxoammonium, benzoate/benzoic acid, water, benzoate products, water-capture adducts, carboxylate/carboxyl radical/Kolbe fragments, radical dimers) and generate conformer ensembles for the flexible substrates.",
+      "method": "RDKit 2025.09.5 (ETKDGv3, seed 20261211, MMFF94/UFF pre-optimization) for 43 species from the PI1-PI7 SMILES; CREST 3.0.2 (GFN2-xTB, ALPB acetonitrile, ewin 6 kcal/mol, 8 threads) conformer searches for S1-S7, R3, R4 and later the C2/C5 cations.",
+      "status": "completed",
+      "artifact_paths": [
+        "code/build_structures.py",
+        "outputs/execution_jobs/job_4eb4632683ed47978575067143160072/outputs/structures",
+        "outputs/execution_jobs/job_41d6ce01a96342eea72891e8804d05eb/crest_conformers.xyz",
+        "outputs/execution_jobs/job_96c4d491e02a4f55bd798c8b62f1a219/crest_conformers.xyz"
+      ],
+      "outcome": "43 builder species plus CREST ensembles; the C4 oxocarbenium CREST search was stopped by CREST's topology safety check (xTB rearrangement), so cations were taken from builder geometries and re-optimized with DFT; C2 and C5 cation searches completed normally.",
+      "next_decision": "Proceed to a full DFT opt+freq wave from the lowest CREST conformers."
+    },
+    {
+      "investigation_id": "inv-02",
+      "purpose": "Obtain consistent optimized geometries, Gibbs free energies (298.15 K) and vibrational verification for every species and distinct rotamer at one DFT level.",
+      "method": "ORCA 6.1.1, B97-3c (def2-mTZVP + D4), CPCM(acetonitrile), Opt+Freq, MaxIter 200, 8 cores/16 GiB (large) or 4 cores/8 GiB (small); 56 decks covering 58 index entries (S3/S4 rotamer families; radical cations S1c-S7c from the neutral conformers); wB97X-3c was piloted and rejected (vDZP-ECP basis, slower COSX).",
+      "status": "completed",
+      "artifact_paths": [
+        "code/prepare_orca_jobs.py",
+        "outputs/execution_jobs/job_66b80ab1efd04bb89315d071bf1d8d15/outputs/orca_jobs",
+        "code/submissions.tsv"
+      ],
+      "outcome": "All 56 jobs terminated normally with converged optimizations and real-frequency minima except: C2 and C5 cations (two imaginary modes each, later re-optimized), S34/S4d high-energy rotamers (one soft imaginary mode each, negligible Boltzmann weight) and S7c (one -11 cm-1 soft mode). The S3c/S4c deck names were overwritten by the radical-cation decks (name collision), leaving 4 refined rotamers each for S3 and S4.",
+      "next_decision": "Fix the two cation saddle points; audit every thermochemical cycle for atom balance before interpreting."
+    },
+    {
+      "investigation_id": "inv-03",
+      "purpose": "Replace the C2/C5 oxocarbenium saddle points with true minima and characterize the aldehyde cation surface.",
+      "method": "CREST C2/C5 cation searches; B97-3c re-optimization (C2b, C2c, C5b) from the lowest CREST conformers; hand-built propionyl acylium CH3CH2C=O+ (C5acyl) optimized at the same level.",
+      "status": "completed",
+      "artifact_paths": [
+        "code/prepare_cation_fixes.py",
+        "outputs/orca_fix_jobs/C5acyl",
+        "outputs/execution_jobs/job_b76eab43c7b040c2b86a5111db3043c0/stdout.log",
+        "outputs/execution_jobs/job_8567e6c5419b4938b3bbe5143e7f7c39/stdout.log"
+      ],
+      "outcome": "C2b/C2c are true minima 6.8 kcal/mol below the first-pass saddle. C5 remained a saddle from both starts (two imaginary modes, -111/-78 cm-1), while the propionyl acylium is a true minimum 45.5 kcal/mol lower: the aldehyde oxocarbenium is not a viable intermediate.",
+      "next_decision": "Audit all reaction cycles for atom conservation before computing the thermochemical tables."
+    },
+    {
+      "investigation_id": "inv-04",
+      "purpose": "Guarantee that every computed reaction cycle conserves atoms, and repair the two composition errors found (C4/R4 built with one CH2 too many; water-capture adducts built as neutral alpha-hydroxy ketones instead of protonated oxonium ions).",
+      "method": "Systematic atom-inventory audit of all cycles against the parsed geometries; RDKit rebuild of C4fix (CCC[CH+]C(=O)N(C)OC), R4fix (CCC[CH]C(=O)N(C)OC), H1w (CC([OH2+])C(=O)c1ccccc1) and H7w (O=C(c1ccccc1)C[OH2+]); B97-3c opt+freq of the four corrected species; composition-checked species selection in the analysis (mis-built jobs can never enter a cycle).",
+      "status": "completed",
+      "artifact_paths": [
+        "code/build_fix_species.py",
+        "outputs/execution_jobs/job_e00cab4bf7a84956a1dacb209273a376/outputs/orca_fix_jobs2",
+        "code/extras_index2.json"
+      ],
+      "outcome": "All four corrected species are true minima; with them every fragmentation, capture, dimerization and acid-branch cycle conserves atoms and gives physically sensible energies (e.g. S4 oxocarbenium formation +10.6 kcal/mol, benzoate capture -36.8 kcal/mol).",
+      "next_decision": "Run the final parse and thermochemical analysis over all 64 jobs."
+    },
+    {
+      "investigation_id": "inv-05",
+      "purpose": "Parse all ORCA outputs and derive the redox, fragmentation, capture, dimerization, acid-branch, conformer, geometry and spin descriptors that answer the three questions.",
+      "method": "Python analysis (runtime 'core'): stdout parsing (energies, Gibbs corrections, frequencies, Mulliken spins, geometries); redox calibration E_calc = DeltaG_ox(eV) + b against the four E1/2 values; thermochemical cycles from species Gibbs energies; Boltzmann conformer populations (298.15 K); O=C-Ca-O dihedrals, Ca-O/O-N bonds, Weinreb O...Ca distances; Mulliken spin localization.",
+      "status": "completed",
+      "artifact_paths": [
+        "code/parse_orca.py",
+        "code/analyze_results.py",
+        "outputs/analysis/derived.json",
+        "outputs/analysis/redox_table.csv",
+        "outputs/analysis/fragmentation_table.csv",
+        "outputs/analysis/conformer_table.csv"
+      ],
+      "outcome": "64 jobs parsed (60 wave + 4 corrected species); calibration b = -4.246 V with RMSE 0.031 V; all cycles atom-balanced; mis-built C4/R4 excluded automatically.",
+      "next_decision": "Write the report; no further calculations required."
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "ev-redox",
+      "investigation_ids": ["inv-02", "inv-05"],
+      "description": "First oxidation free energies and calibrated potentials of S1-S7 against the experimental CV values (E1/2 for S1/S2/S3/S7; irreversible Ep/2 for S4/S5/S6 compared qualitatively only).",
+      "artifact_paths": ["outputs/analysis/redox_table.csv", "outputs/analysis/derived.json"],
+      "quantities": [
+        {"name": "calibration_offset_b", "value": -4.246, "unit": "V", "conditions": "B97-3c/CPCM(MeCN) opt+freq Gibbs, 298 K", "definition": "E_calc = DeltaG_ox(eV) + b; b fitted to E1/2 of S1, S2, S3, S7"},
+        {"name": "calibration_rmse", "value": 0.031, "unit": "V", "conditions": "fit set S1, S2, S3, S7", "definition": "RMSE of E_calc against experimental E1/2"},
+        {"name": "dG_ox_S1", "value": 5.104, "unit": "eV", "conditions": "B97-3c/CPCM(MeCN), 298 K", "definition": "G(S1.+) - G(S1)"},
+        {"name": "dG_ox_S2", "value": 5.130, "unit": "eV", "conditions": "B97-3c/CPCM(MeCN), 298 K", "definition": "G(S2.+) - G(S2)"},
+        {"name": "dG_ox_S3", "value": 5.166, "unit": "eV", "conditions": "B97-3c/CPCM(MeCN), 298 K", "definition": "G(S3.+) - G(S3)"},
+        {"name": "dG_ox_S4", "value": 5.135, "unit": "eV", "conditions": "B97-3c/CPCM(MeCN), 298 K", "definition": "G(S4.+) - G(S4)"},
+        {"name": "dG_ox_S5", "value": 5.200, "unit": "eV", "conditions": "B97-3c/CPCM(MeCN), 298 K", "definition": "G(S5.+) - G(S5)"},
+        {"name": "dG_ox_S6", "value": 5.150, "unit": "eV", "conditions": "B97-3c/CPCM(MeCN), 298 K", "definition": "G(S6.+) - G(S6)"},
+        {"name": "dG_ox_S7", "value": 5.164, "unit": "eV", "conditions": "B97-3c/CPCM(MeCN), 298 K", "definition": "G(S7.+) - G(S7)"},
+        {"name": "E_calc_S1", "value": 0.858, "unit": "V", "conditions": "calibrated, vs Fc/Fc+", "definition": "E1/2 (quasi-reversible); experiment 0.86 V"},
+        {"name": "E_calc_S2", "value": 0.884, "unit": "V", "conditions": "calibrated, vs Fc/Fc+", "definition": "E1/2 (reversible); experiment 0.90 V"},
+        {"name": "E_calc_S3", "value": 0.920, "unit": "V", "conditions": "calibrated, vs Fc/Fc+", "definition": "E1/2 (largely reversible); experiment 0.87 V"},
+        {"name": "E_calc_S7", "value": 0.918, "unit": "V", "conditions": "calibrated, vs Fc/Fc+", "definition": "E1/2 (reversible); experiment 0.95 V"},
+        {"name": "E_calc_S5", "value": 0.954, "unit": "V", "conditions": "calibrated, vs Fc/Fc+", "definition": "compared to irreversible Ep/2 = 1.0 V"},
+        {"name": "E_calc_S6", "value": 0.904, "unit": "V", "conditions": "calibrated, vs Fc/Fc+", "definition": "compared to irreversible Ep/2 = 1.1 V"}
+      ]
+    },
+    {
+      "evidence_id": "ev-frag",
+      "investigation_ids": ["inv-02", "inv-03", "inv-04", "inv-05"],
+      "description": "Radical-cation fragmentation free energies: channel A (S.+ -> oxocarbenium C+ + TEMPO.) and channel B (S.+ -> alpha-carbonyl radical R. + TEMPO+).",
+      "artifact_paths": ["outputs/analysis/fragmentation_table.csv", "outputs/analysis/derived.json"],
+      "quantities": [
+        {"name": "dG_fragA_S1", "value": 18.68, "unit": "kcal/mol", "conditions": "B97-3c/CPCM(MeCN) Gibbs, 298 K", "definition": "G(C1+) + G(TEMPO.) - G(S1.+)"},
+        {"name": "dG_fragA_S2", "value": 29.55, "unit": "kcal/mol", "conditions": "B97-3c/CPCM(MeCN) Gibbs, 298 K", "definition": "G(C2+) + G(TEMPO.) - G(S2.+)"},
+        {"name": "dG_fragA_S3", "value": 9.73, "unit": "kcal/mol", "conditions": "B97-3c/CPCM(MeCN) Gibbs, 298 K", "definition": "G(C3+) + G(TEMPO.) - G(S3.+)"},
+        {"name": "dG_fragA_S4", "value": 10.61, "unit": "kcal/mol", "conditions": "B97-3c/CPCM(MeCN) Gibbs, 298 K, corrected C4fix", "definition": "G(C4+) + G(TEMPO.) - G(S4.+)"},
+        {"name": "dG_fragA_S5", "value": 38.17, "unit": "kcal/mol", "conditions": "B97-3c/CPCM(MeCN) Gibbs, 298 K; C5 is a saddle (upper bound)", "definition": "G(C5+) + G(TEMPO.) - G(S5.+)"},
+        {"name": "dG_fragA_S6", "value": 30.85, "unit": "kcal/mol", "conditions": "B97-3c/CPCM(MeCN) Gibbs, 298 K", "definition": "G(C6+) + G(TEMPO.) - G(S6.+)"},
+        {"name": "dG_fragA_S7", "value": 23.65, "unit": "kcal/mol", "conditions": "B97-3c/CPCM(MeCN) Gibbs, 298 K", "definition": "G(C7+) + G(TEMPO.) - G(S7.+)"},
+        {"name": "dG_fragB_S1", "value": 7.53, "unit": "kcal/mol", "conditions": "B97-3c/CPCM(MeCN) Gibbs, 298 K", "definition": "G(R1.) + G(TEMPO+) - G(S1.+)"},
+        {"name": "dG_fragB_S2", "value": 8.28, "unit": "kcal/mol", "conditions": "B97-3c/CPCM(MeCN) Gibbs, 298 K", "definition": "G(R2.) + G(TEMPO+) - G(S2.+)"},
+        {"name": "dG_fragB_S3", "value": 4.95, "unit": "kcal/mol", "conditions": "B97-3c/CPCM(MeCN) Gibbs, 298 K", "definition": "G(R3.) + G(TEMPO+) - G(S3.+)"},
+        {"name": "dG_fragB_S4", "value": 6.11, "unit": "kcal/mol", "conditions": "B97-3c/CPCM(MeCN) Gibbs, 298 K, corrected R4fix", "definition": "G(R4.) + G(TEMPO+) - G(S4.+)"},
+        {"name": "dG_fragB_S5", "value": 3.14, "unit": "kcal/mol", "conditions": "B97-3c/CPCM(MeCN) Gibbs, 298 K", "definition": "G(R5.) + G(TEMPO+) - G(S5.+)"},
+        {"name": "dG_fragB_S6", "value": 7.43, "unit": "kcal/mol", "conditions": "B97-3c/CPCM(MeCN) Gibbs, 298 K", "definition": "G(R6.) + G(TEMPO+) - G(S6.+)"},
+        {"name": "dG_fragB_S7", "value": 8.87, "unit": "kcal/mol", "conditions": "B97-3c/CPCM(MeCN) Gibbs, 298 K", "definition": "G(R7.) + G(TEMPO+) - G(S7.+)"}
+      ]
+    },
+    {
+      "evidence_id": "ev-capture",
+      "investigation_ids": ["inv-04", "inv-05"],
+      "description": "Benzoate vs water capture of the oxocarbenium ions (benzoate anion addition to C+ forming the alpha-benzoyloxy product; water addition forming the protonated hydrate).",
+      "artifact_paths": ["outputs/analysis/fragmentation_table.csv", "outputs/analysis/derived.json"],
+      "quantities": [
+        {"name": "dG_capture_benzoate_S1", "value": -44.32, "unit": "kcal/mol", "conditions": "B97-3c/CPCM(MeCN) Gibbs, 298 K", "definition": "G(P1) - G(C1+) - G(benzoate)"},
+        {"name": "dG_capture_benzoate_S2", "value": -55.47, "unit": "kcal/mol", "conditions": "B97-3c/CPCM(MeCN) Gibbs, 298 K", "definition": "G(P2) - G(C2+) - G(benzoate)"},
+        {"name": "dG_capture_benzoate_S3", "value": -39.75, "unit": "kcal/mol", "conditions": "B97-3c/CPCM(MeCN) Gibbs, 298 K", "definition": "G(P3) - G(C3+) - G(benzoate)"},
+        {"name": "dG_capture_benzoate_S4", "value": -36.76, "unit": "kcal/mol", "conditions": "B97-3c/CPCM(MeCN) Gibbs, 298 K, corrected C4fix", "definition": "G(P4) - G(C4+) - G(benzoate)"},
+        {"name": "dG_capture_benzoate_S5", "value": -65.57, "unit": "kcal/mol", "conditions": "B97-3c/CPCM(MeCN) Gibbs, 298 K; C5 saddle reference", "definition": "G(P5) - G(C5+) - G(benzoate)"},
+        {"name": "dG_capture_benzoate_S6", "value": -57.0, "unit": "kcal/mol", "conditions": "B97-3c/CPCM(MeCN) Gibbs, 298 K", "definition": "G(P6) - G(C6+) - G(benzoate)"},
+        {"name": "dG_capture_benzoate_S7", "value": -51.0, "unit": "kcal/mol", "conditions": "B97-3c/CPCM(MeCN) Gibbs, 298 K", "definition": "G(P7) - G(C7+) - G(benzoate)"},
+        {"name": "dG_capture_water_S1", "value": -14.09, "unit": "kcal/mol", "conditions": "B97-3c/CPCM(MeCN) Gibbs, 298 K, oxonium adduct H1w", "definition": "G(H1w) - G(C1+) - G(H2O)"},
+        {"name": "dG_capture_water_S7", "value": -24.95, "unit": "kcal/mol", "conditions": "B97-3c/CPCM(MeCN) Gibbs, 298 K, oxonium adduct H7w", "definition": "G(H7w) - G(C7+) - G(H2O)"},
+        {"name": "selectivity_water_minus_benzoate_S1", "value": 30.23, "unit": "kcal/mol", "conditions": "B97-3c/CPCM(MeCN) Gibbs, 298 K", "definition": "dG_capture_water - dG_capture_benzoate (positive = benzoate favored)"},
+        {"name": "selectivity_water_minus_benzoate_S7", "value": 26.05, "unit": "kcal/mol", "conditions": "B97-3c/CPCM(MeCN) Gibbs, 298 K", "definition": "dG_capture_water - dG_capture_benzoate (positive = benzoate favored)"}
+      ]
+    },
+    {
+      "evidence_id": "ev-acid-branch",
+      "investigation_ids": ["inv-02", "inv-05"],
+      "description": "Carboxylic-acid diversion pathway for S6: deprotonation, carboxylate oxidation, decarboxylation and second oxidation of the decarboxylated radical.",
+      "artifact_paths": ["outputs/analysis/derived.json"],
+      "quantities": [
+        {"name": "dG_deprotonation_S6_vs_benzoic_acid", "value": 1.56, "unit": "kcal/mol", "conditions": "B97-3c/CPCM(MeCN) Gibbs, 298 K", "definition": "G(S6 carboxylate) + G(benzoic acid) - G(S6) - G(benzoate)"},
+        {"name": "dG_ox_carboxylate_S6m", "value": 4.585, "unit": "eV", "conditions": "B97-3c/CPCM(MeCN) Gibbs, 298 K", "definition": "G(carboxyl radical RCO6) - G(carboxylate S6m); 0.57 eV below the neutral substrate IP"},
+        {"name": "dG_decarboxylation_RCO6", "value": -7.31, "unit": "kcal/mol", "conditions": "B97-3c/CPCM(MeCN) Gibbs, 298 K", "definition": "G(AlkR) + G(CO2) - G(RCO6)"},
+        {"name": "IP_alkyl_radical_AlkR", "value": 3.719, "unit": "eV", "conditions": "B97-3c/CPCM(MeCN) Gibbs, 298 K", "definition": "G(AlkC+) - G(AlkR)"}
+      ]
+    },
+    {
+      "evidence_id": "ev-rearrangement",
+      "investigation_ids": ["inv-03", "inv-05"],
+      "description": "The aldehyde-derived formyl oxocarbenium is not a stationary point; the true C3H5O+ minimum is the propionyl acylium.",
+      "artifact_paths": ["outputs/analysis/derived.json", "outputs/orca_fix_jobs/C5acyl"],
+      "quantities": [
+        {"name": "dG_C5_formyl_to_acyl", "value": -45.47, "unit": "kcal/mol", "conditions": "B97-3c/CPCM(MeCN) Gibbs, 298 K", "definition": "G(C5acyl) - G(C5); C5 is a saddle from two independent starts"}
+      ]
+    },
+    {
+      "evidence_id": "ev-conformers",
+      "investigation_ids": ["inv-01", "inv-02", "inv-05"],
+      "description": "Refined rotamer landscapes of the Weinreb-amide substrates: S3 (methyl) is conformationally concentrated, S4 (butyl) is flatter; rotamer geometries are otherwise nearly identical.",
+      "artifact_paths": ["outputs/analysis/conformer_table.csv", "outputs/analysis/derived.json"],
+      "quantities": [
+        {"name": "S3_dominant_rotamer_population", "value": 0.893, "unit": "fraction", "conditions": "Boltzmann, 298 K, B97-3c Gibbs", "definition": "population of lowest rotamer S3 (4 refined rotamers, 0/1.26/5.17/7.29 kcal/mol)"},
+        {"name": "S3_second_rotamer_population", "value": 0.107, "unit": "fraction", "conditions": "Boltzmann, 298 K", "definition": "population of S3b (1.26 kcal/mol)"},
+        {"name": "S4_dominant_rotamer_population", "value": 0.726, "unit": "fraction", "conditions": "Boltzmann, 298 K, B97-3c Gibbs", "definition": "population of lowest rotamer S4 (4 refined rotamers, 0/0.58/3.15/7.64 kcal/mol)"},
+        {"name": "S4_second_rotamer_population", "value": 0.271, "unit": "fraction", "conditions": "Boltzmann, 298 K", "definition": "population of S4b (0.58 kcal/mol)"},
+        {"name": "S3_vs_S4_capture_difference", "value": 2.99, "unit": "kcal/mol", "conditions": "B97-3c/CPCM(MeCN) Gibbs, 298 K", "definition": "dG_capture_benzoate(S4) - dG_capture_benzoate(S3); positive = S4 capture less favorable"}
+      ]
+    },
+    {
+      "evidence_id": "ev-spin",
+      "investigation_ids": ["inv-02", "inv-05"],
+      "description": "Mulliken spin localization in the seven radical cations: the hole resides on the alkoxyamine unit (TEMPO N-O), priming N-O/C-O cleavage rather than carbonyl-centered chemistry.",
+      "artifact_paths": ["outputs/analysis/derived.json"],
+      "quantities": [
+        {"name": "max_spin_on_TEMPO_N_range", "value": 0.641, "unit": "e (Mulliken)", "conditions": "B97-3c/CPCM(MeCN), radical cations S1c-S7c", "definition": "minimum-to-maximum range 0.641-0.665 of the largest Mulliken spin population, always on the piperidine N"},
+        {"name": "spin_on_alkoxyamine_NOC_range", "value": 0.842, "unit": "e (Mulliken)", "conditions": "B97-3c/CPCM(MeCN), radical cations S1c-S7c", "definition": "range 0.842-0.868 of the spin summed over the alkoxyamine N-O-C fragment"},
+        {"name": "spin_on_Calpha_R3", "value": 0.761, "unit": "e (Mulliken)", "conditions": "B97-3c/CPCM(MeCN), alpha-carbonyl radical", "definition": "Mulliken spin on the radical carbon of R3 (R4fix 0.749, R7 0.771); only 0.11 on the alkoxyamine fragment"}
+      ]
+    },
+    {
+      "evidence_id": "ev-dimers",
+      "investigation_ids": ["inv-02", "inv-05"],
+      "description": "Radical dimerization as a radical side channel for R1, R5 and R7.",
+      "artifact_paths": ["outputs/analysis/derived.json"],
+      "quantities": [
+        {"name": "dG_dimerization_R1", "value": -42.51, "unit": "kcal/mol", "conditions": "B97-3c/CPCM(MeCN) Gibbs, 298 K", "definition": "G(D1) - 2 G(R1)"},
+        {"name": "dG_dimerization_R5", "value": -39.75, "unit": "kcal/mol", "conditions": "B97-3c/CPCM(MeCN) Gibbs, 298 K", "definition": "G(D5) - 2 G(R5)"},
+        {"name": "dG_dimerization_R7", "value": -57.44, "unit": "kcal/mol", "conditions": "B97-3c/CPCM(MeCN) Gibbs, 298 K", "definition": "G(D7) - 2 G(R7); 14.9 kcal/mol more exergonic than R1 dimerization"}
+      ]
+    }
+  ],
+  "conclusions": [
+    {
+      "conclusion_id": "C1",
+      "statement": "Initial oxidation cannot explain the yield pattern. All seven substrates oxidize within a 0.10 eV window (DeltaG_ox 5.10-5.20 eV; E_calc 0.86-0.95 V vs Fc/Fc+, RMSE 0.031 V against the four E1/2 values), and in every radical cation the spin localizes on the alkoxyamine unit (Mulliken spin 0.64-0.67 on the TEMPO N, 0.84-0.87 over N-O-C), so all seven enter the same N-O/C-O cleavage chemistry.",
+      "evidence_ids": ["ev-redox", "ev-spin"],
+      "scope_and_uncertainty": "Single DFT level (B97-3c/CPCM(MeCN)) with an empirical calibration on four points (RMSE 0.031 V); irreversible Ep/2 values (S4, S5, S6) are only qualitatively comparable since Ep/2 >= E1/2 for an EC process."
+    },
+    {
+      "conclusion_id": "C2",
+      "statement": "The carbonyl-function dependence is set after oxidation, by the cost of forming the alpha-oxocarbenium ion: +9.7/+10.6 kcal/mol for the Weinreb amides (S3/S4), +18.7 for the methyl ketone (S1), +23.7 for the primary ketone (S7), +29.5 for the ester (S2), +30.9 for the acid (S6) and +38.2 for the aldehyde (S5). The aldehyde cation is not a stationary point at all - it rearranges exergonically by 45.5 kcal/mol to the propionyl acylium - and the acid diverts through near-thermoneutral deprotonation (+1.6), carboxylate oxidation 0.57 eV before the substrate, exergonic decarboxylation (-7.3) and a very easily oxidized alkyl radical (3.72 eV). This explains why the ketones, ester and Weinreb amides give the alpha-benzoyloxy products while the aldehyde and acid give none and show irreversible CV with follow-up peaks.",
+      "evidence_ids": ["ev-frag", "ev-rearrangement", "ev-acid-branch", "ev-redox"],
+      "scope_and_uncertainty": "Thermodynamic (Gibbs) cycle analysis at one level; the S5 fragmentation energy uses the saddle-point cation and is therefore an upper bound. No transition states were computed, so channel competitiveness is inferred from reaction free energies, not rates."
+    },
+    {
+      "conclusion_id": "C3",
+      "statement": "Once a viable oxocarbenium exists, trapping is not limiting: benzoate capture is strongly exergonic for all seven cations (-36.8 to -65.6 kcal/mol) and is preferred over water capture by 26-30 kcal/mol (S1, S7). Within the productive series the yield instead tracks how expensive oxocarbenium formation is and how stabilized the resulting cation is: S1 (cheapest cation among the productive ketones, capture -44.3) gives 82%, S2 (costlier cation but very strong capture -55.5) gives 70%, and S3 (easiest fragmentation but weakest capture, -39.8) gives 44%.",
+      "evidence_ids": ["ev-capture", "ev-frag", "ev-redox"],
+      "scope_and_uncertainty": "Capture free energies compare ion-molecule addition in solution at 298 K; the experimental yields are isolated (S1, S3), crude-qNMR (S2) or crude-qNMR under DCM screening conditions (S7) and are not strictly comparable to each other."
+    },
+    {
+      "conclusion_id": "C4",
+      "statement": "The methyl-vs-butyl Weinreb contrast (S3 44% vs S4 none) is not reproduced by any thermodynamic descriptor: oxidation (5.166 vs 5.135 eV), oxocarbenium formation (+9.7 vs +10.6 kcal/mol), radical channel (+4.9 vs +6.1) and rotamer geometries (O=C-Ca-O dihedral ~ -127 to -130 deg, Weinreb O...Ca ~ 3.74-3.77 A) are essentially identical. The computed differences are the 3.0 kcal/mol less favorable benzoate capture of S4 and its flatter rotamer landscape (27% secondary-rotamer population vs 11% for S3), pointing to steric/kinetic inhibition of the trapping step for the butyl substrate - consistent with S4's irreversible CV despite thermodynamics like S3's.",
+      "evidence_ids": ["ev-conformers", "ev-capture", "ev-frag", "ev-redox"],
+      "scope_and_uncertainty": "Partially supported: the 3.0 kcal/mol capture penalty and the conformer populations are computed, but the yield gap itself would require transition-state kinetics (not computed). Rotamer populations come from 4 refined rotamers per substrate; two high-energy rotamers retain soft imaginary modes (<33 cm-1) and carry negligible Boltzmann weight."
+    },
+    {
+      "conclusion_id": "C5",
+      "statement": "Primary vs secondary ketone (S7 vs S1): the primary substrate is harder to oxidize (5.164 vs 5.104 eV; E_calc 0.918 vs 0.858 V; experiment 0.95 vs 0.86 V), its primary oxocarbenium costs +5.0 kcal/mol more to form (+23.7 vs +18.7 kcal/mol), and its alpha-carbonyl radical dimerizes 14.9 kcal/mol more exergonically (-57.4 vs -42.5 kcal/mol). Benzoate capture remains favored over water by 26 kcal/mol, so the low S7 yield (12% crude qNMR, measured only under DCM screening conditions) reflects the higher oxidation/fragmentation barrier and competing radical-dimerization, not trapping failure.",
+      "evidence_ids": ["ev-redox", "ev-frag", "ev-dimers", "ev-capture"],
+      "scope_and_uncertainty": "S7's yield came from unmatched DCM screening conditions (0.2 M, 1 equiv collidine, 6 F/mol), so the S7-S1 yield comparison is only indicative; the S7c optimization retains one soft imaginary mode (-11 cm-1) with negligible energetic consequence."
+    }
+  ],
+  "limitations": [
+    "All energies come from a single DFT level, B97-3c (def2-mTZVP + D4)/CPCM(acetonitrile) opt+freq; no higher-level single-point check of the redox energies was performed. The redox calibration rests on four E1/2 points (RMSE 0.031 V).",
+    "The analysis is thermodynamic (Gibbs cycles at 298.15 K, 1 atm standard state). No transition states, barrier heights or kinetic models were computed, so statements about rates and yield competition are inferences from reaction free energies.",
+    "The formyl oxocarbenium C5 is not a stationary point at this level: two independent optimizations (builder and CREST starts) converged to saddle points with two imaginary modes. Its fragmentation free energy (+38.2 kcal/mol) is therefore an upper bound; the true cation minimum is the propionyl acylium (45.5 kcal/mol lower).",
+    "S7c retains one small imaginary mode (-11 cm-1) and the high-energy rotamers S34/S4d one each (-12/-32 cm-1); these are soft torsional modes with negligible Boltzmann weight but the corresponding structures are not verified minima.",
+    "The original builder set contained two composition errors (C4/R4 with one extra CH2; water-capture adducts built as neutral hydroxy ketones). All reported S4 cycles and water captures use the corrected species (C4fix, R4fix, H1w, H7w); the mis-built jobs are excluded automatically by the composition check and are retained in outputs/execution_jobs for transparency.",
+    "S4 and S5/S6 CVs are irreversible (Ep/2), so their peak potentials include kinetic overpotentials and cannot be compared quantitatively with the calibrated reversible potentials.",
+    "Experimental yields are of different provenance: S1/S3 isolated, S2 crude qNMR (66% isolated), S7 crude qNMR under DCM screening conditions (0.2 M, 1 equiv collidine, 6 F/mol) that do not match the MeCN baseline electrolysis conditions.",
+    "The mechanism space explored is bounded by the predefined species set (fragmentation, trapping, dimerization, Kolbe-type acid diversion); other pathways (e.g. direct TEMPO-mediated processes, cathode chemistry) were not modeled."
+  ],
+  "reproducibility": {
+    "software": [
+      "ORCA 6.1.1 (B97-3c, def2-mTZVP + D4, CPCM)",
+      "CREST 3.0.2 with GFN2-xTB (ALPB acetonitrile)",
+      "RDKit 2025.09.5 (ETKDGv3, MMFF94/UFF)",
+      "Python 3 (analysis runtimes: core, workflows, quantum, reaction)"
+    ],
+    "model_and_settings": "DFT: B97-3c (built-in def2-mTZVP basis + D4 dispersion), CPCM(acetonitrile), Opt+Freq, MaxIter 200, %pal nprocs 8 (n>20 atoms) or 4 (n<=20), %maxcore 1800/2000 MiB; Gibbs corrections at 298.15 K from the same frequencies (1 atm standard state). Conformer search: CREST GFN2-xTB, ALPB(acetonitrile), ewin 6 kcal/mol, 8 threads. Redox calibration: E_calc = DeltaG_ox(eV) + b with b = -4.246 V fitted to S1/S2/S3/S7 E1/2. All reaction cycles were audited for atom conservation; species Gibbs selection is composition-checked. Structure generation: ETKDGv3 seed 20261211, MMFF94/UFF pre-optimization.",
+    "artifact_index": [
+      "data/system.json",
+      "code/build_structures.py",
+      "code/prepare_orca_jobs.py",
+      "code/prepare_cation_fixes.py",
+      "code/build_fix_species.py",
+      "code/parse_orca.py",
+      "code/analyze_results.py",
+      "code/submissions.tsv",
+      "code/extras_index.json",
+      "code/extras_index2.json",
+      "outputs/analysis/derived.json",
+      "outputs/analysis/redox_table.csv",
+      "outputs/analysis/fragmentation_table.csv",
+      "outputs/analysis/conformer_table.csv",
+      "outputs/execution_jobs",
+      "outputs/execution_jobs/job_4eb4632683ed47978575067143160072/outputs/structures",
+      "outputs/execution_jobs/job_66b80ab1efd04bb89315d071bf1d8d15/outputs/orca_jobs",
+      "outputs/execution_jobs/job_e00cab4bf7a84956a1dacb209273a376/outputs/orca_fix_jobs2",
+      "outputs/orca_fix_jobs/C5acyl"
+    ]
+  }
+}

@@ -1,0 +1,240 @@
+{
+  "schema_version": "research-submission/v1-20261014",
+  "hypotheses": [
+    {
+      "hypothesis_id": "H1",
+      "statement": "Bisulfite responds by conjugate (Michael-type) addition of HSO3- across the benzylic C34=C35 linker double bond of the cationic xanthene-quinolinium dye, giving a zwitterionic C-sulfonate adduct that interrupts the donor-acceptor pi-conjugation and shifts the main visible absorption band to shorter wavelength while retaining a weak low-energy charge-transfer state.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H2",
+      "statement": "Hydrogen peroxide responds by oxidative conversion of the aryl pinacol boronate (B(pin)) substituent on the N-benzyl arm into a phenol, leaving the xanthene-quinolinium pi-system and E-linker conjugation intact, so the main absorption band stays at nearly the parent wavelength with only a small blue shift and unchanged charge-transfer character.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H3",
+      "statement": "The viscosity response arises from conformational freedom of the intact probe: rotation about the single bonds flanking the E-linker (C11-C34 and C35-C36) breaks donor-acceptor conjugation, closes the HOMO-LUMO gap, darkens the bright charge-transfer band and opens a non-radiative decay pathway; increasing viscosity suppresses this torsional motion and restores the bright, emissive, planar charge-transfer state (red channel), without any chemical transformation.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H4",
+      "statement": "A single common molecular explanation (one shared electronic structure change) accounts for all three responses.",
+      "status": "partially supported"
+    }
+  ],
+  "investigations": [
+    {
+      "investigation_id": "INV1",
+      "purpose": "Build a 3D structure of the intact probe cation from the supplied mapped SMILES, preserving connectivity and E linker stereochemistry.",
+      "method": "RDKit ETKDG embedding (generate_3d_structure, seed 42) of the mapped cation SMILES (Br- omitted; implicit counterion approximation), followed by GFN2-xTB geometry optimization (optimize_geometry action, normal level, charge +1, multiplicity 1).",
+      "status": "completed",
+      "artifact_paths": ["outputs/probe_P_cation_xtbopt.xyz", "outputs/probe_P_cation.smi"],
+      "outcome": "Converged planar chromophore: E-linker dihedral A11-C34=C35-Q4 = 0.0 deg; d(C34=C35) = 1.380 A; flanking single-bond torsions phi1(A10-A11-C34-C35)=173.4 deg, phi2(C34-C35-Q4-C)=166.0 deg; xTB total energy -162.322 Eh.",
+      "next_decision": "Use the optimized planar geometry as the parent reference for vertical excited-state calculations and for constructing the two chemically modified species."
+    },
+    {
+      "investigation_id": "INV2",
+      "purpose": "Determine the bisulfite-responsive species and its structure.",
+      "method": "Graph edit of the parent cation (RDKit): reduce C34=C35 to single, attach S(=O)(=O)[O-] at C34, protonate C35; then RDKit ETKDG 3D generation (seed 42) and GFN2-xTB optimization (charge 0, multiplicity 1).",
+      "status": "completed",
+      "artifact_paths": ["outputs/probe_P_hso3_adduct.smi", "outputs/hso3_adduct_xtbopt.xyz"],
+      "outcome": "Zwitterionic beta-sulfonate adduct C55H51BN2O6S (net charge 0 with quinolinium N+ and sulfonate O-). The linker C34-C35 bond lengthens from 1.380 A (C=C) to 1.538 A (C-C), C34-S = 1.934 A, and the chromophore twists strongly (dihedral(11,34,35,36) = -96.9 deg; dihedral(34,35,36,37) = 86.6 deg), confirming interrupted conjugation.",
+      "next_decision": "Compute vertical excited states of the adduct and compare its frontier-orbital character with the parent to quantify the electronic consequence of the addition."
+    },
+    {
+      "investigation_id": "INV3",
+      "purpose": "Determine the hydrogen-peroxide-responsive species and its structure.",
+      "method": "SMILES fragment replacement of B(pin) by OH on the para-benzyl ring; RDKit ETKDG 3D generation (seed 42) and GFN2-xTB optimization (charge +1, multiplicity 1).",
+      "status": "completed",
+      "artifact_paths": ["outputs/probe_P_h2o2_oxidized.smi", "outputs/h2o2_oxidized_xtbopt.xyz"],
+      "outcome": "Phenol product cation C49H39N2O2+. The xanthene-quinolinium chromophore is unchanged: d(C34=C35) = 1.381 A, E-linker dihedral = -0.3 deg (planar, conjugation preserved), C44-O45 = 1.350 A. Only the peripheral boronate arm is replaced by OH.",
+      "next_decision": "Compute vertical excited states of the phenol product to test whether its band positions match the parent (H2) and differ from the bisulfite adduct (H1)."
+    },
+    {
+      "investigation_id": "INV4",
+      "purpose": "Compute vertical excitation energies, oscillator strengths, and a consistently defined main visible absorption band for the parent and both responsive species.",
+      "method": "ORCA 6.1.1 TDDFT (B3LYP/def2-SVP, CPCM DMSO, charge/multiplicity declared, 40 singlet roots, tolerances 1e-6) on each optimized geometry; then deterministic Gaussian broadening (FWHM 0.3 eV, 400-point grid, 1.5-4.2 eV) via the derive_uv_vis_spectrum action; the main band is defined identically for all species as the maximum of the broadened envelope within the 400-750 nm window (1.653-3.100 eV).",
+      "status": "completed",
+      "artifact_paths": ["outputs/tddft_states_parent.json", "outputs/tddft_states_hso3_adduct.json", "outputs/tddft_states_h2o2_oxidized.json", "outputs/spectrum_parent.json", "outputs/spectrum_hso3.json", "outputs/spectrum_h2o2.json", "outputs/main_band_comparison.json", "outputs/main_band_table.csv"],
+      "outcome": "Main visible band: parent 576.8 nm (2.150 eV), H2O2 phenol product 569.6 nm (2.177 eV), HSO3- adduct 442.9 nm (2.799 eV). Lowest states: parent S1 714.8 nm (f=0.43), product S1 703.1 nm (f=0.53), adduct S1 803.1 nm (f=0.11). S1 is not the main band for any species.",
+      "next_decision": "Resolve the spatial character (donor-acceptor charge transfer vs local excitation) of the lowest and visible-band states through frontier-orbital fragment analysis."
+    },
+    {
+      "investigation_id": "INV5",
+      "purpose": "Establish the spatial electronic character of the frontier orbitals and hence of the lowest and visible-band states in the parent and each responsive species.",
+      "method": "Native xTB GFN2 single points with ALPB(DMSO) and --molden export on each optimized geometry; managed analysis program (code/fragment_orbital_analysis.py) parses the molden files and projects HOMO/LUMO (and H-1/L+1) onto chemical fragments (xanthene core + diarylamine donor; vinyl linker; quinolinium + benzyl-boronate acceptor; sulfonate).",
+      "status": "completed",
+      "artifact_paths": ["outputs/probe_P_cation_molden.input", "outputs/hso3_adduct_molden.input", "outputs/h2o2_oxidized_molden.input", "outputs/fragment_orbital_analysis.json", "outputs/fragment_weights_table.csv"],
+      "outcome": "Parent HOMO: 89% diarylamine donor; parent LUMO: 39% xanthene + 35% quinolinium + 13% linker (acceptor). The same donor->acceptor picture holds for the H2O2 phenol product (HOMO 88% donor; LUMO 40% xanthene/34% quinolinium). In the bisulfite adduct the HOMO moves onto the xanthene core (61%) while the LUMO is 60% quinolinium, i.e. the states become localized on disconnected fragments with the linker no longer participating (linker weight falls from 13% to 4%).",
+      "next_decision": "Use this comparison to delimit how far the common donor-acceptor explanation extends across species and states."
+    },
+    {
+      "investigation_id": "INV6",
+      "purpose": "Test the viscosity hypothesis by quantifying the electronic response of the intact probe to conformational twisting about the linker-adjacent single bonds.",
+      "method": "Rigid rotation of the quinolinium fragment about the C35-C36 single bond in the optimized parent geometry (phi2 = 45 deg and 90 deg), then ORCA TDA (B3LYP/def2-SVP, CPCM DMSO, 12 singlet roots) on each twisted conformer plus an xTB GFN2 single point for the frontier gap. The planar parent was computed at the same TDA level for a like-for-like comparison.",
+      "status": "completed",
+      "artifact_paths": ["outputs/probe_P_cation_phi2_45.xyz", "outputs/probe_P_cation_phi2_90.xyz", "outputs/tda_states_parent_planar.json", "outputs/tda_states_parent_phi2_45.json", "outputs/tda_states_parent_phi2_90.json", "outputs/tda_viscosity_series.json"],
+      "outcome": "Planar: S1 696.8 nm f=0.405, S2 538.3 nm f=1.048 (bright band), xTB gap 0.814 eV. Twisted phi2=90: xTB gap collapses to 0.009 eV and the TDDFT/TDA SCF converges to a different, near-degenerate solution whose lowest 12 roots are dark sub-eV states with no intensity in the visible window; GS energy rises by ~3.9-5.5 Eh, showing strong destabilization of the charge-separated twisted form.",
+      "next_decision": "Interpret the twisted-conformer results qualitatively as evidence that torsional freedom provides a non-radiative quenching coordinate, and state the static-vs-kinetic boundary explicitly."
+    },
+    {
+      "investigation_id": "INV7",
+      "purpose": "Provide chemical (reaction-energy) support for the identity of the two chemically responsive species.",
+      "method": "xTB GFN2 with ALPB(DMSO) single points on separately optimized reactant and product geometries: (a) P+ + HSO3- -> zwitterionic adduct; (b) Ar-B(pin)+ + H2O2 -> Ar-OH+ + pinB-OH (pinacolboronic acid built and optimized as C6H13BO3, 23 atoms).",
+      "status": "completed",
+      "artifact_paths": ["outputs/reaction_energies.json", "outputs/hso3_anion_xtbopt.xyz", "outputs/h2o2_xtbopt.xyz", "outputs/pinboh_xtbopt.xyz"],
+      "outcome": "Bisulfite addition: dE = +0.0219 Eh (+57.5 kJ/mol); boronate oxidation: dE = +0.0141 Eh (+37.1 kJ/mol) at the GFN2-xTB/ALPB level. Both values are semi-quantitative only (GFN2 is unreliable for B-O energetics and the model omits explicit water, base, and the Br- counterion); they are used to confirm stoichiometric plausibility, not rates or thermodynamics.",
+      "next_decision": "Treat these energies as supporting evidence with stated caveats; do not infer any kinetic or equilibrium claim from them."
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "E1",
+      "investigation_ids": ["INV1", "INV4", "INV5"],
+      "description": "Parent probe cation: bright donor-acceptor charge-transfer band in the visible window with S1 below the band.",
+      "artifact_paths": ["outputs/tddft_states_parent.json", "outputs/spectrum_parent.json", "outputs/fragment_weights_table.csv"],
+      "quantities": [
+        {"name": "main visible band (broadened envelope max, 400-750 nm)", "value": 576.8, "unit": "nm", "conditions": "TDDFT B3LYP/def2-SVP CPCM(DMSO), Gaussian FWHM 0.3 eV, xTB-optimized planar geometry", "definition": "Maximum of the identically broadened absorption envelope within 1.653-3.100 eV"},
+        {"name": "main band energy", "value": 2.1496, "unit": "eV", "conditions": "same as above", "definition": "Photon energy of the envelope maximum (S2, 209->211, f=0.652)"},
+        {"name": "S1 energy", "value": 1.7346, "unit": "eV", "conditions": "same as above", "definition": "Lowest singlet vertical excitation (HOMO->LUMO, f=0.433, 714.8 nm), retained although outside the main band"},
+        {"name": "HOMO donor weight", "value": 0.892, "unit": "fraction", "conditions": "xTB GFN2/ALPB(DMSO) molden projection", "definition": "Sum of squared MO coefficients on the diarylamine donor fragment"},
+        {"name": "LUMO acceptor weight (xanthene+quinolinium+linker)", "value": 0.868, "unit": "fraction", "conditions": "xTB GFN2/ALPB(DMSO) molden projection", "definition": "Sum of squared MO coefficients on xanthene (0.391) + quinolinium (0.347) + linker (0.130)"}
+      ]
+    },
+    {
+      "evidence_id": "E2",
+      "investigation_ids": ["INV2", "INV4", "INV5", "INV7"],
+      "description": "Bisulfite adduct: covalent zwitterionic beta-sulfonate with interrupted conjugation, main band blue-shifted by ~134 nm, weakest S1 oscillator strength of the three species.",
+      "artifact_paths": ["outputs/hso3_adduct_xtbopt.xyz", "outputs/tddft_states_hso3_adduct.json", "outputs/spectrum_hso3.json", "outputs/fragment_weights_table.csv", "outputs/reaction_energies.json"],
+      "quantities": [
+        {"name": "main visible band", "value": 442.9, "unit": "nm", "conditions": "TDDFT B3LYP/def2-SVP CPCM(DMSO), FWHM 0.3 eV, xTB-optimized adduct geometry", "definition": "Envelope maximum in 400-750 nm (S3, 231->233, f=0.676)"},
+        {"name": "main band energy", "value": 2.7992, "unit": "eV", "conditions": "same", "definition": "Photon energy of the envelope maximum"},
+        {"name": "S1 energy", "value": 1.5437, "unit": "eV", "conditions": "same", "definition": "Lowest singlet (803.1 nm, f=0.109), below the visible window, retained"},
+        {"name": "C34-C35 bond length", "value": 1.538, "unit": "angstrom", "conditions": "GFN2-xTB optimized geometry", "definition": "Former linker double bond, now single (parent: 1.380 A)"},
+        {"name": "chromophore twist dihedral (A11-C34-C35-Q4)", "value": -96.9, "unit": "degrees", "conditions": "GFN2-xTB optimized geometry", "definition": "Torsion showing the two halves are nearly orthogonal after addition"},
+        {"name": "LUMO linker weight", "value": 0.037, "unit": "fraction", "conditions": "xTB molden projection", "definition": "Linker participation in the LUMO falls from 0.130 (parent) to 0.037 (adduct)"},
+        {"name": "bisulfite addition reaction energy", "value": 57.5, "unit": "kJ/mol", "conditions": "GFN2-xTB, ALPB(DMSO), optimized separated species", "definition": "dE = E(P+) + E(HSO3-) - E(adduct) = +0.0219 Eh"}
+      ]
+    },
+    {
+      "evidence_id": "E3",
+      "investigation_ids": ["INV3", "INV4", "INV5", "INV7"],
+      "description": "H2O2 boronate-oxidation product (phenol): chromophore unchanged, main band essentially at the parent position, S1 slightly stronger than the parent.",
+      "artifact_paths": ["outputs/h2o2_oxidized_xtbopt.xyz", "outputs/tddft_states_h2o2_oxidized.json", "outputs/spectrum_h2o2.json", "outputs/fragment_weights_table.csv", "outputs/reaction_energies.json"],
+      "quantities": [
+        {"name": "main visible band", "value": 569.6, "unit": "nm", "conditions": "TDDFT B3LYP/def2-SVP CPCM(DMSO), FWHM 0.3 eV, xTB-optimized product geometry", "definition": "Envelope maximum in 400-750 nm (S2, 179->181, f=0.671)"},
+        {"name": "main band energy", "value": 2.1767, "unit": "eV", "conditions": "same", "definition": "Photon energy of the envelope maximum"},
+        {"name": "S1 energy", "value": 1.7634, "unit": "eV", "conditions": "same", "definition": "Lowest singlet (703.1 nm, f=0.528)"},
+        {"name": "E-linker dihedral", "value": -0.3, "unit": "degrees", "conditions": "GFN2-xTB optimized geometry", "definition": "Planar conjugated linker retained (parent 0.0 deg)"},
+        {"name": "C34=C35 bond length", "value": 1.381, "unit": "angstrom", "conditions": "GFN2-xTB optimized geometry", "definition": "Unchanged double bond (parent 1.380 A)"},
+        {"name": "HOMO donor weight", "value": 0.883, "unit": "fraction", "conditions": "xTB molden projection", "definition": "Donor-localized HOMO as in the parent (0.892)"},
+        {"name": "boronate oxidation reaction energy", "value": 37.1, "unit": "kJ/mol", "conditions": "GFN2-xTB, ALPB(DMSO), optimized separated species", "definition": "dE = E(Ar-B(pin)+) + E(H2O2) - E(Ar-OH+) - E(pinB-OH) = +0.0141 Eh (GFN2 unreliable for B-O; identity support only)"}
+      ]
+    },
+    {
+      "evidence_id": "E4",
+      "investigation_ids": ["INV6"],
+      "description": "Viscosity (conformational) response of the intact probe: torsion about the linker-adjacent single bond collapses the frontier gap and destroys the bright visible band.",
+      "artifact_paths": ["outputs/probe_P_cation_phi2_45.xyz", "outputs/probe_P_cation_phi2_90.xyz", "outputs/tda_states_parent_planar.json", "outputs/tda_states_parent_phi2_45.json", "outputs/tda_states_parent_phi2_90.json", "outputs/tda_viscosity_series.json"],
+      "quantities": [
+        {"name": "xTB HOMO-LUMO gap, planar", "value": 0.8145, "unit": "eV", "conditions": "GFN2-xTB ALPB(DMSO) single point on optimized planar geometry", "definition": "Frontier gap of the conjugated form"},
+        {"name": "xTB HOMO-LUMO gap, phi2=90 twisted", "value": 0.0093, "unit": "eV", "conditions": "GFN2-xTB ALPB(DMSO) single point on rigidly twisted geometry", "definition": "Gap collapse upon twisting about C35-C36"},
+        {"name": "TDA bright state, planar", "value": 538.3, "unit": "nm", "conditions": "TDA B3LYP/def2-SVP CPCM(DMSO)", "definition": "S2 oscillator strength 1.048 at 538.3 nm (bright band)"},
+        {"name": "bright visible intensity, phi2=90 twisted", "value": 0.0, "unit": "oscillator strength", "conditions": "TDA B3LYP/def2-SVP CPCM(DMSO), 12 roots", "definition": "No root with significant oscillator strength falls in 400-750 nm after twisting; the SCF instead converges to a near-degenerate charge-separated solution with dark sub-eV states"},
+        {"name": "ground-state energy penalty, phi2=90 vs planar", "value": 3.92, "unit": "hartree", "conditions": "TDA/B3LYP/def2-SVP CPCM(DMSO) SCF energies", "definition": "E(GS, twisted) - E(GS, planar) = -2478.673 - (-2482.592) Eh, showing strong destabilization of the twisted charge-separated form"}
+      ]
+    }
+  ],
+  "conclusions": [
+    {
+      "conclusion_id": "C1",
+      "statement": "Probe P's bisulfite response is a covalent chemical change: HSO3- adds conjugatively across the C34=C35 linker double bond of the cationic D-A dye, producing a zwitterionic beta-sulfonate (quinolinium N+ / sulfonate O-) in which the C34-C35 bond is a single bond (1.538 A vs 1.380 A) and the two chromophore halves are nearly orthogonal (-96.9 deg). This interrupts donor-acceptor conjugation, blue-shifts the main visible absorption band from 576.8 nm to 442.9 nm (a 134 nm, 0.65 eV shift), moves the HOMO from the diarylamine donor onto the xanthene core, and removes the linker from the LUMO, while leaving a weak (f=0.11) low-energy state at 803.1 nm.",
+      "evidence_ids": ["E2"],
+      "scope_and_uncertainty": "Band positions from TDDFT B3LYP/def2-SVP/CPCM(DMSO) carry typical 0.2-0.3 eV uncertainty for CT states; the exact regiochemistry (sulfonate on C34 vs C35) was resolved from vinylogous Michael acceptor polarity but not verified against experiment; the Br- counterion is treated implicitly and pH/protonation of the sulfonate is assumed as drawn."
+    },
+    {
+      "conclusion_id": "C2",
+      "statement": "Probe P's hydrogen peroxide response is a peripheral chemical change: oxidative conversion of the aryl pinacol boronate on the N-benzyl arm into a phenol leaves the xanthene-vinylene-quinolinium pi-system and the E linker completely intact (planar, d(C34=C35)=1.381 A). Consequently the main visible band shifts only marginally (576.8 -> 569.6 nm), S1 remains a bright donor->acceptor CT state (703.1 nm, f=0.53), and the frontier-orbital donor/acceptor character is the same as the parent. The optical distinction from bisulfite is therefore structural and electronic at the same time: peroxide changes a substituent while bisulfite breaks the conjugated bridge.",
+      "evidence_ids": ["E3", "E1"],
+      "scope_and_uncertainty": "Same TDDFT uncertainty as C1; the assumption that H2O2 acts only on the boronate (and not on the quinolinium or xanthene) is a chemically standard but untested endpoint assumption; reaction energetics from GFN2-xTB are unreliable for B-O bonds and support identity only, not mechanism or rate."
+    },
+    {
+      "conclusion_id": "C3",
+      "statement": "The viscosity response is not a chemical transformation but a conformational one. The intact probe has low torsional barriers about the single bonds flanking the E linker (optimized phi1 = 173.4 deg, phi2 = 166.0 deg, i.e. planar in the relaxed state, but freely rotatable). Rigidly twisting the quinolinium arm about C35-C36 collapses the xTB frontier gap from 0.814 eV to 0.009 eV, and at the DFT level the twisted geometry converges to a near-degenerate, charge-separated solution whose low roots are dark sub-eV states with no bright transition in the 400-750 nm window. Increasing glycerol content suppresses this torsional quenching motion, so the population and persistence of the planar, bright, emissive D-A charge-transfer state (red channel) grows. This is a static molecular account: it identifies the conformational coordinate and its electronic consequence but does not establish a viscosity law, a rate, or a quantitative fluorescence yield.",
+      "evidence_ids": ["E4", "E1"],
+      "scope_and_uncertainty": "The twisted-conformer SCF solutions are numerically unstable (near-degenerate), so the twisted-state energies are qualitative; no transition-state, frequency, excited-state surface, or trajectory calculation was performed (out of scope); the correlation with viscosity is mechanistic reasoning, not a measured or computed viscosity dependence."
+    },
+    {
+      "conclusion_id": "C4",
+      "statement": "A common molecular explanation applies only partially. All three responses involve the same underlying electronic structure - a diarylamine/xanthene donor and a quinolinium acceptor joined by a conjugated vinylene bridge whose integrity controls the bright CT band - but the three stimuli act at different points: bisulfite destroys the bridge (covalent interruption, large blue shift), peroxide changes only the peripheral acceptor-side substituent (small shift, band retained), and viscosity modulates access to the twisted, non-emissive conformer of the unchanged molecule. The common explanation covers the identity and CT character of the states; it does not extend to the response magnitudes, which are set by three different mechanisms (bond breaking, substituent exchange, conformational gating).",
+      "evidence_ids": ["E1", "E2", "E3", "E4"],
+      "scope_and_uncertainty": "The comparison rests on one geometry per species, one DFT level, and implicit solvation; conformer averaging, explicit solvent, and counterion effects are not included; fluorescence colors are inferred from computed absorption/emission-level state ordering, not from computed emission spectra."
+    }
+  ],
+  "limitations": [
+    "Band positions from TDDFT (B3LYP/def2-SVP/CPCM) carry ~0.2-0.3 eV (50-70 nm) uncertainty for charge-transfer states; the relative band ordering and the direction of shifts are more reliable than absolute wavelengths.",
+    "The 400-750 nm main-band definition uses a Gaussian FWHM of 0.3 eV on computed stick spectra without vibronic structure, temperature, or solvent-specific broadening; experimental band shapes and intensities will differ.",
+    "The bisulfite adduct was modeled as the neutral zwitterion with the sulfonate on C34; alternative regiochemistry (C35) and protonation states were not exhaustively computed, and the Br- counterion was treated only implicitly through continuum solvation.",
+    "Reaction energies were computed at the GFN2-xTB/ALPB level, which is unreliable for boron-oxygen energetics and omits explicit water, base catalysis, and the counterion; they support species identity and stoichiometric plausibility only.",
+    "The twisted-conformer excited-state calculations converge to near-degenerate (charge-separated) SCF solutions, so their low-root energies are qualitative evidence of gap closure and darkening rather than quantitative spectroscopic predictions.",
+    "No transition-state, frequency, excited-state torsional-surface, trajectory, or kinetic calculation was performed (explicitly out of scope); therefore no reaction rate, viscosity law, or fluorescence-yield claim is made.",
+    "Only one conformer per species was used; conformational averaging (especially of the N-benzyl arms, optimized at ~45-49 deg twist) was not performed, and only the chromophore-relevant torsions were varied.",
+    "Fluorescence channel assignments (green/orange/red) are qualitative interpretations of computed absorption-band positions and state characters; no emission spectra, solvatochromic shifts, or quantum yields were computed."
+  ],
+  "reproducibility": {
+    "software": ["RDKit (ETKDG 3D embedding, backend rdkit)", "xTB 6.7.1 (GFN2 optimization, ALPB solvation, molden export; native jobs and optimize_geometry actions)", "ORCA 6.1.1 (TDDFT and TDA excited states, CPCM solvation; calculate_excited_states action)", "ResearchChem internal spectroscopy (derive_uv_vis_spectrum Gaussian broadening)", "Managed analysis programs in runtime 'core' (numpy; JobContext)"],
+    "model_and_settings": "Structures: mapped SMILES from data/molecules.json (Br- omitted; implicit counterion approximation), RDKit ETKDG seed 42, GFN2-xTB optimization (normal, gnorm < 5e-4), charges +1 (parent, H2O2 product) and 0 (zwitterionic adduct), multiplicity 1 throughout. Excited states: ORCA TDDFT (parent/adduct/product, 40 singlet roots) and TDA (viscosity series, 12 roots), B3LYP/def2-SVP, CPCM(DMSO) as the 50% DMSO/PBS approximation, excited-energy and residual tolerances 1e-6. Spectra: Gaussian broadening FWHM 0.3 eV, 400 points, 1.5-4.2 eV; main band = envelope maximum in 400-750 nm (1.653-3.100 eV) for all species. Frontier-orbital character: xTB GFN2/ALPB(DMSO) molden files projected onto fragments defined by the preserved atom maps (xanthene 1-14, diarylamine 15-33, linker 34-35, quinolinium/benzyl arm 36-62, sulfonate 63-66). Viscosity model: rigid rotation about the C35-C36 single bond (phi2 = 45 and 90 deg). Reaction energies: GFN2-xTB/ALPB(DMSO) on separately optimized species. No temperature was specified by the task; all calculations are 0 K vertical-excitation/endpoint results.",
+    "artifact_index": [
+      "outputs/probe_P_cation.smi",
+      "outputs/probe_P_hso3_adduct.smi",
+      "outputs/probe_P_h2o2_oxidized.smi",
+      "outputs/probe_P_cation_xtbopt.xyz",
+      "outputs/hso3_adduct_xtbopt.xyz",
+      "outputs/h2o2_oxidized_xtbopt.xyz",
+      "outputs/probe_P_cation_phi2_45.xyz",
+      "outputs/probe_P_cation_phi2_90.xyz",
+      "outputs/hso3_anion_xtbopt.xyz",
+      "outputs/h2o2_xtbopt.xyz",
+      "outputs/pinboh_xtbopt.xyz",
+      "outputs/probe_P_cation_molden.input",
+      "outputs/hso3_adduct_molden.input",
+      "outputs/h2o2_oxidized_molden.input",
+      "outputs/map_orders.json",
+      "outputs/tddft_states_parent.json",
+      "outputs/tddft_states_hso3_adduct.json",
+      "outputs/tddft_states_h2o2_oxidized.json",
+      "outputs/tda_states_parent_planar.json",
+      "outputs/tda_states_parent_phi2_45.json",
+      "outputs/tda_states_parent_phi2_90.json",
+      "outputs/spectrum_parent.json",
+      "outputs/spectrum_hso3.json",
+      "outputs/spectrum_h2o2.json",
+      "outputs/main_band_comparison.json",
+      "outputs/main_band_table.csv",
+      "outputs/fragment_orbital_analysis.json",
+      "outputs/fragment_weights_table.csv",
+      "outputs/tda_viscosity_series.json",
+      "outputs/tddft_states_table.json",
+      "outputs/reaction_energies.json",
+      "outputs/evidence_summary.json",
+      "outputs/execution_jobs/job_7118af9a55f94f139794f25efade4602/_tool_artifacts/objects/art_f1b2b76d23d242d8927271d851a2d7ca.json",
+      "outputs/execution_jobs/job_15662151e7bf4f919815acc7f4ec9506/_tool_artifacts/objects/art_6083e542feb44368a90ddbd3152d0a0a.json",
+      "outputs/execution_jobs/job_a4f8f0139f81477d9198564524f4b338/_tool_artifacts/objects/art_616dfb9b19da45b9a482954006e08fdc.json",
+      "outputs/execution_jobs/job_4641bd50d7fb4139a7ad7bb2fb9b9b01/_tool_artifacts/objects/art_12ae31827aee4c7f84da0de0e6f96e7e.json",
+      "outputs/execution_jobs/job_c45e352f05b24514a3a2616d8b30ff3e/_tool_artifacts/objects/art_57a1c34d05c24ed69a902edbeb8be6f9.json",
+      "outputs/execution_jobs/job_8b161df33ccf43f3b160f1a4c3082bb4/_tool_artifacts/objects/art_c31cab692ea64677a0b4933d59350670.json",
+      "outputs/execution_jobs/job_9d9e2dd5c42e4fa1bc5b19a5e3bb48dc/outputs/fragment_weights_table.csv",
+      "outputs/execution_jobs/job_b9c025ea865d48ac99f905344b438240/outputs/main_band_table.csv",
+      "outputs/execution_jobs/job_727365535fc7435db0f235a1c56ce89b/stdout.log",
+      "outputs/execution_jobs/job_cc7d50655e264226a85ef557973b70d3/stdout.log",
+      "outputs/execution_jobs/job_c704e171e1874538a3683596f9067e14/stdout.log",
+      "outputs/execution_jobs/job_38a377b9d5c044b3b3bf34add85828d5/stdout.log",
+      "outputs/execution_jobs/job_509f88f6014944fdbf0fae363b04959a/stdout.log",
+      "outputs/execution_jobs/job_f0ffd5f146104433a75ca0c3b78acf9c/stdout.log",
+      "outputs/execution_jobs/job_049c467d39684af78b79dbb954827742/stdout.log",
+      "outputs/execution_jobs/job_9ebad6223bf3414687aa1eb33489af21/stdout.log",
+      "code/fragment_orbital_analysis.py",
+      "code/main_band_analysis.py"
+    ]
+  }
+}

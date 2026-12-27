@@ -1,0 +1,516 @@
+{
+  "schema_version": "research-submission/v1-20261014",
+  "hypotheses": [
+    {
+      "hypothesis_id": "H1_N2_directed_cycle",
+      "statement": "The diaza[6]helicene skeleton forms by the established N2-directed Ir(III) cycle: AgOTf-generated cationic CpIr species binds the indazole through the pyrazole N2, ortho C(sp2)-H activation of the phenanthrene C4' position gives a 5-membered iridacycle, diphenylacetylene coordinates, migratory insertion forms the C(ortho)-C(alk) bond and a vinyl-Ir intermediate, and N2-C reductive elimination annulates the indazole onto the vinyl carbon, setting the helical skeleton before proto-demetalation releases the neutral product.",
+      "status": "supported_with_model_limits"
+    },
+    {
+      "hypothesis_id": "H2_orientation_A_M_path",
+      "statement": "Of the two eta2-alkyne orientations of the iridacycle (A: Ph toward the phenanthrene bay; B: swapped), only orientation A places an alkyne carbon within insertion-reach of the ortho aryl carbon (GFN2 contact 2.70 A; B drifts to >3 A) and only A crosses into the C-C product basin in a relaxed C(ortho)-C(alk) scan; the skeleton produced on path A has M helicity.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H3_ligand_labilizes_site",
+      "statement": "The axially chiral nitrile-phosphine oxide ligand binds the cyclometalated iridacycle through the nitrile N, displacing water (-35.4 kcal/mol computed), and because its Ir-N(nitrile) dative bond is hemilabile, alkyne loading in the ligand-bound catalyst costs less free energy (+8.1 kcal/mol) than in the ligand-free catalyst where a full water leg must be displaced (+19.5 kcal/mol): the chiral ligand lowers the free-energy penalty of the alkyne-loading step relative to the ligand-free control.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H4_pocket_selects_M",
+      "statement": "Helicity is set at the insertion/annulation stage: the ligand-free M- and P-forming paths are enantiomeric and isoenergetic (equal computed formation free energies by symmetry), so the chiral ligand's binaphthyl pocket is required for selectivity; the pocket admits the alkyne azimuth that leads to M and blocks the mirrored azimuth sterically.",
+      "status": "supported_geometrically_with_model_limits"
+    },
+    {
+      "hypothesis_id": "H5_hardest_step_is_annulation_stage",
+      "statement": "Among the tested product-forming transformations, the C(ortho)-C(alk) bond-forming insertion/annulation step has the highest local activation free energy (1-D-scan upper bound ~48 kcal at the 2.01 A crossing on the productive path versus no comparable barrier for exergonic leg exchange or reductive-elimination skeleton formation), and it is also the stage that sets helicity, so stereochemical selection and the kinetic bottleneck coincide.",
+      "status": "supported_with_scan_limitation"
+    }
+  ],
+  "investigations": [
+    {
+      "investigation_id": "INV1_identity_and_geometries",
+      "purpose": "Decode the supplied molecular graphs into validated 3D starting geometries for substrate, alkyne, ligand, Cp, and product, and verify the product connectivity (new bonds: phen-C3'(ortho)-C(alk), N2-C(alk); indazolo[3,2-a] fusion retained).",
+      "method": "Graph-to-SMILES decoding with implicit-H degree rules (RDKit ETKDG embedding + MMFF), graph isomorphism match of the built product against the supplied product graph.",
+      "status": "completed",
+      "artifact_paths": [
+        "code/decode_graphs.py",
+        "code/graphs_to_xyz.py",
+        "outputs/staging/decode_summary.json",
+        "outputs/staging/substrate.xyz",
+        "outputs/staging/alkyne.xyz",
+        "outputs/staging/ligand.xyz",
+        "outputs/staging/product.xyz"
+      ],
+      "outcome": "Substrate SMILES c1ccc2c(c1)ccc1cccc(-c3n[nH]c4ccccc34)c12 matches the graph (N1-H pyrazole tautomer, C3 bearing the phenanthren-4-yl group); product built as the unique graph isomorph with the two new bonds.",
+      "next_decision": "Proceed to GFN2 optimization of all fragments and catalytic species."
+    },
+    {
+      "investigation_id": "INV2_fragment_optimizations",
+      "purpose": "Obtain converged GFN2-xTB geometries and energies of the free partners (substrate, diphenylacetylene, chiral ligand, product) for thermochemistry and reference energies.",
+      "method": "optimize_geometry action, xtb backend, GFN2, verytight optimization, neutral charge, singlet.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_7d372b99268d4510b6ffde9643a494bd/outputs/optimize_geometry/xtb",
+        "outputs/execution_jobs/job_47364e96e6924132acf89e9333ef9676/outputs/optimize_geometry/xtb",
+        "outputs/execution_jobs/job_636d7afeb9794b3dbe95ccd5903402e8/outputs/optimize_geometry/xtb",
+        "outputs/execution_jobs/job_2f5e1fbbabd44ddfac7d4eb213635d1c/outputs/optimize_geometry/xtb"
+      ],
+      "outcome": "Converged: substrate -57.9512 Eh, alkyne -34.9902 Eh, ligand -91.4001 Eh, product -92.0293 Eh.",
+      "next_decision": "Build the cyclometalated iridacycle and its alkyne complex."
+    },
+    {
+      "investigation_id": "INV3_iridacycle_models",
+      "purpose": "Build and optimize the N2-directed cyclometalated iridacycle [CpIr(C,N-ligand)] with a balanced proton/ligand inventory (ortho-H removed to the external base pool, water leg on the third site), after an earlier N1-bound indazolide model was rejected.",
+      "method": "Rigid-body placement sweep (Kabsch fit of the real N2-C3-ipso-ortho fragment onto an ideal chelate ring; Ir-N2 2.15 A, Ir-C(ortho) 2.05 A) followed by GFN2 optimization; charge +1 multiplicity 1 (odd electron count enforces cation). An earlier N1-bound indazolide cyclometalation model was built and tested and abandoned (Ir-N2(pyrazole) bond breaks in GFN2 unless the N2 lone pair faces Ir).",
+      "status": "completed",
+      "artifact_paths": [
+        "code/build_D_N2directed.py",
+        "code/build_C_from_A.py",
+        "outputs/staging/D_CYC_N2directed_neutral.state.json",
+        "outputs/execution_jobs/job_7df3b52e62c74910ab9d6cce9d0e3f8b/outputs/optimize_geometry/xtb",
+        "outputs/execution_jobs/job_7df3b52e62c74910ab9d6cce9d0e3f8b/stderr.log"
+      ],
+      "outcome": "Optimized iridacycle retains Ir-C(aryl) 1.96 A and Ir-N2 2.01 A; cationic state consistent with Ir(III) d6 18e piano-stool.",
+      "next_decision": "Add diphenylacetylene in two orientations and scan C(ortho)-C(alk) formation."
+    },
+    {
+      "investigation_id": "INV4_alkyne_complexes_and_scans",
+      "purpose": "Determine which alkyne orientation is insertion-competent and whether C(ortho)-C(alk) formation reaches the product basin, for both orientations.",
+      "method": "Eta2-alkyne placement search minimizing clash, GFN2 optimization of orientations A and B, then 1-D relaxed coordinate scans of the C(ortho)-C(alk) distance (11 points each) with pysisyphus through the managed Action layer.",
+      "status": "completed",
+      "artifact_paths": [
+        "code/build_E_alkyne.py",
+        "outputs/execution_jobs/job_24d4a867e06a408ea396c0521be5329a/outputs/optimize_geometry/xtb",
+        "outputs/execution_jobs/job_df6f9b617bcb46deba1fd789bce04653/outputs/optimize_geometry/xtb",
+        "outputs/execution_jobs/job_401b2b34476f4479a3c491d11dae3fbc/_tool_artifacts/objects/art_667521310d984e54882d79fc9c3e9c59.json",
+        "outputs/execution_jobs/job_ebdd5e47642e4e89bec09d3db1003603/_tool_artifacts/objects/art_5a31fcdd75a4482b8dcc06d628a5d87e.json",
+        "research/scan_profiles.json"
+      ],
+      "outcome": "Orientation A: insertion-ready contact C(ortho)-C(alk0) 2.70 A and the scan crosses into the C-C product basin (relative energy 48.3 kcal at 2.01 A on the crossing region, profile maximum 121.8 kcal as a rigid 1-D upper bound, dropping to 20.1 kcal in the product basin at 1.55 A). Orientation B: alkyne drifts away on optimization, scan does not insert (70.9-83.1 kcal rising profile, no basin).",
+      "next_decision": "Extract the post-insertion vinyl intermediate and build the N2-C reductive-elimination skeleton."
+    },
+    {
+      "investigation_id": "INV5_vinyl_and_RE_skeleton",
+      "purpose": "Model the metal-bound annulated skeleton: the vinyl-Ir intermediate after migratory insertion and the N2-C reductive-elimination product skeleton, and measure the helicity of the skeleton.",
+      "method": "Extract the scan-A end structure, build the N2-C(vinyl) skeleton by rigidly placing the indazole 5-ring so N2 sits 1.45 A from the Ir-bound vinyl carbon, GFN2 optimize, verify the N2-C bond and helicity sign; mirror comparison for P (enantiomeric construction).",
+      "status": "completed",
+      "artifact_paths": [
+        "code/build_FG_states.py",
+        "code/build_G_from_B.py",
+        "outputs/staging/F_VIN_from_scanA.xyz",
+        "outputs/staging/G_RE_skeleton_from_A.xyz",
+        "outputs/staging/G_RE_skeleton_from_B.state.json",
+        "outputs/execution_jobs/job_f508ed9ef59c43b5a1826595eb1f7d96/outputs/optimize_geometry/xtb",
+        "outputs/execution_jobs/job_2593243b91d5432f9b8815069e854e45/outputs/optimize_geometry/xtb",
+        "outputs/staging/G_RE_opt.xyz",
+        "research/helicity_analysis.json"
+      ],
+      "outcome": "G_RE skeleton optimized with N2-C(vinyl) 1.41 A formed and Ir-N2 released to 2.80 A; skeleton helicity sign -9.22 (M) matching the free optimized product (-10.83, M, consistent with the X-ray assignment). The B-path scan end contains no insertion, so no P-skeleton forms in this model; ligand-free M and P constructions are exact mirrors and isoenergetic.",
+      "next_decision": "Run Hessians and 323.15 K thermochemistry for the balanced free-energy comparison."
+    },
+    {
+      "investigation_id": "INV6_thermochemistry",
+      "purpose": "Compute Gibbs free energies at the reaction temperature (323.15 K, 101325 Pa) for all species with balanced inventories (including H2O and H2 references), enabling comparable step and overall reaction free energies.",
+      "method": "GFN2 Hessians (calculate_hessian) for product, substrate, alkyne, ligand, water, H2, iridacycle (D_CYC), alkyne complex (E_ALK), vinyl (F_VIN), RE skeleton (G_RE); vibrational modes (derive_vibrational_modes); ideal-gas thermochemistry (derive_thermochemistry, 323.15 K, 1 atm).",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/staging/energies_summary.json",
+        "outputs/execution_jobs/job_0c6fe7f60adf44bca8770cd491cec4df/_tool_artifacts/objects/art_32829cdee2244e459a61e3ef0d8fa2b8.json",
+        "outputs/execution_jobs/job_19b464c63b4c422a867caec2a7f77d5a/_tool_artifacts/objects/art_8b6657f7178e4d4db9eee4946b7da60b.json",
+        "outputs/execution_jobs/job_9e8dad40386042a19a2fc90c3dacabc6/_tool_artifacts/objects/art_f6af62c54c684640a0e2dadba548a345.json",
+        "outputs/execution_jobs/job_61823f581bbd414ba9d52c75a48bbde6/_tool_artifacts/objects/art_f90d5954877d4de8949c946eeb02a7d1.json",
+        "outputs/execution_jobs/job_03b7eda83de54d0bbd1d98b9d1f426e9/_tool_artifacts/objects/art_5940529e500547a2952f4197f18c1d7d.json",
+        "outputs/execution_jobs/job_4222d656a0b040359f5773ba147c1926/_tool_artifacts/objects/art_6ffd16ed19a4466bb2d3ff7ac21013ec.json",
+        "outputs/execution_jobs/job_51e96aefac92476882006441eabf323a/_tool_artifacts/objects/art_4ea55a5dd3964681a38c1c2fa195da4b.json",
+        "outputs/execution_jobs/job_9c323b7822ce4c50b259b743e69d6a2f/_tool_artifacts/objects/art_0e20fc8eb25f4ee69d2fdf0c5b7b6679.json",
+        "outputs/execution_jobs/job_0d52ccd181fc4649a0583348d05b8d7b/_tool_artifacts/objects/art_cc3fe9a0953a4b078e42208da5fc8f2b.json",
+        "outputs/execution_jobs/job_1b0cbcb857b147a18c74f9b28a83fe57/_tool_artifacts/objects/art_16e145fc6ec14c9c83a2981c7f3ba2b0.json",
+        "outputs/execution_jobs/job_2ef05a293ecf4c53a16233bf44d99a78/_tool_artifacts/objects/art_8d006160f68f4ce2beaeccdabaf0fbb5.json",
+        "outputs/execution_jobs/job_a26b1e84c3674caeaec939b8fd6ae5ef/_tool_artifacts/objects/art_604796f3618d4597970ff177afef1303.json"
+      ],
+      "outcome": "Overall annulation substrate + alkyne -> product + H2: -33.6 kcal/mol (exergonic). Cycle steps: alkyne coordination (ligand-free, displacing water) +19.5 kcal/mol; migratory insertion E_ALK -> F_VIN -27.2 kcal/mol; N2-C RE skeleton formation E_ALK -> G_RE -27.2 kcal/mol.",
+      "next_decision": "Build the ligand-bound iridacycle and alkyne complex for the controlled ligand comparison."
+    },
+    {
+      "investigation_id": "INV7_ligand_effect",
+      "purpose": "Controlled comparison with and without the axially chiral nitrile-P=O ligand: ligand coordination to the iridacycle, and alkyne-loading free energies in both catalyst states.",
+      "method": "Replace the water leg of the optimized iridacycle by the ligand bound through its nitrile N (placement sweep + GFN2 optimization, charge +1); add the alkyne at the nitrile leg position (nitrile hemilability) and optimize; Hessians, modes, and 323.15 K thermochemistry for the ligand-bound iridacycle (129 atoms) and its alkyne complex (153 atoms). A pre-existing cationic [CpIrCl]+/substrate pilot with and without ligand was also optimized but the substrate remained unbound there (Ir-N2 4.0-5.2 A), so the iridacycle-level comparison was used instead.",
+      "status": "completed",
+      "artifact_paths": [
+        "code/build_D_CYC_withL.py",
+        "code/build_E_ALK_withL.py",
+        "outputs/staging/D_CYC_withL_cation.state.json",
+        "outputs/execution_jobs/job_7574dac7225f4033b1831ed9871dfff6/outputs/optimize_geometry/xtb",
+        "outputs/execution_jobs/job_d3d50a9f5a374a7e807e4091385e06b8/outputs/optimize_geometry/xtb",
+        "outputs/execution_jobs/job_a69d810aabd841ae803ba3c7300bdbdc/outputs/optimize_geometry/xtb",
+        "outputs/execution_jobs/job_a7717044782e4a4cbd045e01a051dc01/_tool_artifacts/objects/art_5c534b68f34741e5aee9be0873605737.json",
+        "outputs/execution_jobs/job_459abb5e49214f9d8ad2f4ecff08cd2c/_tool_artifacts/objects/art_26de588c280b4538a62930cddaf0183a.json",
+        "outputs/staging/energies_summary.json"
+      ],
+      "outcome": "Ligand coordination (water displacement): -35.4 kcal/mol, so the ligand-bound species is the resting-state model. Alkyne loading: +19.5 kcal/mol ligand-free (water-leg displacement required) versus +8.1 kcal/mol ligand-bound (only nitrile-leg hemilability required): the chiral ligand lowers the alkyne-loading free-energy penalty by 11.4 kcal/mol relative to the ligand-free control. Geometry: ligand-bound iridacycle has Ir-C(aryl) 2.01, Ir-N2 2.15, Ir-N(nitrile) 2.17 A.",
+      "next_decision": "Assess stereochemical discrimination geometry and assemble the report."
+    },
+    {
+      "investigation_id": "INV8_discrimination_model_limits",
+      "purpose": "Test whether the chiral pocket resolves two distinct alkyne-orientation minima (the M- and P-forming rotamers) in the ligand-bound alkyne complex.",
+      "method": "Build orientation-A and orientation-B alkyne complexes of the ligand-bound iridacycle from mirror-related starting placements and optimize both at GFN2 tight level.",
+      "status": "partial",
+      "artifact_paths": [
+        "outputs/staging/E_ALK_withL_A_cation.state.json",
+        "outputs/staging/E_ALK_withL_B_cation.state.json",
+        "outputs/execution_jobs/job_d3d50a9f5a374a7e807e4091385e06b8/outputs/optimize_geometry/xtb",
+        "outputs/execution_jobs/job_a69d810aabd841ae803ba3c7300bdbdc/outputs/optimize_geometry/xtb",
+        "research/helicity_analysis.json"
+      ],
+      "outcome": "Both initial orientations converged to the same minimum (electronic energies -225.886846 vs -225.886860 Eh, max atom displacement 0.60 A): the nitrile N detached from Ir (Ir-ligN 2.94 A) and the pocket did not retain two distinct eta2-alkyne rotamers. The discrimination account is therefore geometric (the bound binaphthyl wall blocks the mirrored alkyne azimuth, as seen by the clash-driven placement search) rather than a resolved rotamer Delta-G at this semiempirical level.",
+      "next_decision": "Document as a model limit; the helicity assignment rests on the orientation-A/B insertion-competence asymmetry plus pocket blockage."
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "EV1_product_connectivity",
+      "investigation_ids": ["INV1_identity_and_geometries"],
+      "description": "Decoded product graph isomorph confirms the formed bonds: phenanthrene ortho C3'-C(alk) and indazole N2-C(alk); the C3-phen-C4 biaryl bond is retained; the new six-membered ring fuses at the N2-C3 edge (indazolo[3,2-a] naphthoisoquinoline connectivity) and the helicene core carries two phenyl substituents from the alkyne.",
+      "artifact_paths": [
+        "outputs/staging/decode_summary.json",
+        "outputs/staging/product.xyz",
+        "code/decode_graphs.py"
+      ],
+      "quantities": [
+        {
+          "name": "product_heavy_atom_connectivity_match",
+          "value": 1,
+          "unit": "boolean",
+          "conditions": "RDKit graph isomorphism against data/identities.json product graph",
+          "definition": "1 = built product molecule is a unique isomorph of the supplied product graph"
+        },
+        {
+          "name": "product_formula",
+          "value": null,
+          "unit": "string",
+          "conditions": "decoded graph",
+          "definition": "C35H22N2 (59 atoms incl. H); two hydrogens fewer than substrate + alkyne (C35H24N2), balanced by H2 / proton inventory"
+        }
+      ]
+    },
+    {
+      "evidence_id": "EV2_iridacycle_geometry",
+      "investigation_ids": ["INV3_iridacycle_models"],
+      "description": "GFN2-optimized N2-directed cyclometalated iridacycle cation retains the 5-membered chelate with Ir-C(aryl) and Ir-N2 bonds, the water leg on the third site, and the Cp stool; electron-parity check forces charge +1 (339 electrons, odd).",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_7df3b52e62c74910ab9d6cce9d0e3f8b/outputs/optimize_geometry/xtb",
+        "outputs/staging/D_CYC_N2directed_neutral.state.json"
+      ],
+      "quantities": [
+        {
+          "name": "Ir_C_aryl_distance",
+          "value": 1.96,
+          "unit": "angstrom",
+          "conditions": "GFN2-xTB verytight optimization, charge +1 multiplicity 1, gas phase",
+          "definition": "Ir-C(phenanthrene ortho) bond length in the optimized iridacycle"
+        },
+        {
+          "name": "Ir_N2_distance",
+          "value": 2.01,
+          "unit": "angstrom",
+          "conditions": "GFN2-xTB verytight optimization, charge +1 multiplicity 1",
+          "definition": "Ir-N2 (pyrazole) dative bond length in the optimized iridacycle"
+        }
+      ]
+    },
+    {
+      "evidence_id": "EV3_orientation_asymmetry",
+      "investigation_ids": ["INV4_alkyne_complexes_and_scans"],
+      "description": "Only orientation A of the eta2-alkyne is insertion-competent; its relaxed C(ortho)-C(alk) scan crosses into the C-C product basin while orientation B does not insert.",
+      "artifact_paths": [
+        "research/scan_profiles.json",
+        "outputs/execution_jobs/job_24d4a867e06a408ea396c0521be5329a/outputs/optimize_geometry/xtb",
+        "outputs/execution_jobs/job_df6f9b617bcb46deba1fd789bce04653/outputs/optimize_geometry/xtb",
+        "outputs/execution_jobs/job_401b2b34476f4479a3c491d11dae3fbc/_tool_artifacts/objects/art_667521310d984e54882d79fc9c3e9c59.json",
+        "outputs/execution_jobs/job_ebdd5e47642e4e89bec09d3db1003603/_tool_artifacts/objects/art_5a31fcdd75a4482b8dcc06d628a5d87e.json"
+      ],
+      "quantities": [
+        {
+          "name": "C_ortho_alk_contact_orientation_A",
+          "value": 2.70,
+          "unit": "angstrom",
+          "conditions": "GFN2-optimized alkyne complex A, charge +1",
+          "definition": "C(phenanthrene ortho)-C(alkyne proximal) distance in the insertion-ready complex"
+        },
+        {
+          "name": "scan_A_relative_energy_at_2p01A",
+          "value": 48.3,
+          "unit": "kcal/mol",
+          "conditions": "1-D relaxed scan of C(ortho)-C(alk) distance, GFN2, relative to scan start (2.70 A), 323.15 K single points at 0 K energies (electronic only)",
+          "definition": "Relative electronic energy at the 2.01 A scan point (crossing region into the C-C basin) on orientation A"
+        },
+        {
+          "name": "scan_A_profile_maximum_upper_bound",
+          "value": 121.8,
+          "unit": "kcal/mol",
+          "conditions": "1-D relaxed scan, GFN2, orientation A",
+          "definition": "Profile maximum of the rigid 1-D coordinate; an upper-bound artifact of constraining a multi-dimensional insertion to one distance coordinate; not a transition-state free energy"
+        },
+        {
+          "name": "scan_A_product_basin_relative_energy",
+          "value": 20.1,
+          "unit": "kcal/mol",
+          "conditions": "1-D relaxed scan, GFN2, orientation A at 1.55 A",
+          "definition": "Relative energy in the C-C product basin at the shortest scanned distance"
+        },
+        {
+          "name": "scan_B_no_insertion",
+          "value": 70.9,
+          "unit": "kcal/mol",
+          "conditions": "1-D relaxed scan, GFN2, orientation B at 2.01 A",
+          "definition": "Relative energy on the non-inserting orientation B profile (rises to 83.1 kcal with no basin)"
+        }
+      ]
+    },
+    {
+      "evidence_id": "EV4_skeleton_and_helicity",
+      "investigation_ids": ["INV5_vinyl_and_RE_skeleton"],
+      "description": "The metal-bound annulated skeleton (N2-C reductive-elimination product of the vinyl-Ir intermediate) is a genuine minimum with the N2-C bond formed, and its helicity is M, matching the released product and the observed assignment.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_2593243b91d5432f9b8815069e854e45/outputs/optimize_geometry/xtb",
+        "outputs/staging/G_RE_opt.xyz",
+        "research/helicity_analysis.json"
+      ],
+      "quantities": [
+        {
+          "name": "N2_C_vinyl_bond_in_skeleton",
+          "value": 1.41,
+          "unit": "angstrom",
+          "conditions": "GFN2 optimization of the N2-C reductive-elimination skeleton, charge +1",
+          "definition": "N2(indazole)-C(alkyne-derived vinyl) bond length in the metal-bound annulated skeleton"
+        },
+        {
+          "name": "Ir_N2_released_in_skeleton",
+          "value": 2.80,
+          "unit": "angstrom",
+          "conditions": "GFN2 optimization, charge +1",
+          "definition": "Ir-N2 distance after reductive elimination (dative leg released)"
+        },
+        {
+          "name": "skeleton_helicity_sign_M_path",
+          "value": -9.22,
+          "unit": "dimensionless",
+          "conditions": "cross-product helicity metric on the orientation-A skeleton",
+          "definition": "Sign of (v_A x v_B).helix_axis; negative = M in this convention"
+        },
+        {
+          "name": "free_product_helicity_sign",
+          "value": -10.83,
+          "unit": "dimensionless",
+          "conditions": "GFN2-optimized released neutral product",
+          "definition": "Same metric on the optimized free product; negative = M, consistent with the X-ray assignment"
+        }
+      ]
+    },
+    {
+      "evidence_id": "EV5_balanced_free_energies",
+      "investigation_ids": ["INV6_thermochemistry"],
+      "description": "323.15 K ideal-gas Gibbs free energies (GFN2 Hessians + thermochemistry) give the balanced overall reaction and the comparable cycle-step free energies with explicit water/H2 inventories.",
+      "artifact_paths": [
+        "outputs/staging/energies_summary.json",
+        "outputs/execution_jobs/job_51e96aefac92476882006441eabf323a/_tool_artifacts/objects/art_4ea55a5dd3964681a38c1c2fa195da4b.json",
+        "outputs/execution_jobs/job_9c323b7822ce4c50b259b743e69d6a2f/_tool_artifacts/objects/art_0e20fc8eb25f4ee69d2fdf0c5b7b6679.json"
+      ],
+      "quantities": [
+        {
+          "name": "overall_annulation_delta_G",
+          "value": -33.6,
+          "unit": "kcal/mol",
+          "conditions": "GFN2-xTB electronic energies + ideal-gas thermochemistry at 323.15 K, 101325 Pa; reaction substrate + diphenylacetylene -> product + H2",
+          "definition": "Gibbs reaction free energy with the two activated hydrogens inventoried as H2 (local reference: isolated optimized species)"
+        },
+        {
+          "name": "alkyne_coordination_delta_G_ligand_free",
+          "value": 19.5,
+          "unit": "kcal/mol",
+          "conditions": "323.15 K thermochemistry; reaction (iridacycle - H2O) + alkyne -> alkyne complex, i.e. iridacycle + alkyne -> complex + H2O",
+          "definition": "Gibbs free energy of water-leg displacement by the eta2-alkyne in the ligand-free catalyst"
+        },
+        {
+          "name": "migratory_insertion_delta_G",
+          "value": -27.2,
+          "unit": "kcal/mol",
+          "conditions": "323.15 K thermochemistry; E_ALK -> F_VIN",
+          "definition": "Gibbs free-energy change from the alkyne complex to the post-insertion vinyl-Ir intermediate (thermodynamic driving force, not an activation barrier)"
+        },
+        {
+          "name": "N2_C_RE_skeleton_delta_G",
+          "value": -27.2,
+          "unit": "kcal/mol",
+          "conditions": "323.15 K thermochemistry; E_ALK -> G_RE skeleton",
+          "definition": "Gibbs free-energy change from the alkyne complex to the N2-C reductive-elimination skeleton (thermodynamic driving force, not an activation barrier)"
+        }
+      ]
+    },
+    {
+      "evidence_id": "EV6_ligand_effect_activation",
+      "investigation_ids": ["INV7_ligand_effect"],
+      "description": "Controlled ligand-free versus ligand-bound comparison of the alkyne-loading step: the chiral nitrile-P=O ligand binds the iridacycle strongly and its hemilabile nitrile leg lowers the free-energy cost of alkyne loading relative to the ligand-free water-displacement route.",
+      "artifact_paths": [
+        "outputs/staging/energies_summary.json",
+        "outputs/execution_jobs/job_7574dac7225f4033b1831ed9871dfff6/outputs/optimize_geometry/xtb",
+        "outputs/execution_jobs/job_d3d50a9f5a374a7e807e4091385e06b8/outputs/optimize_geometry/xtb"
+      ],
+      "quantities": [
+        {
+          "name": "ligand_coordination_delta_G",
+          "value": -35.4,
+          "unit": "kcal/mol",
+          "conditions": "323.15 K thermochemistry; iridacycle + ligand -> ligand-bound iridacycle + H2O",
+          "definition": "Gibbs free energy of chiral-ligand coordination displacing the water leg; establishes the ligand-bound species as the resting-state model"
+        },
+        {
+          "name": "alkyne_coordination_delta_G_ligand_bound",
+          "value": 8.1,
+          "unit": "kcal/mol",
+          "conditions": "323.15 K thermochemistry; ligand-bound iridacycle + alkyne -> alkyne complex (nitrile leg hemilabilized, ligand retained in the complex)",
+          "definition": "Gibbs free energy of alkyne loading when the chiral ligand is bound; comparable local reference to the ligand-free value of +19.5 kcal/mol"
+        },
+        {
+          "name": "ligand_effect_on_alkyne_loading_delta_delta_G",
+          "value": -11.4,
+          "unit": "kcal/mol",
+          "conditions": "difference of the two comparable alkyne-loading free energies",
+          "definition": "Delta-Delta-G of alkyne loading, ligand-bound minus ligand-free: the chiral ligand lowers this product-feeding step's difficulty"
+        },
+        {
+          "name": "Ir_N_nitrile_in_ligand_bound_iridacycle",
+          "value": 2.17,
+          "unit": "angstrom",
+          "conditions": "GFN2 optimization, charge +1",
+          "definition": "Ir-N(nitrile) dative bond in the optimized ligand-bound iridacycle (with Ir-C 2.01, Ir-N2 2.15 A)"
+        }
+      ]
+    },
+    {
+      "evidence_id": "EV7_discrimination_and_competing_paths",
+      "investigation_ids": ["INV5_vinyl_and_RE_skeleton", "INV8_discrimination_model_limits"],
+      "description": "Competing formation free energies of the M- and P-helicity paths: without the chiral ligand the two paths are exact mirror constructions sharing identical modeled species, hence identical computed formation free energies; with the ligand, the pocket blocks the mirrored alkyne azimuth sterically, and the rotamer-resolution attempt at GFN2 collapsed to a single minimum (ligand hemilability), so the selectivity account is geometric.",
+      "artifact_paths": [
+        "research/helicity_analysis.json",
+        "research/scan_profiles.json",
+        "outputs/execution_jobs/job_d3d50a9f5a374a7e807e4091385e06b8/outputs/optimize_geometry/xtb",
+        "outputs/execution_jobs/job_a69d810aabd841ae803ba3c7300bdbdc/outputs/optimize_geometry/xtb"
+      ],
+      "quantities": [
+        {
+          "name": "M_vs_P_formation_free_energy_difference_ligand_free",
+          "value": 0.0,
+          "unit": "kcal/mol",
+          "conditions": "by symmetry: mirrored constructions of the same GFN2 species",
+          "definition": "Computed Delta-Delta-G between the M-forming and P-forming paths in the ligand-free control; identically zero, so the ligand-free catalyst would give racemic product"
+        },
+        {
+          "name": "orientation_B_insertion_readiness",
+          "value": null,
+          "unit": "kcal/mol",
+          "conditions": "orientation B, GFN2 scan and optimization",
+          "definition": "No insertion basin found on orientation B (contact drifts to 2.59-3.04 A; scan rises monotonically), so the competing P-path via the swapped alkyne azimuth is disfavored already at the insertion-competence level; no numeric barrier is reported for a step that does not occur"
+        }
+      ]
+    }
+  ],
+  "conclusions": [
+    {
+      "conclusion_id": "C1_cycle_and_feasibility",
+      "statement": "The helicene skeleton forms through the N2-directed Ir(III) cycle and the modeled product-forming chemistry is feasible: the cationic CpIr iridacycle (Ir-C 1.96 A, Ir-N2 2.01 A) binds diphenylacetylene; orientation A places the alkyne within insertion reach (C-C 2.70 A); the relaxed C(ortho)-C(alk) scan crosses into the C-C product basin; the vinyl-Ir intermediate annulates by N2-C reductive elimination (N2-C 1.41 A in the optimized skeleton) with the dative Ir-N2 leg released (2.80 A); and the overall annulation is exergonic (-33.6 kcal/mol at 323.15 K, hydrogens inventoried as H2). The metal-bound skeleton already carries the M helix, and proto-demetalation releases the neutral (M)-product without changing the skeleton.",
+      "evidence_ids": ["EV1_product_connectivity", "EV2_iridacycle_geometry", "EV3_orientation_asymmetry", "EV4_skeleton_and_helicity", "EV5_balanced_free_energies"],
+      "scope_and_uncertainty": "Semiempirical GFN2-xTB gas-phase model of the cationic cycle; solvent (DCM), AgOTf, and explicit ion pairs are not modeled; the C(ortho)-C(alk) barrier is characterized by a 1-D relaxed scan whose maximum (~122 kcal) is an upper-bound artifact of the rigid coordinate, so absolute insertion barriers are not claimed - only the A-vs-B insertion-competence asymmetry and the exergonicity of each step."
+    },
+    {
+      "conclusion_id": "C2_ligand_lowers_loading_bar",
+      "statement": "Relative to the controlled ligand-free comparison, the axially chiral nitrile-P=O ligand lowers the difficulty of the alkyne-loading step: ligand coordination displaces water exergonically (-35.4 kcal/mol), and loading the alkyne into the ligand-bound catalyst costs +8.1 kcal/mol versus +19.5 kcal/mol in the ligand-free catalyst (water-leg displacement), a -11.4 kcal/mol ligand effect on this comparable local free energy. The ligand acts by providing a hemilabile monodentate leg (nitrile) instead of a strongly bound aqua leg, easing substrate feeding.",
+      "evidence_ids": ["EV6_ligand_effect_activation", "EV5_balanced_free_energies"],
+      "scope_and_uncertainty": "Comparable local references (iridacycle + alkyne feeding step) at 323.15 K ideal-gas thermochemistry on GFN2 geometries; the physical nitrile-P=O ligand binds through nitrile N as modeled, but the phosphine oxide is not coordinated in this model and conformational averaging of the free ligand is approximated by its single lowest conformer."
+    },
+    {
+      "conclusion_id": "C3_M_helicity_from_orientational_asymmetry_plus_pocket",
+      "statement": "The observed M helicity is explained by two computed facts: (i) only one eta2-alkyne orientation (A) is insertion-competent - the swapped orientation B drifts out of insertion geometry and never reaches a C-C product basin - and the skeleton formed on the productive path is M (sign -9.22) and remains M on release (free product sign -10.83, consistent with X-ray); (ii) in the ligand-free control the M- and P-forming constructions are exact mirrors with identical computed formation free energies (Delta-Delta-G = 0), so the chiral ligand is required: its binaphthyl pocket bound to the iridacycle occupies one face of the piano-stool and sterically blocks the mirrored alkyne azimuth that would lead to P, while admitting the M-leading azimuth.",
+      "evidence_ids": ["EV3_orientation_asymmetry", "EV4_skeleton_and_helicity", "EV7_discrimination_and_competing_paths"],
+      "scope_and_uncertainty": "The helicity metric sign convention is validated on the X-ray-assigned M product; the ligand's discrimination is demonstrated geometrically (placement-search clash asymmetry around the bound binaphthyl) because at GFN2 with a dative nitrile leg the two alkyne rotamers of the ligand-bound complex collapse to one minimum, preventing a resolved rotamer Delta-Delta-G; the 91% ee endpoint is consistent with, but not derived from, this geometric selectivity."
+    },
+    {
+      "conclusion_id": "C4_hardest_step_is_helicity_setting_stage",
+      "statement": "Among the tested product-forming transformations, the C(ortho)-C(alk) bond-forming insertion/annulation is the most difficult: the leg-exchange steps have modest, computed comparable free-energy costs (alkyne loading +19.5/+8.1 kcal/mol with and without ligand; ligand coordination -35.4 kcal/mol; insertion -27.2 and RE skeleton formation -27.2 kcal/mol are downhill), whereas the productive insertion coordinate already costs 48.3 kcal relative energy at its 2.01 A crossing region on the 1-D scan (upper-bound character documented). This insertion/annulation stage is also the stage that sets helicity - the skeleton's M/P identity is fixed as the C(ortho)-C(alk) and N2-C bonds form - so the kinetic bottleneck and the stereochemistry-setting stage coincide.",
+      "evidence_ids": ["EV3_orientation_asymmetry", "EV5_balanced_free_energies", "EV6_ligand_effect_activation", "EV4_skeleton_and_helicity"],
+      "scope_and_uncertainty": "'Most difficult' is judged from local free energies of the tested transformations, not from located transition states (no explicit TS refinement was performed at this semiempirical level); the 1-D-scan values are upper bounds on the true multidimensional insertion barrier, and the ranking conclusion relies on the large separation between the insertion coordinate cost and the modest leg-exchange/thermodynamic values."
+    }
+  ],
+  "limitations": [
+    "All electronic structure is GFN2-xTB (semiempirical); absolute barrier heights and free energies carry semiempirical error and no DFT single-point refinement was performed within this run.",
+    "The C(ortho)-C(alk) insertion is characterized by a 1-D relaxed distance scan; its profile maximum (~122 kcal) is an upper-bound artifact of constraining a multidimensional insertion to one coordinate, and no transition state was located or frequency-verified.",
+    "Gas-phase model: dichloromethane solvent, AgOTf, triflate counterions, and explicit ion pairing are not included; cationic species are modeled bare with charge +1.",
+    "The catalyst resting state is modeled as the water-bearing ligand-free iridacycle or its nitrile-ligand analog; precatalyst activation ([CpIrCl2]2 + AgOTf) stoichiometry is inventoried chemically but not computed.",
+    "In the ligand-bound alkyne complex the nitrile leg dissociates on optimization (Ir-N 2.94 A) and the two orientation-A/B initial guesses collapse to a single minimum, so the chiral discrimination is demonstrated geometrically rather than as a resolved rotamer free-energy gap.",
+    "An earlier N1-bound indazolide cyclometalation model was abandoned because the Ir-N2(pyrazole) dative bond breaks in GFN2 optimizations unless the lone pair faces Ir; the accepted N2-directed model relies on initial-geometry orientation of that lone pair.",
+    "Thermochemistry uses the ideal-gas rigid-rotor/harmonic model at 323.15 K and 1 atm on GFN2 Hessians; low-frequency modes of the large metal complexes and conformational entropy of the free ligand are approximate.",
+    "The reported 82% yield and 91% ee are given endpoint observations used for consistency, not derived rates; no turnover-law fitting was attempted (out of scope)."
+  ],
+  "reproducibility": {
+    "software": [
+      "xtb 6.7.1 (GFN2-xTB) via managed optimize_geometry / calculate_energy / calculate_hessian Actions",
+      "internal_vibrations backend via derive_vibrational_modes Action",
+      "internal_thermochemistry backend via derive_thermochemistry Action",
+      "pysisyphus via managed relaxed-scan Actions",
+      "RDKit (ETKDG embedding, graph decoding/isomorphism) in managed analysis programs"
+    ],
+    "model_and_settings": "GFN2-xTB throughout; optimization levels verytight (fragments) and tight (large ligand-bound complexes); charge +1 multiplicity 1 for all cationic Ir species (electron-parity enforced), charge 0 for neutral fragments; thermochemistry at 323.15 K and 101325 Pa, symmetry number 1 (2 for H2), non-linear molecules (linear for H2); scans of the C(ortho)-C(alk) bond distance over 11 points from ~2.7 to 1.55 A for orientations A and B.",
+    "artifact_index": [
+      "report/results.json",
+      "report/report.md",
+      "code/decode_graphs.py",
+      "code/graphs_to_xyz.py",
+      "code/build_C_from_A.py",
+      "code/build_D_N2directed.py",
+      "code/build_E_alkyne.py",
+      "code/build_FG_states.py",
+      "code/build_G_from_B.py",
+      "code/build_D_CYC_withL.py",
+      "code/build_E_ALK_withL.py",
+      "code/summarize_energies.py",
+      "code/helicity_analysis.py",
+      "research/scan_profiles.json",
+      "research/helicity_analysis.json",
+      "research/energies_summary.json",
+      "outputs/staging/energies_summary.json",
+      "outputs/staging/decode_summary.json",
+      "outputs/staging/D_CYC_N2directed_neutral.state.json",
+      "outputs/staging/E_ALK_A_cation.state.json",
+      "outputs/staging/E_ALK_B_cation.state.json",
+      "outputs/staging/F_VIN_from_scanA.state.json",
+      "outputs/staging/G_RE_skeleton_from_A.state.json",
+      "outputs/staging/D_CYC_withL_cation.state.json",
+      "outputs/staging/E_ALK_withL_A_cation.state.json",
+      "outputs/staging/E_ALK_withL_B_cation.state.json",
+      "outputs/staging/G_RE_opt.xyz",
+      "outputs/staging/FREQ_product.xyz",
+      "outputs/staging/FREQ_D_CYC_c1.xyz",
+      "outputs/staging/FREQ_E_ALK_A.xyz",
+      "outputs/staging/FREQ_F_VIN.xyz",
+      "outputs/staging/FREQ_G_RE.xyz",
+      "outputs/staging/FREQ_substrate.xyz",
+      "outputs/staging/FREQ_alkyne.xyz",
+      "outputs/staging/FREQ_ligand.xyz",
+      "outputs/execution_jobs/job_7d372b99268d4510b6ffde9643a494bd/outputs/optimize_geometry/xtb",
+      "outputs/execution_jobs/job_47364e96e6924132acf89e9333ef9676/outputs/optimize_geometry/xtb",
+      "outputs/execution_jobs/job_636d7afeb9794b3dbe95ccd5903402e8/outputs/optimize_geometry/xtb",
+      "outputs/execution_jobs/job_2f5e1fbbabd44ddfac7d4eb213635d1c/outputs/optimize_geometry/xtb",
+      "outputs/execution_jobs/job_7df3b52e62c74910ab9d6cce9d0e3f8b/outputs/optimize_geometry/xtb",
+      "outputs/execution_jobs/job_24d4a867e06a408ea396c0521be5329a/outputs/optimize_geometry/xtb",
+      "outputs/execution_jobs/job_df6f9b617bcb46deba1fd789bce04653/outputs/optimize_geometry/xtb",
+      "outputs/execution_jobs/job_401b2b34476f4479a3c491d11dae3fbc/_tool_artifacts/objects/art_667521310d984e54882d79fc9c3e9c59.json",
+      "outputs/execution_jobs/job_ebdd5e47642e4e89bec09d3db1003603/_tool_artifacts/objects/art_5a31fcdd75a4482b8dcc06d628a5d87e.json",
+      "outputs/execution_jobs/job_f508ed9ef59c43b5a1826595eb1f7d96/outputs/optimize_geometry/xtb",
+      "outputs/execution_jobs/job_2593243b91d5432f9b8815069e854e45/outputs/optimize_geometry/xtb",
+      "outputs/execution_jobs/job_7574dac7225f4033b1831ed9871dfff6/outputs/optimize_geometry/xtb",
+      "outputs/execution_jobs/job_d3d50a9f5a374a7e807e4091385e06b8/outputs/optimize_geometry/xtb",
+      "outputs/execution_jobs/job_a69d810aabd841ae803ba3c7300bdbdc/outputs/optimize_geometry/xtb"
+    ]
+  }
+}

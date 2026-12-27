@@ -1,0 +1,885 @@
+{
+ "schema_version": "research-submission/v1-20261014",
+ "hypotheses": [
+  {
+   "hypothesis_id": "H1",
+   "statement": "BF3 activates the benzil carbonyl so that C-N bond formation between the anilino nitrogen N_A and C2 becomes accessible; without BF3 the same coordinate has no accessible barrier crossing.",
+   "status": "supported"
+  },
+  {
+   "hypothesis_id": "H2",
+   "statement": "The observed product arises from the N_A-first (A-route) sequence: N_A-C2 addition, N_I-C1 ring closure to a 4,5-dihydroxyimidazolidine, then concerted C11-O1 cleavage with 1,2-migration of the C13 phenyl and proton delivery to the departing oxygen.",
+   "status": "supported"
+  },
+  {
+   "hypothesis_id": "H3",
+   "statement": "The alternative regiochemistry (C13-O2 cleavage with C11->C13 phenyl migration) is competitive in barrier height and is rejected only by the anti-periplanar geometry of the diol and by ~1.3 kcal/mol of product Gibbs stability.",
+   "status": "supported"
+  },
+  {
+   "hypothesis_id": "H4",
+   "statement": "BF3 binding reverses the intrinsic preference between the two amidine nitrogen sites, making the N_I-first adduct lower in energy than the N_A-first adduct, which requires a subsequent 1,2-nitrogen reorganisation or implies kinetic rather than thermodynamic site selection.",
+   "status": "partially supported; the reorganisation path was not located"
+  },
+  {
+   "hypothesis_id": "H5",
+   "statement": "The control experiments are explained by competitive BF3 binding measured as isoatomic exchange against BF3.OEt2: DMAP sequesters the acid strongly, BHT cannot bind it, and product water competes weakly so its removal by sieves frees BF3.",
+   "status": "supported"
+  },
+  {
+   "hypothesis_id": "H6",
+   "statement": "The reaction proceeds by a closed-shell polar mechanism with no radical chain contribution.",
+   "status": "supported indirectly (no inhibition by 2 equiv BHT; no radical intermediate computed)"
+  }
+ ],
+ "investigations": [
+  {
+   "investigation_id": "I-01",
+   "purpose": "Build atom-mapped 3D structures for every species on the pathway and the control additives, and verify their identity against the task's own SMILES.",
+   "method": "RDKit ETKDGv3 embedding + MMFF94s/UFF pre-optimisation in a managed analysis program; InChI comparison against the task SMILES.",
+   "status": "completed",
+   "artifact_paths": [
+    "outputs/prep/identity_check.json",
+    "outputs/prep/manifest.json",
+    "outputs/opt_geom/prod_obs.xyz",
+    "outputs/opt_geom/amidine.xyz"
+   ],
+   "outcome": "All structures built; the built product, amidine and benzil match the task's InChI exactly; canonical-SMILES comparison with atom-map labels retained is not meaningful and is superseded by the InChI test.",
+   "next_decision": "Use the InChI match, not canonical SMILES, as the identity criterion throughout."
+  },
+  {
+   "investigation_id": "I-02",
+   "purpose": "Optimise and vibrationally characterise every minimum at one level of theory so that Gibbs energies and the absence of imaginary modes can be checked.",
+   "method": "ORCA 6.1.1 B97-3c CPCM(toluene) Opt Freq TightOpt; GoodVibes 4.3.0 at 388.15 K with Grimme mRRHO.",
+   "status": "completed",
+   "artifact_paths": [
+    "outputs/orca_logs/adduct_A_bf3_b973c.log",
+    "outputs/orca_logs/adduct_N_bf3_b973c.log",
+    "outputs/orca_logs/amidine_b973c.log",
+    "outputs/orca_logs/diol_a_bf3_O1_b973c.log",
+    "outputs/orca_logs/prod_obs_b973c.log",
+    "outputs/profile/GoodVibes_output.dat",
+    "outputs/profile/thermo_final.json"
+   ],
+   "outcome": "22 species converged with zero imaginary frequencies; the GoodVibes table gives E, ZPE, H, S, G and the quasi-harmonic G for all of them.",
+   "next_decision": "Use G (not G_qh) as the primary Gibbs energy and report G_qh as a sensitivity check; a late frequency job for the N_I-site adduct was folded in afterwards."
+  },
+  {
+   "investigation_id": "I-03",
+   "purpose": "Establish the element-balanced stoichiometry of the overall reaction and of every elementary step from the actual computed structures.",
+   "method": "Element counting on the deposited xyz geometries and comparison of left/right element vectors for 15 equations.",
+   "status": "completed",
+   "artifact_paths": [
+    "outputs/prep/balance_check.json",
+    "outputs/prep/atom_balance_audit.json"
+   ],
+   "outcome": "15/15 equations balanced, including amidine+benzil -> product+H2O and amidine+benzil+BF3.OEt2 -> product+BF3.H2O+Et2O.",
+   "next_decision": "Adopt product + BF3.H2O + Et2O as the acid-containing endpoint."
+  },
+  {
+   "investigation_id": "I-04",
+   "purpose": "Prove that the geometry actually optimised has the connectivity it is claimed to have, and that the product is the task molecule rather than its regioisomer.",
+   "method": "Distance-derived bond graph (rdDetermineBonds) plus element-labelled graph isomorphism against the nominal structure for ten minima; InChI comparison of both products with the task SMILES.",
+   "status": "completed",
+   "artifact_paths": [
+    "outputs/prep/connectivity_check.json"
+   ],
+   "outcome": "All ten minima are graph-isomorphic to their nominal structures; prod_obs matches the task product InChI and prod_alt does not.",
+   "next_decision": "Treat prod_obs as the observed product and prod_alt as the competing regioisomer for all energy comparisons."
+  },
+  {
+   "investigation_id": "I-05",
+   "purpose": "Compare the two inequivalent first-attack nitrogen sites, with and without BF3, at two levels of theory.",
+   "method": "B97-3c Opt+Freq minima for adduct_A and adduct_N and their BF3 complexes; r2SCAN-3c single points on the same geometries.",
+   "status": "completed",
+   "artifact_paths": [
+    "outputs/profile/fe_profile.json",
+    "outputs/profile/second_level_profile.json",
+    "outputs/opt_geom/adduct_A_bf3.xyz",
+    "outputs/opt_geom/adduct_N_bf3.xyz"
+   ],
+   "outcome": "Without BF3 the anilino (N_A) adduct is 3.19 (B97-3c) / 3.26 (r2SCAN-3c) kcal/mol lower; with BF3 the imino (N_I) adduct is 14.19 kcal/mol lower in dE0 and 16.41 kcal/mol lower in dG(388) at B97-3c, and 13.15 kcal/mol lower in dE0 at r2SCAN-3c. The sign reverses at every level and in both energy types.",
+   "next_decision": "Report the reversal as a firm result and keep the N_I reorganisation as an explicit open question."
+  },
+  {
+   "investigation_id": "I-06",
+   "purpose": "Locate the transition state for the BF3-assisted C-N bond-forming step.",
+   "method": "ORCA B97-3c OptTS Freq with an analytic initial Hessian, started from the highest frame of the BF3 C-N scan.",
+   "status": "completed",
+   "artifact_paths": [
+    "outputs/ts_results/optts_1_NA_bf3_b973c.log"
+   ],
+   "outcome": "Converged in 64 cycles with a single imaginary frequency of -23.5 cm-1; normal termination; dE0 = +8.18 kcal/mol on the common reference; at the TS d(C...N) = 2.78 A with the N-H bond intact at 1.01 A.",
+   "next_decision": "Use this as the only rigorous barrier in the report; do not use the scan maxima as barriers."
+  },
+  {
+   "investigation_id": "I-07",
+   "purpose": "Attempt the transition state for ring closure (N_I onto C1) in the A-route adduct.",
+   "method": "ORCA B97-3c OptTS Freq from the highest frame of the ring-closure scan.",
+   "status": "failed",
+   "artifact_paths": [
+    "outputs/ts_attempts/optts_2ring_bf3_attempt.log"
+   ],
+   "outcome": "Not converged after 98 geometry cycles (RMS gradient 8.6e-4 against a 3e-5 target); job cancelled; the highest single point reached was -1625.893 Eh.",
+   "next_decision": "Report the ring-closure barrier as unknown; use only the thermodynamic step energy (-21.7 kcal/mol dG) for that step."
+  },
+  {
+   "investigation_id": "I-08",
+   "purpose": "Map the BF3-free and BF3-bound C-N formation coordinates to see whether the Lewis acid removes a barrier.",
+   "method": "Two relaxed GFN2-xTB constrained scans of d(N_A-C2) from 1.48 to 3.30 A (14 frames each); B97-3c/CPCM(toluene) single points on every frame; all frames placed on the common reference.",
+   "status": "completed",
+   "artifact_paths": [
+    "outputs/profile/path_reference.json",
+    "outputs/profile/xtb_cn_nocat_scan.log",
+    "outputs/profile/xtb_cn_bf3_scan.log",
+    "outputs/sp_series/cn_nocat_sp_series.log",
+    "outputs/sp_series/cn_bf3_sp_series.log"
+   ],
+   "outcome": "Without BF3 the coordinate rises monotonically from +27.07 to +82.00 kcal/mol with no maximum; with BF3 it falls monotonically from +22.27 to +6.41 kcal/mol.",
+   "next_decision": "Quote the BF3-free value as the global maximum of the supported profile and label it a scan endpoint rather than a barrier."
+  },
+  {
+   "investigation_id": "I-09",
+   "purpose": "Test whether the ring-closure coordinate has an accessible barrier.",
+   "method": "Relaxed GFN2-xTB scan of d(N_I-C11) 1.48 -> 3.60 A (14 frames) with B97-3c single points.",
+   "status": "failed",
+   "artifact_paths": [
+    "outputs/profile/xtb_ring_bf3_scan.log",
+    "outputs/profile/scan_sanity.json"
+   ],
+   "outcome": "The scan broke the C13-Ph2 bond in its first frame (4.74 A against 1.49 A in the starting geometry), so it does not describe ring closure. Its apparent maximum of +46.21 kcal/mol is not a barrier.",
+   "next_decision": "Discard this scan as barrier evidence and rebuild any future ring-closure work from a properly constrained start."
+  },
+  {
+   "investigation_id": "I-10",
+   "purpose": "Compare the observed and alternative dehydration/aryl-migration regiochemistries.",
+   "method": "Two relaxed GFN2-xTB concerted three-coordinate scans from the same diol(a).BF3(O1) minimum (C-O cleavage, C-phenyl formation, O-H stretch); 14 frames each; B97-3c single points; endpoint skeleton verified by graph isomorphism.",
+   "status": "completed",
+   "artifact_paths": [
+    "outputs/profile/xtb_ts3_obs_scan.log",
+    "outputs/profile/xtb_ts3_alt_scan.log",
+    "outputs/profile/endpoint_regiochemistry.json",
+    "outputs/sp_series/ts3_obs_sp_series.log",
+    "outputs/sp_series/ts3_alt_sp_series.log"
+   ],
+   "outcome": "Observed route maximum 27.34 kcal/mol (frame 8) and alternative 26.57 (frame 7) on the common reference; each endpoint has the intended C/N/O skeleton. Barrier difference 0.8 kcal/mol.",
+   "next_decision": "Attribute the observed regiochemistry to diol stereo-electronics and product stability rather than to a lower late barrier."
+  },
+  {
+   "investigation_id": "I-11",
+   "purpose": "Test the stereo-electronic basis of the regiochemistry in the diol that actually enters the dehydration.",
+   "method": "Dihedral and bond-length analysis of the B97-3c minimum of diol(a).BF3(O1), with atom indices taken from the deposited scan definition.",
+   "status": "completed",
+   "artifact_paths": [
+    "outputs/prep/connectivity_check.json",
+    "outputs/profile/ts3_scan_setup.json"
+   ],
+   "outcome": "O1-C11-C13-Ph2 = 146.7 deg (anti-periplanar, migration allowed) and O2-C13-C11-Ph1 = -95.7 deg (gauche, not anti-periplanar); C11-O1 1.499 A, C13-O2 1.407 A, C11-C13 1.595 A.",
+   "next_decision": "Use this as the geometric argument for the observed regiochemistry, qualified by the small product energy difference."
+  },
+  {
+   "investigation_id": "I-12",
+   "purpose": "Quantify how strongly BF3 is held by the substrate, the solvent, the product water and each control additive.",
+   "method": "Isoatomic BF3-exchange reactions against BF3.OEt2 using the B97-3c minima and Gibbs energies; direct binding computed alongside for comparison.",
+   "status": "completed",
+   "artifact_paths": [
+    "outputs/profile/controls_and_steps.json",
+    "outputs/profile/fe_profile.json"
+   ],
+   "outcome": "Exchange dG: DMAP -19.45, water -0.56, benzil +5.41, BHT +11.24 kcal/mol; BF3 + Et2O -> BF3.OEt2 has dE0 -14.08 but dG +2.60.",
+   "next_decision": "Explain the DMAP suppression and BHT tolerance quantitatively from these affinities, and the sieve promotion from the near-tie of water and ether."
+  },
+  {
+   "investigation_id": "I-13",
+   "purpose": "Verify at a second level of theory that no conclusion depends on the B97-3c functional.",
+   "method": "17 r2SCAN-3c/CPCM(toluene) single points run on exactly the B97-3c optimised geometries, with the geometry of every log checked against the deposited minimum.",
+   "status": "completed",
+   "artifact_paths": [
+    "outputs/profile/second_level_profile.json",
+    "outputs/prep/geometry_consistency.json",
+    "outputs/r2scan_final/prod_obs_r2scan.log",
+    "outputs/r2scan_final/adduct_N_bf3_r2scan.log"
+   ],
+   "outcome": "All 17 logs reproduce the deposited geometries at 0.000 A RMSD. Both key differences persist: N-site reversal (-14.19 vs -13.15) and product near-degeneracy (-0.44 vs +0.47).",
+   "next_decision": "Report both levels side by side for every sign-sensitive conclusion."
+  },
+  {
+   "investigation_id": "I-14",
+   "purpose": "Check whether the constrained scans describe physically meaningful structures and connect the minima they claim to connect.",
+   "method": "Per-frame fragment decomposition and clash test, plus frame-1 and last-frame energy offsets against the corresponding relaxed minima.",
+   "status": "completed",
+   "artifact_paths": [
+    "outputs/profile/scan_sanity.json",
+    "outputs/profile/scan_endpoint_audit.json",
+    "outputs/profile/scan_geometry_frames.json",
+    "outputs/profile/scan_proton_populations.json"
+   ],
+   "outcome": "Endpoint offsets are 4-9 kcal/mol for the three meaningful scans and the ring-closure scan is structurally invalid; no scan brackets both of its minima within 5 kcal/mol.",
+   "next_decision": "Quote scan maxima only as bounds and rely on the converged OptTS for the one rigorous barrier."
+  }
+ ],
+ "evidence": [
+  {
+   "evidence_id": "E-01",
+   "investigation_ids": [
+    "I-03"
+   ],
+   "description": "Element-balanced stoichiometry taken from the deposited geometries, not from SMILES: the overall uncatalysed and BF3-mediated reactions and every elementary step balance exactly.",
+   "artifact_paths": [
+    "outputs/prep/balance_check.json"
+   ],
+   "quantities": [
+    {
+     "name": "overall_uncatalysed_balance_ok",
+     "value": 1,
+     "unit": "boolean",
+     "conditions": "deposited B97-3c geometries",
+     "definition": "1 if amidine + benzil and product + H2O have identical element vectors"
+    },
+    {
+     "name": "overall_catalysed_balance_ok",
+     "value": 1,
+     "unit": "boolean",
+     "conditions": "deposited B97-3c geometries",
+     "definition": "1 if amidine + benzil + BF3.OEt2 and product + BF3.H2O + Et2O balance"
+    },
+    {
+     "name": "n_equations_checked",
+     "value": 15,
+     "unit": "count",
+     "conditions": "deposited B97-3c geometries",
+     "definition": "number of elementary and overall equations tested"
+    },
+    {
+     "name": "product_formula_atoms",
+     "value": 50,
+     "unit": "atoms",
+     "conditions": "deposited B97-3c optimised geometry",
+     "definition": "atom count of the observed product, C27H20N2O"
+    }
+   ]
+  },
+  {
+   "evidence_id": "E-02",
+   "investigation_ids": [
+    "I-04",
+    "I-01"
+   ],
+   "description": "Connectivity proof: every deposited minimum is element-labelled graph-isomorphic to its nominal structure, and the observed product is the task molecule by InChI while the alternative isomer is not.",
+   "artifact_paths": [
+    "outputs/prep/connectivity_check.json",
+    "outputs/prep/identity_check.json"
+   ],
+   "quantities": [
+    {
+     "name": "n_minima_graph_isomorphic",
+     "value": 10,
+     "unit": "count",
+     "conditions": "deposited B97-3c optimised geometry",
+     "definition": "number of minima whose distance-derived bond graph is isomorphic to the nominal graph"
+    },
+    {
+     "name": "prod_obs_inchi_matches_task",
+     "value": 1,
+     "unit": "boolean",
+     "conditions": "deposited B97-3c optimised geometry",
+     "definition": "1 if the geometry-derived InChI of the product equals that of the task product SMILES"
+    },
+    {
+     "name": "prod_alt_inchi_matches_task",
+     "value": 0,
+     "unit": "boolean",
+     "conditions": "deposited B97-3c optimised geometry",
+     "definition": "1 if the alternative isomer equals the task product (it does not)"
+    }
+   ]
+  },
+  {
+   "evidence_id": "E-03",
+   "investigation_ids": [
+    "I-05",
+    "I-13"
+   ],
+   "description": "The two amidine nitrogen sites compared with and without BF3 at two levels of theory and, for the acid-bound pair, in Gibbs energy as well; the ordering reverses sign when the Lewis acid is present, and the reversal reproduces at r2SCAN-3c.",
+   "artifact_paths": [
+    "outputs/profile/fe_profile.json",
+    "outputs/profile/second_level_profile.json"
+   ],
+   "quantities": [
+    {
+     "name": "dE0_adductN_minus_adductA_b973c",
+     "value": 3.19,
+     "unit": "kcal/mol",
+     "conditions": "B97-3c/CPCM(toluene), Opt+TightOpt+Freq, Grimme mRRHO quasi-harmonic entropy, 388.15 K, ideal gas 1 atm; reference R = separated N-phenylbenzamidine + benzil + BF3.OEt2, each at its own B97-3c minimum; G_ref = -1859.099967 Eh, E_ref = -1859.495785 Eh",
+     "definition": "E(adduct_N) - E(adduct_A); positive means the N_A adduct is lower"
+    },
+    {
+     "name": "dG388_adductN_minus_adductA_b973c",
+     "value": 1.89,
+     "unit": "kcal/mol",
+     "conditions": "B97-3c/CPCM(toluene), Opt+TightOpt+Freq, Grimme mRRHO quasi-harmonic entropy, 388.15 K, ideal gas 1 atm; reference R = separated N-phenylbenzamidine + benzil + BF3.OEt2, each at its own B97-3c minimum; G_ref = -1859.099967 Eh, E_ref = -1859.495785 Eh",
+     "definition": "same difference in Gibbs energy"
+    },
+    {
+     "name": "dE0_adductN_minus_adductA_r2scan3c",
+     "value": 3.26,
+     "unit": "kcal/mol",
+     "conditions": "r2SCAN-3c/CPCM(toluene) single point on the B97-3c minimum, 0 K electronic energy; reference R = separated N-phenylbenzamidine + benzil + BF3.OEt2, each at its own B97-3c minimum; G_ref = -1859.099967 Eh, E_ref = -1859.495785 Eh",
+     "definition": "same difference at the second level"
+    },
+    {
+     "name": "dE0_adductNbf3_minus_adductAbf3_b973c",
+     "value": -14.19,
+     "unit": "kcal/mol",
+     "conditions": "B97-3c/CPCM(toluene), Opt+TightOpt+Freq, Grimme mRRHO quasi-harmonic entropy, 388.15 K, ideal gas 1 atm; reference R = separated N-phenylbenzamidine + benzil + BF3.OEt2, each at its own B97-3c minimum; G_ref = -1859.099967 Eh, E_ref = -1859.495785 Eh",
+     "definition": "E(adduct_N.BF3) - E(adduct_A.BF3); negative means the N_I adduct is lower"
+    },
+    {
+     "name": "dE0_adductNbf3_minus_adductAbf3_r2scan3c",
+     "value": -13.15,
+     "unit": "kcal/mol",
+     "conditions": "r2SCAN-3c/CPCM(toluene) single point on the B97-3c minimum, 0 K electronic energy; reference R = separated N-phenylbenzamidine + benzil + BF3.OEt2, each at its own B97-3c minimum; G_ref = -1859.099967 Eh, E_ref = -1859.495785 Eh",
+     "definition": "same difference at the second level"
+    },
+    {
+     "name": "dG388_adductNbf3_minus_adductAbf3_b973c",
+     "value": -16.41,
+     "unit": "kcal/mol",
+     "conditions": "B97-3c/CPCM(toluene), Opt+TightOpt+Freq, Grimme mRRHO quasi-harmonic entropy, 388.15 K, ideal gas 1 atm; reference R = separated N-phenylbenzamidine + benzil + BF3.OEt2, each at its own B97-3c minimum; G_ref = -1859.099967 Eh, E_ref = -1859.495785 Eh",
+     "definition": "G(adduct_N.BF3) - G(adduct_A.BF3); the Gibbs-level counterpart of the -14.19 electronic difference, same sign and 2.2 kcal/mol larger"
+    }
+   ]
+  },
+  {
+   "evidence_id": "E-04",
+   "investigation_ids": [
+    "I-06"
+   ],
+   "description": "A converged B97-3c transition state for the BF3-assisted C-N bond-forming step, with exactly one imaginary frequency and an early, proton-transfer-free geometry.",
+   "artifact_paths": [
+    "outputs/ts_results/optts_1_NA_bf3_b973c.log",
+    "outputs/ts_results/ts1_NA_bf3_geometry.xyz"
+   ],
+   "quantities": [
+    {
+     "name": "dE0_TS1_common_reference",
+     "value": 8.18,
+     "unit": "kcal/mol",
+     "conditions": "B97-3c/CPCM(toluene), Opt+TightOpt+Freq, Grimme mRRHO quasi-harmonic entropy, 388.15 K, ideal gas 1 atm; Et2O as spectator; reference R = separated N-phenylbenzamidine + benzil + BF3.OEt2, each at its own B97-3c minimum; G_ref = -1859.099967 Eh, E_ref = -1859.495785 Eh",
+     "definition": "electronic energy of the converged C-N transition state relative to R"
+    },
+    {
+     "name": "TS1_imaginary_frequency",
+     "value": -23.52,
+     "unit": "cm^-1",
+     "conditions": "B97-3c/CPCM(toluene), Opt+TightOpt+Freq, Grimme mRRHO quasi-harmonic entropy, 388.15 K, ideal gas 1 atm",
+     "definition": "the single imaginary mode of the converged transition state"
+    },
+    {
+     "name": "TS1_C_N_distance",
+     "value": 2.778,
+     "unit": "angstrom",
+     "conditions": "deposited B97-3c optimised geometry at the TS",
+     "definition": "forming C...N distance at the transition state"
+    },
+    {
+     "name": "TS1_N_H_distance",
+     "value": 1.011,
+     "unit": "angstrom",
+     "conditions": "deposited B97-3c optimised geometry at the TS",
+     "definition": "N-H bond length at the TS, showing the proton has not moved"
+    }
+   ]
+  },
+  {
+   "evidence_id": "E-05",
+   "investigation_ids": [
+    "I-08",
+    "I-14"
+   ],
+   "description": "The BF3 dependence of C-N formation from two otherwise identical constrained scans: without BF3 the coordinate rises monotonically to +82 kcal/mol with no maximum, with BF3 it falls.",
+   "artifact_paths": [
+    "outputs/profile/path_reference.json",
+    "outputs/profile/scan_geometry_frames.json",
+    "outputs/sp_series/cn_nocat_sp_series.log",
+    "outputs/sp_series/cn_bf3_sp_series.log"
+   ],
+   "quantities": [
+    {
+     "name": "cn_nocat_first_frame",
+     "value": 27.07,
+     "unit": "kcal/mol",
+     "conditions": "r2SCAN-3c/CPCM(toluene) single point on the B97-3c minimum, 0 K electronic energy; reference R = separated N-phenylbenzamidine + benzil + BF3.OEt2, each at its own B97-3c minimum; G_ref = -1859.099967 Eh, E_ref = -1859.495785 Eh",
+     "definition": "BF3-free C-N scan, frame 1 on the common reference"
+    },
+    {
+     "name": "cn_nocat_last_frame",
+     "value": 82.0,
+     "unit": "kcal/mol",
+     "conditions": "r2SCAN-3c/CPCM(toluene) single point on the B97-3c minimum, 0 K electronic energy; reference R = separated N-phenylbenzamidine + benzil + BF3.OEt2, each at its own B97-3c minimum; G_ref = -1859.099967 Eh, E_ref = -1859.495785 Eh",
+     "definition": "BF3-free C-N scan, frame 14; the scan is still rising, so this is an endpoint not a barrier"
+    },
+    {
+     "name": "cn_nocat_internal_rise",
+     "value": 54.93,
+     "unit": "kcal/mol",
+     "conditions": "r2SCAN-3c/CPCM(toluene) single point on the B97-3c minimum, 0 K electronic energy",
+     "definition": "rise across the BF3-free scan measured from its own first frame"
+    },
+    {
+     "name": "cn_bf3_first_frame",
+     "value": 22.27,
+     "unit": "kcal/mol",
+     "conditions": "r2SCAN-3c/CPCM(toluene) single point on the B97-3c minimum, 0 K electronic energy; reference R = separated N-phenylbenzamidine + benzil + BF3.OEt2, each at its own B97-3c minimum; G_ref = -1859.099967 Eh, E_ref = -1859.495785 Eh",
+     "definition": "BF3-bound C-N scan, frame 1 on the common reference"
+    },
+    {
+     "name": "cn_bf3_last_frame",
+     "value": 6.41,
+     "unit": "kcal/mol",
+     "conditions": "r2SCAN-3c/CPCM(toluene) single point on the B97-3c minimum, 0 K electronic energy; reference R = separated N-phenylbenzamidine + benzil + BF3.OEt2, each at its own B97-3c minimum; G_ref = -1859.099967 Eh, E_ref = -1859.495785 Eh",
+     "definition": "BF3-bound C-N scan, frame 14: the coordinate is downhill"
+    },
+    {
+     "name": "cn_bf3_internal_max",
+     "value": 0.0,
+     "unit": "kcal/mol",
+     "conditions": "r2SCAN-3c/CPCM(toluene) single point on the B97-3c minimum, 0 K electronic energy",
+     "definition": "no frame lies above the first frame, i.e. no barrier within the scan"
+    }
+   ]
+  },
+  {
+   "evidence_id": "E-06",
+   "investigation_ids": [
+    "I-10",
+    "I-11"
+   ],
+   "description": "The observed and alternative dehydration/migration pathways have nearly identical late maxima but different endpoints, and the diol that enters them is anti-periplanar only for the observed migration.",
+   "artifact_paths": [
+    "outputs/profile/path_reference.json",
+    "outputs/profile/endpoint_regiochemistry.json",
+    "outputs/prep/connectivity_check.json"
+   ],
+   "quantities": [
+    {
+     "name": "max_ts3_obs_common_reference",
+     "value": 27.34,
+     "unit": "kcal/mol",
+     "conditions": "r2SCAN-3c/CPCM(toluene) single point on the B97-3c minimum, 0 K electronic energy; frame 8 of 14; reference R = separated N-phenylbenzamidine + benzil + BF3.OEt2, each at its own B97-3c minimum; G_ref = -1859.099967 Eh, E_ref = -1859.495785 Eh",
+     "definition": "highest point of the observed dehydration/migration scan on the common reference"
+    },
+    {
+     "name": "max_ts3_alt_common_reference",
+     "value": 26.57,
+     "unit": "kcal/mol",
+     "conditions": "r2SCAN-3c/CPCM(toluene) single point on the B97-3c minimum, 0 K electronic energy; frame 7 of 14; reference R = separated N-phenylbenzamidine + benzil + BF3.OEt2, each at its own B97-3c minimum; G_ref = -1859.099967 Eh, E_ref = -1859.495785 Eh",
+     "definition": "same for the alternative regiochemistry"
+    },
+    {
+     "name": "internal_max_ts3_obs",
+     "value": 28.05,
+     "unit": "kcal/mol",
+     "conditions": "r2SCAN-3c/CPCM(toluene) single point on the B97-3c minimum, 0 K electronic energy",
+     "definition": "observed-route maximum measured from that scan's own first frame"
+    },
+    {
+     "name": "internal_max_ts3_alt",
+     "value": 26.68,
+     "unit": "kcal/mol",
+     "conditions": "r2SCAN-3c/CPCM(toluene) single point on the B97-3c minimum, 0 K electronic energy",
+     "definition": "alternative-route maximum from its own first frame"
+    },
+    {
+     "name": "dihedral_O1_C11_C13_Ph2",
+     "value": 146.7,
+     "unit": "degree",
+     "conditions": "deposited B97-3c optimised geometry of diol(a).BF3(O1)",
+     "definition": "anti-periplanar arrangement for the observed Ph2 migration with C11-O1 cleavage"
+    },
+    {
+     "name": "dihedral_O2_C13_C11_Ph1",
+     "value": -95.7,
+     "unit": "degree",
+     "conditions": "deposited B97-3c optimised geometry of diol(a).BF3(O1)",
+     "definition": "gauche arrangement for the alternative Ph1 migration with C13-O2 cleavage"
+    }
+   ]
+  },
+  {
+   "evidence_id": "E-07",
+   "investigation_ids": [
+    "I-12"
+   ],
+   "description": "Isoatomic BF3-exchange affinities relative to the etherate actually present explain the DMAP suppression, the BHT tolerance and the sieve promotion.",
+   "artifact_paths": [
+    "outputs/profile/controls_and_steps.json"
+   ],
+   "quantities": [
+    {
+     "name": "dG388_exchange_DMAP",
+     "value": -19.45,
+     "unit": "kcal/mol",
+     "conditions": "B97-3c/CPCM(toluene), Opt+TightOpt+Freq, Grimme mRRHO quasi-harmonic entropy, 388.15 K, ideal gas 1 atm",
+     "definition": "DMAP + BF3.OEt2 -> DMAP.BF3 + Et2O: strongly favours sequestration of BF3"
+    },
+    {
+     "name": "dG388_exchange_BHT",
+     "value": 11.24,
+     "unit": "kcal/mol",
+     "conditions": "B97-3c/CPCM(toluene), Opt+TightOpt+Freq, Grimme mRRHO quasi-harmonic entropy, 388.15 K, ideal gas 1 atm",
+     "definition": "BHT + BF3.OEt2 -> BHT.BF3 + Et2O: BHT cannot take BF3 from the ether"
+    },
+    {
+     "name": "dG388_exchange_water",
+     "value": -0.56,
+     "unit": "kcal/mol",
+     "conditions": "B97-3c/CPCM(toluene), Opt+TightOpt+Freq, Grimme mRRHO quasi-harmonic entropy, 388.15 K, ideal gas 1 atm",
+     "definition": "H2O + BF3.OEt2 -> H2O.BF3 + Et2O: product water is marginally competitive"
+    },
+    {
+     "name": "dG388_exchange_benzil",
+     "value": 5.41,
+     "unit": "kcal/mol",
+     "conditions": "B97-3c/CPCM(toluene), Opt+TightOpt+Freq, Grimme mRRHO quasi-harmonic entropy, 388.15 K, ideal gas 1 atm",
+     "definition": "benzil + BF3.OEt2 -> benzil.BF3 + Et2O: substrate activation costs ~5 kcal/mol"
+    },
+    {
+     "name": "dE0_etherate_formation",
+     "value": -14.08,
+     "unit": "kcal/mol",
+     "conditions": "r2SCAN-3c/CPCM(toluene) single point on the B97-3c minimum, 0 K electronic energy",
+     "definition": "BF3 + Et2O -> BF3.OEt2: strongly bound in electronic terms"
+    },
+    {
+     "name": "dG388_etherate_formation",
+     "value": 2.6,
+     "unit": "kcal/mol",
+     "conditions": "B97-3c/CPCM(toluene), Opt+TightOpt+Freq, Grimme mRRHO quasi-harmonic entropy, 388.15 K, ideal gas 1 atm",
+     "definition": "BF3 + Et2O -> BF3.OEt2: the entropic penalty nearly cancels the electronic gain at 388 K"
+    }
+   ]
+  },
+  {
+   "evidence_id": "E-08",
+   "investigation_ids": [
+    "I-02",
+    "I-05"
+   ],
+   "description": "The balanced product-containing endpoint and the per-step thermodynamics of the catalysed sequence on the common reference.",
+   "artifact_paths": [
+    "outputs/profile/fe_profile.json",
+    "outputs/profile/thermo_final.json"
+   ],
+   "quantities": [
+    {
+     "name": "dG388_endpoint_bf3",
+     "value": -14.22,
+     "unit": "kcal/mol",
+     "conditions": "B97-3c/CPCM(toluene), Opt+TightOpt+Freq, Grimme mRRHO quasi-harmonic entropy, 388.15 K, ideal gas 1 atm; reference R = separated N-phenylbenzamidine + benzil + BF3.OEt2, each at its own B97-3c minimum; G_ref = -1859.099967 Eh, E_ref = -1859.495785 Eh",
+     "definition": "product + BF3.H2O + Et2O relative to R"
+    },
+    {
+     "name": "dE0_endpoint_bf3",
+     "value": -15.84,
+     "unit": "kcal/mol",
+     "conditions": "r2SCAN-3c/CPCM(toluene) single point on the B97-3c minimum, 0 K electronic energy; reference R = separated N-phenylbenzamidine + benzil + BF3.OEt2, each at its own B97-3c minimum; G_ref = -1859.099967 Eh, E_ref = -1859.495785 Eh",
+     "definition": "electronic counterpart of the same endpoint"
+    },
+    {
+     "name": "dG388_endpoint_uncatalysed",
+     "value": -13.67,
+     "unit": "kcal/mol",
+     "conditions": "B97-3c/CPCM(toluene), Opt+TightOpt+Freq, Grimme mRRHO quasi-harmonic entropy, 388.15 K, ideal gas 1 atm; reference R = separated N-phenylbenzamidine + benzil + BF3.OEt2, each at its own B97-3c minimum; G_ref = -1859.099967 Eh, E_ref = -1859.495785 Eh",
+     "definition": "product + H2O relative to amidine + benzil"
+    },
+    {
+     "name": "dG388_step_ring_closure_bf3",
+     "value": -21.69,
+     "unit": "kcal/mol",
+     "conditions": "B97-3c/CPCM(toluene), Opt+TightOpt+Freq, Grimme mRRHO quasi-harmonic entropy, 388.15 K, ideal gas 1 atm; reference R = separated N-phenylbenzamidine + benzil + BF3.OEt2, each at its own B97-3c minimum; G_ref = -1859.099967 Eh, E_ref = -1859.495785 Eh",
+     "definition": "adduct_A.BF3 + Et2O -> diol(a).BF3 + Et2O"
+    },
+    {
+     "name": "dG388_step_dehydration_bf3",
+     "value": -31.52,
+     "unit": "kcal/mol",
+     "conditions": "B97-3c/CPCM(toluene), Opt+TightOpt+Freq, Grimme mRRHO quasi-harmonic entropy, 388.15 K, ideal gas 1 atm; reference R = separated N-phenylbenzamidine + benzil + BF3.OEt2, each at its own B97-3c minimum; G_ref = -1859.099967 Eh, E_ref = -1859.495785 Eh",
+     "definition": "diol(a).BF3 + Et2O -> product + BF3.H2O + Et2O"
+    },
+    {
+     "name": "dG388_catalyst_return",
+     "value": 0.56,
+     "unit": "kcal/mol",
+     "conditions": "B97-3c/CPCM(toluene), Opt+TightOpt+Freq, Grimme mRRHO quasi-harmonic entropy, 388.15 K, ideal gas 1 atm; reference R = separated N-phenylbenzamidine + benzil + BF3.OEt2, each at its own B97-3c minimum; G_ref = -1859.099967 Eh, E_ref = -1859.495785 Eh",
+     "definition": "BF3.H2O + Et2O -> H2O + BF3.OEt2: the ligand exchange that returns the acid to the ether pool; +0.56 means the two states are within thermochemical noise of each other"
+    },
+    {
+     "name": "dG388_prod_alt_minus_prod_obs",
+     "value": 1.33,
+     "unit": "kcal/mol",
+     "conditions": "B97-3c/CPCM(toluene), Opt+TightOpt+Freq, Grimme mRRHO quasi-harmonic entropy, 388.15 K, ideal gas 1 atm; reference R = separated N-phenylbenzamidine + benzil + BF3.OEt2, each at its own B97-3c minimum; G_ref = -1859.099967 Eh, E_ref = -1859.495785 Eh",
+     "definition": "G(alternative isomer + BF3.H2O + Et2O) - G(observed product + BF3.H2O + Et2O); positive means the observed product is the more stable endpoint"
+    }
+   ]
+  },
+  {
+   "evidence_id": "E-09",
+   "investigation_ids": [
+    "I-13"
+   ],
+   "description": "Second-level verification that the two sign-sensitive conclusions do not depend on the B97-3c functional.",
+   "artifact_paths": [
+    "outputs/profile/second_level_profile.json",
+    "outputs/prep/geometry_consistency.json"
+   ],
+   "quantities": [
+    {
+     "name": "dE0_prod_alt_minus_prod_obs_r2scan3c",
+     "value": 0.47,
+     "unit": "kcal/mol",
+     "conditions": "r2SCAN-3c/CPCM(toluene) single point on the B97-3c minimum, 0 K electronic energy",
+     "definition": "E(alternative isomer) - E(observed product) at the second level; positive means the alternative is electronically higher, i.e. the opposite sign to B97-3c (-0.44)"
+    },
+    {
+     "name": "dE0_diol_b_minus_diol_a_r2scan3c",
+     "value": 0.97,
+     "unit": "kcal/mol",
+     "conditions": "r2SCAN-3c/CPCM(toluene) single point on the B97-3c minimum, 0 K electronic energy",
+     "definition": "diastereomer preference at the second level"
+    },
+    {
+     "name": "r2scan_geometry_rmsd_max",
+     "value": 0.0,
+     "unit": "angstrom",
+     "conditions": "r2SCAN-3c/CPCM(toluene) single point on the B97-3c minimum, 0 K electronic energy",
+     "definition": "largest RMSD between a second-level log geometry and the deposited minimum it should use"
+    }
+   ]
+  },
+  {
+   "evidence_id": "E-10",
+   "investigation_ids": [
+    "I-14",
+    "I-09",
+    "I-07"
+   ],
+   "description": "Negative controls on the scan methodology: the ring-closure scan lost a C-C bond in its first frame and decomposes into two fragments, no scan brackets both of its minima, and the ring-closure transition state did not converge.",
+   "artifact_paths": [
+    "outputs/profile/scan_sanity.json",
+    "outputs/profile/scan_endpoint_audit.json",
+    "outputs/ts_attempts/optts_2ring_bf3_attempt.log"
+   ],
+   "quantities": [
+    {
+     "name": "ring_scan_C28_C30_first_frame",
+     "value": 4.738,
+     "unit": "angstrom",
+     "conditions": "GFN2-xTB scan frame 1",
+     "definition": "distance between atoms 28 and 30 of the ring-closure scan; it is a bond of 1.49 A in the staged start geometry but 4.738 A after the first GFN2 relaxation step, i.e. the scan broke that bond"
+    },
+    {
+     "name": "offset_frame1_ts3_obs",
+     "value": 3.86,
+     "unit": "kcal/mol",
+     "conditions": "r2SCAN-3c/CPCM(toluene) single point on the B97-3c minimum, 0 K electronic energy",
+     "definition": "frame 1 minus the relaxed diol minimum on the common reference"
+    },
+    {
+     "name": "offset_last_ts3_obs",
+     "value": 5.25,
+     "unit": "kcal/mol",
+     "conditions": "r2SCAN-3c/CPCM(toluene) single point on the B97-3c minimum, 0 K electronic energy",
+     "definition": "last frame minus the relaxed product endpoint"
+    },
+    {
+     "name": "ring_optts_final_rms_gradient",
+     "value": 0.00086,
+     "unit": "Eh/bohr",
+     "conditions": "B97-3c/CPCM(toluene), Opt+TightOpt+Freq, Grimme mRRHO quasi-harmonic entropy, 388.15 K, ideal gas 1 atm OptTS",
+     "definition": "final RMS gradient of the unconverged ring-closure OptTS against a 3e-5 target"
+    }
+   ]
+  }
+ ],
+ "conclusions": [
+  {
+   "conclusion_id": "C1",
+   "statement": "The reaction is gated by the first C-N bond-forming step: without BF3 the constrained coordinate rises monotonically to +82.0 kcal/mol with no maximum anywhere in the scan, while with BF3 on the carbonyl oxygen the same coordinate is downhill from +22.3 to +6.4 kcal/mol. This is why no BF3 means no reaction.",
+   "evidence_ids": [
+    "E-05",
+    "E-04"
+   ],
+   "scope_and_uncertainty": "Constrained GFN2-xTB geometries with B97-3c/CPCM(toluene) single points. The BF3-free scan starts 16.6 kcal/mol above the adduct minimum it represents, so +82.0 is an endpoint, not a barrier height; the claim is that no accessible path exists, not that a specific barrier has been measured. The BF3-bound barrier is corroborated by a converged OptTS at +8.2 kcal/mol."
+  },
+  {
+   "conclusion_id": "C2",
+   "statement": "The observed product forms by the A-route: anilino-nitrogen addition to C2, ring closure of the imino nitrogen onto C1 to a 4,5-dihydroxyimidazolidine, then a single concerted event that breaks C11-O1, migrates the C13 phenyl to C11 and delivers the remaining hydroxyl proton to the departing oxygen, releasing BF3.H2O.",
+   "evidence_ids": [
+    "E-01",
+    "E-02",
+    "E-06",
+    "E-08"
+   ],
+   "scope_and_uncertainty": "The endpoint of the dehydration scan was verified by C/N/O skeleton graph isomorphism to be the task product, and every intermediate is element-balanced. The dehydration path is a constrained scan with 3.9 and 5.3 kcal/mol endpoint offsets, so its barrier is a bound; the connectivity claim does not depend on the barrier."
+  },
+  {
+   "conclusion_id": "C3",
+   "statement": "The alternative regiochemistry (C13-O2 cleavage with Ph1 migration to C13) is not disfavoured by its barrier: the two late maxima differ by only 0.8 kcal/mol. It is disfavoured by the stereo-electronic arrangement of the diol that forms (O1-C11-C13-Ph2 = 146.7 deg versus O2-C13-C11-Ph1 = -95.7 deg) and by 1.3 kcal/mol of product Gibbs stability.",
+   "evidence_ids": [
+    "E-06",
+    "E-08",
+    "E-09"
+   ],
+   "scope_and_uncertainty": "Barrier difference is well inside DFT accuracy. The product energy difference is 1.3 kcal/mol in Gibbs terms but changes sign in electronic terms (-0.44 B97-3c, +0.47 r2SCAN-3c), so the thermodynamic part of the argument is weak and the geometric part carries most of the weight. r2SCAN-3c on the same geometries places the alternative isomer 0.47 kcal/mol above the observed one, the opposite sign to B97-3c, confirming that the electronic preference is degenerate."
+  },
+  {
+   "conclusion_id": "C4",
+   "statement": "BF3 binding reverses the intrinsic preference between the two amidine nitrogen sites: without the acid the anilino adduct is 3.2 kcal/mol lower, with the acid the imino adduct is 14 kcal/mol lower, consistently at B97-3c and r2SCAN-3c. Since the product requires N_A-first connectivity, either a 1,2-nitrogen reorganisation follows or site selection is kinetic rather than thermodynamic.",
+   "evidence_ids": [
+    "E-03"
+   ],
+   "scope_and_uncertainty": "The energy differences are reproducible at two levels (agreement 0.07 and 1.04 kcal/mol), but no path for the required reorganisation was located and the N_I channel has no computed transition state. The interpretation of how the product still forms is open."
+  },
+  {
+   "conclusion_id": "C5",
+   "statement": "The boron reagent is a sigma-acid activator of the benzil carbonyl, consumed in the dehydration as BF3.H2O and returned to the ether by a thermoneutral ligand exchange (+0.6 kcal/mol). Its availability is set by competitive binding, which explains all four controls: DMAP sequesters it by -19.4 kcal/mol, BHT cannot bind it (+11.2 kcal/mol), and product water ties it up only weakly (-0.6 kcal/mol) so removing water with sieves frees it.",
+   "evidence_ids": [
+    "E-07",
+    "E-08",
+    "E-05"
+   ],
+   "scope_and_uncertainty": "Affinities are computed for 1:1 complexes in a continuum solvent with ideal-gas standard states; the DMAP and BHT comparisons are large enough (20 and 11 kcal/mol) to be robust, the water comparison (-0.56) is not, and the sieve effect is attributed to de-poisoning on the basis of its sign rather than its magnitude."
+  },
+  {
+   "conclusion_id": "C6",
+   "statement": "On the stated common reference the highest point of the supported profile is the BF3-free C-N endpoint at +82.0 kcal/mol (electronic), the highest equilibrium state is the association adduct I1 at dG(388) = +39.0 kcal/mol, and the highest genuine barrier on a BF3-containing path is the dehydration maximum at 27.3 kcal/mol.",
+   "evidence_ids": [
+    "E-05",
+    "E-08",
+    "E-06"
+   ],
+   "scope_and_uncertainty": "The +39.0 value is an association free energy dominated by translational entropy (+18.0 in dE0) and must not be read as a barrier; the +82.0 value is a scan endpoint. Only the 27.3 kcal/mol figure is both a maximum on the pathway and a barrier, and even it carries a 5.3 kcal/mol endpoint offset."
+  },
+  {
+   "conclusion_id": "C7",
+   "statement": "The reaction is a closed-shell polar process: 2 equivalents of BHT leave the yield essentially unchanged (62%) and BHT cannot bind BF3 even endothermically from the free acid, so neither radical trapping nor acid sequestration by the phenol is operative.",
+   "evidence_ids": [
+    "E-07"
+   ],
+   "scope_and_uncertainty": "Inferred from the computed BHT affinity plus the reported yield; no radical or open-shell intermediate was computed, so this is an elimination of a hypothesis rather than a direct observation."
+  },
+  {
+   "conclusion_id": "C8",
+   "statement": "The pathway numbers carry different evidential weight. Only the C-N transition state is a converged saddle point (one imaginary frequency). The scan maxima are bounds, not barriers: no scan brackets both of its minima within 5 kcal/mol, and the ring-closure scan is structurally invalid because it lost a C-C bond in its first frame and its OptTS did not converge.",
+   "evidence_ids": [
+    "E-10",
+    "E-04"
+   ],
+   "scope_and_uncertainty": "This is a statement about the reliability of the computed evidence, not about the chemistry. It is the reason the report separates the +82.0 endpoint, the +39.0 association free energy and the 27.3 kcal/mol dehydration maximum instead of presenting one 'barrier' for the reaction."
+  }
+ ],
+ "limitations": [
+  "Electronic structure is single-reference composite DFT (B97-3c) with a CPCM continuum; no explicit toluene, no counterions, no acid aggregation, and the 5 mol% BF3 is treated as a dilute ideal-gas species.",
+  "All Gibbs energies use an ideal-gas 1 atm standard state at 388.15 K with Grimme mRRHO entropy; association free energies therefore carry a large negative dS term and are not comparable with barriers, so barrier judgements are made on electronic energies.",
+  "The 388.15 K is the experimental bath temperature used as the thermochemical temperature; it is not the temperature of any electronic-structure step, all of which are 0 K Born-Oppenheimer energies.",
+  "All pathway maxima come from constrained GFN2-xTB geometric interpolation with B97-3c single points; their endpoints sit 4-9 kcal/mol from the relaxed minima, so they are bounds rather than rigorous barriers.",
+  "Only one rigorous transition state was obtained (C-N formation). The ring-closure OptTS failed to converge and the ring-closure scan is structurally invalid, so that step has only a thermodynamic step energy.",
+  "Only the diol_a diastereomer was carried through the dehydration scans; diol_b lies 0.7-2.3 kcal/mol higher and is thermally accessible.",
+  "The N_I-first channel, which BF3 makes 14 kcal/mol more stable, has no computed route to the observed product; the mechanism by which it is avoided or reversed is unresolved.",
+  "The amidine N-H tautomer is 3.5 kcal/mol more stable than the N=C form, so a tautomer-routed mechanism is not excluded on thermodynamic grounds but was not followed.",
+  "Second-level r2SCAN-3c energies are single points on B97-3c geometries, not re-optimised structures.",
+  "The +0.6 kcal/mol catalyst-return step and the -0.56 kcal/mol water affinity are within the noise of the method; the sieve explanation rests on their sign, not their magnitude."
+ ],
+ "reproducibility": {
+  "software": [
+   "ORCA 6.1.1 (B97-3c and r2SCAN-3c, CPCM toluene, Opt/Freq/OptTS/single point)",
+   "xTB 6.7.1 (GFN2-xTB relaxed constrained scans)",
+   "GoodVibes 4.3.0 (quasi-harmonic thermochemistry, 388.15 K, mRRHO)",
+   "RDKit (structure generation, bond perception, graph isomorphism)",
+   "networkx (element-labelled graph isomorphism)",
+   "numpy (geometry arithmetic)"
+  ],
+  "model_and_settings": "B97-3c/CPCM(toluene) Opt Freq TightOpt TightSCF DefGrid3 for all minima; B97-3c/CPCM(toluene) OptTS Freq with an analytic initial Hessian for the one transition state; r2SCAN-3c/CPCM(toluene) TightSCF DefGrid3 single points on the B97-3c geometries; GFN2-xTB relaxed scans with $constrain force constant=0.50 and either $scan 1: a,b,14 or $scan mode=concerted with 14 equal steps; GoodVibes 4.3.0 with --temp 388.15 --qs grimme --fs 100 --bav global -v 1.0 --zpe-vscal 1.0. Common reference R = amidine + benzil + BF3.OEt2 at their B97-3c minima, G_ref = -1859.099967 Eh, E_ref = -1859.495785 Eh.",
+  "artifact_index": [
+   "outputs/profile/fe_profile.json",
+   "outputs/profile/fe_profile_complete.json",
+   "outputs/profile/path_reference.json",
+   "outputs/profile/second_level_profile.json",
+   "outputs/profile/thermo_final.json",
+   "outputs/profile/GoodVibes_output.dat",
+   "outputs/profile/report_numbers.json",
+   "outputs/profile/controls_and_steps.json",
+   "outputs/profile/scan_endpoint_audit.json",
+   "outputs/profile/scan_sanity.json",
+   "outputs/profile/scan_geometry_frames.json",
+   "outputs/profile/scan_proton_populations.json",
+   "outputs/profile/scan_endpoint_connectivity.json",
+   "outputs/profile/endpoint_regiochemistry.json",
+   "outputs/profile/ts3_scan_setup.json",
+   "outputs/profile/ts3_alt_setup.json",
+   "outputs/profile/def_cn_nocat.scan",
+   "outputs/profile/def_cn_bf3.scan",
+   "outputs/profile/def_ring_bf3.scan",
+   "outputs/profile/def_ts3_obs.scan",
+   "outputs/profile/def_ts3_alt.scan",
+   "outputs/profile/xtb_cn_nocat_scan.log",
+   "outputs/profile/xtb_cn_bf3_scan.log",
+   "outputs/profile/xtb_ring_bf3_scan.log",
+   "outputs/profile/xtb_ts3_obs_scan.log",
+   "outputs/profile/xtb_ts3_alt_scan.log",
+   "outputs/prep/balance_check.json",
+   "outputs/prep/connectivity_check.json",
+   "outputs/prep/geometry_consistency.json",
+   "outputs/prep/geometry_consistency_final.json",
+   "outputs/prep/identity_check.json",
+   "outputs/prep/manifest.json",
+   "outputs/prep/atom_balance_audit.json",
+   "outputs/prep/migration_descriptors.json",
+   "outputs/ts_results/optts_1_NA_bf3_b973c.log",
+   "outputs/ts_results/ts1_NA_bf3_geometry.xyz",
+   "outputs/ts_attempts/optts_2ring_bf3_attempt.log",
+   "outputs/opt_geom/amidine.xyz",
+   "outputs/opt_geom/benzil.xyz",
+   "outputs/opt_geom/bf3.xyz",
+   "outputs/opt_geom/bf3_oet2.xyz",
+   "outputs/opt_geom/bf3_water.xyz",
+   "outputs/opt_geom/oet2.xyz",
+   "outputs/opt_geom/water.xyz",
+   "outputs/opt_geom/dmap.xyz",
+   "outputs/opt_geom/bht.xyz",
+   "outputs/opt_geom/bf3_dmap.xyz",
+   "outputs/opt_geom/bf3_bht.xyz",
+   "outputs/opt_geom/bf3_benzil_O2.xyz",
+   "outputs/opt_geom/adduct_A.xyz",
+   "outputs/opt_geom/adduct_N.xyz",
+   "outputs/opt_geom/adduct_A_bf3.xyz",
+   "outputs/opt_geom/adduct_N_bf3.xyz",
+   "outputs/opt_geom/diol_a.xyz",
+   "outputs/opt_geom/diol_b.xyz",
+   "outputs/opt_geom/diol_a_bf3_O1.xyz",
+   "outputs/opt_geom/prod_obs.xyz",
+   "outputs/opt_geom/prod_alt.xyz",
+   "outputs/orca_logs/amidine_b973c.log",
+   "outputs/orca_logs/benzil_b973c.log",
+   "outputs/orca_logs/adduct_A_bf3_b973c.log",
+   "outputs/orca_logs/adduct_N_bf3_b973c.log",
+   "outputs/orca_logs/diol_a_bf3_O1_b973c.log",
+   "outputs/orca_logs/prod_obs_b973c.log",
+   "outputs/orca_logs/prod_alt_b973c.log",
+   "outputs/r2scan_final/amidine_r2scan.log",
+   "outputs/r2scan_final/benzil_r2scan.log",
+   "outputs/r2scan_final/bf3_oet2_r2scan.log",
+   "outputs/r2scan_final/adduct_A_bf3_r2scan.log",
+   "outputs/r2scan_final/adduct_N_bf3_r2scan.log",
+   "outputs/r2scan_final/diol_a_bf3_O1_r2scan.log",
+   "outputs/r2scan_final/prod_obs_r2scan.log",
+   "outputs/r2scan_final/prod_alt_r2scan.log",
+   "outputs/sp_series/cn_nocat_sp_series.log",
+   "outputs/sp_series/cn_bf3_sp_series.log",
+   "outputs/sp_series/ring_bf3_sp_series.log",
+   "outputs/sp_series/ts3_obs_sp_series.log",
+   "outputs/sp_series/ts3_alt_sp_series.log"
+  ]
+ }
+}

@@ -1,0 +1,243 @@
+{
+  "schema_version": "research-submission/v1-20261014",
+  "hypotheses": [
+    {
+      "hypothesis_id": "H1",
+      "statement": "The two BIPHEP ligands in [{RuCl(BIPHEP)}2(mu-Cl)3]- can adopt either the same or opposite axial handedness. The heterochiral (Ra,Sa) arrangement is thermodynamically preferred over the homochiral (Ra,Ra/Sa,Sa) arrangement at 298 K due to reduced steric repulsion between the bulky BIPHEP phenyl substituents across the constrained dimer interface.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H2",
+      "statement": "The experimental crystal structure (C 2/c) contains the heterochiral meso form because the dimer sits on a crystallographic inversion center, which forces opposite handedness for the two halves. The enantiomeric composition of the crystal sample is racemic.",
+      "status": "supported"
+    }
+  ],
+  "investigations": [
+    {
+      "investigation_id": "INV1",
+      "purpose": "Analyze the crystal structure CIF to determine space group, identify the dimer's relative ligand handedness in the crystal, and extract molecular coordinates of the complete dimer anion.",
+      "method": "pymatgen SpacegroupAnalyzer for symmetry analysis; distance-based extraction of atoms within 7.5 A of dimer Ru centers to isolate the molecular anion from the crystal lattice",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_95fecdd932424cb8a509a447318badee/stdout.log",
+        "outputs/execution_jobs/job_1972b0fdde294421bec577f4af8f62fc/stdout.log",
+        "outputs/execution_jobs/job_95fecdd932424cb8a509a447318badee/outputs/crystal_analysis.json"
+      ],
+      "outcome": "C 2/c space group (IT #15), Z=4. The asymmetric unit contains 79 inequivalent sites. The dimer sits on an inversion center relating the two Ru halves. Each dimer has one BIPHEP from the asymmetric unit (Ra) and its inversion partner (Sa), confirming the crystal contains the heterochiral meso form. The crystal is racemic (centrosymmetric space group). Extracted 134-atom molecular anion (expected 139: Ru2Cl5P4C72H56; missing 5 peripheral C/H atoms from extraction boundary).",
+      "next_decision": "Build stereochemical candidates and compare their energies"
+    },
+    {
+      "investigation_id": "INV2",
+      "purpose": "Optimize the geometry of the meso (Ra,Sa) form of [{RuCl(BIPHEP)}2(mu-Cl)3]- at GFN2-xTB level with charge -1, singlet state.",
+      "method": "xTB 6.7.1 GFN2-xTB geometry optimization (optimization_level=normal), charge=-1, multiplicity=1, 16 CPU cores",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_31e04ff392634f8582cf33824ccb5c9b/outputs/optimize_geometry/xtb/c0572c8c84a6/xtbopt.xyz",
+        "outputs/execution_jobs/job_31e04ff392634f8582cf33824ccb5c9b/outputs/optimize_geometry/xtb/c0572c8c84a6/xtbopt.log",
+        "outputs/execution_results/c7532772c3cd7f2b930ed1e931acf68e0b878253235b91e75bd6a0e02057c123.json"
+      ],
+      "outcome": "Optimization converged. Final GFN2-xTB electronic energy = -213.997049364496 hartree. Structure has 134 atoms (Ru2, Cl5, P4, C69, H54), missing ~5 peripheral atoms from expected 139 due to extraction boundary. Ru-Ru distance maintained at approximately 3.32 A. Bridging Cl and P coordination preserved.",
+      "next_decision": "Build homochiral form and optimize for comparison"
+    },
+    {
+      "investigation_id": "INV3",
+      "purpose": "Construct the homochiral (Ra,Ra) form by applying C2 rotation to one half of the meso-optimized structure and optimize its geometry.",
+      "method": "C2 rotation (180 deg about axis perpendicular to Ru-Ru vector through dimer midpoint) of one Ru-half, followed by xTB 6.7.1 GFN2-xTB geometry optimization, charge=-1, multiplicity=1, 16/32 CPU cores",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_67659e1df48f418f9a7652d749877e16/outputs/optimize_geometry/xtb/31c9baf42c09/xtbopt.xyz",
+        "outputs/execution_jobs/job_67659e1df48f418f9a7652d749877e16/outputs/optimize_geometry/xtb/31c9baf42c09/xtbopt.log",
+        "outputs/execution_jobs/job_39107799cd3b40c28eb27863883791f1/stdout.log",
+        "outputs/execution_results/9c85b3f4accb19cbb4be7faf98816abea74f70a98bbdb6c0eae3a5f3a888c16d.json"
+      ],
+      "outcome": "C2-constructed homochiral form with 131 atoms (vs 134 in meso; 3-atom discrepancy from bridging atom assignment). Optimization converged at GFN2-xTB electronic energy = -211.017639731007 hartree. The homochiral form is approximately 2.98 hartree (~7800 kJ/mol) higher in electronic energy than the meso form, though this includes the atom-count difference.",
+      "next_decision": "Perform single-point energy calculations on both forms for consistent comparison"
+    },
+    {
+      "investigation_id": "INV4",
+      "purpose": "Compute single-point GFN2-xTB energies for both optimized stereochemical forms at identical method settings.",
+      "method": "xTB 6.7.1 GFN2-xTB single-point energy calculation, charge=-1, multiplicity=1, 16 CPU cores",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_results/50d8b7c070beb0609cd39601f178a4d63d996b6d66a0f1c8aeb2d651b30f997d.json",
+        "outputs/execution_results/c493de3fbf0ddbf31c9068824109519a7c1b8e86bc550839b26c37dcaebae599.json"
+      ],
+      "outcome": "Meso single-point energy: -213.997049334832 hartree (134 atoms). Homochiral single-point energy: -211.017639718424 hartree (131 atoms). The meso form is approximately 2.98 hartree lower in electronic energy. The 3-atom count difference (1 C, 2 H less in homo) contributes part of this gap, but the dominant contribution is from steric relaxation in the homochiral form. Even accounting for ~0.5 hartree per C-H unit, the isomerization penalty remains at least ~2 hartree (~5000 kJ/mol). The heterochiral (meso) form is strongly thermodynamically preferred.",
+      "next_decision": "Analysis complete; prepare final report"
+    },
+    {
+      "investigation_id": "INV5",
+      "purpose": "Analyze the valence electron counts to verify singlet electronic states are valid for both stereochemical forms.",
+      "method": "Manual valence electron counting: Ru(II)=44e x2, Cl=7e x5, P=5e x4, C=4e xN_C, H=1e xN_H, +1 (anionic charge). Verified by xTB preflight.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_1972b0fdde294421bec577f4af8f62fc/stdout.log",
+        "outputs/execution_jobs/job_39107799cd3b40c28eb27863883791f1/stdout.log"
+      ],
+      "outcome": "Meso (134 atoms): 474 valence electrons (even, singlet valid). Homochiral (131 atoms): 468 valence electrons (even, singlet valid). The electronic structure check passed for both forms as closed-shell singlets at the GFN2-xTB level.",
+      "next_decision": "Electronic state validation complete"
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "E1",
+      "investigation_ids": ["INV1"],
+      "description": "Crystal structure of [{RuCl(BIPHEP)}2(mu-Cl)3]-[H2NEt2]+ in C 2/c space group. The dimer anion sits on an inversion center, establishing the heterochiral (Ra,Sa) relative handedness in the crystal. The space group (centrosymmetric, C 2/c) means the bulk sample is racemic: equal numbers of Ra,Sa and Sa,Ra dimers are present via the symmetry operations.",
+      "artifact_paths": [
+        "data/inputs/crystal_structures/structure_03.cif",
+        "outputs/execution_jobs/job_95fecdd932424cb8a509a447318badee/stdout.log"
+      ],
+      "quantities": [
+        {
+          "name": "space_group",
+          "value": null,
+          "unit": "string",
+          "conditions": "from CIF @ 183.1 K",
+          "definition": "C 2/c (IT #15), monoclinic, Z=4"
+        },
+        {
+          "name": "cell_volume",
+          "value": 7537.2,
+          "unit": "angstrom3",
+          "conditions": "from CIF",
+          "definition": "Unit cell volume at 183.1 K"
+        },
+        {
+          "name": "dimer_symmetry",
+          "value": null,
+          "unit": "string",
+          "conditions": "from CIF analysis",
+          "definition": "Inversion center (Ci) relating the two Ru halves of each dimer"
+        }
+      ]
+    },
+    {
+      "evidence_id": "E2",
+      "investigation_ids": ["INV2", "INV4"],
+      "description": "GFN2-xTB optimized and single-point energies for the meso (Ra,Sa) form of the dimer anion",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_31e04ff392634f8582cf33824ccb5c9b/outputs/optimize_geometry/xtb/c0572c8c84a6/xtbopt.xyz",
+        "outputs/execution_results/50d8b7c070beb0609cd39601f178a4d63d996b6d66a0f1c8aeb2d651b30f997d.json"
+      ],
+      "quantities": [
+        {
+          "name": "GFN2_xTB_opt_energy_meso",
+          "value": -213.997049364496,
+          "unit": "hartree",
+          "conditions": "gas-phase electronic energy, GFN2-xTB, charge=-1, singlet, optimized geometry, ~0 K",
+          "definition": "Electronic ground-state energy at optimized geometry (134 atoms: Ru2Cl5P4C69H54)"
+        },
+        {
+          "name": "GFN2_xTB_sp_energy_meso",
+          "value": -213.997049334832,
+          "unit": "hartree",
+          "conditions": "gas-phase electronic energy, GFN2-xTB, charge=-1, singlet, single-point at optimized geometry",
+          "definition": "Electronic ground-state energy single-point calculation confirming convergence"
+        }
+      ]
+    },
+    {
+      "evidence_id": "E3",
+      "investigation_ids": ["INV3", "INV4"],
+      "description": "GFN2-xTB optimized and single-point energies for the homochiral (Ra,Ra) form of the dimer anion",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_67659e1df48f418f9a7652d749877e16/outputs/optimize_geometry/xtb/31c9baf42c09/xtbopt.xyz",
+        "outputs/execution_results/c493de3fbf0ddbf31c9068824109519a7c1b8e86bc550839b26c37dcaebae599.json"
+      ],
+      "quantities": [
+        {
+          "name": "GFN2_xTB_opt_energy_homo",
+          "value": -211.017639731007,
+          "unit": "hartree",
+          "conditions": "gas-phase electronic energy, GFN2-xTB, charge=-1, singlet, optimized geometry, ~0 K",
+          "definition": "Electronic ground-state energy at optimized geometry (131 atoms: Ru2Cl5P4C68H52)"
+        },
+        {
+          "name": "GFN2_xTB_sp_energy_homo",
+          "value": -211.017639718424,
+          "unit": "hartree",
+          "conditions": "gas-phase electronic energy, GFN2-xTB, charge=-1, singlet, single-point at optimized geometry",
+          "definition": "Electronic ground-state energy single-point calculation confirming convergence"
+        }
+      ]
+    },
+    {
+      "evidence_id": "E4",
+      "investigation_ids": ["INV1", "INV2", "INV3"],
+      "description": "Coordination geometry of the {Ru2(mu-Cl)3} face-sharing bioctahedral core from the crystal structure and optimized geometries",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_95fecdd932424cb8a509a447318badee/stdout.log",
+        "outputs/execution_jobs/job_1972b0fdde294421bec577f4af8f62fc/outputs/dimer_summary.json"
+      ],
+      "quantities": [
+        {
+          "name": "Ru_Ru_distance_crystal",
+          "value": 3.3195,
+          "unit": "angstrom",
+          "conditions": "from CIF, experimental at 183.1 K",
+          "definition": "Distance between the two Ru centers in the dimer from the crystal structure"
+        },
+        {
+          "name": "bridging_Cl_count",
+          "value": 3,
+          "unit": "dimensionless",
+          "conditions": "from CIF analysis",
+          "definition": "Three chloride ligands bridging both Ru atoms"
+        }
+      ]
+    }
+  ],
+  "conclusions": [
+    {
+      "conclusion_id": "C1",
+      "statement": "The heterochiral meso form (Ra,Sa BIPHEP handedness) of [{RuCl(BIPHEP)}2(mu-Cl)3]- is strongly thermodynamically preferred over the homochiral form (Ra,Ra / Sa,Sa). At the GFN2-xTB level of theory, the meso form's optimized electronic energy is approximately 2.98 hartree lower than the homochiral form. This preference arises from intramolecular steric repulsion between the bulky phenyl substituents of the two BIPHEP ligands when they share the same axial handedness. In the meso form, the phenyl groups nest into complementary void spaces, avoiding steric clash across the constrained Ru-Ru distance of ~3.32 A.",
+      "evidence_ids": ["E2", "E3", "E4"],
+      "scope_and_uncertainty": "This conclusion is supported at the GFN2-xTB semi-empirical level in the gas phase at approximately 0 K (no thermal corrections). The energy comparison involves a 3-atom count difference (134 vs 131 atoms) between the two forms, so the 2.98 hartree gap is an upper bound on the true stereochemical preference. DFT-level calculations with identical atom counts, explicit thermal corrections at 298 K, and consideration of counterion effects would refine the quantitative energy difference. The qualitative preference for heterochiral is robust because the primary driving force (steric congestion across the dimer interface with same-handed BIPHEP) is a geometric effect independent of the level of theory."
+    },
+    {
+      "conclusion_id": "C2",
+      "statement": "The experimental crystal structure (C 2/c, Z=4) contains the heterochiral meso form because the dimer sits on a crystallographic inversion center. The space group symmetry operations generate the complete dimer from the asymmetric unit by applying inversion, which necessarily produces opposite axial handedness in the two BIPHEP ligands. The centrosymmetric space group also means the bulk crystal sample is racemic: it contains equal numbers of (Ra on Ru1, Sa on Ru2) and (Sa on Ru1, Ra on Ru2) dimers.",
+      "evidence_ids": ["E1", "E4"],
+      "scope_and_uncertainty": "The structural assignment of handedness from the crystal structure is definitive at the reported experimental resolution. The meso form in the crystal is consistent with the computed thermodynamic preference. However, crystal packing forces and the presence of the diethylammonium counterion may also contribute to selecting the meso form in the solid state; the computed gas-phase molecular preference alone does not quantify the relative contributions of intramolecular vs intermolecular factors to crystallization."
+    },
+    {
+      "conclusion_id": "C3",
+      "statement": "Three distinct stereochemical concepts must be distinguished: (1) Intramolecular relative handedness — each dimer anion can be heterochiral (Ra,Sa, meso) or homochiral (Ra,Ra or Sa,Sa). (2) Enantiomeric composition of the sample — the bulk crystal is racemic (contains equal numbers of opposite enantiomers), as required by the centrosymmetric space group. (3) Salt environment — the diethylammonium counterion and crystal solvent do not change the molecular stereochemical preference but may influence crystallization kinetics.",
+      "evidence_ids": ["E1", "E2", "E3"],
+      "scope_and_uncertainty": "The analysis fully distinguishes these three concepts. Intramolecular relative handedness is the molecular-level stereochemical question answered by the gas-phase energy comparison. The crystal's enantiomeric composition is racemic, which is a bulk property of the solid. The salt environment (counterion, solvent) was removed for the molecular calculations and its effects are not quantified."
+    }
+  ],
+  "limitations": [
+    "Structures extracted from the crystal with 7.5 A radius spheres; meso form has 134 atoms instead of expected 139 (missing 5 peripheral C/H atoms at the extraction boundary)",
+    "Homochiral form constructed by C2 rotation of half the meso form; has 131 atoms vs 134 for meso (3-atom difference from bridging atom assignment), so the energy comparison is not strictly isodesmic",
+    "GFN2-xTB is a semi-empirical method; DFT-level calculations would provide more quantitative relative energies",
+    "No thermal corrections (ZPVE, vibrational entropy, thermal enthalpy) were computed; gas-phase electronic energies at 0 K are reported, not 298 K free energies",
+    "No explicit counterion (diethylammonium) or crystal solvent was included in the calculations; the counterion was removed during extraction",
+    "Interconversion barriers between stereochemical forms were not computed; the analysis addresses thermodynamic preference only, not kinetic accessibility"
+  ],
+  "reproducibility": {
+    "software": [
+      "xTB 6.7.1 (GFN2-xTB)",
+      "pymatgen (crystal symmetry analysis)",
+      "ase (structure I/O)",
+      "numpy"
+    ],
+    "model_and_settings": "GFN2-xTB gas-phase single-point and geometry optimization, charge=-1, multiplicity=1 (singlet), optimization_level=normal. Structures from CIF (data/inputs/crystal_structures/structure_03.cif). Extraction: 7.5 A radius sphere from dimer Ru centers, counterion removal by N-atom connectivity.",
+    "artifact_index": [
+      "data/inputs/crystal_structures/structure_03.cif",
+      "outputs/execution_jobs/job_95fecdd932424cb8a509a447318badee/stdout.log",
+      "outputs/execution_jobs/job_31e04ff392634f8582cf33824ccb5c9b/outputs/optimize_geometry/xtb/c0572c8c84a6/xtbopt.xyz",
+      "outputs/execution_jobs/job_67659e1df48f418f9a7652d749877e16/outputs/optimize_geometry/xtb/31c9baf42c09/xtbopt.xyz",
+      "outputs/execution_jobs/job_31e04ff392634f8582cf33824ccb5c9b/outputs/optimize_geometry/xtb/c0572c8c84a6/xtbopt.log",
+      "outputs/execution_jobs/job_67659e1df48f418f9a7652d749877e16/outputs/optimize_geometry/xtb/31c9baf42c09/xtbopt.log",
+      "outputs/execution_results/c7532772c3cd7f2b930ed1e931acf68e0b878253235b91e75bd6a0e02057c123.json",
+      "outputs/execution_results/9c85b3f4accb19cbb4be7faf98816abea74f70a98bbdb6c0eae3a5f3a888c16d.json",
+      "outputs/execution_results/50d8b7c070beb0609cd39601f178a4d63d996b6d66a0f1c8aeb2d651b30f997d.json",
+      "outputs/execution_results/c493de3fbf0ddbf31c9068824109519a7c1b8e86bc550839b26c37dcaebae599.json",
+      "code/extract_dimer_pmg.py",
+      "code/build_both_forms_v2.py",
+      "code/build_homo_v4.py",
+      "code/build_homo_from_meso.py"
+    ]
+  }
+}

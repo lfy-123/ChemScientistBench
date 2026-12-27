@@ -1,0 +1,584 @@
+{
+  "case_id": "case_08",
+  "models": [
+    {
+      "id": "model_xtb",
+      "description": "GFN2-xTB semiempirical calculations with ALPB(CHCl3) solvation for all complexes (charge +1, closed-shell singlet unless noted); geometry optimizations, constrained relaxed scans (C9-C11 ring opening, N3-C11 attack, C2-C9 closure), and analytical Hessians giving 298.15 K Gibbs corrections.",
+      "conditions": {
+        "software": "xtb 6.7.1",
+        "method": "GFN2-xTB",
+        "solvation": "ALPB, chloroform",
+        "temperature_K": 298.15,
+        "charge": 1,
+        "multiplicity": 1,
+        "note": "free molecules A and B computed at charge 0"
+      },
+      "approximations": [
+        "semiempirical GFN2 Hamiltonian; no dispersion corrections beyond the built-in term",
+        "single (S,S)-tert-butyl-PyBOX ligand conformation family carried into the mechanistic scans",
+        "OTf modeled as kappa1-bound through the anionic oxygen trans to the pyridine N",
+        "transition states taken as constrained-relaxed-scan maxima and validated by Hessian imaginary-mode analysis, not re-optimized as stationary points",
+        "closed-shell singlet electronic structure for all Ni(II) complexes (triplet SP checks ~25-28 kcal higher at xtb)"
+      ]
+    },
+    {
+      "id": "model_dft",
+      "description": "r2SCAN-3c density-functional single-point energies (SMD(CHCl3), TightSCF) on the GFN2-xTB geometries; final Gibbs energies combine DFT electronic energies with xTB Hessian thermal corrections (DFT//GFN2-xTB).",
+      "conditions": {
+        "software": "ORCA (r2SCAN-3c composite: r2SCAN functional, def2-mTZVP basis, D4 dispersion, gCP)",
+        "solvation": "SMD, chloroform",
+        "scf": "TightSCF",
+        "temperature_K": 298.15,
+        "charge": 1,
+        "multiplicity": 1
+      },
+      "approximations": [
+        "single-point energies on xtb geometries (no DFT geometry re-optimization)",
+        "Gibbs corrections taken from GFN2-xTB Hessians (including the scan-maximum transition states, which carry a small residual-gradient caveat)",
+        "closed-shell singlet at DFT level (no DFT triplet verification)"
+      ]
+    }
+  ],
+  "states": [
+    {
+      "id": "core",
+      "molecular_identity": "[Ni(L)(OTf)]+ cation; L = (S,S)-tert-butyl PyBOX; reference catalyst fragment",
+      "charge": 1,
+      "multiplicity": 1,
+      "geometry_file": "outputs/geoms4/niLotf_s_opt.xyz",
+      "evidence_ids": ["ev_xtb_opt_core", "ev_xtb_hess_core", "ev_dft_core"]
+    },
+    {
+      "id": "A",
+      "molecular_identity": "benzothiazole (C7H5NS), free molecule",
+      "charge": 0,
+      "multiplicity": 1,
+      "geometry_file": "outputs/execution_jobs/job_8b9415ee725f41d596259ad951eec94f/xtbopt.xyz",
+      "evidence_ids": ["ev_xtb_opt_a", "ev_xtb_hess_a", "ev_dft_a"]
+    },
+    {
+      "id": "B",
+      "molecular_identity": "(1-methyl-1H-imidazol-2-yl)(3-phenylbicyclo[1.1.0]butan-1-yl)methanone, free molecule",
+      "charge": 0,
+      "multiplicity": 1,
+      "geometry_file": "outputs/b_geoms/B_c0_opt.xyz",
+      "evidence_ids": ["ev_build_b", "ev_xtb_hess_b", "ev_dft_b"]
+    },
+    {
+      "id": "SC",
+      "molecular_identity": "[Ni(L)(OTf)(B-kappaO)]+ substrate complex: B bound through the carbonyl O8 (Ni-O8 1.91 A), OTf kappa1 trans to pyridine N; bicyclobutane intact",
+      "charge": 1,
+      "multiplicity": 1,
+      "geometry_file": "outputs/execution_jobs/job_1a5c70a4b62040f3a10531fb5ae7268b/xtbopt.xyz",
+      "atom_mapping": {
+        "note": "0-based indices in these complex files: L 0-50, Ni 51, OTf 52-59, B 60-91 (B atom_id n -> index 59+n), A 92-105 (A atom_id n -> index 91+n); benzothiazole C2 = index 97, N3 = index 98; BCB bridgeheads C9 = 68, C11 = 70",
+        "B_atom_ids": "1-18 heavy (9 = acyl-bearing bridgehead, 11 = phenyl-bearing bridgehead, 8 = carbonyl O, 5 = imidazole N), then hydrogens",
+        "A_atom_ids": "1-9 heavy in mapped-SMILES order (6 = C2, 7 = N3, 5 = S), then hydrogens"
+      },
+      "evidence_ids": ["ev_build_sc", "ev_xtb_opt_sc", "ev_xtb_hess_sc", "ev_dft_sc"]
+    },
+    {
+      "id": "INT2",
+      "molecular_identity": "N-alkylated benzothiazolium-enolate intermediate: benzothiazole N3 bonded to the phenyl-bearing bridgehead C11 (1.49 A), BCB central bond C9-C11 opened (2.09 A), C9 enolate bound to Ni through O8",
+      "charge": 1,
+      "multiplicity": 1,
+      "geometry_file": "outputs/execution_jobs/job_8b49cc9bac94460e8a654f0984797a73/xtbopt.xyz",
+      "atom_mapping": {
+        "note": "same layout as SC; new bonds N3(A:7)-C11(B:11) formed, C9(B:9)-C11(B:11) broken",
+        "product_C2_target": "benzothiazole C2 (A:6) corresponds to product P atom_id 27 (the prediction-target saturated CH)"
+      },
+      "evidence_ids": ["ev_xtb_scan_attack", "ev_xtb_ohess_int2", "ev_dft_int2", "ev_xtb_triplet_int2"]
+    },
+    {
+      "id": "TS_R",
+      "molecular_identity": "C2-C9 bond-forming closure transition state leading to the R-configured saturated CH (C2); relaxed-scan maximum with one imaginary frequency along the C2-C9 coordinate",
+      "charge": 1,
+      "multiplicity": 1,
+      "geometry_file": "outputs/ts_geoms/TS_R.xyz",
+      "evidence_ids": ["ev_xtb_scan_close_r", "ev_xtb_hess_ts_r", "ev_dft_ts_r"]
+    },
+    {
+      "id": "TS_S",
+      "molecular_identity": "C2-C9 bond-forming closure transition state leading to the S-configured saturated CH (C2); relaxed-scan maximum with one imaginary frequency along the C2-C9 coordinate",
+      "charge": 1,
+      "multiplicity": 1,
+      "geometry_file": "outputs/ts_geoms/TS_S.xyz",
+      "evidence_ids": ["ev_xtb_scan_close_s", "ev_xtb_hess_ts_s", "ev_dft_ts_s"]
+    },
+    {
+      "id": "P_R",
+      "molecular_identity": "cycloadduct product complex with R configuration at the saturated CH (benzothiazole C2, product atom_id 27): optimized minimum",
+      "charge": 1,
+      "multiplicity": 1,
+      "geometry_file": "outputs/execution_jobs/job_f2a8f945a730492eb6e421ddb2eead55/xtbopt.xyz",
+      "atom_mapping": {
+        "note": "product molecule = atoms 60-105 of the complex (B then A); the single stereocenter is benzothiazole C2 (A:6, local index 37 of the 46-atom product); CIP assigned from 3D as R",
+        "product_atom_id_27": "benzothiazole C2 (saturated CH bonded to S, N3 and the acyl-bearing bridgehead C9)"
+      },
+      "evidence_ids": ["ev_xtb_scan_close_r", "ev_xtb_ohess_p_r", "ev_dft_p_r", "ev_rdkit_cip"]
+    },
+    {
+      "id": "P_S",
+      "molecular_identity": "cycloadduct product complex with S configuration at the saturated CH (benzothiazole C2): optimized minimum",
+      "charge": 1,
+      "multiplicity": 1,
+      "geometry_file": "outputs/execution_jobs/job_c3c2d4706ce84abeb6d106bca95e924b/xtbopt.xyz",
+      "atom_mapping": {
+        "note": "same mapping as P_R; CIP assigned from 3D as S"
+      },
+      "evidence_ids": ["ev_xtb_scan_close_s", "ev_xtb_ohess_p_s", "ev_dft_p_s", "ev_rdkit_cip"]
+    }
+  ],
+  "metrics": [
+    {
+      "id": "m_xtb_dgact_R",
+      "quantity": "Gibbs activation energy of the C2-C9 closure step to the R product",
+      "value": 12.59,
+      "unit": "kcal/mol",
+      "definition": "G(TS_R) - G(INT2), both GFN2-xTB/ALPB(CHCl3) Gibbs energies at 298.15 K from xtb Hessians; subtraction order TS_R minus INT2",
+      "reference_states": ["INT2"],
+      "conditions": {"model": "model_xtb", "temperature_K": 298.15},
+      "evidence_ids": ["ev_xtb_hess_ts_r", "ev_xtb_ohess_int2"]
+    },
+    {
+      "id": "m_xtb_dgact_S",
+      "quantity": "Gibbs activation energy of the C2-C9 closure step to the S product",
+      "value": 14.03,
+      "unit": "kcal/mol",
+      "definition": "G(TS_S) - G(INT2), both GFN2-xTB/ALPB(CHCl3) Gibbs energies at 298.15 K; subtraction order TS_S minus INT2",
+      "reference_states": ["INT2"],
+      "conditions": {"model": "model_xtb", "temperature_K": 298.15},
+      "evidence_ids": ["ev_xtb_hess_ts_s", "ev_xtb_ohess_int2"]
+    },
+    {
+      "id": "m_xtb_ddg",
+      "quantity": "enantioselectivity-determining free-energy difference",
+      "value": 1.44,
+      "unit": "kcal/mol",
+      "definition": "delta-delta-G-act = DeltaG-act(S) - DeltaG-act(R) = G(TS_S) - G(TS_R) at GFN2-xTB/ALPB(CHCl3) level (298.15 K); positive value means the R pathway is favored",
+      "reference_states": ["TS_R", "TS_S"],
+      "conditions": {"model": "model_xtb", "temperature_K": 298.15},
+      "evidence_ids": ["ev_xtb_hess_ts_r", "ev_xtb_hess_ts_s"]
+    },
+    {
+      "id": "m_xtb_er",
+      "quantity": "predicted enantiomeric ratio from xtb Gibbs barriers (R:S)",
+      "value": 92.0,
+      "unit": "percent R",
+      "definition": "R fraction = exp(-DeltaG-act(R)/RT) / [exp(-DeltaG-act(R)/RT) + exp(-DeltaG-act(S)/RT)] with DeltaG-act(R)=12.59, DeltaG-act(S)=14.03 kcal/mol at 298.15 K; reported as percent of major (R) enantiomer",
+      "reference_states": ["TS_R", "TS_S"],
+      "conditions": {"model": "model_xtb", "temperature_K": 298.15},
+      "evidence_ids": ["ev_xtb_hess_ts_r", "ev_xtb_hess_ts_s"]
+    },
+    {
+      "id": "m_dft_dgact_R",
+      "quantity": "DFT Gibbs activation energy of the closure step to the R product",
+      "value": 10.85,
+      "unit": "kcal/mol",
+      "definition": "[E_r2SCAN-3c(TS_R) - E_r2SCAN-3c(INT2)] + [G_xtb(TS_R) - G_xtb(INT2)]; r2SCAN-3c/SMD(CHCl3) single points on xtb geometries with xtb Gibbs corrections; subtraction order TS_R minus INT2",
+      "reference_states": ["INT2"],
+      "conditions": {"model": "model_dft", "temperature_K": 298.15},
+      "evidence_ids": ["ev_dft_ts_r", "ev_dft_int2", "ev_xtb_hess_ts_r", "ev_xtb_ohess_int2"]
+    },
+    {
+      "id": "m_dft_dgact_S",
+      "quantity": "DFT Gibbs activation energy of the closure step to the S product",
+      "value": 13.77,
+      "unit": "kcal/mol",
+      "definition": "[E_r2SCAN-3c(TS_S) - E_r2SCAN-3c(INT2)] + [G_xtb(TS_S) - G_xtb(INT2)]; subtraction order TS_S minus INT2",
+      "reference_states": ["INT2"],
+      "conditions": {"model": "model_dft", "temperature_K": 298.15},
+      "evidence_ids": ["ev_dft_ts_s", "ev_dft_int2", "ev_xtb_hess_ts_s", "ev_xtb_ohess_int2"]
+    },
+    {
+      "id": "m_dft_ddg",
+      "quantity": "enantioselectivity-determining free-energy difference at the DFT level",
+      "value": 2.92,
+      "unit": "kcal/mol",
+      "definition": "delta-delta-G-act = DeltaG-act(S) - DeltaG-act(R) at r2SCAN-3c/SMD(CHCl3)//GFN2-xTB with xtb Gibbs corrections; positive value means the R pathway is favored",
+      "reference_states": ["TS_R", "TS_S"],
+      "conditions": {"model": "model_dft", "temperature_K": 298.15},
+      "evidence_ids": ["ev_dft_ts_r", "ev_dft_ts_s", "ev_xtb_hess_ts_r", "ev_xtb_hess_ts_s"]
+    },
+    {
+      "id": "m_dft_er",
+      "quantity": "predicted enantiomeric ratio from DFT Gibbs barriers (R:S)",
+      "value": 99.3,
+      "unit": "percent R",
+      "definition": "R fraction from DeltaG-act(R)=10.85 and DeltaG-act(S)=13.77 kcal/mol at 298.15 K; reported as percent of major (R) enantiomer",
+      "reference_states": ["TS_R", "TS_S"],
+      "conditions": {"model": "model_dft", "temperature_K": 298.15},
+      "evidence_ids": ["ev_dft_ts_r", "ev_dft_ts_s", "ev_xtb_hess_ts_r", "ev_xtb_hess_ts_s"]
+    },
+    {
+      "id": "m_exp_ddg",
+      "quantity": "experimental enantioselectivity expressed as a free-energy difference (derived from the supplied 92.5:7.5 er)",
+      "value": 1.49,
+      "unit": "kcal/mol",
+      "definition": "Delta-delta-G = -RT ln(minor/major fraction) with er = 92.5:7.5 at 298.15 K; derived from the supplied experimental fact PI4, not independently computed here",
+      "reference_states": [],
+      "conditions": {"temperature_K": 298.15, "source": "supplied experimental er 92.5:7.5"},
+      "evidence_ids": []
+    },
+    {
+      "id": "m_bind_xtb",
+      "quantity": "bicyclobutane binding free energy to the [NiL(OTf)]+ fragment",
+      "value": -10.33,
+      "unit": "kcal/mol",
+      "definition": "G(SC) - G(core) - G(B) at GFN2-xTB/ALPB(CHCl3); subtraction order SC minus (core plus B)",
+      "reference_states": ["core", "B"],
+      "conditions": {"model": "model_xtb", "temperature_K": 298.15},
+      "evidence_ids": ["ev_xtb_hess_sc", "ev_xtb_hess_core", "ev_xtb_hess_b"]
+    },
+    {
+      "id": "m_bind_dft_e",
+      "quantity": "bicyclobutane binding electronic energy to the [NiL(OTf)]+ fragment (DFT)",
+      "value": -14.49,
+      "unit": "kcal/mol",
+      "definition": "E(SC) - E(core) - E(B) at r2SCAN-3c/SMD(CHCl3) on xtb geometries; subtraction order SC minus (core plus B)",
+      "reference_states": ["core", "B"],
+      "conditions": {"model": "model_dft"},
+      "evidence_ids": ["ev_dft_sc", "ev_dft_core", "ev_dft_b"]
+    },
+    {
+      "id": "m_ringopen_barrier",
+      "quantity": "unimolecular BCB central-bond (C9-C11) ring-opening barrier of the substrate complex (without benzothiazole)",
+      "value": 12.7,
+      "unit": "kcal/mol",
+      "definition": "maximum electronic energy along the constrained relaxed scan of the C9-C11 distance (1.55 to 2.60 A, 11 points) relative to the SC minimum, GFN2-xTB/ALPB(CHCl3); the opened form is endergonic (up to +50 kcal at 2.52 A), so isolated ring opening is not a productive intermediate",
+      "reference_states": ["SC"],
+      "conditions": {"model": "model_xtb"},
+      "evidence_ids": ["ev_xtb_scan_ring"]
+    },
+    {
+      "id": "m_attack_barrier",
+      "quantity": "benzothiazole N-attack/ring-opening coupled barrier from the pre-organized encounter complex (open face)",
+      "value": 1.7,
+      "unit": "kcal/mol",
+      "definition": "maximum electronic energy along the constrained relaxed scan of the N3(benzothiazole)-C11(BCB) distance (2.90 to 1.50 A, 10 points) starting from the open-face encounter complex; the profile is downhill by -35.7 kcal overall to INT2, i.e. attack-coupled ring opening is essentially barrierless and strongly exergonic",
+      "reference_states": ["SC"],
+      "conditions": {"model": "model_xtb"},
+      "evidence_ids": ["ev_xtb_scan_attack"]
+    },
+    {
+      "id": "m_rxn_electronic",
+      "quantity": "overall cycloaddition electronic reaction energy (product complex P_R versus SC plus free A)",
+      "value": -9.68,
+      "unit": "kcal/mol",
+      "definition": "E(P_R) - E(SC) - E(A); r2SCAN-3c/SMD(CHCl3) gives -9.68 kcal/mol; GFN2-xTB gives -39.77 kcal/mol; the spread reflects the method sensitivity of this compressed-charge system; subtraction order P_R minus (SC plus A)",
+      "reference_states": ["SC", "A"],
+      "conditions": {"model": "model_dft"},
+      "evidence_ids": ["ev_dft_p_r", "ev_dft_sc", "ev_dft_a", "ev_xtb_hess_p_r", "ev_xtb_hess_sc", "ev_xtb_hess_a"]
+    },
+    {
+      "id": "m_face_block",
+      "quantity": "steric cost of the opposite-face (ligand-side) benzothiazole approach",
+      "value": 0.99,
+      "unit": "angstrom",
+      "definition": "minimum heavy-atom contact distance in the best rigid-body placement of benzothiazole attacking the ligand-side face of the coordinated bicyclobutane (versus 2.90 A for the productive open face); the corresponding constrained scan could not be maintained (the complex rearranged), so the opposite-face channel is treated as blocked",
+      "reference_states": ["SC"],
+      "conditions": {"model": "model_xtb"},
+      "evidence_ids": ["ev_build_atk", "ev_xtb_scan_attack_fp"]
+    }
+  ],
+  "claims": [
+    {
+      "id": "c_mechanism",
+      "text": "The cycloadduct forms by a stepwise Lewis-acid pathway: the cationic [Ni(L)(OTf)]+ fragment binds the bicyclobutane through its carbonyl oxygen (SC); benzothiazole then attacks the phenyl-bearing bridgehead C11 from the face opposite the ligand while the bicyclobutane central C9-C11 bond opens in a coupled, essentially barrierless (<=1.7 kcal from the encounter complex) and strongly exergonic step, giving the N-alkylated benzothiazolium-enolate INT2; intramolecular attack of the C9 enolate on the benzothiazolium C2 (the ee-determining closure, DeltaG-act = 10.9-12.6 kcal/mol depending on level) then forges the C2-C9 bond and delivers the observed 1,3-methanobenzo[d]pyrrolo[2,1-b]thiazole skeleton. Isolated ring opening of SC without benzothiazole has a comparable barrier (~12.7 kcal) but is endergonic and therefore not a productive intermediate.",
+      "metric_ids": ["m_attack_barrier", "m_ringopen_barrier", "m_dft_dgact_R", "m_xtb_dgact_R"],
+      "evidence_ids": ["ev_build_sc", "ev_xtb_opt_sc", "ev_xtb_scan_ring", "ev_xtb_scan_attack", "ev_xtb_scan_close_r", "ev_xtb_hess_ts_r", "ev_xtb_ohess_int2"],
+      "limitations": [
+        "barriers are computed at GFN2-xTB and r2SCAN-3c single-point level on xtb geometries; no DFT re-optimization of the transition states was performed",
+        "the stepwise sequence is inferred from relaxed scans; a fully concerted alternative was not excluded computationally, but the scan profiles show N-C11 bond formation is coupled to central-bond opening",
+        "only one ligand-conformation family and one B conformer were propagated into the scans"
+      ]
+    },
+    {
+      "id": "c_stereo",
+      "text": "The major enantiomer is predicted to have the R configuration at the saturated CH (benzothiazole C2, product atom_id 27). The ee-determining C2-C9 closure step favors the R-forming transition state over the S-forming one by 1.44 kcal/mol at GFN2-xTB (predicted er 92.0:8.0 R:S) and by 2.92 kcal/mol at r2SCAN-3c//xtb (predicted er 99.3:0.7 R:S). Both levels agree on the sign; the experimental 92.5:7.5 er (corresponding to 1.49 kcal/mol) lies within this method spread and is reproduced almost exactly at the xtb level.",
+      "metric_ids": ["m_xtb_ddg", "m_xtb_er", "m_dft_ddg", "m_dft_er", "m_exp_ddg"],
+      "evidence_ids": ["ev_xtb_scan_close_r", "ev_xtb_scan_close_s", "ev_xtb_hess_ts_r", "ev_xtb_hess_ts_s", "ev_dft_ts_r", "ev_dft_ts_s", "ev_rdkit_cip"],
+      "limitations": [
+        "the computed selectivity is method-sensitive: 1.44 kcal/mol (xtb Gibbs) versus 2.92 kcal/mol (r2SCAN-3c//xtb), i.e. predicted er between 92:8 and 99.3:0.7; the experimental 92.5:7.5 sits at the low-selectivity edge of this range",
+        "the R/S assignment was made with two independent procedures (determinant sign calibrated on the known (S,S) ligand centers, and RDKit AssignStereochemistryFrom3D on the extracted product), which agree",
+        "transition-state structures are scan maxima with one imaginary frequency each; small residual gradients (~0.008 Eh/bohr) remain, so the Gibbs corrections carry a modest uncertainty"
+      ]
+    },
+    {
+      "id": "c_origin",
+      "text": "The physical origin of the preference is steric shielding by the (S,S)-tert-butyl-PyBOX pocket plus a specific stabilizing contact in the R pathway. The ligand-side face of the coordinated bicyclobutane is blocked (best rigid placement of benzothiazole leaves a 0.99 A heavy-atom overlap; the corresponding scan collapses), so attack occurs only from the open face, fixing the N-C11 bond. From that intermediate, the R-forming closure TS keeps the thiazole sulfur 2.86 A from the Ni-bound triflate oxygen (an attractive S...O contact) and forms the C2-C9 bond earlier (2.04 A at the TS versus 2.17 A for S), whereas the S-forming TS presses the benzothiazole ring against the PyBOX framework (S...C_ligand 3.18 A) with greater distortion. The small energy differences (1.4-2.9 kcal/mol) arise from these contacts.",
+      "metric_ids": ["m_face_block", "m_xtb_ddg", "m_dft_ddg"],
+      "evidence_ids": ["ev_build_atk", "ev_xtb_scan_attack_fp", "ev_xtb_scan_close_r", "ev_xtb_scan_close_s", "ev_xtb_hess_ts_r", "ev_xtb_hess_ts_s"],
+      "limitations": [
+        "contact distances are from single-point characterizations of the scan maxima; no decomposition of the 1.4-2.9 kcal/mol difference into individual interactions was performed",
+        "the blocked-face channel is excluded on the basis of severe steric overlap in rigid placements and a failed constrained scan rather than a computed transition-state energy"
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "id": "ev_build_b",
+      "native_input": "data/molecules.json",
+      "native_output": "outputs/b_manifest.json",
+      "geometry_files": ["outputs/b_geoms/B_c0_opt.xyz"],
+      "calculation_type": "conformer generation (RDKit ETKDG) and GFN2-xTB optimization of bicyclobutane B",
+      "settings": {"conformers": 6, "verified": "BCB central bond 1.55 A, all bridge bonds 1.49-1.51 A after optimization"},
+      "validation": {"bcb_intact": true, "job": "outputs/execution_jobs/job_28e8cc50181d405ea036c70605f21b6e"}
+    },
+    {
+      "id": "ev_build_sc",
+      "native_input": "code/build_sc5.py",
+      "native_output": "outputs/execution_jobs/job_0eed97727c3d47c7a87923b6a0b9ec7b/outputs/sc5_manifest.json",
+      "geometry_files": ["outputs/execution_jobs/job_0eed97727c3d47c7a87923b6a0b9ec7b/outputs/sc5_geoms/SC5_tN16_r190.xyz"],
+      "calculation_type": "clash-screened assembly of the substrate complex from the optimized [NiL(OTf)]+ core and intact B",
+      "settings": {"placement": "carbonyl O8 at the open site trans to oxazoline N16, rotation search 10 deg steps, OTf kappa1 re-added trans to pyridine N"},
+      "validation": {"bcb_intact": true, "min_heavy_contact_A": 1.6}
+    },
+    {
+      "id": "ev_xtb_opt_core",
+      "native_input": "outputs/geoms4/niLotf.xyz",
+      "native_output": "outputs/geoms4/niLotf_s_opt.xyz",
+      "calculation_type": "GFN2-xTB geometry optimization of [NiL(OTf)]+ (singlet)",
+      "settings": {"chrg": 1, "uhf": 0, "alpb": "chcl3"},
+      "validation": {"Ni_L9_A": 2.053, "Ni_L16_A": 2.203, "Ni_L24_A": 1.771, "Ni_T4_A": 1.872}
+    },
+    {
+      "id": "ev_xtb_opt_a",
+      "native_input": "outputs/execution_jobs/job_8b9415ee725f41d596259ad951eec94f/inputs",
+      "native_output": "outputs/execution_jobs/job_8b9415ee725f41d596259ad951eec94f/xtbopt.xyz",
+      "calculation_type": "GFN2-xTB geometry optimization of benzothiazole",
+      "settings": {"chrg": 0, "uhf": 0, "alpb": "chcl3"},
+      "validation": {"C2_N3_A": 1.274}
+    },
+    {
+      "id": "ev_xtb_opt_sc",
+      "native_input": "outputs/execution_jobs/job_0eed97727c3d47c7a87923b6a0b9ec7b/outputs/sc5_geoms/SC5_tN16_r190.xyz",
+      "native_output": "outputs/execution_jobs/job_1a5c70a4b62040f3a10531fb5ae7268b/xtbopt.xyz",
+      "calculation_type": "GFN2-xTB geometry optimization of the substrate complex SC (singlet, +1)",
+      "settings": {"chrg": 1, "uhf": 0, "alpb": "chcl3"},
+      "validation": {"Ni_O8_A": 1.91, "Ni_T4_A": 1.95, "BCB_intact": true, "note": "rotamers r150/r170 collapsed the BCB and were rejected"}
+    },
+    {
+      "id": "ev_xtb_scan_ring",
+      "native_input": "outputs/sc5_scan/constr_ring.inp",
+      "native_output": "outputs/execution_jobs/job_5a5ed66eb25a494d9d15c6100073acbc/xtbscan.log",
+      "calculation_type": "GFN2-xTB constrained relaxed scan of the BCB central bond C9-C11 (1.55 to 2.60 A, 11 points) on SC",
+      "settings": {"constraint_1based": "distance: 69, 71", "chrg": 1, "alpb": "chcl3"},
+      "validation": {"bridge_bonds_retained": true, "max_barrier_kcal": 12.7, "note": "opened form endergonic; C7-O8 elongates to 1.31 (enolate) and C9-C7 shortens to 1.35"}
+    },
+    {
+      "id": "ev_xtb_scan_attack",
+      "native_input": "outputs/execution_jobs/job_b6154651f48c4e979e76974e1b666255/outputs/atk2_geoms/ATK2_Fn_r000.xyz",
+      "native_output": "outputs/execution_jobs/job_859d6bedd0954c439178c6509e760b06/xtbscan.log",
+      "calculation_type": "GFN2-xTB constrained relaxed scan of the N3(benzothiazole)-C11(BCB) distance (2.90 to 1.50 A, 10 points) from the open-face encounter complex",
+      "settings": {"constraint_1based": "distance: 99, 71", "chrg": 1, "alpb": "chcl3"},
+      "validation": {"max_kcal": 1.72, "endpoint_kcal": -35.69, "C9_C11_opens_to_A": 2.09, "note": "attack-coupled ring opening; N3-C11 formed at 1.49 A"}
+    },
+    {
+      "id": "ev_xtb_scan_attack_fp",
+      "native_input": "outputs/execution_jobs/job_b6154651f48c4e979e76974e1b666255/outputs/atk2_geoms/ATK2_Fp_r120.xyz",
+      "native_output": "outputs/execution_jobs/job_c9688d51c8a54ac38dd95362e3cbb747/xtbscan.log",
+      "calculation_type": "GFN2-xTB constrained relaxed scan of the ligand-side-face attack (retained as evidence of face blocking)",
+      "settings": {"constraint_1based": "distance: 99, 71", "chrg": 1, "alpb": "chcl3"},
+      "validation": {"start_min_heavy_contact_A": 0.99, "note": "encounter complex severely clashed (Ni-O8 2.62 A, B displaced); scan collapsed via ligand rearrangement - the opposite-face channel is treated as blocked rather than quantified"}
+    },
+    {
+      "id": "ev_xtb_scan_close_r",
+      "native_input": "outputs/int2_scan/constr_close_rot000.inp",
+      "native_output": "outputs/execution_jobs/job_92ffe1d078d846dba8ca94d20f110b1f/xtbscan.log",
+      "calculation_type": "GFN2-xTB constrained relaxed scan of the C2(benzothiazole)-C9(enolate) distance (3.02 to 1.55 A, 10 points) from INT2 rotamer 000",
+      "settings": {"constraint_1based": "distance: 98, 69", "chrg": 1, "alpb": "chcl3"},
+      "validation": {"max_kcal": 13.78, "endpoint_kcal": 1.03, "product_C2_CIP": "R"}
+    },
+    {
+      "id": "ev_xtb_scan_close_s",
+      "native_input": "outputs/int2_scan/constr_close_rot090.inp",
+      "native_output": "outputs/execution_jobs/job_8e72f4f562b5447784270d1ef3f7f918/xtbscan.log",
+      "calculation_type": "GFN2-xTB constrained relaxed scan of the C2-C9 distance (3.10 to 1.55 A, 11 points) from INT2 rotamer 090 (an equivalent scan from rotamer 180 gives the same product enantiomer)",
+      "settings": {"constraint_1based": "distance: 98, 69", "chrg": 1, "alpb": "chcl3"},
+      "validation": {"max_kcal": 16.25, "endpoint_kcal": -2.28, "product_C2_CIP": "S", "note": "barriers quoted relative to the lowest INT2 rotamer (-180.78343 Eh); rot090 TS lies 2.7 kcal above its own start"}
+    },
+    {
+      "id": "ev_xtb_hess_ts_r",
+      "native_input": "outputs/ts_geoms/TS_R.xyz",
+      "native_output": "outputs/execution_jobs/job_d1d41f972f1d47e593cad0a0f52d3faf/stdout.log",
+      "geometry_files": ["outputs/ts_geoms/TS_R.xyz"],
+      "calculation_type": "GFN2-xTB Hessian and 298.15 K thermochemistry of TS_R",
+      "settings": {"chrg": 1, "uhf": 0, "alpb": "chcl3"},
+      "validation": {"imaginary_frequencies": 1, "imaginary_mode": "C2-C9 stretch (2.037 -> 2.371 A along the mode)", "E_Eh": -180.761470, "G_Eh": -180.035527, "caveat": "residual gradient 0.008 Eh/bohr (scan maximum, not re-optimized)"}
+    },
+    {
+      "id": "ev_xtb_hess_ts_s",
+      "native_input": "outputs/ts_geoms/TS_S.xyz",
+      "native_output": "outputs/execution_jobs/job_489a23a4950c4960b0a362fba1d117f6/stdout.log",
+      "geometry_files": ["outputs/ts_geoms/TS_S.xyz"],
+      "calculation_type": "GFN2-xTB Hessian and 298.15 K thermochemistry of TS_S",
+      "settings": {"chrg": 1, "uhf": 0, "alpb": "chcl3"},
+      "validation": {"imaginary_frequencies": 1, "imaginary_mode": "C2-C9 stretch (2.172 -> 2.505 A along the mode)", "E_Eh": -180.757534, "G_Eh": -180.033226}
+    },
+    {
+      "id": "ev_xtb_ohess_int2",
+      "native_input": "outputs/execution_jobs/job_c8c8c148160a46cb84231b0c81d00291/outputs/int2_geoms/INT2_rot000.xyz",
+      "native_output": "outputs/execution_jobs/job_8b49cc9bac94460e8a654f0984797a73/stdout.log",
+      "geometry_files": ["outputs/execution_jobs/job_8b49cc9bac94460e8a654f0984797a73/xtbopt.xyz"],
+      "calculation_type": "GFN2-xTB optimization + Hessian of INT2",
+      "settings": {"chrg": 1, "uhf": 0, "alpb": "chcl3"},
+      "validation": {"imaginary_frequencies": 0, "E_Eh": -180.783430, "G_Eh": -180.055587}
+    },
+    {
+      "id": "ev_xtb_ohess_p_r",
+      "native_input": "outputs/ts_geoms/P_R.xyz",
+      "native_output": "outputs/execution_jobs/job_f2a8f945a730492eb6e421ddb2eead55/stdout.log",
+      "geometry_files": ["outputs/execution_jobs/job_f2a8f945a730492eb6e421ddb2eead55/xtbopt.xyz"],
+      "calculation_type": "GFN2-xTB optimization + Hessian of the R product complex",
+      "settings": {"chrg": 1, "uhf": 0, "alpb": "chcl3"},
+      "validation": {"imaginary_frequencies": 0, "E_Eh": -180.781814, "G_Eh": -180.054364, "C2_CIP": "R"}
+    },
+    {
+      "id": "ev_xtb_ohess_p_s",
+      "native_input": "outputs/ts_geoms/P_S.xyz",
+      "native_output": "outputs/execution_jobs/job_c3c2d4706ce84abeb6d106bca95e924b/stdout.log",
+      "geometry_files": ["outputs/execution_jobs/job_c3c2d4706ce84abeb6d106bca95e924b/xtbopt.xyz"],
+      "calculation_type": "GFN2-xTB optimization + Hessian of the S product complex",
+      "settings": {"chrg": 1, "uhf": 0, "alpb": "chcl3"},
+      "validation": {"imaginary_frequencies": 0, "E_Eh": -180.782732, "G_Eh": -180.056173, "C2_CIP": "S", "note": "one small imaginary (-5 to -20 cm-1) remains: the flat A-rotation mode about N3-C11"}
+    },
+    {
+      "id": "ev_xtb_hess_sc",
+      "native_input": "outputs/execution_jobs/job_1a5c70a4b62040f3a10531fb5ae7268b/xtbopt.xyz",
+      "native_output": "outputs/execution_jobs/job_f347680801f34ac4ad317fc99bbe91d0/stdout.log",
+      "calculation_type": "GFN2-xTB Hessian of SC",
+      "settings": {"chrg": 1, "uhf": 0, "alpb": "chcl3"},
+      "validation": {"imaginary_frequencies": 0, "E_Eh": -157.004808, "G_Eh": -156.376146}
+    },
+    {
+      "id": "ev_xtb_hess_a",
+      "native_input": "outputs/execution_jobs/job_8b9415ee725f41d596259ad951eec94f/xtbopt.xyz",
+      "native_output": "outputs/execution_jobs/job_2fd6dfe6063f4400a2f7aa82254ee821/stdout.log",
+      "calculation_type": "GFN2-xTB Hessian of benzothiazole",
+      "settings": {"chrg": 0, "uhf": 0, "alpb": "chcl3"},
+      "validation": {"imaginary_frequencies": 0, "E_Eh": -23.713629, "G_Eh": -23.645536}
+    },
+    {
+      "id": "ev_xtb_hess_b",
+      "native_input": "outputs/b_geoms/B_c0_opt.xyz",
+      "native_output": "outputs/execution_jobs/job_0661e9796393404db68ac5e952ef76c3/stdout.log",
+      "calculation_type": "GFN2-xTB Hessian of bicyclobutane B",
+      "settings": {"chrg": 0, "uhf": 0, "alpb": "chcl3"},
+      "validation": {"imaginary_frequencies": 0, "E_Eh": -49.142031, "G_Eh": -48.934983}
+    },
+    {
+      "id": "ev_xtb_hess_core",
+      "native_input": "outputs/geoms4/niLotf_s_opt.xyz",
+      "native_output": "outputs/execution_jobs/job_056f78e8cc6844c4b358e842b6ee5722/stdout.log",
+      "calculation_type": "GFN2-xTB Hessian of [NiL(OTf)]+",
+      "settings": {"chrg": 1, "uhf": 0, "alpb": "chcl3"},
+      "validation": {"imaginary_frequencies": 0, "E_Eh": -107.820003, "G_Eh": -107.424708}
+    },
+    {
+      "id": "ev_xtb_triplet_int2",
+      "native_input": "outputs/execution_jobs/job_8b49cc9bac94460e8a654f0984797a73/xtbopt.xyz",
+      "native_output": "outputs/execution_jobs/job_aeb7f1adac3c42f8b1a3a53914b74048/stdout.log",
+      "calculation_type": "GFN2-xTB triplet single-point check on INT2",
+      "settings": {"chrg": 1, "uhf": 2, "alpb": "chcl3"},
+      "validation": {"E_triplet_Eh": -180.744393, "singlet_lower_by_kcal": 24.5}
+    },
+    {
+      "id": "ev_dft_ts_r",
+      "native_input": "outputs/dft/ts_r.inp",
+      "native_output": "outputs/execution_jobs/job_df5623e8af2b45b691e6f1ff7a60c618/stdout.log",
+      "geometry_files": ["outputs/ts_geoms/TS_R.xyz"],
+      "calculation_type": "r2SCAN-3c/SMD(CHCl3) single point on TS_R",
+      "settings": {"scf": "TightSCF", "nprocs": 12, "charge": 1, "multiplicity": 1},
+      "validation": {"scf_converged": true, "normal_termination": true, "E_Eh": -5011.580026}
+    },
+    {
+      "id": "ev_dft_ts_s",
+      "native_input": "outputs/dft/ts_s.inp",
+      "native_output": "outputs/execution_jobs/job_3b2e3631649b43c793a06b356457dba2/stdout.log",
+      "geometry_files": ["outputs/ts_geoms/TS_S.xyz"],
+      "calculation_type": "r2SCAN-3c/SMD(CHCl3) single point on TS_S",
+      "settings": {"scf": "TightSCF", "nprocs": 12, "charge": 1, "multiplicity": 1},
+      "validation": {"scf_converged": true, "normal_termination": true, "E_Eh": -5011.573730}
+    },
+    {
+      "id": "ev_dft_int2",
+      "native_input": "outputs/dft/int2.inp",
+      "native_output": "outputs/execution_jobs/job_73b842544743481e801523ae8ab22eb9/stdout.log",
+      "geometry_files": ["outputs/execution_jobs/job_8b49cc9bac94460e8a654f0984797a73/xtbopt.xyz"],
+      "calculation_type": "r2SCAN-3c/SMD(CHCl3) single point on INT2",
+      "settings": {"scf": "TightSCF", "nprocs": 12, "charge": 1, "multiplicity": 1},
+      "validation": {"scf_converged": true, "normal_termination": true, "E_Eh": -5011.599216}
+    },
+    {
+      "id": "ev_dft_sc",
+      "native_input": "outputs/dft/sc.inp",
+      "native_output": "outputs/execution_jobs/job_9bc48b1756564e1cb572801443e72101/stdout.log",
+      "geometry_files": ["outputs/execution_jobs/job_1a5c70a4b62040f3a10531fb5ae7268b/xtbopt.xyz"],
+      "calculation_type": "r2SCAN-3c/SMD(CHCl3) single point on SC",
+      "settings": {"scf": "TightSCF", "nprocs": 12, "charge": 1, "multiplicity": 1},
+      "validation": {"scf_converged": true, "normal_termination": true, "E_Eh": -4288.966122}
+    },
+    {
+      "id": "ev_dft_p_r",
+      "native_input": "outputs/dft/p_r.inp",
+      "native_output": "outputs/execution_jobs/job_e79dcb809b1a4551b9bed72a8a76270f/stdout.log",
+      "geometry_files": ["outputs/execution_jobs/job_f2a8f945a730492eb6e421ddb2eead55/xtbopt.xyz"],
+      "calculation_type": "r2SCAN-3c/SMD(CHCl3) single point on P_R",
+      "settings": {"scf": "TightSCF", "nprocs": 12, "charge": 1, "multiplicity": 1},
+      "validation": {"scf_converged": true, "normal_termination": true, "E_Eh": -5011.601700}
+    },
+    {
+      "id": "ev_dft_p_s",
+      "native_input": "outputs/dft/p_s.inp",
+      "native_output": "outputs/execution_jobs/job_d247295dc0a14bcb9cc11bf3c92b98d5/stdout.log",
+      "geometry_files": ["outputs/execution_jobs/job_c3c2d4706ce84abeb6d106bca95e924b/xtbopt.xyz"],
+      "calculation_type": "r2SCAN-3c/SMD(CHCl3) single point on P_S",
+      "settings": {"scf": "TightSCF", "nprocs": 12, "charge": 1, "multiplicity": 1},
+      "validation": {"scf_converged": true, "normal_termination": true, "E_Eh": -5011.602238}
+    },
+    {
+      "id": "ev_dft_a",
+      "native_input": "outputs/dft/a.inp",
+      "native_output": "outputs/execution_jobs/job_008d1263dfd042ffbb3fc4539d686e01/stdout.log",
+      "geometry_files": ["outputs/execution_jobs/job_8b9415ee725f41d596259ad951eec94f/xtbopt.xyz"],
+      "calculation_type": "r2SCAN-3c/SMD(CHCl3) single point on benzothiazole",
+      "settings": {"scf": "TightSCF", "nprocs": 12, "charge": 0, "multiplicity": 1},
+      "validation": {"scf_converged": true, "normal_termination": true, "E_Eh": -722.620150}
+    },
+    {
+      "id": "ev_dft_b",
+      "native_input": "outputs/dft/b.inp",
+      "native_output": "outputs/execution_jobs/job_46dbb5b08a2947bca2d608f9a3fef3fb/stdout.log",
+      "geometry_files": ["outputs/b_geoms/B_c0_opt.xyz"],
+      "calculation_type": "r2SCAN-3c/SMD(CHCl3) single point on bicyclobutane B",
+      "settings": {"scf": "TightSCF", "nprocs": 12, "charge": 0, "multiplicity": 1},
+      "validation": {"scf_converged": true, "normal_termination": true, "E_Eh": -764.535895}
+    },
+    {
+      "id": "ev_dft_core",
+      "native_input": "outputs/dft/core.inp",
+      "native_output": "outputs/execution_jobs/job_46e2c26c33bd483cb16c3e0be716c857/stdout.log",
+      "geometry_files": ["outputs/geoms4/niLotf_s_opt.xyz"],
+      "calculation_type": "r2SCAN-3c/SMD(CHCl3) single point on [NiL(OTf)]+",
+      "settings": {"scf": "TightSCF", "nprocs": 12, "charge": 1, "multiplicity": 1},
+      "validation": {"scf_converged": true, "normal_termination": true, "E_Eh": -3524.407139}
+    },
+    {
+      "id": "ev_rdkit_cip",
+      "native_input": "outputs/execution_jobs/job_92ffe1d078d846dba8ca94d20f110b1f/xtbscan.log",
+      "native_output": "outputs/final_numbers.json",
+      "calculation_type": "independent CIP assignment from the 3D product geometries (RDKit AssignStereochemistryFrom3D after distance-based bond perception) cross-checked against the determinant-sign method calibrated on the known (S,S) ligand centers",
+      "settings": {"product_atoms": "46 (B + A, metal/ligand excluded)", "stereocenters_found": 1},
+      "validation": {"P_R_C2": "R", "P_S_C2": "S", "P_S_rot180_C2": "S", "ligand_C4_calibration": "S,S reproduced (det +8.4/+8.5)"}
+    }
+  ],
+  "unresolved": [
+    "All Ni(II) complexes were treated as closed-shell singlets; GFN2-xTB triplet checks lie 24.5-28.0 kcal/mol above the singlets (SC, INT2), but no DFT-level spin-state verification was performed.",
+    "The transition states are relaxed-scan maxima validated by one imaginary frequency each; they were not re-optimized as fully stationary points, and their DFT energies are single points on xtb geometries.",
+    "The predicted enantioselectivity is method-sensitive: 1.44 kcal/mol (GFN2-xTB Gibbs) versus 2.92 kcal/mol (r2SCAN-3c//xtb Gibbs), i.e. er between 92:8 and 99.3:0.7; the experimental 92.5:7.5 sits at the low-selectivity edge.",
+    "B binding to the catalyst fragment is weak and method-dependent (xtb Gibbs -10.3 kcal/mol; DFT electronic -14.5 kcal/mol but DFT Gibbs +2.0 kcal/mol), so the resting state of the catalyst in solution is not firmly established.",
+    "Only one bicyclobutane conformer and one ligand-conformation family were propagated into the mechanistic scans; the earlier broader conformer screen was discarded because those builds contained a broken bicyclobutane fragment.",
+    "The ligand-side-face attack channel could not be quantified as a transition state (the constrained scan collapsed via ligand rearrangement); its exclusion rests on the 0.99 A heavy-atom overlap of the best rigid encounter complex."
+  ]
+}

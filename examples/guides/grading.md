@@ -21,7 +21,7 @@ Figure 4c describes the public toolkit. The paper scores were obtained with the 
 
 **Expert comparison (JudgeEval).** Six judges each graded 40 reports once (eight questions × five agents). The three-judge mean agreed with experts on 74 of 80 within-question pairs. Spearman correlation with the expert scores was 0.901 for the panel and 0.925 for Qwen4-max alone.
 
-The repository includes the tasks and scoring code, but not the complete set of original submissions and verdicts. Use your saved runs for the commands below. Report the software inventory, models and judge settings when comparing experiments.
+The [published reports](../../results/) are available for reading. The commands below require a complete run directory from your own evaluation. Report the software inventory, models and judge settings when comparing experiments.
 
 ## Grade one report with three judges
 

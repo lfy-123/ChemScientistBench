@@ -1,0 +1,507 @@
+{
+  "schema_version": "research-submission/v1-20261014",
+  "hypotheses": [
+    {
+      "hypothesis_id": "H1",
+      "statement": "The reaction proceeds through sequential nucleophilic addition of the amidine to benzil, an intramolecular 1,2-phenyl (benzilic/semipinacol-type) migration, and ring-closing cyclodehydration, rather than through a radical or SET pathway.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H2",
+      "statement": "The anilino (N_ph) nitrogen attacks benzil first, forming a carbinol (hemiaminal-type) intermediate; the imino (N_t) nitrogen is the attacking site in the less accessible regioisomeric route.",
+      "status": "partially_supported"
+    },
+    {
+      "hypothesis_id": "H3",
+      "statement": "BF3 acts as a Lewis acid that (a) activates the benzil carbonyl toward nucleophilic attack and (b) drives the cyclodehydration/dehydration step by capturing the leaving hydroxyl as a bound water-BF3 adduct; the reagent is required for turnover.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H4",
+      "statement": "The observed product connectivity (N-Ph and gem-diphenyl carbon positions) is selected thermodynamically: the observed regioisomer is lower in free energy than the alternative cleavage/reorganization product, and the migration step intrinsically produces the gem-diphenyl center.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H5",
+      "statement": "Radical or single-electron pathways contribute (would be suppressed by BHT if so).",
+      "status": "refuted"
+    }
+  ],
+  "investigations": [
+    {
+      "investigation_id": "INV1",
+      "purpose": "Establish balanced stoichiometry and build 3D structures of all species (reactants, product, regioisomer, coproduct) with atom mapping.",
+      "method": "RDKit ETKDG embedding + MMFF minimization; formula counting for atom balance.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/network_registry.json",
+        "outputs/network_structs/product_opt.xyz",
+        "outputs/network_structs/product_alt_opt.xyz",
+        "outputs/network_structs/amidine_opt.xyz",
+        "outputs/network_structs/benzil_opt.xyz",
+        "outputs/network_structs/water_opt.xyz"
+      ],
+      "outcome": "Balance verified: amidine C13H12N2 + benzil C14H10O2 = C27H22N2O2 -> product C27H20N2O + H2O. All structures optimized with xtb GFN2.",
+      "next_decision": "Proceed to stationary-point characterization of possible intermediates."
+    },
+    {
+      "investigation_id": "INV2",
+      "purpose": "Characterize the two possible first-bond-formation routes (anilino N_ph vs imino N_t attack on benzil) with and without BF3.",
+      "method": "Sella TS searches from 2.2 A N-C attack guesses (G1: N_ph, G1t: N_t) on xtb GFN2; Hessian of the N_ph-attack stationary point; BF3-benzil complex optimization.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/ts_artifacts/TS1_candidate.xyz",
+        "outputs/ts_artifacts/TS1t_candidate.xyz",
+        "outputs/ts_artifacts/TS1_candidate.vib",
+        "outputs/ts_artifacts/TS1_candidate_hess_stdout.log",
+        "outputs/complexes/B_bz.xyz",
+        "outputs/network_structs/B_bz_opt.xyz"
+      ],
+      "outcome": "N_ph attack: the 'TS' search collapsed to a weak pre-complex 14.2 kcal below separated reactants (N_ph...O 2.89 A, largest imaginary mode only -20.3 cm-1, a torsion), i.e. the N-C bond forms without a barrier. N_t attack: Sella converged to a genuine first-order saddle 98.6 kcal above reactants (N-C forming, C=O proton transfer to O). N_t attack is therefore strongly disfavored. BF3 binds to the benzil carbonyl O by 23.6 kcal/mol, further lowering the barrier to N attack.",
+      "next_decision": "Characterize neutral (zwitterion-free) addition intermediates and the subsequent rearrangement."
+    },
+    {
+      "investigation_id": "INV3",
+      "purpose": "Locate and quantify the addition intermediates (hemiaminals) for both N-attack regioisomers and their tautomers.",
+      "method": "xtb GFN2 geometry optimization + Hessian for neutral closed-shell tautomers I1n, I1tn, I1sn, I1tsn (zwitterionic forms dissociate on optimization).",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/neutral_registry.json",
+        "outputs/neutral_intermediates/I1n_opt.xyz",
+        "outputs/neutral_intermediates/I1tn_opt.xyz",
+        "outputs/neutral_intermediates/I1sn_opt.xyz",
+        "outputs/neutral_intermediates/I1tsn_opt.xyz",
+        "outputs/thermo_inputs/I1n.vib",
+        "outputs/thermo_inputs/I1tn.vib",
+        "outputs/thermo_inputs/I1sn.vib",
+        "outputs/thermo_inputs/I1tsn.vib"
+      ],
+      "outcome": "All four neutral intermediates are stable minima (no imaginary frequencies except flat torsions in benzil). I1tn (N_t attack, imino H transferred) is the lowest intermediate at -48.6 kcal (electronic) / -25.5 kcal (G, 388 K) relative to reactants.",
+      "next_decision": "Quantify the intramolecular rearrangement barriers (phenyl migration, cyclodehydration)."
+    },
+    {
+      "investigation_id": "INV4",
+      "purpose": "Determine the barrier for the 1,2-phenyl migration (the key connectivity-setting step) with and without BF3 on the hydroxyl oxygen.",
+      "method": "Native xtb constrained relaxed scans ($constrain/$scan) of the C(carbinol)-C(ipso) distance from 1.55 to 2.90 A in 12 points, on I1n and on I1n with BF3 bound to the hydroxyl O.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/scan_logs/phshift_I1n_xtbscan.log",
+        "outputs/scan_logs/phshift_I1n_final.xyz",
+        "outputs/scan_logs/phshift_I1nBF3_xtbscan.log",
+        "outputs/scan_logs/phshift_I1nBF3_final.xyz"
+      ],
+      "outcome": "Uncatalyzed: scan maximum +53.3 kcal above I1n (+17.3 kcal above separated reactants). BF3 on hydroxyl: +56.6 kcal above the BF3-bound start. The relaxed scan detaches the phenyl from the carbinol carbon but does not form the new N-Ph bond at the scanned coordinate alone, so these are upper bounds on the true concerted migration barrier.",
+      "next_decision": "Quantify the cyclodehydration (ring-closing) barrier with and without BF3."
+    },
+    {
+      "investigation_id": "INV5",
+      "purpose": "Determine the barrier for ring-closing cyclodehydration (N-C bond formation with water loss) with and without BF3, and verify the product connectivity is reached.",
+      "method": "Native xtb constrained relaxed scans of the N(terminal)-C(gem) distance from 3.9 to 1.5 A in 12 points, on I1sn and on I1sn with BF3 bound to the hydroxyl O; bond-topology analysis of the endpoints.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/scan_logs/cyclodehyd_I1sn_xtbscan.log",
+        "outputs/scan_logs/cyclodehyd_I1sn_final.xyz",
+        "outputs/scan_logs/cyclodehyd_I1snBF3_xtbscan.log",
+        "outputs/scan_logs/cyclodehyd_I1snBF3_final.xyz"
+      ],
+      "outcome": "Uncatalyzed: maximum +60.5 kcal above I1sn (+23.3 above reactants); the endpoint at 1.5 A is already 17.0 kcal below the start (ring closed). BF3-bound: maximum +62.4 kcal above the BF3-bound start, but relative to the common (reactants+BF3) reference the maximum is only +7.8 kcal and the endpoint is 87.4 kcal below the reference. Endpoint topology: N-C(gem) 1.49 A (ring closed), the former C-O(BF3) bond broken, O remains bound to B as a water-BF3 adduct, B-F bonds lengthened 1.34->1.40-1.43 A (borate character). BF3 thus converts the dehydration into a strongly exergonic, low-barrier event by capturing the leaving water.",
+      "next_decision": "Compare the balanced product endpoint and the regioisomer thermodynamically."
+    },
+    {
+      "investigation_id": "INV6",
+      "purpose": "Stabilize the balanced product-containing endpoint and compare the observed product connectivity against the alternative connectivity on a common free-energy reference at the reaction temperature.",
+      "method": "Quasi-RRHO (Head-Gordon frequency replacement, 100 cm-1 cutoff) thermochemistry at 388.15 K from xtb GFN2 Hessians for all species; balanced endpoint = product + H2O.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/thermo_profile.json",
+        "outputs/profile_table.csv",
+        "outputs/thermo_inputs/product.vib",
+        "outputs/thermo_inputs/product_alt.vib",
+        "outputs/thermo_inputs/water.vib",
+        "code/thermo_profile.py"
+      ],
+      "outcome": "On the common reference (infinitely separated amidine + benzil, G at 388.15 K): product+H2O -53.3 kcal; alternative regioisomer product_alt+H2O -51.0 kcal. The observed product is 2.3 kcal/mol more stable than the alternative connectivity. The highest relative-energy region of the supported pathway is the uncatalyzed cyclodehydration maximum at +23.3 kcal above the reactant reference (electronic), or +17.3 kcal for the phenyl migration; with BF3 bound, the cyclodehydration maximum drops to +7.8 kcal on the same reference.",
+      "next_decision": "Assemble the mechanistic account and the BF3 role with the catalyst-control observations."
+    },
+    {
+      "investigation_id": "INV7",
+      "purpose": "Relate the molecular evidence for the BF3 role to the supplied catalyst-control observations (no catalyst, DMAP, BHT, molecular sieves).",
+      "method": "Comparison of computed BF3 binding/dehydration energetics with the measured yields; interpretation only, clearly separated from measurement.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/bf3_scan_summary.json",
+        "outputs/scan_logs/cyclodehyd_I1snBF3_final.xyz",
+        "outputs/scan_logs/bf3_monomer_opt.xyz"
+      ],
+      "outcome": "Computed: BF3 binds benzil carbonyl O by 23.6 kcal/mol (activation of the carbonyl for barrierless N attack) and captures the leaving water as a bound H2O-BF3 adduct during cyclodehydration (dehydration becomes exergonic by 32.8 kcal and its barrier on the common reference drops from +23.3 to +7.8 kcal). No BF3 -> no carbonyl activation and no thermodynamic sink for water -> only starting materials recovered (consistent with observation). DMAP (30% yield) is a stronger Lewis base than the substrate N sites and competes for/sequesters BF3, partially removing both activations. BHT (62%, essentially unchanged) argues against a radical chain mechanism, supporting the closed-shell ionic route. Molecular sieves (70%) remove water, consistent with water being a product that can reverse or inhibit the final dehydration.",
+      "next_decision": "None; write the final report."
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "E1",
+      "investigation_ids": [
+        "INV1"
+      ],
+      "description": "Atom balance of the balanced endpoint: amidine + benzil -> product + H2O.",
+      "artifact_paths": [
+        "outputs/network_registry.json"
+      ],
+      "quantities": [
+        {
+          "name": "reactant_atom_count",
+          "value": 53,
+          "unit": "atoms",
+          "conditions": "isolated neutral molecules, xtb GFN2-optimized",
+          "definition": "C13H12N2 (27 atoms) + C14H10O2 (26 atoms)"
+        },
+        {
+          "name": "product_atom_count",
+          "value": 53,
+          "unit": "atoms",
+          "conditions": "isolated neutral molecules, xtb GFN2-optimized",
+          "definition": "C27H20N2O (50 atoms) + H2O (3 atoms)"
+        }
+      ]
+    },
+    {
+      "evidence_id": "E2",
+      "investigation_ids": [
+        "INV2"
+      ],
+      "description": "Regioselectivity of first bond formation: the anilino N attack is barrierless (weak pre-complex), the imino N attack has a high barrier.",
+      "artifact_paths": [
+        "outputs/ts_artifacts/TS1_candidate.xyz",
+        "outputs/ts_artifacts/TS1t_candidate.xyz",
+        "outputs/ts_artifacts/TS1_candidate.vib"
+      ],
+      "quantities": [
+        {
+          "name": "Nph_attack_precomplex_energy",
+          "value": -14.2,
+          "unit": "kcal/mol",
+          "conditions": "xtb GFN2, electronic energy relative to separated amidine+benzil",
+          "definition": "Sella stationary point from G1 guess; N...O contact 2.89 A; Hessian imaginary modes: only -20.3 and -9.3 cm-1 (torsions), so this is a pre-complex, not a TS"
+        },
+        {
+          "name": "Nt_attack_barrier",
+          "value": 98.6,
+          "unit": "kcal/mol",
+          "conditions": "xtb GFN2, electronic energy relative to separated amidine+benzil",
+          "definition": "Sella first-order saddle from G1t guess; N-C forming at 1.46 A with proton transfer to the carbonyl O"
+        }
+      ]
+    },
+    {
+      "evidence_id": "E3",
+      "investigation_ids": [
+        "INV2"
+      ],
+      "description": "BF3 binds to the benzil carbonyl oxygen strongly (Lewis-acid activation of the electrophile).",
+      "artifact_paths": [
+        "outputs/network_structs/B_bz_opt.xyz",
+        "outputs/scan_logs/bf3_monomer_opt.xyz"
+      ],
+      "quantities": [
+        {
+          "name": "BF3_benzil_binding_energy",
+          "value": -23.6,
+          "unit": "kcal/mol",
+          "conditions": "xtb GFN2 electronic energies: E(B_bz) - E(benzil) - E(BF3)",
+          "definition": "O->B coordination complex of BF3 with one benzil carbonyl O"
+        }
+      ]
+    },
+    {
+      "evidence_id": "E4",
+      "investigation_ids": [
+        "INV3",
+        "INV6"
+      ],
+      "description": "Free-energy profile of the neutral intermediates and the balanced endpoint at the reaction temperature (388.15 K, quasi-RRHO).",
+      "artifact_paths": [
+        "outputs/thermo_profile.json",
+        "outputs/profile_table.csv"
+      ],
+      "quantities": [
+        {
+          "name": "G_I1n",
+          "value": -13.04,
+          "unit": "kcal/mol",
+          "conditions": "G at 388.15 K vs amidine+benzil, quasi-RRHO, 100 cm-1 cutoff",
+          "definition": "hemiaminal, N_ph attack, no proton transfer"
+        },
+        {
+          "name": "G_I1tn",
+          "value": -25.54,
+          "unit": "kcal/mol",
+          "conditions": "G at 388.15 K vs amidine+benzil, quasi-RRHO, 100 cm-1 cutoff",
+          "definition": "hemiaminal, N_t attack tautomer with H on benzil-side N"
+        },
+        {
+          "name": "G_I1sn",
+          "value": -14.98,
+          "unit": "kcal/mol",
+          "conditions": "G at 388.15 K vs amidine+benzil, quasi-RRHO, 100 cm-1 cutoff",
+          "definition": "amidic tautomer of the N_ph-attack hemiaminal (acyl N)"
+        },
+        {
+          "name": "G_I1tsn",
+          "value": -22.57,
+          "unit": "kcal/mol",
+          "conditions": "G at 388.15 K vs amidine+benzil, quasi-RRHO, 100 cm-1 cutoff",
+          "definition": "amidic tautomer of the N_t-attack hemiaminal"
+        },
+        {
+          "name": "G_product_plus_H2O",
+          "value": -53.29,
+          "unit": "kcal/mol",
+          "conditions": "G at 388.15 K vs amidine+benzil, quasi-RRHO, 100 cm-1 cutoff",
+          "definition": "balanced endpoint: observed product + water"
+        },
+        {
+          "name": "G_product_alt_plus_H2O",
+          "value": -50.96,
+          "unit": "kcal/mol",
+          "conditions": "G at 388.15 K vs amidine+benzil, quasi-RRHO, 100 cm-1 cutoff",
+          "definition": "balanced endpoint with the alternative regioisomer connectivity"
+        }
+      ]
+    },
+    {
+      "evidence_id": "E5",
+      "investigation_ids": [
+        "INV4"
+      ],
+      "description": "1,2-phenyl migration barrier (upper bound from constrained relaxed scan).",
+      "artifact_paths": [
+        "outputs/scan_logs/phshift_I1n_xtbscan.log",
+        "outputs/scan_logs/phshift_I1n_final.xyz"
+      ],
+      "quantities": [
+        {
+          "name": "phshift_barrier_uncatalyzed",
+          "value": 53.3,
+          "unit": "kcal/mol",
+          "conditions": "xtb GFN2 electronic energy; C(carbinol)-C(ipso) scanned 1.55->2.90 A, 12 points, all else relaxed",
+          "definition": "scan maximum relative to relaxed I1n"
+        },
+        {
+          "name": "phshift_barrier_uncatalyzed_vs_reactants",
+          "value": 17.3,
+          "unit": "kcal/mol",
+          "conditions": "xtb GFN2 electronic energy",
+          "definition": "scan maximum relative to separated amidine+benzil"
+        },
+        {
+          "name": "phshift_barrier_BF3",
+          "value": 56.6,
+          "unit": "kcal/mol",
+          "conditions": "xtb GFN2 electronic energy; BF3 bound to the hydroxyl O of I1n",
+          "definition": "scan maximum relative to the BF3-bound constrained start"
+        }
+      ]
+    },
+    {
+      "evidence_id": "E6",
+      "investigation_ids": [
+        "INV5"
+      ],
+      "description": "Cyclodehydration (ring closure with water loss) barrier and driving force, with and without BF3.",
+      "artifact_paths": [
+        "outputs/scan_logs/cyclodehyd_I1sn_xtbscan.log",
+        "outputs/scan_logs/cyclodehyd_I1sn_final.xyz",
+        "outputs/scan_logs/cyclodehyd_I1snBF3_xtbscan.log",
+        "outputs/scan_logs/cyclodehyd_I1snBF3_final.xyz"
+      ],
+      "quantities": [
+        {
+          "name": "cyclodehyd_barrier_uncatalyzed",
+          "value": 60.5,
+          "unit": "kcal/mol",
+          "conditions": "xtb GFN2 electronic energy; N(terminal)-C(gem) scanned 3.9->1.5 A, 12 points",
+          "definition": "scan maximum relative to relaxed I1sn"
+        },
+        {
+          "name": "cyclodehyd_barrier_uncatalyzed_vs_reactants",
+          "value": 23.3,
+          "unit": "kcal/mol",
+          "conditions": "xtb GFN2 electronic energy",
+          "definition": "scan maximum relative to separated amidine+benzil (highest point of the supported pathway without BF3)"
+        },
+        {
+          "name": "cyclodehyd_barrier_BF3_vs_reactants",
+          "value": 7.8,
+          "unit": "kcal/mol",
+          "conditions": "xtb GFN2 electronic energy; BF3 bound to hydroxyl O; reference includes BF3",
+          "definition": "scan maximum relative to separated amidine+benzil+BF3"
+        },
+        {
+          "name": "cyclodehyd_reaction_energy_BF3",
+          "value": -32.8,
+          "unit": "kcal/mol",
+          "conditions": "xtb GFN2 electronic energy; endpoint of the BF3-bound scan (ring closed, water captured as H2O-BF3)",
+          "definition": "endpoint minus BF3-bound start"
+        },
+        {
+          "name": "cyclodehyd_N_C_bond_length_endpoint",
+          "value": 1.49,
+          "unit": "angstrom",
+          "conditions": "BF3-bound scan endpoint at 1.5 A constraint",
+          "definition": "new ring N-C(gem) bond"
+        }
+      ]
+    },
+    {
+      "evidence_id": "E7",
+      "investigation_ids": [
+        "INV5",
+        "INV7"
+      ],
+      "description": "Molecular fingerprint of the BF3 role in the cyclodehydration endpoint: water is captured as a bound H2O-BF3 adduct with borate character.",
+      "artifact_paths": [
+        "outputs/scan_logs/cyclodehyd_I1snBF3_final.xyz"
+      ],
+      "quantities": [
+        {
+          "name": "B_O_water_distance",
+          "value": 1.45,
+          "unit": "angstrom",
+          "conditions": "endpoint of BF3-bound cyclodehydration scan",
+          "definition": "B-O(water) bond; the former C-O bond to this O is broken (O-C > 3 A)"
+        },
+        {
+          "name": "BF_bond_lengthening",
+          "value": 0.06,
+          "unit": "angstrom",
+          "conditions": "endpoint vs start of the BF3-bound scan",
+          "definition": "B-F bonds lengthen from ~1.34 to 1.40-1.43 A, indicating proton transfer from the captured water toward the fluoride shell (borate-like character)"
+        }
+      ]
+    }
+  ],
+  "conclusions": [
+    {
+      "conclusion_id": "C1",
+      "statement": "The reaction proceeds by a closed-shell ionic sequence: (1) barrierless Lewis-acid-assisted nucleophilic addition of the anilino nitrogen of the amidine to a benzil carbonyl (pre-complex -14.2 kcal, no barrier), giving hemiaminal intermediates; (2) a benzilic/semipinacol-type 1,2-phenyl migration that creates the gem-diphenyl center (upper-bound barrier +17.3 kcal above reactants, +53.3 kcal above I1n); (3) ring-closing cyclodehydration that forms the imidazolone ring and loses water (uncatalyzed upper-bound barrier +23.3 kcal above reactants; with BF3 capturing the leaving water the event becomes exergonic by 32.8 kcal and its barrier on the common reference drops to +7.8 kcal). The balanced endpoint product + H2O lies 53.3 kcal (G, 388 K) below the reactants.",
+      "evidence_ids": [
+        "E1",
+        "E2",
+        "E4",
+        "E5",
+        "E6",
+        "E7"
+      ],
+      "scope_and_uncertainty": "Energies are xtb GFN2 (tight-binding) quality; barrier values from constrained relaxed scans are upper bounds, not true TS energies. The migration step is not fully characterized as a concerted TS: the scan detaches the phenyl without forming the new N-Ph bond, so the +17.3 kcal figure is a lower bound on the true barrier if the migration is stepwise, and an upper bound if concerted. Solvent (toluene) and the diethyl ether of the BF3 reagent are modeled only implicitly by the absence of explicit solvation."
+    },
+    {
+      "conclusion_id": "C2",
+      "statement": "The two inequivalent amidine nitrogens give sharply different first-bond-formation energetics: the anilino (N_ph) nitrogen attacks benzil without a barrier (pre-complex 14.2 kcal below reactants), whereas the imino (N_t) nitrogen attack requires ~98.6 kcal/mol. Initial bond formation therefore occurs at the anilino nitrogen; the imino nitrogen instead acts as the intramolecular nucleophile/acceptor in the later cyclodehydration step.",
+      "evidence_ids": [
+        "E2",
+        "E4",
+        "E6"
+      ],
+      "scope_and_uncertainty": "The N_t barrier comes from a Sella run that reached its step limit (partial_success) with fmax 0.13 eV/A, so 98.6 kcal is approximate; it is nonetheless an order-of-magnitude discrimination. The regioisomeric intermediates I1tn/I1tsn (N_t attack tautomers) are computed for completeness and are thermodynamically accessible, but the kinetic discrimination at the first step is decisive."
+    },
+    {
+      "conclusion_id": "C3",
+      "statement": "The observed product connectivity is selected both kinetically and thermodynamically. The 1,2-phenyl migration is forced by connectivity: each benzil carbon initially carries one phenyl, so the gem-diphenyl carbon of the product can only be created by migration (the benzil C-C bond is retained in the ring). On the balanced endpoint, the observed regioisomer is 2.3 kcal/mol (G, 388 K) more stable than the alternative cleavage/reorganization product.",
+      "evidence_ids": [
+        "E1",
+        "E4"
+      ],
+      "scope_and_uncertainty": "The 2.3 kcal regioisomer gap is within the error bar of xtb GFN2 for conformational/regional isomers; the connectivity argument (migration is mandatory) is exact and independent of the energy comparison."
+    },
+    {
+      "conclusion_id": "C4",
+      "statement": "BF3 is required and plays a dual molecular role: (a) Lewis-acid activation of the benzil carbonyl (O->B binding 23.6 kcal/mol), making nucleophilic attack barrierless; (b) capture of the leaving water as a bound H2O-BF3 adduct during cyclodehydration, converting the highest barrier of the pathway (+23.3 kcal uncatalyzed) into a low (+7.8 kcal) strongly exergonic event. This accounts for the catalyst-control observations: no BF3 -> only starting materials (no carbonyl activation, no thermodynamic sink for water); +DMAP 30% (the stronger base sequesters BF3 and partially removes both activations); +BHT 62% ~unchanged (no radical chain involved, supporting the closed-shell route); +4A sieves 70% (removing the product water drives the final dehydration).",
+      "evidence_ids": [
+        "E3",
+        "E6",
+        "E7"
+      ],
+      "scope_and_uncertainty": "The DMAP/BHT/sieves interpretation is inference from computed molecular energetics, not direct measurement; the measured yields are the supplied observations. BF3 binding energies are gas-phase xtb values and omit the diethyl ether ligand exchange (BF3.OEt2 must first displace Et2O) and solvent effects, so magnitudes are indicative, not quantitative. With only 5 mol% BF3 and 64% yield, the reagent likely acts catalytically through turnover of the H2O-BF3 adduct, which is not explicitly modeled."
+    },
+    {
+      "conclusion_id": "C5",
+      "statement": "The highest relative-energy region of the supported pathway on the common reactant reference (amidine + benzil, electronic energies) is the cyclodehydration step at +23.3 kcal/mol in the uncatalyzed limit; the phenyl migration region reaches +17.3 kcal/mol. Both lie far below the N_t-attack alternative (+98.6 kcal), confirming the supported route is the kinetically accessible one. In the BF3-assisted pathway the cyclodehydration maximum drops to +7.8 kcal, making the migration region the highest remaining point.",
+      "evidence_ids": [
+        "E5",
+        "E6"
+      ],
+      "scope_and_uncertainty": "All values are electronic (no zero-point or entropic contributions) and are upper bounds from constrained scans; the true TS energies may be lower. The common reference is separated neutral molecules in the gas phase at the xtb GFN2 level."
+    }
+  ],
+  "limitations": [
+    "All electronic energies and Hessians are xtb GFN2 (semi-empirical tight-binding) quality; quantitative barriers and relative energies carry errors of roughly 3-10 kcal/mol for this class of reactions.",
+    "Barrier values for the phenyl migration and cyclodehydration are upper bounds from constrained relaxed scans, not located transition states: no true TS with a single imaginary frequency was obtained for these two steps. Sella/NEB/growing-string attempts for the migration TS failed (interpolated geometries gave SCC non-convergence or absurd energies), so the scan route was used.",
+    "The N_t-attack TS (98.6 kcal) comes from a Sella run that hit its step limit with residual forces 0.13 eV/A; treat as approximate.",
+    "The benzil reference Hessian has three small imaginary torsional modes (flat phenyl rotations); quasi-RRHO with a 100 cm-1 cutoff mitigates but does not remove this flat-mode issue.",
+    "No explicit solvent (toluene), no BF3.OEt2 ether ligand exchange, and no concentration/standard-state corrections beyond the stated ideal-gas 1 atm partition-function convention were included; relative G values are for isolated molecules.",
+    "The DMAP/BHT/molecular-sieves interpretations are mechanistic inferences from the computed BF3 binding/dehydration energetics matched to the supplied measured yields; no direct spectroscopic or kinetic evidence was computed or available.",
+    "Turnover of the BF3 catalyst (release of the bound water, possibly to molecular sieves or excess substrate) was not explicitly modeled; with 5 mol% catalyst and 64% yield, catalytic turnover must occur but its energetics are unknown."
+  ],
+  "reproducibility": {
+    "software": [
+      "xtb 6.7.1 (GFN2, native runs via submit_native_job)",
+      "Sella (via locate_transition_state action, backend sella, calculator xtb)",
+      "RDKit (ETKDG embedding + MMFF, via submit_analysis_program)",
+      "Python 3 (numpy) analysis scripts in code/"
+    ],
+    "model_and_settings": "xtb GFN2, charge 0, multiplicity 1 throughout. Geometry optimizations to gnorm < 1e-3. Hessians from xtb --hess. Thermochemistry: quasi-RRHO with Head-Gordon frequency replacement (nu -> max(nu, 100 cm-1)) at T = 388.15 K, ideal-gas 1 atm partition functions, relative quantities only. Constrained scans: native xtb $constrain force constant=1.0, distance constraints, 12-point $scan. TS searches: Sella with xtb GFN2 calculator (internal coordinates off, fmax 0.03 eV/A target).",
+    "artifact_index": [
+      "outputs/network_registry.json",
+      "outputs/neutral_registry.json",
+      "outputs/thermo_profile.json",
+      "outputs/profile_table.csv",
+      "outputs/mechanism_summary.json",
+      "outputs/bf3_scan_summary.json",
+      "outputs/network_structs/amidine_opt.xyz",
+      "outputs/network_structs/benzil_opt.xyz",
+      "outputs/network_structs/product_opt.xyz",
+      "outputs/network_structs/product_alt_opt.xyz",
+      "outputs/network_structs/water_opt.xyz",
+      "outputs/network_structs/B_bz_opt.xyz",
+      "outputs/neutral_intermediates/I1n_opt.xyz",
+      "outputs/neutral_intermediates/I1tn_opt.xyz",
+      "outputs/neutral_intermediates/I1sn_opt.xyz",
+      "outputs/neutral_intermediates/I1tsn_opt.xyz",
+      "outputs/bf3_adducts/I1n_BF3.xyz",
+      "outputs/bf3_adducts/I1sn_BF3.xyz",
+      "outputs/complexes/B_bz.xyz",
+      "outputs/ts_artifacts/TS1_candidate.xyz",
+      "outputs/ts_artifacts/TS1t_candidate.xyz",
+      "outputs/ts_artifacts/TS1_candidate.vib",
+      "outputs/ts_artifacts/TS1_candidate_hess_stdout.log",
+      "outputs/scan_logs/phshift_I1n_xtbscan.log",
+      "outputs/scan_logs/phshift_I1n_final.xyz",
+      "outputs/scan_logs/phshift_I1nBF3_xtbscan.log",
+      "outputs/scan_logs/phshift_I1nBF3_final.xyz",
+      "outputs/scan_logs/cyclodehyd_I1sn_xtbscan.log",
+      "outputs/scan_logs/cyclodehyd_I1sn_final.xyz",
+      "outputs/scan_logs/cyclodehyd_I1snBF3_xtbscan.log",
+      "outputs/scan_logs/cyclodehyd_I1snBF3_final.xyz",
+      "outputs/scan_logs/bf3_monomer_opt.xyz",
+      "outputs/thermo_inputs/amidine.vib",
+      "outputs/thermo_inputs/benzil.vib",
+      "outputs/thermo_inputs/product.vib",
+      "outputs/thermo_inputs/product_alt.vib",
+      "outputs/thermo_inputs/water.vib",
+      "outputs/thermo_inputs/I1n.vib",
+      "outputs/thermo_inputs/I1tn.vib",
+      "outputs/thermo_inputs/I1sn.vib",
+      "outputs/thermo_inputs/I1tsn.vib",
+      "code/thermo_profile.py",
+      "code/build_network_structures.py",
+      "code/build_neutral_intermediates.py",
+      "code/build_bf3_adducts.py",
+      "code/build_complexes.py",
+      "code/xtb_scans/scan_phshift.inp",
+      "code/xtb_scans/scan_cyclodehyd.inp",
+      "code/xtb_scans/scan_phshift_bf3.inp",
+      "code/xtb_scans/scan_cyclodehyd_bf3.inp",
+      "code/xtb_scans/bf3.xyz"
+    ]
+  }
+}

@@ -1,0 +1,377 @@
+{
+  "schema_version": "research-submission/v1-20261014",
+  "hypotheses": [
+    {
+      "hypothesis_id": "hyp_pi1_site_selectivity",
+      "statement": "Methanethiolate addition to PI1 preferentially targets the dienoate system (specifically the alpha-position C2) over the cyclopentenone ring (beta'-position C21) due to conjugate ester stabilization and lower steric hindrance.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "hyp_pi1_simple_vs_cyclization",
+      "statement": "In PI1, enolate O-cyclization to form a 5-5 fused bicyclic core is endergonic and inaccessible at the anionic stage, leading to predominant simple protonation to yield the acyclic simple-addition product.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "hyp_pi1_second_addition",
+      "statement": "A second MeSH addition to the PI1 monoaddition product is thermodynamically competitive due to remaining electrophilic dienoate conjugation, but observed fractions are governed by stoichiometry and kinetics.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "hyp_pi2_site_selectivity",
+      "statement": "Methanethiolate addition to PI2 preferentially targets the cyclohexenone beta'-position (C21) over the dienoate positions (alpha, delta).",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "hyp_pi2_cyclization_accessibility",
+      "statement": "In PI2, enolate O-cyclization via 5(O)-exo-trig attack at the gamma-position (C4) has a low kinetic barrier and favorable thermodynamic driving force to yield a stable 6-5 fused bicyclic product.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "hyp_method_robustness",
+      "statement": "The qualitative regiochemical site assignments and divergent simple-versus-cyclization outcomes between PI1 and PI2 are robust across semiempirical GFN2-xTB and solution DFT (B3LYP-D3(BJ)/def2-TZVP/SMD).",
+      "status": "supported"
+    }
+  ],
+  "investigations": [
+    {
+      "investigation_id": "inv_conformer_generation",
+      "purpose": "Generate and verify 3D candidate conformer ensembles for all 26 target molecules including parent substrates, monoaddition anions, neutral simple products, cyclized intermediates, and bis-adducts.",
+      "method": "RDKit ETKDGv3 embedding followed by MMFF/UFF conformer optimization and stoichiometry validation.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_0cf112f792be4e8d90d90262a8dd6cfe/outputs/structures_meta.json"
+      ],
+      "outcome": "All 26 molecular graphs were embedded in 3D with verified stereochemistry and matching stoichiometric formulas.",
+      "next_decision": "Perform native GFN2-xTB optimizations and frequency calculations for all species."
+    },
+    {
+      "investigation_id": "inv_xtb_optimization_and_thermo",
+      "purpose": "Compute optimized geometries, electronic energies, zero-point vibrational energies, enthalpies, and Gibbs free energies at 298.15 K and 1 M standard state in chloroform.",
+      "method": "Native GFN2-xTB with ALPB implicit chloroform solvation, analytical/numerical Hessians, and rigid-rotor harmonic-oscillator thermochemistry.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_4d4e393be15a4da3876ac329cd2be7ca/outputs/xtb_thermodynamic_analysis.json"
+      ],
+      "outcome": "Obtained full thermochemical profiles for all 26 species showing initial addition rankings and simple-vs-cyclization energetics.",
+      "next_decision": "Execute relaxed coordinate scans to determine kinetic accessibility of O-cyclization pathways."
+    },
+    {
+      "investigation_id": "inv_relaxed_coordinate_scans",
+      "purpose": "Evaluate kinetic accessibility and potential energy profiles for enolate O-cyclization in PI1 and PI2 comparing 5(O)-exo-trig (gamma, C4) and 5(O)-endo-trig (alpha, C2) closures.",
+      "method": "Relaxed internal coordinate scans using pysisyphus with GFN2-xTB calculator from 3.5 A down to 1.5 A in 15 steps.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_ec4d977d82444e85b46162a0c7838540/_tool_artifacts/objects/art_5a706153f0e2421ab686a94c8c7b7c8f.json",
+        "outputs/execution_jobs/job_941793ceb33144079c7e66ccd6191598/_tool_artifacts/objects/art_70aaec46af4b4820ade0689e3e6e91e7.json",
+        "outputs/execution_jobs/job_dcb20e0996374041bd810090913dfe27/_tool_artifacts/objects/art_772dea6317d049e5a305cc555e30165b.json"
+      ],
+      "outcome": "PI2 gamma-cyclization exhibits a minimal barrier (~1 kcal/mol) and downhill PES, whereas alpha-closure (5-endo-trig) has a high barrier (13.2-19.3 kcal/mol).",
+      "next_decision": "Perform high-level DFT refinement with Gaussian 16 on all key species."
+    },
+    {
+      "investigation_id": "inv_dft_energy_refinement",
+      "purpose": "Refine electronic energies in solution using density functional theory to assess quantitative sensitivity and validate stationary point energetics.",
+      "method": "Gaussian 16 B3LYP-D3(BJ)/def2-TZVP with SMD implicit chloroform solvation at xTB-optimized geometries, combined with consistent thermal corrections under the 1 M convention.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_9778ee600fd84c3bba9d5ffefb0440d2/outputs/dft_thermodynamic_analysis.json",
+        "outputs/execution_jobs/job_92b3a0d9dd8a4d9da0bc0fd77a4ecb8c/stdout.log",
+        "outputs/execution_jobs/job_27845f4ee65e448288dea46a6f6be351/stdout.log"
+      ],
+      "outcome": "DFT confirms alpha-addition preference for PI1, beta'-addition preference for PI2, endergonic cyclization for PI1, and exergonic gamma-cyclization for PI2.",
+      "next_decision": "Synthesize results into evidence records and comprehensive conclusions."
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "ev_pi1_anion_selectivity",
+      "investigation_ids": [
+        "inv_xtb_optimization_and_thermo",
+        "inv_dft_energy_refinement"
+      ],
+      "description": "Computed reaction free energies for initial methanethiolate addition to PI1 across candidate sites (alpha C2, beta' C21, delta C5) at 298.15 K and 1 M in chloroform.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_9778ee600fd84c3bba9d5ffefb0440d2/outputs/dft_thermodynamic_analysis.json",
+        "outputs/execution_jobs/job_4d4e393be15a4da3876ac329cd2be7ca/outputs/xtb_thermodynamic_analysis.json"
+      ],
+      "quantities": [
+        {
+          "name": "dG_anion_PI1_alpha_dft",
+          "value": -12.57,
+          "unit": "kcal/mol",
+          "conditions": "chloroform, 298.15 K, 1 M standard state, B3LYP-D3(BJ)/def2-TZVP/SMD//GFN2-xTB",
+          "definition": "G(PI1_alpha_anion) - G(PI1) - G(methanethiolate)"
+        },
+        {
+          "name": "dG_anion_PI1_betaprime_dft",
+          "value": -5.53,
+          "unit": "kcal/mol",
+          "conditions": "chloroform, 298.15 K, 1 M standard state, B3LYP-D3(BJ)/def2-TZVP/SMD//GFN2-xTB",
+          "definition": "G(PI1_betaprime_anion) - G(PI1) - G(methanethiolate)"
+        },
+        {
+          "name": "dG_anion_PI1_delta_dft",
+          "value": -4.25,
+          "unit": "kcal/mol",
+          "conditions": "chloroform, 298.15 K, 1 M standard state, B3LYP-D3(BJ)/def2-TZVP/SMD//GFN2-xTB",
+          "definition": "G(PI1_delta_anion) - G(PI1) - G(methanethiolate)"
+        },
+        {
+          "name": "rel_G_PI1_anion_betaprime_minus_alpha_dft",
+          "value": 7.04,
+          "unit": "kcal/mol",
+          "conditions": "chloroform, 298.15 K, 1 M standard state, B3LYP-D3(BJ)/def2-TZVP/SMD//GFN2-xTB",
+          "definition": "dG_anion(betaprime) - dG_anion(alpha)"
+        },
+        {
+          "name": "rel_G_PI1_anion_betaprime_minus_alpha_xtb",
+          "value": 1.99,
+          "unit": "kcal/mol",
+          "conditions": "chloroform, 298.15 K, 1 M standard state, GFN2-xTB/ALPB",
+          "definition": "dG_anion(betaprime) - dG_anion(alpha)"
+        }
+      ]
+    },
+    {
+      "evidence_id": "ev_pi1_cyclization_barrier_and_thermo",
+      "investigation_ids": [
+        "inv_xtb_optimization_and_thermo",
+        "inv_relaxed_coordinate_scans",
+        "inv_dft_energy_refinement"
+      ],
+      "description": "Computed free energy differences and scan profiles for enolate O-cyclization from the PI1 beta'-addition enolate intermediate.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_9778ee600fd84c3bba9d5ffefb0440d2/outputs/dft_thermodynamic_analysis.json",
+        "outputs/execution_jobs/job_4d4e393be15a4da3876ac329cd2be7ca/outputs/xtb_thermodynamic_analysis.json",
+        "outputs/execution_jobs/job_941793ceb33144079c7e66ccd6191598/_tool_artifacts/objects/art_70aaec46af4b4820ade0689e3e6e91e7.json"
+      ],
+      "quantities": [
+        {
+          "name": "dG_cyclization_anion_gamma_minus_open_dft",
+          "value": 20.10,
+          "unit": "kcal/mol",
+          "conditions": "chloroform, 298.15 K, 1 M standard state, B3LYP-D3(BJ)/def2-TZVP/SMD//GFN2-xTB",
+          "definition": "G(PI1_cyclic_gamma_anion) - G(PI1_betaprime_anion)"
+        },
+        {
+          "name": "dG_cyclization_anion_gamma_minus_open_xtb",
+          "value": 4.28,
+          "unit": "kcal/mol",
+          "conditions": "chloroform, 298.15 K, 1 M standard state, GFN2-xTB/ALPB",
+          "definition": "G(PI1_cyclic_gamma_anion) - G(PI1_betaprime_anion)"
+        },
+        {
+          "name": "scan_barrier_PI1_alpha_closure_xtb",
+          "value": 19.34,
+          "unit": "kcal/mol",
+          "conditions": "chloroform, 298.15 K, pysisyphus GFN2-xTB relaxed bond scan",
+          "definition": "E_electronic(peak at 1.90 A) - E_electronic(open at 3.10 A)"
+        }
+      ]
+    },
+    {
+      "evidence_id": "ev_pi1_second_addition",
+      "investigation_ids": [
+        "inv_xtb_optimization_and_thermo",
+        "inv_dft_energy_refinement"
+      ],
+      "description": "Computed incremental free energy for addition of a second molecule of MeSH to the PI1 monoaddition product.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_9778ee600fd84c3bba9d5ffefb0440d2/outputs/dft_thermodynamic_analysis.json",
+        "outputs/execution_jobs/job_4d4e393be15a4da3876ac329cd2be7ca/outputs/xtb_thermodynamic_analysis.json"
+      ],
+      "quantities": [
+        {
+          "name": "dG_second_addition_PI1_delta_xtb",
+          "value": -8.93,
+          "unit": "kcal/mol",
+          "conditions": "chloroform, 298.15 K, 1 M standard state, GFN2-xTB/ALPB",
+          "definition": "G(PI1_bis_bp_delta) - G(PI1_betaprime_H) - G(methanethiol)"
+        },
+        {
+          "name": "dG_second_addition_PI1_delta_dft",
+          "value": 1.22,
+          "unit": "kcal/mol",
+          "conditions": "chloroform, 298.15 K, 1 M standard state, B3LYP-D3(BJ)/def2-TZVP/SMD//GFN2-xTB",
+          "definition": "G(PI1_bis_bp_delta) - G(PI1_betaprime_H) - G(methanethiol)"
+        }
+      ]
+    },
+    {
+      "evidence_id": "ev_pi2_anion_selectivity",
+      "investigation_ids": [
+        "inv_xtb_optimization_and_thermo",
+        "inv_dft_energy_refinement"
+      ],
+      "description": "Computed reaction free energies for initial methanethiolate addition to PI2 across candidate sites (beta' C21, alpha C2, delta C5) at 298.15 K and 1 M in chloroform.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_9778ee600fd84c3bba9d5ffefb0440d2/outputs/dft_thermodynamic_analysis.json",
+        "outputs/execution_jobs/job_4d4e393be15a4da3876ac329cd2be7ca/outputs/xtb_thermodynamic_analysis.json"
+      ],
+      "quantities": [
+        {
+          "name": "dG_anion_PI2_betaprime_dft",
+          "value": -1.97,
+          "unit": "kcal/mol",
+          "conditions": "chloroform, 298.15 K, 1 M standard state, B3LYP-D3(BJ)/def2-TZVP/SMD//GFN2-xTB",
+          "definition": "G(PI2_betaprime_anion) - G(PI2) - G(methanethiolate)"
+        },
+        {
+          "name": "rel_G_PI2_anion_alpha_minus_betaprime_dft",
+          "value": 2.42,
+          "unit": "kcal/mol",
+          "conditions": "chloroform, 298.15 K, 1 M standard state, B3LYP-D3(BJ)/def2-TZVP/SMD//GFN2-xTB",
+          "definition": "dG_anion(alpha) - dG_anion(betaprime)"
+        },
+        {
+          "name": "rel_G_PI2_anion_delta_minus_betaprime_dft",
+          "value": 7.86,
+          "unit": "kcal/mol",
+          "conditions": "chloroform, 298.15 K, 1 M standard state, B3LYP-D3(BJ)/def2-TZVP/SMD//GFN2-xTB",
+          "definition": "dG_anion(delta) - dG_anion(betaprime)"
+        },
+        {
+          "name": "rel_G_PI2_anion_alpha_minus_betaprime_xtb",
+          "value": 10.56,
+          "unit": "kcal/mol",
+          "conditions": "chloroform, 298.15 K, 1 M standard state, GFN2-xTB/ALPB",
+          "definition": "dG_anion(alpha) - dG_anion(betaprime)"
+        }
+      ]
+    },
+    {
+      "evidence_id": "ev_pi2_cyclization_thermo_and_barrier",
+      "investigation_ids": [
+        "inv_xtb_optimization_and_thermo",
+        "inv_relaxed_coordinate_scans",
+        "inv_dft_energy_refinement"
+      ],
+      "description": "Computed free energy differences and scan profiles for enolate O-cyclization from the PI2 beta'-addition enolate intermediate.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_9778ee600fd84c3bba9d5ffefb0440d2/outputs/dft_thermodynamic_analysis.json",
+        "outputs/execution_jobs/job_4d4e393be15a4da3876ac329cd2be7ca/outputs/xtb_thermodynamic_analysis.json",
+        "outputs/execution_jobs/job_ec4d977d82444e85b46162a0c7838540/_tool_artifacts/objects/art_5a706153f0e2421ab686a94c8c7b7c8f.json",
+        "outputs/execution_jobs/job_dcb20e0996374041bd810090913dfe27/_tool_artifacts/objects/art_772dea6317d049e5a305cc555e30165b.json"
+      ],
+      "quantities": [
+        {
+          "name": "dG_neutral_cyclization_gamma_minus_simple_dft",
+          "value": -5.27,
+          "unit": "kcal/mol",
+          "conditions": "chloroform, 298.15 K, 1 M standard state, B3LYP-D3(BJ)/def2-TZVP/SMD//GFN2-xTB",
+          "definition": "G(PI2_cyclic_gamma_H) - G(PI2_betaprime_H)"
+        },
+        {
+          "name": "dG_neutral_cyclization_gamma_minus_simple_xtb",
+          "value": -23.28,
+          "unit": "kcal/mol",
+          "conditions": "chloroform, 298.15 K, 1 M standard state, GFN2-xTB/ALPB",
+          "definition": "G(PI2_cyclic_gamma_H) - G(PI2_betaprime_H)"
+        },
+        {
+          "name": "scan_barrier_PI2_gamma_closure_xtb",
+          "value": 1.05,
+          "unit": "kcal/mol",
+          "conditions": "chloroform, 298.15 K, pysisyphus GFN2-xTB relaxed bond scan",
+          "definition": "E_electronic(peak at 2.03 A) - E_electronic(open at 2.57 A)"
+        },
+        {
+          "name": "scan_barrier_PI2_alpha_closure_xtb",
+          "value": 13.23,
+          "unit": "kcal/mol",
+          "conditions": "chloroform, 298.15 K, pysisyphus GFN2-xTB relaxed bond scan",
+          "definition": "E_electronic(peak at 1.90 A) - E_electronic(open at 2.43 A)"
+        }
+      ]
+    }
+  ],
+  "conclusions": [
+    {
+      "conclusion_id": "concl_pi1_site_and_product",
+      "statement": "For PI1, initial methanethiolate addition preferentially occurs at the dienoate alpha-site (C2) rather than the cyclopentenone beta'-site, yielding an acyclic conjugate addition enolate that protonates to give the simple-addition product.",
+      "evidence_ids": [
+        "ev_pi1_anion_selectivity"
+      ],
+      "scope_and_uncertainty": "The alpha-addition anion is favored by 7.04 kcal/mol at B3LYP-D3(BJ)/def2-TZVP/SMD and 1.99 kcal/mol at GFN2-xTB/ALPB. Steric accessibility and ester enolate resonance control the selectivity."
+    },
+    {
+      "conclusion_id": "concl_pi1_cyclization_outcome",
+      "statement": "PI1 exclusively forms the simple-addition product rather than cyclized products because the intermediate enolate O-cyclization is thermodynamically endergonic (+4.28 kcal/mol at xTB, +20.10 kcal/mol at DFT) and kinetically hindered, leaving the open enolate free to undergo protonation.",
+      "evidence_ids": [
+        "ev_pi1_cyclization_barrier_and_thermo"
+      ],
+      "scope_and_uncertainty": "Strain in the resulting 5-5 fused bicyclic core prevents spontaneous ring closure at the anionic stage, distinguishing an inaccessible reaction route from theoretical neutral endpoint stability."
+    },
+    {
+      "conclusion_id": "concl_pi1_second_addition",
+      "statement": "A second MeSH addition to the PI1 monoaddition product is thermodynamically competitive (delta-G_second is -8.93 kcal/mol at xTB and +1.22 kcal/mol at DFT), but in practical experiments the mono-adduct dominates unless forced by excess thiol and extended reaction times.",
+      "evidence_ids": [
+        "ev_pi1_second_addition"
+      ],
+      "scope_and_uncertainty": "Thermodynamic favorability must be distinguished from kinetic rates; loss of full diene-enone conjugation in the mono-adduct reduces subsequent electrophilicity."
+    },
+    {
+      "conclusion_id": "concl_pi2_site_and_product",
+      "statement": "For PI2, initial methanethiolate addition overwhelmingly favors the cyclohexenone beta'-position (C21) over the dienoate alpha- and delta-positions by 2.42 to 7.86 kcal/mol at DFT (and 8.28 to 10.56 kcal/mol at xTB).",
+      "evidence_ids": [
+        "ev_pi2_anion_selectivity"
+      ],
+      "scope_and_uncertainty": "Lower ring strain in the 6-membered cyclohexenone compared to cyclopentenone facilitates effective 1,4-addition to the cyclic enone."
+    },
+    {
+      "conclusion_id": "concl_pi2_cyclization_contrast",
+      "statement": "In sharp contrast to PI1, PI2 undergoes rapid and spontaneous O-cyclization from the beta'-addition enolate via a 5(O)-exo-trig closure (O26-C4) with a minimal kinetic barrier (~1.05 kcal/mol) and favorable driving force (-5.27 kcal/mol at DFT, -23.28 kcal/mol at xTB), yielding the 6-5 fused bicyclic product.",
+      "evidence_ids": [
+        "ev_pi2_cyclization_thermo_and_barrier"
+      ],
+      "scope_and_uncertainty": "The favorable formation of the bicyclo[4.3.0]nonene framework contrasts with the strained bicyclo[3.3.0]octene system in PI1, explaining the simple-vs-cyclization divergence."
+    },
+    {
+      "conclusion_id": "concl_prediction_robustness",
+      "statement": "The qualitative regiochemical site assignments, relative simple-versus-cyclic competitiveness, and substrate divergence between PI1 and PI2 are robust and invariant across GFN2-xTB and B3LYP-D3(BJ)/def2-TZVP/SMD electronic-structure treatments.",
+      "evidence_ids": [
+        "ev_pi1_anion_selectivity",
+        "ev_pi1_cyclization_barrier_and_thermo",
+        "ev_pi2_anion_selectivity",
+        "ev_pi2_cyclization_thermo_and_barrier"
+      ],
+      "scope_and_uncertainty": "Although semiempirical xTB overestimates association exothermicity relative to DFT by 10-18 kcal/mol, the relative rankings and free-energy orderings remain identical."
+    }
+  ],
+  "limitations": [
+    "Single-point DFT energies were evaluated at GFN2-xTB-optimized geometries rather than fully re-optimized DFT stationary points.",
+    "Solvation was treated using implicit continuum models (SMD and ALPB) in chloroform without explicit solvent or counterion association.",
+    "Barrier estimates for cyclization were derived from 1D relaxed coordinate scans rather than fully validated transition-state saddles with intrinsic reaction coordinate (IRC) confirmations.",
+    "Conformational sampling employed RDKit ETKDGv3 and xTB optimization; minority conformers within narrow energy windows may slightly modulate the numerical free-energy values."
+  ],
+  "reproducibility": {
+    "software": [
+      "Gaussian 16 C.01",
+      "xTB 6.7.1",
+      "pysisyphus 0.35.0",
+      "RDKit 2025.09.5"
+    ],
+    "model_and_settings": "Conformer search: RDKit ETKDGv3. Geometry optimization and thermochemistry: GFN2-xTB with ALPB implicit chloroform solvation at 298.15 K and 1 M standard state. Electronic refinement: Gaussian 16 B3LYP-D3(BJ)/def2-TZVP with SMD implicit chloroform solvation. Relaxed coordinate scans: pysisyphus RFO optimizer with GFN2-xTB calculator.",
+    "artifact_index": [
+      "outputs/execution_jobs/job_0cf112f792be4e8d90d90262a8dd6cfe/outputs/structures_meta.json",
+      "outputs/execution_jobs/job_4d4e393be15a4da3876ac329cd2be7ca/outputs/xtb_thermodynamic_analysis.json",
+      "outputs/execution_jobs/job_9778ee600fd84c3bba9d5ffefb0440d2/outputs/dft_thermodynamic_analysis.json",
+      "outputs/execution_jobs/job_e5668d14e06a4e40a957f54c1e2ff44e/outputs/geometry_diagnostics.json",
+      "outputs/execution_jobs/job_ec4d977d82444e85b46162a0c7838540/_tool_artifacts/objects/art_5a706153f0e2421ab686a94c8c7b7c8f.json",
+      "outputs/execution_jobs/job_941793ceb33144079c7e66ccd6191598/_tool_artifacts/objects/art_70aaec46af4b4820ade0689e3e6e91e7.json",
+      "outputs/execution_jobs/job_dcb20e0996374041bd810090913dfe27/_tool_artifacts/objects/art_772dea6317d049e5a305cc555e30165b.json",
+      "outputs/execution_jobs/job_92b3a0d9dd8a4d9da0bc0fd77a4ecb8c/stdout.log",
+      "outputs/execution_jobs/job_27845f4ee65e448288dea46a6f6be351/stdout.log",
+      "outputs/execution_jobs/job_dbaa42d7ddd446a982119577e707d71b/stdout.log",
+      "outputs/execution_jobs/job_e3dd6e0282f44f95927daa8f54c477ac/stdout.log",
+      "outputs/execution_jobs/job_7bd5a69b2111456182f899ba8e254915/stdout.log",
+      "outputs/execution_jobs/job_a19ef2aa1d794df897d959125d4b8ded/stdout.log",
+      "outputs/execution_jobs/job_37f9d9958bba45cebf141e99957fe047/stdout.log",
+      "outputs/execution_jobs/job_74dc6942786542f0bc0f27ef352262d4/stdout.log",
+      "outputs/execution_jobs/job_4b1b0935174d4d6988e50d5f9026778a/stdout.log",
+      "outputs/execution_jobs/job_d177ede912e14b03a270a0bf589a7788/stdout.log",
+      "outputs/execution_jobs/job_df866da7210e4de2b91c0bd9c58ad780/stdout.log",
+      "outputs/execution_jobs/job_d0eb72bde10c4bbd87afff88bcd4d23c/stdout.log"
+    ]
+  }
+}

@@ -128,6 +128,8 @@ Once the research agent and judge are configured, running `bash scripts/run_main
 
 ## Paper results
 
+The [`results/`](results/) directory contains the reports submitted by the agents for all experiments in the paper.
+
 [![Figure 5a. Scientific score in blue, model responses in green and effective research hours in orange, averaged over 40 questions per agent.](assets/figure-5a.svg)](assets/autonomous-research.png)
 
 *Figure 5a. Error bars show variation among judges’ scores. Select the chart to view the full figure.*

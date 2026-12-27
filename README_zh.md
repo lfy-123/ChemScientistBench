@@ -128,6 +128,8 @@ bash scripts/run_main40.sh --mode autonomous_research \
 
 ## 论文结果
 
+论文中各项实验的智能体提交报告均可在 [`results/`](results/) 目录中查阅。
+
 [![图 5a：14 个智能体各完成 40 道题。蓝色为平均科学得分，绿色为平均模型响应次数，橙色为平均有效科研小时数。](assets/figure-5a.svg)](assets/autonomous-research.png)
 
 *图 5a。误差线表示裁判之间的评分差异。点击图表可查看完整图 5。*

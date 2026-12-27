@@ -1,0 +1,503 @@
+{
+  "schema_version": "research-submission/v1-20261014",
+  "hypotheses": [
+    {
+      "hypothesis_id": "H1_structural_accommodation",
+      "statement": "Both intact +4 cations can accommodate the specified cis-Pd2L4 lantern topology with four-coordinate PdN4 nodes, but the donor scaffolds accommodate it through different distortions: substantial P-bridge contraction/bending in C_P and greater local Pd-node distortion in C_T.",
+      "status": "supported_at_GFN2_for_single_optimized_conformers"
+    },
+    {
+      "hypothesis_id": "H2_ground_state_donor_acceptor",
+      "statement": "The cage occupied frontier states are donor-ligand centered, T is the stronger donor than P, and the fluorenone pi* manifold supplies low-lying acceptor states in both cages; C_T additionally has a lower Pd/T/F-mixed virtual state.",
+      "status": "supported_at_PBE0_def2SVP_CPCM"
+    },
+    {
+      "hypothesis_id": "H3_pet_destinations",
+      "statement": "Under the specified reference-model balance, D*->F charge separation is exergonic in both cages, whereas transfer to the computed Pd-associated reference is strongly endergonic in both.",
+      "status": "supported_conditionally_within_declared_mixed_data_model"
+    },
+    {
+      "hypothesis_id": "H4_robustness",
+      "statement": "The within-cage F-over-Pd ordering and all four channel signs are robust to the supplied optical envelopes and isolated Coulomb scenarios; the nominal cross-cage F-channel driving-force difference remains conditional on solvent and free-ligand-to-cage transfer assumptions.",
+      "status": "within_cage_ordering_supported_cross_cage_ordering_conditional"
+    }
+  ],
+  "investigations": [
+    {
+      "investigation_id": "INV1_cage_construction",
+      "purpose": "Build atom-consistent neutral P, T and F ligands and the intact cis-[Pd2(donor)2(F)2]4+ starting cages with cis donor/donor/F/F sites and complete atom maps.",
+      "method": "RDKit 2025.09.5 ETKDGv3 embedding (seed 20261204, up to 24 candidates), MMFF94 with a soft 12.0-13.5 A terminal-pyridyl-N distance restraint, and deterministic assembly of four ligands around two square-planar Pd sites (initial Pd-Pd 12.8 A, Pd-N 2.1 A).",
+      "status": "completed",
+      "artifact_paths": [
+        "code/build_cages.py",
+        "outputs/execution_jobs/job_95fc3a9505854edca93f4bd6efea0423/outputs/cage_construction_summary.json",
+        "outputs/execution_jobs/job_95fc3a9505854edca93f4bd6efea0423/outputs/cage_construction/C_P_assembled.xyz",
+        "outputs/execution_jobs/job_95fc3a9505854edca93f4bd6efea0423/outputs/cage_construction/C_T_assembled.xyz",
+        "outputs/execution_jobs/job_95fc3a9505854edca93f4bd6efea0423/outputs/cage_construction/C_P_atom_map.json",
+        "outputs/execution_jobs/job_95fc3a9505854edca93f4bd6efea0423/outputs/cage_construction/C_T_atom_map.json",
+        "outputs/execution_jobs/job_95fc3a9505854edca93f4bd6efea0423/outputs/cage_construction/ligand_P_MMFF.mol",
+        "outputs/execution_jobs/job_95fc3a9505854edca93f4bd6efea0423/outputs/cage_construction/ligand_T_MMFF.mol",
+        "outputs/execution_jobs/job_95fc3a9505854edca93f4bd6efea0423/outputs/cage_construction/ligand_F_MMFF.mol"
+      ],
+      "outcome": "Selected restrained conformers (13 P, 24 T and 12 F candidates retained; terminal N-N spans 13.51, 12.73 and 12.94 A) and assembled 178-atom C_P and 262-atom C_T cages with explicit charge=+4, singlet maps. Earlier attempts failed on RDKit API misuse and were not used.",
+      "next_decision": "Optimize the mapped structures with explicit cage charge +4 and neutral free ligands; use these maps for every later fragment population."
+    },
+    {
+      "investigation_id": "INV2_gfn2_geometries",
+      "purpose": "Obtain relaxed reference geometries for both intact cations and the three neutral free ligands.",
+      "method": "xTB 6.7.1 GFN2 tight geometry optimizations: intact cages charge +4, uhf=0, singlet; free ligands charge 0, singlet. Coordinates and electronic maps were prepared in managed analysis job job_84cb5d3eb1244d9f92237cecf877b600.",
+      "status": "completed",
+      "artifact_paths": [
+        "code/prepare_electronic_inputs.py",
+        "outputs/execution_jobs/job_cd627fbeecbd45b98b1d77863c997c78/outputs/optimize_geometry/xtb/b381809a60f2/xtbopt.xyz",
+        "outputs/execution_jobs/job_c7174143aaaf4953a1c247a9bf6b768b/outputs/optimize_geometry/xtb/26de0da6352f/xtbopt.xyz",
+        "outputs/execution_jobs/job_a46c428f952c4cbaa098a0ebde203d9b/outputs/optimize_geometry/xtb/ee448e870364/xtbopt.xyz",
+        "outputs/execution_jobs/job_6283a8f092d4444eb3483d8a999fd5a9/outputs/optimize_geometry/xtb/67782e869615/xtbopt.xyz",
+        "outputs/execution_jobs/job_5fef3a48886e430aa3b3f6bbb91685a3/outputs/optimize_geometry/xtb/a1549082207e/xtbopt.xyz",
+        "outputs/execution_jobs/job_84cb5d3eb1244d9f92237cecf877b600/outputs/electronic_input_summary.json",
+        "outputs/execution_jobs/job_84cb5d3eb1244d9f92237cecf877b600/outputs/electronic_inputs/C_P_electronic_map.json",
+        "outputs/execution_jobs/job_84cb5d3eb1244d9f92237cecf877b600/outputs/electronic_inputs/C_T_electronic_map.json"
+      ],
+      "outcome": "The five required optimizations completed successfully and supplied all subsequent DFT geometries. An earlier batch incorrectly gave cage coordinates charge 0; its C_P output was excluded and its C_T item cancelled. The neutral C_T record with missing result delivery (job_52ca9bddb8cf42f9932161e1fa594b2e) was not resubmitted or used.",
+      "next_decision": "Aggregate all 67 prior computation-job records, including the targeted SCF control, by explicitly declaring them as analysis inputs."
+    },
+    {
+      "investigation_id": "INV3_cage_and_ligand_ground_states",
+      "purpose": "Determine comparative ground-state donor/acceptor electronic behavior of intact cages and free ligands.",
+      "method": "ORCA 6.1.1 PBE0/def2-SVP, RIJCOSX, TightSCF, CPCM(acetonitrile) single points on GFN2 geometries: cages +4 singlet and ligands neutral singlet. Energies, orbital eigenvalues and Mulliken populations were parsed in managed analysis.",
+      "status": "completed",
+      "artifact_paths": [
+        "code/cage_C_P_orbitals.inp",
+        "code/cage_C_T_orbitals.inp",
+        "code/orbitals_P.inp",
+        "code/orbitals_T.inp",
+        "code/orbitals_F.inp",
+        "outputs/execution_jobs/job_746312b06db743b7ae14f837256007fe/stdout.log",
+        "outputs/execution_jobs/job_81273ce6e6ac44f2908d0628a541fd83/stdout.log",
+        "outputs/execution_jobs/job_bdb88d99873a47e895e4d5501c095692/stdout.log",
+        "outputs/execution_jobs/job_a6d8fdec1a5b4c8c8d49ed5dcdbaad82/stdout.log",
+        "outputs/execution_jobs/job_41306c29a1c04f60867e62b3ceaabef3/stdout.log",
+        "outputs/execution_jobs/job_c3a87218d98f411ca95f209b6917f361/outputs/electronic_population_summary.json"
+      ],
+      "outcome": "All ground-state jobs converged and terminated normally. C_P(+4) E=-5588.504961 Eh and C_T(+4) E=-6490.964392 Eh. Free-ligand HOMO/LUMO energies (eV) are P -5.5115/-1.8169, T -5.1871/-1.2317 and F -6.5380/-2.6561, identifying T as the stronger donor and F as the deepest acceptor in this orbital comparison.",
+      "next_decision": "Run vertical +3 doublet calculations with independent initial guesses and fragment spin-resolved population analysis."
+    },
+    {
+      "investigation_id": "INV4_reduced_state_localization",
+      "purpose": "Determine whether vertical one-electron addition to each intact +4 cage localizes on F, the donor ligand, or a Pd-associated region under explicit charge and spin.",
+      "method": "UKS PBE0/def2-SVP/CPCM(acetonitrile) vertical single points, charge +3 multiplicity 2 at the +4 GFN2 geometry, SlowConv/LShift/MaxIter 500. Fresh SCF, independent ground-MO-seeded (Moread) controls, and an additional C_T alpha-HOMO/F-localized-LUMO+1 occupation swap were compared; fragment Mulliken spin populations were summed using preserved atom maps.",
+      "status": "completed",
+      "artifact_paths": [
+        "code/cage_C_P_reduced.inp",
+        "code/cage_C_P_reduced_moread.inp",
+        "code/cage_C_T_reduced.inp",
+        "code/cage_C_T_reduced_moread.inp",
+        "code/cage_C_T_reduced_F_seeded.inp",
+        "code/parse_ct_f_seeded.py",
+        "outputs/execution_jobs/job_a1618d67310f43689bcf18333be2a01f/stdout.log",
+        "outputs/execution_jobs/job_176c8eb534b6480ea0677db1930a896d/stdout.log",
+        "outputs/execution_jobs/job_f12cff3b2e6d4bdfb5a6a6754d8c3468/stdout.log",
+        "outputs/execution_jobs/job_a89bec34655c49d09581a7a6c8d3a1a9/stdout.log",
+        "outputs/execution_jobs/job_6645067ad99949c9ac97dd13c5962a20/stdout.log",
+        "outputs/execution_jobs/job_86581c1563f04fafa9edffe5ab05371e/stderr.log",
+        "outputs/execution_jobs/job_fad93a2e47ce4715a152e5aa3c519331/outputs/ct_f_seeded_state.json",
+        "outputs/execution_jobs/job_a0fb50231cc24fec98f8009bbb36dcc7/outputs/radical_reference_summary.json"
+      ],
+      "outcome": "C_P(+3) is F-localized (F spin 0.99729; Pd 0.00171) in both seeds. C_T(+3) is metal-spin-rich (Pd 0.59999, F 0.24457, donor 0.15543) in fresh, Moread and explicitly F-orbital-seeded guesses. The targeted F-seeded job job_6645067ad99949c9ac97dd13c5962a20 converged to -6491.104813813 Eh, within 0.000020 eV of the Moread state, with Pd/F/donor spins 0.59999/0.24458/0.15543. No distinct lower F-localized C_T +3 minimum was found. These are reproducible SCF localizations, not proof of formal oxidation states or measured redox potentials. A first occupation-swap input failed immediately because it omitted the second spin operator (job_86581c1563f04fafa9edffe5ab05371e).",
+      "next_decision": "Construct a local PdN4 fragment reference and a same-cage differential virtual-state reference rather than comparing raw charged-DFT absolute energies directly to CV."
+    },
+    {
+      "investigation_id": "INV5_pdn4_fragment_reference",
+      "purpose": "Characterize electron attachment at a local cage-derived PdN4 site and test whether a reduced fragment represents a clean metal-centered acceptor.",
+      "method": "Pyridyl-terminated PdN4 fragments were extracted from both actual GFN2 cages. The C_P Pd1-derived 41-atom fragment was GFN2-optimized at +2 singlet, followed by vertical PBE0/def2-SVP/CPCM(acetonitrile) +2 singlet and +1 doublet calculations with fragment spin analysis.",
+      "status": "completed",
+      "artifact_paths": [
+        "code/prepare_pd_from_cage.py",
+        "code/pd_model_orbitals.inp",
+        "code/pd_model_reduced.inp",
+        "outputs/execution_jobs/job_d9dc6c15588a4898980355ec2924472d/outputs/pd_fragments/C_P_Pd1_N4pyridyl_model.xyz",
+        "outputs/execution_jobs/job_d9dc6c15588a4898980355ec2924472d/outputs/pd_fragments/C_P_Pd2_N4pyridyl_model.xyz",
+        "outputs/execution_jobs/job_d9dc6c15588a4898980355ec2924472d/outputs/pd_fragments/C_T_Pd1_N4pyridyl_model.xyz",
+        "outputs/execution_jobs/job_d9dc6c15588a4898980355ec2924472d/outputs/pd_fragments/C_T_Pd2_N4pyridyl_model.xyz",
+        "outputs/execution_jobs/job_e93a694dfbae419d8747686771cd8da5/outputs/optimize_geometry/xtb/1021ae400a4a/xtbopt.xyz",
+        "outputs/execution_jobs/job_ac28482f628f4684abf1bdb0326e41ec/stdout.log",
+        "outputs/execution_jobs/job_1d5cef77496f4ac6af121620502d9519/stdout.log",
+        "outputs/execution_jobs/job_c3a87218d98f411ca95f209b6917f361/outputs/electronic_population_summary.json"
+      ],
+      "outcome": "Vertical attachment energy 8.2163 eV; reduced-fragment spin Pd 0.01045 and pyridyl 0.98955. Thus the model reduction is ligand-spin dominated, not a clean Pd(I) reference. The illustrative absolute-scale value -13.1138 V vs Fc was recognized as nontransferable and excluded from the final channel energies. Failed superimposed/idealized fragment starts were discarded.",
+      "next_decision": "Calculate vertical free-ligand radical ions to localize the donor hole and fluorenone electron independently of the cage."
+    },
+    {
+      "investigation_id": "INV6_free_ligand_radical_references",
+      "purpose": "Test the chemical origin of donor-hole and fluorenone-electron localization on the free ligands at the same DFT level.",
+      "method": "Vertical UKS PBE0/def2-SVP/CPCM(acetonitrile) calculations at neutral GFN2 geometries: F charge -1 multiplicity 2, P and T charge +1 multiplicity 2. Atomic charges and spin populations were grouped by donor core, S, triarylamine N, fluorenone and carbonyl O.",
+      "status": "completed",
+      "artifact_paths": [
+        "code/ligand_reduced.inp",
+        "code/ligand_oxidized.inp",
+        "code/parse_additional_orca.py",
+        "outputs/execution_jobs/job_1b527b9bcefa4def8c68deede68239f8/stdout.log",
+        "outputs/execution_jobs/job_94f57492d35f469ab2472d1c8b429e47/stdout.log",
+        "outputs/execution_jobs/job_e035d8322e10472dac6e5c6a5f643185/stdout.log",
+        "outputs/execution_jobs/job_a0fb50231cc24fec98f8009bbb36dcc7/outputs/radical_reference_summary.json"
+      ],
+      "outcome": "F- has spin 1.000 on fluorenone with 0.23994 on carbonyl O; P+ has donor-core spin 1.000 with 0.22372 on S; T+ has triarylamine-framework spin 1.000 with 0.04828 on central N. All three terminated normally.",
+      "next_decision": "Export intact-cage MO coefficients and overlaps to quantify fragment-resolved frontier and virtual-state destinations."
+    },
+    {
+      "investigation_id": "INV7_fragment_resolved_virtual_states",
+      "purpose": "Quantify intact-cage frontier-orbital fragment character and identify distinct F-localized and majority-Pd virtual states for the computed effective metal reference.",
+      "method": "orca_2json export of converged +4 GBW MO coefficients, basis shells and overlap matrices. Managed analysis mapped basis functions to Pd/donor/F fragments and evaluated Mulliken gross weights w_g=sum_{mu in g} c_mu(Sc)_mu / sum_mu c_mu(Sc)_mu for frontier orbitals and the first 80 virtual orbitals.",
+      "status": "completed",
+      "artifact_paths": [
+        "code/mo_export.json.conf",
+        "code/fragment_mo_analysis.py",
+        "code/virtual_state_scan.py",
+        "outputs/execution_jobs/job_0dba17f549db4ea4bcd69ac2d885c8d1/input.json",
+        "outputs/execution_jobs/job_7b5f009d624a44d5ad60bd6ea3081e18/input.json",
+        "outputs/execution_jobs/job_e8bb7fcd6cfb4e539d5773deed8aa632/outputs/electronic_evidence/fragment_frontier_weights.json",
+        "outputs/execution_jobs/job_9626ee861f1a4712999a2c711455f16c/outputs/electronic_evidence/virtual_state_scan.json"
+      ],
+      "outcome": "C_P HOMO -5.79668 eV is 99.95% P and LUMO -3.05664 eV is 99.53% F. C_T HOMO -5.30507 eV is 99.999% T; nominal LUMO -3.39733 eV has Pd/T/F weights 0.4482/0.1967/0.3551, and LUMO+1 -3.13598 eV is 97.27% F. First majority-Pd virtuals are C_P MO438 at +0.32851 eV (86.78% Pd) and C_T MO578 at +0.29064 eV (77.23% Pd), respectively 3.38515 and 3.42662 eV above the strongly F-localized references.",
+      "next_decision": "Evaluate all four PET channels using experimental F references and the differential Pd-associated reference, with isolated optical and Coulomb sensitivities."
+    },
+    {
+      "investigation_id": "INV8_pet_thermodynamics_sensitivity",
+      "purpose": "Evaluate P*->F, P*->Pd, T*->F and T*->Pd with explicit units and physical references; quantify independent optical and Coulomb sensitivity without creating a total error bar.",
+      "method": "DeltaG_PET_model=Eox-Ered-E00-EC in eV/event, EC=0.04 eV nominal. Metal reference Ered_Pd_eff=Ered_F_exp-(E_Pd_virtual-E_F_virtual). Optical envelopes use the supplied free-donor E00 ranges; EC scenarios are 0, 0.04, 0.08 and 0.14 eV. All arithmetic is in code/final_thermo_analysis.py.",
+      "status": "completed",
+      "artifact_paths": [
+        "code/final_thermo_analysis.py",
+        "code/sensitivity_analysis.py",
+        "code/figures.py",
+        "outputs/execution_jobs/job_c6165c8ad60d40df9ca690a56c6d678a/outputs/final_thermo_analysis.json",
+        "outputs/execution_jobs/job_c6165c8ad60d40df9ca690a56c6d678a/outputs/final_pet_channels.csv",
+        "outputs/execution_jobs/job_094362d634164147a5afc0ef18738a0c/outputs/pet_sensitivity_analysis.json",
+        "outputs/execution_jobs/job_4559d89b6c3b4c29a2c9e999217fb46f/outputs/figures/pet_channels.png",
+        "report/images/pet_channels.png"
+      ],
+      "outcome": "Nominal DeltaG values are P*->F -0.707, P*->Pd +2.678, T*->F -1.090 and T*->Pd +2.337 eV/event. F-channel optical ranges are -0.825 to -0.651 and -1.100 to -1.079 eV; Pd ranges are +2.560 to +2.734 and +2.327 to +2.348 eV. Within-cage Pd-minus-F differences +3.385/+3.427 eV are independent of E00 and EC; no channel sign changes over the isolated scenarios. Earlier exploratory values using the nontransferable absolute fragment scale were superseded.",
+      "next_decision": "Report F as the conditionally plausible destination in both cages and preserve solvent, free-ligand-transfer and substituent qualifications on the cross-cage comparison."
+    },
+    {
+      "investigation_id": "INV9_structural_metrics",
+      "purpose": "Quantify structural accommodation separately from PET thermodynamics and estimate geometry-derived Coulomb scenarios.",
+      "method": "Managed analysis of GFN2 optimized coordinates and atom maps: Pd-Pd, all Pd-N distances and N-Pd-N angles, N4 least-squares-plane RMSD, in-cage versus free-ligand terminal N-N spans, donor-F fragment-centroid and atom-atom separations. Dielectric EC=14.3996455/(36.6*r) eV.",
+      "status": "completed",
+      "artifact_paths": [
+        "code/structural_analysis.py",
+        "code/ligand_spans.py",
+        "outputs/execution_jobs/job_7c1e39a997774a07988801a2715b8f03/outputs/structural_metrics.json",
+        "outputs/execution_jobs/job_864610d7a9264069bdff38c36412e6e3/outputs/in_cage_ligand_spans.json"
+      ],
+      "outcome": "Both cis-Pd2L4 cages remain intact with near-square-planar PdN4 nodes. C_P Pd-Pd=13.7715 A, Pd-N=1.9955-2.0415 A; C_T Pd-Pd=13.1969 A, Pd-N=2.0076-2.1388 A with greater angular distortion at one node. P bridge spans 14.80 A in cage versus 18.60 A free; T spans 13.88-13.97 A versus 12.82 A free. Donor-F centroid distances 6.9935 and 7.5513 A yield EC 0.0563 and 0.0521 eV; EC at 10 A is 0.03934 eV.",
+      "next_decision": "Describe accommodation as complete but differently deformed and keep these geometric observations separate from thermodynamic feasibility."
+    },
+    {
+      "investigation_id": "INV10_resource_accounting",
+      "purpose": "Record actual resource use over successful, failed and cancelled computations without relying on inaccessible unmounted job status files.",
+      "method": "Explicitly declared and staged persisted status.json records for 67 prior computation jobs, then summed job duration and sampled process-tree CPU use in managed analysis. The final accounting job itself is excluded.",
+      "status": "completed",
+      "artifact_paths": [
+        "code/resource_accounting_final_v2.py",
+        "outputs/execution_jobs/job_1d2d7520ab0e4ecf9d32a495b191b511/outputs/final_resource_accounting_v2.json",
+        "outputs/execution_jobs/job_38cf60915fd0428b8a18b6bd883651d4/outputs/final_resource_accounting.json",
+        "outputs/execution_jobs/job_eed7457a2e824569b4381018a0f6d769/outputs/resource_accounting.json",
+        "outputs/execution_jobs/job_b6f90d1b9015438db0a3d4069b38c078/stderr.log"
+      ],
+      "outcome": "67 prior jobs: 46 success, 19 failed and 2 cancelled; 26 native ORCA, 11 predefined xTB and 30 programmable-analysis records. User CPU 323751.88 s (89.931 core-h), user+system CPU 333733.55 s (92.704 core-h), serial wall-time sum 22052.75 s (6.126 h). The earlier zero-job aggregate was invalid because isolated analysis could not see undeclared files; the next incomplete declaration failed on an input-name mismatch. Neither was used for the totals. This final aggregate includes the targeted C_T F-seeded SCF and both initial failed swap/accounting attempts.",
+      "next_decision": "Report the 67-record aggregate and its inclusions explicitly; no further resource computation is required."
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "EV_structural_accommodation",
+      "investigation_ids": ["INV1_cage_construction", "INV2_gfn2_geometries", "INV9_structural_metrics"],
+      "description": "GFN2-optimized intact +4 singlet cages retain four-coordinate PdN4 nodes and cis topology. C_P accommodates the rod-like P bridge primarily by approximately 3.8 A contraction/bending relative to its free relaxed span; C_T keeps near-natural T spans but exhibits greater Pd-N and angular distortion at the sterically loaded node. Structural accommodation does not establish PET thermodynamics.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_7c1e39a997774a07988801a2715b8f03/outputs/structural_metrics.json",
+        "outputs/execution_jobs/job_864610d7a9264069bdff38c36412e6e3/outputs/in_cage_ligand_spans.json",
+        "outputs/execution_jobs/job_cd627fbeecbd45b98b1d77863c997c78/outputs/optimize_geometry/xtb/b381809a60f2/xtbopt.xyz",
+        "outputs/execution_jobs/job_c7174143aaaf4953a1c247a9bf6b768b/outputs/optimize_geometry/xtb/26de0da6352f/xtbopt.xyz"
+      ],
+      "quantities": [
+        {"name": "C_P Pd-Pd distance", "value": 13.7715, "unit": "angstrom", "conditions": "GFN2 tight, intact C_P +4 singlet", "definition": "Distance between the two Pd centers in the optimized cage."},
+        {"name": "C_T Pd-Pd distance", "value": 13.1969, "unit": "angstrom", "conditions": "GFN2 tight, intact C_T +4 singlet", "definition": "Distance between the two Pd centers in the optimized cage."},
+        {"name": "C_P Pd-N span", "value": 0.0460, "unit": "angstrom", "conditions": "Eight Pd-N bonds at two PdN4 nodes; min 1.9955 max 2.0415 A", "definition": "Maximum minus minimum Pd-N bond distance."},
+        {"name": "C_T Pd-N span", "value": 0.1312, "unit": "angstrom", "conditions": "Eight Pd-N bonds at two PdN4 nodes; min 2.0076 max 2.1388 A", "definition": "Maximum minus minimum Pd-N bond distance."},
+        {"name": "C_T smallest cis N-Pd-N angle", "value": 84.7694, "unit": "degrees", "conditions": "Pd1 node of GFN2 optimized C_T", "definition": "Smallest of the four cis N-Pd-N angles, excluding the two trans angles."},
+        {"name": "C_P largest N4 plane RMSD", "value": 0.0274133, "unit": "angstrom", "conditions": "Two PdN4 nodes in optimized C_P", "definition": "Larger of the two least-squares N4 plane root-mean-square deviations."},
+        {"name": "C_T largest N4 plane RMSD", "value": 0.0226092, "unit": "angstrom", "conditions": "Two PdN4 nodes in optimized C_T", "definition": "Larger of the two least-squares N4 plane root-mean-square deviations."},
+        {"name": "P free-to-cage bridge contraction", "value": 3.8033, "unit": "angstrom", "conditions": "Free GFN2 P N-N 18.6041 A; first in-cage P N-N 14.8009 A", "definition": "Free-ligand terminal-pyridyl-N distance minus the in-cage distance; positive denotes contraction."},
+        {"name": "C_P donor-F centroid separation", "value": 6.9935, "unit": "angstrom", "conditions": "GFN2 geometry", "definition": "Distance between the mean positions of all P-fragment atoms and all F-fragment atoms."},
+        {"name": "C_T donor-F centroid separation", "value": 7.5513, "unit": "angstrom", "conditions": "GFN2 geometry", "definition": "Distance between the mean positions of all T-fragment atoms and all F-fragment atoms."}
+      ]
+    },
+    {
+      "evidence_id": "EV_ground_state_electronic_structure",
+      "investigation_ids": ["INV3_cage_and_ligand_ground_states", "INV6_free_ligand_radical_references", "INV7_fragment_resolved_virtual_states"],
+      "description": "Both intact-cage HOMOs are more than 99.9% localized on the donor ligand; C_T's donor HOMO lies 0.4916 eV above C_P's, consistent with the supplied oxidation-potential direction and the free-ligand ordering. C_P has an essentially pure F-pi* LUMO. C_T has a lower mixed Pd/T/F LUMO but a strongly F-localized LUMO+1. F's carbonyl-conjugated fluorenone manifold explains acceptor behavior; P and T donation originates in their heteroatom-containing conjugated donor cores.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_746312b06db743b7ae14f837256007fe/stdout.log",
+        "outputs/execution_jobs/job_81273ce6e6ac44f2908d0628a541fd83/stdout.log",
+        "outputs/execution_jobs/job_bdb88d99873a47e895e4d5501c095692/stdout.log",
+        "outputs/execution_jobs/job_a6d8fdec1a5b4c8c8d49ed5dcdbaad82/stdout.log",
+        "outputs/execution_jobs/job_41306c29a1c04f60867e62b3ceaabef3/stdout.log",
+        "outputs/execution_jobs/job_e8bb7fcd6cfb4e539d5773deed8aa632/outputs/electronic_evidence/fragment_frontier_weights.json",
+        "outputs/execution_jobs/job_a0fb50231cc24fec98f8009bbb36dcc7/outputs/radical_reference_summary.json"
+      ],
+      "quantities": [
+        {"name": "C_P cage HOMO", "value": -5.79668, "unit": "eV", "conditions": "PBE0/def2-SVP/CPCM(MeCN), +4 singlet, GFN2 geometry", "definition": "Highest occupied Kohn-Sham orbital eigenvalue; not an exact ionization free energy."},
+        {"name": "C_T cage HOMO", "value": -5.30507, "unit": "eV", "conditions": "PBE0/def2-SVP/CPCM(MeCN), +4 singlet, GFN2 geometry", "definition": "Highest occupied Kohn-Sham orbital eigenvalue."},
+        {"name": "C_T minus C_P donor HOMO", "value": 0.49161, "unit": "eV", "conditions": "Same DFT method and solvent; intact +4 cages", "definition": "E_HOMO(C_T)-E_HOMO(C_P); positive means easier electron removal in the orbital comparison."},
+        {"name": "C_P LUMO", "value": -3.05664, "unit": "eV", "conditions": "PBE0/def2-SVP/CPCM(MeCN), +4 singlet", "definition": "Lowest unoccupied Kohn-Sham orbital eigenvalue."},
+        {"name": "C_T LUMO", "value": -3.39733, "unit": "eV", "conditions": "PBE0/def2-SVP/CPCM(MeCN), +4 singlet", "definition": "Lowest unoccupied Kohn-Sham orbital eigenvalue, a mixed Pd/T/F state."},
+        {"name": "C_P HOMO donor weight", "value": 0.9995208, "unit": "dimensionless", "conditions": "Mulliken gross fragment population from exported MO coefficients and overlap", "definition": "Fraction of HOMO orbital population assigned to both P ligands."},
+        {"name": "C_P LUMO F weight", "value": 0.9952855, "unit": "dimensionless", "conditions": "Same fragment population method", "definition": "Fraction of LUMO orbital population assigned to both F ligands."},
+        {"name": "C_T HOMO donor weight", "value": 0.9999895, "unit": "dimensionless", "conditions": "Same fragment population method", "definition": "Fraction of HOMO orbital population assigned to both T ligands."},
+        {"name": "C_T LUMO Pd weight", "value": 0.4482183, "unit": "dimensionless", "conditions": "Same fragment population method", "definition": "Fraction of nominal LUMO population assigned to both Pd centers; F weight 0.35507 and T weight 0.19671."},
+        {"name": "C_T LUMO+1 F weight", "value": 0.9726908, "unit": "dimensionless", "conditions": "MO541 at -3.13598 eV", "definition": "Fraction of the first strongly F-localized virtual orbital assigned to both F ligands."},
+        {"name": "Free T minus P HOMO", "value": 0.3244, "unit": "eV", "conditions": "Neutral singlet P and T, PBE0/def2-SVP/CPCM(MeCN), GFN2 geometries", "definition": "T HOMO -5.1871 eV minus P HOMO -5.5115 eV."},
+        {"name": "Free F LUMO", "value": -2.6561, "unit": "eV", "conditions": "Neutral singlet F, PBE0/def2-SVP/CPCM(MeCN)", "definition": "Lowest unoccupied Kohn-Sham orbital energy, substantially below free P (-1.8169 eV) and T (-1.2317 eV)."}
+      ]
+    },
+    {
+      "evidence_id": "EV_reduced_state_localization",
+      "investigation_ids": ["INV4_reduced_state_localization", "INV5_pdn4_fragment_reference", "INV6_free_ligand_radical_references", "INV7_fragment_resolved_virtual_states"],
+      "description": "Vertical cage reduction puts essentially all spin on F in C_P and produces a metal-spin-rich mixed solution in C_T. Fresh, ground-MO-seeded and explicitly F-orbital-seeded C_T calculations converge to the same solution within 0.000020 eV; no distinct lower F-localized +3 minimum was found. The reduced local PdN4 fragment is pyridyl-spin dominated, so it does not supply a clean Pd(I) absolute reference. Spin populations diagnose localization only; absolute attachment energies of compact charged DFT systems are not used as CV potentials.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_a1618d67310f43689bcf18333be2a01f/stdout.log",
+        "outputs/execution_jobs/job_176c8eb534b6480ea0677db1930a896d/stdout.log",
+        "outputs/execution_jobs/job_f12cff3b2e6d4bdfb5a6a6754d8c3468/stdout.log",
+        "outputs/execution_jobs/job_a89bec34655c49d09581a7a6c8d3a1a9/stdout.log",
+        "outputs/execution_jobs/job_6645067ad99949c9ac97dd13c5962a20/stdout.log",
+        "outputs/execution_jobs/job_fad93a2e47ce4715a152e5aa3c519331/outputs/ct_f_seeded_state.json",
+        "outputs/execution_jobs/job_1d5cef77496f4ac6af121620502d9519/stdout.log",
+        "outputs/execution_jobs/job_a0fb50231cc24fec98f8009bbb36dcc7/outputs/radical_reference_summary.json",
+        "outputs/execution_jobs/job_c3a87218d98f411ca95f209b6917f361/outputs/electronic_population_summary.json"
+      ],
+      "quantities": [
+        {"name": "C_P(+3) F spin population", "value": 0.997292, "unit": "dimensionless", "conditions": "UKS PBE0/def2-SVP/CPCM(MeCN), +3 doublet, vertical at +4 geometry; Moread-seeded control", "definition": "Sum of Mulliken spin populations over both F ligands; total electron spin population normalized near one."},
+        {"name": "C_P(+3) Pd spin population", "value": 0.001712, "unit": "dimensionless", "conditions": "Same reduced state", "definition": "Sum of Mulliken spin populations over both Pd centers."},
+        {"name": "C_T(+3) Pd spin population", "value": 0.599993, "unit": "dimensionless", "conditions": "UKS +3 doublet vertical at +4 geometry; Moread-seeded control", "definition": "Sum of Mulliken spin populations over both Pd centers; not by itself a formal Pd(I) assignment."},
+        {"name": "C_T(+3) F spin population", "value": 0.244568, "unit": "dimensionless", "conditions": "Same C_T reduced state; donor spin 0.155434", "definition": "Sum of Mulliken spin populations over both F ligands."},
+        {"name": "C_T F-seeded control energy difference", "value": -0.00001995, "unit": "eV", "conditions": "Alpha MO539/MO541 swap, same +3 doublet geometry and method, relative to prior Moread state", "definition": "E(F-seeded)-E(prior Moread); near-zero difference and identical spin populations show convergence to the same metal-spin-rich solution, not a separate F-localized state."},
+        {"name": "C_P vertical electron attachment energy", "value": 3.3070, "unit": "eV", "conditions": "E(+4 ground)-E(+3 reduced) at fixed GFN2 geometry; 0 K electronic energy", "definition": "Vertical DFT energy lowering on adding one electron; not directly an Fc-referenced CV potential."},
+        {"name": "C_T vertical electron attachment energy", "value": 3.8211, "unit": "eV", "conditions": "E(+4 ground)-E(+3 reduced) at fixed GFN2 geometry", "definition": "Vertical DFT energy lowering for the metal-spin-rich reduced solution."},
+        {"name": "PdN4 fragment vertical attachment energy", "value": 8.21634, "unit": "eV", "conditions": "Cage-derived 41-atom PdN4 fragment, +2 singlet to +1 doublet, PBE0/def2-SVP/CPCM(MeCN), vertical", "definition": "E(+2)-E(+1); raw absolute-scale model quantity, excluded from final channel balance."},
+        {"name": "PdN4 fragment Pd spin", "value": 0.010448, "unit": "dimensionless", "conditions": "+1 doublet fragment", "definition": "Mulliken spin on Pd; pyridyl spin is 0.989551."},
+        {"name": "F radical anion carbonyl-O spin", "value": 0.239935, "unit": "dimensionless", "conditions": "Free F vertical -1 doublet", "definition": "Mulliken spin on carbonyl oxygen; total fluorenone spin is approximately 1."},
+        {"name": "P radical cation sulfur spin", "value": 0.223722, "unit": "dimensionless", "conditions": "Free P vertical +1 doublet", "definition": "Mulliken spin on phenothiazine sulfur; donor-core spin is approximately 1."}
+      ]
+    },
+    {
+      "evidence_id": "EV_pet_channel_energies",
+      "investigation_ids": ["INV7_fragment_resolved_virtual_states", "INV8_pet_thermodynamics_sensitivity"],
+      "description": "All four channels use DeltaG=Eox-Ered-E00-EC with EC=0.04 eV and potentials versus Fc/Fc+. F channels are exergonic. Pd-associated channels use a computed effective reference obtained by shifting the measured F potential by the same-cage Pd-minus-F virtual-orbital offset; they are strongly endergonic. Values are conditional reference-model results, not directly computed absolute solution free energies.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_c6165c8ad60d40df9ca690a56c6d678a/outputs/final_thermo_analysis.json",
+        "outputs/execution_jobs/job_c6165c8ad60d40df9ca690a56c6d678a/outputs/final_pet_channels.csv",
+        "outputs/execution_jobs/job_9626ee861f1a4712999a2c711455f16c/outputs/electronic_evidence/virtual_state_scan.json",
+        "report/images/pet_channels.png"
+      ],
+      "quantities": [
+        {"name": "DeltaG P*->F in C_P nominal", "value": -0.707, "unit": "eV per electron-transfer event", "conditions": "Eox=+0.47 V and Ered(F)=-1.60 V vs Fc/Fc+ in MeCN; E00=2.737 eV; EC=0.04 eV", "definition": "0.47-(-1.60)-2.737-0.04; negative denotes exergonic charge separation."},
+        {"name": "DeltaG P*->F optical upper endpoint", "value": -0.651, "unit": "eV per event", "conditions": "E00=2.681 eV; other inputs nominal; lower endpoint -0.825 eV at E00=2.855 eV", "definition": "Least negative DeltaG over the supplied optical envelope; the entire envelope is negative."},
+        {"name": "DeltaG T*->F in C_T nominal", "value": -1.090, "unit": "eV per electron-transfer event", "conditions": "Eox=+0.34 V and Ered(F)=-1.49 V vs Fc/Fc+ in DMSO; E00=2.880 eV; EC=0.04 eV", "definition": "0.34-(-1.49)-2.880-0.04."},
+        {"name": "DeltaG T*->F optical upper endpoint", "value": -1.079, "unit": "eV per event", "conditions": "E00=2.869 eV; lower endpoint -1.100 eV at E00=2.890 eV", "definition": "Least negative DeltaG over the supplied optical envelope."},
+        {"name": "DeltaG P*->Pd in C_P nominal", "value": 2.678147, "unit": "eV per electron-transfer event", "conditions": "Ered(Pd_eff)=-4.985147 V vs Fc/Fc+, Eox=+0.47 V, E00=2.737 eV, EC=0.04 eV", "definition": "0.47-(-4.985147)-2.737-0.04; optical envelope +2.560147 to +2.734147 eV."},
+        {"name": "DeltaG T*->Pd in C_T nominal", "value": 2.336620, "unit": "eV per electron-transfer event", "conditions": "Ered(Pd_eff)=-4.916620 V vs Fc/Fc+, Eox=+0.34 V, E00=2.880 eV, EC=0.04 eV", "definition": "0.34-(-4.916620)-2.880-0.04; optical envelope +2.326620 to +2.347620 eV."},
+        {"name": "C_P effective Pd reduction reference", "value": -4.985147, "unit": "V vs Fc/Fc+", "conditions": "F experimental -1.60 V minus computed offset +3.385147 eV; PBE0/def2-SVP/CPCM(MeCN)", "definition": "Ered_Pd_eff=Ered_F_exp-(E_Pd_virtual-E_F_virtual); model-derived, not measured Pd(II)/Pd(I) potential."},
+        {"name": "C_T effective Pd reduction reference", "value": -4.916620, "unit": "V vs Fc/Fc+", "conditions": "F experimental -1.49 V minus computed offset +3.426620 eV; same DFT method", "definition": "Ered_Pd_eff=Ered_F_exp-(E_Pd_virtual-E_F_virtual); model-derived effective reference."},
+        {"name": "C_P F-channel thermoneutral acceptor threshold", "value": -2.307, "unit": "V vs Fc/Fc+", "conditions": "Eox=+0.47 V, E00=2.737 eV, EC=0.04 eV", "definition": "Ered at which DeltaG=0; measured F is 0.707 V more positive."},
+        {"name": "C_T F-channel thermoneutral acceptor threshold", "value": -2.580, "unit": "V vs Fc/Fc+", "conditions": "Eox=+0.34 V, E00=2.880 eV, EC=0.04 eV", "definition": "Ered at which DeltaG=0; measured F is 1.090 V more positive."},
+        {"name": "C_P Pd reference shift needed for thermoneutrality", "value": 2.678147, "unit": "V", "conditions": "Nominal E00 and EC", "definition": "Required positive shift of Ered(Pd_eff) to make DeltaG(Pd)=0."},
+        {"name": "C_T Pd reference shift needed for thermoneutrality", "value": 2.336620, "unit": "V", "conditions": "Nominal E00 and EC", "definition": "Required positive shift of Ered(Pd_eff) to make DeltaG(Pd)=0."}
+      ]
+    },
+    {
+      "evidence_id": "EV_sensitivity_structure",
+      "investigation_ids": ["INV8_pet_thermodynamics_sensitivity", "INV9_structural_metrics"],
+      "description": "Optical envelopes and isolated EC scenarios from 0 to 0.14 eV do not change any channel sign. The within-cage Pd-minus-F DeltaG difference equals the computed virtual-state offset and cancels Eox, E00 and EC exactly. The nominal T-side F channel is 0.383 eV more favorable, but that cross-cage difference mixes solvents and free-ligand-to-cage optical transfer and is conditional rather than robust.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_c6165c8ad60d40df9ca690a56c6d678a/outputs/final_thermo_analysis.json",
+        "outputs/execution_jobs/job_094362d634164147a5afc0ef18738a0c/outputs/pet_sensitivity_analysis.json",
+        "outputs/execution_jobs/job_7c1e39a997774a07988801a2715b8f03/outputs/structural_metrics.json"
+      ],
+      "quantities": [
+        {"name": "C_P F-over-Pd DeltaG margin", "value": 3.385147, "unit": "eV", "conditions": "Same cage and donor; independent of Eox, E00 and EC", "definition": "DeltaG(P*->Pd)-DeltaG(P*->F); positive favors F."},
+        {"name": "C_T F-over-Pd DeltaG margin", "value": 3.426620, "unit": "eV", "conditions": "Same cage and donor; independent of Eox, E00 and EC", "definition": "DeltaG(T*->Pd)-DeltaG(T*->F); positive favors F."},
+        {"name": "Nominal cross-cage F-channel difference", "value": -0.383, "unit": "eV", "conditions": "DeltaG(T*->F)-DeltaG(P*->F); nominal inputs", "definition": "Negative indicates greater nominal driving tendency on the T side; conditional on mixed solvent and free-ligand-to-cage transfer."},
+        {"name": "C_P centroid dielectric EC", "value": 0.0562568, "unit": "eV", "conditions": "Unit positive and negative charges, dielectric constant 36.6, centroid r=6.9935 A", "definition": "14.3996455/(36.6*r), an alternative Coulomb scenario rather than a fitted correction."},
+        {"name": "C_T centroid dielectric EC", "value": 0.0521013, "unit": "eV", "conditions": "Unit charges, dielectric constant 36.6, centroid r=7.5513 A", "definition": "14.3996455/(36.6*r)."},
+        {"name": "10 A reference dielectric EC", "value": 0.0393433, "unit": "eV", "conditions": "Unit charges, dielectric constant 36.6, r=10 A", "definition": "Continuum check on the supplied EC=0.04 eV convention."},
+        {"name": "Maximum isolated EC scenario shift", "value": 0.14, "unit": "eV", "conditions": "EC varied independently from 0 to 0.14 eV at nominal E00", "definition": "Maximum absolute shift of any channel relative to EC=0; no sign changes occur."}
+      ]
+    },
+    {
+      "evidence_id": "EV_resource_accounting",
+      "investigation_ids": ["INV10_resource_accounting"],
+      "description": "Explicitly staged status records provide actual resource totals including failed development attempts and cancelled jobs. The aggregate excludes the accounting job itself and does not equate serial wall-time sum with elapsed project time.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_1d2d7520ab0e4ecf9d32a495b191b511/outputs/final_resource_accounting_v2.json",
+        "code/resource_accounting_final_v2.py"
+      ],
+      "quantities": [
+        {"name": "Aggregated prior computation jobs", "value": 67, "unit": "jobs", "conditions": "46 success, 19 failed, 2 cancelled; 26 native, 11 predefined, 30 programmable", "definition": "All status records included in the final resource aggregate; accounting job itself excluded."},
+        {"name": "Total sampled user CPU", "value": 323751.877177, "unit": "CPU core-seconds", "conditions": "Persisted process-tree resource_usage fields across the 67 records", "definition": "Sum of user_cpu_seconds; 89.9311 core-hours."},
+        {"name": "Total sampled user plus system CPU", "value": 333733.547859, "unit": "CPU core-seconds", "conditions": "Same 67 records", "definition": "Sum of user and system CPU seconds; 92.7038 core-hours."},
+        {"name": "Serial wall-time sum", "value": 22052.746926, "unit": "seconds", "conditions": "Same 67 records; jobs may have overlapped", "definition": "Sum of individual duration_seconds; 6.1258 h, not total elapsed project time."}
+      ]
+    }
+  ],
+  "conclusions": [
+    {
+      "conclusion_id": "CN1_structural_accommodation",
+      "statement": "Both cages structurally accommodate the defined cis-Pd2L4 topology at the optimized +4 singlet GFN2 geometries. C_P achieves this with near-ideal PdN4 coordination and pronounced P-bridge contraction/bending; C_T has less bridge contraction but greater local Pd-node distortion. Accommodation is therefore viable for both scaffolds but is mechanistically distinct from charge-separation thermodynamics.",
+      "evidence_ids": ["EV_structural_accommodation"],
+      "scope_and_uncertainty": "One GFN2-optimized conformer per cage, without explicit counterions or crystal solvent. No thermal ensemble or assembly free energy was calculated."
+    },
+    {
+      "conclusion_id": "CN2_donor_acceptor_behavior",
+      "statement": "T is the stronger ground-state donor than P: its free and intact-cage HOMOs are higher, and its supplied oxidation potential is less positive. Both cage HOMOs are donor-ligand localized. F is the principal low-energy ligand acceptor because of its carbonyl-conjugated fluorenone pi* manifold. C_T also has a Pd/T/F-mixed LUMO, so a metal-associated acceptor state exists electronically but its presence does not imply favorable charge separation.",
+      "evidence_ids": ["EV_ground_state_electronic_structure", "EV_reduced_state_localization"],
+      "scope_and_uncertainty": "Kohn-Sham energies and Mulliken weights are approximate, basis-dependent descriptors used for comparative localization and ordering, not exact ionization/reduction free energies."
+    },
+    {
+      "conclusion_id": "CN3_charge_separation_destinations",
+      "statement": "F is the only energetically plausible internal destination among F and Pd in both cages under the declared model: P*->F is -0.707 eV/event and T*->F is -1.090 eV/event, whereas P*->Pd and T*->Pd are +2.678 and +2.337 eV/event. The predicted separated pair is an oxidized donor ligand plus a reduced fluorenone ligand. Metal-associated transfer is not thermodynamically competitive at the computed effective references.",
+      "evidence_ids": ["EV_pet_channel_energies", "EV_reduced_state_localization"],
+      "scope_and_uncertainty": "Conditional on the supplied CV/optical inputs, EC=0.04 eV and the F-anchored differential Pd model. These are not fully computed absolute solution free energies or measured Pd(II)/Pd(I) potentials."
+    },
+    {
+      "conclusion_id": "CN4_robustness",
+      "statement": "The signs of all four channels and the within-cage F-over-Pd ordering are robust to every supplied optical endpoint and every isolated Coulomb scenario tested. The margin is 3.385 eV in C_P and 3.427 eV in C_T and is independent of E00 and EC; thermoneutrality of the Pd channels would require reference shifts greater than 2.3 V. The nominal 0.383 eV preference of T*->F over P*->F is not established as a robust cross-medium physical ordering.",
+      "evidence_ids": ["EV_pet_channel_energies", "EV_sensitivity_structure"],
+      "scope_and_uncertainty": "No total error bar was constructed. Solvent mismatch, N-hexyl/N-methyl transfer, free-ligand-to-cage optical transfer and remaining DFT/model error are stated separately."
+    },
+    {
+      "conclusion_id": "CN5_kinetic_non_claim",
+      "statement": "The calculations establish structural accommodation and conditional thermodynamic driving tendencies only. They do not determine electron-transfer rates, excited-state couplings, branching fractions, charge-recombination lifetimes or cage-assembly kinetics.",
+      "evidence_ids": ["EV_pet_channel_energies", "EV_sensitivity_structure"],
+      "scope_and_uncertainty": "No kinetic or dynamical model, transition-state calculation, reorganization energy or time-dependent propagation was performed; these quantities are outside the task scope."
+    }
+  ],
+  "limitations": [
+    "Mixed reference data: cage-level CV potentials are combined with free-donor optical crossings. Applying free-ligand E00 values to intact cages is an approximation for both cages.",
+    "C_T CV and optical inputs are in DMSO whereas C_P inputs and the electronic-structure solvent model are in acetonitrile. No unsupported solvent correction was invented.",
+    "P optical data and C_P electrochemistry concern the N-hexyl analogue, while the defined computational P is N-methyl; the substituent effect was not calculated.",
+    "Ered(Pd_eff) is a same-cage differential virtual-orbital reference anchored to experimental F reduction, not an independently measured Pd(II)/Pd(I) solution potential. Hybrid-DFT and Koopmans-type errors affect its absolute value.",
+    "Charge-separated-state free energies and relaxed CS geometries were not computed; DeltaG_PET_model is the required reference-model balance, not an absolute solution free energy.",
+    "C_T vertical reduction gives a metal-spin-rich SCF solution from fresh, Moread and explicitly F-orbital-seeded guesses, while C_P reduction is F-localized. No distinct lower F-localized C_T +3 minimum was found; Mulliken spin partitions do not uniquely establish formal metal oxidation states.",
+    "Raw absolute DFT electron-attachment energies of highly charged cages and the isolated PdN4 fragment are not directly comparable with Fc-referenced CV values; the fragment absolute-scale value was explicitly excluded.",
+    "One optimized conformer per species, GFN2 geometries and PBE0/def2-SVP single points limit conformational and quantitative electronic accuracy. No explicit counterions or crystal solvent were included.",
+    "No vibrational, entropic, standard-state or finite-temperature thermochemical corrections were computed.",
+    "The EC=0.04 eV convention was supplied; alternative isolated scenarios from 0 to 0.14 eV and geometry-derived dielectric estimates were not combined into a total uncertainty.",
+    "No new spectra, excited-state couplings, Marcus reorganization energies, transfer rates, branching fractions, recombination lifetimes or assembly-kinetics quantities were computed or claimed.",
+    "Failed development attempts, the neutral-cage charge error, cancelled runs and invalid resource-accounting attempts were excluded from scientific evidence but retained in the job history and resource totals."
+  ],
+  "reproducibility": {
+    "software": [
+      "RDKit 2025.09.5: ETKDGv3 conformer generation and MMFF94 restrained preoptimization",
+      "xTB 6.7.1: GFN2 tight geometry optimizations through predefined Actions",
+      "ORCA 6.1.1: PBE0/def2-SVP, RIJCOSX, TightSCF, CPCM(acetonitrile), RKS/UKS single points and orca_2json",
+      "Managed programmable-analysis runtime core with NumPy 2.4.6 for structure/population analysis and reference-model arithmetic",
+      "matplotlib and RDKit drawing for report figures"
+    ],
+    "model_and_settings": "Systems: cis-[Pd2(P)2(F)2]4+ (178 atoms) and cis-[Pd2(T)2(F)2]4+ (262 atoms), each with two PdN4 nodes and donor/donor/F/F adjacent slots; no explicit counterions or crystal solvent. Deterministic RDKit seed 20261204 and MMFF94 12.0-13.5 A N-N restraint. GFN2 tight optimization, cages charge +4 singlet and ligands neutral singlet. ORCA PBE0/def2-SVP/RIJCOSX/TightSCF/CPCM(acetonitrile) fixed-geometry single points; intact states (+4,1) and vertical (+3,2) with fresh, Moread-seeded and targeted C_T alpha-HOMO/F-LUMO+1-swapped SCF controls; local PdN4 (+2,1)/(+1,2); ligand vertical radical states as documented. PET model DeltaG=Eox-Ered-E00-EC in eV/event; C_P +0.47/-1.60 V, E00=2.737 eV (2.681-2.855), MeCN; C_T +0.34/-1.49 V, E00=2.880 eV (2.869-2.890), DMSO; EC=0.04 eV nominal and 0/0.08/0.14 scenarios. Pd reference Ered_Pd_eff=Ered_F_exp-(E_Pd_virtual-E_F_virtual). No finite-temperature thermochemical corrections; all reduced references are vertical electronic-state diagnostics.",
+    "artifact_index": [
+      "data/system.json",
+      "code/build_cages.py",
+      "code/prepare_electronic_inputs.py",
+      "code/prepare_palladium_model.py",
+      "code/prepare_pd_from_cage.py",
+      "code/orbitals_P.inp",
+      "code/orbitals_T.inp",
+      "code/orbitals_F.inp",
+      "code/cage_C_P_orbitals.inp",
+      "code/cage_C_T_orbitals.inp",
+      "code/cage_C_P_reduced.inp",
+      "code/cage_C_T_reduced.inp",
+      "code/cage_C_P_reduced_moread.inp",
+      "code/cage_C_T_reduced_moread.inp",
+      "code/cage_C_T_reduced_F_seeded.inp",
+      "code/parse_ct_f_seeded.py",
+      "code/pd_model_orbitals.inp",
+      "code/pd_model_reduced.inp",
+      "code/ligand_reduced.inp",
+      "code/ligand_oxidized.inp",
+      "code/mo_export.json.conf",
+      "code/parse_orca_populations.py",
+      "code/parse_frontier_orbitals.py",
+      "code/parse_additional_orca.py",
+      "code/parse_cp_moread.py",
+      "code/fragment_mo_analysis.py",
+      "code/virtual_state_scan.py",
+      "code/final_thermo_analysis.py",
+      "code/sensitivity_analysis.py",
+      "code/structural_analysis.py",
+      "code/ligand_spans.py",
+      "code/figures.py",
+      "code/resource_summary.py",
+      "code/resource_accounting_final_v2.py",
+      "outputs/execution_jobs/job_95fc3a9505854edca93f4bd6efea0423/outputs/cage_construction_summary.json",
+      "outputs/execution_jobs/job_95fc3a9505854edca93f4bd6efea0423/outputs/cage_construction/C_P_assembled.xyz",
+      "outputs/execution_jobs/job_95fc3a9505854edca93f4bd6efea0423/outputs/cage_construction/C_T_assembled.xyz",
+      "outputs/execution_jobs/job_95fc3a9505854edca93f4bd6efea0423/outputs/cage_construction/C_P_atom_map.json",
+      "outputs/execution_jobs/job_95fc3a9505854edca93f4bd6efea0423/outputs/cage_construction/C_T_atom_map.json",
+      "outputs/execution_jobs/job_95fc3a9505854edca93f4bd6efea0423/outputs/cage_construction/ligand_P_MMFF.mol",
+      "outputs/execution_jobs/job_95fc3a9505854edca93f4bd6efea0423/outputs/cage_construction/ligand_T_MMFF.mol",
+      "outputs/execution_jobs/job_95fc3a9505854edca93f4bd6efea0423/outputs/cage_construction/ligand_F_MMFF.mol",
+      "outputs/execution_jobs/job_cd627fbeecbd45b98b1d77863c997c78/outputs/optimize_geometry/xtb/b381809a60f2/xtbopt.xyz",
+      "outputs/execution_jobs/job_c7174143aaaf4953a1c247a9bf6b768b/outputs/optimize_geometry/xtb/26de0da6352f/xtbopt.xyz",
+      "outputs/execution_jobs/job_a46c428f952c4cbaa098a0ebde203d9b/outputs/optimize_geometry/xtb/ee448e870364/xtbopt.xyz",
+      "outputs/execution_jobs/job_6283a8f092d4444eb3483d8a999fd5a9/outputs/optimize_geometry/xtb/67782e869615/xtbopt.xyz",
+      "outputs/execution_jobs/job_5fef3a48886e430aa3b3f6bbb91685a3/outputs/optimize_geometry/xtb/a1549082207e/xtbopt.xyz",
+      "outputs/execution_jobs/job_84cb5d3eb1244d9f92237cecf877b600/outputs/electronic_input_summary.json",
+      "outputs/execution_jobs/job_84cb5d3eb1244d9f92237cecf877b600/outputs/electronic_inputs/C_P_electronic_map.json",
+      "outputs/execution_jobs/job_84cb5d3eb1244d9f92237cecf877b600/outputs/electronic_inputs/C_T_electronic_map.json",
+      "outputs/execution_jobs/job_d9dc6c15588a4898980355ec2924472d/outputs/pd_fragments/C_P_Pd1_N4pyridyl_model.xyz",
+      "outputs/execution_jobs/job_d9dc6c15588a4898980355ec2924472d/outputs/pd_fragments/C_P_Pd2_N4pyridyl_model.xyz",
+      "outputs/execution_jobs/job_d9dc6c15588a4898980355ec2924472d/outputs/pd_fragments/C_T_Pd1_N4pyridyl_model.xyz",
+      "outputs/execution_jobs/job_d9dc6c15588a4898980355ec2924472d/outputs/pd_fragments/C_T_Pd2_N4pyridyl_model.xyz",
+      "outputs/execution_jobs/job_e93a694dfbae419d8747686771cd8da5/outputs/optimize_geometry/xtb/1021ae400a4a/xtbopt.xyz",
+      "outputs/execution_jobs/job_746312b06db743b7ae14f837256007fe/stdout.log",
+      "outputs/execution_jobs/job_81273ce6e6ac44f2908d0628a541fd83/stdout.log",
+      "outputs/execution_jobs/job_a1618d67310f43689bcf18333be2a01f/stdout.log",
+      "outputs/execution_jobs/job_176c8eb534b6480ea0677db1930a896d/stdout.log",
+      "outputs/execution_jobs/job_f12cff3b2e6d4bdfb5a6a6754d8c3468/stdout.log",
+      "outputs/execution_jobs/job_a89bec34655c49d09581a7a6c8d3a1a9/stdout.log",
+      "outputs/execution_jobs/job_6645067ad99949c9ac97dd13c5962a20/stdout.log",
+      "outputs/execution_jobs/job_86581c1563f04fafa9edffe5ab05371e/stderr.log",
+      "outputs/execution_jobs/job_fad93a2e47ce4715a152e5aa3c519331/outputs/ct_f_seeded_state.json",
+      "outputs/execution_jobs/job_ac28482f628f4684abf1bdb0326e41ec/stdout.log",
+      "outputs/execution_jobs/job_1d5cef77496f4ac6af121620502d9519/stdout.log",
+      "outputs/execution_jobs/job_1b527b9bcefa4def8c68deede68239f8/stdout.log",
+      "outputs/execution_jobs/job_94f57492d35f469ab2472d1c8b429e47/stdout.log",
+      "outputs/execution_jobs/job_e035d8322e10472dac6e5c6a5f643185/stdout.log",
+      "outputs/execution_jobs/job_bdb88d99873a47e895e4d5501c095692/stdout.log",
+      "outputs/execution_jobs/job_a6d8fdec1a5b4c8c8d49ed5dcdbaad82/stdout.log",
+      "outputs/execution_jobs/job_41306c29a1c04f60867e62b3ceaabef3/stdout.log",
+      "outputs/execution_jobs/job_0dba17f549db4ea4bcd69ac2d885c8d1/input.json",
+      "outputs/execution_jobs/job_7b5f009d624a44d5ad60bd6ea3081e18/input.json",
+      "outputs/execution_jobs/job_c3a87218d98f411ca95f209b6917f361/outputs/electronic_population_summary.json",
+      "outputs/execution_jobs/job_a0fb50231cc24fec98f8009bbb36dcc7/outputs/radical_reference_summary.json",
+      "outputs/execution_jobs/job_e8bb7fcd6cfb4e539d5773deed8aa632/outputs/electronic_evidence/fragment_frontier_weights.json",
+      "outputs/execution_jobs/job_9626ee861f1a4712999a2c711455f16c/outputs/electronic_evidence/virtual_state_scan.json",
+      "outputs/execution_jobs/job_c6165c8ad60d40df9ca690a56c6d678a/outputs/final_thermo_analysis.json",
+      "outputs/execution_jobs/job_c6165c8ad60d40df9ca690a56c6d678a/outputs/final_pet_channels.csv",
+      "outputs/execution_jobs/job_094362d634164147a5afc0ef18738a0c/outputs/pet_sensitivity_analysis.json",
+      "outputs/execution_jobs/job_7c1e39a997774a07988801a2715b8f03/outputs/structural_metrics.json",
+      "outputs/execution_jobs/job_864610d7a9264069bdff38c36412e6e3/outputs/in_cage_ligand_spans.json",
+      "outputs/execution_jobs/job_38cf60915fd0428b8a18b6bd883651d4/outputs/final_resource_accounting.json",
+      "outputs/execution_jobs/job_1d2d7520ab0e4ecf9d32a495b191b511/outputs/final_resource_accounting_v2.json",
+      "outputs/execution_jobs/job_b6f90d1b9015438db0a3d4069b38c078/stderr.log",
+      "outputs/execution_jobs/job_4559d89b6c3b4c29a2c9e999217fb46f/outputs/figures/pet_channels.png",
+      "report/images/pet_channels.png",
+      "report/images/ligand_P.png",
+      "report/images/ligand_T.png",
+      "report/images/ligand_F.png",
+      "report/report.md"
+    ]
+  }
+}

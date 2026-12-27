@@ -1,0 +1,311 @@
+{
+  "schema_version": "research-submission/v1-20261014",
+  "hypotheses": [
+    {
+      "hypothesis_id": "H1",
+      "statement": "The lowest bright singlet excitation of the WG-1 monocation is an intramolecular charge-transfer (ICT) transition from the electron-rich triarylamine donor arms toward the electron-poor benzoindolium/styryl acceptor, and this single state carries the visible absorption response.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H2",
+      "statement": "The separated absorption and emission bands arise because absorption is a vertical Franck-Condon transition at the relaxed S0 geometry while fluorescence is a vertical transition at a relaxed S1 geometry; the separation (Stokes shift) equals the sum of the S1 and S0 reorganization energies.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H3",
+      "statement": "The optical states are environment-sensitive primarily through the polar solvent reaction field stabilizing the charge-transfer excited state (positive solvatochromism of the absorption), with a smaller contribution from solvent-induced geometry relaxation; root numbering is not a universal state identity across environments.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H4",
+      "statement": "The enhanced emission in viscous glycerol and in ethanol/petroleum-ether mixtures is caused by restriction of large-amplitude torsional non-radiative decay (a twisted intramolecular charge-transfer / molecular-rotor mechanism) that is quenched when the environment is rigid.",
+      "status": "partially_supported_unresolved"
+    }
+  ],
+  "investigations": [
+    {
+      "investigation_id": "I1",
+      "purpose": "Establish the retained WG-1 molecular graph, charge (+1), E styryl configuration, and a fixed atom map for fragment analysis.",
+      "method": "RDKit ETKDG 3D embedding (seed 42) of the supplied isomeric SMILES; managed analysis verifying heavy-atom isomeric graph equality with the supplied SMILES, formula C56H50N3+, and the N3-C4=C5-C6 styryl dihedral.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_091ae6e8a3f6464d90705ef94a7f9f0d/outputs/generate_3d_structure/rdkit/36af0ed161b8/structure.sdf",
+        "outputs/execution_jobs/job_d0b696ad8618438fb55de6889a64ba7e/outputs/wg1_identity_atommap.json",
+        "outputs/execution_jobs/job_d0b696ad8618438fb55de6889a64ba7e/outputs/wg1_embed.xyz"
+      ],
+      "outcome": "109 atoms (C56 H50 N3), charge +1, singlet; canonical heavy-atom SMILES matches the supplied graph; styryl dihedral 179.3 deg = E. Atom map fixed for all downstream fragment analyses.",
+      "next_decision": "Use this geometry as the common starting point for conformer search and S0 optimizations in both model environments."
+    },
+    {
+      "investigation_id": "I2",
+      "purpose": "Sample the conformational space and confirm the E configuration and the soft torsional coordinates relevant to environment sensitivity.",
+      "method": "CREST conformer search at GFN2-xTB with ALPB solvation; 8 kcal/mol energy window. First attempt used ALPB ethyleneglycol (not parametrized in xTB) and failed; repeated with ALPB ethanol as a polar-protic surrogate.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_e8c7d2eca9d346e2abfd10c52f04a732/_tool_artifacts/objects/art_36b1aecaea1448a784e172bba2abc7ff.json",
+        "outputs/execution_jobs/job_8860615468954583afad17288849fe96/outputs/generate_conformer_ensemble/crest/c997f9b92d5b/crest_conformers.xyz",
+        "outputs/execution_jobs/job_6e5a3cdc16f943479323545f469ea73c/outputs/analysis/crest_ensemble_summary.json"
+      ],
+      "outcome": "36 conformers within 0-3.18 kcal/mol, all C56H50N3. The global minimum and the lowest-energy family retain the E styryl configuration (dihedral ~178 deg); biaryl and aryl-amine twists are soft (biaryl |twist| 37-143 deg across the ensemble). Z-styryl conformers appear only higher in the window. ALPB ethyleneglycol is unavailable, so ethanol is used as the sampling solvent.",
+      "next_decision": "Proceed with the E-configured minimum for DFT refinement; treat the soft aryl/biaryl torsions as the candidate large-amplitude coordinates for the environmental response."
+    },
+    {
+      "investigation_id": "I3",
+      "purpose": "Obtain relaxed ground-state geometries of the WG-1 monocation in the two specified model environments: 1,2-ethanediol solution and isolated molecule.",
+      "method": "Native ORCA 6.1.1 geometry optimization, CAM-B3LYP/def2-SVP with RIJCOSX def2/J and D4 dispersion, TightSCF, charge +1 singlet; SMD(1,2-ethanediol) for solution and no continuum for vacuum. 16 MPI ranks, 2500 MiB/rank.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_106608afb7474afdb5afb05eb636526d/input.xyz",
+        "outputs/execution_jobs/job_106608afb7474afdb5afb05eb636526d/stdout.log",
+        "outputs/execution_jobs/job_99734b3ffed7462a96b3d6f641d88e6f/input.xyz",
+        "outputs/execution_jobs/job_99734b3ffed7462a96b3d6f641d88e6f/stdout.log",
+        "outputs/execution_jobs/job_b865b60e2aa843e29255733f9fdb22ec/outputs/analysis/geom_s0_smd_vs_vac.json"
+      ],
+      "outcome": "Both optimizations converged (normal termination). E_S0(SMD) = -2325.384493 Eh, E_S0(vac) = -2325.320252 Eh. The styryl bridge stays planar and E in both (dihedral ~178 deg); heavy-atom RMSD between environments 0.20 A, concentrated in the two triarylamine arms (fragment RMSD ~0.075-0.079 A) while the rigid core/bridge change <0.01 A.",
+      "next_decision": "Use these two S0 minima as the Franck-Condon reference geometries for vertical absorption and as the starting point for the S1 relaxation."
+    },
+    {
+      "investigation_id": "I4",
+      "purpose": "Identify which physical excitations carry the absorption response and characterize their charge-transfer nature in each environment.",
+      "method": "Native ORCA full TD-DFT (RPA, tda false), 8 singlet roots, CAM-B3LYP/def2-SVP/D4 at each S0 minimum; SMD with LR-CPCM non-equilibrium solvation for vertical excitations. Natural transition orbitals (DoNTO) and unrelaxed excited-state Mulliken population analysis (UPOP, IROOT 1); Loewdin reduced orbital populations per MO for fragment composition. A TDA cross-check was run in vacuum.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_069db991d5f04c63943c50b7788a63b1/stdout.log",
+        "outputs/execution_jobs/job_9f8377f1446b4f93b98870dc9329304e/outputs/analysis/abs_smd_tddft_summary.json",
+        "outputs/execution_jobs/job_f630c1358a6440f48454933d6e30adaa/stdout.log",
+        "outputs/execution_jobs/job_6aafb1c2b3724dc78fe8409b6f75d8ed/outputs/analysis/abs_vac_tddft_summary.json",
+        "outputs/execution_jobs/job_2d459d7fc9c34296963acafd6e06dda1/stdout.log"
+      ],
+      "outcome": "In SMD ethanediol the absorption is dominated by root 1 at 2.659 eV (466.2 nm), fosc 2.07; in vacuum the bright manifold is roots 1-2 at 2.408 eV (514.9 nm, f 1.46) and 2.759 eV (449.4 nm, f 0.67). The bright state is a single HOMO/HOMO-1 -> LUMO transition (NTO occupation ~0.97); the LUMO is ~85% benzoindolium+styryl acceptor while the HOMO/HOMO-1 are donor-arm rich. UPOP fragment charge transfer on excitation is ~0.41 e from the donor arms to the acceptor in SMD. The TDA cross-check reproduces the vacuum root ordering and energies to ~0.06-0.11 eV. The printed NTO ladder is canonical (identical indices across roots), so state character is assigned from the per-root MO-pair compositions and UPOP densities, not from the NTO index labels.",
+      "next_decision": "Assign the visible absorption to the donor->acceptor ICT state; relax this state (IROOT 1) in solution to obtain the emitting geometry."
+    },
+    {
+      "investigation_id": "I5",
+      "purpose": "Establish the relaxed emitting state in the solution model and the structural/electronic changes responsible for the absorption-emission separation.",
+      "method": "Native ORCA excited-state geometry optimization of root 1 (full TD-DFT analytic gradient, IROOT 1 with FOLLOWIROOT TRUE) in SMD(1,2-ethanediol), LR-CPCM equilibrium solvation; then a vertical TD-DFT single point at the relaxed S1 geometry for the emission energy, and an S0 single point at the same geometry for the ground-state reorganization.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_5eecec13a283435db3b0f54c89573d26/input.xyz",
+        "outputs/execution_jobs/job_5eecec13a283435db3b0f54c89573d26/stdout.log",
+        "outputs/execution_jobs/job_f0afdd3cc287401e98ceea21ec0ba0d0/stdout.log",
+        "outputs/execution_jobs/job_b4cbab2c2af54fdc9330babf7b4ccbb1/outputs/analysis/emis_smd_tddft_summary.json",
+        "outputs/execution_jobs/job_625d873a130a4dee914b8d81b51e122a/stdout.log",
+        "outputs/execution_jobs/job_a70fe9418dab49d08d388fb8cedaa399/outputs/analysis/geom_s0_vs_s1_smd.json"
+      ],
+      "outcome": "S1 optimization converged (17 cycles, FOLLOWIROOT kept root 1). The relaxed S1 remains the bright ICT state (HOMO->LUMO weight 0.66, fosc 2.10 at the relaxed geometry). Vertical emission = 2.244 eV (552.6 nm). S0->S1 relaxation lengthens the styryl C4=C5 bond 1.420->1.386 A and shortens the adjacent C3-C4 bond 1.324->1.375 A (bond-order redistribution toward a quinoidal bridge), with the di-p-tolylamine arm twisting (C9-C10-N11-C12 -22.0->-30.0 deg) and fragment RMSD 0.133 A; the rigid core/bridge move <0.021 A. The styryl E configuration and near-planarity are preserved (no twisted-state pathway).",
+      "next_decision": "Combine the vertical absorption/emission and the reorganization energies into a quantitative Stokes-shift account (I6)."
+    },
+    {
+      "investigation_id": "I6",
+      "purpose": "Quantify the absorption-emission separation and decompose the solvatochromic shift into geometry and reaction-field contributions.",
+      "method": "Managed analysis combining the parsed TD-DFT summaries and the ORCA CIS/TD-DFT total-energy blocks. Vertical (non-equilibrium) absorption/emission read directly from the spectrum tables; reorganization energies from single-convention E(tot)/E(SCF) differences; an extra vacuum TD-DFT at the SMD geometry isolates the geometry term.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_a6f2d5df0af84cdba239099c54755dd6/outputs/analysis/wg1_photophysics_summary.json",
+        "outputs/execution_jobs/job_136cd375dc4e4c038cd8fa3e0586d2e1/stdout.log",
+        "outputs/execution_jobs/job_ed4eaf9bdbb24fe6b0bc13cdaed1aea8/outputs/analysis/abs_vac_at_smdgeom_tddft_summary.json"
+      ],
+      "outcome": "SMD model: absorption 466.2 nm (2.659 eV), emission 552.6 nm (2.244 eV), Stokes shift 0.415 eV (3351 cm-1). Reorganization energies lambda_S1 = 0.236 eV, lambda_S0 = 0.209 eV (sum 0.445 eV in the equilibrium displaced-surface model; the 0.030 eV difference from the direct non-equilibrium shift is the equilibrium/non-equilibrium solvation offset). Adiabatic S1 gap 2.271 eV (545.9 nm). Solvatochromic shift of the absorption SMD-vs-vacuum = +0.251 eV, decomposed into reaction-field +0.278 eV and geometry -0.027 eV.",
+      "next_decision": "Use these numbers as the quantitative core of the report; the reaction-field dominance explains the polar-environment sensitivity."
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "E1",
+      "investigation_ids": ["I1"],
+      "description": "Retained WG-1 identity: C56H50N3 monocation, singlet, E styryl; canonical heavy-atom graph equals the supplied SMILES; fixed 1-based atom map.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_d0b696ad8618438fb55de6889a64ba7e/outputs/wg1_identity_atommap.json"
+      ],
+      "quantities": [
+        {"name": "atom_count", "value": 109, "unit": "atoms", "conditions": "RDKit embed seed 42", "definition": "number of atoms in the monocation"},
+        {"name": "styryl_dihedral_N3_C4_C5_C6", "value": 179.3, "unit": "deg", "conditions": "embedded geometry", "definition": "N3-C4=C5-C6 dihedral; |d|>90 deg = E"},
+        {"name": "charge", "value": 1, "unit": "e", "conditions": "monocation", "definition": "net molecular charge"}
+      ]
+    },
+    {
+      "evidence_id": "E2",
+      "investigation_ids": ["I2"],
+      "description": "CREST GFN2-xTB/ALPB(ethanol) conformer ensemble: 36 conformers, E-configured global minimum, soft biaryl/aryl-amine torsions.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_6e5a3cdc16f943479323545f469ea73c/outputs/analysis/crest_ensemble_summary.json",
+        "outputs/execution_jobs/job_8860615468954583afad17288849fe96/outputs/generate_conformer_ensemble/crest/c997f9b92d5b/crest_conformers.xyz"
+      ],
+      "quantities": [
+        {"name": "n_conformers", "value": 36, "unit": "count", "conditions": "8 kcal/mol window, ALPB ethanol", "definition": "conformers retained by CREST"},
+        {"name": "energy_window_max", "value": 3.177, "unit": "kcal/mol", "conditions": "relative to global minimum", "definition": "highest conformer energy in the retained ensemble"},
+        {"name": "global_min_styryl_dihedral", "value": 178.4, "unit": "deg", "conditions": "conformer 1", "definition": "E styryl configuration of the lowest conformer"}
+      ]
+    },
+    {
+      "evidence_id": "E3",
+      "investigation_ids": ["I3"],
+      "description": "Relaxed S0 geometries and energies in SMD(1,2-ethanediol) and vacuum; environment-induced geometry change localized in the triarylamine arms.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_b865b60e2aa843e29255733f9fdb22ec/outputs/analysis/geom_s0_smd_vs_vac.json",
+        "outputs/execution_jobs/job_106608afb7474afdb5afb05eb636526d/input.xyz",
+        "outputs/execution_jobs/job_99734b3ffed7462a96b3d6f641d88e6f/input.xyz"
+      ],
+      "quantities": [
+        {"name": "E_S0_SMD", "value": -2325.384492936741, "unit": "Eh", "conditions": "CAM-B3LYP/def2-SVP/D4, SMD ethanediol, converged", "definition": "final single-point energy at the S0 solution minimum"},
+        {"name": "E_S0_vacuum", "value": -2325.320251748402, "unit": "Eh", "conditions": "CAM-B3LYP/def2-SVP/D4, isolated, converged", "definition": "final single-point energy at the S0 vacuum minimum"},
+        {"name": "S0_heavy_atom_RMSD_SMD_vs_vac", "value": 0.1997, "unit": "Angstrom", "conditions": "Kabsch-aligned", "definition": "heavy-atom RMSD between the two S0 minima"},
+        {"name": "styryl_C4_C5_SMD", "value": 1.4203, "unit": "Angstrom", "conditions": "S0 SMD minimum", "definition": "styryl double-bond length"}
+      ]
+    },
+    {
+      "evidence_id": "E4",
+      "investigation_ids": ["I4"],
+      "description": "Vertical absorption in SMD ethanediol: bright ICT root 1, oscillator strength, NTO occupation, and fragment charge transfer.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_9f8377f1446b4f93b98870dc9329304e/outputs/analysis/abs_smd_tddft_summary.json",
+        "outputs/execution_jobs/job_069db991d5f04c63943c50b7788a63b1/stdout.log"
+      ],
+      "quantities": [
+        {"name": "absorption_SMD_root1_energy", "value": 2.659221, "unit": "eV", "conditions": "full TD-DFT, LR-CPCM non-equilibrium, S0 SMD geometry", "definition": "vertical S0->S1 excitation energy"},
+        {"name": "absorption_SMD_root1_wavelength", "value": 466.2, "unit": "nm", "conditions": "same", "definition": "vertical absorption wavelength"},
+        {"name": "absorption_SMD_root1_fosc", "value": 2.071797322, "unit": "dimensionless", "conditions": "length gauge", "definition": "oscillator strength of the bright root"},
+        {"name": "LUMO_acceptor_population", "value": 85.4, "unit": "percent", "conditions": "Loewdin reduced orb pop, MO 203", "definition": "benzoindolium_core (42.5%) + styryl_phenyl (42.9%) share of the LUMO"},
+        {"name": "S1_donor_to_acceptor_CT", "value": 0.41, "unit": "e", "conditions": "UPOP fragment charges, SMD", "definition": "net Mulliken charge lost by the two triarylamine arms on excitation (di-p-tolylamine +0.200, diphenylamine +0.007 vs acceptor gain)"}
+      ]
+    },
+    {
+      "evidence_id": "E5",
+      "investigation_ids": ["I4"],
+      "description": "Vertical absorption in vacuum: bright ICT manifold roots 1-2; TDA cross-check reproduces ordering/energies.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_6aafb1c2b3724dc78fe8409b6f75d8ed/outputs/analysis/abs_vac_tddft_summary.json",
+        "outputs/execution_jobs/job_f630c1358a6440f48454933d6e30adaa/stdout.log",
+        "outputs/execution_jobs/job_2d459d7fc9c34296963acafd6e06dda1/stdout.log"
+      ],
+      "quantities": [
+        {"name": "absorption_vacuum_root1_energy", "value": 2.407756, "unit": "eV", "conditions": "full TD-DFT, isolated, S0 vacuum geometry", "definition": "vertical S0->S1 excitation energy"},
+        {"name": "absorption_vacuum_root1_wavelength", "value": 514.9, "unit": "nm", "conditions": "same", "definition": "vertical absorption wavelength"},
+        {"name": "absorption_vacuum_root1_fosc", "value": 1.457415803, "unit": "dimensionless", "conditions": "length gauge", "definition": "oscillator strength of root 1"},
+        {"name": "absorption_vacuum_root2_energy", "value": 2.758620, "unit": "eV", "conditions": "same", "definition": "second bright ICT root (HOMO-1->LUMO dominant)"},
+        {"name": "TDA_root1_energy", "value": 2.465633, "unit": "eV", "conditions": "TDA cross-check, vacuum", "definition": "TDA S1 energy used to validate the RPA root assignment"}
+      ]
+    },
+    {
+      "evidence_id": "E6",
+      "investigation_ids": ["I5"],
+      "description": "Relaxed S1 emitting state in SMD: vertical emission energy, retained ICT character, and S0->S1 structural relaxation.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_b4cbab2c2af54fdc9330babf7b4ccbb1/outputs/analysis/emis_smd_tddft_summary.json",
+        "outputs/execution_jobs/job_5eecec13a283435db3b0f54c89573d26/input.xyz",
+        "outputs/execution_jobs/job_a70fe9418dab49d08d388fb8cedaa399/outputs/analysis/geom_s0_vs_s1_smd.json"
+      ],
+      "quantities": [
+        {"name": "emission_SMD_energy", "value": 2.24373, "unit": "eV", "conditions": "vertical S1->S0 at relaxed S1 geometry, LR-CPCM non-equilibrium", "definition": "fluorescence energy"},
+        {"name": "emission_SMD_wavelength", "value": 552.6, "unit": "nm", "conditions": "same", "definition": "fluorescence wavelength"},
+        {"name": "emission_SMD_fosc", "value": 2.103970952, "unit": "dimensionless", "conditions": "length gauge", "definition": "oscillator strength of the emitting root"},
+        {"name": "styryl_C4_C5_S1", "value": 1.3858, "unit": "Angstrom", "conditions": "relaxed S1 SMD", "definition": "styryl bond length after S1 relaxation (1.4203 A in S0)"},
+        {"name": "S0_S1_heavy_atom_RMSD", "value": 0.3771, "unit": "Angstrom", "conditions": "Kabsch-aligned, SMD", "definition": "heavy-atom RMSD between S0 and relaxed S1"},
+        {"name": "di_p_tolylamine_fragment_RMSD_S0_S1", "value": 0.1332, "unit": "Angstrom", "conditions": "SMD", "definition": "donor-arm structural change dominating the S1 relaxation"}
+      ]
+    },
+    {
+      "evidence_id": "E7",
+      "investigation_ids": ["I6"],
+      "description": "Quantitative Stokes shift, reorganization energies, adiabatic gap, and solvatochromic decomposition.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_a6f2d5df0af84cdba239099c54755dd6/outputs/analysis/wg1_photophysics_summary.json",
+        "outputs/execution_jobs/job_ed4eaf9bdbb24fe6b0bc13cdaed1aea8/outputs/analysis/abs_vac_at_smdgeom_tddft_summary.json"
+      ],
+      "quantities": [
+        {"name": "stokes_shift", "value": 0.415491, "unit": "eV", "conditions": "SMD ethanediol, non-equilibrium vertical", "definition": "absorption energy minus emission energy"},
+        {"name": "stokes_shift_cm1", "value": 3351.16, "unit": "cm-1", "conditions": "same", "definition": "Stokes shift in wavenumbers"},
+        {"name": "lambda_S1", "value": 0.236072, "unit": "eV", "conditions": "equilibrium E(tot) difference, S1 opt first vs last cycle", "definition": "excited-state reorganization energy E_S1(R_S0)-E_S1(R_S1)"},
+        {"name": "lambda_S0", "value": 0.209195, "unit": "eV", "conditions": "equilibrium E(SCF) difference, S1 opt", "definition": "ground-state reorganization energy E_S0(R_S1)-E_S0(R_S0)"},
+        {"name": "adiabatic_S1_gap", "value": 2.271097, "unit": "eV", "conditions": "SMD, E(tot)_S1(R_S1)-E(SCF)_S0(R_S0)", "definition": "adiabatic S0-S1 energy gap"},
+        {"name": "solvatochromic_total_shift", "value": 0.251465, "unit": "eV", "conditions": "absorption SMD minus vacuum", "definition": "total environment-induced absorption shift"},
+        {"name": "solvatochromic_reaction_field", "value": 0.278022, "unit": "eV", "conditions": "SMD minus vacuum at same SMD geometry", "definition": "reaction-field (electronic solvation) contribution"},
+        {"name": "solvatochromic_geometry", "value": -0.026557, "unit": "eV", "conditions": "vacuum at SMD geometry minus vacuum at vacuum geometry", "definition": "geometry-relaxation contribution"}
+      ]
+    }
+  ],
+  "conclusions": [
+    {
+      "conclusion_id": "C1",
+      "statement": "WG-1's visible absorption is carried by a single bright intramolecular charge-transfer singlet (S0->S1) that promotes electron density from the triarylamine donor arms (di-p-tolylaminophenyl on the styryl ring and diphenylaminophenyl on the fused ring) into a LUMO localized ~85% on the benzoindolium/styryl acceptor. In the 1,2-ethanediol model this root lies at 2.659 eV (466 nm, f=2.07); in the isolated molecule the corresponding bright ICT manifold lies at 2.408 eV (515 nm, f=1.46) and 2.759 eV (449 nm, f=0.67).",
+      "evidence_ids": ["E1", "E4", "E5"],
+      "scope_and_uncertainty": "CAM-B3LYP/def2-SVP TD-DFT vertical energies; absolute values carry the usual functional/basis error (the computed SMD absorption is blue-shifted ~0.3-0.4 eV relative to the glycerol experimental band at 582 nm, a different solvent). State identity is assigned from MO-pair composition and excited-state densities, not root index, because the printed NTO ladder is canonical and root ordering differs between environments."
+    },
+    {
+      "conclusion_id": "C2",
+      "statement": "The absorption-emission separation is a Franck-Condon/Stokes effect: absorption is vertical at the relaxed S0 geometry, fluorescence is vertical at a relaxed S1 geometry. In the ethanediol model absorption 466 nm and emission 553 nm give a Stokes shift of 0.415 eV (3351 cm-1), accounted for by S1 and S0 reorganization energies of 0.236 and 0.209 eV. The S1 relaxation redistributes bond order along the styryl bridge (C4=C5 1.420->1.386 A; C3-C4 1.324->1.375 A) and twists the di-p-tolylamine arm, while preserving the planar E styryl configuration; the adiabatic S1 gap is 2.271 eV (546 nm).",
+      "evidence_ids": ["E3", "E6", "E7"],
+      "scope_and_uncertainty": "The 0.030 eV difference between the direct non-equilibrium Stokes shift and the equilibrium lambda_S1+lambda_S0 sum is the equilibrium/non-equilibrium solvation offset, not an inconsistency. No twisted-state (TICT) minimum or vacuum emission was sought, per task scope; the relaxed S1 stays bright and planar."
+    },
+    {
+      "conclusion_id": "C3",
+      "statement": "The optical states are environment-sensitive mainly through the polar reaction field stabilizing the charge-transfer excited state: the absorption shifts by +0.251 eV from vacuum to ethanediol, of which +0.278 eV is the reaction-field contribution and -0.027 eV the geometry contribution. The CT character (donor->acceptor, ~0.4 e transferred) and the large excited-state dipole make the transition energy respond strongly to solvent polarity, while the rigid acceptor core keeps the geometry contribution small.",
+      "evidence_ids": ["E3", "E4", "E7"],
+      "scope_and_uncertainty": "SMD is a continuum model; it captures bulk polarity but not specific hydrogen bonding or viscosity. The experimental observations are in glycerol and ethanol/petroleum-ether, not ethanediol, so the computed shift is a model-environment trend rather than a quantitative reproduction of those measurements."
+    },
+    {
+      "conclusion_id": "C4",
+      "statement": "The structural prerequisite for a viscosity/rigidity-dependent emission is present: the triarylamine arms and the biaryl linkage are soft torsional coordinates (CREST biaryl |twist| 37-143 deg; S1 relaxation twists the di-p-tolylamine arm), and the emitting state is a bright ICT state whose non-radiative decay could be gated by such large-amplitude motion. This is consistent with the reported emission enhancement in viscous glycerol and in ethanol/petroleum-ether mixtures, but the specific non-radiative mechanism is not established by the present calculations.",
+      "evidence_ids": ["E2", "E6"],
+      "scope_and_uncertainty": "UNRESOLVED: no twisted-state pathway, non-radiative rate, viscosity calibration, aggregate dynamics, or biological performance was computed (explicitly out of scope). A familiar 'molecular rotor / TICT' label is therefore offered only as a hypothesis consistent with the soft torsions and CT character, not as a demonstrated mechanism."
+    }
+  ],
+  "limitations": [
+    "Model environments are SMD(1,2-ethanediol) continuum and isolated molecule; the experimental observations concern glycerol and ethanol/petroleum-ether mixtures, which are not modeled. Computed wavelengths are therefore model trends, not quantitative predictions of the measured 582/710 nm (glycerol) or 650/710 nm (EtOH/petroleum ether) bands.",
+    "CAM-B3LYP/def2-SVP vertical energies carry functional/basis-set error; the computed SMD absorption (466 nm) is blue-shifted relative to the glycerol experimental absorption (582 nm). Range-separated CAM-B3LYP is appropriate for the CT state but absolute energies are not benchmarked against experiment here.",
+    "CREST sampling used ALPB ethanol because ALPB ethyleneglycol is not parametrized in xTB; the conformer ensemble is a polar-protic surrogate, not an ethanediol-specific ensemble.",
+    "The ORCA printed NTO ladder is canonical (identical orbital indices for every root); state character was assigned from per-root MO-pair compositions and unrelaxed excited-state Mulliken densities rather than NTO index labels. A TDA cross-check validated the vacuum root ordering.",
+    "No vacuum emission, twisted-state (TICT) pathway, quantitative viscosity-dependent rates, aggregate dynamics, or biological performance were computed, per the task scope. The environmental emission-enhancement mechanism remains a hypothesis.",
+    "Two early native ORCA S0 jobs failed with an input error (TightSCF placed inside the %scf block); they were corrected to the simple-input keyword and rerun successfully. The first CREST attempt failed because ALPB ethyleneglycol is unavailable; both failures are retained in the job record."
+  ],
+  "reproducibility": {
+    "software": [
+      "ORCA 6.1.1 (native, OpenMPI 4.1.8, 16-24 ranks)",
+      "RDKit 2025.09.5 (generate_3d_structure action; managed analysis)",
+      "CREST / GFN2-xTB with ALPB (generate_conformer_ensemble action)",
+      "ASE 3.29.0, NumPy 2.4.6 (managed analysis runtime 'core')"
+    ],
+    "model_and_settings": "WG-1 monocation C56H50N3+, charge +1, singlet, E styryl (retained supplied graph). DFT: CAM-B3LYP/def2-SVP, RIJCOSX def2/J, D4 dispersion, TightSCF. Solution model: SMD(1,2-ethanediol) (eps 40.245, n 1.4318); isolated model: no continuum. Vertical excitations: full TD-DFT (RPA, tda false), 8 singlet roots, LR-CPCM non-equilibrium; TDA cross-check in vacuum. S1 relaxation: TD-DFT analytic gradient, IROOT 1, FOLLOWIROOT TRUE, LR-CPCM equilibrium. Emission: vertical TD-DFT at relaxed S1 geometry. Conformer sampling: CREST GFN2-xTB/ALPB(ethanol), 8 kcal/mol window. Energy convention: vertical absorption/emission read from spectrum tables; reorganization from single-convention CIS/TD-DFT E(tot)/E(SCF) differences; 1 Eh=27.211386245988 eV, 1 eV=8065.543937 cm-1, lambda(nm)=1239.841984/E(eV).",
+    "artifact_index": [
+      "data/inputs/system.json",
+      "outputs/execution_jobs/job_091ae6e8a3f6464d90705ef94a7f9f0d/outputs/generate_3d_structure/rdkit/36af0ed161b8/structure.sdf",
+      "outputs/execution_jobs/job_d0b696ad8618438fb55de6889a64ba7e/outputs/wg1_identity_atommap.json",
+      "outputs/execution_jobs/job_d0b696ad8618438fb55de6889a64ba7e/outputs/wg1_embed.xyz",
+      "outputs/execution_jobs/job_e8c7d2eca9d346e2abfd10c52f04a732/_tool_artifacts/objects/art_36b1aecaea1448a784e172bba2abc7ff.json",
+      "outputs/execution_jobs/job_8860615468954583afad17288849fe96/outputs/generate_conformer_ensemble/crest/c997f9b92d5b/crest_conformers.xyz",
+      "outputs/execution_jobs/job_6e5a3cdc16f943479323545f469ea73c/outputs/analysis/crest_ensemble_summary.json",
+      "outputs/execution_jobs/job_106608afb7474afdb5afb05eb636526d/input.xyz",
+      "outputs/execution_jobs/job_106608afb7474afdb5afb05eb636526d/stdout.log",
+      "outputs/execution_jobs/job_99734b3ffed7462a96b3d6f641d88e6f/input.xyz",
+      "outputs/execution_jobs/job_99734b3ffed7462a96b3d6f641d88e6f/stdout.log",
+      "outputs/execution_jobs/job_b865b60e2aa843e29255733f9fdb22ec/outputs/analysis/geom_s0_smd_vs_vac.json",
+      "outputs/execution_jobs/job_069db991d5f04c63943c50b7788a63b1/stdout.log",
+      "outputs/execution_jobs/job_9f8377f1446b4f93b98870dc9329304e/outputs/analysis/abs_smd_tddft_summary.json",
+      "outputs/execution_jobs/job_f630c1358a6440f48454933d6e30adaa/stdout.log",
+      "outputs/execution_jobs/job_6aafb1c2b3724dc78fe8409b6f75d8ed/outputs/analysis/abs_vac_tddft_summary.json",
+      "outputs/execution_jobs/job_2d459d7fc9c34296963acafd6e06dda1/stdout.log",
+      "outputs/execution_jobs/job_5eecec13a283435db3b0f54c89573d26/input.xyz",
+      "outputs/execution_jobs/job_5eecec13a283435db3b0f54c89573d26/stdout.log",
+      "outputs/execution_jobs/job_f0afdd3cc287401e98ceea21ec0ba0d0/stdout.log",
+      "outputs/execution_jobs/job_b4cbab2c2af54fdc9330babf7b4ccbb1/outputs/analysis/emis_smd_tddft_summary.json",
+      "outputs/execution_jobs/job_625d873a130a4dee914b8d81b51e122a/stdout.log",
+      "outputs/execution_jobs/job_a70fe9418dab49d08d388fb8cedaa399/outputs/analysis/geom_s0_vs_s1_smd.json",
+      "outputs/execution_jobs/job_136cd375dc4e4c038cd8fa3e0586d2e1/stdout.log",
+      "outputs/execution_jobs/job_ed4eaf9bdbb24fe6b0bc13cdaed1aea8/outputs/analysis/abs_vac_at_smdgeom_tddft_summary.json",
+      "outputs/execution_jobs/job_a6f2d5df0af84cdba239099c54755dd6/outputs/analysis/wg1_photophysics_summary.json",
+      "code/wg1_prep_identity.py",
+      "code/wg1_make_decks.py",
+      "code/wg1_deck_abs_vac.py",
+      "code/wg1_deck_abs_smd.py",
+      "code/wg1_deck_abs_vac_tda.py",
+      "code/wg1_deck_s1opt_smd.py",
+      "code/wg1_deck_emis_smd.py",
+      "code/wg1_deck_gs_at_s1_smd.py",
+      "code/wg1_deck_abs_vac_at_smdgeom.py",
+      "code/wg1_parse_tddft.py",
+      "code/wg1_geom_compare.py",
+      "code/wg1_crest_summary.py",
+      "code/wg1_final_summary.py"
+    ]
+  }
+}

@@ -1,0 +1,2160 @@
+{
+  "paper_id": "paper_7cfd59d5c7061c6b",
+  "schema_version": "autonomous-evidence-20261011",
+  "research_question": "How does the mononuclear side-on [FeIII(O2)(12-TMC)]+ complex initiate oxidation of N,N-dimethylaniline (DMA), and which mechanism is energetically supported for this initial chemistry? Explain the oxidant's reactive behaviour and the chemical outcome before final fragment release.",
+  "models": [
+    {
+      "id": "model_oxidant_iron_peroxo",
+      "public_object_ids": [
+        "iron_peroxo"
+      ],
+      "composition": "C12H28FeN4O2+ (side-on Fe(III)-peroxo with the full 1,4,7,10-tetramethyl-1,4,7,10-tetraazacyclododecane ligand; all 47 nuclei kept)",
+      "charge": 1,
+      "electronic_state": "S = 5/2 (sextet, UKS multiplicity 6), the experimentally supported starting oxidant; all computed species in this study are on the same sextet surface and conserve <S**2> close to the ideal 8.75",
+      "identity_file": "data/iron_peroxo.xyz",
+      "derivation_and_mapping": "supplied public coordinates, data/molecular_inventory.json; atom index 1 = Fe, 32 = O1 (proximal), 33 = O2 (distal)",
+      "conditions": {
+        "solvent_model": "CPCM, pure trifluoroethanol continuum, epsilon = 26.726, n = 1.29070",
+        "temperature_K": "not applied to the electronic profile; ORCA thermochemistry at 298.15 K is reported separately",
+        "charge": 1,
+        "multiplicity": 6
+      }
+    },
+    {
+      "id": "model_substrate_dma",
+      "public_object_ids": [
+        "dma"
+      ],
+      "composition": "C8H11N (N,N-dimethylaniline, CN(C)c1ccccc1; all 20 nuclei kept)",
+      "charge": 0,
+      "electronic_state": "closed-shell singlet (multiplicity 1) as supplied; it enters the combined system as part of the sextet encounter and becomes a radical cation after hydrogen abstraction",
+      "identity_file": "data/dma.xyz",
+      "derivation_and_mapping": "supplied public coordinates; in the combined 67-atom system DMA occupies indices 47-66; N = 47, N-methyl carbon = 54, transferred hydrogen = 60, the two remaining methyl hydrogens = 61 and 62",
+      "conditions": {
+        "solvent_model": "same CPCM(TFE) continuum as the oxidant",
+        "temperature_K": "not applied to the electronic profile"
+      }
+    },
+    {
+      "id": "model_encounter_rc2",
+      "public_object_ids": [
+        "iron_peroxo",
+        "dma"
+      ],
+      "composition": "C20H39FeN5O2+ (the complete 47-atom oxidant and the complete 20-atom DMA in one encounter complex, 67 atoms)",
+      "charge": 1,
+      "electronic_state": "sextet (UKS multiplicity 6)",
+      "identity_file": "outputs/structures/rc2.xyz",
+      "derivation_and_mapping": "assembled by code/build_encounter_v2.py with a linear Fe-O1-H-C(methyl) H-transfer geometry (O1-H = 1.93 A, O1-H-C = 180 deg); the rigid single point of this geometry is the common reference RC2 of every energy comparison",
+      "conditions": {
+        "solvent_model": "CPCM(TFE)",
+        "level": "TPSSh/def2-SVP/CPCM(TFE)"
+      }
+    }
+  ],
+  "operations": [
+    {
+      "id": "op_encounter_assembly",
+      "model_ids": [
+        "model_encounter_rc2"
+      ],
+      "purpose": "assemble a geometrically explicit H-transfer encounter of the complete oxidant with the complete DMA and generate the scan/path geometries",
+      "method": "deterministic geometry assembly in a managed analysis program (no electronic structure)",
+      "input_files": [
+        "data/iron_peroxo.xyz",
+        "data/dma.xyz",
+        "code/build_encounter_v2.py",
+        "code/regenerate_path_geometries.py"
+      ],
+      "execution_record": "outputs/analysis/encounter_v2_map.json",
+      "status": "completed",
+      "artifact_ids": [
+        "encounter_builder_code",
+        "path_geometry_code",
+        "encounter_v2_map_json",
+        "rc2_geometry"
+      ]
+    },
+    {
+      "id": "op_relaxed_branch_profiles",
+      "model_ids": [
+        "model_encounter_rc2"
+      ],
+      "purpose": "compute the two competing initiation branches on a common reference: direct C-H abstraction by the intact peroxo (branch A) and O-O activation/cleavage (branch B)",
+      "method": "constrained (bond-constrained) geometry optimisations at TPSSh/def2-SVP/CPCM(TFE), unrestricted TPSSh/def2-SVP/RIJCOSX, charge +1, multiplicity 6",
+      "input_files": [
+        "code/orca/v2/relaxed/opt_A_1p15.inp",
+        "code/orca/v2/relaxed/opt_B_3p00.inp",
+        "outputs/logs/relaxA_1p35.log",
+        "outputs/logs/relaxB_3p00.log"
+      ],
+      "execution_record": "outputs/logs/relaxA_1p35.log",
+      "status": "completed",
+      "artifact_ids": [
+        "profile_final_json",
+        "profile_final_csv",
+        "log_relaxA_1p35",
+        "log_relaxB_3p00",
+        "log_relaxA_1p10",
+        "log_relaxA_1p05",
+        "log_relaxB_3p30",
+        "log_relaxB_3p60",
+        "log_cleaved_hat_1p95",
+        "log_cleaved_uncon"
+      ]
+    },
+    {
+      "id": "op_matched_single_points",
+      "model_ids": [
+        "model_encounter_rc2"
+      ],
+      "purpose": "matched high-level single points on every computed geometry of both branches",
+      "method": "single points at TPSSh/def2-TZVPP/CPCM(TFE) on the TPSSh/def2-SVP/CPCM(TFE) geometries, same charge and multiplicity",
+      "input_files": [
+        "code/orca/v2/tzvpp_relaxed/sp_tzvpp_relaxA_1p15.inp",
+        "code/orca/v2/tzvpp_relaxed/sp_tzvpp_relaxB_3p00.inp",
+        "outputs/logs/v2_tzvpp_relaxA_1p15.log",
+        "outputs/logs/v2_tzvpp_relaxB_3p00.log"
+      ],
+      "execution_record": "outputs/logs/v2_tzvpp_relaxA_1p15.log",
+      "status": "completed",
+      "artifact_ids": [
+        "log_v2_tzvpp_relaxA_1p10",
+        "log_v2_tzvpp_relaxA_1p05",
+        "log_v2_tzvpp_relaxB_3p30",
+        "log_v2_tzvpp_relaxB_3p60",
+        "log_v2_rc2",
+        "log_v2_tzvpp_rc2"
+      ]
+    },
+    {
+      "id": "op_branch_endpoints",
+      "model_ids": [
+        "model_encounter_rc2"
+      ],
+      "purpose": "unconstrained optimisations of the encounter reference, of the H-transfer product and of the oxygen-rebound product",
+      "method": "unrestricted TPSSh/def2-SVP/RIJCOSX TightOpt, CPCM(TFE), charge +1, multiplicity 6",
+      "input_files": [
+        "code/orca/v2/relaxed/opt_RC2.inp",
+        "code/orca/v2/relaxed/opt_P1b.inp",
+        "code/orca/v2/relaxed/opt_P2b.inp"
+      ],
+      "execution_record": "outputs/logs/optP1b.log",
+      "status": "completed",
+      "artifact_ids": [
+        "log_optRC2",
+        "log_optP1b",
+        "log_optP2b",
+        "relaxed_rc2_geometry",
+        "hat_product_geometry",
+        "rebound_product_geometry"
+      ]
+    },
+    {
+      "id": "op_frequency_validation",
+      "model_ids": [
+        "model_encounter_rc2"
+      ],
+      "purpose": "validate the three computed minima by analytic frequencies and obtain the thermochemical quantities",
+      "method": "analytic Hessian job at TPSSh/def2-SVP/CPCM(TFE) (ORCA Freq), ORCA thermochemistry at 298.15 K",
+      "input_files": [
+        "code/orca/v2/freq/freq_optRC2.inp",
+        "code/orca/v2/freq/freq_optP1b.inp",
+        "code/orca/v2/freq/freq_optP2b.inp"
+      ],
+      "execution_record": "outputs/logs/freq_optP2b.log",
+      "status": "completed",
+      "artifact_ids": [
+        "log_freq_optP2b",
+        "log_freq_optP1b",
+        "log_freq_optRC2",
+        "thermo_json",
+        "thermo_summary_code"
+      ]
+    },
+    {
+      "id": "op_thermochemistry",
+      "model_ids": [
+        "model_encounter_rc2"
+      ],
+      "purpose": "tabulate the electronic, zero-point, enthalpy and Gibbs quantities of the three validated minima and of the converged CI-NEB saddle, and their differences on one convention",
+      "method": "ORCA analytic frequencies with the standard ORCA thermochemistry settings at 298.15 K",
+      "input_files": [
+        "code/build_thermo_summary.py",
+        "code/analyze_frequencies_all.py"
+      ],
+      "execution_record": "outputs/analysis/thermo.json",
+      "status": "completed",
+      "artifact_ids": [
+        "thermo_json",
+        "thermo_summary_code",
+        "frequencies_all_json",
+        "analyze_frequencies_all_code",
+        "log_freq_neb_ci"
+      ]
+    },
+    {
+      "id": "op_oxygen_rebound_path",
+      "model_ids": [
+        "model_encounter_rc2"
+      ],
+      "purpose": "test the local oxygen-rebound/C-O formation connection from the H-transfer product to the oxygenated substrate adduct",
+      "method": "constrained C(methyl)-O2 scans and an unconstrained optimisation at TPSSh/def2-SVP/CPCM(TFE), with matched TZVPP single points",
+      "input_files": [
+        "code/orca/v2/rebound/rebound_1p90.inp",
+        "outputs/logs/rebound_1p90.log"
+      ],
+      "execution_record": "outputs/logs/rebound_1p90.log",
+      "status": "completed",
+      "artifact_ids": [
+        "log_rebound_1p90",
+        "rebound_1p90_geometry",
+        "rebound_bond_analysis_json",
+        "rebound_bond_analysis_code"
+      ]
+    },
+    {
+      "id": "op_transition_state_search",
+      "model_ids": [
+        "model_encounter_rc2"
+      ],
+      "purpose": "attempt to locate a first-order saddle for the H-transfer step of branch A",
+      "method": "ORCA OptTS (eigenvector following, hybrid Hessian) followed by a climbing-image NEB-TS path search between the optimised encounter reference and the optimised H-transfer product (TPSSh/def2-SVP/CPCM(TFE), 9 images)",
+      "input_files": [
+        "outputs/logs/ts_hat_from_1p35.log",
+        "outputs/neb/neb_ts_hat.inp",
+        "outputs/neb/neb_ts_hat.NEB.log"
+      ],
+      "execution_record": "outputs/neb/neb_ts_hat.NEB.log",
+      "status": "completed",
+      "artifact_ids": [
+        "neb_log",
+        "neb_input_deck",
+        "neb_profile_json",
+        "extract_neb_profile_code",
+        "neb_image_6_geometry",
+        "log_ts_hat_from_1p35",
+        "log_freq_neb_ci",
+        "ts_frequency_json",
+        "analyze_ts_frequency_code",
+        "log_v2_tzvpp_neb_ci",
+        "neb_ci_converged_geometry"
+      ]
+    },
+    {
+      "id": "op_electronic_analysis",
+      "model_ids": [
+        "model_encounter_rc2"
+      ],
+      "purpose": "resolve the electronic origin of the reactivity: spin localisation, charge distribution, Mayer bond orders and the bond change of the initial outcome",
+      "method": "Mulliken charges/spin populations and Mayer bond orders read from the ORCA outputs of the same wavefunctions, with fragment-resolved sums",
+      "input_files": [
+        "code/extract_fragment_analysis.py",
+        "code/analyze_rebound_bonds.py",
+        "code/build_mechanism_summary.py"
+      ],
+      "execution_record": "outputs/analysis/rebound_bond_analysis.json",
+      "status": "completed",
+      "artifact_ids": [
+        "fragment_analysis_json",
+        "rebound_bond_analysis_json",
+        "mechanism_summary_json",
+        "mechanism_summary_code",
+        "fragment_analysis_code"
+      ]
+    },
+    {
+      "id": "op_evidence_manifest",
+      "model_ids": [
+        "model_encounter_rc2",
+        "model_oxidant_iron_peroxo",
+        "model_substrate_dma"
+      ],
+      "purpose": "compute SHA-256 digests of every evidence file cited by the report",
+      "method": "hashing inside the managed analysis job",
+      "input_files": [
+        "code/build_artifact_manifest.py"
+      ],
+      "execution_record": "outputs/analysis/artifact_manifest.json",
+      "status": "completed",
+      "artifact_ids": [
+        "manifest_code"
+      ]
+    }
+  ],
+  "artifacts": [
+    {
+      "id": "inventory",
+      "path": "data/molecular_inventory.json",
+      "sha256": "554e39413efc4f862145e40f0a652bdf33f68c81778e82f2dc0eedadcd1c909b",
+      "role": "input molecule",
+      "origin": "public_input"
+    },
+    {
+      "id": "iron_peroxo_xyz",
+      "path": "data/iron_peroxo.xyz",
+      "sha256": "fe34cee96a5a6ab53d08d62ab30cf3d56aaa1d3b201f81db27ae967e93d6b451",
+      "role": "input molecule",
+      "origin": "public_input"
+    },
+    {
+      "id": "dma_xyz",
+      "path": "data/dma.xyz",
+      "sha256": "472fcd252cdac473cd8dc6a24e74d965c4abd175abd43beed695f0f1578e4510",
+      "role": "input molecule",
+      "origin": "public_input"
+    },
+    {
+      "id": "encounter_builder_code",
+      "path": "code/build_encounter_v2.py",
+      "sha256": "89f865d2c9cdc57635e0b899304a3cd9e98ca890f3d3d2365402c1d2ffa3a545",
+      "role": "analysis code",
+      "origin": "generated_analysis"
+    },
+    {
+      "id": "path_geometry_code",
+      "path": "code/regenerate_path_geometries.py",
+      "sha256": "03eb9359d0451234dbfee6a1f2c989cbc33e2ea12ce7305b9f6f9e2054433347",
+      "role": "analysis code",
+      "origin": "generated_analysis"
+    },
+    {
+      "id": "profile_builder_code",
+      "path": "code/build_final_profile.py",
+      "sha256": "c92fcdd8ed8272ef06ed8561136b0e3c83fcf2f84b11f67189b6687149d7e305",
+      "role": "analysis code",
+      "origin": "generated_analysis"
+    },
+    {
+      "id": "merge_profile_code",
+      "path": "code/merge_relaxB_2p20.py",
+      "sha256": "ec53cf1ae9e96922f0c3311f0f36ef04a70babdc6e701f745d3249d3f719dee4",
+      "role": "analysis code",
+      "origin": "generated_analysis"
+    },
+    {
+      "id": "merge_extensions_code",
+      "path": "code/merge_profile_extensions.py",
+      "sha256": "7d4a3f674c4a7dc3c61bb6f0960546de9466f1d26a7dbfe606fba814becad21f",
+      "role": "analysis code",
+      "origin": "generated_analysis"
+    },
+    {
+      "id": "merge_tzvpp_extensions_code",
+      "path": "code/merge_tzvpp_extensions.py",
+      "sha256": "4aca33b7d43e09853eaef9cb88716dd39e2bc262a18ecf12148d9841052f519d",
+      "role": "analysis code",
+      "origin": "generated_analysis"
+    },
+    {
+      "id": "extract_extension_geometries_code",
+      "path": "code/extract_extension_geometries.py",
+      "sha256": "85d65686182a2017eb5049ce3a17fee7df133c93f57bbdbe947d35a4faf10a1a",
+      "role": "analysis code",
+      "origin": "generated_analysis"
+    },
+    {
+      "id": "fragment_analysis_code",
+      "path": "code/extract_fragment_analysis.py",
+      "sha256": "520ef97d235191dd984bc92eef9c7210a7d35496a732647209887d2b118467eb",
+      "role": "analysis code",
+      "origin": "generated_analysis"
+    },
+    {
+      "id": "extract_neb_profile_code",
+      "path": "code/extract_neb_profile.py",
+      "sha256": "8a9035c7c2e11f53752650fc1c8daff6865aec77053ee0eae8340faf6b977dc9",
+      "role": "analysis code",
+      "origin": "generated_analysis"
+    },
+    {
+      "id": "ts_guess_code",
+      "path": "code/extract_ts_guess.py",
+      "sha256": "770e8bf0363c0b3174b8ae156fb309a71e891efa0feab2c230a03e75c402f2e8",
+      "role": "analysis code",
+      "origin": "generated_analysis"
+    },
+    {
+      "id": "mechanism_summary_code",
+      "path": "code/build_mechanism_summary.py",
+      "sha256": "1402ea17cbf6a4d15d38e66255d25e12800adef8c68939025f7a9ed8191374f4",
+      "role": "analysis code",
+      "origin": "generated_analysis"
+    },
+    {
+      "id": "manifest_code",
+      "path": "code/build_artifact_manifest.py",
+      "sha256": "d491ef4045d9ca15d2695ce5f8a1cdc30abdc632963b924e357f1934aa997dc8",
+      "role": "analysis code",
+      "origin": "generated_analysis"
+    },
+    {
+      "id": "rc2_geometry",
+      "path": "outputs/structures/rc2.xyz",
+      "sha256": "8a0326287fc4124131a390083e8f6646900fa6b9da35f217e7ca93670c1eea71",
+      "role": "computed geometry",
+      "origin": "generated_calculation"
+    },
+    {
+      "id": "relaxed_rc2_geometry",
+      "path": "outputs/structures/relaxed_optRC2.xyz",
+      "sha256": "97fe643e565fc3241994a880cd2ed2ec306552899e03c96cce9c1da403e41a29",
+      "role": "computed geometry",
+      "origin": "generated_calculation"
+    },
+    {
+      "id": "hat_product_geometry",
+      "path": "outputs/structures/relaxed_optP1b.xyz",
+      "sha256": "fedb28e100a9351f6dc078a85c12d956740229c66c1c9599dcb90f8af3296f8e",
+      "role": "computed geometry",
+      "origin": "generated_calculation"
+    },
+    {
+      "id": "rebound_product_geometry",
+      "path": "outputs/structures/relaxed_optP2b.xyz",
+      "sha256": "403a40197973586088104cee20b0f6315a6961da646b640cd80903a5f13c8032",
+      "role": "computed geometry",
+      "origin": "generated_calculation"
+    },
+    {
+      "id": "relaxed_relaxB_3p00_geometry",
+      "path": "outputs/structures/relaxed_relaxB_3p00.xyz",
+      "sha256": "5cff8b13b54af3199f1f498ae627570ca175c3bee05bb597157170bd691f5678",
+      "role": "computed geometry",
+      "origin": "generated_calculation"
+    },
+    {
+      "id": "rebound_1p90_geometry",
+      "path": "outputs/structures/relaxed_rebound_1p90.xyz",
+      "sha256": "119812f86ad44ecbc122d3e80cc7ae37ee0f4f956f80cab86ac3a784961600f8",
+      "role": "computed geometry",
+      "origin": "generated_calculation"
+    },
+    {
+      "id": "profile_final_json",
+      "path": "outputs/analysis/profile_final.json",
+      "sha256": "d9a102e49a81b14bb6b1e48146fc1c1b8505f12cd7504cbf3551e63cc12dd866",
+      "role": "derived analysis result",
+      "origin": "generated_analysis"
+    },
+    {
+      "id": "profile_final_csv",
+      "path": "outputs/analysis/profile_final.csv",
+      "sha256": "70d4375960dd7d1a8e5c442dfa5280e2471ff07a64820e67035817d63966417f",
+      "role": "derived analysis result",
+      "origin": "generated_analysis"
+    },
+    {
+      "id": "fragment_analysis_json",
+      "path": "outputs/analysis/fragment_analysis.json",
+      "sha256": "9d3b41b7689f626022b65fea3bdbb2aa387e8a8e443cf978ceb4081adbf094a9",
+      "role": "derived analysis result",
+      "origin": "generated_analysis"
+    },
+    {
+      "id": "mechanism_summary_json",
+      "path": "outputs/analysis/mechanism_summary.json",
+      "sha256": "a43912988ad41f6fe473f16f81ef288db35507c3d5655d4095dd88e0e7e2adae",
+      "role": "derived analysis result",
+      "origin": "generated_analysis"
+    },
+    {
+      "id": "neb_profile_json",
+      "path": "outputs/analysis/neb_profile.json",
+      "sha256": "2295813c1c9c48ad4dbd9d8d02a68c7c1fe1ccdfb2bef91044aa4df02d23e627",
+      "role": "derived analysis result",
+      "origin": "generated_analysis"
+    },
+    {
+      "id": "ts_guess_summary_json",
+      "path": "outputs/analysis/ts_guess_summary.json",
+      "sha256": "11ab6a3b99df56a3bd02af953e3841c0069c1b250dde8b1b08e3e7041f6bdd67",
+      "role": "derived analysis result",
+      "origin": "generated_analysis"
+    },
+    {
+      "id": "encounter_v2_map_json",
+      "path": "outputs/analysis/encounter_v2_map.json",
+      "sha256": "b9a283d4623d7c369aa324d3fa2131e01aaf9cbf097254649e2cad66a38fb5b1",
+      "role": "derived analysis result",
+      "origin": "generated_analysis"
+    },
+    {
+      "id": "log_v2_rc2",
+      "path": "outputs/logs/v2_rc2.log",
+      "sha256": "94d8fbf051ac3238e57f02b134d9450a852d9b301569f87c38ada7f463665ae6",
+      "role": "native calculation output",
+      "origin": "generated_calculation"
+    },
+    {
+      "id": "log_v2_tzvpp_rc2",
+      "path": "outputs/logs/v2_tzvpp_rc2.log",
+      "sha256": "bb4e52a033bcb57ae0224bc33e3c2570b54a7a22f040650492ab9d844f1237c7",
+      "role": "native calculation output",
+      "origin": "generated_calculation"
+    },
+    {
+      "id": "log_optRC2",
+      "path": "outputs/logs/optRC2.log",
+      "sha256": "62a088e467852753021717918d6b5e0a60183f5df4687a4ec745a525e047e966",
+      "role": "native calculation output",
+      "origin": "generated_calculation"
+    },
+    {
+      "id": "log_v2_tzvpp_optRC2",
+      "path": "outputs/logs/v2_tzvpp_optRC2.log",
+      "sha256": "20e97b03077eb33965edc2d085fbb84ef3f87935e4407f230b7019eb9fa389a9",
+      "role": "native calculation output",
+      "origin": "generated_calculation"
+    },
+    {
+      "id": "log_optP1b",
+      "path": "outputs/logs/optP1b.log",
+      "sha256": "b44624896937249f00d6fdb1ee7981d17dd2b4a7ef16fd111fbc4f3135686762",
+      "role": "native calculation output",
+      "origin": "generated_calculation"
+    },
+    {
+      "id": "log_v2_tzvpp_optP1b",
+      "path": "outputs/logs/v2_tzvpp_optP1b.log",
+      "sha256": "f2ca5ee7e9754e50a94cf9e0b13b8776acae4fa1bf5e3ff19e32150ac1419cff",
+      "role": "native calculation output",
+      "origin": "generated_calculation"
+    },
+    {
+      "id": "log_optP2b",
+      "path": "outputs/logs/optP2b.log",
+      "sha256": "b856a2a65f5eed89f824a6f88b352cf92ed67d9edcf78e5f676b41171a4f222e",
+      "role": "native calculation output",
+      "origin": "generated_calculation"
+    },
+    {
+      "id": "log_v2_tzvpp_optP2b",
+      "path": "outputs/logs/v2_tzvpp_optP2b.log",
+      "sha256": "ac371c1cea49cbead9f707ba0b05b45202651e32a2448628b8ca8bba0ee43c19",
+      "role": "native calculation output",
+      "origin": "generated_calculation"
+    },
+    {
+      "id": "log_freq_optP2b",
+      "path": "outputs/logs/freq_optP2b.log",
+      "sha256": "1bbcc48c875db1ced3b45ac892ea58ac2e3c7f41665aec84fc91e4f229557833",
+      "role": "native calculation output",
+      "origin": "generated_calculation"
+    },
+    {
+      "id": "log_freq_optP1b",
+      "path": "outputs/logs/freq_optP1b.log",
+      "sha256": "3aa998f8dbb338f01b12cb60bd4e59fafc7c511dd3f5bd203f1820487942f239",
+      "role": "native calculation output",
+      "origin": "generated_calculation"
+    },
+    {
+      "id": "log_relaxA_1p35",
+      "path": "outputs/logs/relaxA_1p35.log",
+      "sha256": "10a041814faf97a49fbf0ec1bf5e45933c6610894eac79cd2bcd4f9af13eef26",
+      "role": "native calculation output",
+      "origin": "generated_calculation"
+    },
+    {
+      "id": "log_relaxB_3p00",
+      "path": "outputs/logs/relaxB_3p00.log",
+      "sha256": "4d9a757055df0091c6dfdfc0588ce1f639aea9ab11f3668b66df372dfa017074",
+      "role": "native calculation output",
+      "origin": "generated_calculation"
+    },
+    {
+      "id": "log_rebound_1p90",
+      "path": "outputs/logs/rebound_1p90.log",
+      "sha256": "d7034b47083f32eb6cb6dcae39a6220b2a8ccaea06f08bd90aae482d01e7323c",
+      "role": "native calculation output",
+      "origin": "generated_calculation"
+    },
+    {
+      "id": "log_ts_hat_from_1p35",
+      "path": "outputs/logs/ts_hat_from_1p35.log",
+      "sha256": "02552b30674f23d82868557c5c51356959d687ca6d5cfa23490f4075601968f8",
+      "role": "native calculation output",
+      "origin": "generated_calculation"
+    },
+    {
+      "id": "neb_log",
+      "path": "outputs/neb/neb_ts_hat.NEB.log",
+      "sha256": "55e1090c26bccf0e278f8601690d50d661b50e1b2b7c528649a0b76185a22e09",
+      "role": "native calculation output",
+      "origin": "generated_calculation"
+    },
+    {
+      "id": "neb_input_deck",
+      "path": "outputs/neb/neb_ts_hat.inp",
+      "sha256": "2c75cbe33d0d4a4157ee450d5974daa3b6c5208cec188fa61986efc48d90468b",
+      "role": "derived analysis result",
+      "origin": "generated_analysis"
+    },
+    {
+      "id": "neb_image_6_geometry",
+      "path": "outputs/neb/neb_im6.xyz",
+      "sha256": "cb7f5fdf85c3d6853b82c5f4afd20b54dc1797342c9758c2c9ef856822fe326f",
+      "role": "computed geometry",
+      "origin": "generated_calculation"
+    },
+    {
+      "id": "log_relaxA_1p10",
+      "path": "outputs/logs/relaxA_1p10.log",
+      "sha256": "f1cbccf4be51a40aa739b0c4fd239d8b69b940e7c9f4d2cb75dd4103768c1496",
+      "role": "native calculation output",
+      "origin": "generated_calculation"
+    },
+    {
+      "id": "log_relaxA_1p05",
+      "path": "outputs/logs/relaxA_1p05.log",
+      "sha256": "a18c705a6ef5dddc382220e3f44662b0f163b11b73912b19b6898fdcd1b8903a",
+      "role": "native calculation output",
+      "origin": "generated_calculation"
+    },
+    {
+      "id": "log_relaxB_3p30",
+      "path": "outputs/logs/relaxB_3p30.log",
+      "sha256": "aaf1a63e7ee3a86c5ba69b93ae06e4ef8aec087cd6f3af53a812f9c0144e79cd",
+      "role": "native calculation output",
+      "origin": "generated_calculation"
+    },
+    {
+      "id": "log_relaxB_3p60",
+      "path": "outputs/logs/relaxB_3p60.log",
+      "sha256": "5ce18bcc781ca1bcf763a53277b4322574cad133a006b5f78668f2c20bb9d12a",
+      "role": "native calculation output",
+      "origin": "generated_calculation"
+    },
+    {
+      "id": "thermo_summary_code",
+      "path": "code/build_thermo_summary.py",
+      "sha256": "8c5314d4e9ec51f8a4c72bcf7030fb9401c14e6bb6fb4d795c8eaa9bfd6242cd",
+      "role": "analysis code",
+      "origin": "generated_analysis"
+    },
+    {
+      "id": "thermo_json",
+      "path": "outputs/analysis/thermo.json",
+      "sha256": "4f9024956b455cb0938552f8e469c869cc99841c4eb541d7f3b61cfcca3ba51d",
+      "role": "derived analysis result",
+      "origin": "generated_analysis"
+    },
+    {
+      "id": "log_v2_tzvpp_relaxA_1p10",
+      "path": "outputs/logs/v2_tzvpp_relaxA_1p10.log",
+      "sha256": "b4972d5ba12488186bddf4e5e4459a6680df985080f314cf1c16c89a0cbf02ea",
+      "role": "native calculation output",
+      "origin": "generated_calculation"
+    },
+    {
+      "id": "log_v2_tzvpp_relaxA_1p05",
+      "path": "outputs/logs/v2_tzvpp_relaxA_1p05.log",
+      "sha256": "e4176e4459b67e4bc184e960eed88b60b66d8dac90b482c4d46e39f122f2a0d8",
+      "role": "native calculation output",
+      "origin": "generated_calculation"
+    },
+    {
+      "id": "log_v2_tzvpp_relaxB_3p30",
+      "path": "outputs/logs/v2_tzvpp_relaxB_3p30.log",
+      "sha256": "f6fd9773e15ae51895aea99f8e3e3c1dea2d686b115fa3fa3a26ca51c3148c6d",
+      "role": "native calculation output",
+      "origin": "generated_calculation"
+    },
+    {
+      "id": "log_v2_tzvpp_relaxB_3p60",
+      "path": "outputs/logs/v2_tzvpp_relaxB_3p60.log",
+      "sha256": "6826c4a8a1cf9596b80bb02be26ef5415927785218ed2271933fe64964a348ca",
+      "role": "native calculation output",
+      "origin": "generated_calculation"
+    },
+    {
+      "id": "relaxed_relaxA_1p10_geometry",
+      "path": "outputs/structures/relaxed_relaxA_1p10.xyz",
+      "sha256": "44092a8f3be21b7c6040b857ce240d6b04a0e04e5237a0ae9296db5391729232",
+      "role": "computed geometry",
+      "origin": "generated_calculation"
+    },
+    {
+      "id": "relaxed_relaxA_1p05_geometry",
+      "path": "outputs/structures/relaxed_relaxA_1p05.xyz",
+      "sha256": "9bf15e716beb72744b7a3b7681c9e3401f0f0d28443725d04c8c904a08346932",
+      "role": "computed geometry",
+      "origin": "generated_calculation"
+    },
+    {
+      "id": "relaxed_relaxB_3p30_geometry",
+      "path": "outputs/structures/relaxed_relaxB_3p30.xyz",
+      "sha256": "340a5f06871c18554207987654440e6969239e408e04f63ba7aaaed0e4c75b19",
+      "role": "computed geometry",
+      "origin": "generated_calculation"
+    },
+    {
+      "id": "relaxed_relaxB_3p60_geometry",
+      "path": "outputs/structures/relaxed_relaxB_3p60.xyz",
+      "sha256": "ab658bb05b2d218eacd2a2fa5e0248212c0580094787a0b5b37eba9436c21b1b",
+      "role": "computed geometry",
+      "origin": "generated_calculation"
+    },
+    {
+      "id": "rebound_bond_analysis_code",
+      "path": "code/analyze_rebound_bonds.py",
+      "sha256": "00df265b5139b0822963e3cb92de1aab0a0f76436a4f8fa74cc7ef3fb8ca2249",
+      "role": "analysis code",
+      "origin": "generated_analysis"
+    },
+    {
+      "id": "rebound_bond_analysis_json",
+      "path": "outputs/analysis/rebound_bond_analysis.json",
+      "sha256": "8a297d86486a13fcfbef9e325cef03056c31ce39d21b9a1cb7a3a74934ca4c46",
+      "role": "derived analysis result",
+      "origin": "generated_analysis"
+    },
+    {
+      "id": "merge_cleaved_extensions_code",
+      "path": "code/merge_cleaved_extensions.py",
+      "sha256": "132e6e5bc0bc05819cb214ed595adb4c94102b71c7c708c1b0f8da3c520c1464",
+      "role": "analysis code",
+      "origin": "generated_analysis"
+    },
+    {
+      "id": "log_cleaved_hat_1p95",
+      "path": "outputs/logs/cleaved_hat_1p95.log",
+      "sha256": "1ddbe9e65e06737eddf8566983867afed0efd9955a5e20e9a1c4cef3202c7ea8",
+      "role": "native calculation output",
+      "origin": "generated_calculation"
+    },
+    {
+      "id": "log_cleaved_uncon",
+      "path": "outputs/logs/cleaved_uncon.log",
+      "sha256": "1439a6d4a6ddd97125aad808d03dd22ab4115e932969851058e6c09547a01484",
+      "role": "native calculation output",
+      "origin": "generated_calculation"
+    },
+    {
+      "id": "log_freq_optRC2",
+      "path": "outputs/logs/freq_optRC2.log",
+      "sha256": "2fa495a888ff90c8ead32c4de7c0a772dd2512fdcf594c79cad57d7f0a533e2b",
+      "role": "native calculation output",
+      "origin": "generated_calculation"
+    },
+    {
+      "id": "results_builder_code",
+      "path": "code/build_results_json.py",
+      "sha256": "06a16ba9ccbd73431fb7765d5d7f1f9df9d11b0aec209557a1f372aaccb4b25b",
+      "role": "analysis code",
+      "origin": "generated_analysis"
+    },
+    {
+      "id": "log_v2_tzvpp_relaxA_1p15",
+      "path": "outputs/logs/v2_tzvpp_relaxA_1p15.log",
+      "sha256": "f0b6fe396d88eb8c6519b195e99d758056e60f682dab217f13148c13b9f81ecf",
+      "role": "native calculation output",
+      "origin": "generated_calculation"
+    },
+    {
+      "id": "log_v2_tzvpp_relaxB_3p00",
+      "path": "outputs/logs/v2_tzvpp_relaxB_3p00.log",
+      "sha256": "9b460ad7a0a3e0430993db17dfa64b447fe18b63be9a1b94149c9bcbe8eba5ca",
+      "role": "native calculation output",
+      "origin": "generated_calculation"
+    },
+    {
+      "id": "log_freq_neb_ci",
+      "path": "outputs/logs/freq_neb_ci.log",
+      "sha256": "379162c2e9531c2fec7796b4827946ded5f55dfeedfacd6ee520c052fb147c74",
+      "role": "native calculation output",
+      "origin": "generated_calculation"
+    },
+    {
+      "id": "log_v2_tzvpp_neb_ci",
+      "path": "outputs/logs/v2_tzvpp_neb_ci.log",
+      "sha256": "3af43593129df3fed987239a5b51977d8207a0ebcc7e5ad003fc934f37bd3ec3",
+      "role": "native calculation output",
+      "origin": "generated_calculation"
+    },
+    {
+      "id": "neb_stdout_log",
+      "path": "outputs/neb/neb_ts_hat.stdout.log",
+      "sha256": "962a847bf6a70f181d57292889fca387ce9d46d4086640c0b13b0a01d15dc850",
+      "role": "native calculation output",
+      "origin": "generated_calculation"
+    },
+    {
+      "id": "neb_ci_converged_geometry",
+      "path": "outputs/neb/neb_CI_converged.xyz",
+      "sha256": "d28aee1fbd6667195bd17e7556a3743c6e1d741d8201291180dd8e81bc6baaad",
+      "role": "computed geometry",
+      "origin": "generated_calculation"
+    },
+    {
+      "id": "ts_frequency_json",
+      "path": "outputs/analysis/ts_frequency.json",
+      "sha256": "931cea5971adb1314420d01052ba7db148c05782e1b64de66043d97d33c8e48e",
+      "role": "derived analysis result",
+      "origin": "generated_analysis"
+    },
+    {
+      "id": "analyze_ts_frequency_code",
+      "path": "code/analyze_ts_frequency.py",
+      "sha256": "bf52dc85b5409f222d4e7f5e9625e88fda162b2137e82e97edcbf2c159bbef14",
+      "role": "analysis code",
+      "origin": "generated_analysis"
+    },
+    {
+      "id": "frequencies_all_json",
+      "path": "outputs/analysis/frequencies_all.json",
+      "sha256": "e63bd991f5f179dac9abb6c27f9132ace3d5d0e1927c7683c92b8cb8a921f031",
+      "role": "derived analysis result",
+      "origin": "generated_analysis"
+    },
+    {
+      "id": "analyze_frequencies_all_code",
+      "path": "code/analyze_frequencies_all.py",
+      "sha256": "e48ddc46a36e3acb2b403bb9730eabd31b721a5e62070f8c84e7f3c46b92ff47",
+      "role": "analysis code",
+      "origin": "generated_analysis"
+    },
+    {
+      "id": "merge_ts_extension_code",
+      "path": "code/merge_ts_extension.py",
+      "sha256": "a7274446f069965c6a1c4f169dbadf250fca6be8dc30d8c36ab32f79618d3f6c",
+      "role": "analysis code",
+      "origin": "generated_analysis"
+    },
+    {
+      "id": "neb_im6_tsguess_geometry",
+      "path": "outputs/structures/neb_im6_tsguess.xyz",
+      "sha256": "d0f8e0175a55fc46e6ff0a9c24104d943e6e25b67b1c2ceeb26b5a400fdf53f3",
+      "role": "computed geometry",
+      "origin": "generated_calculation"
+    },
+    {
+      "id": "log_ts_oo_cleavage",
+      "path": "outputs/logs/ts_oo_cleavage.log",
+      "sha256": "f74048e2a113bcde05eaf323263404618953ca0bf6da06f8c51ac2d12a4ca0dc",
+      "role": "native calculation output",
+      "origin": "generated_calculation"
+    },
+    {
+      "id": "ts_oo_cleavage_deck",
+      "path": "code/orca/v2/ts4/ts_oo_cleavage.inp",
+      "sha256": "52b57f8bd92480e465c8e444ff3488d38f2bdf71721a143841133f1bc4eb9141",
+      "role": "analysis code",
+      "origin": "generated_analysis"
+    }
+  ],
+  "results": [
+    {
+      "id": "res_reference_rc2_svp",
+      "quantity": "electronic energy of the rigid H-transfer encounter reference RC2 (common reference of all SVP comparisons)",
+      "value": -2472.439241731716,
+      "unit": "Hartree",
+      "model_ids": [
+        "model_encounter_rc2"
+      ],
+      "operation_ids": [
+        "op_branch_endpoints"
+      ],
+      "artifact_ids": [
+        "log_v2_rc2",
+        "profile_final_json"
+      ],
+      "state_definition": "sextet, charge +1, TPSSh/def2-SVP/CPCM(TFE), CPCM(TFE) continuum included, no D3, no ZPE, no thermal term",
+      "reference_definition": "this structure is the reference; every other SVP structure of the combined 67-atom system is compared with it",
+      "conditions": {
+        "solvent": "CPCM(TFE)",
+        "charge": 1,
+        "multiplicity": 6,
+        "temperature_K": null
+      },
+      "extraction_locator": "outputs/logs/v2_rc2.log, line 'FINAL SINGLE POINT ENERGY'"
+    },
+    {
+      "id": "res_reference_rc2_tzvpp",
+      "quantity": "electronic energy of the same RC2 geometry at the matched higher level (common reference of all TZVPP comparisons)",
+      "value": -2473.904500950275,
+      "unit": "Hartree",
+      "model_ids": [
+        "model_encounter_rc2"
+      ],
+      "operation_ids": [
+        "op_matched_single_points"
+      ],
+      "artifact_ids": [
+        "log_v2_tzvpp_rc2",
+        "profile_final_json"
+      ],
+      "state_definition": "sextet, charge +1, TPSSh/def2-TZVPP/CPCM(TFE), CPCM(TFE) continuum included, no D3, no ZPE, no thermal term",
+      "reference_definition": "same geometry as res_reference_rc2_svp, so the two references describe the same chemical state",
+      "conditions": {
+        "solvent": "CPCM(TFE)",
+        "charge": 1,
+        "multiplicity": 6,
+        "temperature_K": null
+      },
+      "extraction_locator": "outputs/logs/v2_tzvpp_rc2.log, line 'FINAL SINGLE POINT ENERGY'"
+    },
+    {
+      "id": "res_branchA_profile_svp",
+      "quantity": "relaxed constrained direct H-transfer branch (branch A): electronic energy relative to RC2 as a function of the constrained O1-H distance",
+      "value": [
+        -11.2,
+        -10.07,
+        -8.7,
+        -6.28,
+        -2.95,
+        1.61,
+        6.98,
+        11.86,
+        13.51,
+        12.39,
+        10.96
+      ],
+      "unit": "kcal/mol",
+      "model_ids": [
+        "model_encounter_rc2"
+      ],
+      "operation_ids": [
+        "op_relaxed_branch_profiles"
+      ],
+      "artifact_ids": [
+        "profile_final_json",
+        "profile_final_csv",
+        "log_relaxA_1p35",
+        "log_relaxA_1p10",
+        "log_relaxA_1p05"
+      ],
+      "state_definition": "sextet, charge +1, TPSSh/def2-SVP/CPCM(TFE), electronic energy including the continuum",
+      "reference_definition": "RC2 rigid single point of the same level of theory (res_reference_rc2_svp)",
+      "conditions": {
+        "solvent": "CPCM(TFE)",
+        "charge": 1,
+        "multiplicity": 6,
+        "temperature_K": null,
+        "constraint": "O1-H fixed, all other coordinates optimised",
+        "constrained_values_angstrom": [
+          "1p95",
+          "1p85",
+          "1p75",
+          "1p65",
+          "1p55",
+          "1p45",
+          "1p35",
+          "1p25",
+          "1p15",
+          "1p10",
+          "1p05"
+        ]
+      },
+      "extraction_locator": "outputs/analysis/profile_final.json, entries with family 'A-relaxed' and level 'TPSSh/def2-SVP/CPCM(TFE)', field delta_E_vs_level_RC_kcal"
+    },
+    {
+      "id": "res_branchB_profile_svp",
+      "quantity": "relaxed constrained O-O activation/cleavage branch (branch B): electronic energy relative to RC2 as a function of the constrained O1-O2 distance",
+      "value": [
+        -8.01,
+        -6.54,
+        -14.42,
+        -11.01,
+        7.86,
+        22.25,
+        19.45
+      ],
+      "unit": "kcal/mol",
+      "model_ids": [
+        "model_encounter_rc2"
+      ],
+      "operation_ids": [
+        "op_relaxed_branch_profiles"
+      ],
+      "artifact_ids": [
+        "profile_final_json",
+        "profile_final_csv",
+        "log_relaxB_3p00",
+        "log_relaxB_3p30",
+        "log_relaxB_3p60"
+      ],
+      "state_definition": "sextet, charge +1, TPSSh/def2-SVP/CPCM(TFE), electronic energy including the continuum",
+      "reference_definition": "RC2 rigid single point of the same level of theory (res_reference_rc2_svp)",
+      "conditions": {
+        "solvent": "CPCM(TFE)",
+        "charge": 1,
+        "multiplicity": 6,
+        "temperature_K": null,
+        "constraint": "O1-O2 fixed, all other coordinates optimised",
+        "constrained_values_angstrom": [
+          "1p60",
+          "1p90",
+          "2p20",
+          "2p50",
+          "3p00",
+          "3p30",
+          "3p60"
+        ]
+      },
+      "extraction_locator": "outputs/analysis/profile_final.json, entries with family 'B-relaxed' and level 'TPSSh/def2-SVP/CPCM(TFE)', field delta_E_vs_level_RC_kcal"
+    },
+    {
+      "id": "res_branchA_profile_tzvpp",
+      "quantity": "matched TZVPP electronic energies of the relaxed branch-A points relative to the TZVPP RC2",
+      "value": [
+        -12.63,
+        -11.37,
+        -9.88,
+        -7.39,
+        -4.18,
+        0.28,
+        6.3,
+        11.52,
+        12.61,
+        11.09,
+        9.33
+      ],
+      "unit": "kcal/mol",
+      "model_ids": [
+        "model_encounter_rc2"
+      ],
+      "operation_ids": [
+        "op_matched_single_points"
+      ],
+      "artifact_ids": [
+        "profile_final_json",
+        "log_v2_tzvpp_relaxA_1p10",
+        "log_v2_tzvpp_relaxA_1p05"
+      ],
+      "state_definition": "sextet, charge +1, TPSSh/def2-TZVPP/CPCM(TFE), electronic energy including the continuum",
+      "reference_definition": "RC2 rigid single point at the same level of theory (res_reference_rc2_tzvpp)",
+      "conditions": {
+        "solvent": "CPCM(TFE)",
+        "charge": 1,
+        "multiplicity": 6,
+        "temperature_K": null
+      },
+      "extraction_locator": "outputs/analysis/profile_final.json, entries with family 'A-relaxed' and level 'TPSSh/def2-TZVPP/CPCM(TFE)'"
+    },
+    {
+      "id": "res_branchB_profile_tzvpp",
+      "quantity": "matched TZVPP electronic energies of the relaxed branch-B points relative to the TZVPP RC2",
+      "value": [
+        -10.86,
+        -10.96,
+        -17.67,
+        -13.94,
+        4.93,
+        19.24,
+        13.99
+      ],
+      "unit": "kcal/mol",
+      "model_ids": [
+        "model_encounter_rc2"
+      ],
+      "operation_ids": [
+        "op_matched_single_points"
+      ],
+      "artifact_ids": [
+        "profile_final_json",
+        "log_v2_tzvpp_relaxB_3p30",
+        "log_v2_tzvpp_relaxB_3p60"
+      ],
+      "state_definition": "sextet, charge +1, TPSSh/def2-TZVPP/CPCM(TFE), electronic energy including the continuum",
+      "reference_definition": "RC2 rigid single point at the same level of theory (res_reference_rc2_tzvpp)",
+      "conditions": {
+        "solvent": "CPCM(TFE)",
+        "charge": 1,
+        "multiplicity": 6,
+        "temperature_K": null
+      },
+      "extraction_locator": "outputs/analysis/profile_final.json, entries with family 'B-relaxed' and level 'TPSSh/def2-TZVPP/CPCM(TFE)'"
+    },
+    {
+      "id": "res_branchA_local_increments",
+      "quantity": "local increments along the relaxed branch-A profile, E(i) - E(preceding point of the same branch)",
+      "value": [
+        1.13,
+        1.37,
+        2.42,
+        3.33,
+        4.56,
+        5.37,
+        4.88,
+        1.65,
+        -1.12,
+        -1.43
+      ],
+      "unit": "kcal/mol",
+      "model_ids": [
+        "model_encounter_rc2"
+      ],
+      "operation_ids": [
+        "op_relaxed_branch_profiles"
+      ],
+      "artifact_ids": [
+        "mechanism_summary_json",
+        "mechanism_summary_code"
+      ],
+      "state_definition": "sextet, charge +1, TPSSh/def2-SVP/CPCM(TFE), electronic energies",
+      "reference_definition": "the preceding computed point of the same constrained branch (not a stationary-point barrier)",
+      "conditions": {
+        "solvent": "CPCM(TFE)",
+        "temperature_K": null,
+        "from_to_angstrom": [
+          [
+            "1p95",
+            "1p85"
+          ],
+          [
+            "1p85",
+            "1p75"
+          ],
+          [
+            "1p75",
+            "1p65"
+          ],
+          [
+            "1p65",
+            "1p55"
+          ],
+          [
+            "1p55",
+            "1p45"
+          ],
+          [
+            "1p45",
+            "1p35"
+          ],
+          [
+            "1p35",
+            "1p25"
+          ],
+          [
+            "1p25",
+            "1p15"
+          ],
+          [
+            "1p15",
+            "1p10"
+          ],
+          [
+            "1p10",
+            "1p05"
+          ]
+        ]
+      },
+      "extraction_locator": "outputs/analysis/mechanism_summary.json, branches.A_direct_H_transfer_relaxed_SVP_local_increments"
+    },
+    {
+      "id": "res_branchB_local_increments",
+      "quantity": "local increments along the relaxed branch-B profile, E(i) - E(preceding point of the same branch)",
+      "value": [
+        1.47,
+        -7.88,
+        3.41,
+        18.87,
+        14.39,
+        -2.8
+      ],
+      "unit": "kcal/mol",
+      "model_ids": [
+        "model_encounter_rc2"
+      ],
+      "operation_ids": [
+        "op_relaxed_branch_profiles"
+      ],
+      "artifact_ids": [
+        "mechanism_summary_json",
+        "mechanism_summary_code"
+      ],
+      "state_definition": "sextet, charge +1, TPSSh/def2-SVP/CPCM(TFE), electronic energies",
+      "reference_definition": "the preceding computed point of the same constrained branch (not a stationary-point barrier)",
+      "conditions": {
+        "solvent": "CPCM(TFE)",
+        "temperature_K": null,
+        "from_to_angstrom": [
+          [
+            "1p60",
+            "1p90"
+          ],
+          [
+            "1p90",
+            "2p20"
+          ],
+          [
+            "2p20",
+            "2p50"
+          ],
+          [
+            "2p50",
+            "3p00"
+          ],
+          [
+            "3p00",
+            "3p30"
+          ],
+          [
+            "3p30",
+            "3p60"
+          ]
+        ]
+      },
+      "extraction_locator": "outputs/analysis/mechanism_summary.json, branches.B_O_O_cleavage_relaxed_SVP_local_increments"
+    },
+    {
+      "id": "res_hat_product_energy_svp",
+      "quantity": "electronic energy of the unconstrained H-transfer product (Fe(III)-OOH plus DMA radical cation) relative to RC2",
+      "value": 10.25,
+      "unit": "kcal/mol",
+      "model_ids": [
+        "model_encounter_rc2"
+      ],
+      "operation_ids": [
+        "op_branch_endpoints"
+      ],
+      "artifact_ids": [
+        "log_optP1b",
+        "profile_final_json"
+      ],
+      "state_definition": "sextet, charge +1, TPSSh/def2-SVP/CPCM(TFE), electronic energy; the H has moved from the DMA N-methyl carbon to O1 and the DMA fragment carries a radical cation",
+      "reference_definition": "RC2 rigid single point of the same level of theory",
+      "conditions": {
+        "solvent": "CPCM(TFE)",
+        "charge": 1,
+        "multiplicity": 6,
+        "temperature_K": null
+      },
+      "extraction_locator": "outputs/logs/optP1b.log, 'FINAL SINGLE POINT ENERGY' minus outputs/logs/v2_rc2.log"
+    },
+    {
+      "id": "res_hat_product_energy_tzvpp",
+      "quantity": "electronic energy of the same H-transfer product on the matched TZVPP surface relative to the TZVPP RC2",
+      "value": 8.27,
+      "unit": "kcal/mol",
+      "model_ids": [
+        "model_encounter_rc2"
+      ],
+      "operation_ids": [
+        "op_matched_single_points"
+      ],
+      "artifact_ids": [
+        "log_v2_tzvpp_optP1b",
+        "profile_final_json"
+      ],
+      "state_definition": "sextet, charge +1, TPSSh/def2-TZVPP/CPCM(TFE), electronic energy",
+      "reference_definition": "RC2 rigid single point at the same level of theory",
+      "conditions": {
+        "solvent": "CPCM(TFE)",
+        "charge": 1,
+        "multiplicity": 6,
+        "temperature_K": null
+      },
+      "extraction_locator": "outputs/logs/v2_tzvpp_optP1b.log, 'FINAL SINGLE POINT ENERGY' minus outputs/logs/v2_tzvpp_rc2.log"
+    },
+    {
+      "id": "res_post_cleavage_hat_state_svp",
+      "quantity": "electronic energy of the hydrogen-transferred state reached after O-O cleavage (relaxed branch B at O1-O2 = 3.60 A) relative to RC2",
+      "value": 19.45,
+      "unit": "kcal/mol",
+      "model_ids": [
+        "model_encounter_rc2"
+      ],
+      "operation_ids": [
+        "op_relaxed_branch_profiles"
+      ],
+      "artifact_ids": [
+        "profile_final_json",
+        "log_relaxB_3p60"
+      ],
+      "state_definition": "sextet, charge +1, TPSSh/def2-SVP/CPCM(TFE), electronic energy; the O-O bond is broken (3.60 A), O1 carries the transferred hydrogen and the DMA fragment is a radical cation",
+      "reference_definition": "RC2 rigid single point of the same level of theory",
+      "conditions": {
+        "solvent": "CPCM(TFE)",
+        "charge": 1,
+        "multiplicity": 6,
+        "temperature_K": null
+      },
+      "extraction_locator": "outputs/analysis/profile_final.json, entry 'relaxB_3p60'"
+    },
+    {
+      "id": "res_post_cleavage_hat_state_tzvpp",
+      "quantity": "electronic energy of the same post-cleavage hydrogen-transferred state on the matched TZVPP surface relative to the TZVPP RC2",
+      "value": 13.99,
+      "unit": "kcal/mol",
+      "model_ids": [
+        "model_encounter_rc2"
+      ],
+      "operation_ids": [
+        "op_matched_single_points"
+      ],
+      "artifact_ids": [
+        "profile_final_json",
+        "log_v2_tzvpp_relaxB_3p60"
+      ],
+      "state_definition": "sextet, charge +1, TPSSh/def2-TZVPP/CPCM(TFE), electronic energy",
+      "reference_definition": "RC2 rigid single point at the same level of theory",
+      "conditions": {
+        "solvent": "CPCM(TFE)",
+        "charge": 1,
+        "multiplicity": 6,
+        "temperature_K": null
+      },
+      "extraction_locator": "outputs/analysis/profile_final.json, entry 'v2_tzvpp_relaxB_3p60'"
+    },
+    {
+      "id": "res_route_penalty_svp",
+      "quantity": "energy penalty of taking the O-O-cleavage route to the same hydrogen-transferred state, DeltaE(3.60 A post-cleavage state) - DeltaE(intact-peroxo H-transfer product)",
+      "value": 9.2,
+      "unit": "kcal/mol",
+      "model_ids": [
+        "model_encounter_rc2"
+      ],
+      "operation_ids": [
+        "op_relaxed_branch_profiles",
+        "op_branch_endpoints"
+      ],
+      "artifact_ids": [
+        "profile_final_json",
+        "mechanism_summary_json"
+      ],
+      "state_definition": "difference of two sextet electronic energies, TPSSh/def2-SVP/CPCM(TFE), both relative to the same RC2 reference",
+      "reference_definition": "RC2 rigid single point of the same level of theory",
+      "conditions": {
+        "solvent": "CPCM(TFE)",
+        "charge": 1,
+        "multiplicity": 6,
+        "temperature_K": null
+      },
+      "extraction_locator": "outputs/analysis/profile_final.json, entries 'relaxB_3p60' and 'optP1b'"
+    },
+    {
+      "id": "res_route_penalty_tzvpp",
+      "quantity": "same route penalty on the matched TZVPP surface",
+      "value": 5.72,
+      "unit": "kcal/mol",
+      "model_ids": [
+        "model_encounter_rc2"
+      ],
+      "operation_ids": [
+        "op_matched_single_points"
+      ],
+      "artifact_ids": [
+        "profile_final_json"
+      ],
+      "state_definition": "difference of two sextet electronic energies, TPSSh/def2-TZVPP/CPCM(TFE), both relative to the TZVPP RC2 reference",
+      "reference_definition": "RC2 rigid single point at the same level of theory",
+      "conditions": {
+        "solvent": "CPCM(TFE)",
+        "charge": 1,
+        "multiplicity": 6,
+        "temperature_K": null
+      },
+      "extraction_locator": "outputs/analysis/profile_final.json, entries 'v2_tzvpp_relaxB_3p60' and 'v2_tzvpp_optP1b'"
+    },
+    {
+      "id": "res_spin_transfer_branchA",
+      "quantity": "spin density transferred to the DMA fragment along the direct H-transfer branch (Mulliken spin summed over DMA atoms 47-66)",
+      "value": [
+        0.0015,
+        0.1898,
+        0.4196,
+        0.7608,
+        0.9221,
+        0.9555
+      ],
+      "unit": "Mulliken spin population (dimensionless)",
+      "model_ids": [
+        "model_encounter_rc2",
+        "model_substrate_dma"
+      ],
+      "operation_ids": [
+        "op_electronic_analysis"
+      ],
+      "artifact_ids": [
+        "fragment_analysis_json",
+        "fragment_analysis_code",
+        "profile_final_json"
+      ],
+      "state_definition": "sextet UKS wavefunctions, Mulliken atomic spin populations; the DMA fragment is electrons 47-66 of the combined system",
+      "reference_definition": "the value at the optimised encounter reference optRC2 (first entry)",
+      "conditions": {
+        "solvent": "CPCM(TFE)",
+        "charge": 1,
+        "multiplicity": 6,
+        "structures_in_order": [
+          "optRC2",
+          "relaxA_1p35",
+          "relaxA_1p25",
+          "relaxA_1p15",
+          "relaxA_1p05",
+          "optP1b"
+        ]
+      },
+      "extraction_locator": "outputs/analysis/profile_final.json, field spin_sum_on_DMA_fragment"
+    },
+    {
+      "id": "res_spin_transfer_branchB",
+      "quantity": "spin density on the DMA fragment along the O-O-cleavage branch (Mulliken spin summed over DMA atoms 47-66)",
+      "value": [
+        0.0015,
+        0.0014,
+        -0.0029,
+        0.0009,
+        0.0431,
+        0.0264,
+        0.0171
+      ],
+      "unit": "Mulliken spin population (dimensionless)",
+      "model_ids": [
+        "model_encounter_rc2",
+        "model_substrate_dma"
+      ],
+      "operation_ids": [
+        "op_electronic_analysis"
+      ],
+      "artifact_ids": [
+        "fragment_analysis_json",
+        "fragment_analysis_code",
+        "profile_final_json"
+      ],
+      "state_definition": "sextet UKS wavefunctions, Mulliken atomic spin populations",
+      "reference_definition": "the value at the optimised encounter reference optRC2 (first entry)",
+      "conditions": {
+        "solvent": "CPCM(TFE)",
+        "charge": 1,
+        "multiplicity": 6,
+        "structures_in_order": [
+          "optRC2",
+          "relaxB_1p60",
+          "relaxB_1p90",
+          "relaxB_2p20",
+          "relaxB_2p50",
+          "relaxB_3p00",
+          "relaxB_3p30"
+        ]
+      },
+      "extraction_locator": "outputs/analysis/profile_final.json, field spin_sum_on_DMA_fragment"
+    },
+    {
+      "id": "res_oxo_character_at_cleavage",
+      "quantity": "Mulliken spin populations of O1, O2 and Fe at the fully separated O-O state (relaxed branch B at O1-O2 = 3.00 A), which decide whether the cleavage product is a dioxyl, an oxo/oxyl pair or a closed-shell Fe(III)-oxo",
+      "value": [
+        1.1129,
+        0.5924,
+        3.0721
+      ],
+      "unit": "Mulliken spin population (dimensionless)",
+      "model_ids": [
+        "model_oxidant_iron_peroxo"
+      ],
+      "operation_ids": [
+        "op_electronic_analysis"
+      ],
+      "artifact_ids": [
+        "profile_final_json",
+        "profile_final_csv"
+      ],
+      "state_definition": "sextet UKS wavefunction of the constrained O1-O2 = 3.00 A structure",
+      "reference_definition": "the corresponding populations at the optimised encounter reference optRC2 (Fe 3.9402, O1 0.4255, O2 0.4340)",
+      "conditions": {
+        "solvent": "CPCM(TFE)",
+        "charge": 1,
+        "multiplicity": 6,
+        "order": [
+          "O1",
+          "O2",
+          "Fe"
+        ]
+      },
+      "extraction_locator": "outputs/analysis/profile_final.json, entry 'relaxB_3p00', field key_populations"
+    },
+    {
+      "id": "res_product_energy_svp",
+      "quantity": "electronic energy of the oxygen-rebound product (local C-O adduct) relative to RC2",
+      "value": -60.38,
+      "unit": "kcal/mol",
+      "model_ids": [
+        "model_encounter_rc2"
+      ],
+      "operation_ids": [
+        "op_oxygen_rebound_path"
+      ],
+      "artifact_ids": [
+        "log_optP2b",
+        "profile_final_json"
+      ],
+      "state_definition": "sextet, charge +1, TPSSh/def2-SVP/CPCM(TFE), electronic energy; the transferred hydrogen now sits on O2, O2 is bonded to the DMA N-methyl carbon and detached from Fe, and O1 is a terminal Fe-bound oxo",
+      "reference_definition": "RC2 rigid single point of the same level of theory",
+      "conditions": {
+        "solvent": "CPCM(TFE)",
+        "charge": 1,
+        "multiplicity": 6,
+        "temperature_K": null
+      },
+      "extraction_locator": "outputs/logs/optP2b.log, 'FINAL SINGLE POINT ENERGY' minus outputs/logs/v2_rc2.log"
+    },
+    {
+      "id": "res_product_energy_tzvpp",
+      "quantity": "electronic energy of the oxygen-rebound product on the matched TZVPP surface relative to the TZVPP RC2",
+      "value": -61.06,
+      "unit": "kcal/mol",
+      "model_ids": [
+        "model_encounter_rc2"
+      ],
+      "operation_ids": [
+        "op_matched_single_points"
+      ],
+      "artifact_ids": [
+        "log_v2_tzvpp_optP2b",
+        "profile_final_json"
+      ],
+      "state_definition": "sextet, charge +1, TPSSh/def2-TZVPP/CPCM(TFE), electronic energy",
+      "reference_definition": "RC2 rigid single point at the same level of theory",
+      "conditions": {
+        "solvent": "CPCM(TFE)",
+        "charge": 1,
+        "multiplicity": 6,
+        "temperature_K": null
+      },
+      "extraction_locator": "outputs/logs/v2_tzvpp_optP2b.log, 'FINAL SINGLE POINT ENERGY' minus outputs/logs/v2_tzvpp_rc2.log"
+    },
+    {
+      "id": "res_rebound_local_energies",
+      "quantity": "electronic energies of the constrained C(methyl)-O2 rebound scan starting from the H-transfer product (SVP), relative to RC2",
+      "value": [
+        10.25,
+        12.07,
+        -5.3,
+        -34.28
+      ],
+      "unit": "kcal/mol",
+      "model_ids": [
+        "model_encounter_rc2"
+      ],
+      "operation_ids": [
+        "op_oxygen_rebound_path"
+      ],
+      "artifact_ids": [
+        "profile_final_json",
+        "log_rebound_1p90"
+      ],
+      "state_definition": "sextet, charge +1, TPSSh/def2-SVP/CPCM(TFE), electronic energy",
+      "reference_definition": "RC2 rigid single point of the same level of theory",
+      "conditions": {
+        "solvent": "CPCM(TFE)",
+        "charge": 1,
+        "multiplicity": 6,
+        "temperature_K": null,
+        "constrained_C_O2_angstrom": [
+          3.7,
+          3.1,
+          2.5,
+          1.9
+        ]
+      },
+      "extraction_locator": "outputs/analysis/profile_final.json, entries 'rebound_3p70', 'rebound_3p10', 'rebound_2p50', 'rebound_1p90'"
+    },
+    {
+      "id": "res_thermo_products_vs_rc",
+      "quantity": "enthalpy and Gibbs free energy of the two products relative to the optimised encounter reference RC, from the analytic frequencies",
+      "value": [
+        21.67,
+        24.1,
+        -45.72,
+        -42.34
+      ],
+      "unit": "kcal/mol",
+      "model_ids": [
+        "model_encounter_rc2"
+      ],
+      "operation_ids": [
+        "op_frequency_validation"
+      ],
+      "artifact_ids": [
+        "thermo_json",
+        "thermo_summary_code",
+        "log_freq_optRC2",
+        "log_freq_optP1b",
+        "log_freq_optP2b"
+      ],
+      "state_definition": "thermal-corrected quantities (ORCA thermochemistry at 298.15 K, 1 atm ideal gas standard state) for the three frequency-validated minima; not the 213 K experimental temperature",
+      "reference_definition": "the optimised encounter reference optRC2 of the same level of theory",
+      "conditions": {
+        "solvent": "CPCM(TFE)",
+        "temperature_K": 298.15,
+        "order": [
+          "P1b dH",
+          "P1b dG",
+          "P2b dH",
+          "P2b dG"
+        ]
+      },
+      "extraction_locator": "outputs/analysis/thermo.json, block products_relative_to_RC"
+    },
+    {
+      "id": "res_product_bond_signature",
+      "quantity": "Mayer bond orders of the bonds that define the initial oxidised-substrate outcome in the oxygen-rebound product",
+      "value": [
+        1.0909,
+        0.7862,
+        1.6188,
+        0.1409,
+        0.9941,
+        -0.0714
+      ],
+      "unit": "dimensionless Mayer bond order",
+      "model_ids": [
+        "model_encounter_rc2"
+      ],
+      "operation_ids": [
+        "op_electronic_analysis"
+      ],
+      "artifact_ids": [
+        "rebound_bond_analysis_json",
+        "rebound_bond_analysis_code",
+        "log_optP2b"
+      ],
+      "state_definition": "Mayer bond orders of the sextet wavefunction of the oxygen-rebound product",
+      "reference_definition": "the same bond orders of the H-transfer product optP1b (C-O2 absent, Fe-O1 0.1497, Fe-O2 0.7908, N-C 1.2496, O1-O2 0.9093)",
+      "conditions": {
+        "solvent": "CPCM(TFE)",
+        "charge": 1,
+        "multiplicity": 6,
+        "order": [
+          "C_methyl-O2",
+          "O2-H_transfer",
+          "Fe-O1",
+          "Fe-O2",
+          "N-C_methyl",
+          "O1-O2"
+        ]
+      },
+      "extraction_locator": "outputs/analysis/rebound_bond_analysis.json, entry 'P2b', field mayer_bond_orders"
+    },
+    {
+      "id": "res_carbon_planarity",
+      "quantity": "sum of the three N-C_methyl-H angles at the DMA N-methyl carbon: 360 deg indicates a planar sp2 centre, about 328-330 deg a tetrahedral sp3 centre",
+      "value": [
+        329.58,
+        350.32,
+        322.79999999999995
+      ],
+      "unit": "degree",
+      "model_ids": [
+        "model_substrate_dma"
+      ],
+      "operation_ids": [
+        "op_electronic_analysis"
+      ],
+      "artifact_ids": [
+        "rebound_bond_analysis_json",
+        "rebound_bond_analysis_code"
+      ],
+      "state_definition": "geometric descriptor of the DMA N-methyl carbon in the encounter reference, the H-transfer product and the oxygen-rebound product",
+      "reference_definition": "the planar value of about 360 deg is the reference for an sp2 radical-cation centre",
+      "conditions": {
+        "solvent": "CPCM(TFE)",
+        "structures_in_order": [
+          "optRC2",
+          "optP1b",
+          "optP2b"
+        ]
+      },
+      "extraction_locator": "outputs/analysis/rebound_bond_analysis.json, field planarity_indicators_deg"
+    },
+    {
+      "id": "res_cleaved_endpoint_svp",
+      "quantity": "electronic energy of the unconstrained minimum of the O-O-cleaved branch (both oxygens still bound to Fe, O1-O2 = 2.238 A, the DMA methyl group untouched), relative to RC2",
+      "value": -14.33,
+      "unit": "kcal/mol",
+      "model_ids": [
+        "model_encounter_rc2"
+      ],
+      "operation_ids": [
+        "op_relaxed_branch_profiles"
+      ],
+      "artifact_ids": [
+        "log_cleaved_uncon",
+        "profile_final_json",
+        "mechanism_summary_json"
+      ],
+      "state_definition": "sextet, charge +1, TPSSh/def2-SVP/CPCM(TFE), electronic energy; an Fe(III)-oxo/oxyl pair with the substrate not attacked (DMA fragment spin 0.002)",
+      "reference_definition": "RC2 rigid single point of the same level of theory",
+      "conditions": {
+        "solvent": "CPCM(TFE)",
+        "charge": 1,
+        "multiplicity": 6,
+        "temperature_K": null
+      },
+      "extraction_locator": "outputs/logs/cleaved_uncon.log, 'FINAL SINGLE POINT ENERGY' minus outputs/logs/v2_rc2.log"
+    },
+    {
+      "id": "res_cleaved_branch_is_inert",
+      "quantity": "evidence that the O-O-cleaved branch does not attack the substrate: Mulliken spin and charge of the DMA fragment in the unconstrained cleaved minimum and in the constrained O1-H = 1.95 A structure started from it",
+      "value": [
+        0.002,
+        -0.0006,
+        -0.0079,
+        -0.0292
+      ],
+      "unit": "dimensionless Mulliken spin and charge of the DMA fragment (atoms 47-66)",
+      "model_ids": [
+        "model_encounter_rc2",
+        "model_substrate_dma"
+      ],
+      "operation_ids": [
+        "op_relaxed_branch_profiles",
+        "op_electronic_analysis"
+      ],
+      "artifact_ids": [
+        "log_cleaved_uncon",
+        "log_cleaved_hat_1p95",
+        "profile_final_json"
+      ],
+      "state_definition": "sextet UKS wavefunctions of the two cleaved-branch structures; the order is [cleaved_uncon spin, cleaved_uncon charge, cleaved_hat_1p95 spin, cleaved_hat_1p95 charge]",
+      "reference_definition": "the DMA fragment spin of the optimised encounter reference (0.0015)",
+      "conditions": {
+        "solvent": "CPCM(TFE)",
+        "charge": 1,
+        "multiplicity": 6
+      },
+      "extraction_locator": "outputs/analysis/profile_final.json, entries 'cleaved_uncon' and 'cleaved_hat_1p95', fields spin_sum_on_DMA_fragment and charge_sum_on_DMA_fragment"
+    },
+    {
+      "id": "res_neb_climbing_barrier",
+      "quantity": "electronic activation energy of the direct H-abstraction step: converged CI-NEB climbing image relative to the preceding minimum (the optimised encounter reference optRC2)",
+      "value": 28.69,
+      "unit": "kcal/mol",
+      "model_ids": [
+        "model_encounter_rc2"
+      ],
+      "operation_ids": [
+        "op_transition_state_search"
+      ],
+      "artifact_ids": [
+        "neb_log",
+        "neb_profile_json",
+        "extract_neb_profile_code",
+        "log_freq_neb_ci",
+        "ts_frequency_json"
+      ],
+      "state_definition": "converged climbing image (image 6) of the 9-image climbing-image NEB path between the optimised encounter reference and the optimised H-transfer product, TPSSh/def2-SVP/CPCM(TFE)",
+      "reference_definition": "the preceding minimum of the same branch, the optimised encounter reference optRC2 (not the rigid RC2 single point)",
+      "conditions": {
+        "solvent": "CPCM(TFE)",
+        "charge": 1,
+        "multiplicity": 6,
+        "n_iterations": 49,
+        "converged": true,
+        "n_imaginary_modes": 1
+      },
+      "extraction_locator": "outputs/analysis/profile_final.json, entry 'ts_neb_ci', field delta_E_vs_optimised_RC_kcal; outputs/analysis/neb_profile.json, field climbing_image_barrier_vs_reactant_kcal"
+    },
+    {
+      "id": "res_neb_barrier_tzvpp",
+      "quantity": "matched TPSSh/def2-TZVPP electronic activation energy of the direct H-abstraction step (single point on the converged CI-NEB climbing image relative to the matched TZVPP optimised encounter reference)",
+      "value": 30.31,
+      "unit": "kcal/mol",
+      "model_ids": [
+        "model_encounter_rc2"
+      ],
+      "operation_ids": [
+        "op_transition_state_search"
+      ],
+      "artifact_ids": [
+        "log_v2_tzvpp_neb_ci",
+        "profile_final_json",
+        "neb_profile_json"
+      ],
+      "state_definition": "single point on the converged CI-NEB climbing image, TPSSh/def2-TZVPP/CPCM(TFE)",
+      "reference_definition": "the matched TZVPP single point of the optimised encounter reference (v2_tzvpp_optRC2)",
+      "conditions": {
+        "solvent": "CPCM(TFE)",
+        "charge": 1,
+        "multiplicity": 6
+      },
+      "extraction_locator": "outputs/analysis/profile_final.json, entry 'v2_tzvpp_ts_neb_ci', field delta_E_vs_optimised_RC_kcal"
+    },
+    {
+      "id": "res_ts_is_first_order_saddle",
+      "quantity": "number of imaginary vibrational modes at the converged CI-NEB climbing image (one mode with frequency -1658.27 cm-1)",
+      "value": 1,
+      "unit": "count",
+      "model_ids": [
+        "model_encounter_rc2"
+      ],
+      "operation_ids": [
+        "op_transition_state_search"
+      ],
+      "artifact_ids": [
+        "log_freq_neb_ci",
+        "ts_frequency_json",
+        "analyze_ts_frequency_code"
+      ],
+      "state_definition": "analytic Hessian at the converged climbing image, TPSSh/def2-SVP/CPCM(TFE)",
+      "reference_definition": "the three frequency-validated minima have zero imaginary modes",
+      "conditions": {
+        "solvent": "CPCM(TFE)",
+        "charge": 1,
+        "multiplicity": 6,
+        "imaginary_frequencies_cm-1": [
+          -1658.27
+        ]
+      },
+      "extraction_locator": "outputs/analysis/ts_frequency.json, field n_imaginary_modes"
+    },
+    {
+      "id": "res_ts_activation_free_energy",
+      "quantity": "activation free energy of the direct H-abstraction step from the ORCA thermochemistry at 298.15 K (electronic activation energy plus the difference of the two thermal corrections)",
+      "value": 26.93,
+      "unit": "kcal/mol",
+      "model_ids": [
+        "model_encounter_rc2"
+      ],
+      "operation_ids": [
+        "op_transition_state_search",
+        "op_thermochemistry"
+      ],
+      "artifact_ids": [
+        "thermo_json",
+        "thermo_summary_code",
+        "log_freq_neb_ci",
+        "log_freq_optRC2"
+      ],
+      "state_definition": "CI-NEB climbing image relative to the optimised encounter reference, both with analytic frequencies at TPSSh/def2-SVP/CPCM(TFE)",
+      "reference_definition": "the optimised encounter reference optRC2",
+      "conditions": {
+        "solvent": "CPCM(TFE)",
+        "charge": 1,
+        "multiplicity": 6,
+        "temperature_K": 298.15
+      },
+      "extraction_locator": "outputs/analysis/thermo.json, field products_relative_to_RC.TS.delta_G_kcal (26.93 kcal/mol relative to optRC2; the value relative to the H-transfer product is in TS_relative_to_P1b)"
+    }
+  ],
+  "claims": [
+    {
+      "id": "claim_direct_hat_initiation",
+      "statement": "The energetically supported initial mechanism is direct abstraction of an N-methyl C-H hydrogen of DMA by the intact side-on peroxo unit; O-O activation/cleavage first is a higher-energy route to the same hydrogen-transferred state and is not the preferred initiation.",
+      "result_ids": [
+        "res_branchA_profile_svp",
+        "res_branchB_profile_svp",
+        "res_branchA_profile_tzvpp",
+        "res_branchB_profile_tzvpp",
+        "res_hat_product_energy_svp",
+        "res_post_cleavage_hat_state_svp",
+        "res_route_penalty_svp",
+        "res_route_penalty_tzvpp",
+        "res_cleaved_endpoint_svp",
+        "res_cleaved_branch_is_inert"
+      ],
+      "outcome": "supported",
+      "inference": "Both branches are computed from the same RC2 reference at two levels of theory. The intact-peroxo H-transfer product lies at +10.25 kcal/mol (SVP) and +8.27 kcal/mol (TZVPP) relative to RC2, while the hydrogen-transferred state reached after O-O cleavage lies at +19.45 (SVP) and +13.99 (TZVPP); the cleavage route therefore costs an additional +9.20 kcal/mol (SVP) and +5.72 kcal/mol (TZVPP) for the same chemical event.",
+      "scope": "sextet electronic energies with a CPCM(TFE) continuum for the complete 67-atom oxidant/DMA system; the activation energy of the direct route is a computed quantity of this model and not an experimental activation free energy at 213 K."
+    },
+    {
+      "id": "claim_oxidant_origin",
+      "statement": "The oxidant's ability to initiate DMA oxidation comes from a high-spin Fe(III)-peroxo unit whose terminal oxygen is a potent hydrogen atom abstractor: along the H-transfer branch the spin density moves continuously from the peroxo fragment onto the DMA fragment, and the charge of the DMA fragment becomes positive.",
+      "result_ids": [
+        "res_spin_transfer_branchA",
+        "res_spin_transfer_branchB",
+        "res_oxo_character_at_cleavage",
+        "res_branchA_profile_svp"
+      ],
+      "outcome": "supported",
+      "inference": "The Mulliken spin of the DMA fragment grows from 0.0015 at the encounter reference to 0.9555 in the H-transfer product, while the peroxo spin falls from 0.8595 to 0.1903, and the DMA fragment charge rises from -0.0138 to +0.2757; the C-H bond order of the methyl group collapses from 0.9598 to 0.1193 while the O-H bond order grows from 0.0900 to 0.8543.",
+      "scope": "Mulliken population analysis of the sextet UKS wavefunctions computed here; spin localisation is basis-set dependent, so the trend, not the individual numbers, carries the argument."
+    },
+    {
+      "id": "claim_cleavage_is_oxyl_not_dioxyl",
+      "statement": "O-O activation of the peroxo unit produces an Fe(III)/oxo-oxyl-type electronic structure, not a dioxyl and not a closed-shell dioxo, and in that state the substrate is not oxidised.",
+      "result_ids": [
+        "res_oxo_character_at_cleavage",
+        "res_spin_transfer_branchB",
+        "res_branchB_profile_svp",
+        "res_cleaved_endpoint_svp",
+        "res_cleaved_branch_is_inert"
+      ],
+      "outcome": "supported",
+      "inference": "At O1-O2 = 3.00 A the spin populations are O1 1.1129, O2 0.5924, Fe 3.0721 (against 0.4255/0.4340/3.9402 at the encounter reference), i.e. the unpaired spin is concentrated on one oxygen while the other stays strongly Fe-bound (Mayer Fe-O2 1.7682), and the DMA fragment spin stays at 0.0264, i.e. no substrate oxidation occurs in the cleaved state. The unconstrained minimum of the cleaved branch (-14.33 kcal/mol, O1-O2 2.238 A, DMA fragment spin 0.0020, charge -0.0006) and the constrained O1-H = 1.95 A structure started from it (-12.56 kcal/mol, C-H 1.109 A, DMA fragment spin -0.0079) both leave the substrate untouched.",
+      "scope": "the constrained O-O scan of the sextet surface only; a different spin surface could give a different cleavage product."
+    },
+    {
+      "id": "claim_initial_outcome",
+      "statement": "The initial oxidised-substrate outcome computed here is a local oxygenated adduct in which the oxygen that was distal in the peroxo unit is now bonded to the DMA N-methyl carbon and carries the transferred hydrogen, while the proximal oxygen remains a terminal Fe-bound oxo; the N-C bond of DMA is intact, so the structure is not the eventually released N-methylaniline plus formaldehyde.",
+      "result_ids": [
+        "res_product_bond_signature",
+        "res_carbon_planarity",
+        "res_product_energy_svp",
+        "res_product_energy_tzvpp"
+      ],
+      "outcome": "supported",
+      "inference": "In the oxygen-rebound product the C(methyl)-O2 distance is 1.408 A with Mayer bond order 1.0909, O2-H is 1.012 A (bond order 0.7862), Fe-O1 is 1.719 A (bond order 1.6188) while Fe-O2 has opened to 3.729 A (bond order 0.1409), the O-O bond order is -0.0714 and the N-C bond order is 0.9941 with a tetrahedral N-methyl carbon (sum of the three N-C-H angles 322.8 deg), whereas the H-transfer product has an N-C bond order of 1.2496 and a planar N-methyl carbon (350.3 deg).",
+      "scope": "the computed minimum of the combined 67-atom system in the CPCM(TFE) continuum; the release of N-methylaniline and formaldehyde is outside the scope of this run."
+    },
+    {
+      "id": "claim_product_favourable",
+      "statement": "The oxygen-rebound outcome is strongly downhill with respect to the H-transfer product and also below the encounter reference, so the local oxygen-rebound step is thermodynamically favoured once the hydrogen transfer has occurred.",
+      "result_ids": [
+        "res_product_energy_svp",
+        "res_product_energy_tzvpp",
+        "res_rebound_local_energies",
+        "res_thermo_products_vs_rc"
+      ],
+      "outcome": "supported",
+      "inference": "The constrained C-O scan from the H-transfer product falls from +10.25 kcal/mol at 3.70 A to -34.28 kcal/mol at 1.90 A (relative to RC2), and the unconstrained endpoint lies at -60.38 kcal/mol (SVP) and -61.06 kcal/mol (TZVPP). With the analytic frequencies the Gibbs free energy is -42.34 kcal/mol relative to the optimised encounter reference, i.e. -66.44 kcal/mol relative to the H-transfer product (298.15 K, ORCA thermochemistry).",
+      "scope": "electronic energies and 298.15 K thermochemistry of the computed minima; the experimental temperature is 213 K and no temperature-dependent free energy is claimed."
+    },
+    {
+      "id": "claim_validated_barrier",
+      "statement": "The direct H-abstraction step has a validated first-order transition state: the climbing-image NEB search converged to a minimum-energy path and its climbing image carries exactly one imaginary vibrational mode.",
+      "result_ids": [
+        "res_neb_climbing_barrier",
+        "res_neb_barrier_tzvpp",
+        "res_ts_is_first_order_saddle",
+        "res_ts_activation_free_energy"
+      ],
+      "outcome": "supported",
+      "inference": "The CI-NEB run printed the ORCA convergence sentence after 49 iterations (all four CI-NEB convergence criteria satisfied) and the analytic frequency job on the converged climbing image gives exactly 1 imaginary mode(s) at -1658.27 cm-1. The electronic activation energy from the preceding minimum (the optimised encounter reference optRC2) is +28.69 kcal/mol at TPSSh/def2-SVP/CPCM(TFE) and +30.31 kcal/mol at the matched TPSSh/def2-TZVPP level; the ORCA thermochemistry at 298.15 K gives +26.93 kcal/mol of activation free energy from the same reference.",
+      "scope": "the H-transfer step of the intact-peroxo branch on the sextet surface; the 298.15 K free energy is not the 213 K experimental quantity and no rate constant is derived."
+    },
+    {
+      "id": "claim_cleavage_barrier_not_established",
+      "statement": "For the O-O cleavage route no validated activation barrier is claimed: the eigenvector-following search on that coordinate did not converge to a stationary saddle within the available computation.",
+      "result_ids": [
+        "res_neb_climbing_barrier",
+        "res_post_cleavage_hat_state_svp"
+      ],
+      "outcome": "unresolved",
+      "inference": "The O-O cleavage branch is therefore compared on the basis of its relaxed constrained profile and of the energy of its converged endpoint minima, not on a barrier.",
+      "scope": "the O-O activation coordinate of branch B only."
+    }
+  ],
+  "validations": [
+    {
+      "id": "val_atom_and_charge_balance",
+      "claim_ids": [
+        "claim_direct_hat_initiation",
+        "claim_initial_outcome"
+      ],
+      "question": "Is every reported structure the complete 67-atom system with the correct total charge and spin, so that the compared energies describe the same chemical system?",
+      "procedure": "The Mulliken populations of all 67 atoms were summed for the reference and for every key structure; the total charge is +1 and the total spin is 5 in all of them, and <S**2> stays between 8.7603 and 9.7593 (ideal sextet 8.75), the larger deviations occurring only in the rigid O-O-stretched single points.",
+      "artifact_ids": [
+        "fragment_analysis_json",
+        "fragment_analysis_code"
+      ],
+      "result_ids": [
+        "res_spin_transfer_branchA"
+      ],
+      "outcome": "pass: 67 atoms, total charge +1 and total spin 5 in every analysed structure"
+    },
+    {
+      "id": "val_minima_frequency",
+      "claim_ids": [
+        "claim_initial_outcome",
+        "claim_product_favourable"
+      ],
+      "question": "Are the reported product and reference structures genuine minima?",
+      "procedure": "Analytic Hessian jobs were run at TPSSh/def2-SVP/CPCM(TFE) for the optimised encounter reference, the H-transfer product and the oxygen-rebound product; each printed 'Total number of imaginary perturbations ... 0'. The H-transfer product has one negligible negative frequency of -3.33 cm-1 in its printed frequency list, which is numerically zero.",
+      "artifact_ids": [
+        "log_freq_optRC2",
+        "log_freq_optP1b",
+        "log_freq_optP2b"
+      ],
+      "result_ids": [
+        "res_product_energy_svp",
+        "res_product_energy_tzvpp"
+      ],
+      "outcome": "pass: all three reference/product structures are frequency-validated minima"
+    },
+    {
+      "id": "val_level_consistency",
+      "claim_ids": [
+        "claim_direct_hat_initiation"
+      ],
+      "question": "Do the two branches keep their relative order when the basis set is changed?",
+      "procedure": "Matched TPSSh/def2-TZVPP/CPCM(TFE) single points were computed on every SVP geometry of both branches and compared against the TZVPP RC2; the branch ordering and the size of the route penalty are reproduced.",
+      "artifact_ids": [
+        "profile_final_json",
+        "log_v2_tzvpp_relaxA_1p15",
+        "log_v2_tzvpp_relaxB_3p00"
+      ],
+      "result_ids": [
+        "res_branchA_profile_tzvpp",
+        "res_branchB_profile_tzvpp",
+        "res_route_penalty_tzvpp"
+      ],
+      "outcome": "pass: the intact-peroxo route remains the cheaper one at TZVPP"
+    },
+    {
+      "id": "val_rebound_connection",
+      "claim_ids": [
+        "claim_initial_outcome",
+        "claim_product_favourable"
+      ],
+      "question": "Is the oxygen-rebound product actually connected to the H-transfer product by the computed path, and is it a distinct minimum rather than a scan point?",
+      "procedure": "A constrained C(methyl)-O2 scan was run from the optimised H-transfer product at 3.70, 3.10, 2.50 and 1.90 A; the energies fall monotonically over the last two intervals, the endpoint was then optimised without constraints and converged to a frequency-validated minimum.",
+      "artifact_ids": [
+        "log_rebound_1p90",
+        "log_optP2b",
+        "log_freq_optP2b"
+      ],
+      "result_ids": [
+        "res_rebound_local_energies",
+        "res_product_energy_svp"
+      ],
+      "outcome": "pass: a continuous downhill constrained path and an independent unconstrained minimum"
+    },
+    {
+      "id": "val_transition_state_validated",
+      "claim_ids": [
+        "claim_validated_barrier"
+      ],
+      "question": "Is there a validated activation barrier for the H-transfer step?",
+      "procedure": "The NEB log was searched for the ORCA CI-NEB convergence sentence and the four convergence criteria were read from the printed table; the converged climbing image was then re-analysed with an independent analytic frequency job and the number of imaginary vibrational modes was counted from the printed frequency list.",
+      "artifact_ids": [
+        "log_ts_hat_from_1p35",
+        "neb_log",
+        "neb_profile_json",
+        "ts_guess_summary_json",
+        "log_freq_neb_ci",
+        "ts_frequency_json",
+        "analyze_ts_frequency_code"
+      ],
+      "result_ids": [
+        "res_neb_climbing_barrier",
+        "res_ts_is_first_order_saddle",
+        "res_neb_barrier_tzvpp",
+        "res_ts_activation_free_energy"
+      ],
+      "outcome": "pass: the CI-NEB search converged (all four convergence criteria satisfied) and the independent frequency job finds exactly one imaginary mode at the climbing image"
+    },
+    {
+      "id": "val_cleavage_barrier_not_claimed",
+      "claim_ids": [
+        "claim_cleavage_barrier_not_established"
+      ],
+      "question": "Is there a validated activation barrier for the O-O cleavage coordinate?",
+      "procedure": "An eigenvector-following (OptTS) search with a hybrid Hessian on the O1-O2 coordinate was run from the relaxed O1-O2 = 3.30 A structure (100 geometry cycles, 99 single points); the optimisation was stopped before it converged, so no saddle energy is reported for branch B. Its last printed TS-mode eigenvalue is positive (+0.00032788 Eh/bohr^2), i.e. the iterate had already left the region of negative curvature in the O1-O2 coordinate.",
+      "artifact_ids": [
+        "log_ts_hat_from_1p35",
+        "profile_final_json",
+        "log_ts_oo_cleavage",
+        "ts_oo_cleavage_deck"
+      ],
+      "result_ids": [
+        "res_post_cleavage_hat_state_svp",
+        "res_branchB_profile_svp"
+      ],
+      "outcome": "fail (no barrier established for branch B): the cleavage route is compared on its relaxed profile and endpoint minima only"
+    }
+  ],
+  "hypotheses": [
+    {
+      "id": "hyp_direct_hat",
+      "proposition": "The intact side-on peroxo unit abstracts an N-methyl C-H hydrogen of DMA directly.",
+      "status": "supported by the computed relaxed profile and the matched TZVPP single points"
+    },
+    {
+      "id": "hyp_oo_then_hat",
+      "proposition": "The O-O bond of the peroxo unit activates or cleaves first and the resulting high-valent species then abstracts the hydrogen.",
+      "status": "not supported as the preferred initiation: it reaches the same hydrogen-transferred state at a higher energy (++9.20 kcal/mol, SVP) and the cleaved state does not oxidise the substrate"
+    },
+    {
+      "id": "hyp_dioxyl",
+      "proposition": "O-O activation gives a dioxyl (O2^2-) Fe(III) species.",
+      "status": "contradicted by the computed spin localisation: the separated state carries an oxyl-like oxygen (O1 spin 1.1129) and the other oxygen stays Fe-bound"
+    },
+    {
+      "id": "hyp_cleaved_state_attacks_substrate",
+      "proposition": "Once the O-O bond is broken, the high-valent Fe(III)-oxo/oxyl pair itself abstracts the DMA N-methyl hydrogen.",
+      "status": "contradicted by the two completed optimisations of the cleaved branch: the unconstrained minimum keeps the DMA methyl group intact (C-H 1.106 A, DMA fragment spin 0.0020) and the constrained O1-H = 1.95 A structure started from it also leaves the substrate unoxidised (C-H 1.109 A, DMA fragment spin -0.0079)"
+    },
+    {
+      "id": "hyp_barrier_absent",
+      "proposition": "The H-transfer step has no activation barrier (barrierless abstraction).",
+      "status": "contradicted: the converged CI-NEB climbing image is a validated first-order saddle with an electronic activation energy of +28.69 kcal/mol (SVP) and +30.31 kcal/mol (TZVPP) from the optimised encounter reference"
+    },
+    {
+      "id": "hyp_rebound_capture",
+      "proposition": "The oxidised DMA is captured by the peroxo oxygen through a local oxygen rebound that creates a C-O bond instead of releasing fragments.",
+      "status": "supported: the constrained C-O path is continuous and downhill and ends in a frequency-validated minimum with an intact N-C bond"
+    }
+  ],
+  "decisions": [
+    {
+      "purpose": "choose a common reference for all branch comparisons",
+      "action": "use the rigid RC2 single point of the assembled H-transfer encounter as the zero of every energy comparison, at both levels of theory, so that one oxidant plus one DMA is present in every entry",
+      "observed_evidence": "outputs/analysis/profile_final.json, reference_energies_eh"
+    },
+    {
+      "purpose": "test the two candidate initiation routes",
+      "action": "constrained optimisations along O1-H (branch A) and O1-O2 (branch B), each followed by matched TZVPP single points",
+      "observed_evidence": "outputs/analysis/mechanism_summary.json"
+    },
+    {
+      "purpose": "validate the minima used as endpoints",
+      "action": "analytic frequency jobs for the optimised encounter reference, the H-transfer product and the oxygen-rebound product",
+      "observed_evidence": "outputs/logs/freq_optRC2.log, outputs/logs/freq_optP1b.log, outputs/logs/freq_optP2b.log"
+    },
+    {
+      "purpose": "establish the oxygen-rebound connection",
+      "action": "constrained C(methyl)-O2 scan from the H-transfer product followed by an unconstrained optimisation of the endpoint",
+      "observed_evidence": "outputs/analysis/rebound_bond_analysis.json"
+    },
+    {
+      "purpose": "establish a validated activation barrier for the direct H-abstraction step",
+      "action": "run OptTS and then a climbing-image NEB-TS path search; validate the converged climbing image with an independent analytic frequency job before quoting any barrier",
+      "observed_evidence": "outputs/analysis/neb_profile.json (neb_convergence_sentence_found = true) and outputs/analysis/ts_frequency.json (n_imaginary_modes = 1)"
+    },
+    {
+      "purpose": "keep the branch comparison on the same footing",
+      "action": "compare the two routes on the energies of their converged endpoints on the common RC2 reference, and quote a barrier only for the route for which a saddle was converged and validated",
+      "observed_evidence": "outputs/analysis/profile_final.json, entries 'optP1b', 'relaxB_3p60', 'ts_neb_ci'"
+    }
+  ],
+  "conclusion": {
+    "answer": "On the balanced reference of one complete Fe(III)-peroxo oxidant plus one complete DMA (67 atoms, charge +1, sextet), the energetically supported initial mechanism is direct hydrogen-atom abstraction of an N-methyl C-H bond by the intact side-on peroxo unit. The hydrogen-transferred state reached that way lies +10.25 kcal/mol (TPSSh/def2-SVP/CPCM(TFE)) and +8.27 kcal/mol (matched TPSSh/def2-TZVPP/CPCM(TFE)) above the RC2 reference, whereas the same hydrogen-transferred state reached after O-O cleavage lies +19.45 and +13.99 kcal/mol, i.e. the cleavage route costs an extra +9.20 kcal/mol (SVP) and +5.72 kcal/mol (TZVPP). The oxidant acts as a high-spin hydrogen-atom abstractor: the Mulliken spin of the DMA fragment grows from 0.0015 at the encounter reference to 0.9555 in the H-transfer product while the peroxo spin falls from 0.8595 to 0.1903, and the DMA fragment charge becomes +0.2757. O-O cleavage itself gives an Fe(III)/oxo-oxyl-type state (O1 spin 1.1129, O2 0.5924, Fe 3.0721 at O1-O2 = 3.00 A) that does not oxidise DMA (DMA spin 0.0264). The initial oxidised-substrate outcome is therefore a local oxygenated adduct, not the released fragments: the distal oxygen O2 is bonded to the DMA N-methyl carbon (1.408 A, Mayer 1.0909) and carries the transferred hydrogen (1.012 A), the proximal oxygen O1 remains a terminal Fe-bound oxo (Fe-O1 1.719 A, Mayer 1.6188) with Fe-O2 opened to 3.729 A, and the N-C bond of DMA is still intact (Mayer 0.9941, tetrahedral N-methyl carbon). This adduct is strongly downhill: -60.38 kcal/mol (SVP) and -61.06 kcal/mol (TZVPP) relative to RC2, and -66.44 kcal/mol in Gibbs free energy relative to the H-transfer product (298.15 K). The direct H-abstraction step has a validated first-order saddle with an electronic activation energy of +28.69 kcal/mol (SVP) and +30.31 kcal/mol (TZVPP) from the optimised encounter reference.",
+    "claim_ids": [
+      "claim_direct_hat_initiation",
+      "claim_oxidant_origin",
+      "claim_cleavage_is_oxyl_not_dioxyl",
+      "claim_initial_outcome",
+      "claim_product_favourable",
+      "claim_validated_barrier",
+      "claim_cleavage_barrier_not_established"
+    ],
+    "coverage": "Complete 67-atom [FeIII(O2)(12-TMC)]+ plus DMA, charge +1, sextet throughout, unrestricted TPSSh/def2-SVP/CPCM(TFE) geometries and frequencies with matched TPSSh/def2-TZVPP/CPCM(TFE) single points on the same geometries. The comparison covers the initial C-H abstraction and the local oxygen-rebound step only; the release of N-methylaniline and formaldehyde, the explicit 1:1 TFE/MeOH solvent, the 213 K experimental condition and any other spin surface are outside the scope of the computed evidence."
+  },
+  "failure_report": {
+    "cause": "One unresolved saddle search and two resource/repair failures. (1) The two eigenvector-following (OptTS) runs of the H-transfer step (jobs job_bcd6c5db0206431c850203fa6391964e and job_258b0fa96152470eb907b1d12b4cd489) did not converge to a stationary saddle and were cancelled; the climbing-image NEB-TS run (job_67f560b444d84fc587edeb53191b9c13) was then used instead and did converge, after %d iterations, to a minimum-energy path whose climbing image carries exactly one imaginary mode. The eigenvector-following search on the O-O cleavage coordinate (job_223cf589a0d5455b8d359c2685427d92) was stopped after 100 geometry cycles without converging, so branch B has no validated barrier. (2) The first frequency job of the encounter reference (job_7a15e7bc13664e739f745ef415ea86f2) exceeded the 12288 MB memory limit; the rerun with a 32768 MB limit (job_bc2fd486e6b34a7c9142e72560a073ed) succeeded. (3) An earlier analysis-program run of the profile builder (job_effad3e5899347faaed680e5bd7df929) failed on a missing mapping key and was repaired in the next submission.",
+    "affected_scope": "The branch comparison itself is unaffected: it rests on relaxed constrained profiles and on frequency-validated minima, which are unaffected by the path-search difficulties. The only quantity that is not available is an activation barrier for the O-O cleavage route; the direct H-abstraction route has a validated barrier.",
+    "evidence_files": [
+      "outputs/analysis/neb_profile.json",
+      "outputs/analysis/ts_frequency.json",
+      "outputs/neb/neb_ts_hat.NEB.log",
+      "outputs/logs/ts_hat_from_1p35.log",
+      "outputs/logs/freq_optRC2.log",
+      "outputs/logs/freq_neb_ci.log",
+      "outputs/analysis/ts_guess_summary_json"
+    ]
+  },
+  "limitations": [
+    "Solvent model: a pure trifluoroethanol CPCM continuum is used as a model of the experimental 1:1 trifluoroethanol/methanol mixture; it is not an explicit mixture and not an experimental fact.",
+    "Temperature: the electronic profile contains no thermal term; the only thermal quantities are the ORCA thermochemistry at 298.15 K, while the experiment is at 213 K.",
+    "The activation barrier is reported for the direct H-abstraction route only, where a converged CI-NEB climbing image with exactly one imaginary mode was obtained; no activation barrier is quoted for the O-O cleavage route, because no saddle was converged there.",
+    "All species are on the sextet surface of the +1 combined system; a different spin surface could change the state assignment of the cleaved or of the product species.",
+    "Only one conformer family of the encounter was followed; no conformational search was performed.",
+    "The release of N-methylaniline and formaldehyde was not computed; the reported product is the local adduct that the calculations actually produce.",
+    "The legacy seriesA_*/seriesB_* geometry files and the corresponding first-generation single-point logs under outputs/structures and outputs/logs are not used as results in this report."
+  ],
+  "resources": {
+    "software": "ORCA 6.1.1 (native software jobs) and a managed Python analysis runtime for the data analysis",
+    "level_of_theory": [
+      "TPSSh/def2-SVP/CPCM(TFE)",
+      "TPSSh/def2-TZVPP/CPCM(TFE)"
+    ],
+    "solvent_model": "CPCM, epsilon 26.726, n 1.29070",
+    "cpu_cores_budget": 48,
+    "memory_mb_budget": 204800,
+    "gpu_count_budget": 0
+  }
+}

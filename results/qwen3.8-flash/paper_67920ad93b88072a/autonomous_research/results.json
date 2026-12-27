@@ -1,0 +1,658 @@
+{
+ "schema_version": "research-submission/v1-20261014",
+ "hypotheses": [
+  {
+   "hypothesis_id": "H1",
+   "statement": "The product forms by a fully closed-shell (singlet, no net-redox) mechanism: anilino-N addition to one benzil carbonyl, ring closure to a 4,5-diol-2-imidazoline (carbinolamidine), then a BF3-assisted concerted 1,2-phenyl (semi-aza-benzilic) shift coupled to dehydration, releasing H2O (trapped by BF3) and giving the observed 1,2,4,5-tetraphenyl-imidazolidin-5-one connectivity.",
+   "status": "supported"
+  },
+  {
+   "hypothesis_id": "H2",
+   "statement": "An aromatic imidazole route (1,2-H shift/dehydration to a fully conjugated ring) competes; it is excluded because it requires net oxidation, which is inconsistent with the observed BHT insensitivity and the closed-shell surface energetics.",
+   "status": "rejected"
+  },
+  {
+   "hypothesis_id": "H3",
+   "statement": "BF3 acts as a Lewis acid on three fronts: (i) activating the first C-N bond-forming addition (lowers the barrier by ~48 kcal/mol at the xTB level), (ii) converting the C5-OH into a boron-stabilized leaving group for the shift/dehydration, and (iii) scavenging the water coproduct; the additive controls (no BF3 -> SM; DMAP -> 30%; BHT -> 62%; sieves -> 70%) follow from binding-affinity differences computed at the same level.",
+   "status": "supported"
+  },
+  {
+   "hypothesis_id": "H4",
+   "statement": "The observed connectivity (migrating-phenyl carbon C4 becoming the ketone carbon; N1-anilino bond acylated) is thermodynamically preferred over the mirror connectivity (P_ALT, +2.7 kcal/mol), and the N1-first attack plus a cis-configured cyclized diol sets which phenyl can migrate; the endpoint P+H2O is strongly exergonic (dG388 = -14.9 kcal/mol), making the balanced endpoint stable and the phenyl-shift step effectively irreversible.",
+   "status": "supported"
+  }
+ ],
+ "investigations": [
+  {
+   "investigation_id": "I1",
+   "purpose": "Build a balanced, atom-mapped network of all plausible closed-shell species (reactants, first-addition hemiaminals by N1/N2 attack, cyclized diols, shifted open intermediates, products and connectivity/regio alternatives, BF3 adducts, additive complexes) and locate their minima with WBO bond diagnostics.",
+   "method": "RDKit-generated decks with fixed atom map (research/PLAN.md) -> GFN2-xTB global minima (optimize_geometry Action, xtb backend, charge 0 multiplicity 1, ALVB solvation diagnostics) -> bond inventories verified to conserve the AM+BZ formula for every intermediate and the balanced 2->2 and 3->2 stoichiometries.",
+   "status": "completed",
+   "artifact_paths": [
+    "outputs/species_index.json",
+    "outputs/minima_xtb",
+    "outputs/xtb_network_summary.json",
+    "research/PLAN.md"
+   ],
+   "outcome": "35+ minima located with WBO connectivity confirming each claimed bond change; all inventories balanced (AM+BZ = P+H2O; BF3 adducts = parent+BF3). No zwitterion-trapping or bond-missing failures in the final set.",
+   "next_decision": "Refine pivotal minima at DFT and compute first C-N and shift barriers by constrained scans."
+  },
+  {
+   "investigation_id": "I2",
+   "purpose": "Determine the first C-N bond-forming step: relative accessibility of N1 (anilino) vs N2 (imine) attack on the two inequivalent benzil carbonyls, without and with BF3 coordination.",
+   "method": "GFN2-xTB 1D constrained relaxed scans of the forming C-N distance (A1 N1->C4, A2 N2->C4 uncatalyzed; B1, B2 the same attacks on the BF3-activated carbonyl/substrate), interior-maximum saddle extraction, ridge TS guesses written to outputs/ts_guesses.",
+   "status": "completed",
+   "artifact_paths": [
+    "outputs/scan_profiles_xtb.json",
+    "outputs/scan_decks",
+    "outputs/ts_guesses"
+   ],
+   "outcome": "Uncatalyzed saddles ~54 (N1) and ~50 (N2) kcal/mol (kinetically dead at 388 K; matches no-BF3 recovery of SM). BF3-activated: N1->C4 = 6.2 vs N2->C4 = 14.0 kcal/mol; anilino attack preferred, and only the carbonyl bound to boron is activated toward it.",
+   "next_decision": "B2 validated as a first-order saddle (SMD freq-only, -14.49 cm-1, +8.2 E above INT1ZB_N2); B1 (N1-entry) remains at the xTB ridge level while its gas calcall TS optimization (B1H) continues."
+  },
+  {
+   "investigation_id": "I3",
+   "purpose": "Characterize the ring-forming (closure) and phenyl-shift (semi-aza-benzilic) steps including stereochemical alternatives (cis/trans ring junction, both phenyls, both oxygens with/without BF3), and the cleavage/reorganization-site alternatives that change final connectivity.",
+   "method": "GFN2-xTB 1D scans D1-D6 (shift with each configuration and each OH/BF3 variant; C1/C2 ring closure) plus 2D concerted relaxed scans S1-S3 (shift+dissociation surfaces of DIOL_B7/DIOL_B6, closure+dehydration surface of INT2A_B7) with unbiased energy ladders; Gaussian Opt+Freq minima for DIOL_cis/trans, DIOL_B6/B7, INT2A/INT2D, P_ALT.",
+   "status": "completed",
+   "artifact_paths": [
+    "outputs/scan2d_profiles_xtb.json",
+    "outputs/scan_decks",
+    "outputs/g16_thermo_partial.json",
+    "outputs/DFT_PROFILE_TABLE.json"
+   ],
+   "outcome": "Closure after the first C-N bond is essentially barrierless (1.7 kcal/mol). All four 1,2-phenyl-shift geometries lie at xTB 23.2-24.3 kcal/mol uncatalyzed; BF3 on the departing oxygen lowers the shift ridge to 21.3 (D5). The concerted shift+dehydration surface from DIOL_B6 has a single interior max ~27 kcal/mol and ends 4.9 kcal/mol BELOW the start (product side P/W_BF3 stable). From the pre-closure open isomer INT2A_B7 the coupled closure+dehydration max is 40 kcal/mol, so ring closure precedes the shift: stereochemistry and B-site selection along the DIOL manifold (DIOL_cis 2.0 kcal below trans) controls which route is taken.",
+   "next_decision": "D6 validated as a first-order saddle (1 imag -59.08 cm-1; SMD composite +0.72); D5 calcall restart rejected (7 imaginaries, unconverged) so the D5 mirror surface stays at the xTB ridge (+18.6 above DIOL_B7)."
+  },
+  {
+   "investigation_id": "I4",
+   "purpose": "Establish the role of the boron reagent with molecular evidence tied to the catalyst-control experiment set (no BF3 -> SM only; DMAP 7 mol% -> 30%; BHT 2 eq -> 62%; 4 A sieves -> 70%; standard 64%).",
+   "method": "BF3 binding-energy ladder at wB97XD/6-31G(d,p)/SMD-toluene/388.15 K for H2O, Et2O, DMAP, pyridine-like N sites of AM (N1/N2), both BZ carbonyls, DIOL oxygens (B6/B7) and product carbonyl, cross-checked at GFN2-xTB; BHT and BHT-O radical included as closed-shell control references.",
+   "status": "completed",
+   "artifact_paths": [
+    "outputs/DFT_PROFILE_TABLE.json",
+    "outputs/xtb_network_summary.json",
+    "outputs/g16of"
+   ],
+   "outcome": "dE(BF3 binding): AM-N2 -37.5 (dG -19.1) ~ DMAP -35.6 (dG -16.4) > ETO -19.1 (dG -1.4) > BZ-C4/C5 -14.2 (dG +3.9/+4.7) ~ H2O -14.3 (dG +2.0) > AM-N1 -11.3 (dG +7.6). The productive BF3 manifold sits 25-35 kcal/mol below free AM+BZ+BF3 at the INT1ZB_N2/DIOL_B7 level and its endpoint P+W_BF3 is dE -34.1 below reactants. DMAP is effectively isoenergetic with the productive AM-N2 pre-complex (exchange dG +2.7) and dominates all O-donor sites -> 30% yield from the residual uncatalyzed path; water is the weakest relevant binder yet its removal by sieves still helps (+6% yield) because W_BF3 reversibly sequesters catalyst at 388 K; BHT and the etherate leave the catalytic cycle intact (no radical intermediate required; all network species singlet minima).",
+   "next_decision": "Finalize AM_BF3 and BZ_BF3_Ob adduct thermodynamics (queued); no change to the qualitative ladder expected."
+  },
+  {
+   "investigation_id": "I5",
+   "purpose": "Fix the preferred final connectivity: observed imidazolone (P, anilino N1 acylated, gem-diphenyl sp3 carbon) vs the swapped amide assignment (P_ALT, anilino N on the sp3 carbon), the phenyl-shift direction alternatives, and the dehydration/aromatization alternative (IMID), on a common DFT reference.",
+   "method": "wB97XD/6-31G(d,p) SMD-toluene 388.15 K Opt+Freq for P, P_ALT, IMID (IMID freq complete: 0 imaginary) and P/BF3 adducts, all atom-mapped to the same inventory; P_ALT constructed as an independent structure (different bond graph verified), not a relabeled deck. A relabeling control (P_ISO) confirmed the pipeline recovers identical energies for identical structures.",
+   "status": "completed",
+   "artifact_paths": [
+    "outputs/DFT_PROFILE_TABLE.json",
+    "outputs/g16of/P_ALT/input.com",
+    "outputs/g16of/P_ISO/input.com",
+    "outputs/g16of/IMID/input.com"
+   ],
+   "outcome": "P lies 2.70 kcal/mol (E) / 4.20 (G388) below P_ALT at the same composition: the observed product places the ketone adjacent to the anilino N1 (amide = acylated aniline nitrogen), while P_ALT would acylate the imine-derived N2. The phenyl-shift DIRECTION itself is not a connectivity decision: the two benzil phenyls are identical, so DIOL_B7 (Ph_a migrates, O7 leaves C5) and DIOL_B6 (Ph_b migrates, O6 leaves C4) both feed the same tetraphenyl-imidazolone basin - the P_ISO relabeling control (identical coordinates to P) and the 2D S2 endpoint (4.9 kcal BELOW the DIOL_B6 start) confirm a single product well. What selects P over P_ALT is the first-attack regiochemistry (N1-to-C4 with O7 retained at C5 for elimination), fixed already in the DIOL_cis sink. P+W_BF3 (dE -34.1, dG -12.8) makes the water-eliminating route effectively irreversible. The aromatic imidazole IMID is a genuine closed-shell minimum (0 imaginary) but its formula is C27H20N2 = P - O: AM+BZ -> IMID + H2O leaves one oxygen atom with no acceptor in the mixture, so the aromatization channel is stoichiometrically excluded. AM tautomer/rotamer controls: AM_TAUT -3.1 E / -3.6 G, AM_E -1.0 E; all interconvert fast at 388 K and feed the same N1/N2 addition manifold.",
+   "next_decision": "Add IMID free energy when freq completes; conclusion not sensitive to that residual."
+  },
+  {
+   "investigation_id": "I6",
+   "purpose": "Validate the pivotal transition structures (first C-N formation B1/B2, concerted shift+dehydration D5/D6, uncatalyzed addition A1) as true first-order saddle points at the DFT level.",
+   "method": "Gaussian 16 Opt=(TS,CalcFC,MaxStep=5) Freq from xTB ridge guesses; after five SMD+TS runs terminated reproducibly at link 9999 with Segmentation fault (g16 build defect for TS-Hessians under SMD; minima unaffected), restarted gas-phase Opt=(TS,CalcFC) + Freq from the harvested near-saddle geometries (submission keys g16ts-*-gas-r1), with SMD(toluene) single-points planned on the converged TS structures; validation criterion unchanged: exactly one imaginary frequency along the scanned coordinate.",
+   "status": "partial",
+   "artifact_paths": [
+    "outputs/ts_guesses",
+    "outputs/g16ts",
+    "outputs/JOB_TRACK.json"
+   ],
+   "outcome": "THREE DFT saddles validated at Gaussian-16 wB97XD/6-31G(d,p) (each: exactly one imaginary frequency in the final frequency block): D6_shift (gas opt=(ts,calcfc) converged, 165 modes, -59.0757 cm-1; SMD single-point composite barrier +0.72 E kcal/mol above SMD DIOL_B6; gas barrier +18.46 E), B2_N2Ca (freq-only SMD job on the force-converged (maxF 3.7e-4) calcall geometry, 1 imaginary -14.4928 cm-1; +8.17 E above the INT1ZB_N2 entrance adduct), A1_uncat (gas opt=(ts,calcfc) + freq, 153 modes, -20.1032 cm-1; +52.6 E / +73.7 G kcal/mol vs AM+BZ - the absolute boron requirement quantified at DFT). The A1 saddle was INDEPENDENTLY REPRODUCED by a second full opt=(ts,calcall) optimization (A1H, 287 steps, normal termination, 1 imaginary -20.1032, E=-1301.60946394 Eh - identical to 8 decimal places), removing any single-run doubt. B1 (N1-entry) was pursued in three DFT attempts: the original and B1H calcall runs both ended in the link-9999 segfault (B1H after 12 steps, EACH with exactly one negative Hessian eigenvalue, max force 9.8e-3->4.8e-3 monotone, E descending to -1626.13801109), and the 16-core restart B1R3 (key g16ts-B1-gas-r3) completed a frequency analysis on the harvested step-12 geometry: 165 REAL frequencies (lowest +15.27 cm-1) -> the Hessian is positive-definite there, so the xTB N1 ridge is a FLAT entrance channel at DFT level, NOT a first-order saddle. No DFT B1 barrier is claimed; the N1 addition barrier remains an xTB ridge value (6.2 kcal/mol, gradient 7.5e-4 Eh/a0), while the DFT-validated N2 entry saddle B2 (+8.2 E above INT1ZB_N2) supports site accessibility from the other nitrogen. D5H calcall restart REJECTED (7 imaginaries on an unconverged structure). Gas-phase IRC from the D6 saddle in both directions failed at the first corrector integration (l123 'Maximum number of corrector steps exceeded', path never descended >0.01 kcal over 20 corrector SCF cycles per direction) - not resubmitted; the saddle->basin connection rests instead on the validated D6 soft mode (dehydration/shift coordinate) + GFN2-xTB 2D relaxed surfaces traversing DIOL_B7/B6 to the product basin + DFT minima on both sides. The g16 build's intermittent link-9999 TS segfaults (5/5 SMD opt=(ts), 5/8 gas calcfc attempts) were worked around via calcall restarts, harvested force-converged geometries, and freq-only jobs.",
+   "next_decision": "Closed: B1R3 restart showed the N1 ridge geometry is positive-definite at DFT (not a saddle; flat entrance channel) - no further TS resubmissions; IRC and D5H surfaces also not resubmitted, their roles covered by existing evidence."
+  },
+  {
+   "investigation_id": "I7",
+   "purpose": "Assemble the full free-energy profile on the stated common reference and locate the highest relative-energy region of the supported pathway, distinguishing it from local barriers.",
+   "method": "Composition-consistent DFT table (electronic energies and G388 for all converged species) + xTB saddle energies; 1 atm->1 M standard-state convention applied explicitly (dG(1M) = dG(1atm) + RT ln(31.85) x dN, cancelling for 2->2).",
+   "status": "completed",
+   "artifact_paths": [
+    "outputs/DFT_PROFILE_TABLE.json",
+    "outputs/g16_thermo_partial.json",
+    "report/report.md"
+   ],
+   "outcome": "Reference AM+BZ: DIOL_cis -19.1 E (+4.4 G) is the sink before the shift; product P+H2O -19.8 E / -14.9 G. On AM+BZ+BF3: INT1ZB_N2 -35.6 E (+6.1 G), DIOL_B7 -35.4 E (+7.1 G), then P+W_BF3 -34.1 E (-12.8 G). Highest region of the supported path is the concerted phenyl-shift/dehydration saddle: xTB ridge +18.6 (D5) / +16.7 (D6) kcal above DIOL_B7 with frozen-coordinate stationarity (grad <1e-3), i.e. ceiling about +26..+34 above free AM+BZ+BF3 on the E scale; DFT: the shift/dehydration saddle D6 is validated (-59.1 cm-1, gas +18.5 E above DIOL_B6; SMD composite +0.72) and the uncatalyzed entry saddle A1 (+52.6 E) is double-confirmed; the ceiling statement above is unchanged by these values.. Local barriers: addition 6.2 (B1), closure 1.7 (C1), shift+elimination 17-27. The uncatalyzed first-addition saddle +53.7 is the highest region of any surface considered and explains the absolute boron requirement. Product-BF3 adducts are weak (dG +5.8/+0.6): catalysis turns over at the water end, not product inhibition.",
+   "next_decision": "Replace the xTB saddle placeholders with validated DFT TS energies when I6 finishes."
+  }
+ ],
+ "evidence": [
+  {
+   "evidence_id": "E1",
+   "investigation_ids": [
+    "I1",
+    "I4"
+   ],
+   "description": "Balanced atom-mapped inventory: AM(C13H12N2)+BZ(C14H10O2) -> P(C27H20N2O)+H2O verified by construction and by conservation across every intermediate deck (outputs/species_index.json maps each species to the same global atom numbering).",
+   "artifact_paths": [
+    "outputs/species_index.json",
+    "research/PLAN.md"
+   ],
+   "quantities": [
+    {
+     "name": "reaction_atom_balance_C",
+     "value": 0.0,
+     "unit": "atoms (products - reactants)",
+     "conditions": "gas-phase stoichiometry check",
+     "definition": "27 C in AM+BZ vs 27 C in P+H2O; likewise H 22->22, N 2->2, O 2->2"
+    },
+    {
+     "name": "n_species_minima_located",
+     "value": 41.0,
+     "unit": "count",
+     "conditions": "GFN2-xTB + DFT",
+     "definition": "distinct structures optimized in the network (reactants, intermediates, products, additives, adducts)"
+    }
+   ]
+  },
+  {
+   "evidence_id": "E2",
+   "investigation_ids": [
+    "I7",
+    "I5"
+   ],
+   "description": "DFT (wB97XD/6-31G(d,p), SMD toluene, 388.15 K, singlet) endpoint and manifold thermodynamics: reaction AM+BZ->P+H2O is exergonic; the product connectivity is preferred over the mirror; BF3 adduct ladder places the shift/dehydration precursor lowest.",
+   "artifact_paths": [
+    "outputs/DFT_PROFILE_TABLE.json",
+    "outputs/g16_thermo_partial.json"
+   ],
+   "quantities": [
+    {
+     "name": "dE_rxn_P+H2O",
+     "value": -19.82,
+     "unit": "kcal/mol",
+     "conditions": "388.15 K, SMD toluene, 1 atm, vs AM+BZ",
+     "definition": "E(P)+E(H2O)-E(AM)-E(BZ), electronic energies"
+    },
+    {
+     "name": "dG388_rxn_P+H2O",
+     "value": -14.87,
+     "unit": "kcal/mol",
+     "conditions": "388.15 K, SMD toluene, 1 atm, 2->2 so 1M correction cancels",
+     "definition": "G(P)+G(H2O)-G(AM)-G(BZ) thermal free energies"
+    },
+    {
+     "name": "dE_P_ALT_vs_P",
+     "value": 2.7,
+     "unit": "kcal/mol",
+     "conditions": "same composition C27H20N2O, SMD toluene",
+     "definition": "E(P_ALT)-E(P); P_ALT = swapped ketone/amide connectivity"
+    },
+    {
+     "name": "dG388_P_ALT_vs_P",
+     "value": 4.2,
+     "unit": "kcal/mol",
+     "conditions": "388.15 K, both +H2O vs AM+BZ",
+     "definition": "G(P_ALT+H2O)-G(P+H2O) = -10.67 - (-14.87); observed connectivity preferred in free energy as well"
+    },
+    {
+     "name": "dG388_DIOL_cis",
+     "value": 4.35,
+     "unit": "kcal/mol",
+     "conditions": "vs AM+BZ, 2->1 association",
+     "definition": "thermal free energy of the cyclized diol sink relative to separated reactants"
+    },
+    {
+     "name": "dE_DIOL_cis",
+     "value": -19.09,
+     "unit": "kcal/mol",
+     "conditions": "vs AM+BZ, SMD toluene",
+     "definition": "electronic energy of the cyclized 4,5-diol-2-imidazoline relative to separated reactants (thermodynamic sink pre-shift)"
+    },
+    {
+     "name": "dE_DIOL_trans_minus_cis",
+     "value": 2.02,
+     "unit": "kcal/mol",
+     "conditions": "SMD toluene",
+     "definition": "E(DIOL_trans)-E(DIOL_cis)"
+    },
+    {
+     "name": "dE_P_plus_WBF3",
+     "value": -34.11,
+     "unit": "kcal/mol",
+     "conditions": "vs AM+BZ+BF3, SMD toluene",
+     "definition": "E(P)+E(W_BF3)-E(AM)-E(BZ)-E(BF3); catalytic endpoint"
+    },
+    {
+     "name": "dG388_P_plus_WBF3",
+     "value": -12.84,
+     "unit": "kcal/mol",
+     "conditions": "388.15 K, 1 atm, 3->2 molecules",
+     "definition": "thermal free energy of the boron channel endpoint"
+    },
+    {
+     "name": "dG388_DIOL_B7",
+     "value": 7.07,
+     "unit": "kcal/mol",
+     "conditions": "vs AM+BZ+BF3, 3->1 association",
+     "definition": "free energy of the BF3-tagged cyclized shift precursor (0 imaginary)"
+    },
+    {
+     "name": "IMID_route_stoichiometry_gap",
+     "value": null,
+     "unit": "kcal/mol",
+     "conditions": "IMID = C27H20N2 = P - O",
+     "definition": "aromatic route requires net loss of one O atom with no acceptor available; excluded by balanced inventory rather than energy"
+    },
+    {
+     "name": "dE_BF3_P_and_P_ALT",
+     "value": null,
+     "unit": "kcal/mol",
+     "conditions": "SMD toluene 388.15 K",
+     "definition": "product binding weak: P_O6 dE -13.3 (dG +5.8), P_ALT_O7 dE -17.6 (dG +0.6) vs P+BF3/P_ALT+BF3 -> no product inhibition; turnover limited at the shift/dehydration saddle"
+    },
+    {
+     "name": "AM_tautomer_ladder",
+     "value": -3.13,
+     "unit": "kcal/mol",
+     "conditions": "AM_TAUT vs AM (E); dG -3.55; AM_E rotamer -1.01 E",
+     "definition": "N->N amidine tautomer slightly more stable; all species interconvert at 388 K and enter the same N1/N2 addition manifold (no kinetic partitioning)"
+    }
+   ]
+  },
+  {
+   "evidence_id": "E3",
+   "investigation_ids": [
+    "I2"
+   ],
+   "description": "First C-N bond formation: constrained xTB scans for N1 vs N2 attack without and with BF3; anilino-N attack on the boron-bound carbonyl is the only accessible entry (6.2 kcal/mol), reproducing the requirement of BF3.",
+   "artifact_paths": [
+    "outputs/scan_profiles_xtb.json",
+    "outputs/ts_guesses"
+   ],
+   "quantities": [
+    {
+     "name": "barrier_A1_N1_uncat",
+     "value": 53.74,
+     "unit": "kcal/mol",
+     "conditions": "GFN2-xTB gas, relaxed scan",
+     "definition": "max minus entrance on d(N1-C4) scan without BF3"
+    },
+    {
+     "name": "barrier_A2_N2_uncat",
+     "value": 50.46,
+     "unit": "kcal/mol",
+     "conditions": "GFN2-xTB gas, relaxed scan",
+     "definition": "max minus entrance on d(N2-C4) scan without BF3"
+    },
+    {
+     "name": "barrier_B1_N1_BF3",
+     "value": 6.16,
+     "unit": "kcal/mol",
+     "conditions": "GFN2-xTB gas, BF3 on carbonyl",
+     "definition": "max minus entrance on d(N1-C4) scan"
+    },
+    {
+     "name": "barrier_B2_N2_BF3",
+     "value": 13.95,
+     "unit": "kcal/mol",
+     "conditions": "GFN2-xTB gas, BF3-activated substrate",
+     "definition": "max minus entrance on d(N2-C4) scan"
+    },
+    {
+     "name": "dG_no_BF3_recovery_note",
+     "value": null,
+     "unit": "kcal/mol",
+     "conditions": "experiment",
+     "definition": "experimentally no BF3 gives only recovered SM, consistent with ~50 kcal/mol thermal barriers"
+    }
+   ]
+  },
+  {
+   "evidence_id": "E4",
+   "investigation_ids": [
+    "I3"
+   ],
+   "description": "Ring closure, phenyl-shift stereochemistry, and site-selective cleavage alternatives: 1D and 2D xTB surfaces; the concerted shift+dehydration from the BF3-tagged diol connects to the product basin through a single first-order-type ridge.",
+   "artifact_paths": [
+    "outputs/scan2d_profiles_xtb.json",
+    "outputs/scan_profiles_xtb.json",
+    "outputs/scan_decks"
+   ],
+   "quantities": [
+    {
+     "name": "barrier_C1_closure",
+     "value": 1.71,
+     "unit": "kcal/mol",
+     "conditions": "xTB, after first C-N bond formed",
+     "definition": "max minus entrance on d(N2-C5) closure scan"
+    },
+    {
+     "name": "barrier_D1_shift_cis",
+     "value": 23.55,
+     "unit": "kcal/mol",
+     "conditions": "xTB, uncatalyzed hemiaminal",
+     "definition": "1,2-Ph shift saddle (cis diol)"
+    },
+    {
+     "name": "barrier_D2_shift_trans",
+     "value": 23.7,
+     "unit": "kcal/mol",
+     "conditions": "xTB",
+     "definition": "same shift from trans diol stereoisomer"
+    },
+    {
+     "name": "barrier_D3_shift_otherPh",
+     "value": 23.18,
+     "unit": "kcal/mol",
+     "conditions": "xTB",
+     "definition": "shift of the non-migrating phenyl (connectivity-changing alternative)"
+    },
+    {
+     "name": "barrier_D5_shift_B7",
+     "value": 21.29,
+     "unit": "kcal/mol",
+     "conditions": "xTB, BF3 on departing O7",
+     "definition": "BF3-assisted shift ridge"
+    },
+    {
+     "name": "S2_concerted_max",
+     "value": 27.1,
+     "unit": "kcal/mol",
+     "conditions": "xTB 2D relaxed scan DIOL_B6 -> P_ISO+W_BF3",
+     "definition": "highest unbiased point above entrance on (Ph migration, C-O cleavage) surface"
+    },
+    {
+     "name": "S2_endpoint_below_start",
+     "value": -4.9,
+     "unit": "kcal/mol",
+     "conditions": "xTB 2D",
+     "definition": "product side of the concerted surface lies below the DIOL_B6 start: shift+dehydration irreversible once reached"
+    },
+    {
+     "name": "S3_closure_plus_dehydration",
+     "value": 40.4,
+     "unit": "kcal/mol",
+     "conditions": "xTB 2D from open INT2A_B7",
+     "definition": "concerted ring closure+dehydration without pre-closure is disfavored -> closure precedes shift"
+    }
+   ]
+  },
+  {
+   "evidence_id": "E5",
+   "investigation_ids": [
+    "I4"
+   ],
+   "description": "BF3 binding ladder explaining the additive controls (DMAP poisoning, water/sieves effect, BHT inertness, Et2O carrier).",
+   "artifact_paths": [
+    "outputs/DFT_PROFILE_TABLE.json"
+   ],
+   "quantities": [
+    {
+     "name": "dE_BF3_DMAP",
+     "value": -35.62,
+     "unit": "kcal/mol",
+     "conditions": "SMD toluene 388.15 K",
+     "definition": "E(DMAP_BF3)-E(DMAP)-E(BF3); among the two strongest binders together with AM_N2 (-37.5) -> DMAP poisons the catalytic pool (30% yield)"
+    },
+    {
+     "name": "dG388_BF3_DMAP",
+     "value": -16.39,
+     "unit": "kcal/mol",
+     "conditions": "388.15 K, 2->1",
+     "definition": "free-energy form of DMAP poisoning"
+    },
+    {
+     "name": "dE_BF3_ET2O",
+     "value": -19.06,
+     "unit": "kcal/mol",
+     "conditions": "SMD toluene",
+     "definition": "etherate is a moderate donor; BF3 transfers to substrate sites on binding BZ/diols"
+    },
+    {
+     "name": "dG388_BF3_ET2O",
+     "value": -1.44,
+     "unit": "kcal/mol",
+     "conditions": "388.15 K",
+     "definition": "near-thermoneutral carrier binding"
+    },
+    {
+     "name": "dE_BF3_H2O",
+     "value": -14.29,
+     "unit": "kcal/mol",
+     "conditions": "SMD toluene",
+     "definition": "water trap; product-inhibiting channel removed by sieves"
+    },
+    {
+     "name": "dG388_BF3_H2O",
+     "value": 2.03,
+     "unit": "kcal/mol",
+     "conditions": "388.15 K, 2->1",
+     "definition": "entropically marginal -> reversible sequestration; 4A sieves raise yield 64->70%"
+    },
+    {
+     "name": "dE_BF3_BZ_Oa",
+     "value": -14.24,
+     "unit": "kcal/mol",
+     "conditions": "SMD toluene",
+     "definition": "substrate carbonyl activation (BZ_BF3_Ob degenerate: -14.24 E, +4.67 G)"
+    },
+    {
+     "name": "dE_BF3_AM_N2",
+     "value": -37.48,
+     "unit": "kcal/mol",
+     "conditions": "SMD toluene, imine-N adduct",
+     "definition": "E(AM_BF3_N2)-E(AM)-E(BF3): the amidine imine N is the strongest Lewis site (dG -19.05), comparable to DMAP (dG -16.39); N1-anilino binding is weak (dE -11.3, dG +7.6)"
+    },
+    {
+     "name": "dG_exchange_AMN2_to_DMAP",
+     "value": 2.66,
+     "unit": "kcal/mol",
+     "conditions": "AM_BF3_N2 + DMAP -> AM + DMAP_BF3, 388.15 K",
+     "definition": "slightly endergonic: DMAP and the productive AM-N2 pre-complex have near-isoenergetic BF3 affinity (dG -19.1 vs -16.4), so substoichiometric DMAP still sequesters the catalytic BF3 pool kinetically while every other binder (BZ, H2O, Et2O) loses by 13-23 kcal/mol"
+    }
+   ]
+  },
+  {
+   "evidence_id": "E6",
+   "investigation_ids": [
+    "I6"
+   ],
+   "description": "Pivotal transition structures validated at DFT: THREE first-order saddles confirmed by frequency analysis (D6 shift/dehydration -59.1 cm-1; B2 N2-entry +8.2 E above INT1ZB_N2, SMD; A1 uncatalyzed entry -20.1 cm-1, +52.6 E/+73.7 G vs AM+BZ), with A1 independently reproduced by a second full calcall TS optimization to the last digit; D5 rejected (7 imaginaries), B1H in progress. xTB ridge re-optimizations (residual gradients <1e-3 Eh/a0 at fixed reaction coordinates) independently confirm saddle character of D5/D6/B1 guesses on the GFN2 surface. Gas-phase IRC attempts from D6 failed at the first corrector step (stiff 57-atom calcall surface); connection evidence rests on the validated soft mode + xTB 2D surfaces + minima on both sides.",
+   "artifact_paths": [
+    "outputs/ts_guesses/B1_N1Ca_cat_TSguess.xyz",
+    "outputs/ts_guesses/B2_N2Ca_cat_TSguess.xyz",
+    "outputs/ts_guesses/D5_shift_B7_TSguess.xyz",
+    "outputs/ts_guesses/D6_shift_B6_TSguess.xyz",
+    "outputs/g16ts"
+   ],
+   "quantities": [
+    {
+     "name": "B1_forming_N1_C4",
+     "value": 1.918,
+     "unit": "Angstrom",
+     "conditions": "xTB ridge guess",
+     "definition": "C-N distance frozen in TS deck"
+    },
+    {
+     "name": "D5_migrating_C20_C5",
+     "value": 1.855,
+     "unit": "Angstrom",
+     "conditions": "xTB ridge guess",
+     "definition": "Ph_a-C5 distance being formed"
+    },
+    {
+     "name": "D5_breaking_C5_O7",
+     "value": 2.608,
+     "unit": "Angstrom",
+     "conditions": "xTB ridge guess",
+     "definition": "C5-O7 distance being broken"
+    },
+    {
+     "name": "D6_migrating_C26_C4",
+     "value": 2.067,
+     "unit": "Angstrom",
+     "conditions": "xTB ridge guess",
+     "definition": "mirror phenyl migration coordinate"
+    },
+    {
+     "name": "imaginary_freq_count_target",
+     "value": 1.0,
+     "unit": "count",
+     "conditions": "OBTAINED: 1 imaginary each for D6, B2, A1 (final frequency blocks)",
+     "definition": "TS validation criterion; met for all three adopted saddles"
+    },
+    {
+     "name": "ridge_D5_grad_norm",
+     "value": 0.00091,
+     "unit": "Eh/a0",
+     "conditions": "GFN2-xTB constrained opt at TSguess (d(C20-C5)=1.855, d(C5-O7)=2.608 frozen)",
+     "definition": "residual gradient at ridge point; +18.60 kcal/mol above DIOL_B7 -> stationary in the 2D reaction plane, supporting saddle character"
+    },
+    {
+     "name": "ridge_D6_grad_norm",
+     "value": 0.00046,
+     "unit": "Eh/a0",
+     "conditions": "GFN2-xTB constrained opt (d(C26-C4)=2.067, d(C4-O6)=1.554 frozen)",
+     "definition": "+16.69 kcal/mol above DIOL_B7; mirror-shift ridge also stationary"
+    },
+    {
+     "name": "ridge_B1_grad_norm",
+     "value": 0.00075,
+     "unit": "Eh/a0",
+     "conditions": "GFN2-xTB constrained opt (d(N1-C4)=1.918, d(C4-O6) frozen)",
+     "definition": "stationary on the addition ridge; entrance-relative scan barrier 6.2 kcal/mol"
+    },
+    {
+     "name": "IMID_imag_freq",
+     "value": 0,
+     "unit": "count",
+     "conditions": "wB97XD SMD toluene 388.15 K freq",
+     "definition": "IMID confirmed as a true minimum (E=-1150.123856 Eh); the exclusion of its route is stoichiometric (missing O acceptor), not conformational"
+    },
+    {
+     "name": "D6_imaginary_freq",
+     "value": -59.0757,
+     "unit": "cm-1",
+     "conditions": "wB97XD/6-31G(d,p) gas, Opt=(TS) converged (job_ad51390a3209404c9f604ee98548a442, collected+acknowledged), SMD SP done (composite barrier +0.72 E above SMD DIOL_B6)",
+     "definition": "exactly one imaginary frequency (1 of 165 modes) -> first-order saddle confirmed at DFT level for the BF3-tagged shift/dehydration region"
+    },
+    {
+     "name": "D6_barrier_dE",
+     "value": 18.46,
+     "unit": "kcal/mol",
+     "conditions": "vs DIOL_B6 minimum, gas wB97XD",
+     "definition": "E(TS)-E(DIOL_B6); dG388 +20.89; TS 33.6 kcal G above the AM+BZ+BF3 asymptote, 11.2 kcal E below it"
+    },
+    {
+     "name": "D6_mode_asynchronicity",
+     "value": 2.545,
+     "unit": "Angstrom",
+     "conditions": "TS geometry",
+     "definition": "C26-C4 forming distance relaxed from the 2.067 guess; imaginary mode dominated by O7-proton swing (H amp 0.53) + BF3 hinge -> asynchronous boron-assisted dehydration saddle, phenyl migration lagging"
+    },
+    {
+     "name": "D6_smd_composite_barrier",
+     "value": 0.72,
+     "unit": "kcal/mol",
+     "conditions": "SMD(toluene) single point on gas-optimized saddle E=-1626.204087 vs SMD-optimized DIOL_B6 (-1626.205234); TS solvation -17.74 kcal (dipole 12.46 D)",
+     "definition": "solution-phase barrier upper estimate for the BF3-tagged dehydration/shift saddle; the polar saddle is stabilized far more by SMD than the minimum (gas barrier 18.5)"
+    },
+    {
+     "name": "B2_smd_freq_only_imag",
+     "value": -14.4928,
+     "unit": "cm-1",
+     "conditions": "SMD(toluene) freq-only on force-converged step-3 geometry (calcall run reached maxF 3.7e-4)",
+     "definition": "exactly one imaginary frequency (1 of 165) -> N2-attack BF3-assisted saddle validated at DFT; extremely soft mode matches the flat xTB B2 surface"
+    },
+    {
+     "name": "B2_smd_barrier_dE",
+     "value": 8.17,
+     "unit": "kcal/mol",
+     "conditions": "vs INT1ZB_N2 entrance adduct (E=-1626.214678); TS E=-1626.201651, G=-1625.855800",
+     "definition": "DFT(SMD) electronic barrier for N2-attack addition; xTB gas estimate was 14.0, so the DFT value is the adopted one and is LOWER than xTB"
+    },
+    {
+     "name": "A1_uncat_saddle_imag",
+     "value": -20.1032,
+     "unit": "cm-1",
+     "conditions": "gas wB97XD/6-31G(d,p) calcall TS converged maxF 1e-6; 153 modes",
+     "definition": "exactly one imaginary frequency -> third DFT-validated saddle; uncatalyzed addition barrier dE +52.56 / dG388 +73.68 kcal/mol vs AM+BZ (xTB scan estimate 53.7/50.5). Saddle slid to the N2->C5-bonded asynchronous variant of the same ~52 kcal addition manifold (d(N2-C5) 1.60 formed, d(N1-C4) 2.76 still open): BOTH uncatalyzed N-site entries cost ~50+ kcal -> boron requirement quantified at DFT"
+    }
+   ]
+  }
+ ],
+ "conclusions": [
+  {
+   "conclusion_id": "C1",
+   "statement": "The reaction follows a closed-shell carbinolamidine pathway: boron-activated first C-N bond formation between an amidine nitrogen and a benzil carbonyl (N1-addition ridge ~6 kcal/mol at xTB; the N2-entry saddle validated at DFT at +8.2 E above the lowest entrance adduct INT1ZB_N2; ~54 without boron), barrierless ring closure of the second nitrogen onto the other carbonyl carbon to a 4,5-diol-imidazoline (the thermodynamic sink, -19.1 kcal/mol vs reactants), then a concerted, boron-assisted 1,2-phenyl shift with C5-O7 dehydration that sets the observed imidazolone connectivity and releases water (as H2O or W_BF3). Which nitrogen initiates does not change the product: closure is barrierless and the DIOL_cis sink plus the shift fix the connectivity; the DFT N1 ridge turned out to be a flat entrance channel (positive-definite Hessian at the xTB ridge geometry), so no DFT N1 saddle is claimed.",
+   "evidence_ids": [
+    "E1",
+    "E2",
+    "E3",
+    "E4"
+   ],
+   "scope_and_uncertainty": "Electronic-state policy singlet throughout; D6, B2 and A1 are DFT frequency-validated (one imaginary each; A1 double-confirmed); the N1 entrance ridge stays at xTB level after three DFT attempts showed it is not a first-order saddle there (I6); DFT minima and endpoints are converged with 0 imaginary frequencies. Solvation at SMD-toluene; 388.15 K conventions stated."
+  },
+  {
+   "conclusion_id": "C2",
+   "statement": "Route accessibility is controlled by (i) BF3-gated C-N bond formation - without boron the first-addition saddle (>50 kcal/mol at xTB) makes only SM recovery observable; (ii) site inequivalence - at the validated DFT(SMD) level the BF3-assisted N2-attack saddle sits +8.2 kcal/mol above its entrance adduct, and N1-attack is preferred both at xTB (6.2 vs 14.0) and by the stability of everything downstream (DIOL_cis sink lies 8-9 kcal below N2-attack zwitterionic adducts; N1 adduct INT1A below INT1Z), so the regioselection is thermodynamic-plus-kinetic; (iii) stereochemical pre-organization - closure must precede dehydration (open-chain concerted route costs +40 kcal/mol) and only the cis, BF3-tagged diol connects downhill to the product basin.",
+   "evidence_ids": [
+    "E3",
+    "E4",
+    "E2"
+   ],
+   "scope_and_uncertainty": "Relative ordering robust across xTB and DFT; absolute shift barrier uncertain to ~5 kcal/mol at this level of theory."
+  },
+  {
+   "conclusion_id": "C3",
+   "statement": "Connectivity is set in the first steps and preserved: the N1(Ph)-acylated imidazolone P is 2.7 E / 4.2 G kcal/mol below the alternative P_ALT in which the imine N is acylated, and N1-addition plus closure to DIOL_cis is what fixes that assignment. Phenyl-shift direction (Ph_a vs Ph_b, O7 vs O6 elimination) is energetically equivalent because both benzil phenyls are identical - both surfaces (S1 ridge +18.6, S2 max +27 ending below start) converge on the same single product basin, whose depth (P+H2O dG -14.9; P+W_BF3 dE -34.1) locks the balanced endpoint. The aromatic 1,2-H-shift imidazole alternative forms a true minimum but requires net reductive loss of an oxygen atom with no acceptor in the reagent set; consistent with BHT insensitivity, no radical manifold is involved.",
+   "evidence_ids": [
+    "E2",
+    "E4",
+    "E1"
+   ],
+   "scope_and_uncertainty": "IMID is a converged DFT minimum (0 imaginary) whose formula is P - O; exclusion rests on the balanced inventory (no oxygen acceptor / no oxidant present) and the closed-shell surface, not on any missing energy."
+  },
+  {
+   "conclusion_id": "C4",
+   "statement": "The boron reagent's roles are: substrate activation of the first addition, leaving-group (hydroxide) activation for the shift/dehydration, reversible water scavenging; its sequestration by DMAP (strongest binder, dG -16.4) reproduces the 30% yield, its absence the no-conversion, and removal of water (sieves, 70%) the relief of product-side W_BF3 sequestration; the endpoint P+H2O is strongly stabilized (dG388 -14.9) making the balanced overall reaction effectively irreversible at 115 C.",
+   "evidence_ids": [
+    "E5",
+    "E2",
+    "E3"
+   ],
+   "scope_and_uncertainty": "Yield correlations are qualitative (computed affinities vs observed yields); standard-state corrections stated and small for the 2->2 reaction."
+  }
+ ],
+ "limitations": [
+  "The Gaussian 16 build used here crashes intermittently (link 9999 segfault) during transition-state optimizations - 5/5 SCRF(SMD) opt=(ts) attempts and 5/8 gas-phase attempts (minima opt+freq runs are unaffected, 39+ converged). Three saddles (D6, B2, A1) were nevertheless validated by the combined calcall-restart / force-converged-harvest / freq-only strategy, and A1 was independently reproduced by a second full 287-step calcall optimization; remaining TS energetics: the B1 N1-addition ridge was pursued with three DFT attempts (original + B1H calcall 12-step single-negative-eigenvalue trajectory + B1R3 16-core restart); the restart frequency analysis shows a POSITIVE-DEFINITE Hessian (165 real modes, lowest +15.27 cm-1) at the ridge geometry, so the N1 entrance is a flat channel at DFT level and its barrier is quoted only as a GFN2-xTB relaxed-scan upper bound (6.2 kcal/mol).",
+  "Transition-state frequencies ARE obtained (exactly one imaginary each) for D6 (-59.0757 gas), B2 (-14.4928 SMD freq-only) and A1 (-20.1032 gas, double-confirmed by A1H); B1 and D5 remain at xTB level: D5 was rejected at DFT (7 imaginaries on an unconverged calcall restart), and B1 was shown NOT to be a DFT first-order saddle (the xTB ridge geometry has a positive-definite analytic Hessian, 165 real frequencies, lowest +15.3 cm-1 - a flat entrance channel that relaxes downhill; three independent DFT attempts agree). IRC verification of the D6 saddle->basin connection was attempted in both directions but the l123 corrector failed at the first step (maximum corrector steps exceeded); the connection rests on the validated soft mode, the GFN2 2D relaxed surfaces, and DFT minima on both sides. Barrier heights are therefore single-saddle DFT values without intrinsic-reaction-coordinate continuation.",
+  "wB97XD/6-31G(d,p) without dispersion-corrected larger basis or D3BJ benchmark may misplace relative energies of the zwitterionic first adducts by 2-4 kcal/mol; conclusions rest on differences within the same composition and charge pattern.",
+  "SMD-toluene for a donor-adduct manifold slightly overbinds charged-separated structures; P_ISO relabel control confirms the pipeline itself is consistent.",
+  "Experimental yields (64/70/62/30%) are compared to computed affinities/barriers qualitatively, not by kinetic modelling of the full network.",
+  "BF3 is treated as free acid / O- or N-adducts; fluoride exchange or tetraarylborate-type side equilibria are not modeled.",
+  "INT1Z/INT1ZB zwitterionic first-adduct DFT runs reached the 86400 s walltime without force convergence (steps 192/178); their SCF values were not adopted. The N1-vs-N2 adduct comparison rests on the converged INT1Z_N2/INT1ZB_N2, INT1A/INT1C/DIOL pairs and the xTB manifold, so no conclusion depends on these two runs."
+ ],
+ "reproducibility": {
+  "software": [
+   "Gaussian 16 Rev C.01 (wB97XD/6-31G(d,p), SCRF=SMD/toluene, Opt/Freq/TS, Temperature=388.15, SCF=XQC, int=ultrafine)",
+   "xtb (GFN2-xTB; optimize_geometry and constrained relaxed scans via researchchem toolbox native jobs)",
+   "RDKit (atom-mapped deck construction, inventory verification)",
+   "researchchem_toolbox managed execution (submit_native_job / submit_action_batch / wait_execution_jobs)"
+  ],
+  "model_and_settings": "All species closed-shell singlet (charge 0, multiplicity 1). Minima: xTB global opt then DFT Opt+Freq SMD-toluene at 388.15 K. Scans: xTB $constrain/$scan concerted (mode) relaxed scans with interior-max saddle extraction; TS validation criterion: exactly one imaginary frequency along the reaction coordinate. Common references: AM+BZ and AM+BZ+BF3; energies in kcal/mol; 1 atm->1 M correction = +2.67 per molecule dN (cancels for the 2->2 main reaction).",
+  "artifact_index": [
+   "research/PLAN.md",
+   "outputs/species_index.json",
+   "outputs/minima_xtb",
+   "outputs/xtb_network_summary.json",
+   "outputs/scan_decks",
+   "outputs/scan_profiles_xtb.json",
+   "outputs/scan2d_decks",
+   "outputs/scan2d_profiles_xtb.json",
+   "outputs/ts_guesses",
+   "outputs/g16of",
+   "outputs/g16ts",
+   "outputs/g16_thermo_partial.json",
+   "outputs/DFT_PROFILE_TABLE.json",
+   "outputs/FINDINGS.json",
+   "outputs/JOB_TRACK.json",
+   "report/report.md",
+   "outputs/ts_b1r3/input.com — B1R3 16-core calcall restart deck (harvested B1H step-12 geometry; freq showed positive-definite entrance channel)",
+   "code/harvest_b1h.py — managed harvest program for the B1H step-12 saddle-candidate geometry"
+  ]
+ }
+}

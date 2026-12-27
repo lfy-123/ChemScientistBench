@@ -1,0 +1,1332 @@
+{
+ "case_id": "case_06",
+ "models": [
+  {
+   "id": "mol_S",
+   "description": "Substrate S, C24H15F3N2, 7-dibenzosuberenone-type azepine with 2-pyridyl, CF3-aryl and phenyl N-aryl substituents; only stereogenic element is the configurationally labile azepine N (atom 1 of supplied SMILES).",
+   "conditions": {
+    "solvent_model": "CPCM acetonitrile",
+    "T_K": 353.15
+   },
+   "approximations": [
+    "isolated neutral closed-shell molecule",
+    "no explicit solvent molecules",
+    "no Pd/Ag species present"
+   ]
+  },
+  {
+   "id": "mol_P",
+   "description": "Olefination product P, C31H25F3N2O2 = S functionalized at the para position of the phenyl N-aryl ring by E-CH=CH-C(O)OtBu; the azepine N remains the only stereogenic element (E-alkene is not configurationally labile here).",
+   "conditions": {
+    "solvent_model": "CPCM n-octane (n-octane keyword verified working in smoke job job_9e1c0d81)",
+    "T_K": 398.15
+   },
+   "approximations": [
+    "isolated neutral closed-shell molecule",
+    "generic CPCM octane dielectric as requested by the observation conditions",
+    "no explicit solvent"
+   ]
+  },
+  {
+   "id": "stereo_rule",
+   "description": "Nitrogen-configuration assignment rule used everywhere: unit vectors u1,u2,u3 from the azepine N to its three ipso carbons in fixed supplied-SMILES priority order (1=pyridin-2-yl, 2=CF3-aryl [index 7 zero-based], 3=H-aryl [28 in S/complexes, 37 in P]); lone pair u4=-(u1+u2+u3) normalized; sign of det[u1-u4,u2-u4,u3-u4] mapped to CIP by calibration against rdCIPLabeler on CHFClBr enantiomers (jobs job_807f187d.../job_073e65fa...): det>0 -> S_N, det<0 -> R_N. Family A := R_N, family B := S_N, applied identically to S, P and the Pd complexes. Pyridyl-ipso identification excludes the azepine N itself. RDKit 2025.09 leaves this N as CHI_UNSPECIFIED, which is why a geometric rule is required.",
+   "conditions": {
+    "software": "programmable analysis runtime core, numpy"
+   },
+   "approximations": [
+    "CIP-like sequence-rule priorities taken from SMILES substituent order, geometric chirality from coordinates only",
+    "RDKit 2025.09 rdCIPLabeler does not resolve this atropisomeric-type azepine N (CHI_UNSPECIFIED), hence the calibrated geometric rule"
+   ]
+  },
+  {
+   "id": "saddle_planar",
+   "description": "Inversion saddle model for isolated S and P: N pyramidalization quenched by three constrained ipso-N-ipso angles fixed at 120 deg (planar-N), all other coordinates relaxed; harmonic frequency calculation at the constrained stationary geometry.",
+   "conditions": {
+    "electronic_structure": "r2SCAN-3c (ORCA 6.1.1)",
+    "solvation": "CPCM(acetonitrile) for S, CPCM(octane) for P",
+    "T_K": "353.15 (S) / 398.15 (P)",
+    "thermo": "unscaled harmonic frequencies, quasi-RRHO (QRRHORefFreq 25 cm-1), 1 bar standard state, ideal gas"
+   },
+   "approximations": [
+    "reaction path restricted to the umbrella/pyramidalization gate; not a validated first-order saddle on the full free-energy surface (see unresolved)",
+    "constrained-geometry thermo includes the constraint"
+   ]
+  },
+  {
+   "id": "vert_gate",
+   "description": "Vertical-inversion gate: N coordinate reflected through its ipso-carbon plane with the rest of the molecule frozen (no relaxation), single-point energy; an unrelaxed upper-bound probe of the pure umbrella gate.",
+   "conditions": {
+    "electronic_structure": "r2SCAN-3c CPCM(acetonitrile) SP for S, CPCM(octane) SP for P"
+   },
+   "approximations": [
+    "frozen heavy-atom geometry, no H reoptimization",
+    "not a transition state; upper bound only"
+   ]
+  },
+  {
+   "id": "cmd_complex",
+   "description": "Pd(II)/CMD model complex [Pd(kappaN-ligand-N,O-carboxylate pyroglutamate)(kappaN-S-pyridyl substrate)] + tert-butyl acrylate as outer-sphere proton-acceptor relay: single Pd center, square-plane approximated by pyridine N + lactam/amidate N donors, carboxylate base placed by three soft constraints (0.05 a.u.), intramolecular C-H -> carboxylate O contact as second scan coordinate. Total 59 atoms, singlet.",
+   "conditions": {
+    "preorg_and_grid": "GFN2-xTB (xtb 6.7.1) ALPB acetonitrile, umbrella dihedral 2,1,8,29 sign-locked per family plus chelate-distance constraints, 2D relaxed scans (Pd...Ctgt and Oexo...H)",
+    "refinement": "r2SCAN-3c CPCM(acetonitrile) single points on matched xTB grid frames"
+   },
+   "approximations": [
+    "truncated ligand model: full (S)-pyroglutamate retained, AgNO3 and acrylate insertion chemistry omitted",
+    "configuration locking is by the umbrella-dihedral constraint value carried from the audited free-S minimum; residual N inversion along xTB grids is documented",
+    "energies are electronic single points on xTB geometries - no ZPE/thermal correction for the complex",
+    "triplet Pd(II) alternatives tested at one point only (see unresolved)"
+   ]
+  },
+  {
+   "id": "rate_model",
+   "description": "Eyring first-order interconversion model k=(kB*T/h)exp(-dG/RT) used for (i) computed isolated-inversion barriers and (ii) inversion of the ee-decay arithmetic for observed P racemization (95->87% ee in 2 h, mirror-pair kinetics k_rac=2*k_inv).",
+   "conditions": {
+    "constants": "R=1.9872042589e-3 kcal/mol/K, kB/h=6.2146883e12 1/s/K"
+   },
+   "approximations": [
+    "transition-state theory, single effective barrier",
+    "supplied observations enter only as inputs to the closed-form inversion, never as computed quantities"
+   ]
+  }
+ ],
+ "states": [
+  {
+   "id": "S_familyA_RN_min",
+   "molecular_identity": "S (C24H15F3N2), azepine N = R_N (family A), pyramidal minimum",
+   "charge": 0,
+   "multiplicity": 1,
+   "geometry_file": "report/geom/S_familyA_RN_min.xyz",
+   "atom_mapping": {
+    "N_azepine": "supplied atom_id 1 (0-based index 0)",
+    "ipso_order_0based": [
+     1,
+     7,
+     28
+    ],
+    "audited_det": -2.918
+   },
+   "evidence_ids": [
+    "ev_S_minima"
+   ]
+  },
+  {
+   "id": "S_familyB_SN_min",
+   "molecular_identity": "S, N = S_N (family B), mirror minimum (det +2.914)",
+   "charge": 0,
+   "multiplicity": 1,
+   "geometry_file": "report/geom/S_familyB_SN_min.xyz",
+   "evidence_ids": [
+    "ev_S_minima",
+    "ev_audit_v3"
+   ]
+  },
+  {
+   "id": "S_planar_saddle",
+   "molecular_identity": "S, constrained planar-N saddle model (sum of ipso angles = 360 deg)",
+   "charge": 0,
+   "multiplicity": 1,
+   "geometry_file": "report/geom/S_planar_saddle.xyz",
+   "evidence_ids": [
+    "ev_S_planTS"
+   ]
+  },
+  {
+   "id": "S_vert_reflected",
+   "molecular_identity": "S, family-B minimum with N reflected through ipso plane, unrelaxed",
+   "charge": 0,
+   "multiplicity": 1,
+   "geometry_file": "report/geom/S_famA_vert.xyz",
+   "evidence_ids": [
+    "ev_S_vert",
+    "ev_audit_v3"
+   ]
+  },
+  {
+   "id": "P_familyA_RN_min",
+   "molecular_identity": "P (C31H25F3N2O2, E-alkene), N = R_N (family A)",
+   "charge": 0,
+   "multiplicity": 1,
+   "geometry_file": "report/geom/P_familyA_RN_min.xyz",
+   "evidence_ids": [
+    "ev_P_minima"
+   ]
+  },
+  {
+   "id": "P_familyB_SN_min",
+   "molecular_identity": "P, N = S_N (family B) - mirror of P_familyA_RN_min (det +2.898)",
+   "charge": 0,
+   "multiplicity": 1,
+   "geometry_file": "report/geom/P_familyB_SN_min.xyz",
+   "evidence_ids": [
+    "ev_P_mirror"
+   ]
+  },
+  {
+   "id": "P_old_A_label",
+   "molecular_identity": "earlier P optimization whose file label was found (v3 audit) to contain a near-planar N structure; retained as a documented artifact, not used in conclusions",
+   "charge": 0,
+   "multiplicity": 1,
+   "geometry_file": "report/geom/P_A_full.xyz",
+   "evidence_ids": [
+    "ev_P_old",
+    "ev_audit_v3"
+   ]
+  },
+  {
+   "id": "P_planar_saddle",
+   "molecular_identity": "P, constrained planar-N saddle model",
+   "charge": 0,
+   "multiplicity": 1,
+   "geometry_file": "report/geom/P_planar_saddle.xyz",
+   "evidence_ids": [
+    "ev_P_planTS"
+   ]
+  },
+  {
+   "id": "P_vert_reflected",
+   "molecular_identity": "P, family-A minimum with N reflected through ipso plane, unrelaxed",
+   "charge": 0,
+   "multiplicity": 1,
+   "geometry_file": "report/geom/P_famA_vert.xyz",
+   "evidence_ids": [
+    "ev_P_vert",
+    "ev_audit_v3"
+   ]
+  },
+  {
+   "id": "CMD_A_origin",
+   "molecular_identity": "Pd-model complex, family-A locked grid origin (umbrella dihedral -147.25 deg in audit convention; xTB lock +145.80 deg; content R_N at det -2.915); Pd...Ctgt 5.21 A, carboxylate Oexo...Htgt 3.74 A",
+   "charge": 0,
+   "multiplicity": 1,
+   "geometry_file": "report/geom/LOCK_A_f0.xyz",
+   "evidence_ids": [
+    "ev_gridA",
+    "ev_lockvals",
+    "ev_lockstereo",
+    "ev_originA"
+   ]
+  },
+  {
+   "id": "CMD_B_origin",
+   "molecular_identity": "Pd-model complex, family-B locked grid origin (content S_N at det +2.616)",
+   "charge": 0,
+   "multiplicity": 1,
+   "geometry_file": "report/geom/LOCK_B_f0.xyz",
+   "evidence_ids": [
+    "ev_gridB",
+    "ev_lockvals",
+    "ev_lockstereo",
+    "ev_originB"
+   ]
+  },
+  {
+   "id": "CMD_A_PdC_corner",
+   "molecular_identity": "family-A grid, Pd-Ctgt contact corner (2.41 A) with H still on Ctgt; N nearly planar (h=-0.009 A, |det|=0.37 - descriptor ambiguous)",
+   "charge": 0,
+   "multiplicity": 1,
+   "geometry_file": "report/geom/CMD_A_corner.xyz",
+   "evidence_ids": [
+    "ev_cornerA",
+    "ev_lockvals",
+    "ev_lockstereo"
+   ]
+  },
+  {
+   "id": "CMD_B_PdC_corner",
+   "molecular_identity": "family-B grid, Pd-Ctgt corner (2.31 A, Oexo...H 3.68 A); N pyramidal (h=+0.24 A)",
+   "charge": 0,
+   "multiplicity": 1,
+   "geometry_file": "report/geom/CMD_B_corner.xyz",
+   "evidence_ids": [
+    "ev_cornerB",
+    "ev_lockvals",
+    "ev_lockstereo"
+   ]
+  },
+  {
+   "id": "CMD_B_transfer",
+   "molecular_identity": "family-B grid, H-transferred corner (Oexo...H 1.37 A, Pd-C 2.30 A)",
+   "charge": 0,
+   "multiplicity": 1,
+   "geometry_file": "report/geom/CMD_B_transfer.xyz",
+   "evidence_ids": [
+    "ev_cornerBT",
+    "ev_lockvals"
+   ]
+  },
+  {
+   "id": "CMD_A_end",
+   "molecular_identity": "family-A grid endpoint after full Oexo...H sweep (Pd-C 2.08 A, Oexo-H 1.00 A); N near planar (h=-0.031)",
+   "charge": 0,
+   "multiplicity": 1,
+   "geometry_file": "report/geom/CMD_A_palladacycle.xyz",
+   "evidence_ids": [
+    "ev_endA",
+    "ev_lockvals"
+   ]
+  },
+  {
+   "id": "C1_A_min",
+   "molecular_identity": "DFT r2SCAN-3c-optimized C1 Pd-complex structure whose file label maps (v3 audit) to content S_N family B",
+   "charge": 0,
+   "multiplicity": 1,
+   "geometry_file": "report/geom/C1_A_min.xyz",
+   "evidence_ids": [
+    "ev_c1a",
+    "ev_audit_v3"
+   ]
+  },
+  {
+   "id": "C1_B_min",
+   "molecular_identity": "DFT-optimized C1 structure, content R_N family A",
+   "charge": 0,
+   "multiplicity": 1,
+   "geometry_file": "report/geom/C1_B_min.xyz",
+   "evidence_ids": [
+    "ev_c1b",
+    "ev_audit_v3"
+   ]
+  },
+  {
+   "id": "C2_A_min",
+   "molecular_identity": "DFT-optimized C2 structure, content R_N family A",
+   "charge": 0,
+   "multiplicity": 1,
+   "geometry_file": "report/geom/C2_A_min.xyz",
+   "evidence_ids": [
+    "ev_c2a",
+    "ev_audit_v3"
+   ]
+  },
+  {
+   "id": "C2_B_min",
+   "molecular_identity": "DFT-optimized C2 structure, content S_N family B",
+   "charge": 0,
+   "multiplicity": 1,
+   "geometry_file": "report/geom/C2_B_min.xyz",
+   "evidence_ids": [
+    "ev_c2b",
+    "ev_audit_v3"
+   ]
+  },
+  {
+   "id": "C1_A_triplet",
+   "molecular_identity": "triplet single point of the C1_A geometry (spin sensitivity probe)",
+   "charge": 0,
+   "multiplicity": 3,
+   "geometry_file": "report/geom/C1_A_min.xyz",
+   "evidence_ids": [
+    "ev_trip"
+   ]
+  }
+ ],
+ "metrics": [
+  {
+   "id": "m_S_mirror_gap",
+   "quantity": "Gibbs-energy difference between family-B and family-A minima of S",
+   "value": 0.0135,
+   "unit": "kcal/mol",
+   "definition": "G(S_familyB_SN_min) - G(S_familyA_RN_min) = +0.0135 (B slightly above A); expected exactly 0 for a mirror pair, so this is the numerical residue of the two independent optimizations, not a physical preference.",
+   "reference_states": [
+    "S_familyA_RN_min"
+   ],
+   "conditions": {
+    "method": "r2SCAN-3c CPCM(MeCN) Opt+Freq",
+    "T_K": 353.15
+   },
+   "evidence_ids": [
+    "ev_S_minima",
+    "ev_ladder"
+   ]
+  },
+  {
+   "id": "m_dG_inv_S",
+   "quantity": "activation requirement (model) for azepine N inversion of isolated S",
+   "value": 2.54,
+   "unit": "kcal/mol",
+   "definition": "G(S_planar_saddle) - min(G(S_A),G(S_B)); constrained planar-N saddle model",
+   "reference_states": [
+    "S_familyA_RN_min",
+    "S_planar_saddle"
+   ],
+   "conditions": {
+    "method": "r2SCAN-3c CPCM(MeCN)",
+    "T_K": 353.15
+   },
+   "evidence_ids": [
+    "ev_S_planTS",
+    "ev_S_minima",
+    "ev_ladder"
+   ]
+  },
+  {
+   "id": "m_dG_inv_S_B3LYP",
+   "quantity": "cross-check inversion barrier of S at B3LYP-D4/def2-SVP level",
+   "value": 1.18,
+   "unit": "kcal/mol",
+   "definition": "E(saddle) - E(min) electronic energies, same geometries",
+   "reference_states": [
+    "S_familyA_RN_min",
+    "S_planar_saddle"
+   ],
+   "conditions": {
+    "method": "B3LYP D4 def2-SVP CPCM(MeCN)",
+    "T_K": "0 K electronic"
+   },
+   "evidence_ids": [
+    "ev_b3",
+    "ev_ladder"
+   ]
+  },
+  {
+   "id": "m_gate_S",
+   "quantity": "vertical (unrelaxed) umbrella-inversion gate for S",
+   "value": 38.18,
+   "unit": "kcal/mol",
+   "definition": "E(N-reflected frozen structure) - E(relaxed family-B minimum) at r2SCAN-3c CPCM(MeCN); upper bound on the pure inversion coordinate before any geometric relaxation",
+   "reference_states": [
+    "S_familyB_SN_min",
+    "S_vert_reflected"
+   ],
+   "conditions": {
+    "T_K": "0 K electronic"
+   },
+   "evidence_ids": [
+    "ev_S_vert",
+    "ev_audit_v3",
+    "ev_ladder"
+   ]
+  },
+  {
+   "id": "m_k_S_353",
+   "quantity": "Eyring first-order interconversion rate constant for isolated S",
+   "value": 58820000000000.0,
+   "unit": "1/s",
+   "definition": "k=(kB*353.15/h)*exp(-m_dG_inv_S/(R*353.15))",
+   "reference_states": [
+    "S_planar_saddle"
+   ],
+   "conditions": {
+    "T_K": 353.15
+   },
+   "evidence_ids": [
+    "ev_ladder",
+    "ev_S_planTS"
+   ]
+  },
+  {
+   "id": "m_P_mirror_gap",
+   "quantity": "Gibbs-energy difference between mirror minima of P",
+   "value": 0.0064,
+   "unit": "kcal/mol",
+   "definition": "G(P_familyB_SN_min) - G(P_familyA_RN_min) = +0.0064; mirror-pair degeneracy residue (B is the exact geometric mirror of A, optimized independently).",
+   "reference_states": [
+    "P_familyA_RN_min",
+    "P_familyB_SN_min"
+   ],
+   "conditions": {
+    "method": "r2SCAN-3c CPCM(octane) Opt+Freq",
+    "T_K": 398.15
+   },
+   "evidence_ids": [
+    "ev_P_mirror",
+    "ev_ladder"
+   ]
+  },
+  {
+   "id": "m_dG_inv_P",
+   "quantity": "activation requirement (model) for azepine N inversion of isolated P",
+   "value": 1.44,
+   "unit": "kcal/mol",
+   "definition": "G(P_planar_saddle) - min(G(P_A),G(P_B mirror)); constrained planar-N saddle model",
+   "reference_states": [
+    "P_familyA_RN_min",
+    "P_planar_saddle"
+   ],
+   "conditions": {
+    "method": "r2SCAN-3c CPCM(octane)",
+    "T_K": 398.15
+   },
+   "evidence_ids": [
+    "ev_P_planTS",
+    "ev_P_minima",
+    "ev_ladder"
+   ]
+  },
+  {
+   "id": "m_gate_P",
+   "quantity": "vertical (unrelaxed) umbrella-inversion gate for P",
+   "value": 32.89,
+   "unit": "kcal/mol",
+   "definition": "E(N-reflected frozen) - E(relaxed family-A minimum), r2SCAN-3c CPCM(octane)",
+   "reference_states": [
+    "P_familyA_RN_min",
+    "P_vert_reflected"
+   ],
+   "conditions": {
+    "T_K": "0 K electronic"
+   },
+   "evidence_ids": [
+    "ev_P_vert",
+    "ev_ladder"
+   ]
+  },
+  {
+   "id": "m_k_P_398",
+   "quantity": "Eyring first-order interconversion rate constant for isolated P",
+   "value": 400900000000000.0,
+   "unit": "1/s",
+   "definition": "k=(kB*398.15/h)*exp(-m_dG_inv_P/(R*398.15))",
+   "reference_states": [
+    "P_planar_saddle"
+   ],
+   "conditions": {
+    "T_K": 398.15
+   },
+   "evidence_ids": [
+    "ev_ladder"
+   ]
+  },
+  {
+   "id": "m_umbrella_S",
+   "quantity": "maximum of the umbrella-dihedral relaxed scan for isolated S (GFN2-xTB/ALPB-MeCN)",
+   "value": 6.88,
+   "unit": "kcal/mol",
+   "definition": "max Erel over 30-frame dihedral sweep 147.5 -> -147.5 deg connecting the two family contents",
+   "reference_states": [],
+   "conditions": {
+    "method": "xtb 6.7.1 GFN2 --alpb acetonitrile",
+    "T_K": "electronic",
+    "observation_provenance": [
+     "S_umbrella_start"
+    ]
+   },
+   "evidence_ids": [
+    "ev_umbS",
+    "ev_umbrella"
+   ]
+  },
+  {
+   "id": "m_umbrella_P",
+   "quantity": "maximum of the umbrella-dihedral relaxed scan for isolated P",
+   "value": 8.33,
+   "unit": "kcal/mol",
+   "definition": "same as m_umbrella_S on P (octane surrogate: ALPB hexadecane after ALPB octane was rejected as unparametrized)",
+   "reference_states": [],
+   "conditions": {
+    "method": "xtb 6.7.1 GFN2 --alpb hexadecane",
+    "T_K": "electronic",
+    "observation_provenance": [
+     "P_umbrella_start"
+    ]
+   },
+   "evidence_ids": [
+    "ev_umbP",
+    "ev_umbrella"
+   ]
+  },
+  {
+   "id": "m_cmdA_corner_preorg",
+   "quantity": "family-A preorganization to the CMD Pd-C corner (locked grid)",
+   "value": 20.78,
+   "unit": "kcal/mol",
+   "definition": "E_xTB(corner)-E_xTB(origin), same grid; DFT single-point difference 69.29 kcal/mol on the same geometries",
+   "reference_states": [
+    "CMD_A_origin",
+    "CMD_A_PdC_corner"
+   ],
+   "conditions": {
+    "method": "GFN2-xTB ALPB MeCN + r2SCAN-3c SP CPCM(MeCN)"
+   },
+   "evidence_ids": [
+    "ev_gridA",
+    "ev_cornerA",
+    "ev_originA",
+    "ev_ladder"
+   ]
+  },
+  {
+   "id": "m_cmdB_corner_preorg",
+   "quantity": "family-B preorganization to the CMD Pd-C corner (locked grid)",
+   "value": -12.44,
+   "unit": "kcal/mol",
+   "definition": "E_xTB(corner)-E_xTB(origin); DFT single-point difference -15.16 kcal/mol",
+   "reference_states": [
+    "CMD_B_origin",
+    "CMD_B_PdC_corner"
+   ],
+   "conditions": {
+    "method": "as m_cmdA_corner_preorg"
+   },
+   "evidence_ids": [
+    "ev_gridB",
+    "ev_cornerB",
+    "ev_originB",
+    "ev_ladder"
+   ]
+  },
+  {
+   "id": "m_dd_corner_dft",
+   "quantity": "matched family-A minus family-B corner preorganization difference (configuration-distinguishing quantity, model-limited)",
+   "value": 84.45,
+   "unit": "kcal/mol",
+   "definition": "Erel_DFT(CMD_A_PdC_corner | origin A) - Erel_DFT(CMD_B_PdC_corner | origin B); xTB analogue 33.22",
+   "reference_states": [
+    "CMD_A_PdC_corner",
+    "CMD_B_PdC_corner"
+   ],
+   "conditions": {
+    "method": "r2SCAN-3c SP on matched xTB frames"
+   },
+   "evidence_ids": [
+    "ev_ladder"
+   ]
+  },
+  {
+   "id": "m_ddG_95ee_353",
+   "quantity": "activation-free-energy difference required for 95% ee",
+   "value": 2.571,
+   "unit": "kcal/mol",
+   "definition": "RT ln((1+0.95)/(1-0.95)) = RT ln 39",
+   "reference_states": [],
+   "conditions": {
+    "T_K": 353.15,
+    "observation_provenance": [
+     "supplied observation: 95% ee"
+    ]
+   },
+   "evidence_ids": [
+    "ev_ee",
+    "ev_ladder"
+   ]
+  },
+  {
+   "id": "m_ddG_95ee_363",
+   "quantity": "same at nominal reaction temperature (90 C)",
+   "value": 2.644,
+   "unit": "kcal/mol",
+   "definition": "RT ln 39",
+   "reference_states": [],
+   "conditions": {
+    "T_K": 363.15,
+    "observation_provenance": [
+     "supplied observation: 95% ee"
+    ]
+   },
+   "evidence_ids": [
+    "ev_ee",
+    "ev_ladder"
+   ]
+  },
+  {
+   "id": "m_ddG_95ee_398",
+   "quantity": "same at 125 C",
+   "value": 2.899,
+   "unit": "kcal/mol",
+   "definition": "RT ln 39",
+   "reference_states": [],
+   "conditions": {
+    "T_K": 398.15,
+    "observation_provenance": [
+     "supplied observation: 95% ee"
+    ]
+   },
+   "evidence_ids": [
+    "ev_ee",
+    "ev_ladder"
+   ]
+  },
+  {
+   "id": "m_k_rac_P_obs",
+   "quantity": "observed first-order racemization rate constant of isolated P from ee decay 95->87% in 2 h",
+   "value": 1.222e-05,
+   "unit": "1/s",
+   "definition": "k_rac = ln(ee0/ee_t)/(2*3600 s); mirror-pair inversion k_inv = k_rac/2 = 6.109e-06 1/s",
+   "reference_states": [],
+   "conditions": {
+    "T_K": "373-403 (observed at 100-130 C, 2 h)",
+    "observation_provenance": [
+     "supplied observation: P ee retention"
+    ]
+   },
+   "evidence_ids": [
+    "ev_ladder"
+   ]
+  },
+  {
+   "id": "m_dG_inv_P_implied",
+   "quantity": "effective inversion barrier implied by the observed P racemization",
+   "value": 36.6,
+   "unit": "kcal/mol",
+   "definition": "Eyring inversion of k_inv=6.109e-06 1/s; range 35.1 (373 K) - 38.0 (403 K)",
+   "reference_states": [],
+   "conditions": {
+    "T_K": 398.15,
+    "model": "rate_model",
+    "observation_provenance": [
+     "supplied observation: P ee retention"
+    ]
+   },
+   "evidence_ids": [
+    "ev_ladder"
+   ]
+  },
+  {
+   "id": "m_spin_split",
+   "quantity": "singlet-triplet energy gap of the C1_A model complex geometry",
+   "value": 1.34,
+   "unit": "kcal/mol",
+   "definition": "E_singlet(C1_A) - E_triplet(C1_A); triplet lower by this amount",
+   "reference_states": [
+    "C1_A_min",
+    "C1_A_triplet"
+   ],
+   "conditions": {
+    "method": "r2SCAN-3c CPCM(MeCN) SP"
+   },
+   "evidence_ids": [
+    "ev_trip",
+    "ev_sp"
+   ]
+  }
+ ],
+ "claims": [
+  {
+   "id": "c_families",
+   "text": "Both nitrogen configurations are mapped consistently to families under one calibrated geometric CIP rule (family A = R_N, family B = S_N) across all 30+ pipeline geometries of S, P and the Pd complexes; the two free-molecule families are exact mirror sets with residual Gibbs splittings of 0.014 (S) and 0.006 (P) kcal/mol, i.e. enantiomeric to numerical precision.",
+   "metric_ids": [
+    "m_S_mirror_gap",
+    "m_P_mirror_gap"
+   ],
+   "evidence_ids": [
+    "ev_audit_v3",
+    "ev_S_minima",
+    "ev_P_mirror",
+    "ev_lockstereo"
+   ],
+   "limitations": [
+    "the azepine N is not resolvable by RDKit's automated CIP labeler; descriptor validity rests on the CHFClBr calibration and the fixed SMILES-priority convention",
+    "sign convention of the umbrella dihedral differs between xTB's internal definition and the audit atan2 convention; configuration identity is therefore carried by det-based descriptor plus grid-lineage, not by the signed dihedral value alone"
+   ]
+  },
+  {
+   "id": "c_connected_routes",
+   "text": "Connected productive routes exist from both A and B to P: each family reaches a geometry-relaxed Pd-C contact corner of the CMD model; the family-B corner lies 12-15 kcal/mol BELOW its own chelate origin while the family-A corner lies 21-69 kcal/mol above (xTB/DFT respectively); balanced component inventories (S + Pd-complex model -> palladacycle corner; plus acrylate relay) and a matched umbrella-connection (A->B interconversion path for isolated S at 2.54 kcal/mol) complete the connectivity from either configuration to the common product family.",
+   "metric_ids": [
+    "m_cmdA_corner_preorg",
+    "m_cmdB_corner_preorg",
+    "m_dd_corner_dft",
+    "m_dG_inv_S"
+   ],
+   "evidence_ids": [
+    "ev_gridA",
+    "ev_gridB",
+    "ev_originA",
+    "ev_originB",
+    "ev_cornerA",
+    "ev_cornerB",
+    "ev_cornerBT",
+    "ev_endA",
+    "ev_ladder"
+   ],
+   "limitations": [
+    "model-limited: corner structures are partially inverted at N (h -> 0, descriptor ambiguous), so the A/B comparison is a locked-coordinate comparison, not a validated pair of CMD transition states",
+    "activation requirements quoted for the complex are electronic single points without thermal correction; absolute values carry method error well beyond the 2.6 kcal/mol ee window",
+    "product-forming steps after CMD (insertion/reductive elimination/Ag reoxidation) are out of scope by task definition"
+   ]
+  },
+  {
+   "id": "c_distinguishing_step",
+   "text": "The configuration-distinguishing event is the Pd-C bond-forming CMD encounter on the complexed substrate: isolated-S inversion (2.54 kcal/mol) and its Eyring rate (≈6e13 1/s) keep the two families in rapid equilibrium at 353 K (consistent with recovered S ee = 0%), while the matched locked-corner energies differ by 33-84 kcal/mol in favor of the B pathway (Curtin-Hammett regime). The observed 95% ee corresponds to only 2.57-2.90 kcal/mol of matched activation-Gibbs difference, so the product enrichment is compatible with B being the productive configuration, but the magnitude of the computed matched difference is not quantitatively reconcilable with that window in this truncated model.",
+   "metric_ids": [
+    "m_k_S_353",
+    "m_dd_corner_dft",
+    "m_ddG_95ee_353",
+    "m_ddG_95ee_363",
+    "m_ddG_95ee_398"
+   ],
+   "evidence_ids": [
+    "ev_ladder",
+    "ev_S_planTS",
+    "ev_gridA",
+    "ev_gridB"
+   ],
+   "limitations": [
+    "the ee-consistency claim is directional (which family is productive), not a predicted ee",
+    "reaction medium contains AgNO3 and acrylate whose coordination could reorder the corner ladder; not modeled",
+    "no validated first-order saddle for either complexed CMD step exists, hence 'matched Gibbs activation energies' are approximated by corner-relative electronic energies"
+   ]
+  },
+  {
+   "id": "c_persistence_S",
+   "text": "Isolated S in MeCN at 353.15 K is configurationally labile: model inversion barrier 2.54 kcal/mol (r2SCAN-3c CPCM; B3LYP-D4 cross-check 1.18 kcal/mol electronic; GFN2 umbrella scan ceiling 6.88 kcal/mol; unrelaxed vertical gate 38.2 kcal/mol showing the barrier is relaxation-gated), half-life ~1e-14 s - fully consistent with the observation that recovered S shows 0% ee.",
+   "metric_ids": [
+    "m_dG_inv_S",
+    "m_dG_inv_S_B3LYP",
+    "m_umbrella_S",
+    "m_gate_S",
+    "m_k_S_353"
+   ],
+   "evidence_ids": [
+    "ev_S_planTS",
+    "ev_S_minima",
+    "ev_b3",
+    "ev_umbS",
+    "ev_S_vert",
+    "ev_ladder"
+   ],
+   "limitations": [
+    "the saddle model is a constrained planar-N stationary point (single shallow imaginary frequency -7.4 cm-1, coordinate contaminated by soft modes); it brackets rather than pins the true free-energy maximum",
+    "tunneling not considered (irrelevant at 2.5 kcal/mol)"
+   ]
+  },
+  {
+   "id": "c_persistence_P",
+   "text": "Isolated P in n-octane at 398.15 K is computed to be even MORE labile than S as an isolated molecule: barrier 1.44 kcal/mol (k ~ 4e14 1/s, vertical gate 32.9 kcal/mol), which is formally INCONSISTENT with the supplied observation that P retains 87% of its 95% ee after 2 h at 100-130 C; that observation implies an effective racemization barrier of 35.1-38.0 kcal/mol (k_inv 6.1e-6 1/s). The isolated-umbrella mechanism alone cannot account for P persistence; retention therefore requires additional physics (aggregation/crystal-phase effects, conformational gating by the E-crotonate and rotors, or a racemization pathway needing bond reorganization) outside this model. No same-condition rate ordering between the S and P experiments is claimed (different solvent and T; observation-derived k not comparable to computed k under different conditions).",
+   "metric_ids": [
+    "m_dG_inv_P",
+    "m_k_P_398",
+    "m_gate_P",
+    "m_k_rac_P_obs",
+    "m_dG_inv_P_implied"
+   ],
+   "evidence_ids": [
+    "ev_P_planTS",
+    "ev_P_minima",
+    "ev_P_vert",
+    "ev_ladder"
+   ],
+   "limitations": [
+    "constrained saddle with zero reported imaginary modes - documented TS-character limitation",
+    "n-octane modeled as CPCM dielectric continuum only; observation medium is bulk hydrocarbon at high dilution unknown",
+    "implied 35-38 kcal/mol derives from supplied observation arithmetic, not from a computed TS"
+   ]
+  },
+  {
+   "id": "c_integration",
+   "text": "Integrated picture supported by these computations: rapid N-inversion of free S establishes Curtin-Hammett conditions; the chelated Pd(II)/CMD step is the configuration-distinguishing event, preorganizing far better toward one nitrogen configuration (family B = S_N content in our locked model); the product is formed configurationally enriched because only the matched corner approaches the 2.6 kcal/mol window scale of a selective single barrier, while isolated-P inversion computed at 1.4 kcal/mol shows that observed ee retention of P is NOT explained by intrinsic umbrella instability - retention must come from the same environmental/gating physics that raises any real racemization barrier to ~35 kcal/mol. A complete dynamic kinetic resolution model (explicit Ag/base turnover, full insertion energetics, solvated dynamics) is NOT established by this work; it remains a bounded inference.",
+   "metric_ids": [
+    "m_dG_inv_S",
+    "m_dd_corner_dft",
+    "m_dG_inv_P",
+    "m_dG_inv_P_implied",
+    "m_ddG_95ee_363"
+   ],
+   "evidence_ids": [
+    "ev_ladder",
+    "ev_S_planTS",
+    "ev_P_planTS",
+    "ev_gridA",
+    "ev_gridB"
+   ],
+   "limitations": [
+    "directional/qualitative integration; the sign of the ee-favorable family rests on locked-grid lineage whose corner descriptors are ambiguous (see c_connected_routes limitations)"
+   ]
+  }
+ ],
+ "evidence": [
+  {
+   "id": "ev_S_minima",
+   "native_input": "outputs/orca_inputs/S_A_min.inp",
+   "native_output": "outputs/execution_jobs/job_d4b86d81af80432ea7475625d7b68a09/stdout.log; outputs/execution_jobs/job_cf0019769db64d6a9a8850df13886b70/stdout.log",
+   "geometry_files": [
+    "report/geom/S_familyA_RN_min.xyz",
+    "report/geom/S_familyB_SN_min.xyz"
+   ],
+   "calculation_type": "ORCA 6.1.1 r2SCAN-3c Opt+Freq CPCM(MecN), %freq Temp 353.15 QuasiRRHO true QRRHORefFreq 25",
+   "settings": {
+    "G_A_Eh": -1332.18569819,
+    "G_B_Eh": -1332.18571975,
+    "imaginary_modes": 0
+   },
+   "validation": {
+    "convergence": "both optimizations and frequency calculations terminated normally (ORCA normal termination), 0 imaginary frequencies, SCF converged",
+    "assignment": "v3 audit: content-named file S_familyA_RN_min.xyz (= S_B_dft, det -2.918 -> R_N); S_familyB_SN_min.xyz (= S_A_dft, det +2.914 -> S_N); energy B-A = +0.0135 kcal/mol"
+   }
+  },
+  {
+   "id": "ev_S_planTS",
+   "native_input": "outputs/orca_inputs/S_planTS.inp",
+   "native_output": "outputs/execution_jobs/job_df9fe38709b744458cf93d6eb859e056/stdout.log",
+   "geometry_files": [
+    "report/geom/S_planar_saddle.xyz"
+   ],
+   "calculation_type": "ORCA r2SCAN-3c Opt+Freq CPCM(MecN) with three 120-deg angle constraints at N (MaxIter 0), Temp 353.15 QRRHO 25",
+   "settings": {
+    "G_Eh": -1332.1816661,
+    "imaginary": "-7.36 cm-1"
+   },
+   "validation": {
+    "convergence": "constrained optimization converged, SCF converged; one shallow imaginary mode only",
+    "assignment": "sum of three ipso-N angles = 360.0 deg; v3 audit classifies residual R_N-side structure; planarity documented in report/analysis/inversion_ts_status.json"
+   }
+  },
+  {
+   "id": "ev_P_minima",
+   "native_input": "outputs/orca_inputs/P_B_min.inp",
+   "native_output": "outputs/execution_jobs/job_f1970528d2c14403b1163ac300995e17/stdout.log",
+   "geometry_files": [
+    "report/geom/P_familyA_RN_min.xyz"
+   ],
+   "calculation_type": "ORCA r2SCAN-3c Opt+Freq CPCM(octane), Temp 398.15 QuasiRRHO 25",
+   "settings": {
+    "G_Eh": -1755.18185911,
+    "imaginary_modes": 0
+   },
+   "validation": {
+    "convergence": "normal termination, 0 imaginary modes",
+    "assignment": "v3 audit det -2.898 -> R_N family A"
+   }
+  },
+  {
+   "id": "ev_P_mirror",
+   "native_input": "outputs/orca_inputs/P_A_mirror.inp",
+   "native_output": "outputs/execution_jobs/job_e433cab0403249e298bfe8b82760684b/stdout.log",
+   "geometry_files": [
+    "report/geom/P_familyB_SN_min.xyz"
+   ],
+   "calculation_type": "ORCA r2SCAN-3c Opt+Freq CPCM(octane) TightSCF, Temp 398.15",
+   "settings": {
+    "G_Eh": -1755.18184886
+   },
+   "validation": {
+    "convergence": "0 imaginary modes",
+    "assignment": "exact mirror of P_familyA_RN_min reconstructed from coordinates; det +2.898 -> S_N; energy matches partner to 0.0064 kcal/mol"
+   }
+  },
+  {
+   "id": "ev_P_old",
+   "native_input": "outputs/orca_inputs/P_A_min.inp",
+   "native_output": "outputs/execution_jobs/job_8d0432c75277415caf520649a8a4487a/stdout.log",
+   "geometry_files": [
+    "report/geom/P_A_full.xyz"
+   ],
+   "calculation_type": "ORCA r2SCAN-3c Opt+Freq CPCM(octane), Temp 398.15",
+   "settings": {
+    "G_Eh": -1755.19276655,
+    "imaginary": 1
+   },
+   "validation": {
+    "convergence": "one imaginary mode present; retained as artifact",
+    "assignment": "v3 audit det -1.367, h_A=0.02 A: near-planar N - not a true minimum; excluded from all conclusions"
+   }
+  },
+  {
+   "id": "ev_P_planTS",
+   "native_input": "outputs/orca_inputs/P_planTS.inp",
+   "native_output": "outputs/execution_jobs/job_ea3db6231ae5439d8470545056bd207d/stdout.log",
+   "geometry_files": [
+    "report/geom/P_planar_saddle.xyz"
+   ],
+   "calculation_type": "ORCA r2SCAN-3c Opt+Freq CPCM(octane) TightSCF, three 120-deg constraints, Temp 398.15 QRRHO 25",
+   "settings": {
+    "G_Eh": -1755.17956274,
+    "imaginary": 0
+   },
+   "validation": {
+    "convergence": "SCF converged; lowest real mode 9.55 cm-1",
+    "assignment": "constrained planar-N geometry (h=0.06 A residual out-of-plane); zero imaginary modes is a constraint artifact - documented as model limitation, not TS proof"
+   }
+  },
+  {
+   "id": "ev_S_vert",
+   "native_input": "outputs/orca_inputs/S_vert.inp",
+   "native_output": "outputs/execution_jobs/job_30a3e70ec70e4c2b8bdbfa5bc7f685ce/stdout.log",
+   "geometry_files": [
+    "report/geom/S_famA_vert.xyz"
+   ],
+   "calculation_type": "ORCA r2SCAN-3c CPCM(MecN) single point on N-reflected frozen geometry",
+   "settings": {
+    "E_Eh": -1332.388542459803
+   },
+   "validation": {
+    "convergence": "normal termination",
+    "assignment": "audit contacts: shortest nonbonded N-reflected distance 2.16 A (report/analysis/stereo_audit_v3.json S_B_dft_vert_contacts)"
+   }
+  },
+  {
+   "id": "ev_P_vert",
+   "native_input": "outputs/orca_inputs/P_vert.inp",
+   "native_output": "outputs/execution_jobs/job_ecee7edd911545a3b474ee572e898443/stdout.log",
+   "geometry_files": [
+    "report/geom/P_famA_vert.xyz"
+   ],
+   "calculation_type": "ORCA r2SCAN-3c CPCM(octane) SP on reflected geometry",
+   "settings": {
+    "E_Eh": -1755.518553756229
+   },
+   "validation": {
+    "convergence": "normal termination",
+    "assignment": "min contact 2.17 A; same construction as ev_S_vert"
+   }
+  },
+  {
+   "id": "ev_b3",
+   "native_input": "outputs/orca_inputs/b3_S_sad.inp",
+   "native_output": "outputs/execution_jobs/job_4d6078f9edc0414d9a5d03e6cccd7bbb/stdout.log; outputs/execution_jobs/job_e5bb2f4c9f3a4a7c8a438c4d6b65c054/stdout.log; outputs/execution_jobs/job_e503f694ae7343e59d686e71cc900a4f/stdout.log",
+   "calculation_type": "ORCA B3LYP D4 def2-SVP CPCM(MecN) single points on r2SCAN-3c structures",
+   "settings": {
+    "E_min1": -1331.063272216729,
+    "E_min2": -1331.063297942488,
+    "E_sad": -1331.061411394866
+   },
+   "validation": {
+    "convergence": "SCF converged (normal termination)",
+    "assignment": "functional cross-check of the low barrier: 1.18 kcal/mol"
+   }
+  },
+  {
+   "id": "ev_umbS",
+   "native_input": "outputs/inv/S_umbrella.inp",
+   "native_output": "outputs/execution_jobs/job_f11e7ad8509343ae9696a7456324638b/xtbscan.log",
+   "geometry_files": [
+    "report/geom/S_umbrella_start.xyz"
+   ],
+   "calculation_type": "xtb 6.7.1 GFN2-xTB constrained umbrella-dihedral relaxed scan, 30 frames, --alpb acetonitrile",
+   "settings": {
+    "max_Erel_kcal": 6.88
+   },
+   "validation": {
+    "convergence": "scan completed",
+    "assignment": "profile connects R_N start content to S_N content (report/analysis/inversion_umbrella.json rows carry per-frame det descriptor)"
+   }
+  },
+  {
+   "id": "ev_umbP",
+   "native_input": "outputs/inv/P_umbrella.inp",
+   "native_output": "outputs/execution_jobs/job_1e5383359768457faa14b99a5a1c0837/xtbscan.log",
+   "geometry_files": [
+    "report/geom/P_umbrella_start.xyz"
+   ],
+   "calculation_type": "xtb GFN2 umbrella scan --alpb hexadecane (surrogate: ALPB has no octane parametrization)",
+   "settings": {
+    "max_Erel_kcal": 8.33
+   },
+   "validation": {
+    "convergence": "scan completed",
+    "assignment": "same profile protocol as ev_umbS"
+   }
+  },
+  {
+   "id": "ev_audit_v3",
+   "native_input": "code/final_audit_v3.py",
+   "native_output": "outputs/execution_jobs/job_b59aeaaf94b647c686843e31a7b21aba/outputs/audit3/stereo_audit_v3.json",
+   "geometry_files": [
+    "report/analysis/stereo_audit_v3.json"
+   ],
+   "calculation_type": "programmable analysis (runtime core): geometric CIP audit of every pipeline structure + vertical-reflection generators; descriptor rule calibrated in jobs job_807f187d.../job_073e65fa... against rdCIPLabeler on CHFClBr",
+   "settings": {
+    "priority_order": "supplied SMILES atom order, N0-excluded pyridyl test, asserted per-structure checks"
+   },
+   "validation": {
+    "convergence": "all 30 structures audited with passing geometric identity checks (CF3 order, pyridyl N distance)",
+    "assignment": "authoritative family labels used throughout results.json"
+   }
+  },
+  {
+   "id": "ev_gridA",
+   "native_input": "outputs/cmd/LOCK_A.inp",
+   "native_output": "outputs/execution_jobs/job_12aae772473242d699cc75fbd6fe0503/xtbscan.log",
+   "geometry_files": [
+    "report/geom/LOCK_A.xyz"
+   ],
+   "calculation_type": "xtb GFN2 nested 2D relaxed scan (Pd...Ctgt 5.40->2.05, Oexo...H 3.65->0.98) with chelate + umbrella-dihedral lock, ALPB MeCN, 28 frames",
+   "settings": {
+    "corner_frame": 12,
+    "dihedral_lock_deg": 145.8
+   },
+   "validation": {
+    "convergence": "completed",
+    "assignment": "per-frame det descriptor tracking in report/analysis/cmd_locked_grids.json; flips at intermediate frames documented"
+   }
+  },
+  {
+   "id": "ev_gridB",
+   "native_input": "outputs/cmd/LOCK_B.inp",
+   "native_output": "outputs/execution_jobs/job_bbc43a30509a4122ae58e98ec1b9c567/xtbscan.log",
+   "geometry_files": [
+    "report/geom/LOCK_B.xyz"
+   ],
+   "calculation_type": "same as ev_gridA, dihedral lock -152.14 deg (family-B lineage)",
+   "settings": {
+    "corner_frame": 13
+   },
+   "validation": {
+    "convergence": "completed",
+    "assignment": "see cmd_locked_grids.json B profile"
+   }
+  },
+  {
+   "id": "ev_originA",
+   "native_input": "outputs/orca_inputs/LOCK_A_origin_sp.inp",
+   "native_output": "outputs/execution_jobs/job_acc0ec2f59f44657b8c4534c152d0a9c/stdout.log",
+   "geometry_files": [
+    "report/geom/LOCK_A_f0.xyz"
+   ],
+   "calculation_type": "ORCA r2SCAN-3c CPCM(MecN) SP on grid-origin frame (extracted by job job_77ce38c0...)",
+   "settings": {
+    "E_Eh": -1934.248192559608
+   },
+   "validation": {
+    "convergence": "SCF converged",
+    "assignment": "common reference for family-A ladder"
+   }
+  },
+  {
+   "id": "ev_originB",
+   "native_input": "outputs/orca_inputs/LOCK_B_origin_sp.inp",
+   "native_output": "outputs/execution_jobs/job_c5c1a5ea4f6348a98c83be75f4afa2f9/stdout.log",
+   "geometry_files": [
+    "report/geom/LOCK_B_f0.xyz"
+   ],
+   "calculation_type": "as ev_originA",
+   "settings": {
+    "E_Eh": -1934.222725551393
+   },
+   "validation": {
+    "convergence": "SCF converged",
+    "assignment": "common reference for family-B ladder"
+   }
+  },
+  {
+   "id": "ev_cornerA",
+   "native_input": "outputs/orca_inputs/A_rn_PdCcorner_sp.inp",
+   "native_output": "outputs/execution_jobs/job_0bb4763fad9d4c2f8578b9cd894817e9/stdout.log",
+   "geometry_files": [
+    "report/geom/CMD_A_corner.xyz"
+   ],
+   "calculation_type": "ORCA r2SCAN-3c CPCM(MecN) SP, locked grid A corner frame",
+   "settings": {
+    "E_Eh": -1934.137778066548
+   },
+   "validation": {
+    "convergence": "SCF converged",
+    "assignment": "lockvals.json: Pd-C 2.406 A; near-planar N flagged"
+   }
+  },
+  {
+   "id": "ev_cornerB",
+   "native_input": "outputs/orca_inputs/B_sn_PdCcorner_sp.inp",
+   "native_output": "outputs/execution_jobs/job_e0a8e52a93fa48ad8faf8a7ebd467692/stdout.log",
+   "geometry_files": [
+    "report/geom/CMD_B_corner.xyz"
+   ],
+   "calculation_type": "as ev_cornerA (B grid frame 13)",
+   "settings": {
+    "E_Eh": -1934.246877024319
+   },
+   "validation": {
+    "convergence": "SCF converged",
+    "assignment": "Pd-C 2.312 A, h=0.236 A pyramidal"
+   }
+  },
+  {
+   "id": "ev_cornerBT",
+   "native_input": "outputs/orca_inputs/B_sn_transfcorner_sp.inp",
+   "native_output": "outputs/execution_jobs/job_8774758288db4a0a9785f442ab8898d1/stdout.log",
+   "geometry_files": [
+    "report/geom/CMD_B_transfer.xyz"
+   ],
+   "calculation_type": "as ev_cornerA (B grid frame 26)",
+   "settings": {
+    "E_Eh": -1934.184191330309
+   },
+   "validation": {
+    "convergence": "SCF converged",
+    "assignment": "H transferred to carboxylate (O-H 1.374 A)"
+   }
+  },
+  {
+   "id": "ev_endA",
+   "native_input": "outputs/orca_inputs/A_rn_end_sp.inp",
+   "native_output": "outputs/execution_jobs/job_88da5aa3ba794347b649c2b83e20a23b/stdout.log",
+   "geometry_files": [
+    "report/geom/CMD_A_palladacycle.xyz"
+   ],
+   "calculation_type": "as ev_cornerA (A grid endpoint)",
+   "settings": {
+    "E_Eh": -1934.1132892246
+   },
+   "validation": {
+    "convergence": "SCF converged",
+    "assignment": "palladacycle-like (Pd-C 2.078 A) but endpoint after 47-kcal xTB climb"
+   }
+  },
+  {
+   "id": "ev_lockvals",
+   "native_input": "code/extract_lockvals.py",
+   "native_output": "outputs/execution_jobs/job_fb8e938b0768428a9d855331910d1334/report/analysis/lockvals.json",
+   "geometry_files": [
+    "report/analysis/lockvals.json"
+   ],
+   "calculation_type": "programmable analysis: lock-coordinate audit (all Pd-N/O/C distances, umbrella dihedral) of the six ladder geometries",
+   "settings": {
+    "atom_order": "asserted 59-atom staged order identical to C1 assembly"
+   },
+   "validation": {
+    "convergence": "n/a",
+    "assignment": "confirms constraint values actually imposed at every ladder point"
+   }
+  },
+  {
+   "id": "ev_lockstereo",
+   "native_input": "code/audit_lock_ladder_stereo.py",
+   "native_output": "outputs/execution_jobs/job_8fadc91867fd435f8d64714b14d832c0/report/analysis/lockstereo.json",
+   "geometry_files": [
+    "report/analysis/lockstereo.json"
+   ],
+   "calculation_type": "programmable analysis: v3-rule descriptor audit of ladder geometries",
+   "settings": {
+    "ambiguous": [
+     "CMD_A_PdC_corner det 0.366",
+     "CMD_A_end det 1.518 h=-0.031"
+    ]
+   },
+   "validation": {
+    "convergence": "n/a",
+    "assignment": "origin structures carry unambiguous R_N / S_N content"
+   }
+  },
+  {
+   "id": "ev_ladder",
+   "native_input": "code/final_ladder_arithmetic.py",
+   "native_output": "outputs/execution_jobs/job_29de1d7831f0493b9ee3265d1cd89328/report/analysis/cmd_locked_ladder_v3.json",
+   "geometry_files": [
+    "report/analysis/cmd_locked_ladder_v3.json"
+   ],
+   "calculation_type": "programmable analysis: consolidated arithmetic (AU->kcal conversions 627.509474, Eyring, ee closed forms) over collected job energies",
+   "settings": {
+    "inputs": "all Eh values copied verbatim from the job stdout logs cited by other evidence entries"
+   },
+   "validation": {
+    "convergence": "n/a",
+    "assignment": "every metric with a numeric ladder value resolves to this file"
+   }
+  },
+  {
+   "id": "ev_ee",
+   "native_input": "code/final_ladder_arithmetic.py",
+   "native_output": "outputs/execution_jobs/job_29de1d7831f0493b9ee3265d1cd89328/report/analysis/cmd_locked_ladder_v3.json",
+   "calculation_type": "ee->ddG arithmetic from supplied observation (95% ee) only",
+   "settings": {
+    "kmaj_kmin": 39
+   },
+   "validation": {
+    "convergence": "n/a",
+    "assignment": "n/a"
+   }
+  },
+  {
+   "id": "ev_c1a",
+   "native_input": "outputs/orca_inputs/C1_A_opt.inp",
+   "native_output": "outputs/execution_jobs/job_ed5439f4ee39465484d435960c90763a/stdout.log",
+   "geometry_files": [
+    "report/geom/C1_A_min.xyz"
+   ],
+   "calculation_type": "ORCA r2SCAN-3c Opt CPCM(MecN) SlowConv on xTB-assembled C1 complex",
+   "settings": {
+    "E_Eh": -1934.265474221674
+   },
+   "validation": {
+    "convergence": "converged Opt",
+    "assignment": "v3: content S_N family B"
+   }
+  },
+  {
+   "id": "ev_c1b",
+   "native_input": "outputs/orca_inputs/C1_B_opt.inp",
+   "native_output": "outputs/execution_jobs/job_4ee0ab633522491cb1bf623d2dc2077b/stdout.log",
+   "geometry_files": [
+    "report/geom/C1_B_min.xyz"
+   ],
+   "calculation_type": "as ev_c1a",
+   "settings": {
+    "E_Eh": -1934.307799871564
+   },
+   "validation": {
+    "convergence": "converged",
+    "assignment": "content R_N family A; C1_B/C1_A E gap 26.6 kcal reflects the known DFT distortion of the constrained chelate - used only qualitatively"
+   }
+  },
+  {
+   "id": "ev_c2a",
+   "native_input": "outputs/orca_inputs/C2_A_opt.inp",
+   "native_output": "outputs/execution_jobs/job_18f65f7088ee4c94ba47c17cfbfea829/stdout.log",
+   "geometry_files": [
+    "report/geom/C2_A_min.xyz"
+   ],
+   "calculation_type": "as ev_c1a (C2 isomer: acrylate-coordinated variant)",
+   "settings": {
+    "E_Eh": -1934.32018577265
+   },
+   "validation": {
+    "convergence": "converged",
+    "assignment": "content R_N"
+   }
+  },
+  {
+   "id": "ev_c2b",
+   "native_input": "outputs/orca_inputs/C2_B_opt.inp",
+   "native_output": "outputs/execution_jobs/job_287cbc1e3f1548f084182fe2ec4aa437/stdout.log",
+   "geometry_files": [
+    "report/geom/C2_B_min.xyz"
+   ],
+   "calculation_type": "as ev_c1a",
+   "settings": {
+    "E_Eh": -1934.191076
+   },
+   "validation": {
+    "convergence": "converged",
+    "assignment": "content S_N"
+   }
+  },
+  {
+   "id": "ev_trip",
+   "native_input": "outputs/orca_inputs/t_C1A.inp",
+   "native_output": "outputs/execution_jobs/job_f71b2db6b6804f4f8eee7246738924b2/stdout.log; outputs/execution_jobs/job_eeacdbcd738f4c1c96306e935047c33b/stdout.log",
+   "calculation_type": "ORCA r2SCAN-3c CPCM(MecN) triplet SPs on singlet-optimized complex geometries",
+   "settings": {
+    "E_t_C1A": -1934.26760946882
+   },
+   "validation": {
+    "convergence": "SCF converged",
+    "assignment": "spin-state sensitivity probe; results retained as unresolved caveat"
+   }
+  },
+  {
+   "id": "ev_sp",
+   "native_input": "outputs/orca_inputs/gsp_A0.inp",
+   "native_output": "report/analysis/sp_results.json",
+   "calculation_type": "r2SCAN-3c CPCM(MecN) single points along the unconstrained chelate grids (growing-string anchors)",
+   "settings": {
+    "summary": "report/analysis/sp_results.json"
+   },
+   "validation": {
+    "convergence": "all listed success",
+    "assignment": "superseded by the locked grids for the A/B comparison"
+   }
+  },
+  {
+   "id": "ev_umbrella",
+   "native_input": "outputs/inv/S_umbrella.inp",
+   "native_output": "report/analysis/inversion_umbrella.json",
+   "calculation_type": "parsed umbrella-scan profiles with per-frame det classification",
+   "settings": {
+    "frames": "31 each"
+   },
+   "validation": {
+    "convergence": "n/a",
+    "assignment": "n/a"
+   }
+  }
+ ],
+ "unresolved": [
+  "No validated first-order transition state (exactly one imaginary frequency along the inversion normal) was obtained for isolated S/P or for the Pd complexes: free ORCA OptTS runs failed in CP-SCF/SHARK and the constrained planar-N saddles carry one shallow (-7.4 cm-1, S) or zero (P) imaginary modes; barriers are therefore bracketed model values (2.54/1.44 kcal/mol) with method spread (B3LYP 1.18; xTB umbrella ceilings 6.9/8.3).",
+  "Quantitative reconciliation of the computed locked-corner configuration difference (33-84 kcal/mol at this truncated model level) with the 2.57-2.90 kcal/mol window implied by 95% ee: the direction (family B productive) is supported, the magnitude is not transferable; larger model/thermal/entropic corrections are required.",
+  "Pd(II) spin state: triplet C1_A lies 1.34 kcal/mol below the singlet single point; open-shell reordering of the complex ladder not screened.",
+  "N-inversion during complex relaxation: several grid corners are N-planar (lockstereo.json); the A/B identity at those points is carried by constraint lineage only, and the xTB-vs-audit umbrella sign convention mismatch is documented but unresolved.",
+  "P ee retention (95->87% in 2 h) implies an effective 35-38 kcal/mol barrier, far above the computed isolated-molecule barrier (1.44) - the mechanism of observed product persistence is not captured by the isolated-inversion model (environmental/gating physics unmodeled).",
+  "Full catalytic turnover (migratory insertion, beta-hydride, reductive elimination, Ag(I)/Pd(0) reoxidation), explicit AgNO3 roles, and exact ee prediction are out of scope by task definition.",
+  "The acetonitrile reaction temperature window (363.15 K) differs from some computed thermo temperatures (353.15 K S set, 398.15 K P set, 363.15 K xTB complex set); cross-comparisons are used only where offsets are smaller than stated uncertainties."
+ ]
+}

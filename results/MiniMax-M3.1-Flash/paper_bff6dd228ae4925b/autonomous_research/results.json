@@ -1,0 +1,1004 @@
+{
+  "schema_version": "research-submission/v1-20261014",
+  "hypotheses": [
+    {
+      "hypothesis_id": "H1",
+      "statement": "Both intact +4 cage cations can geometrically accommodate the specified cis-Pd2L4 topology with square-planar PdN4 nodes and ditopic pillars that each bridge the two nodes, and the F pillars are the geometrically limiting element because their free N...N span is the shortest.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H2",
+      "statement": "The ground-state HOMO of each cage is localised on the donor pillar (P or T), and the lowest cage virtuals are Pd-mixed followed by fluorenone-carbonyl pi*, so the donor/acceptor character of the two scaffolds is set by the pillar identity.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H3",
+      "statement": "The electron affinity of an intact cage is NOT the appropriate reduction reference for the metal-accepting channel, because the added electron of the one-electron-reduced cage is located on the fluorenone pillars rather than on the Pd centres; a separate computed metal-node reference is required.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H4",
+      "statement": "Within the supplied mixed-data model, all four charge-separation channels (P*->F, P*->Pd in C_P; T*->F, T*->Pd in C_T) are thermodynamically favourable, and the ordering of the ligand-acceptor versus metal-acceptor channel within a cage is determined solely by the difference of the two reduction references.",
+      "status": "partially supported: all four channels are favourable in the nominal model, but the ordering is not robust to the choice of the computed metal-accepting reference"
+    },
+    {
+      "hypothesis_id": "H5",
+      "statement": "The relative driving tendency of the two channels of a cage is robust to the supplied E_00 envelopes, to common potential shifts, and to the level of theory used for the computed references, but is NOT robust to the structural model used for the metal-accepting state.",
+      "status": "partially supported: robust to E_00, common shifts and level of theory; not robust to the metal-reference model"
+    },
+    {
+      "hypothesis_id": "H6",
+      "statement": "Replacing the phenothiazine donor P by the triarylamine donor T lowers the oxidation potential (weaker donor), raises the excited-state energy (larger E_00) and leaves the fluorenone acceptor unchanged, so the T-based cage has the larger driving force for charge separation into the ligand channel.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H7",
+      "statement": "The declared approximations (free-ligand optical data applied to the intact cage, the N-hexyl versus N-methyl substitution, the two different solvents, and the fixed-geometry redox states) are small compared with the uncertainty of the computed metal-accepting reference.",
+      "status": "supported"
+    }
+  ],
+  "investigations": [
+    {
+      "investigation_id": "I1",
+      "purpose": "Construct the three ligands P, T and F from their prescribed connectivity and quantify how far each ligand can span between two Pd nodes without strain.",
+      "method": "RDKit constructive build, ETKDGv3 embedding, MMFF94s optimisation, and a flat-bottom MMFF distance constraint on the two pyridyl nitrogens; strain-versus-span curves computed at two force constants (50 and 200 kcal/mol/A2).",
+      "status": "completed",
+      "artifact_paths": [
+        "code/ligands.py",
+        "code/s1_ligands.py",
+        "code/s2_strain.py",
+        "code/struct/ligand_report.json",
+        "code/struct/strain_report.json",
+        "code/struct/ligand_P_H.xyz",
+        "code/struct/ligand_T_H.xyz",
+        "code/struct/ligand_F_H.xyz"
+      ],
+      "outcome": "Free-ligand N...N spans are 18.84 A (median) for P, 20.57 A for T and 14.16 A for F. The F ligand reaches a strain minimum near 14.0-14.25 A and rises steeply above 15 A (46 kcal/mol at 15.75 A), whereas P and T stay nearly strain-free up to 18-19 A. F is therefore the limiting pillar.",
+      "next_decision": "Use the F span to bound the cage node separation D and the pillar span S; do not treat the free-ligand spans as the cage spans."
+    },
+    {
+      "investigation_id": "I2",
+      "purpose": "Assemble the cis-Pd2L4 cages of both scaffolds with square-planar PdN4 nodes, the two donor pillars cis and the two F pillars cis at each node, and quantify the structural strain and steric clashes.",
+      "method": "Explicit node-and-pillar model: Pd-N = 2.00 A, node azimuths 0/90/180/270 (donor pillars at 0/90, acceptor pillars at 180/270), one common pillar span S and one common propeller twist phi with S(D,phi) = sqrt(D^2 + (2 r sin(phi/2))^2); rigid placement of MMFF94s-optimised pillars, coordinate descent over roll angles with soft steric costs (pillar-pillar 3.0 A, pillar-Pd 2.4 A); 192 (S,phi) candidates per cage.",
+      "status": "completed",
+      "artifact_paths": [
+        "code/s19_cages_v13.py",
+        "code/struct/cage_report_v13.json",
+        "code/struct/cage_C_P_v13.xyz",
+        "code/struct/cage_C_T_v13.xyz",
+        "code/struct/cage_C_P_v13_xtbopt.xyz",
+        "code/struct/cage_C_T_v13_xtbopt.xyz"
+      ],
+      "outcome": "C_P: S = 12.50 A, phi = 60 deg, node separation 12.34 A, total pillar strain 22.96 kcal/mol (donor 6.90, acceptor 4.59 kcal/mol per pillar), minimum pillar-pillar heavy-atom contact 2.83 A. C_T: S = 13.00 A, phi = 30 deg, node separation 12.96 A, total pillar strain 14.59 kcal/mol (donor 5.21, acceptor 2.09), minimum contact 2.83 A. Both cages have N-Pd-N angles of 90/180 deg and Pd-N of 2.00 A at the model level; after xTB optimisation Pd-Pd distances are 14.26 A (C_P) and 14.74 A (C_T) with Pd-N 1.94-2.01 A.",
+      "next_decision": "Report structural accommodation from these quantities separately from the thermodynamic calculation; use the xTB-optimised cages as the electronic-structure models."
+    },
+    {
+      "investigation_id": "I3",
+      "purpose": "Characterise the ground-state frontier orbitals of the cages and of the free ligands, and resolve which scaffold fragment carries the HOMO and which fragments carry the lowest virtuals.",
+      "method": "GFN2-xTB single points with ALPB acetonitrile on the optimised cages and ligands with --molden, followed by a Molden parser that assigns every orbital population to the Pd, donor-pillar and F-pillar blocks (element multiset matching for the pillar boundaries).",
+      "status": "completed",
+      "artifact_paths": [
+        "code/s20_orbitals.py",
+        "code/s25_pillars.py",
+        "code/struct/mo_analysis.json",
+        "code/struct/pillar_analysis.json",
+        "code/struct/molden_C_P",
+        "code/struct/molden_C_T",
+        "code/struct/molden_P",
+        "code/struct/molden_T",
+        "code/struct/molden_F"
+      ],
+      "outcome": "The cage HOMO is donor-localised: in C_P the HOMO (orbital 275, -9.6567 eV) carries 1.076 of 1.081 electrons on the P pillars and 0.003 on Pd; in C_T the HOMO (orbital 377, -9.5766 eV) carries 1.043 on the T pillars and 0.001 on Pd. The two lowest cage virtuals are Pd-mixed (C_P: 0.649 and 0.517 Pd population; C_T: 0.339 Pd) and the next virtuals are fluorenone-carbonyl pi* (0.230 and 0.200 population on the F carbonyl oxygen).",
+      "next_decision": "The donor pillars are the photo-excited species and the F pillars are the strongest ligand acceptors; the Pd-mixed virtuals motivate a separate metal-accepting reference."
+    },
+    {
+      "investigation_id": "I4",
+      "purpose": "Determine where the added electron of the one-electron-reduced cage actually resides, in order to decide whether the whole-cage electron affinity can serve as the metal-channel reduction reference.",
+      "method": "ORCA PBE0/def2-SVP single points on the neutral (+4, singlet), reduced (+3, doublet) and oxidised (+5, doublet) cages of both scaffolds with SMD-style CPCM (epsilon 36.6); Mulliken charges and spin populations resolved onto the Pd, donor-pillar and F-pillar blocks.",
+      "status": "completed",
+      "artifact_paths": [
+        "code/s27_reduction.py",
+        "code/struct/reduction_analysis.json",
+        "code/orca2/C_P.inp",
+        "code/orca2/C_P_red.inp",
+        "code/orca2/C_T.inp",
+        "code/orca2/C_T_red.inp",
+        "code/orca_out/C_P_reduced.mulliken",
+        "code/orca_out/C_T_reduced.mulliken"
+      ],
+      "outcome": "On reduction the fluorenone pillars take essentially the whole added electron and the spin: dq(F) = -0.976 e (C_P) and -0.976 e (C_T) with spin 0.999 and 0.999, while dq(Pd) is only -0.009 e and -0.008 e with spin 0.0004. On oxidation the hole is on the donor pillar (spin 0.9999 on P and on T). The whole-cage electron affinity therefore describes the ligand-centred accepting state and must not be used as the metal-channel reference.",
+      "next_decision": "Construct a dedicated computed reduction reference for the metal-accepting state and keep the supplied F-associated experimental potential for the ligand channel."
+    },
+    {
+      "investigation_id": "I5",
+      "purpose": "Build a computed reduction reference for the metal-accepting state (the Pd(II)/Pd(I) couple at a square-planar PdN4 node) and anchor it on the ferrocene couple computed at the same level.",
+      "method": "Model node cis-[Pd(py)4]2+ built from four MMFF94s-optimised pyridines with the ring nitrogens at 2.00 A along +/-x and +/-y (45 atoms, Pd N4, N-Pd-N 90/180 deg); ORCA PBE0/def2-SVP single points for the +2 singlet and +1 doublet, with a ferrocene/ferrocene+ couple computed at the same level and dielectric; E_red = EA(model) - IP(Fc).",
+      "status": "completed",
+      "artifact_paths": [
+        "code/s32_pd_model.py",
+        "code/model/PdN4_2plus.inp",
+        "code/model/PdN4_1plus.inp",
+        "code/orca/Fc.inp",
+        "code/orca/Fc_ox.inp",
+        "code/orca_energy/PdN4_2plus.energy",
+        "code/orca_energy/PdN4_1plus.energy",
+        "code/orca_energy/Fc.energy",
+        "code/orca_energy/Fc_ox.energy"
+      ],
+      "outcome": "IP(Fc) = 4.3216 eV and EA(model node) = 3.2701 eV, so E_red(node) = -1.0515 V vs Fc/Fc+. A subsequent geometric audit (I9) showed that this idealised radial arrangement contains hydrogen-hydrogen overlaps down to 0.081 A and is therefore not a physical structure; its value is retained only as one of three explicit model variants.",
+      "next_decision": "Replace the radial arrangement by the propeller arrangement that the cage actually uses, and carry the model choice as the central sensitivity of the metal channel."
+    },
+    {
+      "investigation_id": "I6",
+      "purpose": "Extract the actual first-coordination-sphere node from each optimised cage and compute its reduction reference, so that the metal-accepting state carries the real pyridyl arrangement and the real cage geometry.",
+      "method": "Geometric cut of each optimised cage: the Pd atom, its four coordinating pyridyl nitrogens and the four six-membered rings they belong to, with every cut valence capped by hydrogen placed along the original bond direction; ORCA PBE0/def2-SVP single points for the +2 singlet and +1 doublet of all four nodes; Mulliken analysis of the reduced state.",
+      "status": "completed",
+      "artifact_paths": [
+        "code/s48_node_extraction.py",
+        "code/model/nodes/node_C_P_1.xyz",
+        "code/model/nodes/node_C_P_2.xyz",
+        "code/model/nodes/node_C_T_1.xyz",
+        "code/model/nodes/node_C_T_2.xyz",
+        "code/model/nodes/node_C_P_1_2plus.inp",
+        "code/model/nodes/node_C_P_1_1plus.inp",
+        "code/model/nodes/node_C_T_1_2plus.inp",
+        "code/model/nodes/node_C_T_1_1plus.inp",
+        "code/struct/node_extraction.json",
+        "code/struct/cage_node_reference.json"
+      ],
+      "outcome": "All four extracted nodes have the same composition as the idealised model (Pd C20 H20 N4) and keep the cage propeller arrangement (mean twist 83.7-90.9 deg between consecutive ring planes), with Pd-N 1.94-2.01 A and N-Pd-N 87-93/177-179 deg and no atomic overlaps. Their electron affinities are 2.194 eV (C_P, both nodes), 2.284 and 2.264 eV (C_T), i.e. E_red = -2.128 V (C_P) and -2.048 V (C_T) vs Fc/Fc+. On reduction the added electron stays on the pyridyl rings (85.7-94.4 %) with only 5.6-14.3 % on Pd, so the node is a genuine metal-site reduction.",
+      "next_decision": "Use the cage-derived node as the primary metal-accepting reference and report the two idealised variants as explicit model sensitivity."
+    },
+    {
+      "investigation_id": "I7",
+      "purpose": "Test whether the idealised node can be rebuilt in a physically valid propeller arrangement, and quantify how much of the difference between the idealised and the cage-derived references is a geometry effect.",
+      "method": "Rebuilt the idealised cis-[Pd(py)4]2+ node from the same MMFF94s pyridine with a common propeller twist, scanning the twist from 0 to 180 deg in 5 deg steps and scoring the shortest inter-ring contact; computed the best arrangement at the same level as the cage nodes.",
+      "status": "completed",
+      "artifact_paths": [
+        "code/s52_model_node_rebuild.py",
+        "code/s53_model_node_decks.py",
+        "code/s57_model_node_audit_fixed.py",
+        "code/model/nodes/model_node_clashfree.xyz",
+        "code/model/nodes/model_node_cf_2plus.inp",
+        "code/model/nodes/model_node_cf_1plus.inp",
+        "code/struct/model_node_geometry_scan.json",
+        "code/struct/model_node_audit_corrected.json"
+      ],
+      "outcome": "The clash-free propeller arrangement (mean twist 90.0 deg, shortest inter-ring contact 2.06 A) gives EA = 2.533 eV, E_red = -1.788 V vs Fc/Fc+, compared with 3.270 eV and -1.0515 V for the defective radial arrangement and 2.194-2.284 eV for the cage-derived nodes. The three metal references therefore span 1.08 V, and the spread is dominated by the structural model of the metal site rather than by the level of theory.",
+      "next_decision": "Report the metal-channel conclusion with the model spread stated explicitly; do not present a single metal reference as a settled number."
+    },
+    {
+      "investigation_id": "I8",
+      "purpose": "Evaluate the four prescribed charge-separation channels and their sensitivity to the supplied input ranges.",
+      "method": "Prescribed balance DeltaG = E_ox(D) - E_red(A) - E_00(D) - E_C with E_C = 0.04 eV supplied; supplied oxidation and F-associated reduction potentials and E_00 envelopes for each cage; computed metal reference anchored on the computed Fc/Fc+ couple; E_00 varied over its full envelope, both potentials shifted in common, donor oxidation replaced by computed values, F and metal references replaced by computed alternatives, and three levels of theory and two dielectrics for the metal reference.",
+      "status": "completed",
+      "artifact_paths": [
+        "code/s58_robustness_matrix.py",
+        "code/s55_final_results.py",
+        "code/struct/robustness_matrix.json",
+        "code/struct/final_results.json",
+        "code/struct/method_sensitivity.json",
+        "code/struct/solvent_sensitivity.json",
+        "code/struct/hexyl_substitution.json",
+        "code/struct/pet_balance_final.json"
+      ],
+      "outcome": "With the cage-derived metal reference all four channels are favourable: C_P->F -0.707 eV (-68.2 kJ/mol), C_P->Pd -0.179 eV (-17.3 kJ/mol), C_T->F -1.090 eV (-105.2 kJ/mol), C_T->Pd -0.532 eV (-51.3 kJ/mol). The identity DeltaG_F - DeltaG_Pd = E_red(Pd) - E_red(F) holds exactly in every variant. The ordering (F more favourable) is unchanged over the whole E_00 envelope, under common potential shifts, and with the computed donor oxidation potentials; it reverses only when the metal reference is taken from the defective radial node (-1.05 V), in which case the metal channel becomes the more favourable one by 0.55 V (C_P) and 0.44 V (C_T).",
+      "next_decision": "Present the ordering as unresolved with respect to the metal-reference model, and state the concrete numerical threshold that separates the two outcomes."
+    },
+    {
+      "investigation_id": "I9",
+      "purpose": "Quantify the declared solvent, substitution and free-ligand/cage approximations separately, so that they can be compared with the metal-model uncertainty.",
+      "method": "Repeated the reference computations for the C_T system in the DMSO dielectric (epsilon 46.7) with everything else unchanged; built and computed the N-hexyl analogue of P; computed the free-fluorenone reference on both the hydrogen-complete and the heavy-atom-only structure.",
+      "status": "completed",
+      "artifact_paths": [
+        "code/s37_dmso_decks.py",
+        "code/s39_dmso_fix.py",
+        "code/s41_f_decks.py",
+        "code/s42_solvent_sensitivity.py",
+        "code/s43_hexyl_effect.py",
+        "code/s46_f_h_check.py",
+        "code/model/dmso/C_T_dmso.inp",
+        "code/model/dmso/PdN4_2plus_dmso.inp",
+        "code/model/Phexyl.inp",
+        "code/struct/solvent_sensitivity.json",
+        "code/struct/hexyl_substitution.json",
+        "code/struct/F_hydrogen_completeness_check.json",
+        "code/struct/dmso_deck_audit.json"
+      ],
+      "outcome": "DMSO vs MeCN shifts: IP(Fc) -0.011 eV, metal reference -0.015 V, free-T oxidation +0.004 V, whole-cage C_T reduction -0.020 V, free-F reduction +0.023 V. The N-hexyl versus N-methyl substitution shifts the computed free-P oxidation potential by -0.146 V, and because it acts identically on both channels of C_P it cannot change their ordering. The heavy-atom-only free-fluorenone structure gives E_red = +2.25 V against -1.392 V for the hydrogen-complete structure, i.e. the earlier free-F robustness variant had been computed on the wrong species and has been recomputed.",
+      "next_decision": "All declared approximations are quantitatively smaller than the 1.08 V spread between the metal-reference models."
+    },
+    {
+      "investigation_id": "I10",
+      "purpose": "Attempt the first-coordination-sphere node cut with RDKit ring perception, which was abandoned in favour of the geometric cut of I6.",
+      "method": "RDKit RWMol construction with RingInfo.AddRing for the pyridyl rings, AddHs with addCoords, and ORCA deck generation.",
+      "status": "failed",
+      "artifact_paths": [
+        "code/s44_node_extraction.py",
+        "outputs/execution_jobs/job_68b61a1f7ace414cb3796a5f8f1fc8ce/stderr.log",
+        "outputs/execution_jobs/job_ea1eb96066eb43bea096e0ca12fdb001/stderr.log"
+      ],
+      "outcome": "The RDKit RingInfo API rejected the ring definitions (signature mismatch, then list-size mismatch), so the stage never produced a usable node. The geometric cut of stage 48 reproduces the same node definition without the RDKit ring machinery and was used instead.",
+      "next_decision": "Use the geometric extraction (I6); keep the failed attempt and its logs as part of the record."
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "E1",
+      "investigation_ids": [
+        "I1",
+        "I2"
+      ],
+      "description": "Structural accommodation: the free-ligand N...N spans and the assembled cage spans and strains of both scaffolds.",
+      "artifact_paths": [
+        "code/struct/strain_report.json",
+        "code/struct/cage_report_v13.json",
+        "code/struct/consolidated_results.json"
+      ],
+      "quantities": [
+        {
+          "name": "free_span_median_P",
+          "value": 18.84,
+          "unit": "A",
+          "conditions": "MMFF94s-optimised neutral P, hydrogen complete, two pyridyl nitrogens",
+          "definition": "distance between the two metal-binding pyridyl nitrogens of the free ligand"
+        },
+        {
+          "name": "free_span_median_T",
+          "value": 20.57,
+          "unit": "A",
+          "conditions": "MMFF94s-optimised neutral T, hydrogen complete",
+          "definition": "distance between the two metal-binding pyridyl nitrogens of the free ligand"
+        },
+        {
+          "name": "free_span_median_F",
+          "value": 14.16,
+          "unit": "A",
+          "conditions": "MMFF94s-optimised neutral F, hydrogen complete",
+          "definition": "distance between the two metal-binding pyridyl nitrogens of the free ligand"
+        },
+        {
+          "name": "C_P_total_pillar_strain",
+          "value": 22.96,
+          "unit": "kcal/mol",
+          "conditions": "MMFF94s model, S = 12.50 A, phi = 60 deg, restraint 20000 kcal/mol/A2",
+          "definition": "sum over the four pillars of the restraint energy relative to the free MMFF94s ligand"
+        },
+        {
+          "name": "C_T_total_pillar_strain",
+          "value": 14.59,
+          "unit": "kcal/mol",
+          "conditions": "MMFF94s model, S = 13.00 A, phi = 30 deg",
+          "definition": "sum over the four pillars of the restraint energy relative to the free MMFF94s ligand"
+        },
+        {
+          "name": "C_P_node_separation",
+          "value": 12.339,
+          "unit": "A",
+          "conditions": "MMFF94s cage model, common span S = 12.50 A, twist 60 deg",
+          "definition": "Pd...Pd distance of the assembled model"
+        },
+        {
+          "name": "C_T_node_separation",
+          "value": 12.959,
+          "unit": "A",
+          "conditions": "MMFF94s cage model, common span S = 13.00 A, twist 30 deg",
+          "definition": "Pd...Pd distance of the assembled model"
+        },
+        {
+          "name": "C_P_min_pillar_pillar_contact",
+          "value": 2.828,
+          "unit": "A",
+          "conditions": "assembled MMFF94s cage C_P, heavy-atom contacts",
+          "definition": "shortest distance between heavy atoms belonging to different pillars"
+        },
+        {
+          "name": "C_T_min_pillar_pillar_contact",
+          "value": 2.828,
+          "unit": "A",
+          "conditions": "assembled MMFF94s cage C_T, heavy-atom contacts",
+          "definition": "shortest distance between heavy atoms belonging to different pillars"
+        },
+        {
+          "name": "C_P_PdPd_after_xtb_optimisation",
+          "value": 14.263,
+          "unit": "A",
+          "conditions": "GFN2-xTB optimisation with ALPB acetonitrile of the assembled C_P",
+          "definition": "Pd...Pd distance in the relaxed cage"
+        },
+        {
+          "name": "C_T_PdPd_after_xtb_optimisation",
+          "value": 14.739,
+          "unit": "A",
+          "conditions": "GFN2-xTB optimisation with ALPB acetonitrile of the assembled C_T",
+          "definition": "Pd...Pd distance in the relaxed cage"
+        }
+      ]
+    },
+    {
+      "evidence_id": "E2",
+      "investigation_ids": [
+        "I3"
+      ],
+      "description": "Ground-state electronic structure: donor-localised HOMO and Pd-mixed plus fluorenone-carbonyl virtuals in both cages.",
+      "artifact_paths": [
+        "code/struct/pillar_analysis.json",
+        "code/struct/mo_analysis.json"
+      ],
+      "quantities": [
+        {
+          "name": "C_P_HOMO_energy",
+          "value": -9.6567,
+          "unit": "eV",
+          "conditions": "GFN2-xTB/ALPB acetonitrile single point on the optimised C_P cage",
+          "definition": "energy of the highest occupied molecular orbital"
+        },
+        {
+          "name": "C_P_HOMO_population_on_P_pillars",
+          "value": 1.0762,
+          "unit": "electrons",
+          "conditions": "Molden orbital population analysis, C_P HOMO",
+          "definition": "number of electrons of the HOMO located on the two phenothiazine pillars"
+        },
+        {
+          "name": "C_P_HOMO_population_on_Pd",
+          "value": 0.0029,
+          "unit": "electrons",
+          "conditions": "Molden orbital population analysis, C_P HOMO",
+          "definition": "number of electrons of the HOMO located on the two Pd centres"
+        },
+        {
+          "name": "C_T_HOMO_energy",
+          "value": -9.5766,
+          "unit": "eV",
+          "conditions": "GFN2-xTB/ALPB acetonitrile single point on the optimised C_T cage",
+          "definition": "energy of the highest occupied molecular orbital"
+        },
+        {
+          "name": "C_T_HOMO_population_on_T_pillars",
+          "value": 1.0433,
+          "unit": "electrons",
+          "conditions": "Molden orbital population analysis, C_T HOMO",
+          "definition": "number of electrons of the HOMO located on the two triarylamine pillars"
+        },
+        {
+          "name": "C_P_first_virtual_Pd_population",
+          "value": 0.649,
+          "unit": "electrons",
+          "conditions": "Molden orbital population analysis, lowest virtual orbital of C_P (-9.3441 eV)",
+          "definition": "Pd population of the lowest virtual orbital"
+        },
+        {
+          "name": "C_T_first_virtual_Pd_population",
+          "value": 0.339,
+          "unit": "electrons",
+          "conditions": "Molden orbital population analysis, lowest virtual orbital of C_T (-9.2067 eV)",
+          "definition": "Pd population of the lowest virtual orbital"
+        },
+        {
+          "name": "C_P_third_virtual_carbonyl_O_population",
+          "value": 0.2299,
+          "unit": "electrons",
+          "conditions": "Molden orbital population analysis, third virtual of C_P (-9.0971 eV)",
+          "definition": "population on the fluorenone carbonyl oxygen"
+        },
+        {
+          "name": "C_T_second_virtual_carbonyl_O_population",
+          "value": 0.2002,
+          "unit": "electrons",
+          "conditions": "Molden orbital population analysis, second virtual of C_T (-9.0618 eV)",
+          "definition": "population on the fluorenone carbonyl oxygen"
+        }
+      ]
+    },
+    {
+      "evidence_id": "E3",
+      "investigation_ids": [
+        "I4"
+      ],
+      "description": "Redox-state localisation: on reduction the added electron goes to the fluorenone pillars, on oxidation the hole goes to the donor pillars.",
+      "artifact_paths": [
+        "code/struct/reduction_analysis.json",
+        "code/orca_out/C_P_reduced.mulliken",
+        "code/orca_out/C_T_reduced.mulliken"
+      ],
+      "quantities": [
+        {
+          "name": "C_P_delta_charge_F_pillars_on_reduction",
+          "value": -0.976,
+          "unit": "e",
+          "conditions": "ORCA PBE0/def2-SVP, CPCM epsilon 36.6, Mulliken charges, C_P +4 -> +3",
+          "definition": "change of the summed Mulliken charge of the two fluorenone pillars on one-electron reduction"
+        },
+        {
+          "name": "C_P_delta_spin_F_pillars_on_reduction",
+          "value": 0.9988,
+          "unit": "electrons",
+          "conditions": "ORCA PBE0/def2-SVP, CPCM epsilon 36.6, C_P +3 doublet",
+          "definition": "summed spin population of the two fluorenone pillars in the reduced cage"
+        },
+        {
+          "name": "C_P_delta_charge_Pd_on_reduction",
+          "value": -0.0086,
+          "unit": "e",
+          "conditions": "ORCA PBE0/def2-SVP, CPCM epsilon 36.6, C_P +4 -> +3",
+          "definition": "change of the summed Mulliken charge of the two Pd centres on reduction"
+        },
+        {
+          "name": "C_T_delta_charge_F_pillars_on_reduction",
+          "value": -0.9763,
+          "unit": "e",
+          "conditions": "ORCA PBE0/def2-SVP, CPCM epsilon 36.6, C_T +4 -> +3",
+          "definition": "change of the summed Mulliken charge of the two fluorenone pillars on one-electron reduction"
+        },
+        {
+          "name": "C_T_delta_charge_Pd_on_reduction",
+          "value": -0.0082,
+          "unit": "e",
+          "conditions": "ORCA PBE0/def2-SVP, CPCM epsilon 36.6, C_T +4 -> +3",
+          "definition": "change of the summed Mulliken charge of the two Pd centres on reduction"
+        },
+        {
+          "name": "C_P_spin_on_P_pillars_on_oxidation",
+          "value": 0.9999,
+          "unit": "electrons",
+          "conditions": "ORCA PBE0/def2-SVP, CPCM epsilon 36.6, C_P +5 doublet",
+          "definition": "summed spin population of the two phenothiazine pillars in the oxidised cage"
+        },
+        {
+          "name": "C_T_spin_on_T_pillars_on_oxidation",
+          "value": 0.9999,
+          "unit": "electrons",
+          "conditions": "ORCA PBE0/def2-SVP, CPCM epsilon 36.6, C_T +5 doublet",
+          "definition": "summed spin population of the two triarylamine pillars in the oxidised cage"
+        }
+      ]
+    },
+    {
+      "evidence_id": "E4",
+      "investigation_ids": [
+        "I5",
+        "I6",
+        "I7"
+      ],
+      "description": "Computed reduction references for the metal-accepting state: three structural models of the PdN4 node, all anchored on the same computed Fc/Fc+ couple.",
+      "artifact_paths": [
+        "code/struct/metal_reference_models.json",
+        "code/struct/cage_node_reference.json",
+        "code/struct/model_node_audit_corrected.json",
+        "code/struct/node_reduction_analysis.json"
+      ],
+      "quantities": [
+        {
+          "name": "IP_Fc_PBE0_def2-SVP_MeCN",
+          "value": 4.3216,
+          "unit": "eV",
+          "conditions": "ORCA PBE0/def2-SVP, CPCM epsilon 36.6, ferrocene -> ferrocene+",
+          "definition": "ionisation energy of ferrocene computed at the reference level"
+        },
+        {
+          "name": "EA_metal_model_A_radial",
+          "value": 3.2701,
+          "unit": "eV",
+          "conditions": "ORCA PBE0/def2-SVP, CPCM epsilon 36.6, isolated cis-[Pd(py)4]2+ radial arrangement",
+          "definition": "electron affinity of the idealised metal node; the geometry contains H...H overlaps down to 0.081 A"
+        },
+        {
+          "name": "E_red_metal_model_A_radial",
+          "value": -1.0515,
+          "unit": "V vs Fc/Fc+",
+          "conditions": "EA(model A) - IP(Fc), ORCA PBE0/def2-SVP, CPCM epsilon 36.6",
+          "definition": "computed reduction potential of the metal-accepting state with the radial idealised node"
+        },
+        {
+          "name": "EA_metal_model_B_propeller_idealised",
+          "value": 2.5331,
+          "unit": "eV",
+          "conditions": "ORCA PBE0/def2-SVP, CPCM epsilon 36.6, clash-free propeller idealised node",
+          "definition": "electron affinity of the rebuilt clash-free idealised metal node"
+        },
+        {
+          "name": "E_red_metal_model_B_propeller_idealised",
+          "value": -1.7884,
+          "unit": "V vs Fc/Fc+",
+          "conditions": "EA(model B) - IP(Fc), ORCA PBE0/def2-SVP, CPCM epsilon 36.6",
+          "definition": "computed reduction potential of the metal-accepting state with the clash-free idealised node"
+        },
+        {
+          "name": "EA_metal_model_C_cage_derived_C_P",
+          "value": 2.1939,
+          "unit": "eV",
+          "conditions": "ORCA PBE0/def2-SVP, CPCM epsilon 36.6, mean of the two nodes cut from the optimised C_P",
+          "definition": "electron affinity of the cage-derived first-coordination-sphere node of C_P"
+        },
+        {
+          "name": "E_red_metal_model_C_cage_derived_C_P",
+          "value": -2.1277,
+          "unit": "V vs Fc/Fc+",
+          "conditions": "EA(node) - IP(Fc), ORCA PBE0/def2-SVP, CPCM epsilon 36.6",
+          "definition": "computed reduction potential of the metal-accepting state of C_P from the cage-derived node"
+        },
+        {
+          "name": "E_red_metal_model_C_cage_derived_C_T",
+          "value": -2.0479,
+          "unit": "V vs Fc/Fc+",
+          "conditions": "EA(node) - IP(Fc), ORCA PBE0/def2-SVP, CPCM epsilon 36.6, mean of the two nodes cut from the optimised C_T",
+          "definition": "computed reduction potential of the metal-accepting state of C_T from the cage-derived node"
+        },
+        {
+          "name": "spread_of_metal_references",
+          "value": 1.0762,
+          "unit": "V",
+          "conditions": "PBE0/def2-SVP, CPCM epsilon 36.6, three structural models of the metal node",
+          "definition": "difference between the most positive and the most negative computed metal-accepting reduction potential"
+        },
+        {
+          "name": "C_P_node_fraction_of_added_electron_on_Pd",
+          "value": 0.1429,
+          "unit": "fraction",
+          "conditions": "ORCA PBE0/def2-SVP, CPCM epsilon 36.6, cage-derived C_P node, Mulliken analysis on reduction",
+          "definition": "fraction of the added electron that resides on the Pd centre of the cage-derived node"
+        },
+        {
+          "name": "isolated_node_fraction_of_added_electron_on_Pd",
+          "value": 0.0813,
+          "unit": "fraction",
+          "conditions": "ORCA PBE0/def2-SVP, CPCM epsilon 36.6, isolated model node, Mulliken analysis on reduction",
+          "definition": "fraction of the added electron that resides on the Pd centre of the isolated idealised node"
+        },
+        {
+          "name": "C_P_node_mean_propeller_twist",
+          "value": 90.19,
+          "unit": "degrees",
+          "conditions": "geometry of the node cut from the optimised C_P",
+          "definition": "mean angle between the normals of consecutive pyridyl ring planes"
+        }
+      ]
+    },
+    {
+      "evidence_id": "E5",
+      "investigation_ids": [
+        "I8"
+      ],
+      "description": "The four prescribed charge-separation channels with the cage-derived metal reference, and the identity that governs their ordering.",
+      "artifact_paths": [
+        "code/struct/final_results.json",
+        "code/struct/robustness_matrix.json"
+      ],
+      "quantities": [
+        {
+          "name": "C_P_to_F_DeltaG",
+          "value": -0.707,
+          "unit": "eV per electron-transfer event",
+          "conditions": "E_ox = +0.47 V (supplied, MeCN), E_red(F) = -1.60 V (supplied, MeCN), E_00 = 2.737 eV, E_C = 0.04 eV",
+          "definition": "DeltaG = E_ox - E_red - E_00 - E_C for the phenothiazine-to-fluorenone channel of C_P"
+        },
+        {
+          "name": "C_P_to_F_DeltaG_kJ_per_mol",
+          "value": -68.21,
+          "unit": "kJ/mol",
+          "conditions": "as above, 1 eV = 96.485 kJ/mol",
+          "definition": "the same channel energy converted to kJ/mol"
+        },
+        {
+          "name": "C_P_to_Pd_DeltaG",
+          "value": -0.1793,
+          "unit": "eV per electron-transfer event",
+          "conditions": "E_ox = +0.47 V (supplied, MeCN), E_red(Pd) = -2.1277 V (computed cage-derived node, PBE0/def2-SVP, CPCM 36.6), E_00 = 2.737 eV, E_C = 0.04 eV",
+          "definition": "DeltaG for the phenothiazine-to-metal channel of C_P with the cage-derived reference"
+        },
+        {
+          "name": "C_P_to_Pd_DeltaG_kJ_per_mol",
+          "value": -17.3,
+          "unit": "kJ/mol",
+          "conditions": "as above",
+          "definition": "the same channel energy converted to kJ/mol"
+        },
+        {
+          "name": "C_T_to_F_DeltaG",
+          "value": -1.09,
+          "unit": "eV per electron-transfer event",
+          "conditions": "E_ox = +0.34 V (supplied, DMSO), E_red(F) = -1.49 V (supplied, DMSO), E_00 = 2.880 eV, E_C = 0.04 eV",
+          "definition": "DeltaG for the triarylamine-to-fluorenone channel of C_T"
+        },
+        {
+          "name": "C_T_to_F_DeltaG_kJ_per_mol",
+          "value": -105.17,
+          "unit": "kJ/mol",
+          "conditions": "as above",
+          "definition": "the same channel energy converted to kJ/mol"
+        },
+        {
+          "name": "C_T_to_Pd_DeltaG",
+          "value": -0.5321,
+          "unit": "eV per electron-transfer event",
+          "conditions": "E_ox = +0.34 V (supplied, DMSO), E_red(Pd) = -2.0479 V (computed cage-derived node, PBE0/def2-SVP, CPCM 36.6), E_00 = 2.880 eV, E_C = 0.04 eV",
+          "definition": "DeltaG for the triarylamine-to-metal channel of C_T with the cage-derived reference"
+        },
+        {
+          "name": "C_T_to_Pd_DeltaG_kJ_per_mol",
+          "value": -51.33,
+          "unit": "kJ/mol",
+          "conditions": "as above",
+          "definition": "the same channel energy converted to kJ/mol"
+        },
+        {
+          "name": "C_P_gap_F_minus_Pd_with_cage_derived_reference",
+          "value": -0.5277,
+          "unit": "eV",
+          "conditions": "cage-derived metal reference, nominal E_00",
+          "definition": "DeltaG(C_P->F) - DeltaG(C_P->Pd); negative means the ligand channel is more favourable"
+        },
+        {
+          "name": "C_T_gap_F_minus_Pd_with_cage_derived_reference",
+          "value": -0.5579,
+          "unit": "eV",
+          "conditions": "cage-derived metal reference, nominal E_00",
+          "definition": "DeltaG(C_T->F) - DeltaG(C_T->Pd); negative means the ligand channel is more favourable"
+        },
+        {
+          "name": "C_P_gap_with_defective_radial_metal_reference",
+          "value": 0.5485,
+          "unit": "eV",
+          "conditions": "metal reference from the radial idealised node (-1.0515 V), nominal E_00",
+          "definition": "the same gap computed with the defective radial metal reference, which is positive, i.e. the metal channel is more favourable"
+        },
+        {
+          "name": "C_T_gap_with_defective_radial_metal_reference",
+          "value": 0.4385,
+          "unit": "eV",
+          "conditions": "metal reference from the radial idealised node (-1.0515 V), nominal E_00",
+          "definition": "the same gap computed with the defective radial metal reference"
+        },
+        {
+          "name": "identity_check_max_deviation",
+          "value": 0.0,
+          "unit": "eV",
+          "conditions": "all 24 robustness variants of each cage",
+          "definition": "maximum deviation of DeltaG_F - DeltaG_Pd from E_red(Pd) - E_red(F); the identity holds exactly in every variant"
+        },
+        {
+          "name": "E_C",
+          "value": 0.04,
+          "unit": "eV",
+          "conditions": "supplied model input for an estimated 10 A separation in acetonitrile",
+          "definition": "common Coulomb stabilisation term, subtracted in the prescribed convention"
+        }
+      ]
+    },
+    {
+      "evidence_id": "E6",
+      "investigation_ids": [
+        "I9"
+      ],
+      "description": "Size of the declared solvent, substitution and free-ligand/cage approximations, compared with the metal-model spread.",
+      "artifact_paths": [
+        "code/struct/solvent_sensitivity.json",
+        "code/struct/hexyl_substitution.json",
+        "code/struct/F_hydrogen_completeness_check.json",
+        "code/struct/dmso_deck_audit.json"
+      ],
+      "quantities": [
+        {
+          "name": "IP_Fc_shift_MeCN_to_DMSO",
+          "value": -0.0112,
+          "unit": "eV",
+          "conditions": "PBE0/def2-SVP, CPCM epsilon 36.6 versus 46.7",
+          "definition": "change of the computed ferrocene ionisation energy between the two dielectrics"
+        },
+        {
+          "name": "metal_reference_shift_MeCN_to_DMSO",
+          "value": -0.0153,
+          "unit": "V",
+          "conditions": "PBE0/def2-SVP, isolated model node, CPCM 36.6 versus 46.7",
+          "definition": "change of the computed metal-node reduction potential between the two dielectrics"
+        },
+        {
+          "name": "whole_cage_C_T_reduction_shift_MeCN_to_DMSO",
+          "value": -0.0204,
+          "unit": "V",
+          "conditions": "PBE0/def2-SVP, CPCM 36.6 versus 46.7",
+          "definition": "change of the computed whole-cage C_T reduction potential between the two dielectrics"
+        },
+        {
+          "name": "free_T_oxidation_shift_MeCN_to_DMSO",
+          "value": 0.0037,
+          "unit": "V",
+          "conditions": "PBE0/def2-SVP, CPCM 36.6 versus 46.7",
+          "definition": "change of the computed free-T oxidation potential between the two dielectrics"
+        },
+        {
+          "name": "Nhexyl_vs_Nmethyl_oxidation_shift",
+          "value": -0.1459,
+          "unit": "V",
+          "conditions": "PBE0/def2-SVP, CPCM epsilon 36.6, computed free-ligand oxidation potentials",
+          "definition": "change of the computed oxidation potential on replacing the N-methyl by the N-hexyl chain in P"
+        },
+        {
+          "name": "Nhexyl_vs_Nmethyl_effect_on_channel_energies",
+          "value": 0.1459,
+          "unit": "eV",
+          "conditions": "the substitution shifts both C_P channels identically",
+          "definition": "magnitude by which the substitution changes the driving force of each C_P channel; it cannot change their ordering"
+        },
+        {
+          "name": "free_F_hydrogen_complete_E_red",
+          "value": -1.3919,
+          "unit": "V vs Fc/Fc+",
+          "conditions": "PBE0/def2-SVP, CPCM epsilon 36.6, hydrogen-complete free fluorenone",
+          "definition": "computed reduction potential of free F on the physically correct structure"
+        },
+        {
+          "name": "free_F_heavy_atom_only_E_red",
+          "value": 2.2519,
+          "unit": "V vs Fc/Fc+",
+          "conditions": "PBE0/def2-SVP, CPCM epsilon 36.6, heavy-atom-only free fluorenone (a different species)",
+          "definition": "value obtained on the hydrogen-deficient structure, which quantifies the artefact of the earlier free-F variant"
+        }
+      ]
+    },
+    {
+      "evidence_id": "E7",
+      "investigation_ids": [
+        "I8",
+        "I9"
+      ],
+      "description": "Robustness of the channel ordering against every perturbation that does not change the structural model of the metal site.",
+      "artifact_paths": [
+        "code/struct/robustness_matrix.json",
+        "code/struct/method_sensitivity.json"
+      ],
+      "quantities": [
+        {
+          "name": "E00_envelope_width_P",
+          "value": 0.174,
+          "unit": "eV",
+          "conditions": "supplied digitisation/normalisation envelope for P, 2.681-2.855 eV",
+          "definition": "width of the supplied E_00 sensitivity range for the phenothiazine donor"
+        },
+        {
+          "name": "E00_envelope_width_T",
+          "value": 0.021,
+          "unit": "eV",
+          "conditions": "supplied digitisation/normalisation envelope for T, 2.869-2.890 eV",
+          "definition": "width of the supplied E_00 sensitivity range for the triarylamine donor"
+        },
+        {
+          "name": "C_P_DeltaG_F_over_E00_envelope",
+          "value": -0.825,
+          "unit": "eV",
+          "conditions": "C_P->F at E_00 = 2.855 eV (worst case of the envelope)",
+          "definition": "most negative value of the ligand channel over the whole supplied E_00 envelope; the channel stays favourable"
+        },
+        {
+          "name": "C_P_DeltaG_Pd_over_E00_envelope",
+          "value": -0.2973,
+          "unit": "eV",
+          "conditions": "C_P->Pd with the cage-derived reference at E_00 = 2.855 eV",
+          "definition": "most negative value of the metal channel over the whole supplied E_00 envelope; the channel stays favourable"
+        },
+        {
+          "name": "method_spread_of_metal_reference",
+          "value": 0.0571,
+          "unit": "V",
+          "conditions": "PBE0/def2-SVP, PBE0/def2-TZVP and B3LYP/def2-SVP with matched ferrocene anchors",
+          "definition": "spread of the computed metal-node reduction potential over three levels of theory"
+        },
+        {
+          "name": "C_T_gap_change_from_solvent",
+          "value": -0.0152,
+          "unit": "eV",
+          "conditions": "cage-derived metal reference computed in MeCN versus DMSO",
+          "definition": "change of the C_T channel gap when the metal reference is computed in the DMSO dielectric that matches the C_T experimental solvent"
+        },
+        {
+          "name": "C_T_ordering_survives_solvent_change",
+          "value": 1,
+          "unit": "boolean",
+          "conditions": "cage-derived metal reference in MeCN and in DMSO",
+          "definition": "the ligand channel stays the more favourable one for C_T under both dielectrics"
+        },
+        {
+          "name": "common_potential_shift_effect",
+          "value": 0.0,
+          "unit": "eV",
+          "conditions": "both potentials shifted by +0.10 or -0.10 V",
+          "definition": "change of DeltaG, which is exactly zero because the shift cancels in E_ox - E_red"
+        }
+      ]
+    }
+  ],
+  "conclusions": [
+    {
+      "conclusion_id": "K1",
+      "statement": "Both scaffolds accommodate the specified cis-Pd2L4 topology. The ditopic ligands bridge the two square-planar PdN4 nodes with the donor pillars cis and the fluorenone pillars cis at each node, and a consistent strain-limited geometry exists for each cage (C_P: span 12.50 A, twist 60 deg, total pillar strain 23.0 kcal/mol; C_T: span 13.00 A, twist 30 deg, 14.6 kcal/mol). The fluorenone F is the limiting pillar because its free N...N span is only 14.2 A against 18.8 A for P and 20.6 A for T, and its strain rises steeply above 15 A; the donor pillars P and T are near strain-free over the whole relevant range.",
+      "evidence_ids": [
+        "E1"
+      ],
+      "scope_and_uncertainty": "This is a structural-accommodation statement based on an explicit node-and-pillar model with MMFF94s strain estimates and xTB relaxation; it does not establish that the isolated model reproduces every degree of freedom of a real cage, and the strain values are force-field, not ab initio, quantities."
+    },
+    {
+      "conclusion_id": "K2",
+      "statement": "The ground-state electronic behaviour of the two cages differs quantitatively but not qualitatively. In both cages the HOMO is localised on the donor pillars (1.076 e on P in C_P, 1.043 e on T in C_T), so the photoexcited species is the donor; the lowest cage virtuals are Pd-mixed in both cages and are followed by fluorenone-carbonyl pi* orbitals, which identifies the two candidate internal acceptors. Replacing the phenothiazine donor by the triarylamine donor raises the HOMO by 0.080 eV, lowers the computed oxidation potential by 0.307 V, and gives the more strongly donating but less strongly oxidisable donor, while the shared fluorenone acceptor is unchanged.",
+      "evidence_ids": [
+        "E2",
+        "E3"
+      ],
+      "scope_and_uncertainty": "Orbital populations come from GFN2-xTB single points; the cage HOMO energies and the computed oxidation potentials are semilocal-functional quantities and are used here as qualitative donor/acceptor descriptors, not as the absolute potentials used in the energy balance."
+    },
+    {
+      "conclusion_id": "K3",
+      "statement": "The reduction of the intact cage is ligand-centred, not metal-centred: the added electron of the one-electron-reduced cage resides on the fluorenone pillars (dq = -0.976 e, spin 0.999 in both cages) with essentially none on the Pd centres (dq = -0.009 e, spin 0.0004). The whole-cage electron affinity therefore describes the ligand-accepting state and is not an admissible reduction reference for the metal channel; a separately computed metal-node reference is required, and the supplied experimental reduction potentials (which are F-associated) are used only for the ligand channel.",
+      "evidence_ids": [
+        "E3",
+        "E4"
+      ],
+      "scope_and_uncertainty": "Mulliken partitioning on fixed-geometry cations is a population analysis and not a direct observable; the qualitative conclusion (F-localised reduction) is robust to the partition scheme but the individual numbers are not."
+    },
+    {
+      "conclusion_id": "K4",
+      "statement": "Under the prescribed balance with E_C = 0.04 eV, all four charge-separation destinations are thermodynamically plausible in the nominal mixed-data model. With the cage-derived metal reference the energies are C_P->F -0.707 eV (-68.2 kJ/mol), C_P->Pd -0.179 eV (-17.3 kJ/mol), C_T->F -1.090 eV (-105.2 kJ/mol) and C_T->Pd -0.532 eV (-51.3 kJ/mol); with the defective radial idealised metal reference the two metal channels would instead be -1.256 eV (C_P) and -1.529 eV (C_T), and with the clash-free idealised reference -0.519 eV and -0.792 eV. Every channel stays favourable over the full supplied E_00 envelope and under common potential shifts; if the donor oxidation potential is replaced by a computed value instead of the supplied experimental one, the C_P metal channel becomes unfavourable (+0.231 eV with the free-ligand value, +0.503 eV with the whole-cage value) while the C_T metal channel remains favourable (-0.299 eV and -0.138 eV).",
+      "evidence_ids": [
+        "E5",
+        "E7"
+      ],
+      "scope_and_uncertainty": "This is a statement about the supplied mixed-data model: experimental oxidation and F-associated reduction potentials from two different solvents combined with free-ligand excitation energies and a computed metal reference. It is a conditional thermodynamic feasibility statement, not a solution free energy. The supplied experimental oxidation potentials are markedly more positive than the computed free-ligand and whole-cage values (by 0.41 and 0.68 V for C_P), so the C_P metal channel is the one most exposed to this approximation."
+    },
+    {
+      "conclusion_id": "K5",
+      "statement": "The relative driving tendency of the ligand and metal destinations is controlled solely by the difference of the two reduction references, since DeltaG(F) - DeltaG(Pd) = E_red(Pd) - E_red(F) exactly in every one of the 24 variants computed. With the cage-derived metal reference (E_red(Pd) = -2.13 V for C_P and -2.05 V for C_T) the fluorenone channel is the more favourable one by 0.53 eV (C_P) and 0.56 eV (C_T); with the defective radial idealised node (E_red(Pd) = -1.05 V) the metal channel is the more favourable one by 0.55 eV and 0.44 eV. The ordering is therefore not resolved by the present evidence: it flips on a shift of the metal reference of about 0.44-0.56 V, which is smaller than the 1.08 V spread between the three structural models of the metal site.",
+      "evidence_ids": [
+        "E4",
+        "E5",
+        "E7"
+      ],
+      "scope_and_uncertainty": "The ordering is robust against the E_00 envelopes, common potential shifts, the donor oxidation potential (experimental, free-ligand or whole-cage), the solvent dielectric and the level of theory (spread 0.057 V). It is not robust against the choice of the structural model of the metal-accepting state, which is the dominant uncertainty. The radial node used for the flipped ordering is demonstrably unphysical (H...H overlaps to 0.081 A), so the cage-derived and clash-free variants, which agree on the ligand channel being more favourable, are the better-supported ones."
+    },
+    {
+      "conclusion_id": "K6",
+      "statement": "All four declared approximations are quantitatively small compared with the metal-model uncertainty: mixing the two solvents shifts the computed references by at most 0.023 V; the N-hexyl versus N-methyl substitution shifts the computed P oxidation potential by -0.146 V and acts identically on both C_P channels, so it changes the absolute driving forces but cannot change their ordering; applying free-ligand optical data to the intact cage shifts the C_P channel energies by the E_00 envelope width of 0.174 eV; and the redox-state approximation (fixed-geometry cations) is not tested by this study. The largest single uncertainty by far is the 1.08 V spread among the three computed metal-accepting references.",
+      "evidence_ids": [
+        "E6",
+        "E7"
+      ],
+      "scope_and_uncertainty": "These are the approximations that were quantified; the fixed-geometry redox-state approximation and the intramolecular distance used for the supplied E_C were not independently tested, and the total uncertainty of the model is not claimed to be bounded by these numbers."
+    },
+    {
+      "conclusion_id": "K7",
+      "statement": "Nothing in this study establishes anything about kinetics. The energy balance is a one-electron thermodynamic comparison of four internal destinations; it contains no information about electronic coupling, excited-state populations, transition-state barriers, transfer rates, branching fractions or recombination lifetimes, none of which were computed. The favourable signs of all four channel energies mean only that the corresponding charge-separated state is not thermodynamically disfavoured relative to the excited donor plus the acceptor in the reference state.",
+      "evidence_ids": [
+        "E5"
+      ],
+      "scope_and_uncertainty": "Explicitly out of scope per the task statement; no kinetic quantity is reported and none should be inferred from the relative magnitudes of the channel energies."
+    }
+  ],
+  "limitations": [
+    "The metal-accepting state is represented by first-coordination-sphere model nodes cut out of the optimised cages and capped with hydrogen at the cut valences. The models reproduce the real pyridyl arrangement but omit the +3 charge of the rest of the cage, the pillars' electrostatic influence and the counterions, so the computed metal reduction reference is a model value and not a measured potential.",
+    "The three structural models of the metal site span 1.08 V in reduction potential, and this spread is larger than every other uncertainty quantified here. The ordering of the ligand and metal destinations therefore remains model-dependent and is reported as unresolved rather than settled.",
+    "The energy balance mixes data of different origin: experimental oxidation and F-associated reduction potentials measured in two different solvents (acetonitrile for C_P, DMSO for C_T), free-ligand absorption/emission crossing energies, and a computed metal reference anchored on a computed ferrocene couple. The solvent mismatch was quantified by repeating the C_T references in the DMSO dielectric, but the experimental potentials themselves cannot be moved between solvents by this study.",
+    "The optical data for P and the C_P electrochemistry concern the N-hexyl analogue of P while the computed model is the N-methyl compound; the computed substitution effect on the oxidation potential is -0.146 V, but the corresponding effect on the free-ligand excitation energy was not computed.",
+    "The E_00 values are free-donor absorption/emission crossing energies applied to the intact cage, which ignores cage-induced shifts of the excitation and of the donor energy; the supplied 2.681-2.855 eV and 2.869-2.890 eV ranges are digitisation/normalisation envelopes and are not error bars, and no total error bar is asserted.",
+    "The E_C = 0.04 eV Coulomb term and the 10 A separation it assumes are supplied model inputs, not results of this study; no alternative separation or dielectric-dependent Coulomb term was evaluated.",
+    "All redox states were computed at fixed geometries, so the reported reduction and oxidation potentials do not include the geometry relaxation of the reduced or oxidised cages, and the electronic coupling between donor and acceptor was not computed.",
+    "The strain values are MMFF94s force-field quantities with a distance restraint, not ab initio deformation energies; the cage geometries were only relaxed with GFN2-xTB.",
+    "One stage of the node extraction (RDKit-based ring perception) failed and was replaced by a geometric cut; the replacement reproduces the intended definition but the RDKit route remains untested."
+  ],
+  "reproducibility": {
+    "software": [
+      "RDKit 2025.09.5 (ligand construction, ETKDGv3 embedding, MMFF94s optimisation)",
+      "xTB 6.7.1 (GFN2-xTB geometry optimisation and single points, ALPB acetonitrile and DMSO, --molden output)",
+      "ORCA 6.1.1 (PBE0/def2-SVP single points with CPCM; PBE0/def2-TZVP and B3LYP/def2-SVP sensitivity levels)"
+    ],
+    "model_and_settings": "Ligands P (C27H17N3S), T (C47H39N3O) and F (C23H14N2O) were built constructively from the prescribed connectivity, embedded with ETKDGv3 and minimised with MMFF94s; strain-versus-span curves were obtained with a flat-bottom MMFF distance restraint on the two pyridyl nitrogens at 50 and 200 kcal/mol/A2. The cages were assembled with an explicit node-and-pillar model: Pd-N = 2.00 A, square-planar PdN4 nodes, donor pillars cis at azimuths 0/90 and acceptor pillars cis at 180/270, one common pillar span S and one common propeller twist phi with S(D,phi) = sqrt(D^2 + (2 r sin(phi/2))^2), rigid placement of the optimised pillars with coordinate descent over roll angles and soft steric costs (pillar-pillar 3.0 A, pillar-Pd 2.4 A) over 192 (S,phi) candidates per cage; the resulting cages were relaxed with GFN2-xTB (ALPB acetonitrile). Electronic structure was characterised by GFN2-xTB single points with Molden output and per-fragment orbital populations, and by ORCA PBE0/def2-SVP single points with CPCM (epsilon 36.6 for acetonitrile, 46.7 for DMSO) on the neutral and redox-state cages, the free ligands, ferrocene, the model metal nodes and the cage-derived node fragments; Mulliken charges and spin populations were partitioned onto the Pd, donor-pillar and F-pillar blocks. Potentials were placed on the Fc/Fc+ scale with E_ox(D) = IP(D) - IP(Fc) and E_red(A) = EA(A) - IP(Fc), each ferrocene couple computed at the same level and dielectric as the species it anchors. The prescribed balance DeltaG = E_ox - E_red - E_00 - E_C was evaluated with E_C = 0.04 eV supplied, and its sensitivity was mapped over the E_00 envelopes, common potential shifts, computed donor oxidation potentials, alternative F and metal references, three levels of theory and two dielectrics. All calculations ran as managed jobs (native ORCA and xTB jobs and programmatic analysis jobs); the numbers quoted in the report are reproduced in code/struct/*.json, the raw stdout of every native run is in outputs/execution_jobs/<job_id>/, and the analysis programs are code/s1..s58.",
+    "artifact_index": [
+      "code/ligands.py",
+      "code/s1_ligands.py",
+      "code/s2_strain.py",
+      "code/s19_cages_v13.py",
+      "code/s20_orbitals.py",
+      "code/s25_pillars.py",
+      "code/s27_reduction.py",
+      "code/s32_pd_model.py",
+      "code/s35_method_sensitivity.py",
+      "code/s36_reference_consistency.py",
+      "code/s37_dmso_decks.py",
+      "code/s39_dmso_fix.py",
+      "code/s41_f_decks.py",
+      "code/s42_solvent_sensitivity.py",
+      "code/s43_hexyl_effect.py",
+      "code/s44_node_extraction.py",
+      "code/s46_f_h_check.py",
+      "code/s48_node_extraction.py",
+      "code/s49_node_reference.py",
+      "code/s50_node_reduction.py",
+      "code/s52_model_node_rebuild.py",
+      "code/s53_model_node_decks.py",
+      "code/s54_metal_reference_models.py",
+      "code/s55_final_results.py",
+      "code/s56_node_frontier.py",
+      "code/s57_model_node_audit_fixed.py",
+      "code/s58_robustness_matrix.py",
+      "code/struct/ligand_report.json",
+      "code/struct/strain_report.json",
+      "code/struct/cage_report_v13.json",
+      "code/struct/consolidated_results.json",
+      "code/struct/mo_analysis.json",
+      "code/struct/pillar_analysis.json",
+      "code/struct/reduction_analysis.json",
+      "code/struct/orca_frontier_all.json",
+      "code/struct/node_extraction.json",
+      "code/struct/cage_node_reference.json",
+      "code/struct/node_reduction_analysis.json",
+      "code/struct/node_frontier.json",
+      "code/struct/model_node_geometry_scan.json",
+      "code/struct/model_node_audit_corrected.json",
+      "code/struct/metal_model_audit.json",
+      "code/struct/metal_reference_models.json",
+      "code/struct/method_sensitivity.json",
+      "code/struct/reference_consistency.json",
+      "code/struct/solvent_sensitivity.json",
+      "code/struct/hexyl_substitution.json",
+      "code/struct/F_hydrogen_completeness_check.json",
+      "code/struct/dmso_deck_audit.json",
+      "code/struct/pet_balance_final.json",
+      "code/struct/final_results.json",
+      "code/struct/robustness_matrix.json",
+      "code/struct/cage_C_P_v13.xyz",
+      "code/struct/cage_C_T_v13.xyz",
+      "code/struct/cage_C_P_v13_xtbopt.xyz",
+      "code/struct/cage_C_T_v13_xtbopt.xyz",
+      "code/struct/ligand_P_H.xyz",
+      "code/struct/ligand_T_H.xyz",
+      "code/struct/ligand_F_H.xyz",
+      "code/struct/ligand_Phexyl_H.xyz",
+      "code/struct/model_PdN4.xyz",
+      "code/model/PdN4_2plus.inp",
+      "code/model/PdN4_1plus.inp",
+      "code/model/PdN4_2plus_tzvp.inp",
+      "code/model/PdN4_1plus_tzvp.inp",
+      "code/model/PdN4_2plus_b3lyp.inp",
+      "code/model/PdN4_1plus_b3lyp.inp",
+      "code/model/Phexyl.inp",
+      "code/model/Phexyl_ox.inp",
+      "code/model/nodes/model_node_clashfree.xyz",
+      "code/model/nodes/model_node_cf_2plus.inp",
+      "code/model/nodes/model_node_cf_1plus.inp",
+      "code/model/nodes/node_C_P_1.xyz",
+      "code/model/nodes/node_C_P_2.xyz",
+      "code/model/nodes/node_C_T_1.xyz",
+      "code/model/nodes/node_C_T_2.xyz",
+      "code/model/dmso/C_T_dmso.inp",
+      "code/model/dmso/PdN4_2plus_dmso.inp",
+      "code/model/dmso/PdN4_1plus_dmso.inp",
+      "code/orca_energy/Fc.energy",
+      "code/orca_energy/Fc_ox.energy",
+      "code/orca_energy/PdN4_2plus.energy",
+      "code/orca_energy/PdN4_1plus.energy",
+      "code/orca_energy/model_node_cf_2plus.energy",
+      "code/orca_energy/model_node_cf_1plus.energy",
+      "code/orca_energy/node_C_P_1_2plus.energy",
+      "code/orca_energy/node_C_T_1_1plus.energy",
+      "code/orca_energy/Phexyl.energy",
+      "code/orca_energy/Phexyl_ox.energy",
+      "code/orca_energy/Fc_dmso.energy",
+      "code/orca_energy/PdN4_2plus_dmso.energy",
+      "code/orca_out/C_P_neutral.mulliken",
+      "code/orca_out/C_P_reduced.mulliken",
+      "code/orca_out/C_T_neutral.mulliken",
+      "code/orca_out/C_T_reduced.mulliken",
+      "code/orca_out/mulliken_model_1plus.mulliken",
+      "code/orca_out/mulliken_node_C_P_1_1plus.mulliken",
+      "code/orca_orb/C_P_neutral.orb",
+      "code/orca_orb/C_T_neutral.orb",
+      "code/orca_orb/orb_model_A_1plus.orb",
+      "code/orca_orb/orb_node_C_P_1_1plus.orb",
+      "outputs/execution_jobs/job_56514f5794db4b16b584fb7ef162693e",
+      "outputs/execution_jobs/job_d648e444f9bd453fb10cb423194411fe",
+      "outputs/execution_jobs/job_f99ee16482024ffebcdbf4b9babc5b5f",
+      "outputs/execution_jobs/job_3e6a28e11d8044d5907988587ce279f0",
+      "outputs/execution_jobs/job_f13175bd9e5e41dab126f159939eee89",
+      "outputs/execution_jobs/job_5972912277a64bde9937f5e1fdf5b3d6",
+      "outputs/execution_jobs/job_68b61a1f7ace414cb3796a5f8f1fc8ce"
+    ]
+  }
+}

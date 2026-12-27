@@ -1,0 +1,361 @@
+{
+  "schema_version": "research-submission/v1-20261014",
+  "hypotheses": [
+    {
+      "hypothesis_id": "h1_pi1_site",
+      "statement": "For the five-membered cyclic-enone dendralene PI1 (dimethyl (2Z,4E)-3-(5-oxocyclopent-1-en-1-yl)hexa-2,4-dienedioate, C13H14O5), monoaddition of methanethiolate has a single preferred site that can be resolved thermodynamically, and after proton transfer the isolated monoadduct endpoint is a different (protonated) species.",
+      "status": "refined_by_computation"
+    },
+    {
+      "hypothesis_id": "h2_pi1_no_cyclization",
+      "statement": "For PI1 the reaction stops at simple thia-Michael addition; enolate-O cyclization (5(O)-endo-trig alpha closure and 5(O)-exo-trig gamma closure from the beta'-addition enolate) does not compete as an endpoint, consistent with the paper's observation of simple mono-/bis-adducts from the cyclopentenone.",
+      "status": "supported_for_neutral_products"
+    },
+    {
+      "hypothesis_id": "h3_pi1_second_addition",
+      "statement": "A second MeSH addition to a PI1 monoadduct is thermodynamically competitive at some connectivities, allowing bis(thioether) products under forcing conditions.",
+      "status": "partially_supported"
+    },
+    {
+      "hypothesis_id": "h4_pi2_cyclization",
+      "statement": "For the six-membered analogue PI2 (C14H16O5), the cyclized product class is thermodynamically preferred over simple addition, and among the two possible cyclic connectivities (O-C2 endo ring A vs O-C4 exo ring G) the exo connectivity is the global neutral minimum.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "h5_ring_size_mechanism",
+      "statement": "The PI1/PI2 behavioral difference is caused by ring size: a five-membered enol-ether ring in the PI1 cyclized skeleton costs strain and conjugation that the six-membered PI2 skeleton does not, and the endo connectivity is additionally penalized in PI1.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "h6_robustness",
+      "statement": "The qualitative site and class rankings are robust to the electronic treatment (r2SCAN-3c, WB97X-D3/def2-TZVP, M062X/def2-TZVP, all SMD chloroform on the same geometries) and to conformer choice (best of 2+ minima per species).",
+      "status": "largely_supported_with_named_exceptions"
+    }
+  ],
+  "investigations": [
+    {
+      "investigation_id": "inv_build",
+      "purpose": "Enumerate all anionic, neutral and bis adduct candidate connectivities for PI1/PI2 + MeS-/MeSH with correct stoichiometry and 3D seeds.",
+      "method": "RDKit (managed analysis job): SMILES-to-3D with UFF cleanup, explicit bracket-H handling, formula checks against substrate + CH3S(-/H) balances; 39 mapped species, 80 xyz seeds.",
+      "status": "completed",
+      "artifact_paths": ["outputs/execution_jobs/job_5fd38612a4b84fdc8e2371a116d65d7c/outputs/3d_build"],
+      "outcome": "39 species (2 substrates, MeSH, MeS-, 7 anionic and 8 neutral adducts per substrate, 5 PI1 bis adducts), all formula-verified; 2 invalid neutral-delta duplicates retained as conformers.",
+      "next_decision": "Stage-A r2SCAN-3c opt+frequencies in SMD chloroform for every species x 2-3 conformers."
+    },
+    {
+      "investigation_id": "inv_stageA",
+      "purpose": "Reference-state Gibbs free energies (298.15 K, 1 M-equivalent, SMD chloroform) for all species at the best minimum.",
+      "method": "ORCA 6.1.1 native jobs: r2SCAN-3c Opt+Freq with %cpcm SMD('Chloroform'), charge -1/singlet for anions, 0/singlet neutrals; 80 jobs at 4 cores / 6 GB.",
+      "status": "completed",
+      "artifact_paths": ["outputs/orcaA/submitted_batch1.tsv", "outputs/stageA_bundle5.tar.gz", "outputs/execution_jobs/job_2e1c718fcc844e43bed1d30c4cac0ab9/outputs/stageA_table5.json", "outputs/execution_jobs/job_2e1c718fcc844e43bed1d30c4cac0ab9/outputs/stageA_geoms5.json"],
+      "outcome": "79/80 runs normal-terminated with converged opt and 0 imaginary frequencies; final redundant run (PI2_neu_gamma c0, job_cd4ad3592cbc481f8a74c7ca8778bc8c) terminated but its opt was unconverged and was superseded by the valid c1 minimum (G=-1357.484135 Eh). 39/39 species have at least one valid minimum; PI1_ani_delta and PI2_neu_deltaC2 each lost one conformer to a single imaginary frequency and are covered by their sibling conformers.",
+      "next_decision": "Refine with two dispersion/GGA-hybrid functionals at def2-TZVP on the best geometry; keep r2SCAN-3c thermal corrections."
+    },
+    {
+      "investigation_id": "inv_stageB_m06_v1_failed",
+      "purpose": "First attempt at the M06-2X-tier single points.",
+      "method": "ORCA 6.1.1 decks with keyword '! M06-2X def2-TZVP'.",
+      "status": "failed",
+      "artifact_paths": ["outputs/orcaA/stageB_m06.tsv", "outputs/execution_jobs/job_fd15c2bc906c4b729b9f1caf1a6642bc/outputs/stageB"],
+      "outcome": "All 39 jobs failed with ORCA INPUT ERROR 'UNRECOGNIZED OR DUPLICATED KEYWORD(S) M06-2X': ORCA 6.1 spells the functional M062X. Attempted inputs are the 39 decks in outputs/execution_jobs/job_fd15c2bc906c4b729b9f1caf1a6642bc/outputs/stageB/decks; error logs are the stdout.log files under outputs/execution_jobs/<job_id>/ for the ids in outputs/orcaA/stageB_m06.tsv.",
+      "next_decision": "Regenerate decks with 'M062X' (also %pal 2 / %maxcore 2600 for stability) and resubmit under new keys."
+    },
+    {
+      "investigation_id": "inv_stageB",
+      "purpose": "Cross-check electronic treatment: SMD-chloroform single points at WB97X-D3/def2-TZVP and M062X/def2-TZVP on the Stage-A best geometries.",
+      "method": "78 ORCA 6.1.1 native single points (39 per functional; corrected M062X decks outputs/stageB/decks_m06v2/), parsed by managed jobs; refined G_x = E_x + (G_r2SCAN3c - E_r2SCAN3c) assembled in code/assemble_refined.py.",
+      "status": "completed",
+      "artifact_paths": ["outputs/orcaA/stageB_wb97.tsv", "outputs/orcaA/stageB_m06v2.tsv", "outputs/stageB_bundle2.tar.gz", "outputs/execution_jobs/job_327a3e2ee8c14163a8d8d0598baf3dc5/outputs/stageB_table_wb97.json", "outputs/execution_jobs/job_75e705a7940a4f0895999cf944402c3e/outputs/refined_thermo_v3.json"],
+      "outcome": "39/39 wB97X-D3 and 39/39 M062X single points normal-terminated with converged SCF; full three-functional G matrix for all 39 species and all derived Delta G tables (refined_thermo_v3.json).",
+      "next_decision": "Use three-functional agreement/disagreement as the robustness result; scan campaign supplies the accessibility picture."
+    },
+    {
+      "investigation_id": "inv_scans",
+      "purpose": "Map accessibility of MeS- addition approaches and of the enolate-O closures (endo/exo) as constrained relaxed scans.",
+      "method": "ORCA r2SCAN-3c SMD relaxed scans (%geom Scan B i j). Batch-1 (10 jobs, %pal 4) stalled on anion ion-pair surfaces and was canceled; continuations built from saved .00N.xyz geometries (code/make_scan_restarts.py) under %pal 4 failed with 'error termination in SCF gradient/Startup' (rc=0); the same decks under %pal 2 / %maxcore 2600 completed. 13 profiles parsed from *_trj.xyz via code/parse_scans.py (final table outputs/scan_profiles_run3.json).",
+      "status": "completed",
+      "artifact_paths": ["outputs/orcaA/scan_batch1.tsv", "outputs/orcaA/scan_batch2.tsv", "outputs/scanR/decks_v3", "outputs/scanA/profile_index_run2.json", "outputs/execution_jobs/job_dd0d65bc57044b958965764f842d4494/outputs/scan_profiles_run2.json", "outputs/execution_jobs/job_0e8bc21e38ab4106a629bf31ad7e05bb/outputs/scan_profiles_run3.json"],
+      "outcome": "All 13 profiles complete or near-complete: both addition-approach families, PI1/PI2 forward closures, and reverse ring-opening scans. Profiles are electronic (relaxed-scan) curves, not Gibbs barriers.",
+      "next_decision": "Interpret scans qualitatively (monotonicity, rise locations) jointly with the free-energy endpoints."
+    },
+    {
+      "investigation_id": "inv_thermo",
+      "purpose": "Assemble route-defined free energies: Delta G_anion, Delta G_neutral, Delta G_second, anionic cyclic comparisons, proton-transfer reference, conformer spreads, and the 1 atm to 1 M conversion.",
+      "method": "Managed analysis jobs code/assemble_thermo.py (Stage-A only) and code/assemble_refined.py (three functionals, class summaries, proton transfer per functional). G_i = E_refined,solution,i + (G_geometry,i - E_geometry,i); G(1M) = G(1atm) + RT ln(C0 RT/p0) per net molecule (1.8933 kcal/mol at 298.15 K).",
+      "status": "completed",
+      "artifact_paths": ["outputs/execution_jobs/job_92eebbe705c543b48fdfaa3a0dec909c/outputs/thermo_stageA_v3.json", "outputs/execution_jobs/job_75e705a7940a4f0895999cf944402c3e/outputs/refined_thermo_v3.json"],
+      "outcome": "Complete quantitative basis for results 1-6 (all numbers quoted in the evidence records).",
+      "next_decision": "Write final answers; no further computations required."
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "ev_refs",
+      "investigation_ids": ["inv_stageA", "inv_thermo"],
+      "description": "Stage-A reference Gibbs free energies (Eh, 1 atm standard state, SMD chloroform, 298.15 K) used in all Delta G definitions.",
+      "artifact_paths": ["outputs/execution_jobs/job_92eebbe705c543b48fdfaa3a0dec909c/outputs/thermo_stageA_v3.json"],
+      "quantities": [
+        {"name": "G(PI1 substrate)", "value": -879.572882, "unit": "Eh", "conditions": "r2SCAN-3c/SMD chloroform, best of 2 conformers, 298.15 K", "definition": "total Gibbs free energy incl. thermal correction, 1 atm basis"},
+        {"name": "G(PI2 substrate)", "value": -918.845858, "unit": "Eh", "conditions": "r2SCAN-3c/SMD chloroform, best of 3 conformers, 298.15 K", "definition": "total Gibbs free energy incl. thermal correction, 1 atm basis"},
+        {"name": "G(MeS-)", "value": -438.145334, "unit": "Eh", "conditions": "r2SCAN-3c/SMD chloroform, anion singlet, 298.15 K", "definition": "total Gibbs free energy, 1 atm basis"},
+        {"name": "G(MeSH)", "value": -438.641683, "unit": "Eh", "conditions": "r2SCAN-3c/SMD chloroform, neutral singlet, 298.15 K", "definition": "total Gibbs free energy, 1 atm basis"},
+        {"name": "1M standard-state shift", "value": 1.8933, "unit": "kcal/mol per net solute molecule", "conditions": "298.15 K, RT ln(24.4654)", "definition": "subtracted per molecule lost on association; bimolecular additions shift -1.89 kcal/mol from 1 atm to 1 M"}
+      ]
+    },
+    {
+      "evidence_id": "ev_pi1_anion",
+      "investigation_ids": ["inv_thermo", "inv_stageB"],
+      "description": "Delta G_anion for MeS- addition to PI1 at each site (kcal/mol, 1 M, SMD chloroform). r2SCAN-3c values; WB97X-D3 and M062X refinements in ev_robust.",
+      "artifact_paths": ["outputs/execution_jobs/job_92eebbe705c543b48fdfaa3a0dec909c/outputs/thermo_stageA_v3.json", "outputs/execution_jobs/job_75e705a7940a4f0895999cf944402c3e/outputs/refined_thermo_v3.json"],
+      "quantities": [
+        {"name": "Delta G_anion PI1 beta' (C21)", "value": -6.12, "unit": "kcal/mol", "conditions": "1 M, SMD chloroform, r2SCAN-3c", "definition": "G(adduct-) - G(sub) - G(MeS-), 1 M"},
+        {"name": "Delta G_anion PI1 alpha (C2)", "value": -4.36, "unit": "kcal/mol", "conditions": "1 M, SMD chloroform, r2SCAN-3c", "definition": "as above"},
+        {"name": "Delta G_anion PI1 delta (C5, min of C2/C4 proton-site conformers)", "value": -2.76, "unit": "kcal/mol", "conditions": "1 M, SMD chloroform, r2SCAN-3c", "definition": "as above"},
+        {"name": "Delta G_anion PI1 gamma", "value": 4.13, "unit": "kcal/mol", "conditions": "1 M, SMD chloroform, r2SCAN-3c", "definition": "as above"},
+        {"name": "Delta G_anion PI1 beta", "value": 6.42, "unit": "kcal/mol", "conditions": "1 M, SMD chloroform, r2SCAN-3c", "definition": "as above"}
+      ]
+    },
+    {
+      "evidence_id": "ev_pi2_anion",
+      "investigation_ids": ["inv_thermo", "inv_stageB"],
+      "description": "Delta G_anion for MeS- addition to PI2 at each site (kcal/mol, 1 M, SMD chloroform, r2SCAN-3c).",
+      "artifact_paths": ["outputs/execution_jobs/job_92eebbe705c543b48fdfaa3a0dec909c/outputs/thermo_stageA_v3.json", "outputs/execution_jobs/job_75e705a7940a4f0895999cf944402c3e/outputs/refined_thermo_v3.json"],
+      "quantities": [
+        {"name": "Delta G_anion PI2 beta' (C21)", "value": -5.89, "unit": "kcal/mol", "conditions": "1 M, SMD chloroform, r2SCAN-3c", "definition": "G(adduct-) - G(sub) - G(MeS-), 1 M"},
+        {"name": "Delta G_anion PI2 alpha (C2)", "value": -1.59, "unit": "kcal/mol", "conditions": "1 M, SMD chloroform, r2SCAN-3c", "definition": "as above"},
+        {"name": "Delta G_anion PI2 delta (C5)", "value": -1.41, "unit": "kcal/mol", "conditions": "1 M, SMD chloroform, r2SCAN-3c", "definition": "as above"},
+        {"name": "Delta G_anion PI2 beta", "value": 0.02, "unit": "kcal/mol", "conditions": "1 M, SMD chloroform, r2SCAN-3c", "definition": "as above"},
+        {"name": "Delta G_anion PI2 gamma", "value": 5.37, "unit": "kcal/mol", "conditions": "1 M, SMD chloroform, r2SCAN-3c", "definition": "as above"}
+      ]
+    },
+    {
+      "evidence_id": "ev_pi1_neutral",
+      "investigation_ids": ["inv_thermo"],
+      "description": "Delta G_neutral for direct MeSH addition (simple sites and cyclic connectivities) to PI1 (kcal/mol, 1 M, r2SCAN-3c/SMD chloroform).",
+      "artifact_paths": ["outputs/execution_jobs/job_92eebbe705c543b48fdfaa3a0dec909c/outputs/thermo_stageA_v3.json", "outputs/execution_jobs/job_75e705a7940a4f0895999cf944402c3e/outputs/refined_thermo_v3.json"],
+      "quantities": [
+        {"name": "Delta G_neutral PI1 gamma", "value": -2.60, "unit": "kcal/mol", "conditions": "1 M, r2SCAN-3c", "definition": "G(product) - G(sub) - G(MeSH), 1 M"},
+        {"name": "Delta G_neutral PI1 delta", "value": -2.04, "unit": "kcal/mol", "conditions": "1 M, r2SCAN-3c", "definition": "as above"},
+        {"name": "Delta G_neutral PI1 alpha", "value": -0.12, "unit": "kcal/mol", "conditions": "1 M, r2SCAN-3c", "definition": "as above"},
+        {"name": "Delta G_neutral PI1 beta", "value": 2.31, "unit": "kcal/mol", "conditions": "1 M, r2SCAN-3c", "definition": "as above"},
+        {"name": "Delta G_neutral PI1 beta'", "value": 3.17, "unit": "kcal/mol", "conditions": "1 M, r2SCAN-3c", "definition": "as above"},
+        {"name": "Delta G_neutral PI1 cycG (exo, O-C4 ring)", "value": 2.99, "unit": "kcal/mol", "conditions": "1 M, r2SCAN-3c", "definition": "as above; cyclic connectivity"},
+        {"name": "Delta G_neutral PI1 cycA (endo, O-C2 ring)", "value": 17.24, "unit": "kcal/mol", "conditions": "1 M, r2SCAN-3c", "definition": "as above; cyclic connectivity"}
+      ]
+    },
+    {
+      "evidence_id": "ev_pi2_neutral",
+      "investigation_ids": ["inv_thermo"],
+      "description": "Delta G_neutral for MeSH addition to PI2 (kcal/mol, 1 M, r2SCAN-3c/SMD chloroform).",
+      "artifact_paths": ["outputs/execution_jobs/job_92eebbe705c543b48fdfaa3a0dec909c/outputs/thermo_stageA_v3.json", "outputs/execution_jobs/job_75e705a7940a4f0895999cf944402c3e/outputs/refined_thermo_v3.json"],
+      "quantities": [
+        {"name": "Delta G_neutral PI2 cycG (exo)", "value": -5.30, "unit": "kcal/mol", "conditions": "1 M, r2SCAN-3c", "definition": "G(product) - G(sub) - G(MeSH), 1 M; global neutral minimum"},
+        {"name": "Delta G_neutral PI2 delta", "value": -1.74, "unit": "kcal/mol", "conditions": "1 M, r2SCAN-3c", "definition": "best simple addition"},
+        {"name": "Delta G_neutral PI2 alpha", "value": -1.72, "unit": "kcal/mol", "conditions": "1 M, r2SCAN-3c", "definition": "as above"},
+        {"name": "Delta G_neutral PI2 beta'", "value": -0.71, "unit": "kcal/mol", "conditions": "1 M, r2SCAN-3c", "definition": "as above"},
+        {"name": "Delta G_neutral PI2 gamma", "value": 0.24, "unit": "kcal/mol", "conditions": "1 M, r2SCAN-3c", "definition": "as above"},
+        {"name": "Delta G_neutral PI2 cycA (endo)", "value": 5.28, "unit": "kcal/mol", "conditions": "1 M, r2SCAN-3c", "definition": "competing cyclic connectivity"},
+        {"name": "Delta G_neutral PI2 beta", "value": 3.66, "unit": "kcal/mol", "conditions": "1 M, r2SCAN-3c", "definition": "as above"}
+      ]
+    },
+    {
+      "evidence_id": "ev_anion_cyc",
+      "investigation_ids": ["inv_thermo"],
+      "description": "Anionic cyclized adducts (same composition as the open anions) relative to separated reactants (1 M) and to the open beta'-addition enolate. r2SCAN3c first; WB97X-D3/M062X in ev_robust.",
+      "artifact_paths": ["outputs/execution_jobs/job_92eebbe705c543b48fdfaa3a0dec909c/outputs/thermo_stageA_v3.json", "outputs/execution_jobs/job_75e705a7940a4f0895999cf944402c3e/outputs/refined_thermo_v3.json"],
+      "quantities": [
+        {"name": "PI1 cycG anion vs reactants", "value": -8.68, "unit": "kcal/mol", "conditions": "1 M, r2SCAN-3c", "definition": "G(PI1_ani_cycG) - G(sub) - G(MeS-); global anionic minimum"},
+        {"name": "PI1 cycG anion vs open beta' anion", "value": -2.55, "unit": "kcal/mol", "conditions": "r2SCAN-3c", "definition": "G(cycG-) - G(beta'-)"},
+        {"name": "PI1 cycA anion vs reactants", "value": 11.16, "unit": "kcal/mol", "conditions": "1 M, r2SCAN-3c", "definition": "as above; 5-endo closure inaccessible"},
+        {"name": "PI1 cycA anion vs open beta' anion", "value": 17.28, "unit": "kcal/mol", "conditions": "r2SCAN-3c", "definition": "as above"},
+        {"name": "PI2 cycA anion vs reactants", "value": -0.36, "unit": "kcal/mol", "conditions": "1 M, r2SCAN-3c", "definition": "as above; thermoneutral"},
+        {"name": "PI2 cycA anion vs open beta' anion", "value": 5.54, "unit": "kcal/mol", "conditions": "r2SCAN-3c", "definition": "as above"},
+        {"name": "PI2 cycG anion vs reactants", "value": -5.19, "unit": "kcal/mol", "conditions": "1 M, r2SCAN-3c", "definition": "as above"},
+        {"name": "PI2 cycG anion vs open beta' anion", "value": 0.70, "unit": "kcal/mol", "conditions": "r2SCAN-3c", "definition": "as above; isoenergetic with open anion"}
+      ]
+    },
+    {
+      "evidence_id": "ev_proton_transfer",
+      "investigation_ids": ["inv_thermo"],
+      "description": "Anion + MeSH -> neutral + MeS- proton-transfer free energies (Dn=0; kcal/mol; r2SCAN3c / WB97X-D3 / M062X). Positive means the enolate anion is not efficiently protonated by MeSH.",
+      "artifact_paths": ["outputs/execution_jobs/job_75e705a7940a4f0895999cf944402c3e/outputs/refined_thermo_v3.json"],
+      "quantities": [
+        {"name": "PT PI1 beta'", "value": 9.29, "unit": "kcal/mol", "conditions": "r2SCAN-3c; WB97X-D3 4.98; M062X 7.82", "definition": "G(neu beta') - G(ani beta') - G(MeSH) + G(MeS-)"},
+        {"name": "PT PI1 gamma", "value": -6.73, "unit": "kcal/mol", "conditions": "r2SCAN-3c; WB97X-D3 -11.19; M062X -8.93", "definition": "as above"},
+        {"name": "PT PI1 cycG", "value": 11.66, "unit": "kcal/mol", "conditions": "r2SCAN-3c; WB97X-D3 7.40; M062X 8.44", "definition": "as above"},
+        {"name": "PT PI1 cycA", "value": 6.08, "unit": "kcal/mol", "conditions": "r2SCAN-3c; WB97X-D3 1.42; M062X 4.81", "definition": "as above"},
+        {"name": "PT PI2 beta'", "value": 5.18, "unit": "kcal/mol", "conditions": "r2SCAN-3c; WB97X-D3 1.74; M062X 1.90", "definition": "as above"},
+        {"name": "PT PI2 cycG", "value": -0.11, "unit": "kcal/mol", "conditions": "r2SCAN-3c; WB97X-D3 -5.10; M062X -4.18", "definition": "as above"},
+        {"name": "PT PI2 delta", "value": -0.32, "unit": "kcal/mol", "conditions": "r2SCAN-3c; WB97X-D3 -5.32; M062X -2.49", "definition": "as above"}
+      ]
+    },
+    {
+      "evidence_id": "ev_second_addition",
+      "investigation_ids": ["inv_thermo"],
+      "description": "Delta G_second for adding a second MeSH to a PI1 monoadduct (kcal/mol, 1 M, r2SCAN-3c; WB97X-D3/M062X shown in ev_robust). Mono parents: Nb_* from PI1_neu_bprime, cycA_C4 from PI1_neu_cycA, dC4_bprime from PI1_neu_deltaC4.",
+      "artifact_paths": ["outputs/execution_jobs/job_92eebbe705c543b48fdfaa3a0dec909c/outputs/thermo_stageA_v3.json", "outputs/execution_jobs/job_75e705a7940a4f0895999cf944402c3e/outputs/refined_thermo_v3.json"],
+      "quantities": [
+        {"name": "Delta G_second PI1_bis_Nb_C4", "value": -3.68, "unit": "kcal/mol", "conditions": "1 M, r2SCAN-3c", "definition": "G(bis) - G(mono) - G(MeSH), 1 M"},
+        {"name": "Delta G_second PI1_bis_cycA_C4", "value": -3.97, "unit": "kcal/mol", "conditions": "1 M, r2SCAN-3c", "definition": "as above"},
+        {"name": "Delta G_second PI1_bis_Nb_C3", "value": 1.02, "unit": "kcal/mol", "conditions": "1 M, r2SCAN-3c", "definition": "as above"},
+        {"name": "Delta G_second PI1_bis_dC4_bprime", "value": 1.41, "unit": "kcal/mol", "conditions": "1 M, r2SCAN-3c", "definition": "as above"},
+        {"name": "Delta G_second PI1_bis_Nb_C2", "value": 3.35, "unit": "kcal/mol", "conditions": "1 M, r2SCAN-3c", "definition": "as above"}
+      ]
+    },
+    {
+      "evidence_id": "ev_scans_addition",
+      "investigation_ids": ["inv_scans"],
+      "description": "Constrained-relaxed S-Me approach scans (MeS- + substrate, charge -1, r2SCAN-3c electronic energies, kcal/mol). 'rise' is the maximum above the first scan point; monotone descent (rise 0) means barrierless approach on this profile.",
+      "artifact_paths": ["outputs/execution_jobs/job_0e8bc21e38ab4106a629bf31ad7e05bb/outputs/scan_profiles_run3.json", "outputs/scanA/profile_index_run2.json"],
+      "quantities": [
+        {"name": "PI1 beta' scan max rise", "value": 10.20, "unit": "kcal/mol", "conditions": "electronic relaxed scan, 3.20 to 1.85 A, 64 points, SMD chloroform", "definition": "max E - E(first point)"},
+        {"name": "PI1 alpha scan max rise", "value": 25.99, "unit": "kcal/mol", "conditions": "electronic relaxed scan, 3.50 to 1.85 A, 148 points", "definition": "as above; rise located near d=2.67 A (ion-pair desolvation reorganization)"},
+        {"name": "PI1 delta scan endpoint drop", "value": -97.47, "unit": "kcal/mol", "conditions": "electronic relaxed scan, 3.50 to 1.85 A, 100 points", "definition": "E(end) - E(first); monotone (rise 0)"},
+        {"name": "PI2 alpha scan endpoint drop", "value": -116.21, "unit": "kcal/mol", "conditions": "electronic relaxed scan, 3.50 to 1.85 A, 206 points", "definition": "as above; monotone (rise 0)"},
+        {"name": "PI2 beta' scan endpoint drop", "value": -121.32, "unit": "kcal/mol", "conditions": "electronic relaxed scan, 3.50 to 1.85 A, 114 points", "definition": "as above; monotone (rise 0)"},
+        {"name": "PI2 delta scan max rise", "value": 9.42, "unit": "kcal/mol", "conditions": "electronic relaxed scan, 3.50 to 1.85 A, 63 points", "definition": "as above"}
+      ]
+    },
+    {
+      "evidence_id": "ev_scans_cyclization",
+      "investigation_ids": ["inv_scans"],
+      "description": "Enolate-O closure / ring-opening scans (r2SCAN-3c electronic profiles). Forward closure scans start from constrained mid-path geometries of the beta'-type anions (O-C2 for cycA/endo, O-C4 for cycG/exo); reverse scans open the optimized cyclic anions. These are not exact Gibbs barriers.",
+      "artifact_paths": ["outputs/execution_jobs/job_0e8bc21e38ab4106a629bf31ad7e05bb/outputs/scan_profiles_run3.json", "outputs/scanA/deck_info_run2.json"],
+      "quantities": [
+        {"name": "PI1 cycA forward max rise", "value": 39.52, "unit": "kcal/mol", "conditions": "electronic relaxed scan, 2.04 to 1.40 A, 23 points", "definition": "max E - E(first point); endo closure strongly impeded"},
+        {"name": "PI1 cycA reverse opening max rise", "value": 21.84, "unit": "kcal/mol", "conditions": "electronic relaxed scan, 1.47 to 3.60 A, 86 points", "definition": "opening barrier height on the profile; open-side minimum near d=2.99 A, 14.93 kcal/mol below the closed start"},
+        {"name": "PI1 cycG forward max rise", "value": 34.52, "unit": "kcal/mol", "conditions": "electronic relaxed scan, 2.88 to 1.40 A, 46 points", "definition": "as above from strained restart geometry; optimized cycG anion is nonetheless a true minimum (0 imaginary) and the anionic global minimum"},
+        {"name": "PI1 neutral cycA opening drop", "value": -38.01, "unit": "kcal/mol", "conditions": "electronic relaxed scan, 2.38 to 3.60 A, 39 points", "definition": "E(end)-E(start); the neutral endo cyclo-adduct ring-opens barriered by rise 12.36 kcal/mol"},
+        {"name": "PI2 cycA forward max rise", "value": 30.09, "unit": "kcal/mol", "conditions": "electronic relaxed scan, 4.02 to 1.40 A, 150 points", "definition": "endo closure; profile minimum stays on the open side (argmin d=4.02 A); endpoint +5.19 vs start"},
+        {"name": "PI2 cycG forward max rise", "value": 10.24, "unit": "kcal/mol", "conditions": "electronic relaxed scan, 2.84 to 1.40 A, 127 points", "definition": "exo closure; shallow rise, endpoint +8.07 on this strained restart path while the relaxed cycG anion is isoenergetic with the open anion (ev_anion_cyc)"}
+      ]
+    },
+    {
+      "evidence_id": "ev_robust",
+      "investigation_ids": ["inv_stageB", "inv_thermo"],
+      "description": "Cross-functional comparison of the class decisions (Delta G, 1 M, kcal/mol; r2SCAN3c / WB97X-D3 / M062X), from refined_thermo_v3 class_summary.",
+      "artifact_paths": ["outputs/execution_jobs/job_75e705a7940a4f0895999cf944402c3e/outputs/refined_thermo_v3.json", "outputs/stageB_bundle2.tar.gz"],
+      "quantities": [
+        {"name": "PI1 best-open minus cyclic gap, best cyclic minus best open", "value": 5.58, "unit": "kcal/mol", "conditions": "r2SCAN-3c; WB97X-D3 6.92; M062X 5.61", "definition": "positive in all three: PI1 cyclic neutral never wins"},
+        {"name": "PI2 cyclic gap (best cyclic minus best open)", "value": -3.57, "unit": "kcal/mol", "conditions": "r2SCAN-3c; WB97X-D3 -1.00; M062X -2.69", "definition": "negative in all three: PI2 cyclic neutral (cycG) wins"},
+        {"name": "PI1 best anion site value, beta'", "value": -3.43, "unit": "kcal/mol", "conditions": "WB97X-D3 (r2SCAN-3c -6.12, M062X -5.66)", "definition": "beta' stays the best anionic site in all three functionals"},
+        {"name": "PI2 best anion site value, beta'", "value": -2.51, "unit": "kcal/mol", "conditions": "WB97X-D3 (r2SCAN-3c -5.89, M062X -3.24)", "definition": "beta' best in all three"},
+        {"name": "PI1 cycG anion vs open, WB97X-D3", "value": -1.92, "unit": "kcal/mol", "conditions": "M062X -1.34; r2SCAN-3c -2.55", "definition": "closed anion below beta' open anion in all three"},
+        {"name": "PI1 cycA anion vs reactants, WB97X-D3", "value": 11.65, "unit": "kcal/mol", "conditions": "M062X 8.50; r2SCAN-3c 11.16", "definition": "endo closure inaccessible in all three"},
+        {"name": "PI2 cycA anion vs open, M062X", "value": 0.78, "unit": "kcal/mol", "conditions": "r2SCAN-3c 5.54; WB97X-D3 3.34", "definition": "PI2 endo anion functionally near-isoenergetic (M062X) to weakly uphill (others) - flagged method-sensitive"},
+        {"name": "Delta G_second PI1_bis_Nb_C2, M062X", "value": -0.09, "unit": "kcal/mol", "conditions": "WB97X-D3 0.34; r2SCAN-3c 3.35", "definition": "sign not robust for the C2 connectivity; Nb_C4/cycA_C4 (-5.8 to -6.1 refined) robustly exergonic; dC4_bprime (+0.29 to +1.41) robustly non-competitive"}
+      ]
+    },
+    {
+      "evidence_id": "ev_conformers",
+      "investigation_ids": ["inv_stageA", "inv_thermo"],
+      "description": "Conformer sensitivity from Stage-A: spread of total G across all valid conformers of each species (kcal/mol); 2-3 conformers searched per species.",
+      "artifact_paths": ["outputs/execution_jobs/job_92eebbe705c543b48fdfaa3a0dec909c/outputs/thermo_stageA_v3.json"],
+      "quantities": [
+        {"name": "largest conformer spread", "value": 10.49, "unit": "kcal/mol", "conditions": "PI2_ani_beta, r2SCAN-3c SMD", "definition": "max(G)-min(G) over conformers; flexible ion-pair rotamers"},
+        {"name": "second/third largest spreads", "value": 5.84, "unit": "kcal/mol", "conditions": "PI1_bis_Nb_C4 5.84, PI1_neu_bprime 4.05, PI1_ani_beta 3.53", "definition": "as above"},
+        {"name": "typical spread", "value": 0.7, "unit": "kcal/mol", "conditions": "median over 32 species with >1 conformer", "definition": "as above; most site rankings hold within these margins"},
+        {"name": "Stage-A run success rate", "value": 98.75, "unit": "percent", "conditions": "79 of 80 runs valid (normal termination, converged opt, 0 imaginary freq)", "definition": "count of valid runs / submitted runs"}
+      ]
+    },
+    {
+      "evidence_id": "ev_resource",
+      "investigation_ids": ["inv_stageA", "inv_stageB", "inv_scans", "inv_build"],
+      "description": "Actual resource use of the campaign (from job status records under outputs/execution_jobs/).",
+      "artifact_paths": ["outputs/execution_jobs"],
+      "quantities": [
+        {"name": "total CPU time", "value": 516.2, "unit": "core hours", "conditions": "225 native ORCA jobs + 25 managed analysis jobs", "definition": "sum of user+system CPU seconds / 3600"},
+        {"name": "total job wall time", "value": 142.5, "unit": "hours", "conditions": "summed durations, overlapping wallclock across up to 12 concurrent 4-core jobs", "definition": "sum of per-job wall durations"},
+        {"name": "peak concurrency footprint", "value": 48, "unit": "CPU cores", "conditions": "12 concurrent jobs x 4 cores, 6 GB each, within the 48-core / 200 GiB budget", "definition": "maximum simultaneous reservation observed"}
+      ]
+    }
+  ],
+  "conclusions": [
+    {
+      "conclusion_id": "c1_pi1_site",
+      "statement": "Answer 1 - PI1 monoaddition site: MeS- addition to PI1 is most favorable at the beta' (C21) terminus (-6.12 kcal/mol, 1 M, r2SCAN-3c; best site in all three functionals, with alpha close behind, -4.36 r2 / -3.40 wb), while beta addition is clearly disfounded (+6.42). After proton transfer the thermodynamic monoadduct endpoint shifts to the gamma/delta simple adducts (Delta G_neutral -2.60/-2.04 kcal/mol), because protonating the beta' enolate with MeSH is uphill (+9.29) whereas protonating the gamma anion is downhill (-6.73). The paper's unresolved site is thus resolved as beta'-attack with a gamma/δ-protonated resting endpoint; no single site owns both stages.",
+      "evidence_ids": ["ev_pi1_anion", "ev_pi1_neutral", "ev_proton_transfer", "ev_robust", "ev_refs"],
+      "scope_and_uncertainty": "Thermodynamic endpoints only (no barriers); site ordering b' <= alpha < delta < gamma < beta is functional-robust, absolute values carry ~1-2 kcal/mol method dependence and conformer spreads up to ~3.5 kcal/mol for PI1 anions."
+    },
+    {
+      "conclusion_id": "c2_pi1_outcome",
+      "statement": "Answer 2 - PI1 simple addition vs cyclization: from the beta'-addition enolate the 5(O)-exo-trig gamma closure (cycG) is accessible and gives the global anionic minimum (-8.68 vs reactants; -2.55 vs the open beta' anion; robust across functionals), whereas the 5(O)-endo-trig alpha closure (cycA) is inaccessible (+11.16 vs reactants, +17.28 vs open anion; forward scan rise +39.5, reverse opening barrier ~22 kcal/mol electronic). But the observable products are neutral: protonation of cycG by MeSH is strongly uphill (+11.66; +7.4/+8.4 refined), the neutral cycG sits +5.6-6.9 kcal/mol above the best simple neutral product in every functional, and neutral cycA is +17.2. Hence PI1 stops at simple addition: cyclization is an anion-side basin, not a product-side one.",
+      "evidence_ids": ["ev_anion_cyc", "ev_scans_cyclization", "ev_pi1_neutral", "ev_proton_transfer", "ev_robust"],
+      "scope_and_uncertainty": "Scan curves are electronic relaxed profiles from strained restart geometries and are not exact Gibbs barriers; the endpoint ranking (which carries the conclusion) is free-energy based and functional-consistent."
+    },
+    {
+      "conclusion_id": "c3_second_addition",
+      "statement": "Answer 3 - second MeSH addition to a PI1 monoadduct is incremental free energy -3.68 (to Nb_C4) and -3.97 kcal/mol (to cycA_C4) at the r2SCAN3c level and -4.4 to -6.1 kcal/mol after refinement: thermodynamically competitive (a bis(thioether) endpoint is accessible at the remaining enone/dendralene C=C) for the C4 connectivity, whereas the dC4_bprime (+1.41/+0.75/+0.29) and C2 (+3.35 r2; ~0 refined) connectivities are non-competitive. This is a statement about endpoint free energy only, not rate or product fraction.",
+      "evidence_ids": ["ev_second_addition", "ev_robust"],
+      "scope_and_uncertainty": "Nb_C2 sign is method-sensitive (flagged); Nb_C4/cycA_C4 exergonicity robust in all three functionals; parent for Nb_* is the neutral beta' monoadduct, for cycA_C4 the neutral cycA adduct, for dC4_bprime the neutral delta(C4) adduct."
+    },
+    {
+      "conclusion_id": "c4_pi2_classes",
+      "statement": "Answer 4 - PI2 product classes: the cyclic exo (cycG) neutral adduct is the global minimum of all PI2 products, -5.30 kcal/mol (r2; -6.52 wb; -6.72 m06), 1.0-3.6 kcal/mol below the best simple adduct (delta, -1.74/-5.52/-4.03) - a negative cyclic-minus-open gap in every functional. The competing cyclic connectivity, endo cycA, is the weakest species of its class (+5.28 neutral; anionic cycA only ~thermoneutral vs reactants and above the open anion). Among simple additions PI2 prefers delta ~ alpha ~ beta' (all near thermoneutral), unlike PI1 where gamma/δ lead.",
+      "evidence_ids": ["ev_pi2_neutral", "ev_anion_cyc", "ev_pi2_anion", "ev_robust"],
+      "scope_and_uncertainty": "Class gap is robust (sign identical in 3 functionals); the exact order within the simple-addition cluster (delta vs alpha vs beta') is within method+conformer uncertainty (~1-2 kcal/mol)."
+    },
+    {
+      "conclusion_id": "c5_accessibility_and_difference",
+      "statement": "Answer 5 - accessible PI2 connectivities and the PI1/PI2 difference: both closures exist as minima for PI2 (exo preferred as anion and neutral; endo only marginally stable as anion, disfavored as neutral). Addition-approach scans show the beta' path is the smoothest (monotone, endpoint drop -121 kcal/mol electronic), matching beta' as the kinetic-favored anionic site. The ring-size mechanism: in PI1 the five-membered enol-ether ring (both connectivities) pays strain plus loss of the cross-conjugated triene stabilization, so the closed forms sit above the open ones after protonation (gap +5.6 to +6.9 kcal/mol, all functionals) and the endo closure is inaccessible already in the anion (+8.5 to +11.7). In PI2 the six-membered ring absorbs the sp3 center and retains conjugation, so the exo-closed neutral falls below every simple product (gap -1.0 to -3.6) and even the endo anion is near-isoenergetic. Scans reproduce this: PI1 endo rise 39.5 vs PI2 endo rise 30.1 with a closed-side endpoint +5.2 above the open-start minimum, and PI1 cycG forward path only reaching its minimum after full relaxation (isolated optimized minimum -2.55 below open), whereas PI2 exo shows a shallow 10.2 rise.",
+      "evidence_ids": ["ev_scans_addition", "ev_scans_cyclization", "ev_anion_cyc", "ev_robust", "ev_pi1_neutral", "ev_pi2_neutral"],
+      "scope_and_uncertainty": "The difference is a free-energy-endpoint argument reinforced qualitatively by electronic scan topology; strain vs conjugation partitioning is inferred, not decomposed."
+    },
+    {
+      "conclusion_id": "c6_robustness",
+      "statement": "Answer 6 - robustness: (i) electronic treatment: all class decisions used in answers 1-5 (b' best anionic site for both substrates; PI1 open-endpoint > PI1 cyclic; PI2 cycG global neutral minimum; second addition competitive only at C4/cycA_C4) hold at r2SCAN-3c, WB97X-D3/def2-TZVP and M062X/def2-TZVP, with absolute Delta G shifts of 1-3.5 kcal/mol between tiers; the only sign changes are the borderline PI1_bis_Nb_C2 (+3.35 -> ~0) and PI2 cycA anion vs open (+5.54 -> +0.78), both flagged. (ii) conformers: 39/39 species have a valid minimum; typical G spread ~0.7 kcal/mol, outliers <=10.5 kcal/mol (PI2_ani_beta flexible ion-pair rotamers) do not reorder site rankings because best conformers were compared. (iii) stationarity: 79/80 opt+freq runs converged with zero imaginary frequencies; the one invalid-conformer pair and the one unconverged redundant run were resolved by sibling conformers.",
+      "evidence_ids": ["ev_robust", "ev_conformers", "ev_proton_transfer"],
+      "scope_and_uncertainty": "Three functionals share the same geometry set and solvation model; this tests electronic sensitivity, not conformational sampling adequacy or solvent-model sensitivity."
+    }
+  ],
+  "limitations": [
+    "Endpoint thermodynamics only: no transition states were optimized, so the paper's kinetic/observational selectivity claims are addressed through approach-profile topology and relative free energies, not computed rates.",
+    "Constrained relaxed scans report electronic energies along forced coordinates; their rise values are not exact Gibbs free-energy barriers and are used qualitatively.",
+    "SMD chloroform, 1 M standard state via the RT ln(C0 RT/p0) shift; ion pairing is treated as separated solute species (MeS- reference), which bounds the ionic-term magnitudes.",
+    "Conformer search is 2-3 seeded structures per species; rare rotameric outliers (e.g. PI2_ani_beta 10.49 kcal/mol spread) show the sampling floor, though all conclusions use best-minimum comparisons.",
+    "Harmonic-oscillator thermochemistry at 298.15 K without quasi-RRHO or anharmonic corrections.",
+    "The 39/39 Stage-B single points refine a single best conformer per species; cross-functional G gaps include the fixed r2SCAN-3c thermal correction, valid to ~1-2 kcal/mol at this level."
+  ],
+  "reproducibility": {
+    "software": ["ORCA 6.1.1", "RDKit (managed 'core' Python runtime)", "researchchem toolbox managed analysis runtime 'core'"],
+    "model_and_settings": "Stage A: r2SCAN-3c Opt+Freq, %cpcm SMD('Chloroform'), 298.15 K; charges/multiplicities: anions (-1,1), neutrals (0,1). Stage B: SPs WB97X-D3/def2-TZVP and M062X/def2-TZVP, SMD chloroform, on Stage-A best geometries; G_x = E_x + (G_A - E_A). Scans: r2SCAN-3c SMD, %geom Scan B i j, %pal 2/%maxcore 2600 for the anion ion-pair profiles. Thermo assembly: SHIFT_1M = RT ln(24.4654) = 1.8933 kcal/mol per net molecule; CONV = 627.509 kcal/mol per Eh.",
+    "artifact_index": [
+      "computational_route.md",
+      "code/build_candidates.py",
+      "code/parse_bundle.py",
+      "code/assemble_thermo.py",
+      "code/parse_stageB.py",
+      "code/assemble_refined.py",
+      "code/make_scan_restarts.py",
+      "code/make_stageB_best.py",
+      "code/parse_scans.py",
+      "outputs/orcaA/submitted_batch1.tsv",
+      "outputs/orcaA/scan_batch1.tsv",
+      "outputs/orcaA/scan_batch2.tsv",
+      "outputs/orcaA/stageB_wb97.tsv",
+      "outputs/orcaA/stageB_m06.tsv",
+      "outputs/orcaA/stageB_m06v2.tsv",
+      "outputs/stageA_bundle5.tar.gz",
+      "outputs/stageB_bundle.tar.gz",
+      "outputs/stageB_bundle2.tar.gz",
+      "outputs/execution_jobs/job_5fd38612a4b84fdc8e2371a116d65d7c/outputs/3d_build",
+      "outputs/execution_jobs/job_2e1c718fcc844e43bed1d30c4cac0ab9/outputs/stageA_table5.json",
+      "outputs/execution_jobs/job_2e1c718fcc844e43bed1d30c4cac0ab9/outputs/stageA_geoms5.json",
+      "outputs/execution_jobs/job_2e1c718fcc844e43bed1d30c4cac0ab9/outputs/stageA_ledger5.json",
+      "outputs/execution_jobs/job_92eebbe705c543b48fdfaa3a0dec909c/outputs/thermo_stageA_v3.json",
+      "outputs/execution_jobs/job_fd15c2bc906c4b729b9f1caf1a6642bc/outputs/stageB",
+      "outputs/stageB/decks_m06v2",
+      "outputs/execution_jobs/job_327a3e2ee8c14163a8d8d0598baf3dc5/outputs/stageB_table_wb97.json",
+      "outputs/execution_jobs/job_9dcd3e2946724f2a95b0ad1eb93b48fe/outputs/refined_thermo.json",
+      "outputs/execution_jobs/job_75e705a7940a4f0895999cf944402c3e/outputs/refined_thermo_v3.json",
+      "outputs/scanA/profile_index_run1.json",
+      "outputs/scanA/profile_index_run2.json",
+      "outputs/scanA/deck_info_run2.json",
+      "outputs/scanR/decks_v3",
+      "outputs/execution_jobs/job_11c880d2b1b546a88f5a6a8f15962f3f/outputs/scan_profiles_run1.json",
+      "outputs/execution_jobs/job_dd0d65bc57044b958965764f842d4494/outputs/scan_profiles_run2.json",
+      "outputs/execution_jobs/job_0e8bc21e38ab4106a629bf31ad7e05bb/outputs/scan_profiles_run3.json",
+      "outputs/execution_jobs"
+    ]
+  }
+}

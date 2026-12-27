@@ -1,0 +1,872 @@
+{
+  "paper_id": "paper_746e066c163800d8",
+  "research_question": "Establish the structure-response relationship for four supplied helicenes (compound_1 C30H18, compound_3 C36H20, compound_5 C48H24, compound_7 C52H24) using static (omega=0) gas-phase neutral-singlet first hyperpolarizabilities reported as beta_HRS = sqrt(<beta_ZZZ^2> + <beta_XZZ^2>) with isotropic orientational averaging (10^-30 esu), together with the irreducible J=1 (dipolar) / J=3 (octupolar) tensor character (rho = ||beta(J=3)||/||beta(J=1)||) and the HRS depolarization ratio DR = <beta_ZZZ^2>/<beta_XZZ^2>, and explain how molecular structure controls the response within the demonstrated sensitivity.",
+  "methods": [
+    {
+      "id": "m-structgen",
+      "software_and_version": "RDKit 2025.09.5 (ETKDG/MMFF94), Open Babel 3.x (gen3d), xTB (GFN2, --opt tight), CREST (quick conformer search)",
+      "model_and_settings": "3D structure generation from the supplied mapped SMILES: RDKit AddHs normalization, seed-sweep embedding and 2D-depiction + Gaussian z-perturbation + MMFF94 folding for the helicenes that resist ETKDG; GFN2 tight optimization of independent starts; CREST conformer search",
+      "domain_of_validity": "isolated neutral singlet ground-state molecules, gas phase; conformational search limited to the force-field/GFN2 level",
+      "reason_for_choice": "helicenes are resonance-stabilized, non-branching, torsion-rich structures for which naive ETKDG embedding fails; multiple independent generators and a conformer search are needed to justify a single-conformer response model",
+      "evidence_ids": ["ev-systems", "ev-gensum", "ev-pertsum", "ev-crest-c1", "ev-crest-c3", "ev-crest-c5", "ev-crest-c7"]
+    },
+    {
+      "id": "m-optfreq",
+      "software_and_version": "ORCA 6.1.1",
+      "model_and_settings": "B3LYP-D3(BJ)/def2-SVP, TightSCF, RIJCOSX, redundant-internal geometry optimization (TolE 1e-6, TolRMSG 3e-5, TolMaxG 1e-4, MaxIter 125) followed by analytic harmonic frequencies (separate frequency job for compound_5)",
+      "domain_of_validity": "gas-phase neutral singlet minima; dispersion-corrected hybrid DFT for closed-shell organic molecules",
+      "reason_for_choice": "a validated minimum on the B3LYP-D3 surface is the required reference geometry for the static response; frequencies verify that each optimized structure is a true minimum (0 imaginary modes)",
+      "evidence_ids": ["ev-optlog-c1", "ev-optlog-c3", "ev-optlog-c5", "ev-optlog-c7", "ev-freqlog-c5", "ev-optval", "ev-geom-c1", "ev-geom-c3", "ev-geom-c5", "ev-geom-c7"]
+    },
+    {
+      "id": "m-beta-tzvp",
+      "software_and_version": "ORCA 6.1.1 (LibXC density-functional library for B3LYP)",
+      "model_and_settings": "LibXC(B3LYP)/def2-TZVP, TightSCF, RIJCOSX, analytic static first hyperpolarizability via third derivatives of the energy (%elprop Polar true / Hyperpol true), omega = 0, on the B3LYP-D3(BJ)/def2-SVP optimized geometry (primary response level)",
+      "domain_of_validity": "static (omega=0) electronic response of neutral singlets; no vibrational (pure/nuclear) contribution, no finite-frequency dispersion",
+      "reason_for_choice": "def2-TZVP is the primary triple-zeta level; LibXC is mandatory because ORCA's native B3LYP implementation lacks the third functional derivative of B88",
+      "evidence_ids": ["ev-res-c1-tzvp", "ev-res-c3-tzvp", "ev-res-c5-tzvp", "ev-res-c7-tzvp", "ev-analysis-code"]
+    },
+    {
+      "id": "m-beta-svp",
+      "software_and_version": "ORCA 6.1.1 (LibXC)",
+      "model_and_settings": "LibXC(B3LYP)/def2-SVP, TightSCF, RIJCOSX, analytic static beta at omega=0, same geometries",
+      "domain_of_validity": "static electronic response; smaller basis used only as a sensitivity check",
+      "reason_for_choice": "double-zeta sensitivity check for the basis-set dependence of beta_HRS and of the J-decomposition",
+      "evidence_ids": ["ev-res-c1-svp", "ev-res-c3-svp", "ev-res-c5-svp", "ev-res-c7-svp"]
+    },
+    {
+      "id": "m-beta-ma",
+      "software_and_version": "ORCA 6.1.1 (LibXC)",
+      "model_and_settings": "LibXC(B3LYP)/ma-def2-TZVP (minimally augmented basis), TightSCF, RIJCOSX, analytic static beta at omega=0, same geometries",
+      "domain_of_validity": "static electronic response; diffuse functions probe the small-gap limit",
+      "reason_for_choice": "minimally augmented basis tests diffuse-function sensitivity; it revealed a response instability for the small-gap members",
+      "evidence_ids": ["ev-res-c1-ma", "ev-res-c3-ma", "ev-res-c5-ma", "ev-res-c7-ma"]
+    },
+    {
+      "id": "m-beta-cam",
+      "software_and_version": "ORCA 6.1.1 (native CAM-B3LYP)",
+      "model_and_settings": "CAM-B3LYP/def2-TZVP, TightSCF, RIJCOSX, analytic static beta at omega=0, same geometries",
+      "domain_of_validity": "static electronic response with long-range-corrected exchange",
+      "reason_for_choice": "functional sensitivity check: range-separated hybrid versus global hybrid B3LYP",
+      "evidence_ids": ["ev-res-c1-cam", "ev-res-c3-cam", "ev-res-c5-cam", "ev-res-c7-cam"]
+    },
+    {
+      "id": "m-analysis",
+      "software_and_version": "Python (managed 'core' runtime): numpy 2.4.6, RDKit 2025.09.5",
+      "model_and_settings": "parse the 27 raw Cartesian beta_ijk components from each ORCA log; ||beta||^2 with explicit multiplicities (xxx/yyy/zzz once, two-equal-index 3x, xyz 6x); v_i = sum_j beta_ijj; B1^2 = (3/5)|v|^2; B3^2 = ||beta||^2 - B1^2; rho = sqrt(B3^2/B1^2); exact isotropic averages <beta_ZZZ^2> = B1^2/5 + 2B3^2/35 and <beta_XZZ^2> = B1^2/45 + 4B3^2/105; beta_HRS = sqrt(<beta_ZZZ^2>+<beta_XZZ^2>) x 8.6393e-3 (1e-30 esu per a.u.); DR = <beta_ZZZ^2>/<beta_XZZ^2>; Monte Carlo cross-check with 4e6 Haar rotations; Kleinman symmetry audit; geometry descriptors from RDKit ring graph",
+      "domain_of_validity": "fully symmetric static beta tensors (Kleinman symmetry holds at omega=0); isotropic (liquid/gas) orientational averaging",
+      "reason_for_choice": "the route defines beta_HRS through the rotational averages and the J=1/J=3 decomposition; the exact relations between them (verified by an independent Monte Carlo average over rotations) are the convention-consistent implementation",
+      "evidence_ids": ["ev-analysis-code", "ev-beta-results", "ev-beta-csv"]
+    }
+  ],
+  "models": [
+    {
+      "id": "mod-compound-1",
+      "source_system_id": "compound_1",
+      "representation": "mapped SMILES from data/systems.json; identity = [7]helicene-type fused benzene spiral, 7 six-membered aromatic rings, InChIKey ZADYHNRFHQXTOH",
+      "composition": "C30H18",
+      "charge": 0,
+      "multiplicity": 1,
+      "environment": "gas phase, isolated molecule",
+      "state_or_configuration": "S0 electronic ground state, B3LYP-D3(BJ)/def2-SVP optimized minimum, 0 imaginary frequencies",
+      "mapping_and_approximations": "identity atom mapping; Born-Oppenheimer electronic response only (no nuclear/vibrational relaxation); vertical NLO approximation at omega=0; Kleinman symmetry assumed by construction of the static tensor",
+      "evidence_ids": ["ev-systems", "ev-geom-c1", "ev-optlog-c1", "ev-res-c1-tzvp"]
+    },
+    {
+      "id": "mod-compound-3",
+      "source_system_id": "compound_3",
+      "representation": "mapped SMILES from data/systems.json; identity = 9-ring fused benzene helicene, InChIKey QUMREGVZUMWGLZ",
+      "composition": "C36H20",
+      "charge": 0,
+      "multiplicity": 1,
+      "environment": "gas phase, isolated molecule",
+      "state_or_configuration": "S0 electronic ground state, B3LYP-D3(BJ)/def2-SVP optimized minimum, 0 imaginary frequencies",
+      "mapping_and_approximations": "identity atom mapping; electronic response only; Kleinman symmetry assumed",
+      "evidence_ids": ["ev-systems", "ev-geom-c3", "ev-optlog-c3", "ev-res-c3-tzvp"]
+    },
+    {
+      "id": "mod-compound-5",
+      "source_system_id": "compound_5",
+      "representation": "mapped SMILES from data/systems.json; identity = 13-ring fused benzene helicene, InChIKey ISRBFUJFKZALRK",
+      "composition": "C48H24",
+      "charge": 0,
+      "multiplicity": 1,
+      "environment": "gas phase, isolated molecule",
+      "state_or_configuration": "S0 electronic ground state, B3LYP-D3(BJ)/def2-SVP optimized minimum (geometry from the optimization stage of the combined job; minimum character confirmed by the standalone frequency job, 0 imaginary frequencies)",
+      "mapping_and_approximations": "identity atom mapping; electronic response only; Kleinman symmetry assumed",
+      "evidence_ids": ["ev-systems", "ev-geom-c5", "ev-optlog-c5", "ev-freqlog-c5", "ev-res-c5-tzvp"]
+    },
+    {
+      "id": "mod-compound-7",
+      "source_system_id": "compound_7",
+      "representation": "mapped SMILES from data/systems.json; identity = 15-ring fused benzene helicene, InChIKey SQDPQNKELFRWLX",
+      "composition": "C52H24",
+      "charge": 0,
+      "multiplicity": 1,
+      "environment": "gas phase, isolated molecule",
+      "state_or_configuration": "S0 electronic ground state, B3LYP-D3(BJ)/def2-SVP optimized minimum, 0 imaginary frequencies",
+      "mapping_and_approximations": "identity atom mapping; electronic response only; Kleinman symmetry assumed",
+      "evidence_ids": ["ev-systems", "ev-geom-c7", "ev-optlog-c7", "ev-res-c7-tzvp"]
+    }
+  ],
+  "ideas": [
+    {
+      "id": "idea-monotonic-size",
+      "proposition": "beta_HRS increases monotonically with helical framework extension across compound_1 < compound_3 < compound_5 < compound_7",
+      "status": "withdrawn",
+      "evidence_ids": ["ev-beta-results", "ev-beta-csv", "ev-res-c7-tzvp", "ev-res-c1-tzvp", "ev-res-c3-tzvp", "ev-res-c5-tzvp"]
+    },
+    {
+      "id": "idea-octupolar-growth",
+      "proposition": "octupolar (J=3) character grows steadily with framework size, so the largest helicene is the most octupolar and the smallest the most dipolar",
+      "status": "revised",
+      "evidence_ids": ["ev-beta-results", "ev-beta-csv"]
+    },
+    {
+      "id": "idea-diffuse-basis",
+      "proposition": "adding diffuse functions (ma-def2-TZVP) improves the convergence and reliability of the static hyperpolarizability for these systems",
+      "status": "withdrawn",
+      "evidence_ids": ["ev-res-c3-ma", "ev-res-c5-ma", "ev-res-c7-ma", "ev-res-c1-ma"]
+    },
+    {
+      "id": "idea-single-conformer",
+      "proposition": "the gas-phase response of each helicene is represented by a single dominant conformer (no thermally populated alternative conformers)",
+      "status": "tested",
+      "evidence_ids": ["ev-crest-c1", "ev-crest-c3", "ev-crest-c5", "ev-crest-c7", "ev-gensum", "ev-pertsum"]
+    }
+  ],
+  "research_log": [
+    {
+      "id": "rl-1-structgen-attempt",
+      "purpose": "obtain 3D starting geometries for the four mapped helicene SMILES",
+      "basis_available_at_decision": "only data/systems.json (mapped SMILES, formulas, charge 0, multiplicity 1) and the computational route; no pre-optimized structures",
+      "chosen_action": "RDKit ETKDG 3D embedding with MMFF94 cleanup (job helicene-structgen-v1)",
+      "method_ids": ["m-structgen"],
+      "outcome": "3D embedding failed for compound_1 and compound_3 (and initially compound_5/7): ETKDG cannot embed these fused, torsion-rich ring systems from SMILES alone",
+      "consequence_or_next_decision": "diagnose the embedding failure and switch to perturbation/folding-based generation; keep all failed attempts in the trace",
+      "evidence_ids": ["ev-systems"],
+      "trace_references": ["job_8fe3ec9ee0c04bc1a1f73d93148dff86", "job_04fcfdf35cfb4f8e81b57dbd30b0ebeb"]
+    },
+    {
+      "id": "rl-2-structgen-v2",
+      "purpose": "produce chemically valid 3D conformers for all four compounds",
+      "basis_available_at_decision": "failure diagnosis from rl-1: ETKDG fails, but 2D depiction coordinates are reliable",
+      "chosen_action": "two complementary generators: (a) 2D depiction coordinates + Gaussian z-perturbation sweep + MMFF94 folding for compound_1/3; (b) AddHs + ETKDG seed sweep for compound_5/7; cross-check with Open Babel gen3d (first submission failed on output-argument syntax and was rerun with -O<file>)",
+      "method_ids": ["m-structgen"],
+      "outcome": "valid 3D structures for all four compounds; generation summaries recorded ring counts 7/9/13/15 and formulas C30H18/C36H20/C48H24/C52H24",
+      "consequence_or_next_decision": "proceed to conformer energetics before committing to a single geometry",
+      "evidence_ids": ["ev-gensum", "ev-pertsum"],
+      "trace_references": ["job_e8519e95aea747c9866eced4d635d0ed", "job_cb9e76be45904089aef8c3351329738b", "job_36513d4a7c174cc8b335efda0da22099", "job_e7f5be883ef245dbbf3e98fb8909f000"]
+    },
+    {
+      "id": "rl-3-conformers",
+      "purpose": "decide whether a single conformer represents each gas-phase helicene",
+      "basis_available_at_decision": "multiple candidate conformers per compound from rl-2",
+      "chosen_action": "xTB GFN2 tight optimization of independent starts plus CREST conformer searches for all four compounds",
+      "method_ids": ["m-structgen"],
+      "outcome": "single dominant conformer per compound: CREST finds one structure within 5 kcal/mol; four independent MMFF/xTB starts converge to identical GFN2 energies; the Open Babel structures are ~0.27 Eh higher and were rejected",
+      "consequence_or_next_decision": "use one conformer per compound as the DFT starting geometry",
+      "evidence_ids": ["ev-crest-c1", "ev-crest-c3", "ev-crest-c5", "ev-crest-c7"],
+      "trace_references": ["job_115f8a8dc82f4c858e75ead38371ffcf", "job_65085c2a5feb45e98070884c085f118b", "job_7f8b64c6188b44c79ea445d0b087dd25", "job_6e49df2968fb4dc5b631d78755e44a42"]
+    },
+    {
+      "id": "rl-4-optfreq",
+      "purpose": "obtain validated minimum geometries for the response stage",
+      "basis_available_at_decision": "single conformers from rl-3",
+      "chosen_action": "ORCA B3LYP-D3(BJ)/def2-SVP optimization + analytic frequencies (combined jobs); compound_5 hit the 46080 MB job memory limit during the analytic Hessian, so its optimization result was retained and a standalone frequency job with a 180000 MB limit was run",
+      "method_ids": ["m-optfreq"],
+      "outcome": "compound_1/3/7: converged minima with 0 imaginary frequencies; compound_5: geometry converged, minimum character confirmed by the standalone frequency job (0 imaginary modes); final energies -1152.6723, -1382.2309, -1841.4679, -1993.7632 Eh",
+      "consequence_or_next_decision": "stage the four optimized geometries and launch the static-response calculations",
+      "evidence_ids": ["ev-optlog-c1", "ev-optlog-c3", "ev-optlog-c5", "ev-optlog-c7", "ev-freqlog-c5", "ev-optval", "ev-geom-c1", "ev-geom-c3", "ev-geom-c5", "ev-geom-c7"],
+      "trace_references": ["job_f2fdc7678e5e4cbfaff193aff50afef7", "job_32d6d446d89045b8b20d5b11e5cbf352", "job_5eb6c704b4954bb9bc0a1b6f56b881f2", "job_e4ac0c3956904b55898f0384f0018f5a", "job_f864db560d97465cbf9e51e9739741aa"]
+    },
+    {
+      "id": "rl-5-smoke",
+      "purpose": "verify the ORCA hyperpolarizability pipeline before spending on the real molecules",
+      "basis_available_at_decision": "optimized-geometry pipeline ready; response decks drafted",
+      "chosen_action": "water smoke tests of the %elprop Polar/Hyperpol path with three functionals (PBE0, native B3LYP, CAM-B3LYP, LibXC B3LYP)",
+      "method_ids": ["m-beta-tzvp", "m-beta-cam"],
+      "outcome": "native B3LYP aborts with exit 55 ('Third functional derivative of a B88 exchange-containing functional requested ... use the LibXC version'); LibXC(B3LYP), PBE0 and CAM-B3LYP produce sane, Kleinman-symmetric tensors",
+      "consequence_or_next_decision": "run all B3LYP response jobs with LibXC(B3LYP); keep CAM-B3LYP native",
+      "evidence_ids": ["ev-analysis-code"],
+      "trace_references": ["job_be5d4cec95434396bee9c068af367df0", "job_1b22b7bb9e394995ae687b2c92102c82", "job_9775ec270feb4f89b0f9504beb904334", "job_edceb18a37204df3afbd0f583c7e013b", "job_070a9b6ec9cc4178ab3f7a4619a41592"]
+    },
+    {
+      "id": "rl-6-response",
+      "purpose": "compute static beta tensors at four levels for all four compounds",
+      "basis_available_at_decision": "validated geometries; working hyperpolarizability decks",
+      "chosen_action": "first submission of the 12 B3LYP jobs used native B3LYP and failed (exit 55); resubmitted as LibXC(B3LYP) at def2-TZVP, def2-SVP and ma-def2-TZVP; CAM-B3LYP/def2-TZVP run natively; all jobs TightSCF + RIJCOSX with 12 cores each",
+      "method_ids": ["m-beta-tzvp", "m-beta-svp", "m-beta-ma", "m-beta-cam"],
+      "outcome": "16 successful response calculations; every CP-SCF solver converged; ORCA flagged 'Small HOMO/LUMO gap' (0.051-0.073 Eh) for compound_3/5/7 at the B3LYP levels",
+      "consequence_or_next_decision": "inspect the raw tensors; investigate the ma-def2-TZVP results for abnormal magnitudes before analysis",
+      "evidence_ids": ["ev-res-c1-tzvp", "ev-res-c1-svp", "ev-res-c1-ma", "ev-res-c1-cam", "ev-res-c3-tzvp", "ev-res-c3-svp", "ev-res-c3-ma", "ev-res-c3-cam", "ev-res-c5-tzvp", "ev-res-c5-svp", "ev-res-c5-ma", "ev-res-c5-cam", "ev-res-c7-tzvp", "ev-res-c7-svp", "ev-res-c7-ma", "ev-res-c7-cam"],
+      "trace_references": ["job_6a2dc10b530e48a0a11d6d7712ecae3a", "job_65034b68d6ac4ed8b6de9f1ea786ea35", "job_b79a0ea8dbf84cc3a7851ad543bc630a", "job_6a79ec537f614e9991c99508a4100abb"]
+    },
+    {
+      "id": "rl-7-ma-divergence",
+      "purpose": "quality-control the ma-def2-TZVP response",
+      "basis_available_at_decision": "raw beta tensors from all 16 response jobs",
+      "chosen_action": "compare tensor magnitudes, norms and Kleinman asymmetry across levels; flag entries with max |beta_ijk| > 1e5 a.u.",
+      "method_ids": ["m-analysis"],
+      "outcome": "ma-def2-TZVP diverged for compound_3/5/7: norm^2 = 2.7e15, 1.0e13 and 3.3e18 a.u.^2 (max |beta| up to 1.6e9 a.u.) with Kleinman asymmetry up to 0.114, while SCF energies match the def2-TZVP runs to ~1.5 mEh; compound_1-ma is normal (norm^2 71730, asymmetry 3e-6). Diagnosis: diffuse functions + small HOMO-LUMO gap (0.051-0.073 Eh) destabilize the static response equations",
+      "consequence_or_next_decision": "exclude the three diverged ma entries from all comparisons and document them; keep compound_1-ma as a sensitivity point",
+      "evidence_ids": ["ev-res-c3-ma", "ev-res-c5-ma", "ev-res-c7-ma", "ev-res-c1-ma"],
+      "trace_references": ["job_c1861779382546b892595be5a6a44d70", "job_960d263f70f84a15a8329b4ede8bafe6", "job_619da73e71a641f6a7bb43d7ba786336"]
+    },
+    {
+      "id": "rl-8-analysis-v1-bug",
+      "purpose": "reduce the 16 beta tensors to beta_HRS, rho and DR",
+      "basis_available_at_decision": "parsed raw Cartesian tensors; route formulas for the orientation averages",
+      "chosen_action": "analysis job beta-analysis-v1: irreducible decomposition plus orientation averages from an explicit 15-pairing 6th-rank isotropic tensor, cross-checked by a 400k-rotation Monte Carlo",
+      "method_ids": ["m-analysis"],
+      "outcome": "the irreducible invariants were correct, but the pairing formula for <beta_XZZ^2> disagreed with both the Monte Carlo and the route relations (e.g. compound_3/def2-TZVP: 3170 vs 6238 vs 6210 a.u.^2); DR values violated the known limits (compound_3: 3.08 despite near-pure-octupolar amplitudes)",
+      "consequence_or_next_decision": "the 15-pairing delta formula is the moment formula of a random unit vector, not of a Haar rotation matrix, and is invalid at sixth order; replace the averages with the exact relations <beta_ZZZ^2> = B1^2/5 + 2B3^2/35 and <beta_XZZ^2> = B1^2/45 + 4B3^2/105 built from the directly computed B1^2/B3^2, and keep the Monte Carlo as the independent verification",
+      "evidence_ids": ["ev-beta-results-v1"],
+      "trace_references": ["job_840d4bf444d24bef80a2c417b07ec893"]
+    },
+    {
+      "id": "rl-9-analysis-v2-v3",
+      "purpose": "produce the final, convention-verified beta_HRS / rho / DR table",
+      "basis_available_at_decision": "corrected averaging strategy from rl-8; diverged ma entries flagged",
+      "chosen_action": "rewrite the analysis (exact averages + 4e6-rotation Monte Carlo with standard errors + instability flag + per-level ordering robustness); the first rerun (beta-analysis-v2) failed on a KeyError because the ma level contains only compound_1; fixed and rerun as beta-analysis-v3",
+      "method_ids": ["m-analysis"],
+      "outcome": "beta-analysis-v3 completed: Monte Carlo matches the exact averages within 0.15% (stderr ~0.06-0.07%); B1^2/B3^2 recovered from the Monte Carlo averages agree with the Cartesian construction; final numbers stable",
+      "consequence_or_next_decision": "freeze the analysis outputs and write the report",
+      "evidence_ids": ["ev-beta-results", "ev-beta-csv", "ev-analysis-code"],
+      "trace_references": ["job_d226f7e134744121b0438dd9ce469100", "job_d058410f92ee4348af2d30d1082416a4"]
+    }
+  ],
+  "executions": [
+    {
+      "id": "ex-structgen-etkdg-v1",
+      "kind": "failed_attempt",
+      "method_id": "m-structgen",
+      "model_ids": ["mod-compound-1", "mod-compound-3", "mod-compound-5", "mod-compound-7"],
+      "status": "failed",
+      "input_evidence_ids": ["ev-systems"],
+      "output_evidence_ids": [],
+      "validation": {
+        "identity": "mapped SMILES parsed correctly; formulas and atom counts match data/systems.json",
+        "convergence_or_analysis_integrity": "RDKit ETKDG 3D embedding failed for compound_1 and compound_3 (embedding loop exhausted); no usable 3D structures",
+        "state_and_units": "n/a (no structures produced)",
+        "claim_specific_checks": "failure motivated the perturbation/seed-sweep strategy; retained as evidence that naive embedding is insufficient for helicenes"
+      }
+    },
+    {
+      "id": "ex-structgen",
+      "kind": "calculation",
+      "method_id": "m-structgen",
+      "model_ids": ["mod-compound-1", "mod-compound-3", "mod-compound-5", "mod-compound-7"],
+      "status": "completed",
+      "input_evidence_ids": ["ev-systems"],
+      "output_evidence_ids": ["ev-gensum", "ev-pertsum"],
+      "validation": {
+        "identity": "generated structures have the exact formulas C30H18/C36H20/C48H24/C52H24 and ring counts 7/9/13/15 (InChIKeys ZADYHNRFHQXTOH, QUMREGVZUMWGLZ, ISRBFUJFKZALRK, SQDPQNKELFRWLX)",
+        "convergence_or_analysis_integrity": "MMFF94 cleanup converged; xTB GFN2 tight optimizations converged from independent starts",
+        "state_and_units": "neutral singlet geometries in Angstrom; MMFF94/GFN2 energies in kcal/mol and Eh respectively",
+        "claim_specific_checks": "multiple independent generators agree on the helical connectivity; Open Babel structures ~0.27 Eh higher were rejected"
+      }
+    },
+    {
+      "id": "ex-crest-conformers",
+      "kind": "calculation",
+      "method_id": "m-structgen",
+      "model_ids": ["mod-compound-1", "mod-compound-3", "mod-compound-5", "mod-compound-7"],
+      "status": "completed",
+      "input_evidence_ids": ["ev-gensum", "ev-pertsum"],
+      "output_evidence_ids": ["ev-crest-c1", "ev-crest-c3", "ev-crest-c5", "ev-crest-c7"],
+      "validation": {
+        "identity": "CREST searches run on the correct molecular formulas",
+        "convergence_or_analysis_integrity": "GFN2-XTB level, conformational ensembles sorted by energy",
+        "state_and_units": "relative conformer energies in kcal/mol (ensemble_energies.log)",
+        "claim_specific_checks": "exactly one conformer within 5 kcal/mol of the minimum for every compound -> single-conformer response model justified"
+      }
+    },
+    {
+      "id": "ex-optfreq-c1c3c7",
+      "kind": "calculation",
+      "method_id": "m-optfreq",
+      "model_ids": ["mod-compound-1", "mod-compound-3", "mod-compound-7"],
+      "status": "completed",
+      "input_evidence_ids": ["ev-gensum", "ev-pertsum"],
+      "output_evidence_ids": ["ev-optlog-c1", "ev-optlog-c3", "ev-optlog-c7", "ev-optval", "ev-geom-c1", "ev-geom-c3", "ev-geom-c7"],
+      "validation": {
+        "identity": "atom counts 48/56/76; final energies -1152.672285, -1382.230893, -1993.763150 Eh",
+        "convergence_or_analysis_integrity": "'THE OPTIMIZATION HAS CONVERGED', 'SCF CONVERGED', 'ORCA TERMINATED NORMALLY'; harmonic frequencies all real (0 imaginary)",
+        "state_and_units": "gas-phase S0 minima, energies in Eh, geometries in Angstrom",
+        "claim_specific_checks": "frequency counts 144/168/228 = 3N-6 confirm non-linear molecules at true minima"
+      }
+    },
+    {
+      "id": "ex-optfreq-c5",
+      "kind": "failed_attempt",
+      "method_id": "m-optfreq",
+      "model_ids": ["mod-compound-5"],
+      "status": "failed",
+      "input_evidence_ids": ["ev-gensum"],
+      "output_evidence_ids": ["ev-optlog-c5"],
+      "validation": {
+        "identity": "compound_5, C48H24, 72 atoms",
+        "convergence_or_analysis_integrity": "geometry optimization converged ('THE OPTIMIZATION HAS CONVERGED', SCF converged) but the process was killed during the analytic Hessian: 'Process group exceeded the 46080 MB job memory limit'",
+        "state_and_units": "optimized geometry (E = -1841.467906 Eh) retained from the log; no frequencies from this job",
+        "claim_specific_checks": "failure is a memory limit of the combined job, not a chemistry failure; minimum character was established by the separate frequency job ex-freq-c5"
+      }
+    },
+    {
+      "id": "ex-freq-c5",
+      "kind": "calculation",
+      "method_id": "m-optfreq",
+      "model_ids": ["mod-compound-5"],
+      "status": "completed",
+      "input_evidence_ids": ["ev-optlog-c5"],
+      "output_evidence_ids": ["ev-freqlog-c5", "ev-optval"],
+      "validation": {
+        "identity": "compound_5 optimized geometry (72 atoms)",
+        "convergence_or_analysis_integrity": "standalone frequency job with 180000 MB / maxcore 8000 completed normally; 'Total number of imaginary perturbations: 0'",
+        "state_and_units": "harmonic frequencies in cm-1",
+        "claim_specific_checks": "0 imaginary frequencies confirm compound_5 is a true minimum; 216 frequencies = 3N-6"
+      }
+    },
+    {
+      "id": "ex-prep-response-inputs",
+      "kind": "analysis",
+      "method_id": "m-optfreq",
+      "model_ids": ["mod-compound-1", "mod-compound-3", "mod-compound-5", "mod-compound-7"],
+      "status": "completed",
+      "input_evidence_ids": ["ev-optlog-c1", "ev-optlog-c3", "ev-optlog-c5", "ev-optlog-c7"],
+      "output_evidence_ids": ["ev-geom-c1", "ev-geom-c3", "ev-geom-c5", "ev-geom-c7", "ev-optval"],
+      "validation": {
+        "identity": "parsed the last CARTESIAN COORDINATES (ANGSTROEM) block of each optimization log; atom counts match the formulas",
+        "convergence_or_analysis_integrity": "first version used a wrong convergence string and was rerun (prep-response-inputs-v2) with 'THE OPTIMIZATION HAS CONVERGED'; all four geometries validated",
+        "state_and_units": "XYZ files in Angstrom used directly as ORCA *xyzfile inputs",
+        "claim_specific_checks": "minimum checks recorded in opt_validation.json"
+      }
+    },
+    {
+      "id": "ex-beta-native-b3lyp",
+      "kind": "failed_attempt",
+      "method_id": "m-beta-tzvp",
+      "model_ids": ["mod-compound-1", "mod-compound-3", "mod-compound-5", "mod-compound-7"],
+      "status": "failed",
+      "input_evidence_ids": ["ev-geom-c1", "ev-geom-c3", "ev-geom-c5", "ev-geom-c7"],
+      "output_evidence_ids": [],
+      "validation": {
+        "identity": "12 jobs (4 compounds x def2-TZVP/def2-SVP/ma-def2-TZVP) with ORCA native B3LYP",
+        "convergence_or_analysis_integrity": "all 12 aborted with exit 55: 'Third functional derivative of a B88 exchange-containing functional requested; use the LibXC version'",
+        "state_and_units": "n/a",
+        "claim_specific_checks": "root cause is the missing third functional derivative of B88 in native B3LYP; all jobs were resubmitted with LibXC(B3LYP) (trace: job_445784317b9e41df9f7d52c8fb9e2fb6 and siblings)"
+      }
+    },
+    {
+      "id": "ex-beta-tzvp",
+      "kind": "calculation",
+      "method_id": "m-beta-tzvp",
+      "model_ids": ["mod-compound-1", "mod-compound-3", "mod-compound-5", "mod-compound-7"],
+      "status": "completed",
+      "input_evidence_ids": ["ev-geom-c1", "ev-geom-c3", "ev-geom-c5", "ev-geom-c7"],
+      "output_evidence_ids": ["ev-res-c1-tzvp", "ev-res-c3-tzvp", "ev-res-c5-tzvp", "ev-res-c7-tzvp"],
+      "validation": {
+        "identity": "LibXC(B3LYP)/def2-TZVP, neutral singlet, omega=0, on the B3LYP-D3(BJ)/def2-SVP geometries",
+        "convergence_or_analysis_integrity": "SCF converged; all 6 CP-SCF response equations converged; ORCA TERMINATED NORMALLY",
+        "state_and_units": "raw Cartesian beta in atomic units; converted with 1 a.u. = 8.6393e-33 esu",
+        "claim_specific_checks": "Kleinman asymmetry <= 1e-6 a.u.; 'Small HOMO/LUMO gap' warnings (0.051-0.073 Eh) noted for compound_3/5/7"
+      }
+    },
+    {
+      "id": "ex-beta-svp",
+      "kind": "calculation",
+      "method_id": "m-beta-svp",
+      "model_ids": ["mod-compound-1", "mod-compound-3", "mod-compound-5", "mod-compound-7"],
+      "status": "completed",
+      "input_evidence_ids": ["ev-geom-c1", "ev-geom-c3", "ev-geom-c5", "ev-geom-c7"],
+      "output_evidence_ids": ["ev-res-c1-svp", "ev-res-c3-svp", "ev-res-c5-svp", "ev-res-c7-svp"],
+      "validation": {
+        "identity": "LibXC(B3LYP)/def2-SVP, neutral singlet, omega=0",
+        "convergence_or_analysis_integrity": "SCF and CP-SCF converged; normal termination",
+        "state_and_units": "raw Cartesian beta in atomic units",
+        "claim_specific_checks": "Kleinman asymmetry <= 1e-6 a.u.; used only as a sensitivity level"
+      }
+    },
+    {
+      "id": "ex-beta-ma",
+      "kind": "calculation",
+      "method_id": "m-beta-ma",
+      "model_ids": ["mod-compound-1", "mod-compound-3", "mod-compound-5", "mod-compound-7"],
+      "status": "completed",
+      "input_evidence_ids": ["ev-geom-c1", "ev-geom-c3", "ev-geom-c5", "ev-geom-c7"],
+      "output_evidence_ids": ["ev-res-c1-ma", "ev-res-c3-ma", "ev-res-c5-ma", "ev-res-c7-ma"],
+      "validation": {
+        "identity": "LibXC(B3LYP)/ma-def2-TZVP, neutral singlet, omega=0",
+        "convergence_or_analysis_integrity": "all four jobs completed mechanically (SCF + CP-SCF converged, normal termination), but the response equations are ill-conditioned: compound_3/5/7 give norm^2 = 2.7e15 / 1.0e13 / 3.3e18 a.u.^2 and max |beta| up to 1.6e9 a.u. with Kleinman asymmetry up to 0.114, at SCF energies identical to the stable runs to ~1.5 mEh",
+        "state_and_units": "raw Cartesian beta in atomic units; diverged entries carry no physical meaning",
+        "claim_specific_checks": "divergence criterion max |beta_ijk| > 1e5 a.u.; the three diverged entries are excluded from every comparison; compound_1-ma (norm^2 71730) is retained as a sensitivity point"
+      }
+    },
+    {
+      "id": "ex-beta-cam",
+      "kind": "calculation",
+      "method_id": "m-beta-cam",
+      "model_ids": ["mod-compound-1", "mod-compound-3", "mod-compound-5", "mod-compound-7"],
+      "status": "completed",
+      "input_evidence_ids": ["ev-geom-c1", "ev-geom-c3", "ev-geom-c5", "ev-geom-c7"],
+      "output_evidence_ids": ["ev-res-c1-cam", "ev-res-c3-cam", "ev-res-c5-cam", "ev-res-c7-cam"],
+      "validation": {
+        "identity": "CAM-B3LYP/def2-TZVP, neutral singlet, omega=0",
+        "convergence_or_analysis_integrity": "SCF and CP-SCF converged; normal termination",
+        "state_and_units": "raw Cartesian beta in atomic units",
+        "claim_specific_checks": "Kleinman asymmetry <= 1e-6 a.u.; functional-sensitivity level"
+      }
+    },
+    {
+      "id": "ex-beta-analysis-v1",
+      "kind": "analysis",
+      "method_id": "m-analysis",
+      "model_ids": ["mod-compound-1", "mod-compound-3", "mod-compound-5", "mod-compound-7"],
+      "status": "completed",
+      "input_evidence_ids": ["ev-res-c1-tzvp", "ev-res-c3-tzvp", "ev-res-c5-tzvp", "ev-res-c7-tzvp", "ev-res-c1-ma", "ev-res-c3-ma", "ev-res-c5-ma", "ev-res-c7-ma", "ev-res-c1-svp", "ev-res-c3-svp", "ev-res-c5-svp", "ev-res-c7-svp", "ev-res-c1-cam", "ev-res-c3-cam", "ev-res-c5-cam", "ev-res-c7-cam", "ev-systems"],
+      "output_evidence_ids": ["ev-beta-results-v1"],
+      "validation": {
+        "identity": "all 16 tensors parsed; norms and irreducible invariants internally consistent",
+        "convergence_or_analysis_integrity": "orientation averages computed with a 15-pairing 6th-rank delta formula are inconsistent with the Monte Carlo average and with the route relations (compound_3: 3170 vs 6238 vs 6210 a.u.^2); the formula is valid for a random unit vector, not for Haar rotation matrices",
+        "state_and_units": "beta_HRS and DR values from this version are superseded and were not used in any conclusion",
+        "claim_specific_checks": "bug discovered by cross-checking DR against the theoretical limits (pure octupole 1.5, pure uniaxial 5, pure J=1 9); analysis rewritten"
+      }
+    },
+    {
+      "id": "ex-beta-analysis-v2",
+      "kind": "failed_attempt",
+      "method_id": "m-analysis",
+      "model_ids": ["mod-compound-1", "mod-compound-3", "mod-compound-5", "mod-compound-7"],
+      "status": "failed",
+      "input_evidence_ids": ["ev-res-c1-tzvp", "ev-res-c3-tzvp", "ev-res-c5-tzvp", "ev-res-c7-tzvp", "ev-res-c1-ma", "ev-res-c3-ma", "ev-res-c5-ma", "ev-res-c7-ma", "ev-res-c1-svp", "ev-res-c3-svp", "ev-res-c5-svp", "ev-res-c7-svp", "ev-res-c1-cam", "ev-res-c3-cam", "ev-res-c5-cam", "ev-res-c7-cam", "ev-systems"],
+      "output_evidence_ids": [],
+      "validation": {
+        "identity": "rewritten analysis with exact averages and 8e6-rotation Monte Carlo",
+        "convergence_or_analysis_integrity": "crashed with KeyError 'compound_3' in the per-level ordering table (the ma-def2-TZVP level legitimately contains only compound_1 after exclusion of the diverged entries)",
+        "state_and_units": "n/a",
+        "claim_specific_checks": "no scientific output; fixed by restricting the ordering table to available compounds and rerun as beta-analysis-v3"
+      }
+    },
+    {
+      "id": "ex-beta-analysis-v3",
+      "kind": "analysis",
+      "method_id": "m-analysis",
+      "model_ids": ["mod-compound-1", "mod-compound-3", "mod-compound-5", "mod-compound-7"],
+      "status": "completed",
+      "input_evidence_ids": ["ev-res-c1-tzvp", "ev-res-c3-tzvp", "ev-res-c5-tzvp", "ev-res-c7-tzvp", "ev-res-c1-ma", "ev-res-c3-ma", "ev-res-c5-ma", "ev-res-c7-ma", "ev-res-c1-svp", "ev-res-c3-svp", "ev-res-c5-svp", "ev-res-c7-svp", "ev-res-c1-cam", "ev-res-c3-cam", "ev-res-c5-cam", "ev-res-c7-cam", "ev-systems", "ev-optlog-c1", "ev-optlog-c3", "ev-optlog-c5", "ev-optlog-c7"],
+      "output_evidence_ids": ["ev-beta-results", "ev-beta-csv", "ev-analysis-code"],
+      "validation": {
+        "identity": "16 tensors parsed; explicit-multiplicity norm equals the direct 27-component sum for every entry",
+        "convergence_or_analysis_integrity": "exact orientation averages (B1^2/5 + 2B3^2/35; B1^2/45 + 4B3^2/105) verified by a 4e6-rotation Monte Carlo: deviations <= 0.15% with Monte Carlo standard errors 0.05-0.07%; B1^2/B3^2 recovered from the Monte Carlo averages agree with the Cartesian construction",
+        "state_and_units": "beta_HRS in 10^-30 esu (1 a.u. = 8.6393e-33 esu); rho and DR dimensionless",
+        "claim_specific_checks": "DR within theoretical limits (1.5-9); Kleinman asymmetry <= 3e-6 a.u. for all stable entries; ascending beta_HRS order identical at all three stable levels"
+      }
+    }
+  ],
+  "measurements": [
+    {
+      "id": "meas-c1-hrs",
+      "model_ids": ["mod-compound-1"],
+      "method_id": "m-beta-tzvp",
+      "observable": "beta_HRS (static first hyperpolarizability, isotropic averaging)",
+      "definition_and_reference": "beta_HRS = sqrt(<beta_ZZZ^2> + <beta_XZZ^2>); exact orientational averages of the fully symmetric static tensor: <beta_ZZZ^2> = B1^2/5 + 2B3^2/35, <beta_XZZ^2> = B1^2/45 + 4B3^2/105",
+      "value": 0.8799,
+      "unit": "1e-30 esu",
+      "conditions": "gas phase, neutral singlet S0, omega = 0, B3LYP/def2-TZVP response on B3LYP-D3(BJ)/def2-SVP geometry",
+      "uncertainty": {
+        "kind": "bounded",
+        "magnitude": 0.1013,
+        "basis": "half-range across the three stable levels (def2-TZVP 0.8799, def2-SVP 0.7092, CAM-B3LYP/def2-TZVP 0.6774); not experimentally calibrated"
+      },
+      "evidence_ids": ["ev-beta-results", "ev-beta-csv", "ev-res-c1-tzvp"]
+    },
+    {
+      "id": "meas-c1-rho",
+      "model_ids": ["mod-compound-1"],
+      "method_id": "m-beta-tzvp",
+      "observable": "rho = ||beta(J=3)|| / ||beta(J=1)|| (octupolar/dipolar amplitude ratio)",
+      "definition_and_reference": "B1^2 = (3/5)|v|^2 with v_i = sum_j beta_ijj; B3^2 = ||beta||^2 - B1^2; rho = sqrt(B3^2/B1^2)",
+      "value": 0.8457,
+      "unit": "dimensionless",
+      "conditions": "same as meas-c1-hrs",
+      "uncertainty": {
+        "kind": "bounded",
+        "magnitude": 0.03,
+        "basis": "half-range across the three stable levels (0.8457, 0.8280, 0.8881)"
+      },
+      "evidence_ids": ["ev-beta-results", "ev-beta-csv"]
+    },
+    {
+      "id": "meas-c1-dr",
+      "model_ids": ["mod-compound-1"],
+      "method_id": "m-beta-tzvp",
+      "observable": "HRS depolarization ratio DR = <beta_ZZZ^2>/<beta_XZZ^2>",
+      "definition_and_reference": "DR from the exact orientational averages (limits: 1.5 pure octupole, 5 pure uniaxial zzz, 9 pure J=1)",
+      "value": 4.869,
+      "unit": "dimensionless",
+      "conditions": "same as meas-c1-hrs",
+      "uncertainty": {
+        "kind": "bounded",
+        "magnitude": 0.13,
+        "basis": "half-range across the three stable levels (4.869, 4.948, 4.689)"
+      },
+      "evidence_ids": ["ev-beta-results", "ev-beta-csv"]
+    },
+    {
+      "id": "meas-c1-f3int",
+      "model_ids": ["mod-compound-1"],
+      "method_id": "m-beta-tzvp",
+      "observable": "J=3 intensity fraction of the HRS signal",
+      "definition_and_reference": "f3_int = (10/105) B3^2 / (beta_HRS)^2; distinct from the amplitude fraction",
+      "value": 0.2346,
+      "unit": "dimensionless",
+      "conditions": "same as meas-c1-hrs",
+      "uncertainty": {
+        "kind": "bounded",
+        "magnitude": 0.013,
+        "basis": "half-range across the three stable levels (0.2346, 0.2271, 0.2526)"
+      },
+      "evidence_ids": ["ev-beta-results", "ev-beta-csv"]
+    },
+    {
+      "id": "meas-c3-hrs",
+      "model_ids": ["mod-compound-3"],
+      "method_id": "m-beta-tzvp",
+      "observable": "beta_HRS (static first hyperpolarizability, isotropic averaging)",
+      "definition_and_reference": "beta_HRS = sqrt(<beta_ZZZ^2> + <beta_XZZ^2>) with the exact static averages",
+      "value": 1.0922,
+      "unit": "1e-30 esu",
+      "conditions": "gas phase, neutral singlet S0, omega = 0, B3LYP/def2-TZVP response on B3LYP-D3(BJ)/def2-SVP geometry",
+      "uncertainty": {
+        "kind": "bounded",
+        "magnitude": 0.1274,
+        "basis": "half-range across the three stable levels (1.0922, 1.1401, 0.8854)"
+      },
+      "evidence_ids": ["ev-beta-results", "ev-beta-csv", "ev-res-c3-tzvp"]
+    },
+    {
+      "id": "meas-c3-rho",
+      "model_ids": ["mod-compound-3"],
+      "method_id": "m-beta-tzvp",
+      "observable": "rho = ||beta(J=3)|| / ||beta(J=1)||",
+      "definition_and_reference": "B1^2 = (3/5)|v|^2; B3^2 = ||beta||^2 - B1^2; rho = sqrt(B3^2/B1^2)",
+      "value": 7.677,
+      "unit": "dimensionless",
+      "conditions": "same as meas-c3-hrs",
+      "uncertainty": {
+        "kind": "bounded",
+        "magnitude": 3.16,
+        "basis": "half-range across the three stable levels (7.677, 3.734, 10.056); B1^2 is a small difference of large tensor components, so rho is level-sensitive while always >> 1"
+      },
+      "evidence_ids": ["ev-beta-results", "ev-beta-csv"]
+    },
+    {
+      "id": "meas-c3-dr",
+      "model_ids": ["mod-compound-3"],
+      "method_id": "m-beta-tzvp",
+      "observable": "HRS depolarization ratio DR = <beta_ZZZ^2>/<beta_XZZ^2>",
+      "definition_and_reference": "DR from the exact orientational averages",
+      "value": 1.5735,
+      "unit": "dimensionless",
+      "conditions": "same as meas-c3-hrs",
+      "uncertainty": {
+        "kind": "bounded",
+        "magnitude": 0.129,
+        "basis": "half-range across the three stable levels (1.5735, 1.8011, 1.5430)"
+      },
+      "evidence_ids": ["ev-beta-results", "ev-beta-csv"]
+    },
+    {
+      "id": "meas-c3-f3int",
+      "model_ids": ["mod-compound-3"],
+      "method_id": "m-beta-tzvp",
+      "observable": "J=3 intensity fraction of the HRS signal",
+      "definition_and_reference": "f3_int = (10/105) B3^2 / (beta_HRS)^2",
+      "value": 0.9619,
+      "unit": "dimensionless",
+      "conditions": "same as meas-c3-hrs",
+      "uncertainty": {
+        "kind": "bounded",
+        "magnitude": 0.06,
+        "basis": "half-range across the three stable levels (0.9619, 0.8567, 0.9774)"
+      },
+      "evidence_ids": ["ev-beta-results", "ev-beta-csv"]
+    },
+    {
+      "id": "meas-c5-hrs",
+      "model_ids": ["mod-compound-5"],
+      "method_id": "m-beta-tzvp",
+      "observable": "beta_HRS (static first hyperpolarizability, isotropic averaging)",
+      "definition_and_reference": "beta_HRS = sqrt(<beta_ZZZ^2> + <beta_XZZ^2>) with the exact static averages",
+      "value": 1.2723,
+      "unit": "1e-30 esu",
+      "conditions": "gas phase, neutral singlet S0, omega = 0, B3LYP/def2-TZVP response on B3LYP-D3(BJ)/def2-SVP geometry",
+      "uncertainty": {
+        "kind": "bounded",
+        "magnitude": 0.1148,
+        "basis": "half-range across the three stable levels (1.2723, 1.2175, 1.0428)"
+      },
+      "evidence_ids": ["ev-beta-results", "ev-beta-csv", "ev-res-c5-tzvp"]
+    },
+    {
+      "id": "meas-c5-rho",
+      "model_ids": ["mod-compound-5"],
+      "method_id": "m-beta-tzvp",
+      "observable": "rho = ||beta(J=3)|| / ||beta(J=1)||",
+      "definition_and_reference": "B1^2 = (3/5)|v|^2; B3^2 = ||beta||^2 - B1^2; rho = sqrt(B3^2/B1^2)",
+      "value": 1.1544,
+      "unit": "dimensionless",
+      "conditions": "same as meas-c5-hrs",
+      "uncertainty": {
+        "kind": "bounded",
+        "magnitude": 0.19,
+        "basis": "half-range across the three stable levels (1.1544, 0.8909, 0.7750); the range straddles 1, so the dipolar/octupolar balance of compound_5 is not resolved"
+      },
+      "evidence_ids": ["ev-beta-results", "ev-beta-csv"]
+    },
+    {
+      "id": "meas-c5-dr",
+      "model_ids": ["mod-compound-5"],
+      "method_id": "m-beta-tzvp",
+      "observable": "HRS depolarization ratio DR = <beta_ZZZ^2>/<beta_XZZ^2>",
+      "definition_and_reference": "DR from the exact orientational averages",
+      "value": 3.7834,
+      "unit": "dimensionless",
+      "conditions": "same as meas-c5-hrs",
+      "uncertainty": {
+        "kind": "bounded",
+        "magnitude": 0.71,
+        "basis": "half-range across the three stable levels (3.7834, 4.6770, 5.1953)"
+      },
+      "evidence_ids": ["ev-beta-results", "ev-beta-csv"]
+    },
+    {
+      "id": "meas-c5-f3int",
+      "model_ids": ["mod-compound-5"],
+      "method_id": "m-beta-tzvp",
+      "observable": "J=3 intensity fraction of the HRS signal",
+      "definition_and_reference": "f3_int = (10/105) B3^2 / (beta_HRS)^2",
+      "value": 0.3635,
+      "unit": "dimensionless",
+      "conditions": "same as meas-c5-hrs",
+      "uncertainty": {
+        "kind": "bounded",
+        "magnitude": 0.079,
+        "basis": "half-range across the three stable levels (0.3635, 0.2538, 0.2047)"
+      },
+      "evidence_ids": ["ev-beta-results", "ev-beta-csv"]
+    },
+    {
+      "id": "meas-c7-hrs",
+      "model_ids": ["mod-compound-7"],
+      "method_id": "m-beta-tzvp",
+      "observable": "beta_HRS (static first hyperpolarizability, isotropic averaging)",
+      "definition_and_reference": "beta_HRS = sqrt(<beta_ZZZ^2> + <beta_XZZ^2>) with the exact static averages",
+      "value": 0.5517,
+      "unit": "1e-30 esu",
+      "conditions": "gas phase, neutral singlet S0, omega = 0, B3LYP/def2-TZVP response on B3LYP-D3(BJ)/def2-SVP geometry",
+      "uncertainty": {
+        "kind": "bounded",
+        "magnitude": 0.0538,
+        "basis": "half-range across the three stable levels (0.5517, 0.4941, 0.6018)"
+      },
+      "evidence_ids": ["ev-beta-results", "ev-beta-csv", "ev-res-c7-tzvp"]
+    },
+    {
+      "id": "meas-c7-rho",
+      "model_ids": ["mod-compound-7"],
+      "method_id": "m-beta-tzvp",
+      "observable": "rho = ||beta(J=3)|| / ||beta(J=1)||",
+      "definition_and_reference": "B1^2 = (3/5)|v|^2; B3^2 = ||beta||^2 - B1^2; rho = sqrt(B3^2/B1^2)",
+      "value": 8.537,
+      "unit": "dimensionless",
+      "conditions": "same as meas-c7-hrs",
+      "uncertainty": {
+        "kind": "bounded",
+        "magnitude": 3.68,
+        "basis": "half-range across the three stable levels (8.537, 1.185, 3.609); always > 1 (octupolar-amplitude-dominant) but the magnitude is level-sensitive because B1^2 is a small difference of large components"
+      },
+      "evidence_ids": ["ev-beta-results", "ev-beta-csv"]
+    },
+    {
+      "id": "meas-c7-dr",
+      "model_ids": ["mod-compound-7"],
+      "method_id": "m-beta-tzvp",
+      "observable": "HRS depolarization ratio DR = <beta_ZZZ^2>/<beta_XZZ^2>",
+      "definition_and_reference": "DR from the exact orientational averages",
+      "value": 1.5596,
+      "unit": "dimensionless",
+      "conditions": "same as meas-c7-hrs",
+      "uncertainty": {
+        "kind": "bounded",
+        "magnitude": 1.07,
+        "basis": "half-range across the three stable levels (1.5596, 3.7007, 1.8215)"
+      },
+      "evidence_ids": ["ev-beta-results", "ev-beta-csv"]
+    },
+    {
+      "id": "meas-c7-f3int",
+      "model_ids": ["mod-compound-7"],
+      "method_id": "m-beta-tzvp",
+      "observable": "J=3 intensity fraction of the HRS signal",
+      "definition_and_reference": "f3_int = (10/105) B3^2 / (beta_HRS)^2",
+      "value": 0.969,
+      "unit": "dimensionless",
+      "conditions": "same as meas-c7-hrs",
+      "uncertainty": {
+        "kind": "bounded",
+        "magnitude": 0.297,
+        "basis": "half-range across the three stable levels (0.9690, 0.3758, 0.8481)"
+      },
+      "evidence_ids": ["ev-beta-results", "ev-beta-csv"]
+    }
+  ],
+  "findings": [
+    {
+      "id": "find-ordering",
+      "claim": "The static beta_HRS is NOT monotonic with helical framework extension: at B3LYP/def2-TZVP beta_HRS = 0.880 (compound_1, 7 rings), 1.092 (compound_3, 9 rings), 1.272 (compound_5, 13 rings), 0.552 (compound_7, 15 rings) x 10^-30 esu; the ascending order compound_7 < compound_1 < compound_3 < compound_5 holds at all three stable levels",
+      "assessment": "supported",
+      "system_ids": ["compound_1", "compound_3", "compound_5", "compound_7"],
+      "measurement_ids": ["meas-c1-hrs", "meas-c3-hrs", "meas-c5-hrs", "meas-c7-hrs"],
+      "evidence_ids": ["ev-beta-results", "ev-beta-csv", "ev-res-c1-tzvp", "ev-res-c3-tzvp", "ev-res-c5-tzvp", "ev-res-c7-tzvp", "ev-res-c1-svp", "ev-res-c3-svp", "ev-res-c5-svp", "ev-res-c7-svp", "ev-res-c1-cam", "ev-res-c3-cam", "ev-res-c5-cam", "ev-res-c7-cam"],
+      "reasoning_summary": "every adjacent pair is resolved: compound_3 > compound_1 (1.24x), compound_5 > compound_3 (1.16x) and compound_5 > compound_7 (2.31x) with the same sign at B3LYP/def2-TZVP, B3LYP/def2-SVP and CAM-B3LYP/def2-TZVP; the per-ring efficiency drops from 0.126 (compound_1) to 0.037 x 10^-30 esu/ring (compound_7)",
+      "scope_and_limitations": "gas-phase static electronic response only; single conformer per compound; the 0.434x drop from compound_5 to compound_7 is larger than the level-to-level spread of either compound (~20%), so the non-monotonicity is robust, but the absolute values carry a ~20-40% level dependence",
+      "remaining_discrimination": "the physical mechanism of the compound_7 collapse (octupolar cancellation versus different annulation topology versus small-gap state mixing) is not discriminated by the present data"
+    },
+    {
+      "id": "find-c1-dipolar",
+      "claim": "compound_1 has dipolar-amplitude-dominant response: rho = 0.85 < 1 at every stable level (0.80-0.89) with DR = 4.69-5.07, close to the uniaxial-dipolar limit of 5",
+      "assessment": "supported",
+      "system_ids": ["compound_1"],
+      "measurement_ids": ["meas-c1-rho", "meas-c1-dr", "meas-c1-f3int"],
+      "evidence_ids": ["ev-beta-results", "ev-beta-csv", "ev-res-c1-tzvp", "ev-res-c1-svp", "ev-res-c1-cam", "ev-res-c1-ma"],
+      "reasoning_summary": "B1^2 = 35730 a.u.^2 exceeds B3^2 = 25557 a.u.^2 at the primary level; all four levels (including ma-def2-TZVP) agree on rho < 1 and DR near 5",
+      "scope_and_limitations": "amplitude dominance does not mean the HRS intensity is dipolar-dominated: the J=3 intensity fraction is still 0.23",
+      "remaining_discrimination": "none material for this claim"
+    },
+    {
+      "id": "find-c3-c7-octupolar",
+      "claim": "compound_3 and compound_7 are octupolar-amplitude-dominant: rho >> 1 (compound_3: 3.7-10.1; compound_7: 1.2-8.5, always > 1) and DR near the pure-octupole limit 1.5 (compound_3: 1.54-1.80; compound_7: 1.56-1.82 at the two triple-zeta levels)",
+      "assessment": "supported",
+      "system_ids": ["compound_3", "compound_7"],
+      "measurement_ids": ["meas-c3-rho", "meas-c3-dr", "meas-c3-f3int", "meas-c7-rho", "meas-c7-dr", "meas-c7-f3int"],
+      "evidence_ids": ["ev-beta-results", "ev-beta-csv", "ev-res-c3-tzvp", "ev-res-c3-cam", "ev-res-c7-tzvp", "ev-res-c7-cam"],
+      "reasoning_summary": "B3^2/B1^2 = 59 (compound_3) and 73 (compound_7) at the primary level; the J=3 intensity fraction reaches 0.96-0.97; DR = 1.57 and 1.56 sit almost at the octupolar floor of 1.5",
+      "scope_and_limitations": "the magnitude of rho is uncertain (small B1^2 is a difference of large components), but rho > 1 and DR close to 1.5 hold at every stable level",
+      "remaining_discrimination": "the precise degree of octupolarity of compound_7 is unresolved (rho 1.2-8.5 across levels)"
+    },
+    {
+      "id": "find-c5-unresolved",
+      "claim": "the dipolar/octupolar balance of compound_5 is NOT resolved under the demonstrated sensitivity: rho = 1.15 (def2-TZVP), 0.89 (def2-SVP), 0.77 (CAM-B3LYP) straddles 1, and DR = 3.78-5.20 spans the dipolar-to-mixed range",
+      "assessment": "unresolved",
+      "system_ids": ["compound_5"],
+      "measurement_ids": ["meas-c5-rho", "meas-c5-dr", "meas-c5-f3int"],
+      "evidence_ids": ["ev-beta-results", "ev-beta-csv", "ev-res-c5-tzvp", "ev-res-c5-svp", "ev-res-c5-cam"],
+      "reasoning_summary": "compound_5's B1^2 and B3^2 are both large and comparable (62122 vs 82789 a.u.^2 at the primary level), so neither dominates; the three stable levels disagree on the sign of rho - 1",
+      "scope_and_limitations": "beta_HRS itself (1.04-1.27) and its rank (largest of the family) are robust; only the J-balance attribution is unresolved",
+      "remaining_discrimination": "a higher-level response (e.g. larger basis without diffuse instability, or coupled-cluster) would be needed to fix compound_5's J-balance"
+    },
+    {
+      "id": "find-ma-instability",
+      "claim": "diffuse basis functions destabilize the static response for the small-gap members: ma-def2-TZVP diverges for compound_3/5/7 (norm^2 up to 3.3e18 a.u.^2, max |beta| up to 1.6e9 a.u., Kleinman asymmetry up to 0.114) while the SCF energies remain normal",
+      "assessment": "supported",
+      "system_ids": ["compound_3", "compound_5", "compound_7"],
+      "measurement_ids": [],
+      "evidence_ids": ["ev-res-c3-ma", "ev-res-c5-ma", "ev-res-c7-ma", "ev-res-c1-ma"],
+      "reasoning_summary": "the divergent runs have SCF energies within ~1.5 mEh of the stable def2-TZVP runs, so the pathology is in the response (CPKS) equations, not the SCF; compound_1, with a larger gap, is well behaved at the same basis",
+      "scope_and_limitations": "diagnosis is operational (magnitude/asymmetry criteria); no alternative converger was tested",
+      "remaining_discrimination": "whether tighter CPKS convergence thresholds or damping would tame the ma-def2-TZVP response was not investigated"
+    },
+    {
+      "id": "find-structure-response",
+      "claim": "structure-response relationship: extending the helical framework raises beta_HRS from compound_1 to compound_5 while flattening the terminal-ring twist (26.6/27.5 degrees for compound_1/3 versus 6.0/6.4 degrees for compound_5/7), but the largest member (compound_7) breaks the trend with the smallest response and the most pronounced octupolar character; per-ring efficiency falls monotonically with size (0.126, 0.121, 0.098, 0.037 x 10^-30 esu per ring)",
+      "assessment": "mixed",
+      "system_ids": ["compound_1", "compound_3", "compound_5", "compound_7"],
+      "measurement_ids": ["meas-c1-hrs", "meas-c3-hrs", "meas-c5-hrs", "meas-c7-hrs", "meas-c1-rho", "meas-c3-rho", "meas-c5-rho", "meas-c7-rho"],
+      "evidence_ids": ["ev-beta-results", "ev-beta-csv", "ev-geom-c1", "ev-geom-c3", "ev-geom-c5", "ev-geom-c7"],
+      "reasoning_summary": "the response grows sub-linearly with conjugated length (beta per ring decreases), and the 15-ring member collapses; the geometries show two structural regimes (twisted short helices versus near-parallel terminal rings), so framework extension changes more than just length",
+      "scope_and_limitations": "the twist-angle descriptor uses the terminal rings of the ring-adjacency graph; with only four compounds and two regimes, the geometric correlate is descriptive, not a validated causal mechanism",
+      "remaining_discrimination": "no unique causal attribution: distinguishing electronic-length effects from topology/conformation effects requires designed derivatives, which are out of scope"
+    }
+  ],
+  "evidence": [
+    {"id": "ev-systems", "path": "data/systems.json", "sha256": "f566a78756b513f955e01054591a59bf16cc56412b9f23bd732d60c47db1d049", "kind": "source_observation", "origin": "supplied_public_data", "description": "supplied system definitions: mapped SMILES, formulas, charge 0, multiplicity 1 for compound_1/3/5/7"},
+    {"id": "ev-gensum", "path": "outputs/execution_jobs/job_e8519e95aea747c9866eced4d635d0ed/outputs/structures/generation_summary.json", "sha256": "745821113e6e5301a54c48b03ce44d6023891dfde1ebc707fc2a7187b0804329", "kind": "structure", "origin": "agent_generated", "description": "structure-generation summary (AddHs + ETKDG seed sweep) with ring counts and formulas"},
+    {"id": "ev-pertsum", "path": "outputs/execution_jobs/job_cb9e76be45904089aef8c3351329738b/outputs/structures/perturbation_summary.json", "sha256": "e643a1958f178c496906e9630e1d747d4cbf94630761e767b8f517e0da1e5ff3", "kind": "structure", "origin": "agent_generated", "description": "z-perturbation + MMFF94 folding summary for compound_1/3 starting structures"},
+    {"id": "ev-geom-c1", "path": "outputs/execution_jobs/job_e69cc80765584a19bf8f034a7b09ce71/outputs/opt_geoms/compound_1_opt.xyz", "sha256": "9c0db8aa534c5dc191dc7e62fa929385a62f8d4ec35349dc9dffcaba2f883d16", "kind": "structure", "origin": "agent_generated", "description": "B3LYP-D3(BJ)/def2-SVP optimized geometry of compound_1 (48 atoms)"},
+    {"id": "ev-geom-c3", "path": "outputs/execution_jobs/job_e69cc80765584a19bf8f034a7b09ce71/outputs/opt_geoms/compound_3_opt.xyz", "sha256": "67aeac0cdf0ff82e310bf3a0b0021b6acf1bf2ebea3053c7375d165cf1e9124e", "kind": "structure", "origin": "agent_generated", "description": "B3LYP-D3(BJ)/def2-SVP optimized geometry of compound_3 (56 atoms)"},
+    {"id": "ev-geom-c5", "path": "outputs/execution_jobs/job_e69cc80765584a19bf8f034a7b09ce71/outputs/opt_geoms/compound_5_opt.xyz", "sha256": "2ecfaf0284c267ab878aaf01e2efbfbf071352fee8ea21d6b6d8183a25a9460c", "kind": "structure", "origin": "agent_generated", "description": "B3LYP-D3(BJ)/def2-SVP optimized geometry of compound_5 (72 atoms)"},
+    {"id": "ev-geom-c7", "path": "outputs/execution_jobs/job_e69cc80765584a19bf8f034a7b09ce71/outputs/opt_geoms/compound_7_opt.xyz", "sha256": "cd7f1daaa32b5a37377b1d45a568ec7cba022d4f9fbba0b3a4a168fbfcf36224", "kind": "structure", "origin": "agent_generated", "description": "B3LYP-D3(BJ)/def2-SVP optimized geometry of compound_7 (76 atoms)"},
+    {"id": "ev-optval", "path": "outputs/execution_jobs/job_e69cc80765584a19bf8f034a7b09ce71/outputs/opt_geoms/opt_validation.json", "sha256": "02696b19f57221050c9b10b9c499065e64c5e93bfe6daec7b3b5d7a1fd8ce4e3", "kind": "numeric_table", "origin": "agent_generated", "description": "geometry/frequency validation: convergence flags, final energies, imaginary-frequency counts"},
+    {"id": "ev-crest-c1", "path": "outputs/execution_jobs/job_115f8a8dc82f4c858e75ead38371ffcf/ensemble_energies.log", "sha256": "4ae2b30f546dc6cf7fb6abd0bcde12519db4c40360f27682df8d2d9e7af16b0e", "kind": "native_output", "origin": "agent_generated", "description": "CREST conformer ensemble energies, compound_1: single conformer within 5 kcal/mol"},
+    {"id": "ev-crest-c3", "path": "outputs/execution_jobs/job_65085c2a5feb45e98070884c085f118b/ensemble_energies.log", "sha256": "1df5f729ecb26a02a62ab77fe9e3f1f03721030372a76d4ac9af142742dae1e3", "kind": "native_output", "origin": "agent_generated", "description": "CREST conformer ensemble energies, compound_3"},
+    {"id": "ev-crest-c5", "path": "outputs/execution_jobs/job_7f8b64c6188b44c79ea445d0b087dd25/ensemble_energies.log", "sha256": "5963b741be04ea9a9442bef150eac1f1ab6783c51bbe749150addd13cc9e6b0c", "kind": "native_output", "origin": "agent_generated", "description": "CREST conformer ensemble energies, compound_5"},
+    {"id": "ev-crest-c7", "path": "outputs/execution_jobs/job_6e49df2968fb4dc5b631d78755e44a42/ensemble_energies.log", "sha256": "5ac8a10e9ab45bbcaa0818dacf50f50a6a2b522c41a8730dfb9308e806b35e41", "kind": "native_output", "origin": "agent_generated", "description": "CREST conformer ensemble energies, compound_7"},
+    {"id": "ev-optlog-c1", "path": "outputs/execution_jobs/job_f2fdc7678e5e4cbfaff193aff50afef7/stdout.log", "sha256": "699314363b34eb0f01a3647025b01a5fb845ffe71b7b914346566af741aa1c77", "kind": "native_output", "origin": "agent_generated", "description": "ORCA B3LYP-D3(BJ)/def2-SVP opt+freq log for compound_1 (converged minimum, 0 imaginary frequencies)"},
+    {"id": "ev-optlog-c3", "path": "outputs/execution_jobs/job_32d6d446d89045b8b20d5b11e5cbf352/stdout.log", "sha256": "d315695c59d571472a57356d5dbfd15ede26a2a2821ade48a4a6fa915d59b800", "kind": "native_output", "origin": "agent_generated", "description": "ORCA B3LYP-D3(BJ)/def2-SVP opt+freq log for compound_3 (converged minimum)"},
+    {"id": "ev-optlog-c5", "path": "outputs/execution_jobs/job_5eb6c704b4954bb9bc0a1b6f56b881f2/stdout.log", "sha256": "e005454a7e50115507c128a58dc3d9da0756e93d4696ecbc0073778e576b2bd4", "kind": "failure_log", "origin": "agent_generated", "description": "ORCA opt+freq log for compound_5: geometry converged, job killed during analytic Hessian by the 46080 MB memory limit"},
+    {"id": "ev-optlog-c7", "path": "outputs/execution_jobs/job_e4ac0c3956904b55898f0384f0018f5a/stdout.log", "sha256": "231c0ca5cfd13891ab936cd1424423f3a1366aae29b817fd877ae62aaf0db12f", "kind": "native_output", "origin": "agent_generated", "description": "ORCA B3LYP-D3(BJ)/def2-SVP opt+freq log for compound_7 (converged minimum)"},
+    {"id": "ev-freqlog-c5", "path": "outputs/execution_jobs/job_f864db560d97465cbf9e51e9739741aa/stdout.log", "sha256": "c8fd518c48433a2c2ee09f1ed5c6bb8cd22db26571d8448eaaed3d3751b085b9", "kind": "native_output", "origin": "agent_generated", "description": "standalone ORCA frequency job for compound_5 (180000 MB): 0 imaginary frequencies"},
+    {"id": "ev-res-c1-tzvp", "path": "outputs/execution_jobs/job_6a2dc10b530e48a0a11d6d7712ecae3a/stdout.log", "sha256": "341323b2df8f138f0b259cfc01f50f86211240c6b49970a1a95f9c46f520c67e", "kind": "native_output", "origin": "agent_generated", "description": "ORCA LibXC(B3LYP)/def2-TZVP static beta log, compound_1 (primary level)"},
+    {"id": "ev-res-c3-tzvp", "path": "outputs/execution_jobs/job_65034b68d6ac4ed8b6de9f1ea786ea35/stdout.log", "sha256": "5bdbc30f5ec0b83722189ffbf777e2826bcc946bb159c966f32f962e588355a9", "kind": "native_output", "origin": "agent_generated", "description": "ORCA LibXC(B3LYP)/def2-TZVP static beta log, compound_3 (primary level)"},
+    {"id": "ev-res-c5-tzvp", "path": "outputs/execution_jobs/job_b79a0ea8dbf84cc3a7851ad543bc630a/stdout.log", "sha256": "ec8c74390de3aa45b9ff74f06ca1c0e9310f9d3d48c37498b680a7b0d5ae984e", "kind": "native_output", "origin": "agent_generated", "description": "ORCA LibXC(B3LYP)/def2-TZVP static beta log, compound_5 (primary level)"},
+    {"id": "ev-res-c7-tzvp", "path": "outputs/execution_jobs/job_6a79ec537f614e9991c99508a4100abb/stdout.log", "sha256": "759e3b144b45e5b8c716ea09606d43aab0e4dc4872abe35ba782ded0baaf2ffb", "kind": "native_output", "origin": "agent_generated", "description": "ORCA LibXC(B3LYP)/def2-TZVP static beta log, compound_7 (primary level)"},
+    {"id": "ev-res-c1-svp", "path": "outputs/execution_jobs/job_88c454484dfc4596b9d9897d486142cb/stdout.log", "sha256": "928186539d31ca72b5c946c9eeed214d7ebc111e14393c96217d10c191b7acc7", "kind": "native_output", "origin": "agent_generated", "description": "ORCA LibXC(B3LYP)/def2-SVP static beta log, compound_1 (sensitivity level)"},
+    {"id": "ev-res-c3-svp", "path": "outputs/execution_jobs/job_6bc4949e73c947d68413e974797f66b6/stdout.log", "sha256": "5817d959fcc203e2d6af5cb11a7bde56165c4d4e8bedf209ae3df64dd7cf5f79", "kind": "native_output", "origin": "agent_generated", "description": "ORCA LibXC(B3LYP)/def2-SVP static beta log, compound_3"},
+    {"id": "ev-res-c5-svp", "path": "outputs/execution_jobs/job_a8a4bb5785394e37affd634ee2838f79/stdout.log", "sha256": "c5c7743813465960e8ff473871439748fdc1423a750f9e6a120f7be90f0b4310", "kind": "native_output", "origin": "agent_generated", "description": "ORCA LibXC(B3LYP)/def2-SVP static beta log, compound_5"},
+    {"id": "ev-res-c7-svp", "path": "outputs/execution_jobs/job_3f3b2acc2f3d4045914ac613a34d610c/stdout.log", "sha256": "54913f59faf6aa962b71c8bbe1d94302eaa88255be0561f71d9b94bc6d4a1330", "kind": "native_output", "origin": "agent_generated", "description": "ORCA LibXC(B3LYP)/def2-SVP static beta log, compound_7"},
+    {"id": "ev-res-c1-ma", "path": "outputs/execution_jobs/job_2e4fd674a66e4ecf83e2ad2c6e3e0ddc/stdout.log", "sha256": "a9d09b35b2ae5a00f5988da913d5299e709622f4c5622d9ec4b007e3cd2eaf33", "kind": "native_output", "origin": "agent_generated", "description": "ORCA LibXC(B3LYP)/ma-def2-TZVP static beta log, compound_1 (stable)"},
+    {"id": "ev-res-c3-ma", "path": "outputs/execution_jobs/job_c1861779382546b892595be5a6a44d70/stdout.log", "sha256": "2920a055f3fd82b90a3586e0fcff631de8c51e29daab76eab0d331e16690cdf3", "kind": "native_output", "origin": "agent_generated", "description": "ORCA LibXC(B3LYP)/ma-def2-TZVP static beta log, compound_3: response diverged (norm^2 2.7e15 a.u.^2), excluded"},
+    {"id": "ev-res-c5-ma", "path": "outputs/execution_jobs/job_960d263f70f84a15a8329b4ede8bafe6/stdout.log", "sha256": "02af2d302a29284d200d509ec2f6f0c5c2e9bea8291af855567b24aba33c4bc8", "kind": "native_output", "origin": "agent_generated", "description": "ORCA LibXC(B3LYP)/ma-def2-TZVP static beta log, compound_5: response diverged (norm^2 1.0e13 a.u.^2), excluded"},
+    {"id": "ev-res-c7-ma", "path": "outputs/execution_jobs/job_619da73e71a641f6a7bb43d7ba786336/stdout.log", "sha256": "96fd94990b73191bbd6a5d90890fd2dc650bc17dca1e683b04278f358675079d", "kind": "native_output", "origin": "agent_generated", "description": "ORCA LibXC(B3LYP)/ma-def2-TZVP static beta log, compound_7: response diverged (norm^2 3.3e18 a.u.^2), excluded"},
+    {"id": "ev-res-c1-cam", "path": "outputs/execution_jobs/job_655f378799664483b78b5adb476e8d8a/stdout.log", "sha256": "af295f99573ff290d0ce757405de440923f88ca555f1afeaec11d5602c671921", "kind": "native_output", "origin": "agent_generated", "description": "ORCA CAM-B3LYP/def2-TZVP static beta log, compound_1"},
+    {"id": "ev-res-c3-cam", "path": "outputs/execution_jobs/job_127b67ea89374ce4a13b6889acd1dd46/stdout.log", "sha256": "7bc5476327acdfdafacf11592f062ea21556081cc95c4a0cf7fe51f55e86964f", "kind": "native_output", "origin": "agent_generated", "description": "ORCA CAM-B3LYP/def2-TZVP static beta log, compound_3"},
+    {"id": "ev-res-c5-cam", "path": "outputs/execution_jobs/job_ef4c47bbbae14f8aa6fc60b8f04b0754/stdout.log", "sha256": "2733276a64e0976a6252841898cec3571dcb0b7cc921cd5696bc1c9fbb26b052", "kind": "native_output", "origin": "agent_generated", "description": "ORCA CAM-B3LYP/def2-TZVP static beta log, compound_5"},
+    {"id": "ev-res-c7-cam", "path": "outputs/execution_jobs/job_8ecb21981cbf4384bb7cb90027379809/stdout.log", "sha256": "a210d8dcaa4a992f5820bf5a5326884807313d4bd5096ac38312a52a080af810", "kind": "native_output", "origin": "agent_generated", "description": "ORCA CAM-B3LYP/def2-TZVP static beta log, compound_7"},
+    {"id": "ev-beta-results", "path": "outputs/execution_jobs/job_d058410f92ee4348af2d30d1082416a4/outputs/analysis/beta_results.json", "sha256": "b17c79f8b9f1976a2de96fa5c785501fe50bd15227e2c766a5656b19b75a6d21", "kind": "numeric_table", "origin": "agent_generated", "description": "final tensor analysis (v3): raw components, norms, B1^2/B3^2, rho, exact + Monte-Carlo orientation averages, beta_HRS, DR, geometry descriptors, per-level ordering robustness"},
+    {"id": "ev-beta-csv", "path": "outputs/execution_jobs/job_d058410f92ee4348af2d30d1082416a4/outputs/analysis/beta_summary.csv", "sha256": "647e95b1f8646dde02837aa3b64ab8cb2c584ebaf6c288d498471bca90a5692c", "kind": "numeric_table", "origin": "agent_generated", "description": "flat CSV summary of beta_HRS, rho, DR, J-fractions, norms and status for all 16 entries"},
+    {"id": "ev-analysis-code", "path": "outputs/execution_jobs/job_d058410f92ee4348af2d30d1082416a4/code/agent_program.py", "sha256": "4b1b64f4480465572bb472ba22d0afb9af280250ba1c9e027d04bb61d7c7b1fa", "kind": "analysis_code", "origin": "agent_generated", "description": "executed analysis program (analyze_beta_v2.py as staged): parsing, irreducible decomposition, exact averages, Monte Carlo cross-check, instability flags"},
+    {"id": "ev-beta-results-v1", "path": "outputs/execution_jobs/job_840d4bf444d24bef80a2c417b07ec893/outputs/analysis/beta_results.json", "sha256": "89374c374cd603f4ebf417c97df397e2780f39dca738f12ad29e813385472e0f", "kind": "failure_log", "origin": "agent_generated", "description": "superseded v1 analysis whose pairing-formula orientation averages were wrong; retained as the record of the discarded intermediate"}
+  ],
+  "resources": {
+    "engine_calls": 67,
+    "wall_seconds": null,
+    "cpu_core_hours": null,
+    "peak_memory_MB": null,
+    "accounting_basis": "67 managed jobs submitted in this run (47 succeeded, 19 failed as documented attempts, 1 superseded mid-flight), all within the evaluator budget of 48 CPU cores / 204800 MB / 0 GPU. Response and optimization jobs ran with 12 cores each; the largest single-job memory reservation was 180000 MB (compound_5 analytic Hessian). Per-job wall/CPU metering was not aggregated into a single number, so wall_seconds, cpu_core_hours and peak_memory_MB are intentionally left null rather than estimated."
+  },
+  "conclusion": {
+    "answer": "For the four helicenes, the static gas-phase first hyperpolarizability does NOT grow monotonically with helical framework extension. At the primary level (B3LYP/def2-TZVP response on B3LYP-D3(BJ)/def2-SVP geometries): beta_HRS = 0.880 (compound_1, 7 rings), 1.092 (compound_3, 9 rings), 1.272 (compound_5, 13 rings) and 0.552 (compound_7, 15 rings) x 10^-30 esu, with the ascending order compound_7 < compound_1 < compound_3 < compound_5 reproduced at all three stable levels (def2-TZVP, def2-SVP, CAM-B3LYP/def2-TZVP). The tensor character splits the family: compound_1 is dipolar-amplitude-dominant (rho = 0.85, DR = 4.87, near the uniaxial-dipolar DR limit of 5); compound_3 and compound_7 are octupolar-amplitude-dominant (rho = 7.7 and 8.5; DR = 1.57 and 1.56, essentially the pure-octupole limit 1.5); compound_5 is nearly balanced (rho = 1.15) and its dipolar/octupolar assignment is not resolved by the level sensitivity. The structure-response relationship is therefore sub-linear and non-monotonic: beta per ring falls from 0.126 to 0.037 x 10^-30 esu across the series, the terminal rings evolve from twisted (26.6/27.5 deg) to nearly parallel (6.0/6.4 deg), and the largest framework (compound_7) collapses in response despite the smallest optical gap - the octupolar character grows, but the total response is cancelled.",
+    "assessment": "supported",
+    "finding_ids": ["find-ordering", "find-c1-dipolar", "find-c3-c7-octupolar", "find-c5-unresolved", "find-ma-instability", "find-structure-response"],
+    "evidence_ids": ["ev-beta-results", "ev-beta-csv", "ev-analysis-code", "ev-res-c1-tzvp", "ev-res-c3-tzvp", "ev-res-c5-tzvp", "ev-res-c7-tzvp", "ev-res-c1-svp", "ev-res-c3-svp", "ev-res-c5-svp", "ev-res-c7-svp", "ev-res-c1-cam", "ev-res-c3-cam", "ev-res-c5-cam", "ev-res-c7-cam", "ev-optval"],
+    "coverage_of_question": "The requested observable (static beta_HRS with isotropic averaging, 10^-30 esu), the J=1/J=3 irreducible decomposition with rho, and the HRS depolarization ratio were computed for all four supplied compounds from first-principles analytic response calculations, with the tensor convention verified by an independent Monte Carlo rotational average and the conclusions tested against three stable levels of theory. The comparisons that are resolved (ordering, dipolar character of compound_1, octupolar character of compound_3/7) and the one that is not (compound_5's J-balance) are stated separately.",
+    "limitations": "Static (omega=0) electronic response only - no finite-frequency dispersion, no vibrational (pure-nuclear) contribution, no environment/bulk effects, per the prescribed scope. Single conformer per compound (justified by CREST/xTB, but no thermal ensemble averaging). Absolute values carry a 20-40% level dependence; rho for the small-B1 systems (compound_3/7) is directionally robust but quantitatively uncertain; compound_5's dipolar/octupolar balance is unresolved. ma-def2-TZVP diverged for the three small-gap members and was excluded. Only four supplied structures were studied - no derivatives were generated, so the structure-response explanation remains descriptive and no unique causal attribution is claimed."
+  },
+  "incomplete_work": [
+    {
+      "missing": "ma-def2-TZVP static hyperpolarizabilities for compound_3, compound_5 and compound_7",
+      "reason": "the response equations diverge with the diffuse basis at these small HOMO-LUMO gaps (0.051-0.073 Eh): tensor norms of 10^13-10^18 a.u.^2 with Kleinman asymmetry up to 0.114 at unchanged SCF energies",
+      "attempt_evidence_ids": ["ev-res-c3-ma", "ev-res-c5-ma", "ev-res-c7-ma"],
+      "recovery_condition": "retry with response-specific stabilization (e.g. %elprop solver settings, level shifting/damping in the CPKS iterations, or a smaller diffuse augmentation such as def2-TZVPD on a subset of atoms) and accept the result only if the Kleinman asymmetry returns to ~1e-6"
+    },
+    {
+      "missing": "a resolved dipolar/octupolar assignment for compound_5",
+      "reason": "rho straddles 1 across the three stable levels (1.15, 0.89, 0.77) because B1^2 and B3^2 are both large and comparable",
+      "attempt_evidence_ids": ["ev-res-c5-tzvp", "ev-res-c5-svp", "ev-res-c5-cam"],
+      "recovery_condition": "a response calculation at a demonstrably converged level (e.g. def2-TZVP with a different functional or a systematically expanded basis that stays stable) that moves rho decisively away from 1"
+    },
+    {
+      "missing": "quantitative rho values for the octupolar-dominant members",
+      "reason": "B1^2 is a small difference of large tensor components for compound_3/7, so rho is level-sensitive (3.7-10.1 and 1.2-8.5) even though rho > 1 everywhere",
+      "attempt_evidence_ids": ["ev-beta-results", "ev-beta-csv"],
+      "recovery_condition": "higher-accuracy response (larger basis, correlated method, or tighter tensors) with demonstrated basis convergence of the individual Cartesian components"
+    },
+    {
+      "missing": "mechanistic discrimination of the compound_7 response collapse",
+      "reason": "the present design (four supplied structures) cannot separate electronic-length effects from topology/conformation effects; no derivatives were permitted",
+      "attempt_evidence_ids": ["ev-beta-results", "ev-geom-c5", "ev-geom-c7"],
+      "recovery_condition": "designed homologous structures or an excited-state/sum-over-states analysis; outside the prescribed scope for this run"
+    }
+  ]
+}

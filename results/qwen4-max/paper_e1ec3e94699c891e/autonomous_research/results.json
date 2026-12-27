@@ -1,0 +1,514 @@
+{
+  "schema_version": "research-submission/v1-20261014",
+  "hypotheses": [
+    {
+      "hypothesis_id": "H1_shared_chromophore",
+      "statement": "All three cations share one donor-pi-acceptor chromophore (diphenylamino-phenyl-thiophene-vinylene-azinium) whose S0->S1 transition is an intramolecular charge-transfer (ICT) excitation from the triarylamine donor to the cationic azinium acceptor; this common ICT architecture explains the shared long-wavelength emission and light-driven ROS-indicator response.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H2_acceptor_ring_controls_gap",
+      "statement": "The quinolinium vs pyridinium difference (YBL/YBL-OH vs YOL), not the tail, controls the long-wavelength ordering: the fused benzo ring of quinolinium lowers both S1 and T1 relative to pyridinium.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H3_tail_spectator",
+      "statement": "The terminal OH vs CH3 difference (YBL-OH vs YBL) is electronically a spectator for the vertical excitation energetics: it changes S1 by 0.028 eV and T1 by 0.035 eV and carries essentially no frontier-orbital or S1 charge-transfer density (~-0.01 e); any larger experimental difference between YBL-OH and YBL must come from environment/aggregation/uptake, not from a distinct chromophore electronic structure.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H4_aie_rotor",
+      "statement": "The aggregation-enhanced emission is a restriction-of-intramolecular-motion effect: twisting about the azinium(C4)-vinyl bond is nearly barrierless on S0 at small angles but strongly quenches the S1 radiative strength (dark twisted ICT state), so restricting this motion in aggregates restores emission.",
+      "status": "supported_as_mechanism_model"
+    },
+    {
+      "hypothesis_id": "H5_aggregate_dark_states",
+      "statement": "Cofacial aggregation creates low-lying dark inter-monomer charge-transfer/exciton states below the bright monomer-like transition, providing an additional nonradiative channel that is removed or altered on aggregation-state change; the sign of the net emission change depends on which channel (rotor vs aggregate CT) dominates.",
+      "status": "supported_as_mechanism_model"
+    },
+    {
+      "hypothesis_id": "H6_triplet_energetic_propensity",
+      "statement": "All three T1 energies lie above the O2(a1Delta_g) excitation energy (0.98 eV), so triplet-mediated singlet-oxygen sensitization is energetically allowed for every dye; this is an energetic propensity only and does not establish an ISC rate, a triplet yield, or a measured ROS quantum yield.",
+      "status": "supported_as_energetic_propensity"
+    },
+    {
+      "hypothesis_id": "H7_distinct_ros_rate",
+      "statement": "A difference in the DCFH ROS-indicator signal between the dyes establishes a distinct molecular ROS-generation rate constant.",
+      "status": "not_supported"
+    },
+    {
+      "hypothesis_id": "H8_single_gap_sufficient",
+      "statement": "A single Kohn-Sham HOMO-LUMO gap suffices to rank the dyes' photophysics and ROS propensity.",
+      "status": "not_supported"
+    }
+  ],
+  "investigations": [
+    {
+      "investigation_id": "I1_identity_conformers",
+      "purpose": "Encode the three cations from the supplied IUPAC identities, verify formulas/charge/E-configuration, and generate diverse conformers with a chemical atom map.",
+      "method": "RDKit (core runtime): SMILES transcription, CalcMolFormula, ETKDGv3 embedding (24 confs, seed 20261206), MMFF94s relaxation, Kabsch-RMSD diverse selection of 4 conformers per dye; 0-based atom map of N+, S, amine N, vinylene, ring junctions and tail.",
+      "status": "completed",
+      "artifact_paths": [
+        "code/build_structures.py",
+        "outputs/execution_jobs/job_0f45a640bba041b1a46c07ded3517cd5/outputs/structures/dye_identity_and_conformers.json",
+        "outputs/execution_jobs/job_0f45a640bba041b1a46c07ded3517cd5/outputs/structures/conformers/ybl_oh_ensemble.sdf",
+        "outputs/execution_jobs/job_0f45a640bba041b1a46c07ded3517cd5/outputs/structures/conformers/ybl_ensemble.sdf",
+        "outputs/execution_jobs/job_0f45a640bba041b1a46c07ded3517cd5/outputs/structures/conformers/yol_ensemble.sdf"
+      ],
+      "outcome": "Computed formulas C41H41N2OS+ (YBL-OH), C42H43N2S+ (YBL), C38H41N2S+ (YOL) all match the supplied identities; formal charge +1, vinylene STEREOE for all three. Two initial program versions failed on RDKit API misuse (GetBestRMS signature; sequence length) and were repaired; v3 succeeded.",
+      "next_decision": "Refine the lowest-energy diverse conformers with GFN2-xTB, then DFT."
+    },
+    {
+      "investigation_id": "I2_xtb_conformer_refinement",
+      "purpose": "Rank the MMFF conformers with a semiempirical quantum method to select the global-minimum region for DFT.",
+      "method": "optimize_geometry Action, backend xtb 6.7.1, GFN2-xTB, charge +1, 0 unpaired electrons, tight optimization; batch of 12 (4 conformers x 3 dyes), 2 cores each.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_results/8877f597b44383dab8bdd37cffc3bc8da29a71da046c9df43570f3adab719921.json",
+        "outputs/execution_results/d942c966ecbbc17aa36a55406531306bfadc6d2fe6eed11618b91c5d9b90bfeb.json",
+        "outputs/execution_results/f31651f0988e7b0cc0e42574655bd1039aefb4a4f7537bb16e6de64405cac7e6.json",
+        "outputs/execution_jobs/job_71adcdee1b774d4099003d44dcf17d03/outputs/optimize_geometry/xtb/d98d7d5f2289/xtbopt.xyz",
+        "outputs/execution_jobs/job_e885ec4202b74c07a81a8a05d64e5aa7/outputs/optimize_geometry/xtb/3f69c12434f4/xtbopt.xyz",
+        "outputs/execution_jobs/job_239d05c3a8094f6bad6c83b074b1820f/outputs/optimize_geometry/xtb/4ca4c2108357/xtbopt.xyz"
+      ],
+      "outcome": "All 12 optimizations converged. Lowest GFN2 energies (hartree): YBL-OH conf0 -121.500330, YBL conf2 -120.601266, YOL conf2 -111.006735; these three geometries carried forward.",
+      "next_decision": "DFT re-optimization of the three winners in implicit water."
+    },
+    {
+      "investigation_id": "I3_dft_ground_state",
+      "purpose": "Obtain reliable S0 minima of the three cations in a polar environment corresponding to the aqueous (PBS) ROS measurement.",
+      "method": "optimize_geometry Action, backend ORCA 6.1.1, B3LYP-D4/def2-SVP, CPCM(water), charge +1 multiplicity 1, TightOpt, MaxIter 400; batch of 3, 16 cores/32 GiB each.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_9c6f29e0056543c2ba353034ad9ef89f/outputs/optimize_geometry/orca/3a9b63647b4d/job.xyz",
+        "outputs/execution_jobs/job_2a64ff1ee33c4470991435391011eda0/outputs/optimize_geometry/orca/9da6a4eb0497/job.xyz",
+        "outputs/execution_jobs/job_36087b06a6434144ba9b099febaf6381/outputs/optimize_geometry/orca/e1a75e59589a/job.xyz",
+        "outputs/execution_jobs/job_2a64ff1ee33c4470991435391011eda0/outputs/optimize_geometry/orca/9da6a4eb0497/job.out"
+      ],
+      "outcome": "All three converged ('THE OPTIMIZATION HAS CONVERGED'). Final S0 energies (hartree): YBL-OH -2167.476979, YBL -2131.601254, YOL -1978.150541. An earlier batch (v2) was rejected pre-execution for missing optimization_convergence/max_steps fields and was resubmitted correctly (v3).",
+      "next_decision": "Vertical TDA-DFT singlet and triplet manifolds at these fixed S0 geometries."
+    },
+    {
+      "investigation_id": "I4_vertical_excitations",
+      "purpose": "Compute S1..S8 and T1..T6 vertical excitations, oscillator strengths and state compositions for all three dyes in water, plus solvent and functional/basis cross-checks.",
+      "method": "Native ORCA 6.1.1 TDA-DFT (RIJCOSX, def2/J), B3LYP-D4/def2-SVP CPCM(water) singlets (NRoots 8, UPOP IROOTLIST 1) and triplets (IRootMult triplet, NRoots 6); ethanol and DMSO CPCM singlets at fixed geometry; gas-phase YBL singlets; CAM-B3LYP-D4/def2-SVP singlet+triplet for all three; def2-TZVP singlet+triplet for YBL and YOL (singlet+triplet). 16 cores/48 GiB per job.",
+      "status": "completed",
+      "artifact_paths": [
+        "code/tddft_decks/ybl_s_water.inp",
+        "code/tddft_decks/ybl_t_water.inp",
+        "outputs/execution_jobs/job_68926b8c2eb7443cb57806e35953fde8/stdout.log",
+        "outputs/execution_jobs/job_312d470c788a4c4a965575f0eb1a141f/stdout.log",
+        "outputs/execution_jobs/job_bc5191283c33477b80dfbd5c54d7b097/stdout.log",
+        "outputs/execution_jobs/job_01b20bd13deb4e198cbd7de86859d720/stdout.log",
+        "outputs/execution_jobs/job_f89c106cb1304fffab996604b8ce6504/stdout.log",
+        "outputs/execution_jobs/job_15eefc67e19b477b92c21c5b5b50b835/stdout.log",
+        "outputs/execution_jobs/job_d032aa589738499ca94509981fde1aad/stdout.log",
+        "outputs/execution_jobs/job_80906b0e6ecb43e4802ce658b4bd497b/stdout.log",
+        "outputs/execution_jobs/job_16d2c1cc9ea44b3f88390c7c25027d6c/stdout.log",
+        "outputs/execution_jobs/job_8b057912b44d4386805505b209f535bf/stdout.log",
+        "outputs/execution_jobs/job_9d30ce1d02554224b476c191a72f4748/stdout.log",
+        "outputs/execution_jobs/job_32e38ab4b5f04ef3be167b323f112d47/stdout.log",
+        "outputs/execution_jobs/job_70bd602442bf4de59ad132db27bfd61b/stdout.log",
+        "outputs/execution_jobs/job_11873c52f9dc4b4faa9fb1b819c4b746/stdout.log",
+        "outputs/execution_jobs/job_f799ed75e6a2400a917c749ec36d57ce/stdout.log",
+        "outputs/execution_jobs/job_bb0e5f820e874e4c81fb92043e42ad98/stdout.log"
+      ],
+      "outcome": "All SCFs and TDA Davidson procedures converged (ORCA TERMINATED NORMALLY). B3LYP/def2-SVP water S1 (eV, f): YBL-OH 1.917 (1.366), YBL 1.889 (1.408), YOL 2.101 (1.275); T1: 1.381/1.346/1.544. S1 is >97% HOMO->LUMO in every case. CAM-B3LYP raises S1 by ~0.6-0.67 eV and DeltaE_ST to ~0.90-0.95 eV but preserves the YOL>YBL-OH>YBL ordering for both S1 and T1. def2-TZVP shifts S1/T1 by <=0.012 eV. Three first-submission TZVP jobs were cancelled by a host restart and were re-run under new keys.",
+      "next_decision": "Decompose the transition spatially (fragments) and test aggregation/rotor models."
+    },
+    {
+      "investigation_id": "I5_spatial_electronic_decomposition",
+      "purpose": "Establish where the hole and particle of S1 reside and how much charge moves between chemical fragments, using actual densities rather than a dye-class label or a single orbital gap.",
+      "method": "Managed RDKit/numpy analysis: chemical fragment atom maps (donor NPh2, central phenyl, thiophene, vinylene, azinium, N-alkyl tail); S0 vs unrelaxed S1 (IROOT 1) Loewdin charge differences summed per fragment; frontier-MO spatial weights from orca_2json-exported MO coefficients C and AO overlap S via Mulliken gross AO populations q_mu(i)=C_mu,i (S C)_mu,i.",
+      "status": "completed",
+      "artifact_paths": [
+        "code/fragments_and_models.py",
+        "code/parse_excited_states.py",
+        "outputs/execution_jobs/job_d386fa52b09b47c7a36efbbf7cc1b0a7/outputs/analysis/v3/fragments_ybl_oh.json",
+        "outputs/execution_jobs/job_d386fa52b09b47c7a36efbbf7cc1b0a7/outputs/analysis/v3/fragments_ybl.json",
+        "outputs/execution_jobs/job_d386fa52b09b47c7a36efbbf7cc1b0a7/outputs/analysis/v3/fragments_yol.json",
+        "outputs/execution_jobs/job_d386fa52b09b47c7a36efbbf7cc1b0a7/outputs/analysis/v3/geometry_report.json",
+        "outputs/execution_jobs/job_4a69a3da2fb44952b8f5032f1c9c1ca8/ybl_s_water.json",
+        "outputs/execution_jobs/job_891a63c8c72f4129a0b8d3d7bd67c044/ybl_oh_s_water.json",
+        "outputs/execution_jobs/job_2c0071a162714f65ba9f0501df24646f/yol_s_water.json",
+        "outputs/execution_jobs/job_9728425fca2546a0ba975e552eac5bb2/outputs/analysis/v2/excited_state_summary.json",
+        "outputs/execution_jobs/job_9728425fca2546a0ba975e552eac5bb2/outputs/analysis/v2/headline_energies.csv"
+      ],
+      "outcome": "S1 transfers ~0.5 e from the NPh2 donor (+0.50/+0.51/+0.51 e for YBL-OH/YBL/YOL) to the azinium acceptor (-0.48/-0.48/-0.41 e); the tail carries ~-0.01 e. HOMO is ~48% NPh2 + ~27% central phenyl + ~15% thiophene; LUMO is ~55% azinium for the quinolinium dyes but only ~46% for YOL, with more density on thiophene/vinylene. YOL's acceptor is a weaker, less localized electron sink. An initial parse (v1) mistakenly read velocity-gauge oscillator strengths; v2 bounds the electric-dipole block and is the cited result. A first fragment job failed on a missing o_hydroxyl key and an empty rotation set; both were fixed (v3).",
+      "next_decision": "Build cofacial dimer and twisted-rotor models to connect to aggregation-sensitive emission."
+    },
+    {
+      "investigation_id": "I6_aggregation_rotor_models",
+      "purpose": "Test physical-state models of the aggregation-sensitive emission: a cofacial YBL dimer (aggregate) and rigid azinium-vinyl twists (intramolecular rotor).",
+      "method": "Managed numpy model building: cofacial antiparallel YBL dimer (plane separation 4.2 A, lateral offset 3.0 A, min heavy-atom contact 3.36 A, charge +2, 176 atoms); rigid rotation of the azinium+tail fragment about the C4-vinyl axis to 30/60/90 deg. Native ORCA TDA-DFT B3LYP-D4/def2-SVP CPCM(ethanol): dimer NRoots 10 (charge +2), twists NRoots 6. Dimer frontier MOs decomposed per monomer from exported C and S; per-state hole/particle monomer weights from TDA amplitudes.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_d386fa52b09b47c7a36efbbf7cc1b0a7/outputs/structures/v3/ybl_dimer.xyz",
+        "outputs/execution_jobs/job_d386fa52b09b47c7a36efbbf7cc1b0a7/outputs/structures/v3/ybl_twist_30.xyz",
+        "outputs/execution_jobs/job_d386fa52b09b47c7a36efbbf7cc1b0a7/outputs/structures/v3/ybl_twist_60.xyz",
+        "outputs/execution_jobs/job_d386fa52b09b47c7a36efbbf7cc1b0a7/outputs/structures/v3/ybl_twist_90.xyz",
+        "outputs/execution_jobs/job_89610bef49ca4045afa8feaf9458bae7/stdout.log",
+        "outputs/execution_jobs/job_5b690ece7d0f4c229a2d5b529f51072b/ybl_dimer_s_ethanol.json",
+        "outputs/execution_jobs/job_607cd2e68d83440287de90118c699f9e/stdout.log",
+        "outputs/execution_jobs/job_5227acaa73f742cb832cdf089932114b/stdout.log",
+        "outputs/execution_jobs/job_cf3b7ed9dce14976bb41e2fcb8d09bd6/stdout.log",
+        "code/analyze_aggregates.py",
+        "outputs/execution_jobs/job_ae5d21ec014c40138243b9280860f6ab/outputs/analysis/aggregate_report.json"
+      ],
+      "outcome": "Dimer: bright monomer-like state at 1.888 eV (f=2.65, ~2x monomer f=1.41, H-aggregate-like blue shift +0.027 eV) but two lower dark states at 1.573 eV (f=0.009) and 1.612 eV (f=0.025) with delocalized hole (50/50) and monomer-localized particle (~88/12) = inter-monomer CT character; exciton-pair splitting 0.315 eV. Twist scan (ethanol): S1 1.861->1.856->1.753->1.661 eV and f 1.406->1.173->0.461->0.025 (98% loss at 90 deg) while S0 rises only 0->2.16->5.88->6.50 kcal/mol: a low-barrier rotor that darkens S1 (twisted ICT).",
+      "next_decision": "Consolidate with basis/functional checks and write the molecular account."
+    },
+    {
+      "investigation_id": "I7_consolidation_checks",
+      "purpose": "Verify basis-set and functional robustness of the energetic ordering and the triplet-vs-O2 propensity, and assemble report-ready tables.",
+      "method": "Managed parsing of def2-TZVP TDA outputs (YBL s/t, YOL s/t) and CAM-B3LYP YBL-OH s/t; merge into consolidated JSON/CSV; compute DeltaE_ST, S1-T2, T1-0.98 eV, solvatochromic shifts and dimer/twist descriptors from parsed values.",
+      "status": "completed",
+      "artifact_paths": [
+        "code/final_consolidate.py",
+        "code/supplement_checks.py",
+        "outputs/execution_jobs/job_1151c38bb8684d579433629a6a2ba6a9/outputs/analysis/final_consolidated.json",
+        "outputs/execution_jobs/job_1151c38bb8684d579433629a6a2ba6a9/outputs/analysis/final_table.csv",
+        "outputs/execution_jobs/job_cdef632fe89f468f9693419bf6c04ad5/outputs/analysis/final_with_supplement.json"
+      ],
+      "outcome": "TZVP-SVP differences <=0.012 eV for S1 and T1 (YBL S1 -0.004, T1 -0.008; YOL S1 -0.007, T1 -0.012 eV). CAM-B3LYP preserves YOL>YBL-OH>YBL for S1 (2.767/2.559/2.520 eV) and T1 (1.815/1.652/1.621 eV). T1-0.98 eV = +0.40/+0.37/+0.56 eV (B3LYP) and +0.67/+0.64/+0.84 eV (CAM): positive for all dyes at both levels. S1<T2 by ~0.22-0.23 eV (B3LYP), so T2 lies above S1.",
+      "next_decision": "Write report distinguishing energetic propensity from measured rate/yield."
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "E1_identity",
+      "investigation_ids": ["I1_identity_conformers"],
+      "description": "Computed molecular formulas, formal charge and E-vinylene configuration match the supplied identities for all three cations (bromide treated as spectator counterion).",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_0f45a640bba041b1a46c07ded3517cd5/outputs/structures/dye_identity_and_conformers.json"
+      ],
+      "quantities": [
+        {"name": "YBL-OH formula match", "value": 1, "unit": "boolean(1=true)", "conditions": "RDKit CalcMolFormula vs system.json", "definition": "C41H41N2OS+ computed equals supplied"},
+        {"name": "YBL formula match", "value": 1, "unit": "boolean(1=true)", "conditions": "same", "definition": "C42H43N2S+ computed equals supplied"},
+        {"name": "YOL formula match", "value": 1, "unit": "boolean(1=true)", "conditions": "same", "definition": "C38H41N2S+ computed equals supplied"},
+        {"name": "cation formal charge", "value": 1, "unit": "e", "conditions": "all three", "definition": "RDKit GetFormalCharge"}
+      ]
+    },
+    {
+      "evidence_id": "E2_s0_energies",
+      "investigation_ids": ["I3_dft_ground_state"],
+      "description": "Converged B3LYP-D4/def2-SVP CPCM(water) S0 minima; all three chromophores are near-planar (azinyl-vinyl and thiophene-vinyl torsions within ~3 deg of 0/180).",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_9c6f29e0056543c2ba353034ad9ef89f/outputs/optimize_geometry/orca/3a9b63647b4d/job.xyz",
+        "outputs/execution_jobs/job_2a64ff1ee33c4470991435391011eda0/outputs/optimize_geometry/orca/9da6a4eb0497/job.xyz",
+        "outputs/execution_jobs/job_36087b06a6434144ba9b099febaf6381/outputs/optimize_geometry/orca/e1a75e59589a/job.xyz",
+        "outputs/execution_jobs/job_d386fa52b09b47c7a36efbbf7cc1b0a7/outputs/analysis/v3/geometry_report.json"
+      ],
+      "quantities": [
+        {"name": "YBL-OH S0 energy", "value": -2167.476979, "unit": "hartree", "conditions": "B3LYP-D4/def2-SVP CPCM(water), TightOpt converged", "definition": "FINAL SINGLE POINT ENERGY at S0 minimum"},
+        {"name": "YBL S0 energy", "value": -2131.601254, "unit": "hartree", "conditions": "same", "definition": "same"},
+        {"name": "YOL S0 energy", "value": -1978.150541, "unit": "hartree", "conditions": "same", "definition": "same"},
+        {"name": "YBL azinyl-vinyl torsion", "value": -2.795, "unit": "deg", "conditions": "S0 minimum", "definition": "C3-C4-Calpha-Cbeta dihedral"},
+        {"name": "YOL azinyl-vinyl torsion", "value": 179.934, "unit": "deg", "conditions": "S0 minimum", "definition": "same (equivalent planar)"}
+      ]
+    },
+    {
+      "evidence_id": "E3_singlet_energies",
+      "investigation_ids": ["I4_vertical_excitations", "I7_consolidation_checks"],
+      "description": "Vertical S1 energies and length-gauge oscillator strengths in water; S1 is a single dominant HOMO->LUMO ICT transition (>97% weight) for every dye. Ordering YOL > YBL-OH > YBL.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_9728425fca2546a0ba975e552eac5bb2/outputs/analysis/v2/excited_state_summary.json",
+        "outputs/execution_jobs/job_9728425fca2546a0ba975e552eac5bb2/outputs/analysis/v2/headline_energies.csv",
+        "outputs/execution_jobs/job_68926b8c2eb7443cb57806e35953fde8/stdout.log",
+        "outputs/execution_jobs/job_bc5191283c33477b80dfbd5c54d7b097/stdout.log",
+        "outputs/execution_jobs/job_f89c106cb1304fffab996604b8ce6504/stdout.log"
+      ],
+      "quantities": [
+        {"name": "YBL-OH S1", "value": 1.917, "unit": "eV", "conditions": "B3LYP-D4/def2-SVP TDA CPCM(water) at S0 min", "definition": "first singlet root energy"},
+        {"name": "YBL S1", "value": 1.889, "unit": "eV", "conditions": "same", "definition": "same"},
+        {"name": "YOL S1", "value": 2.101, "unit": "eV", "conditions": "same", "definition": "same"},
+        {"name": "YBL-OH S1 fosc", "value": 1.3656, "unit": "dimensionless", "conditions": "length gauge", "definition": "fosc(D2) S0->S1"},
+        {"name": "YBL S1 fosc", "value": 1.408, "unit": "dimensionless", "conditions": "length gauge", "definition": "same"},
+        {"name": "YOL S1 fosc", "value": 1.2755, "unit": "dimensionless", "conditions": "length gauge", "definition": "same"},
+        {"name": "YBL S1 wavelength", "value": 656.35, "unit": "nm", "conditions": "1239.841984/E(eV)", "definition": "vertical absorption maximum estimate"},
+        {"name": "YOL S1 wavelength", "value": 590.12, "unit": "nm", "conditions": "same", "definition": "same"}
+      ]
+    },
+    {
+      "evidence_id": "E4_triplet_energies",
+      "investigation_ids": ["I4_vertical_excitations", "I7_consolidation_checks"],
+      "description": "Vertical T1/T2 energies and singlet-triplet gaps; T1 lies above the O2(a1Delta_g) threshold (0.98 eV) for all dyes at both B3LYP and CAM-B3LYP, while S1 lies below T2.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_312d470c788a4c4a965575f0eb1a141f/stdout.log",
+        "outputs/execution_jobs/job_01b20bd13deb4e198cbd7de86859d720/stdout.log",
+        "outputs/execution_jobs/job_15eefc67e19b477b92c21c5b5b50b835/stdout.log",
+        "outputs/execution_jobs/job_1151c38bb8684d579433629a6a2ba6a9/outputs/analysis/final_consolidated.json"
+      ],
+      "quantities": [
+        {"name": "YBL-OH T1", "value": 1.381, "unit": "eV", "conditions": "B3LYP-D4/def2-SVP TDA triplet CPCM(water)", "definition": "first triplet root"},
+        {"name": "YBL T1", "value": 1.346, "unit": "eV", "conditions": "same", "definition": "same"},
+        {"name": "YOL T1", "value": 1.544, "unit": "eV", "conditions": "same", "definition": "same"},
+        {"name": "YBL-OH T2", "value": 2.139, "unit": "eV", "conditions": "same", "definition": "second triplet root"},
+        {"name": "YBL T2", "value": 2.113, "unit": "eV", "conditions": "same", "definition": "same"},
+        {"name": "YOL T2", "value": 2.33, "unit": "eV", "conditions": "same", "definition": "same"},
+        {"name": "YBL-OH DeltaE_ST", "value": 0.536, "unit": "eV", "conditions": "S1-T1 vertical B3LYP", "definition": "singlet-triplet gap"},
+        {"name": "YBL DeltaE_ST", "value": 0.543, "unit": "eV", "conditions": "same", "definition": "same"},
+        {"name": "YOL DeltaE_ST", "value": 0.557, "unit": "eV", "conditions": "same", "definition": "same"},
+        {"name": "YBL-OH T1 minus O2(a1Dg)", "value": 0.401, "unit": "eV", "conditions": "T1 - 0.98 eV", "definition": "exergonicity proxy for triplet->O2 energy transfer"},
+        {"name": "YBL T1 minus O2(a1Dg)", "value": 0.366, "unit": "eV", "conditions": "same", "definition": "same"},
+        {"name": "YOL T1 minus O2(a1Dg)", "value": 0.564, "unit": "eV", "conditions": "same", "definition": "same"},
+        {"name": "YBL S1 minus 470nm photon", "value": -0.749, "unit": "eV", "conditions": "S1 - hc/470nm (2.638 eV)", "definition": "pump photon exceeds S1; excitation lands above S1 with excess energy"},
+        {"name": "YBL-OH S1 minus 470nm photon", "value": -0.721, "unit": "eV", "conditions": "same", "definition": "same"},
+        {"name": "YOL S1 minus 470nm photon", "value": -0.537, "unit": "eV", "conditions": "same", "definition": "same"}
+      ]
+    },
+    {
+      "evidence_id": "E5_functional_basis_robustness",
+      "investigation_ids": ["I4_vertical_excitations", "I7_consolidation_checks"],
+      "description": "CAM-B3LYP and def2-TZVP cross-checks: the YOL>YBL-OH>YBL ordering of S1 and T1 is functional-independent; basis enlargement shifts energies by <=0.012 eV. CAM raises absolute S1 and DeltaE_ST but keeps T1 above 0.98 eV.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_d032aa589738499ca94509981fde1aad/stdout.log",
+        "outputs/execution_jobs/job_80906b0e6ecb43e4802ce658b4bd497b/stdout.log",
+        "outputs/execution_jobs/job_16d2c1cc9ea44b3f88390c7c25027d6c/stdout.log",
+        "outputs/execution_jobs/job_8b057912b44d4386805505b209f535bf/stdout.log",
+        "outputs/execution_jobs/job_9d30ce1d02554224b476c191a72f4748/stdout.log",
+        "outputs/execution_jobs/job_32e38ab4b5f04ef3be167b323f112d47/stdout.log",
+        "outputs/execution_jobs/job_70bd602442bf4de59ad132db27bfd61b/stdout.log",
+        "outputs/execution_jobs/job_11873c52f9dc4b4faa9fb1b819c4b746/stdout.log",
+        "outputs/execution_jobs/job_f799ed75e6a2400a917c749ec36d57ce/stdout.log",
+        "outputs/execution_jobs/job_bb0e5f820e874e4c81fb92043e42ad98/stdout.log",
+        "outputs/execution_jobs/job_cdef632fe89f468f9693419bf6c04ad5/outputs/analysis/final_with_supplement.json"
+      ],
+      "quantities": [
+        {"name": "CAM YBL-OH S1", "value": 2.559, "unit": "eV", "conditions": "CAM-B3LYP-D4/def2-SVP TDA CPCM(water)", "definition": "first singlet root"},
+        {"name": "CAM YBL S1", "value": 2.52, "unit": "eV", "conditions": "same", "definition": "same"},
+        {"name": "CAM YOL S1", "value": 2.767, "unit": "eV", "conditions": "same", "definition": "same"},
+        {"name": "CAM YBL-OH T1", "value": 1.652, "unit": "eV", "conditions": "same triplet", "definition": "first triplet root"},
+        {"name": "CAM YBL T1", "value": 1.621, "unit": "eV", "conditions": "same", "definition": "same"},
+        {"name": "CAM YOL T1", "value": 1.815, "unit": "eV", "conditions": "same", "definition": "same"},
+        {"name": "CAM YBL DeltaE_ST", "value": 0.899, "unit": "eV", "conditions": "CAM S1-T1", "definition": "singlet-triplet gap"},
+        {"name": "CAM YBL-OH DeltaE_ST", "value": 0.907, "unit": "eV", "conditions": "same", "definition": "same"},
+        {"name": "CAM YOL DeltaE_ST", "value": 0.952, "unit": "eV", "conditions": "same", "definition": "same"},
+        {"name": "CAM YBL T1 minus O2(a1Dg)", "value": 0.641, "unit": "eV", "conditions": "CAM T1 - 0.98 eV", "definition": "propensity margin at range-separated level"},
+        {"name": "CAM YBL-OH T1 minus O2(a1Dg)", "value": 0.672, "unit": "eV", "conditions": "same", "definition": "same"},
+        {"name": "CAM YOL T1 minus O2(a1Dg)", "value": 0.835, "unit": "eV", "conditions": "same", "definition": "same"},
+        {"name": "TZVP-SVP YBL S1 shift", "value": -0.004, "unit": "eV", "conditions": "def2-TZVP minus def2-SVP", "definition": "basis convergence of S1"},
+        {"name": "TZVP-SVP YOL T1 shift", "value": -0.012, "unit": "eV", "conditions": "same", "definition": "basis convergence of T1"}
+      ]
+    },
+    {
+      "evidence_id": "E6_spatial_ct",
+      "investigation_ids": ["I5_spatial_electronic_decomposition"],
+      "description": "Fragment-resolved S1-S0 charge difference and frontier-orbital spatial weights: S1 is donor->azinium ICT in all three; YOL's LUMO is less azinium-localized (46%) than the quinolinium dyes (55%), and its acceptor gains less charge (-0.41 vs -0.48 e). The N-alkyl tail is electronically inert (~-0.01 e).",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_9728425fca2546a0ba975e552eac5bb2/outputs/analysis/v2/excited_state_summary.json",
+        "outputs/execution_jobs/job_d386fa52b09b47c7a36efbbf7cc1b0a7/outputs/analysis/v3/fragments_ybl.json",
+        "outputs/execution_jobs/job_4a69a3da2fb44952b8f5032f1c9c1ca8/ybl_s_water.json"
+      ],
+      "quantities": [
+        {"name": "YBL-OH dQ(S1) azinium", "value": -0.4843, "unit": "e", "conditions": "unrelaxed S1-S0 Loewdin, CPCM(water)", "definition": "fragment charge gain on acceptor"},
+        {"name": "YBL dQ(S1) azinium", "value": -0.4829, "unit": "e", "conditions": "same", "definition": "same"},
+        {"name": "YOL dQ(S1) azinium", "value": -0.4082, "unit": "e", "conditions": "same", "definition": "same"},
+        {"name": "YBL dQ(S1) NPh2", "value": 0.508, "unit": "e", "conditions": "same", "definition": "fragment charge loss on donor"},
+        {"name": "YOL dQ(S1) NPh2", "value": 0.5129, "unit": "e", "conditions": "same", "definition": "same"},
+        {"name": "YBL dQ(S1) tail", "value": -0.01, "unit": "e", "conditions": "same", "definition": "tail charge change (spectator)"},
+        {"name": "YBL HOMO NPh2 weight", "value": 0.4778, "unit": "fraction", "conditions": "Mulliken gross AO populations", "definition": "HOMO spatial weight on donor"},
+        {"name": "YBL LUMO azinium weight", "value": 0.5464, "unit": "fraction", "conditions": "same", "definition": "LUMO spatial weight on acceptor"},
+        {"name": "YOL LUMO azinium weight", "value": 0.4629, "unit": "fraction", "conditions": "same", "definition": "same"},
+        {"name": "YBL-OH minus YBL S1 shift", "value": 0.028, "unit": "eV", "conditions": "S1(YBL-OH)-S1(YBL), B3LYP water", "definition": "tail OH-vs-CH3 effect on S1"},
+        {"name": "YBL-OH minus YBL T1 shift", "value": 0.035, "unit": "eV", "conditions": "T1(YBL-OH)-T1(YBL), B3LYP water", "definition": "tail OH-vs-CH3 effect on T1"}
+      ]
+    },
+    {
+      "evidence_id": "E7_solvent_response",
+      "investigation_ids": ["I4_vertical_excitations"],
+      "description": "S1 responds weakly and monotonically to continuum polarity (gas 1.576 eV -> ethanol 1.861 -> DMSO 1.866 -> water 1.889 eV for YBL): negative solvatochromism, i.e. the reaction field stabilizes the charge-localized cationic ground state more than the charge-separated ICT excited state (YBL S0 stabilization gas->ethanol ~1.43 eV); water-ethanol shift only ~0.03 eV, so the observed ethanol-fraction emission enhancement is not a simple continuum-polarity S1 shift.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_9e09f3f474cd430cad98ac1d60e4b48f/stdout.log",
+        "outputs/execution_jobs/job_6afd5f25a3914f5e8cf2266ec8afbf6c/stdout.log",
+        "outputs/execution_jobs/job_cad84f42932f45318756d230db3d37ef/stdout.log",
+        "outputs/execution_jobs/job_9728425fca2546a0ba975e552eac5bb2/outputs/analysis/v2/excited_state_summary.json"
+      ],
+      "quantities": [
+        {"name": "YBL S1 gas", "value": 1.576, "unit": "eV", "conditions": "gas phase, fixed S0 geom", "definition": "first singlet root"},
+        {"name": "YBL S1 ethanol", "value": 1.861, "unit": "eV", "conditions": "CPCM(ethanol)", "definition": "same"},
+        {"name": "YBL S1 DMSO", "value": 1.866, "unit": "eV", "conditions": "CPCM(DMSO)", "definition": "same"},
+        {"name": "YBL water-ethanol S1 shift", "value": 0.028, "unit": "eV", "conditions": "S1(water)-S1(ethanol)", "definition": "continuum solvatochromic shift"},
+        {"name": "YOL water-ethanol S1 shift", "value": 0.032, "unit": "eV", "conditions": "same", "definition": "same"},
+        {"name": "YBL S0 solvation stabilization gas to ethanol", "value": -1.428, "unit": "eV", "conditions": "E_S0(ethanol) - E_S0(gas), fixed geometry", "definition": "(-2131.530883414105 - (-2131.478396334891)) Eh x 27.2114 eV/Eh; ground-state reaction-field stabilization"}
+      ]
+    },
+    {
+      "evidence_id": "E8_dimer",
+      "investigation_ids": ["I6_aggregation_rotor_models"],
+      "description": "Cofacial antiparallel YBL dimer (4.2 A planes): a bright monomer-like exciton state at 1.888 eV (f=2.65) sits ABOVE two dark inter-monomer CT states (1.573 eV f=0.009; 1.612 eV f=0.025) whose hole is delocalized 50/50 but whose particle is ~88% on one monomer. Aggregation thus opens low-energy dark CT channels below the emissive state.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_89610bef49ca4045afa8feaf9458bae7/stdout.log",
+        "outputs/execution_jobs/job_5b690ece7d0f4c229a2d5b529f51072b/ybl_dimer_s_ethanol.json",
+        "outputs/execution_jobs/job_ae5d21ec014c40138243b9280860f6ab/outputs/analysis/aggregate_report.json"
+      ],
+      "quantities": [
+        {"name": "dimer bright state energy", "value": 1.888, "unit": "eV", "conditions": "B3LYP-D4/def2-SVP TDA CPCM(ethanol), charge +2", "definition": "highest-fosc of first 4 roots"},
+        {"name": "dimer bright fosc", "value": 2.6493, "unit": "dimensionless", "conditions": "length gauge", "definition": "fosc of bright state"},
+        {"name": "dimer lowest state energy", "value": 1.573, "unit": "eV", "conditions": "same", "definition": "first root"},
+        {"name": "dimer lowest fosc", "value": 0.0094, "unit": "dimensionless", "conditions": "same", "definition": "fosc of first root"},
+        {"name": "dimer exciton pair splitting", "value": 0.315, "unit": "eV", "conditions": "bright minus lowest", "definition": "CT/exciton splitting"},
+        {"name": "dimer lowest particle localization", "value": 0.8794, "unit": "fraction", "conditions": "amplitude-weighted MO monomer weights", "definition": "particle weight on monomer 1 (hole 0.50)"},
+        {"name": "dimer plane separation", "value": 4.2, "unit": "angstrom", "conditions": "model geometry", "definition": "cofacial plane distance"}
+      ]
+    },
+    {
+      "evidence_id": "E9_twist_rotor",
+      "investigation_ids": ["I6_aggregation_rotor_models"],
+      "description": "Rigid azinium-vinyl twist of YBL (ethanol): S1 drops 1.861->1.661 eV and fosc collapses 1.406->0.025 (98% loss) from 0 to 90 deg while S0 rises only 6.5 kcal/mol. A low-barrier torsion converts the bright planar ICT state into a dark twisted ICT state; restricting it (aggregation/viscosity) restores emission - a restriction-of-intramolecular-motion account of the AIE observation.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_607cd2e68d83440287de90118c699f9e/stdout.log",
+        "outputs/execution_jobs/job_5227acaa73f742cb832cdf089932114b/stdout.log",
+        "outputs/execution_jobs/job_cf3b7ed9dce14976bb41e2fcb8d09bd6/stdout.log",
+        "outputs/execution_jobs/job_ae5d21ec014c40138243b9280860f6ab/outputs/analysis/aggregate_report.json"
+      ],
+      "quantities": [
+        {"name": "twist0 S1", "value": 1.861, "unit": "eV", "conditions": "planar, CPCM(ethanol)", "definition": "first singlet root"},
+        {"name": "twist90 S1", "value": 1.661, "unit": "eV", "conditions": "90 deg rigid twist", "definition": "same"},
+        {"name": "twist0 fosc", "value": 1.4063, "unit": "dimensionless", "conditions": "planar", "definition": "S0->S1 fosc"},
+        {"name": "twist90 fosc", "value": 0.0252, "unit": "dimensionless", "conditions": "90 deg", "definition": "same"},
+        {"name": "twist90 fosc ratio", "value": 0.0179, "unit": "fraction", "conditions": "f90/f0", "definition": "radiative-strength retention"},
+        {"name": "twist90 S0 penalty", "value": 6.5, "unit": "kcal/mol", "conditions": "vs planar S0", "definition": "rigid-rotation S0 energy cost (barrier proxy)"},
+        {"name": "twist30 S0 penalty", "value": 2.158, "unit": "kcal/mol", "conditions": "vs planar S0", "definition": "same"}
+      ]
+    },
+    {
+      "evidence_id": "E10_ks_gap_insufficient",
+      "investigation_ids": ["I5_spatial_electronic_decomposition", "I7_consolidation_checks"],
+      "description": "The Kohn-Sham HOMO-LUMO gap is functional-dependent and does not by itself encode the CT character or the triplet ordering: B3LYP gaps 2.03-2.28 eV vs CAM gaps 4.12-4.44 eV, yet the physical S1 ordering and the T1>0.98 eV propensity are stable. Spatial fragment evidence, not the single gap, carries the interpretation.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_9728425fca2546a0ba975e552eac5bb2/outputs/analysis/v2/excited_state_summary.json",
+        "outputs/execution_jobs/job_1151c38bb8684d579433629a6a2ba6a9/outputs/analysis/final_consolidated.json"
+      ],
+      "quantities": [
+        {"name": "YBL B3LYP KS gap", "value": 2.0343, "unit": "eV", "conditions": "CPCM(water)", "definition": "epsilon_LUMO - epsilon_HOMO"},
+        {"name": "YOL B3LYP KS gap", "value": 2.2782, "unit": "eV", "conditions": "same", "definition": "same"},
+        {"name": "YBL CAM KS gap", "value": 4.119, "unit": "eV", "conditions": "CAM-B3LYP CPCM(water)", "definition": "same"},
+        {"name": "YOL CAM KS gap", "value": 4.441, "unit": "eV", "conditions": "same", "definition": "same"}
+      ]
+    }
+  ],
+  "conclusions": [
+    {
+      "conclusion_id": "C1_common_ICT_photophore",
+      "statement": "YBL-OH, YBL and YOL are bromide salts of one shared donor-pi-acceptor cation family: a neutral diphenylamino-phenyl-thiophene donor linked by an (E)-vinylene to a cationic azinium acceptor. In every dye the lowest bright singlet S1 is a ~98% HOMO->LUMO intramolecular charge-transfer excitation that moves ~0.5 e from the triarylamine donor to the azinium ring (fragment dQ: donor +0.50/+0.51/+0.51 e, acceptor -0.48/-0.48/-0.41 e). This common ICT architecture, with large oscillator strength (f~1.3-1.4) and red emission (S1 1.89-2.10 eV, 590-656 nm), is the molecular origin of their shared long-wavelength fluorescence and of a common excited-state manifold from which light-driven ROS chemistry can proceed.",
+      "evidence_ids": ["E1_identity", "E3_singlet_energies", "E6_spatial_ct"],
+      "scope_and_uncertainty": "Vertical TDA-DFT at fixed S0 minima in implicit water; unrelaxed S1 densities. Absolute S1 energies are functional-dependent (CAM-B3LYP ~0.6 eV higher) but the ICT character and ordering are robust. Emission maxima are not computed (no S1 relaxation); S1 absorption energies are used as the long-wavelength scale."
+    },
+    {
+      "conclusion_id": "C2_acceptor_ring_not_tail",
+      "statement": "The molecular difference that matters for the long-wavelength ordering is the acceptor ring, not the tail. Quinolinium (YBL, YBL-OH) has a more localized, stronger electron-sink LUMO (~55% azinium) and lower S1 (1.889/1.917 eV) and T1 (1.346/1.381 eV) than pyridinium (YOL: LUMO ~46% azinium, S1 2.101 eV, T1 1.544 eV). The fused benzo ring extends acceptor conjugation and stabilizes both the CT singlet and the triplet. The terminal OH vs CH3 (YBL-OH vs YBL) shifts S1/T1 by only ~0.03 eV and carries ~-0.01 e of S1 charge transfer: it is an electronic spectator. The ordering YOL>YBL-OH>YBL holds at B3LYP, CAM-B3LYP and def2-TZVP.",
+      "evidence_ids": ["E3_singlet_energies", "E4_triplet_energies", "E5_functional_basis_robustness", "E6_spatial_ct"],
+      "scope_and_uncertainty": "Differences of 0.028-0.035 eV between YBL-OH and YBL are at the edge of TDA-DFT/continuum accuracy; the claim is that the tail does not produce a qualitatively distinct chromophore, not that the two are exactly degenerate. Any larger experimental YBL-OH/YBL difference is attributed to environment/aggregation/uptake rather than to a different vertical electronic structure."
+    },
+    {
+      "conclusion_id": "C3_aggregation_emission_mechanism",
+      "statement": "The aggregation-sensitive emission is explained by two computed physical-state effects rather than by a dye-class label. (i) Intramolecular rotor: twisting about the azinium(C4)-vinyl bond costs little S0 energy (<=6.5 kcal/mol to 90 deg) but converts the bright planar ICT state into a dark twisted ICT state (fosc 1.406->0.025, 98% loss; S1 1.861->1.661 eV). Restricting this torsion in aggregates/viscous media restores radiative strength - a restriction-of-intramolecular-motion (RIM/TICT) account of emission enhancement at high ethanol fraction. (ii) Cofacial aggregation additionally creates dark inter-monomer CT states (1.573/1.612 eV, f~0.01-0.02) below the bright monomer-like exciton state (1.888 eV, f=2.65), with a delocalized hole and monomer-localized particle. The net emission change on aggregation reflects competition between rotor restriction (enhancing) and aggregate dark-CT formation (quenching); the supplied observation (enhancement) indicates rotor restriction dominates for these dyes.",
+      "evidence_ids": ["E7_solvent_response", "E8_dimer", "E9_twist_rotor"],
+      "scope_and_uncertainty": "The dimer is one idealized cofacial geometry (4.2 A, antiparallel) and the twist is a rigid scan, not a relaxed S1 torsional potential or a nonadiabatic dynamics simulation. They establish the existence and energetic/radiative character of the dark channels, not quantitative aggregate quantum yields. The weak continuum solvatochromic shift (~0.03 eV water-ethanol) shows the ethanol-fraction effect is not a simple polarity shift of S1."
+    },
+    {
+      "conclusion_id": "C4_ros_energetic_propensity_not_rate",
+      "statement": "For all three dyes T1 lies above the O2(a1Delta_g) excitation energy (0.98 eV): T1-0.98 = +0.37 to +0.56 eV (B3LYP) and +0.64 to +0.84 eV (CAM-B3LYP), so triplet-mediated singlet-oxygen sensitization is energetically allowed (exergonic) for every dye, with YOL having the largest driving force and YBL the smallest. S1 lies below T2 by ~0.22-0.23 eV, so the lowest triplet is the relevant sensitizer. This is an energetic propensity only: the calculations do not provide spin-orbit couplings, ISC rates, triplet yields, O2 reaction pathways or ROS quantum yields, and the shared DCFH signal increase under 470 nm light is consistent with a common allowed channel but does not by itself establish distinct molecular ROS rate constants for the three dyes.",
+      "evidence_ids": ["E4_triplet_energies", "E5_functional_basis_robustness", "E10_ks_gap_insufficient"],
+      "scope_and_uncertainty": "Vertical T1 at the S0 geometry overestimates the relaxed triplet energy somewhat; even so the margin above 0.98 eV is positive at both functionals. The 0.98 eV threshold is the experimental O2 a1Delta_g<-X3Sigma_g gap. No claim is made about Type-I (electron-transfer) ROS, absolute yields, or therapeutic performance, which are outside scope."
+    },
+    {
+      "conclusion_id": "C5_unsupported_distinctions",
+      "statement": "Two proposed distinctions are not supported by the calculations: (a) a single Kohn-Sham HOMO-LUMO gap is insufficient to rank the photophysics - it is strongly functional-dependent (B3LYP 2.03-2.28 eV vs CAM 4.12-4.44 eV) and does not encode the CT character or the triplet ordering, which require the spatial fragment evidence; (b) an observed difference in a total-ROS indicator (DCFH) signal does not establish a distinct molecular ROS-generation rate constant, because the signal convolves absorption at 470 nm, ISC/triplet yield, O2 concentration, indicator kinetics and aggregation/uptake, none of which is a computed molecular rate here.",
+      "evidence_ids": ["E10_ks_gap_insufficient", "E4_triplet_energies", "E6_spatial_ct"],
+      "scope_and_uncertainty": "These are negative/limiting conclusions about what the finite molecular calculations can establish; they do not deny that experimental rate differences may exist, only that the supplied indicator observation plus these energetics do not prove them."
+    }
+  ],
+  "limitations": [
+    "All excited states are vertical TDA-DFT at fixed S0 geometries; no S1/T1 geometry relaxation, emission energies, or nonadiabatic dynamics were computed, so fluorescence maxima and quantum yields are not predicted.",
+    "Implicit CPCM continuum solvation only; no explicit PBS ions, DMSO/ethanol hydrogen bonding, or aggregate solvent structure. The water-ethanol mixture is represented by separate pure-solvent continua, not a mixture.",
+    "No spin-orbit-coupling, ISC-rate, triplet-yield, O2 reaction-pathway or ROS quantum-yield calculations were performed (explicitly out of scope); the ROS statement is an energetic propensity, not a rate or yield.",
+    "The cofacial dimer is a single idealized geometry (4.2 A planes, antiparallel, 3.0 A lateral offset) and the twist is a rigid ground-state-geometry scan; neither is a relaxed excited-state torsional potential or a statistical aggregate ensemble.",
+    "B3LYP underestimates absolute CT excitation energies and singlet-triplet gaps relative to CAM-B3LYP (~0.6 eV and ~0.35 eV respectively); ordering and the T1>0.98 eV propensity are robust, but absolute numbers carry functional uncertainty of a few tenths of an eV.",
+    "The bromide counterion is omitted as a spectator; ion pairing and heavy-atom effects of Br- on ISC are not modeled.",
+    "YBL-OH def2-TZVP cross-check was not run (its chromophore is identical to YBL apart from the remote tail); YBL-OH CAM-B3LYP was run and confirms the ordering.",
+    "Three first-attempt def2-TZVP jobs were cancelled by an infrastructure host restart and re-run under new submission keys; two early structure-building program versions and one fragment program version failed on API/key bugs and were repaired; one early ORCA optimization batch was rejected pre-execution for missing required settings. All repaired calculations succeeded and are the cited evidence."
+  ],
+  "reproducibility": {
+    "software": [
+      "RDKit (core analysis runtime)",
+      "xTB 6.7.1 (GFN2-xTB)",
+      "ORCA 6.1.1 (B3LYP-D4 and CAM-B3LYP-D4 TDA-DFT, RIJCOSX/def2-J, CPCM; orca_2json MO/overlap export)",
+      "numpy (managed analysis runtime)"
+    ],
+    "model_and_settings": "Cations charge +1, singlet (multiplicity 1); dimer charge +2 singlet. Ground states: GFN2-xTB tight then B3LYP-D4/def2-SVP CPCM(water) TightOpt (MaxIter 400). Vertical excitations: TDA-DFT B3LYP-D4/def2-SVP with RIJCOSX and def2/J, CPCM(water/ethanol/DMSO) or gas; singlets NRoots 8 (UPOP, IROOTLIST 1), triplets IRootMult triplet NRoots 6; ETol/RTol 1e-6, MaxDim 10. Cross-checks: CAM-B3LYP-D4/def2-SVP and B3LYP-D4/def2-TZVP. Fragment charges: Loewdin S0 vs unrelaxed S1 (IROOT 1). Orbital spatial weights: Mulliken gross AO populations q_mu(i)=C_mu,i (S C)_mu,i from orca_2json exports (MOCoefficients, Basisset, S-Matrix). Dimer/twist models built with numpy rigid transformations. O2 a1Delta_g threshold 0.98 eV; hc=1239.841984 eV nm; 1 hartree=627.509474 kcal/mol. No temperature-dependent sampling; vertical 0 K electronic energies.",
+    "artifact_index": [
+      "data/inputs/system.json",
+      "submission_schema.json",
+      "code/build_structures.py",
+      "code/fragments_and_models.py",
+      "code/parse_excited_states.py",
+      "code/analyze_aggregates.py",
+      "code/final_consolidate.py",
+      "code/supplement_checks.py",
+      "code/orca_json_conf.json",
+      "code/tddft_decks/ybl_s_water.inp",
+      "code/tddft_decks/ybl_t_water.inp",
+      "outputs/execution_jobs/job_0f45a640bba041b1a46c07ded3517cd5/outputs/structures/dye_identity_and_conformers.json",
+      "outputs/execution_jobs/job_0f45a640bba041b1a46c07ded3517cd5/outputs/structures/conformers/ybl_oh_ensemble.sdf",
+      "outputs/execution_jobs/job_0f45a640bba041b1a46c07ded3517cd5/outputs/structures/conformers/ybl_ensemble.sdf",
+      "outputs/execution_jobs/job_0f45a640bba041b1a46c07ded3517cd5/outputs/structures/conformers/yol_ensemble.sdf",
+      "outputs/execution_results/8877f597b44383dab8bdd37cffc3bc8da29a71da046c9df43570f3adab719921.json",
+      "outputs/execution_results/d942c966ecbbc17aa36a55406531306bfadc6d2fe6eed11618b91c5d9b90bfeb.json",
+      "outputs/execution_results/f31651f0988e7b0cc0e42574655bd1039aefb4a4f7537bb16e6de64405cac7e6.json",
+      "outputs/execution_jobs/job_71adcdee1b774d4099003d44dcf17d03/outputs/optimize_geometry/xtb/d98d7d5f2289/xtbopt.xyz",
+      "outputs/execution_jobs/job_e885ec4202b74c07a81a8a05d64e5aa7/outputs/optimize_geometry/xtb/3f69c12434f4/xtbopt.xyz",
+      "outputs/execution_jobs/job_239d05c3a8094f6bad6c83b074b1820f/outputs/optimize_geometry/xtb/4ca4c2108357/xtbopt.xyz",
+      "outputs/execution_jobs/job_9c6f29e0056543c2ba353034ad9ef89f/outputs/optimize_geometry/orca/3a9b63647b4d/job.xyz",
+      "outputs/execution_jobs/job_2a64ff1ee33c4470991435391011eda0/outputs/optimize_geometry/orca/9da6a4eb0497/job.xyz",
+      "outputs/execution_jobs/job_2a64ff1ee33c4470991435391011eda0/outputs/optimize_geometry/orca/9da6a4eb0497/job.out",
+      "outputs/execution_jobs/job_36087b06a6434144ba9b099febaf6381/outputs/optimize_geometry/orca/e1a75e59589a/job.xyz",
+      "outputs/execution_jobs/job_d386fa52b09b47c7a36efbbf7cc1b0a7/outputs/analysis/v3/geometry_report.json",
+      "outputs/execution_jobs/job_d386fa52b09b47c7a36efbbf7cc1b0a7/outputs/analysis/v3/fragments_ybl_oh.json",
+      "outputs/execution_jobs/job_d386fa52b09b47c7a36efbbf7cc1b0a7/outputs/analysis/v3/fragments_ybl.json",
+      "outputs/execution_jobs/job_d386fa52b09b47c7a36efbbf7cc1b0a7/outputs/analysis/v3/fragments_yol.json",
+      "outputs/execution_jobs/job_d386fa52b09b47c7a36efbbf7cc1b0a7/outputs/structures/v3/ybl_dimer.xyz",
+      "outputs/execution_jobs/job_d386fa52b09b47c7a36efbbf7cc1b0a7/outputs/structures/v3/ybl_twist_30.xyz",
+      "outputs/execution_jobs/job_d386fa52b09b47c7a36efbbf7cc1b0a7/outputs/structures/v3/ybl_twist_60.xyz",
+      "outputs/execution_jobs/job_d386fa52b09b47c7a36efbbf7cc1b0a7/outputs/structures/v3/ybl_twist_90.xyz",
+      "outputs/execution_jobs/job_68926b8c2eb7443cb57806e35953fde8/stdout.log",
+      "outputs/execution_jobs/job_312d470c788a4c4a965575f0eb1a141f/stdout.log",
+      "outputs/execution_jobs/job_bc5191283c33477b80dfbd5c54d7b097/stdout.log",
+      "outputs/execution_jobs/job_01b20bd13deb4e198cbd7de86859d720/stdout.log",
+      "outputs/execution_jobs/job_f89c106cb1304fffab996604b8ce6504/stdout.log",
+      "outputs/execution_jobs/job_15eefc67e19b477b92c21c5b5b50b835/stdout.log",
+      "outputs/execution_jobs/job_6afd5f25a3914f5e8cf2266ec8afbf6c/stdout.log",
+      "outputs/execution_jobs/job_db9d9a20254e496c982e99543ee51c49/stdout.log",
+      "outputs/execution_jobs/job_b05651a95c4b419f94db65bdfcde4b05/stdout.log",
+      "outputs/execution_jobs/job_cad84f42932f45318756d230db3d37ef/stdout.log",
+      "outputs/execution_jobs/job_75ab6dfcef2e49fd82e72cbbf3c28576/stdout.log",
+      "outputs/execution_jobs/job_faa94c4525f94664b65b851580c33249/stdout.log",
+      "outputs/execution_jobs/job_9e09f3f474cd430cad98ac1d60e4b48f/stdout.log",
+      "outputs/execution_jobs/job_d032aa589738499ca94509981fde1aad/stdout.log",
+      "outputs/execution_jobs/job_80906b0e6ecb43e4802ce658b4bd497b/stdout.log",
+      "outputs/execution_jobs/job_16d2c1cc9ea44b3f88390c7c25027d6c/stdout.log",
+      "outputs/execution_jobs/job_8b057912b44d4386805505b209f535bf/stdout.log",
+      "outputs/execution_jobs/job_9d30ce1d02554224b476c191a72f4748/stdout.log",
+      "outputs/execution_jobs/job_32e38ab4b5f04ef3be167b323f112d47/stdout.log",
+      "outputs/execution_jobs/job_70bd602442bf4de59ad132db27bfd61b/stdout.log",
+      "outputs/execution_jobs/job_11873c52f9dc4b4faa9fb1b819c4b746/stdout.log",
+      "outputs/execution_jobs/job_f799ed75e6a2400a917c749ec36d57ce/stdout.log",
+      "outputs/execution_jobs/job_bb0e5f820e874e4c81fb92043e42ad98/stdout.log",
+      "outputs/execution_jobs/job_4a69a3da2fb44952b8f5032f1c9c1ca8/ybl_s_water.json",
+      "outputs/execution_jobs/job_891a63c8c72f4129a0b8d3d7bd67c044/ybl_oh_s_water.json",
+      "outputs/execution_jobs/job_2c0071a162714f65ba9f0501df24646f/yol_s_water.json",
+      "outputs/execution_jobs/job_89610bef49ca4045afa8feaf9458bae7/stdout.log",
+      "outputs/execution_jobs/job_5b690ece7d0f4c229a2d5b529f51072b/ybl_dimer_s_ethanol.json",
+      "outputs/execution_jobs/job_607cd2e68d83440287de90118c699f9e/stdout.log",
+      "outputs/execution_jobs/job_5227acaa73f742cb832cdf089932114b/stdout.log",
+      "outputs/execution_jobs/job_cf3b7ed9dce14976bb41e2fcb8d09bd6/stdout.log",
+      "outputs/execution_jobs/job_9728425fca2546a0ba975e552eac5bb2/outputs/analysis/v2/excited_state_summary.json",
+      "outputs/execution_jobs/job_9728425fca2546a0ba975e552eac5bb2/outputs/analysis/v2/headline_energies.csv",
+      "outputs/execution_jobs/job_ae5d21ec014c40138243b9280860f6ab/outputs/analysis/aggregate_report.json",
+      "outputs/execution_jobs/job_1151c38bb8684d579433629a6a2ba6a9/outputs/analysis/final_consolidated.json",
+      "outputs/execution_jobs/job_1151c38bb8684d579433629a6a2ba6a9/outputs/analysis/final_table.csv",
+      "outputs/execution_jobs/job_cdef632fe89f468f9693419bf6c04ad5/outputs/analysis/final_with_supplement.json"
+    ]
+  }
+}

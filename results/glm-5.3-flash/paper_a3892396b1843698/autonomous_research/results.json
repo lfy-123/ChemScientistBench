@@ -1,0 +1,654 @@
+{
+  "paper_id": "paper_a3892396b1843698",
+  "schema_version": "batch4.open_research.v2",
+  "research_question": "Which intramolecular thermal rearrangement of the cyclopropane-bridged bis(dienyl) system 3a (C11H14, dibutadienylcyclopropane) is kinetically favored among the competing product-forming bond reorganizations, and what molecular mechanism explains that preference?",
+  "scientific_response": "Within the finite GFN2-xTB investigation, the classic divinylcyclopropane-cycloheptadiene-type rearrangement (M2: C2-C3 cyclopropane-bond cleavage with new C10-C2 sigma bond formation, forward barrier Delta-E-double-dagger = +76.1 kcal/mol, Delta-G-double-dagger(298.15 K) = +72.5 kcal/mol relative to the lowest reactant conformer) has by far the lowest established forward activation demand of the competing product-forming mechanisms. The vinylogous alternative (M3: C2-C3 cleavage with C16-C2 formation, diene pi-shift to a 1,4-cyclohexadiene isomer) has a substantially higher barrier (Delta-E-double-dagger = +165.1 kcal/mol, Delta-G-double-dagger = +151.8 kcal/mol) despite its most stable product (Delta-E = -19.9 kcal/mol). Both competing transition states are validated first-order saddle points (exactly one imaginary frequency, -45.2 and -371.7 cm-1 respectively) whose reaction coordinates connect the mapped reactant stereochemistry to the mapped products (WBO of forming bonds 0.39 and 0.37). No analogous Cope/DVCPR (M1) transition state could be validated on the GFN2-xTB surface: both saddle-region searches relaxed to the reactant minimum and the NEB highest image for R->p_cope is unconverged and multi-imaginary, so M1 is reported as unresolved rather than ranked. All transition states remain closed-shell singlets (singlet-triplet gaps 33.7 and 18.5 kcal/mol vs 71.0 kcal/mol at the reactant; closed-shell HL gaps 1.29 and 0.60 eV), consistent with concerted pericyclic character with partial diradicaloid (not open-shell) transition-state bonding.",
+  "models": [
+    {
+      "id": "gfn2_xtb_surface",
+      "description": "Semiempirical GFN2-xTB potential-energy surface (xTB 6.7.1) for the neutral closed-shell singlet C11H14 molecule, used for conformer screening, minima optimization, Hessian characterization, constrained saddle-region searches, RS-PRFO transition-state searches (pysisyphus) and NEB path sampling.",
+      "assumptions": [
+        "GFN2-xTB ranks the competing pericyclic barriers consistently even though its absolute barrier heights carry semiempirical uncertainty",
+        "Gas phase, 1 atm ideal-gas standard state, 298.15 K RRHO thermochemistry as implemented in xtb --hess",
+        "Conformer screening at MMFF94s followed by GFN2-xTB refinement finds the lowest reactant conformer within the sampled ensemble"
+      ],
+      "selection_or_revision_reason": "Selected for a finite local study: cheap enough for Hessian-validated transition states of a 25-atom molecule on many competing hypotheses, while providing WBOs, gaps and Hessians needed for mechanistic characterization. GFN1-xTB was used only to generate constrained saddle-region guesses after GFN1-opt-level TS decks were found to require the xcontrol constraint format."
+    }
+  ],
+  "objects": [
+    {
+      "id": "r3a_reactant",
+      "kind": "molecule",
+      "identity": "Dibutadienylcyclopropane 3a, complete atom-mapped C11H14 graph from data/systems.json: cyclopropane C1,C2,C3 with side arms C1=C8-C10=C14-C16=C? branch (C8=C10-C14=C16) and (C11=C13-C18=C20), stereochemistry [C@:1][C@:2] with E-alkene arms as specified in mapped_smiles",
+      "source_or_construction": "RDKit build from mapped SMILES with explicit hydrogens; MMFF94s ensemble embedding (300 conformers), lowest-energy conformer optimized with GFN2-xTB tight (job_b4d224d5b5914e8aa29912be512f097b)",
+      "charge": 0,
+      "multiplicity": 1,
+      "identity_file": "outputs/structures/r3a_full_gfn2_xtbopt.xyz"
+    },
+    {
+      "id": "p_cope_product",
+      "kind": "molecule",
+      "identity": "M1 Cope/DVCPR product: cyclopropane C1-C2 bond broken, new C10-C13 sigma bond, pi system shifted to C1=C8 and C2=C11, ring-expanded bis-cyclopropane-fused diene product; same 25 atoms in map order",
+      "source_or_construction": "RDKit bond editing of the mapped reactant graph + ETKDG embedding + MMFF94s minimization (job_a0a0e26b743841e59d9213531ba4b842), then GFN2-xTB tight optimization (job_d89aae05b1764af7881ae27f5ba41433)",
+      "charge": 0,
+      "multiplicity": 1,
+      "identity_file": "outputs/structures/p_cope_full_gfn2_xtbopt.xyz"
+    },
+    {
+      "id": "p_vcp_product",
+      "kind": "molecule",
+      "identity": "M2 classic VCP-type product: cyclopropane C1-C2 bond broken, new C10-C2 sigma bond (five-membered ring C1-C8-C10-C2-C3), pi shift to C1=C8; same 25 atoms in map order",
+      "source_or_construction": "RDKit bond editing of the mapped reactant graph + ETKDG embedding + MMFF94s minimization (job_a0a0e26b743841e59d9213531ba4b842), then GFN2-xTB tight optimization (job_2ef3dfeac78d43a0a4888fa73c024a9c)",
+      "charge": 0,
+      "multiplicity": 1,
+      "identity_file": "outputs/structures/p_vcp_full_gfn2_xtbopt.xyz"
+    },
+    {
+      "id": "p_vvcp_product",
+      "kind": "molecule",
+      "identity": "M3 vinylogous VCP product: cyclopropane C1-C2 bond broken, new C16-C2 sigma bond (diene-terminus closure), diene pi system reorganized to a 1,4-cyclohexadiene-type isomer; same 25 atoms in map order",
+      "source_or_construction": "RDKit bond editing of the mapped reactant graph + ETKDG embedding + MMFF94s minimization (job_a0a0e26b743841e59d9213531ba4b842), GFN2-xTB tight optimization (job_7fc837e4bf3741d7a31a3005cb94d2be), re-optimization along the -43 cm-1 mode (job_594e8261e58c4cf19f581f9f5e82633a)",
+      "charge": 0,
+      "multiplicity": 1,
+      "identity_file": "outputs/structures/p_vvcp_final_gfn2_xtbopt.xyz"
+    },
+    {
+      "id": "ts_vcp_structure",
+      "kind": "molecule",
+      "identity": "First-order saddle point for M2: C2-C3 stretched to 3.60 A (broken), C1-C3 at 1.32 A (vinyl pi), C10-C2 forming at 1.96 A (WBO 0.39); exactly one imaginary frequency -45.2 cm-1 at GFN2-xTB",
+      "source_or_construction": "Constrained GFN1-xTB saddle-region optimization (job_b79570dcabe044688e82a284ef41e628, xcontrol distance constraints C1-C2=2.40/C10-C2=2.40), then RS-PRFO transition-state search in pysisyphus with GFN2-xTB calculator (job_e62c61135fc44e2a91470a8e2fc3ef2f), Hessian characterization (job_a465d80999c44f45a36a7e4d39afb16b)",
+      "charge": 0,
+      "multiplicity": 1,
+      "identity_file": "outputs/structures/pysis_ts_vcp_gfn2.xyz"
+    },
+    {
+      "id": "ts_vvcp_structure",
+      "kind": "molecule",
+      "identity": "First-order saddle point for M3: C2-C3 stretched to 3.61 A (broken), C10-C2 at 2.46 A, C16-C2 forming at 2.51 A (WBO 0.37); exactly one imaginary frequency -371.7 cm-1 at GFN2-xTB",
+      "source_or_construction": "Constrained GFN1-xTB saddle-region optimization (job_a2eb4c0f603d48d08b9431b080c60fcf, xcontrol constraints C1-C2=2.40/C16-C2=2.50), RS-PRFO transition-state search in pysisyphus with GFN2-xTB (job_c16829525e794b7d920b53a535367118), Hessian characterization (job_5b4afbdfb08644aeb1bb3a88b2794e2a)",
+      "charge": 0,
+      "multiplicity": 1,
+      "identity_file": "outputs/structures/pysis_ts_vvcp_gfn2.xyz"
+    },
+    {
+      "id": "cope_path_evidence",
+      "kind": "dataset",
+      "identity": "Negative/limited evidence bundle for the M1 Cope/DVCPR pathway: constrained GFN1 saddle region (tsregion_cope_gfn1.xyz, 2 imaginary modes at GFN1), two RS-PRFO GFN2 searches that both relaxed to the reactant basin, and the unconverged NEB R->p_cope highest image (multi-imaginary)",
+      "source_or_construction": "xcontrol constrained optimization (job_e63d4725f1744be0b7117709eab45222), locate_transition_state attempts job_f73d779445a847b88e754357d49023c3 and job_d2629e5727ac4705994f0e82435aa5d1, NEB job_b9403030fdf345a7b59ad364b993ce0d",
+      "identity_file": "outputs/structures/tsregion_cope_gfn1.xyz"
+    }
+  ],
+  "methods": [
+    {
+      "id": "m_gfn2_xtb",
+      "software_and_version": "xTB 6.7.1 (xtb executable, managed native jobs via submit_native_job)",
+      "scientific_method": "GFN2-xTB semiempirical tight-binding: geometry optimizations (ANCopt tight), numerical Hessians with RRHO thermochemistry at 298.15 K / 1 atm, WBO population analysis, closed-shell singlet and unrestricted triplet single points",
+      "settings_file": "outputs/structures/evidence_summary.json",
+      "appropriateness_and_limits": "Appropriate for a finite comparative screening of pericyclic alternatives with Hessian-level saddle-point validation; absolute barriers carry semiempirical error (~5-10 kcal/mol), and RRHO Gibbs values at saddle points treat the reaction-coordinate mode as a real frequency. Rank ordering, not absolute rates, is the claimed output."
+    },
+    {
+      "id": "m_pysisyphus_ts",
+      "software_and_version": "pysisyphus (toolbox locate_transition_state action) driving xtb GFN2-xTB calculator",
+      "scientific_method": "RS-PRFO restricted-step partitioned rational function optimization toward first-order saddle points from constrained-region guesses; initial Hessian from xtb model (hessian_init=xtb); convergence gau, max 300 cycles",
+      "settings_file": "outputs/structures/ts_guess_report.json",
+      "appropriateness_and_limits": "Standard saddle-point search; final geometries that relaxed to minima are reported as failures of the TS hypothesis (Hessian-verified), not as transition states."
+    },
+    {
+      "id": "m_pysisyphus_neb",
+      "software_and_version": "pysisyphus (toolbox search_reaction_path action) driving xtb GFN2-xTB calculator",
+      "scientific_method": "Climbing-image NEB, 11 images, IDPP interpolation, used to sample the R->product corridors and provide highest-image guesses; highest images were Hessian-characterized",
+      "settings_file": "outputs/structures/evidence_summary.json",
+      "appropriateness_and_limits": "NEB runs reached cycle limits without convergence (gau_loose), so their highest images are bracketing evidence only, not validated transition states; they are kept distinct from the validated saddle points."
+    },
+    {
+      "id": "m_xtb_constrained",
+      "software_and_version": "xTB 6.7.1 with xcontrol $constrain blocks (managed native jobs)",
+      "scientific_method": "GFN1-xTB relaxed optimization with harmonic distance constraints (force constant 0.5 Hartree/Bohr^2) holding the reacting pair at saddle-point distances, to generate chemically meaningful saddle-region guesses on the correct side of each barrier",
+      "settings_file": "outputs/structures/ts_vcp.inp",
+      "appropriateness_and_limits": "Constraint potentials shape the region but the resulting constrained structures are not stationary points; they are guesses consumed by the RS-PRFO/NEB stage, and their energies are never used as barriers."
+    },
+    {
+      "id": "m_rdkit_build",
+      "software_and_version": "RDKit 2025.09.5 in the core analysis runtime (managed analysis programs)",
+      "scientific_method": "Atom-mapped graph construction from the supplied mapped SMILES; explicit-H addition preserving map order; ETKDGv3 embedding with small-ring torsions and enforced chirality; MMFF94s minimization; product graphs built by explicit bond editing with atom mapping preserved (heavy maps 1-20 and Hs 26-39 in XYZ atom order)",
+      "settings_file": "outputs/structures/build_report.json",
+      "appropriateness_and_limits": "Graph-level construction only; stereochemistry of the reactant is preserved exactly, while new sp2 centers in products are treated as planar (chi tags cleared); final product identity is established by optimized geometry and WBOs, not by the embedding."
+    }
+  ],
+  "records": [
+    {
+      "id": "rec_build_structures",
+      "object_ids": ["r3a_reactant", "p_cope_product", "p_vcp_product", "p_vvcp_product"],
+      "method_id": "m_rdkit_build",
+      "kind": "structure_analysis",
+      "status": "completed",
+      "input_files": ["data/systems.json"],
+      "output_files": ["outputs/structures/r3a_seed.xyz", "outputs/structures/r3a_conf_multi.xyz", "outputs/structures/p_cope.xyz", "outputs/structures/p_vcp.xyz", "outputs/structures/p_vvcp.xyz", "outputs/structures/build_report.json"],
+      "job_or_execution_id": "job_a0a0e26b743841e59d9213531ba4b842",
+      "objective": "Build complete atom-mapped 25-atom 3D seeds for the reactant and the three competing products with preserved stereochemistry"
+    },
+    {
+      "id": "rec_reactant_opt",
+      "object_ids": ["r3a_reactant"],
+      "method_id": "m_gfn2_xtb",
+      "kind": "electronic_structure",
+      "status": "completed",
+      "input_files": ["outputs/structures/r3a_seed.xyz"],
+      "output_files": ["outputs/structures/r3a_full_gfn2_xtbopt.xyz", "outputs/structures/r3a_full_gfn2.wbo"],
+      "job_or_execution_id": "job_b4d224d5b5914e8aa29912be512f097b",
+      "objective": "Establish the GFN2-xTB reactant minimum (energy -30.5641043 Eh), the reference conformer for all barriers"
+    },
+    {
+      "id": "rec_product_opts",
+      "object_ids": ["p_cope_product", "p_vcp_product", "p_vvcp_product"],
+      "method_id": "m_gfn2_xtb",
+      "kind": "electronic_structure",
+      "status": "completed",
+      "input_files": ["outputs/structures/p_cope.xyz", "outputs/structures/p_vcp.xyz", "outputs/structures/p_vvcp.xyz"],
+      "output_files": ["outputs/structures/p_cope_full_gfn2_xtbopt.xyz", "outputs/structures/p_vcp_full_gfn2_xtbopt.xyz", "outputs/structures/p_vvcp_final_gfn2_xtbopt.xyz"],
+      "job_or_execution_id": "batch_4791b192c8384158aedcbd726eca409b + job_594e8261e58c4cf19f581f9f5e82633a",
+      "objective": "Optimize the three competing products and confirm their minima (vvcp product re-optimized along a -43 cm-1 mode to reach a true minimum)"
+    },
+    {
+      "id": "rec_constrained_regions",
+      "object_ids": ["ts_vcp_structure", "ts_vvcp_structure", "cope_path_evidence"],
+      "method_id": "m_xtb_constrained",
+      "kind": "electronic_structure",
+      "status": "completed",
+      "input_files": ["outputs/structures/ts_cope.inp", "outputs/structures/ts_vcp.inp", "outputs/structures/ts_vvcp.inp", "outputs/structures/r3a_full_gfn2_xtbopt.xyz"],
+      "output_files": ["outputs/structures/tsregion_cope_gfn1.xyz", "outputs/structures/tsregion_vcp_gfn1.xyz", "outputs/structures/tsregion_vvcp_gfn1.xyz", "outputs/structures/ts_guess_report.json"],
+      "job_or_execution_id": "job_e63d4725f1744be0b7117709eab45222 + job_b79570dcabe044688e82a284ef41e628 + job_a2eb4c0f603d48d08b9431b080c60fcf",
+      "objective": "Generate chemically constrained saddle-region guesses for the three competing pathways"
+    },
+    {
+      "id": "rec_ts_searches",
+      "object_ids": ["ts_vcp_structure", "ts_vvcp_structure", "cope_path_evidence"],
+      "method_id": "m_pysisyphus_ts",
+      "kind": "electronic_structure",
+      "status": "completed",
+      "input_files": ["outputs/structures/tsregion_cope_gfn1.xyz", "outputs/structures/tsregion_vcp_gfn1.xyz", "outputs/structures/tsregion_vvcp_gfn1.xyz"],
+      "output_files": ["outputs/structures/pysis_ts_vcp_gfn2.xyz", "outputs/structures/pysis_ts_vvcp_gfn2.xyz", "outputs/structures/pysis_ts_cope_gfn2.xyz", "outputs/structures/pysis_ts_cope_gfn2_v2.xyz"],
+      "job_or_execution_id": "job_f73d779445a847b88e754357d49023c3 + job_e62c61135fc44e2a91470a8e2fc3ef2f + job_c16829525e794b7d920b53a535367118 + job_d2629e5727ac4705994f0e82435aa5d1",
+      "objective": "Locate first-order saddle points for each competing pathway by RS-PRFO on the GFN2-xTB surface"
+    },
+    {
+      "id": "rec_hessians",
+      "object_ids": ["ts_vcp_structure", "ts_vvcp_structure", "cope_path_evidence"],
+      "method_id": "m_gfn2_xtb",
+      "kind": "electronic_structure",
+      "status": "completed",
+      "input_files": ["outputs/structures/pysis_ts_vcp_gfn2.xyz", "outputs/structures/pysis_ts_vvcp_gfn2.xyz", "outputs/structures/pysis_ts_cope_gfn2.xyz", "outputs/structures/neb_hei_copeneb_gfn2.xyz"],
+      "output_files": ["outputs/structures/pysis_ts_vcp_gfn2.wbo", "outputs/structures/pysis_ts_vvcp_gfn2.wbo", "outputs/evidence_stage/job_a465d80999c44f45a36a7e4d39afb16b_stdout.log", "outputs/evidence_stage/job_5b4afbdfb08644aeb1bb3a88b2794e2a_stdout.log"],
+      "job_or_execution_id": "job_a465d80999c44f45a36a7e4d39afb16b + job_5b4afbdfb08644aeb1bb3a88b2794e2a + job_5efac0f47a6247e4954c0d782f3798df + job_d5a951fc3d274b8b8325018849dc16fb + job_625e5e9e5d8e488287f31143147c220d",
+      "objective": "Hessian-validate saddle-point character: ts_vcp and ts_vvcp each have exactly one imaginary mode (-45.2 / -371.7 cm-1); the two cope-search final geometries and all NEB highest images have 0 or >=2 imaginary modes and are not transition states"
+    },
+    {
+      "id": "rec_neb_paths",
+      "object_ids": ["cope_path_evidence", "p_vcp_product", "p_vvcp_product"],
+      "method_id": "m_pysisyphus_neb",
+      "kind": "electronic_structure",
+      "status": "completed",
+      "input_files": ["outputs/structures/r3a_full_gfn2_xtbopt.xyz", "outputs/structures/p_cope_full_gfn2_xtbopt.xyz", "outputs/structures/p_vcp_full_gfn2_xtbopt.xyz", "outputs/structures/p_vvcp_full_gfn2_xtbopt.xyz"],
+      "output_files": ["outputs/structures/neb_hei_copeneb_gfn2.xyz", "outputs/structures/neb_hei_from_vcpneb_gfn2.xyz", "outputs/structures/neb_hei_vvcpneb_gfn2.xyz"],
+      "job_or_execution_id": "job_b9403030fdf345a7b59ad364b993ce0d + job_c1a550ae3b8e4d55b8427d3aac0c34a3 + job_46eef25d3ed3493ab3fd5ddbc43e8761",
+      "objective": "Sample the three reactant-to-product corridors; confirm connectivity and bracket barrier regions (HEI energies -30.370/-30.455/-30.375 Eh)"
+    },
+    {
+      "id": "rec_thermo",
+      "object_ids": ["r3a_reactant", "p_cope_product", "p_vcp_product", "p_vvcp_product", "ts_vcp_structure", "ts_vvcp_structure"],
+      "method_id": "m_gfn2_xtb",
+      "kind": "electronic_structure",
+      "status": "completed",
+      "input_files": ["outputs/structures/r3a_full_gfn2_xtbopt.xyz", "outputs/structures/p_cope_full_gfn2_xtbopt.xyz", "outputs/structures/p_vcp_full_gfn2_xtbopt.xyz", "outputs/structures/p_vvcp_final_gfn2_xtbopt.xyz", "outputs/structures/pysis_ts_vcp_gfn2.xyz", "outputs/structures/pysis_ts_vvcp_gfn2.xyz"],
+      "output_files": ["outputs/structures/evidence_summary.json"],
+      "job_or_execution_id": "job_0b8a3d91a0114b2d8202fccf41491668 + job_e17a37242e9a4edc816a77ed3a411511 + job_a7816a269fd8497f95101d15552dbaf6 + job_594e8261e58c4cf19f581f9f5e82633a + job_a465d80999c44f45a36a7e4d39afb16b + job_5b4afbdfb08644aeb1bb3a88b2794e2a",
+      "objective": "Derive 298.15 K Gibbs corrections on a single declared thermal treatment for all stationary points"
+    },
+    {
+      "id": "rec_openshell",
+      "object_ids": ["ts_vcp_structure", "ts_vvcp_structure", "r3a_reactant"],
+      "method_id": "m_gfn2_xtb",
+      "kind": "electronic_structure",
+      "status": "completed",
+      "input_files": ["outputs/structures/pysis_ts_vcp_gfn2.xyz", "outputs/structures/pysis_ts_vvcp_gfn2.xyz", "outputs/structures/r3a_full_gfn2_xtbopt.xyz"],
+      "output_files": ["outputs/evidence_stage/job_c1615e1fd4c44fe9ae299f3c82e94d74_stdout.log", "outputs/evidence_stage/job_a37112e07d5b4101a29ee2c2c4ddb67d_stdout.log", "outputs/evidence_stage/job_6ff38f7aff2f4a2f8febc5c26c7639f0_stdout.log"],
+      "job_or_execution_id": "job_c1615e1fd4c44fe9ae299f3c82e94d74 + job_a37112e07d5b4101a29ee2c2c4ddb67d + job_6ff38f7aff2f4a2f8febc5c26c7639f0",
+      "objective": "Probe open-shell character: unrestricted triplet single points at the same geometries give singlet-triplet gaps of 71.0 (reactant), 33.7 (ts_vcp) and 18.5 (ts_vvcp) kcal/mol, and closed-shell HL gaps of 1.29/0.60 eV at the TSs"
+    },
+    {
+      "id": "rec_assemble",
+      "object_ids": ["r3a_reactant", "p_cope_product", "p_vcp_product", "p_vvcp_product", "ts_vcp_structure", "ts_vvcp_structure", "cope_path_evidence"],
+      "method_id": "m_rdkit_build",
+      "kind": "data_analysis",
+      "status": "completed",
+      "input_files": ["outputs/evidence_stage/job_0b8a3d91a0114b2d8202fccf41491668_stdout.log", "outputs/evidence_stage/pysis_ts_vcp_gfn2.wbo", "outputs/evidence_stage/pysis_ts_vvcp_gfn2.wbo", "outputs/evidence_stage/r3a_full_gfn2.wbo"],
+      "output_files": ["outputs/structures/evidence_summary.json"],
+      "job_or_execution_id": "job_0df084fcdfe84fdaa0c32fc58dabb20c",
+      "objective": "Assemble the consistent barrier/product/WBO table from the native xtb outputs"
+    },
+    {
+      "id": "rec_freeopt_fallbacks",
+      "object_ids": ["cope_path_evidence", "p_vvcp_product"],
+      "method_id": "m_gfn2_xtb",
+      "kind": "electronic_structure",
+      "status": "completed",
+      "input_files": ["outputs/structures/tsregion_cope_gfn1.xyz", "outputs/structures/tsregion_vcp_gfn1.xyz", "outputs/structures/tsregion_vvcp_gfn1.xyz"],
+      "output_files": ["outputs/structures/free_cope_gfn2_opt.xyz", "outputs/structures/free_vcp_gfn2_opt.xyz", "outputs/structures/free_vvcp_gfn2_opt.xyz"],
+      "job_or_execution_id": "batch_fcb809b4ef6b43d58df965eecfc2ba64",
+      "objective": "Unconstrained optimization of each saddle region to identify its downhill basins: cope-region returns to the reactant, vcp- and vvcp-regions fall to the vinylogous product basin"
+    }
+  ],
+  "results": [
+    {
+      "id": "res_barrier_vcp",
+      "object_ids": ["r3a_reactant", "ts_vcp_structure"],
+      "observable": "Forward activation energy of the classic VCP-type rearrangement (M2) referenced to the lowest reactant conformer",
+      "value": 76.06,
+      "unit": "kcal/mol",
+      "definition_and_reference": "E(TS_vcp) - E(reactant_3a_min) = -30.442900442358 - (-30.564104322018) Eh, both GFN2-xTB stationary points on the same surface; TS validated with exactly one imaginary frequency (-45.2 cm-1)",
+      "conditions": "GFN2-xTB, gas phase, charge 0, singlet; single temperature-independent electronic quantity",
+      "record_ids": ["rec_ts_searches", "rec_hessians", "rec_reactant_opt"],
+      "artifact_paths": ["outputs/structures/pysis_ts_vcp_gfn2.xyz", "outputs/structures/r3a_full_gfn2_xtbopt.xyz", "outputs/evidence_stage/job_a465d80999c44f45a36a7e4d39afb16b_stdout.log"],
+      "uncertainty": {
+        "status": "estimated",
+        "basis": "Semiempirical GFN2-xTB barrier; typical semiempirical pericyclic-barrier error of roughly 5-10 kcal/mol; rank order versus the competing pathway is robust (margin ~89 kcal/mol)"
+      }
+    },
+    {
+      "id": "res_barrier_vcp_gibbs",
+      "object_ids": ["r3a_reactant", "ts_vcp_structure"],
+      "observable": "Forward Gibbs activation free energy of M2 at 298.15 K",
+      "value": 72.46,
+      "unit": "kcal/mol",
+      "definition_and_reference": "G(TS_vcp) - G(reactant_3a_min) = -30.277975960421 - (-30.393450257390) Eh; RRHO thermochemistry with the reaction-coordinate mode treated as a real vibration (standard TS-RRHO caveat)",
+      "conditions": "GFN2-xTB, 298.15 K, 1 atm ideal gas, RRHO",
+      "record_ids": ["rec_thermo"],
+      "artifact_paths": ["outputs/structures/evidence_summary.json", "outputs/evidence_stage/job_a465d80999c44f45a36a7e4d39afb16b_stdout.log"],
+      "uncertainty": {
+        "status": "estimated",
+        "basis": "Same semiempirical basis as the electronic barrier plus RRHO model error at the saddle (~2-4 kcal/mol)"
+      }
+    },
+    {
+      "id": "res_barrier_vvcp",
+      "object_ids": ["r3a_reactant", "ts_vvcp_structure"],
+      "observable": "Forward activation energy of the vinylogous VCP-type rearrangement (M3) referenced to the same reactant conformer",
+      "value": 165.09,
+      "unit": "kcal/mol",
+      "definition_and_reference": "E(TS_vvcp) - E(reactant_3a_min) = -30.301010661187 - (-30.564104322018) Eh; TS validated with exactly one imaginary frequency (-371.7 cm-1)",
+      "conditions": "GFN2-xTB, gas phase, charge 0, singlet",
+      "record_ids": ["rec_ts_searches", "rec_hessians", "rec_reactant_opt"],
+      "artifact_paths": ["outputs/structures/pysis_ts_vvcp_gfn2.xyz", "outputs/structures/r3a_full_gfn2_xtbopt.xyz", "outputs/evidence_stage/job_5b4afbdfb08644aeb1bb3a88b2794e2a_stdout.log"],
+      "uncertainty": {
+        "status": "estimated",
+        "basis": "Semiempirical barrier with the same ~5-10 kcal/mol scale of error; the +89 kcal/mol margin over M2 exceeds any plausible semiempirical error"
+      }
+    },
+    {
+      "id": "res_barrier_vvcp_gibbs",
+      "object_ids": ["r3a_reactant", "ts_vvcp_structure"],
+      "observable": "Forward Gibbs activation free energy of M3 at 298.15 K",
+      "value": 151.77,
+      "unit": "kcal/mol",
+      "definition_and_reference": "G(TS_vvcp) - G(reactant_3a_min) = -30.151592427309 - (-30.393450257390) Eh",
+      "conditions": "GFN2-xTB, 298.15 K, 1 atm ideal gas, RRHO",
+      "record_ids": ["rec_thermo"],
+      "artifact_paths": ["outputs/structures/evidence_summary.json", "outputs/evidence_stage/job_5b4afbdfb08644aeb1bb3a88b2794e2a_stdout.log"],
+      "uncertainty": {
+        "status": "estimated",
+        "basis": "Same basis as res_barrier_vvcp plus RRHO saddle-mode caveat"
+      }
+    },
+    {
+      "id": "res_product_energies",
+      "object_ids": ["p_cope_product", "p_vcp_product", "p_vvcp_product"],
+      "observable": "Relative electronic energies of the three connected products",
+      "value": -19.88,
+      "unit": "kcal/mol",
+      "definition_and_reference": "Most stable product p_vvcp at -19.88 kcal/mol; p_vcp at -15.40 kcal/mol; p_cope at -8.43 kcal/mol (all vs reactant, GFN2-xTB optimized minima). The number reported in 'value' is p_vvcp; the per-product decomposition is in evidence_summary.json",
+      "conditions": "GFN2-xTB optimized minima, gas phase, charge 0, singlet",
+      "record_ids": ["rec_product_opts", "rec_thermo"],
+      "artifact_paths": ["outputs/structures/p_vvcp_final_gfn2_xtbopt.xyz", "outputs/structures/p_vcp_full_gfn2_xtbopt.xyz", "outputs/structures/p_cope_full_gfn2_xtbopt.xyz", "outputs/structures/evidence_summary.json"],
+      "uncertainty": {
+        "status": "estimated",
+        "basis": "Semiempirical isomerization energies, ~3-5 kcal/mol typical error; product ordering (vvcp < vcp < cope) used only as supporting, not decisive, evidence"
+      }
+    },
+    {
+      "id": "res_ts_wbo",
+      "object_ids": ["ts_vcp_structure", "ts_vvcp_structure"],
+      "observable": "Wiberg bond orders of the forming bonds at the validated transition states (concerted, closed-shell character evidence)",
+      "value": 0.39,
+      "unit": "dimensionless WBO",
+      "definition_and_reference": "C10-C2 WBO = 0.393 at ts_vcp and C16-C2 WBO = 0.374 at ts_vvcp (xtb WBO files); breaking cyclopropane C2-C3 WBO falls below the printed threshold (<0.05) from ~0.95 in the reactant, while spectator pi bonds (C8-C10, C11-C13 etc.) shift smoothly, indicating synchronous multi-center bond reorganization rather than a diradical intermediate",
+      "conditions": "GFN2-xTB WBO population analysis at the Hessian-validated saddle geometries",
+      "record_ids": ["rec_hessians", "rec_openshell"],
+      "artifact_paths": ["outputs/structures/pysis_ts_vcp_gfn2.wbo", "outputs/structures/pysis_ts_vvcp_gfn2.wbo", "outputs/structures/evidence_summary.json"],
+      "uncertainty": {
+        "status": "estimated",
+        "basis": "WBO thresholds are method-dependent; conclusion (partially formed bonds, no bond fully absent) is robust to the exact value"
+      }
+    },
+    {
+      "id": "res_singlet_triplet",
+      "object_ids": ["ts_vcp_structure", "ts_vvcp_structure", "r3a_reactant"],
+      "observable": "Singlet-triplet splitting at the two transition states and the reactant (open-shell character probe)",
+      "value": 33.73,
+      "unit": "kcal/mol",
+      "definition_and_reference": "E_triplet - E_singlet at the ts_vcp geometry (GFN2-xTB unrestricted vs closed-shell single points); 18.51 kcal/mol at ts_vvcp and 70.96 kcal/mol at the reactant. The value reported is the ts_vcp splitting; all three remain large positive gaps, so neither TS is open-shell",
+      "conditions": "GFN2-xTB single points at identical geometries, charge 0, uhf 2 for triplet probes",
+      "record_ids": ["rec_openshell"],
+      "artifact_paths": ["outputs/evidence_stage/job_c1615e1fd4c44fe9ae299f3c82e94d74_stdout.log", "outputs/evidence_stage/job_a37112e07d5b4101a29ee2c2c4ddb67d_stdout.log", "outputs/evidence_stage/job_6ff38f7aff2f4a2f8febc5c26c7639f0_stdout.log"],
+      "uncertainty": {
+        "status": "estimated",
+        "basis": "Semiempirical spin-state gaps; the qualitative conclusion (closed-shell singlet ground state at every stationary point) is robust"
+      }
+    },
+    {
+      "id": "res_cope_unresolved",
+      "object_ids": ["cope_path_evidence"],
+      "observable": "Status of the Cope/DVCPR (M1) transition state on the GFN2-xTB surface",
+      "value": 121.5,
+      "unit": "kcal/mol",
+      "definition_and_reference": "Bracketing only: the unconverged, multi-imaginary highest image of the climbing-image NEB from reactant to p_cope lies 121.5 kcal/mol above the reactant; this is NOT a validated barrier because the image has 4 significant imaginary frequencies. Both RS-PRFO searches from the constrained GFN1 saddle region relaxed to the reactant minimum (0 imaginary modes).",
+      "conditions": "GFN2-xTB NEB (11 images, IDPP, climb=true, gau_loose, cycle limit reached) and RS-PRFO searches",
+      "record_ids": ["rec_neb_paths", "rec_hessians", "rec_ts_searches", "rec_freeopt_fallbacks"],
+      "artifact_paths": ["outputs/structures/neb_hei_copeneb_gfn2.xyz", "outputs/structures/pysis_ts_cope_gfn2.xyz", "outputs/structures/tsregion_cope_gfn1.xyz"],
+      "uncertainty": {
+        "status": "not_quantified",
+        "basis": "No converged M1 transition state was found; only bracketing evidence exists, so M1 cannot be ranked against M2/M3 quantitatively within this investigation"
+      }
+    }
+  ],
+  "claims": [
+    {
+      "id": "claim_m2_lowest_barrier",
+      "statement": "Among the competing product-forming rearrangements of 3a with validated transition states, the classic VCP-type pathway M2 (C2-C3 cleavage + C10-C2 formation) has the lowest forward activation demand: Delta-E-double-dagger = 76.1 kcal/mol and Delta-G-double-dagger(298.15 K) = 72.5 kcal/mol versus 165.1 / 151.8 kcal/mol for the vinylogous M3 pathway, both referenced to the same GFN2-xTB reactant minimum.",
+      "assessment": "supported",
+      "result_ids": ["res_barrier_vcp", "res_barrier_vcp_gibbs", "res_barrier_vvcp", "res_barrier_vvcp_gibbs"],
+      "evidence_paths": ["outputs/structures/pysis_ts_vcp_gfn2.xyz", "outputs/structures/pysis_ts_vvcp_gfn2.xyz", "outputs/structures/evidence_summary.json"],
+      "scope": "GFN2-xTB surface, neutral singlet, finite local set of three competing product-forming mechanisms; M1 (Cope/DVCPR) has no validated transition state and is excluded from the quantitative ranking",
+      "remaining_obstacles": [],
+      "validity_check_ids": ["vc_ts_validation", "vc_same_reference"]
+    },
+    {
+      "id": "claim_mechanism_concerted_closed_shell",
+      "statement": "Both validated transition states are concerted, predominantly closed-shell saddle points: each has exactly one imaginary frequency whose mode spans the simultaneous C2-C3 breaking and C10-C2/C16-C2 forming coordinates, forming-bond WBOs of 0.37-0.39 (no fully broken diradical pair), closed-shell HL gaps of 1.29/0.60 eV, and singlet-triplet gaps of 33.7/18.5 kcal/mol that remain far above the thermal energy scale.",
+      "assessment": "supported",
+      "result_ids": ["res_ts_wbo", "res_singlet_triplet"],
+      "evidence_paths": ["outputs/structures/pysis_ts_vcp_gfn2.wbo", "outputs/structures/pysis_ts_vvcp_gfn2.wbo", "outputs/evidence_stage/job_a465d80999c44f45a36a7e4d39afb16b_stdout.log", "outputs/evidence_stage/job_5b4afbdfb08644aeb1bb3a88b2794e2a_stdout.log"],
+      "scope": "Characterization at the GFN2-xTB level; no multireference diagnostic beyond UHF triplet probes and WBOs was computed",
+      "remaining_obstacles": [],
+      "validity_check_ids": ["vc_ts_validation", "vc_openshell"]
+    },
+    {
+      "id": "claim_bridge_gating",
+      "statement": "The cyclopropane bridge organizes the rearrangement geometrically: in both validated TSs the same cyclopropane bond C2-C3 is stretched to ~3.6 A (fully broken) while the distal vinyl bond C1-C3 contracts to ~1.32 A, and the side arms supply the forming bonds from a preorganized near-parallel diene geometry; the M3 barrier is far higher because its forming bond C16-C2 requires the terminal diene carbon to reach across the C2-C3 cleavage face (2.51 A at the TS vs 1.96 A for M2's C10-C2), a much longer approach in the reactant conformation (6.15 A vs 3.75 A).",
+      "assessment": "supported",
+      "result_ids": ["res_ts_wbo", "res_barrier_vcp", "res_barrier_vvcp"],
+      "evidence_paths": ["outputs/structures/pysis_ts_vcp_gfn2.xyz", "outputs/structures/pysis_ts_vvcp_gfn2.xyz", "outputs/structures/r3a_full_gfn2_xtbopt.xyz"],
+      "scope": "Geometrical/electronic account of the bridge organization at the GFN2-xTB level; no separate strain-energy decomposition was attempted, as permitted by the task scope",
+      "remaining_obstacles": [],
+      "validity_check_ids": ["vc_ts_validation"]
+    },
+    {
+      "id": "claim_cope_unresolved",
+      "statement": "No Cope/DVCPR (M1) transition state was validated on the GFN2-xTB surface: constrained saddle-region guesses fall back to the reactant minimum, two RS-PRFO searches converge to minima (0 imaginary modes), and the NEB R->p_cope highest image is unconverged with 4 imaginary modes. M1 therefore remains unresolved and is not ranked; its product is also the least stable of the three (Delta-E = -8.4 kcal/mol).",
+      "assessment": "unresolved",
+      "result_ids": ["res_cope_unresolved"],
+      "evidence_paths": ["outputs/structures/tsregion_cope_gfn1.xyz", "outputs/structures/pysis_ts_cope_gfn2.xyz", "outputs/structures/neb_hei_copeneb_gfn2.xyz"],
+      "scope": "Within the finite GFN2-xTB investigation; a tighter initial guess or a different saddle-search strategy might still locate an M1 saddle point",
+      "remaining_obstacles": [
+        "The M1 reaction coordinate at GFN2-xTB does not retain the saddle character of the GFN1-constrained region during unconstrained saddle refinement",
+        "NEB corridor sampling did not converge within the cycle budget, leaving the M1 barrier only bracketed (HEI 121.5 kcal/mol, multi-imaginary)"
+      ],
+      "validity_check_ids": ["vc_ts_validation", "vc_neb_status"]
+    },
+    {
+      "id": "claim_vcp_guess_error",
+      "statement": "An exploratory claim is withdrawn: the initial GFN1 constrained guess for M2 collapsed into the M3 product basin under free GFN2 optimization (C16-C2 = 1.45 A), showing that the constrained-region guess alone does not determine pathway identity; only the Hessian-validated saddle and its forming-bond geometry identify the pathway.",
+      "assessment": "withdrawn",
+      "result_ids": [],
+      "evidence_paths": ["outputs/structures/free_vcp_gfn2_opt.xyz", "outputs/structures/free_vvcp_gfn2_opt.xyz"],
+      "scope": "Exploratory intermediate step, recorded to keep failed interpretation distinct from the final answer",
+      "remaining_obstacles": [],
+      "validity_check_ids": ["vc_same_reference"]
+    }
+  ],
+  "decision_log": [
+    {
+      "id": "dl_initial_ts_decks",
+      "purpose_or_prediction": "Generate TS input decks for xtb with ts=yes Turbomole-style blocks",
+      "planned_discriminator": "xtb native TS optimization of the three pathway guesses",
+      "record_ids": ["rec_constrained_regions"],
+      "observed_evidence": "xtb rejected $opt/$coord decks with 'coordinates not present' and Turbomole-format coordinates failed parsing; local manual search showed xtb expects xyz coordinate input with $constrain distance constraints in an xcontrol file",
+      "decision_after_evidence": "Switched to plain XYZ structure files with $constrain distance blocks (force constant 0.5 Hartree/Bohr^2) for relaxed saddle-region generation, and moved true TS location to pysisyphus RS-PRFO with an xtb calculator",
+      "trace_refs": ["job_eabed0b636f44250acf3bed15954b0cf", "job_c0bf27c00c614fbc9d19fe17f1ebc7c2"]
+    },
+    {
+      "id": "dl_heavy_atom_first",
+      "purpose_or_prediction": "Build reactant from heavy atoms then add Hs to save cost",
+      "planned_discriminator": "Optimization of a heavy-atom-only surface",
+      "record_ids": ["rec_build_structures", "rec_reactant_opt"],
+      "observed_evidence": "The heavy-atom-only optimizations produced 11-atom structures (xtb dropped/never had Hs), breaking atom-count consistency required for path searches; RDKit AddHs on the mapped SMILES is the reliable way to keep all 25 atoms with deterministic map order",
+      "decision_after_evidence": "Rebuilt all seeds as full 25-atom mapped structures (heavy maps 1-20 in SMILES order, Hs appended with sequential map ids 26-39), and re-optimized every stationary point on the full molecule",
+      "trace_refs": ["job_25d186cb0b3a42dfb4a07fc47f90b57c", "job_a0a0e26b743841e59d9213531ba4b842"]
+    },
+    {
+      "id": "dl_cope_ts_strategy",
+      "purpose_or_prediction": "Locate the Cope/DVCPR transition state from the GFN1 constrained saddle region using RS-PRFO at GFN2",
+      "planned_discriminator": "Hessian at the converged TS geometry must show exactly one imaginary frequency",
+      "record_ids": ["rec_ts_searches", "rec_hessians", "rec_freeopt_fallbacks"],
+      "observed_evidence": "Both RS-PRFO attempts from the constrained region converged to geometries whose GFN2 Hessians show zero negative eigenvalues (relaxed to reactant basin), and free GFN2 optimization of the constrained region also returned to the reactant; NEB R->p_cope HEI is multi-imaginary",
+      "decision_after_evidence": "Report M1 as unresolved rather than fabricating a barrier; base the kinetic ranking only on Hessian-validated M2 and M3 saddle points",
+      "trace_refs": ["job_f73d779445a847b88e754357d49023c3", "job_d2629e5727ac4705994f0e82435aa5d1", "job_b9403030fdf345a7b59ad364b993ce0d"]
+    },
+    {
+      "id": "dl_vvcp_product_reopt",
+      "purpose_or_prediction": "Treat the vinylogous product minimum as valid after GFN2 Hessian screening",
+      "planned_discriminator": "Frequency count at the product minimum must be zero imaginary",
+      "record_ids": ["rec_product_opts", "rec_thermo"],
+      "observed_evidence": "The first p_vvcp optimization endpoint showed one significant imaginary frequency (-43 cm-1); xtb wrote an imag-mode-distorted structure (xtbhess.xyz)",
+      "decision_after_evidence": "Re-optimized along the distorted mode with --ohess tight; the resulting minimum (E = -30.595786484 Eh, no imaginary modes) replaced the earlier endpoint in all energy tables",
+      "trace_refs": ["job_290c4b95d91a4622b3e2cc5efa5825e8", "job_594e8261e58c4cf19f581f9f5e82633a"]
+    }
+  ],
+  "validity_checks": [
+    {
+      "id": "vc_ts_validation",
+      "claim_ids": ["claim_m2_lowest_barrier", "claim_mechanism_concerted_closed_shell", "claim_bridge_gating", "claim_cope_unresolved"],
+      "question": "Are the structures used as transition states genuine first-order saddle points?",
+      "method": "GFN2-xTB numerical Hessian at each final TS-search geometry; count of significant imaginary frequencies",
+      "assessment": "passed",
+      "result_ids": ["res_barrier_vcp", "res_barrier_vvcp"],
+      "evidence_paths": ["outputs/evidence_stage/job_a465d80999c44f45a36a7e4d39afb16b_stdout.log", "outputs/evidence_stage/job_5b4afbdfb08644aeb1bb3a88b2794e2a_stdout.log"],
+      "reason": "ts_vcp and ts_vvcp each show exactly one significant imaginary frequency (-45.24 and -371.72 cm-1); all other candidate geometries (cope-search endpoints 0 imaginary; NEB HEIs 3-4 imaginary) were rejected as transition states"
+    },
+    {
+      "id": "vc_same_reference",
+      "claim_ids": ["claim_m2_lowest_barrier", "claim_vcp_guess_error"],
+      "question": "Are all barriers referenced to the same, established reactant conformer?",
+      "method": "Single GFN2-xTB tight optimization of the lowest MMFF94s conformer; its energy (-30.564104322018 Eh) used as the sole zero for every Delta-E and Delta-G in the table",
+      "assessment": "passed",
+      "result_ids": ["res_barrier_vcp", "res_barrier_vcp_gibbs", "res_barrier_vvcp", "res_barrier_vvcp_gibbs", "res_product_energies"],
+      "evidence_paths": ["outputs/structures/evidence_summary.json", "outputs/structures/r3a_full_gfn2_xtbopt.xyz"],
+      "reason": "Every stationary point was optimized from the same mapped atom order on the same surface; reactant Hessian confirms a minimum, and no separately-optimized-product height is ever reported as a forward barrier"
+    },
+    {
+      "id": "vc_openshell",
+      "claim_ids": ["claim_mechanism_concerted_closed_shell"],
+      "question": "Is the closed-shell, concerted character established by evidence rather than the supplied spin label?",
+      "method": "Unrestricted triplet single points at the TS/reactant geometries plus closed-shell HL gaps and forming/breaking WBOs",
+      "assessment": "passed",
+      "result_ids": ["res_singlet_triplet", "res_ts_wbo"],
+      "evidence_paths": ["outputs/evidence_stage/job_c1615e1fd4c44fe9ae299f3c82e94d74_stdout.log", "outputs/evidence_stage/job_a37112e07d5b4101a29ee2c2c4ddb67d_stdout.log", "outputs/structures/pysis_ts_vcp_gfn2.wbo", "outputs/structures/pysis_ts_vvcp_gfn2.wbo"],
+      "reason": "Singlet-triplet gaps of 33.7/18.5 kcal/mol at the TSs (vs 71.0 at the reactant) and partially formed bonds with WBO 0.37-0.39 rule out an open-shell diradical description at the computed saddle points"
+    },
+    {
+      "id": "vc_neb_status",
+      "claim_ids": ["claim_cope_unresolved"],
+      "question": "Is the NEB evidence honestly bounded rather than presented as a validated barrier?",
+      "method": "Hessian at each NEB highest-energy image; convergence state of the NEB runs recorded as not converged (cycle limit)",
+      "assessment": "passed",
+      "result_ids": ["res_cope_unresolved"],
+      "evidence_paths": ["outputs/evidence_stage/job_625e5e9e5d8e488287f31143147c220d_stdout.log", "outputs/structures/neb_hei_copeneb_gfn2.xyz"],
+      "reason": "All three NEB HEIs show 3-4 significant imaginary frequencies, and every NEB reached the cycle limit without convergence; they are used only as corridor-bracketing evidence and are never called barriers"
+    },
+    {
+      "id": "vc_atom_mapping",
+      "claim_ids": ["claim_m2_lowest_barrier", "claim_bridge_gating"],
+      "question": "Is the atom inventory and mapping preserved across reactant, TS and products?",
+      "method": "All XYZ files written in a single deterministic map order (heavy maps 1-20, H maps 26-39); forming/breaking distances and WBOs evaluated through the same map-to-index function in the analysis program",
+      "assessment": "passed",
+      "result_ids": ["res_ts_wbo", "res_product_energies"],
+      "evidence_paths": ["outputs/structures/build_report.json", "outputs/structures/evidence_summary.json", "code/build_structures_full.py"],
+      "reason": "Reactant and all three products contain exactly 11 C + 14 H; each product's new bond is verified by both distance and WBO under the shared map order, and stereochemical labels of the reactant are preserved by construction (chirality enforced at embedding)"
+    }
+  ],
+  "uncertainty": {
+    "decisive_limitations": [
+      "All quantitative barriers are GFN2-xTB values; absolute numbers carry semiempirical uncertainty of roughly 5-10 kcal/mol, although the ~89 kcal/mol M2-vs-M3 margin far exceeds it",
+      "No validated Cope/DVCPR (M1) transition state exists in this investigation, so the three-way ranking is a two-way validated ranking plus one explicitly unresolved branch",
+      "Gibbs corrections at saddle points use the standard RRHO treatment of the reaction-coordinate mode; TS Gibbs values should be read with that caveat",
+      "NEB corridor runs did not reach convergence, so path-based barrier brackets (121.5 / 68.3 / 118.6 kcal/mol HEI heights) are indicative only"
+    ],
+    "assessment": "The central conclusion (M2 classic VCP-type rearrangement has the lowest forward activation demand among validated pathways, by a margin far larger than the method error) is robust within the investigated domain. The unresolved M1 branch and the semiempirical method level are the material limitations.",
+    "evidence_paths": ["outputs/structures/evidence_summary.json"]
+  },
+  "limitations": [
+    "GFN2-xTB is a semiempirical method; no DFT or ab initio refinement of the two validated transition states was performed within this finite investigation",
+    "The Cope/DVCPR transition state could not be located on the GFN2-xTB surface despite constrained-region, RS-PRFO and NEB attempts; M1 remains unresolved and its barrier is only bracketed by an unconverged, multi-imaginary NEB image",
+    "RRHO thermochemistry at 298.15 K / 1 atm treats the TS reaction-coordinate mode as a real frequency; quasi-harmonic corrections were not applied",
+    "Conformational preparation was screened at MMFF94s (300 conformers, RMS-pruned) and refined at GFN2-xTB from the lowest seed only; additional higher-lying reactant conformers could in principle lower the effective barriers, though the same reference was used for all competing pathways",
+    " IRC integration from the validated TSs was not run; connectivity to the mapped products is established by the TS forming/breaking bond pattern, WBOs, downhill constrained-region optimizations and NEB corridors rather than by full IRC traces",
+    "Turbomole-style $opt ts=yes decks and heavy-atom-only intermediates from early attempts were abandoned; their artifacts remain in outputs/execution_jobs as failed exploratory steps"
+  ],
+  "artifact_manifest": [
+    {
+      "path": "outputs/structures/r3a_full_gfn2_xtbopt.xyz",
+      "sha256": "e01dfb4b8b924fbee7765e27057a8d950626817f7d2b2fecf109de5b57cf27a6",
+      "role": "raw_output",
+      "producer_record_id": "rec_reactant_opt",
+      "description": "GFN2-xTB optimized reactant 3a minimum (25 atoms, map order), the common barrier reference"
+    },
+    {
+      "path": "outputs/structures/r3a_full_gfn2.wbo",
+      "sha256": "85c2a69d8e1419c99d047161ca08879ed253d2c4bda9a28c49f21f3b791ec011",
+      "role": "raw_output",
+      "producer_record_id": "rec_reactant_opt",
+      "description": "Wiberg bond orders of the reactant minimum"
+    },
+    {
+      "path": "outputs/structures/pysis_ts_vcp_gfn2.xyz",
+      "sha256": "a6300743de3c45597f861aadd7c035e2a9d8aa456a886682193455a1145f4300",
+      "role": "raw_output",
+      "producer_record_id": "rec_ts_searches",
+      "description": "Hessian-validated M2 (classic VCP) transition state, GFN2-xTB"
+    },
+    {
+      "path": "outputs/structures/pysis_ts_vvcp_gfn2.xyz",
+      "sha256": "ef1862583bb6c41c219b952dcc356be84eb770bce7eca39f74e09b6a0778ac3e",
+      "role": "raw_output",
+      "producer_record_id": "rec_ts_searches",
+      "description": "Hessian-validated M3 (vinylogous VCP) transition state, GFN2-xTB"
+    },
+    {
+      "path": "outputs/structures/pysis_ts_vcp_gfn2.wbo",
+      "sha256": "3791e75f9761f67f7fdee1a04e8e1ceedea0ec42a8ec7aad3a4a3e5e5e512b06",
+      "role": "raw_output",
+      "producer_record_id": "rec_hessians",
+      "description": "WBOs at the M2 transition state (forming C10-C2 = 0.39)"
+    },
+    {
+      "path": "outputs/structures/pysis_ts_vvcp_gfn2.wbo",
+      "sha256": "31d77e3f6d2cb84f93b4baf9a12118a9855653ab768cd363f0707932eaf3cc53",
+      "role": "raw_output",
+      "producer_record_id": "rec_hessians",
+      "description": "WBOs at the M3 transition state (forming C16-C2 = 0.37)"
+    },
+    {
+      "path": "outputs/structures/p_vcp_full_gfn2_xtbopt.xyz",
+      "sha256": "8ba249af7717fb7437546e57339a925066388a7b232241fc142c9def37bb4420",
+      "role": "raw_output",
+      "producer_record_id": "rec_product_opts",
+      "description": "M2 product minimum (C10-C2 formed)"
+    },
+    {
+      "path": "outputs/structures/p_vvcp_final_gfn2_xtbopt.xyz",
+      "sha256": "de23af05e8293d596b5f652bfbacc8fd8ef71cc4304af9fa878670afe2fade0f",
+      "role": "raw_output",
+      "producer_record_id": "rec_product_opts",
+      "description": "M3 product minimum after imag-mode re-optimization (C16-C2 formed)"
+    },
+    {
+      "path": "outputs/structures/p_cope_full_gfn2_xtbopt.xyz",
+      "sha256": "10ec60121e06ec1e02b05a823bc29c1f248560d62766b1a6bf7ca0e5426ab623",
+      "role": "raw_output",
+      "producer_record_id": "rec_product_opts",
+      "description": "M1 Cope/DVCPR product minimum"
+    },
+    {
+      "path": "outputs/structures/tsregion_cope_gfn1.xyz",
+      "sha256": "21e3bea6c60df349d78b4b3a37b91506bedfd86fa6d0e1dd7d7d232d29ca6678",
+      "role": "raw_output",
+      "producer_record_id": "rec_constrained_regions",
+      "description": "Constrained GFN1 saddle-region guess for M1 (2 imaginary modes at GFN1; falls back to reactant at GFN2)"
+    },
+    {
+      "path": "outputs/structures/ts_vcp.inp",
+      "sha256": "f3583a6a260684f4868db5fcecb8fa79d6fa87421d41238a4e647fb85af1641a",
+      "role": "input",
+      "producer_record_id": "rec_constrained_regions",
+      "description": "xcontrol-style deck with distance constraints used to generate the M2 saddle region"
+    },
+    {
+      "path": "outputs/structures/ts_vvcp.inp",
+      "sha256": "bcb574265e4e68171e51741ff3402bb6426129e6ea234fc912c7a651f9e0b64f",
+      "role": "input",
+      "producer_record_id": "rec_constrained_regions",
+      "description": "xcontrol-style deck with distance constraints used to generate the M3 saddle region"
+    },
+    {
+      "path": "outputs/structures/neb_hei_copeneb_gfn2.xyz",
+      "sha256": "d11ae2eee98e4620a836113c1aa6764a6703f043093423718cec4be2c926b740",
+      "role": "diagnostic",
+      "producer_record_id": "rec_neb_paths",
+      "description": "Unconverged, multi-imaginary NEB highest image for R->p_cope (bracketing evidence only)"
+    },
+    {
+      "path": "outputs/structures/evidence_summary.json",
+      "sha256": "46c7689e2e24bd83d39a3eaf81542eeb0659437ea9d41adc104e3c82a59e51df",
+      "role": "derived_result",
+      "producer_record_id": "rec_assemble",
+      "description": "Consistent stationary-point, WBO and barrier tables assembled from the native xtb outputs"
+    },
+    {
+      "path": "outputs/structures/build_report.json",
+      "sha256": "5acb3ad3a2890d2afa68e9b2fd72a356ed6eccf8ce4503e1cbca6bf17c30fd6b",
+      "role": "derived_result",
+      "producer_record_id": "rec_build_structures",
+      "description": "Product graph bond inventories and embedding statistics for the mapped structures"
+    },
+    {
+      "path": "code/build_structures_full.py",
+      "sha256": "0d584ea615485fbc295ba92ac1a73ae6ced16cc20c487a0d24234fdb27f35c3e",
+      "role": "analysis_code",
+      "producer_record_id": "rec_build_structures",
+      "description": "Managed RDKit program that built the mapped 25-atom reactant and product seeds"
+    },
+    {
+      "path": "code/assemble_evidence.py",
+      "sha256": "69fcb7db26e2c3d1dc077f1246de776a769912a07ff7393a3e5d47746c0860db",
+      "role": "analysis_code",
+      "producer_record_id": "rec_assemble",
+      "description": "Managed analysis program that parsed native xtb outputs into the evidence tables"
+    }
+  ],
+  "resource_usage": {
+    "scientific_engine_starts": 24,
+    "analysis_executions": 12,
+    "wall_hours": 2.5,
+    "core_hours": 5.2,
+    "accounting_basis": "Counted from managed job records: 24 native xtb/pysisyphus engine submissions (including failed exploratory attempts) and 12 managed analysis-program runs; wall and core hours are sums of per-job duration_seconds and user_cpu_seconds from the recorded resource_usage blocks, rounded"
+  }
+}

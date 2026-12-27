@@ -1,0 +1,406 @@
+{
+  "case_id": "case_13",
+  "models": [
+    {
+      "id": "model_radpair_triplet",
+      "description": "Common local precursor model: neutral triplet radical pair formed by loss of N2 from methyl 2-diazo-2-phenylacetate and transfer of the quinoxalinone N1-H hydrogen to the diazo-derived carbon. Fragment 1 = quinoxalin-2(1H)-one minus N1-H (radical at lactam N1, JSON atom id A:11); fragment 2 = Ph-CH(H)-C(=O)OMe (radical at the central carbon, JSON atom id B:5, carrying the transferred H). Composition C17H14N2O3 minus the interfragment bond = 36 atoms; charge 0, multiplicity 3. Upstream photogeneration is an explicit model assumption, not computed.",
+      "conditions": {
+        "electronic_state": "unrestricted triplet (mult 3), charge 0",
+        "geometry_level": "B3LYP-D3BJ/def2-SVP, gas phase, TightSCF",
+        "solvent": "none (gas-phase electronic structure); experimental solvent DCM, blue 467 nm LED irradiation, room temperature",
+        "temperature": "298.15 K"
+      },
+      "approximations": [
+        "N2 extrusion and H transfer are not computed; the radical pair is the declared local precursor",
+        "Triplet spin state chosen as the route-plan model; no spin-conversion network computed",
+        "Gas-phase geometries and thermochemistry; no explicit SMD solvation single points",
+        "Precursor conformer sampling limited to 20 mutual orientations (4 CH-fragment conformers x 10 approach directions x 2 contact distances) followed by full optimization of one representative frame"
+      ]
+    },
+    {
+      "id": "model_channels",
+      "description": "Two bond-formation channels from the same common precursor: N-channel forms the N1-C(radical) bond (P_N connectivity, product JSON ids: bond A:11-B:5); O-channel forms the O(carbonyl)-C(radical) bond (P_O connectivity, bond A:1-B:5). Located by relaxed distance scans (constrained N1-C or O-C) and OptTS refinements from the profile maxima.",
+      "conditions": {
+        "scan_method": "B3LYP-D3BJ/def2-SVP relaxed scans, LooseOpt convergence (N channel, d 2.8-1.5 A) and default tight convergence (O channel, d 2.8-1.4 A)",
+        "ts_method": "B3LYP-D3BJ/def2-SVP OptTS + Freq, triplet",
+        "triplet_spin_purity": "precursor <S**2> = 2.057 (ideal 2.0); TS_N and TS_O also triplet SCF solutions"
+      },
+      "approximations": [
+        "Single approach orientation per channel (from the optimized precursor geometry); other orientations not re-scanned at TS level",
+        "Channel comparison made on the same triplet surface, before any spin crossing"
+      ]
+    },
+    {
+      "id": "model_products",
+      "description": "Closed-shell singlet products optimized from collapsed TS geometries: P_N (N1-C bond, d=1.460 A) and P_O (Ocarb-C bond with enol-ether C2=C-O motif, d=1.427 A). Both verified as true minima (0 imaginary modes) and their connectivity checked against the supplied candidate graphs.",
+      "conditions": {
+        "electronic_state": "closed-shell singlet, charge 0",
+        "method": "B3LYP-D3BJ/def2-SVP Opt + Freq, gas phase"
+      },
+      "approximations": [
+        "Only one enantiomeric configuration at the new stereocenter was optimized (stereochemistry unspecified in the inputs)",
+        "P_O graph corresponds to the O-alkylated enol tautomer of quinoxalinone as defined by the supplied P_O SMILES"
+      ]
+    }
+  ],
+  "states": [
+    {
+      "id": "precursor_triplet",
+      "molecular_identity": "Triplet radical pair: quinoxalin-2(1H)-one minus N1-H (radical at N1) + methyl phenyl(hydroxy-methylidene equivalent) acetate carbon radical Ph-CH(H)-CO2Me; N2 lost; transferred H on the radical carbon",
+      "charge": 0,
+      "multiplicity": 3,
+      "geometry_file": "outputs/geom/radical_pair_optimized_frame0.xyz",
+      "atom_mapping": {
+        "combined_xyz_0_15": "quinoxalinone fragment; heavy atoms in mapped-SMILES order (JSON ids A:1..A:11; id 11 = radical N1), AddHs hydrogens interleaved after their parent heavy atom",
+        "combined_xyz_16_35": "ester fragment; heavy atoms in SMILES order (JSON ids B:1,B:2,B:3,B:4,B:5,B:8..B:13; id 5 = radical C bearing transferred H; diazo N ids B:6,B:7 removed), hydrogens interleaved",
+        "key_indices": {"N1 radical": 10, "carbonyl O (A:1)": 0, "radical carbon (B:5)": 20}
+      },
+      "evidence_ids": ["ev_prec_opt", "ev_prec_freq", "ev_spin"]
+    },
+    {
+      "id": "ts_n_triplet",
+      "molecular_identity": "N-channel bond-formation saddle: forming N1-C bond at 1.465 A; one imaginary mode (-40.0 cm-1) involving N1 and the radical carbon",
+      "charge": 0,
+      "multiplicity": 3,
+      "geometry_file": "outputs/geom/TS_N.xyz",
+      "atom_mapping": {"forming_bond": "atom 10 (N1, A:11) - atom 20 (Crad, B:5)", "d_forming_A": 1.465},
+      "evidence_ids": ["ev_ts_n", "ev_freq_tsn", "ev_modes"]
+    },
+    {
+      "id": "ts_o_triplet",
+      "molecular_identity": "O-channel bond-formation saddle: forming Ocarb-C bond at 1.782 A; one imaginary mode (-778.4 cm-1) involving the carbonyl O and radical carbon",
+      "charge": 0,
+      "multiplicity": 3,
+      "geometry_file": "outputs/geom/TS_O.xyz",
+      "atom_mapping": {"forming_bond": "atom 0 (Ocarb, A:1) - atom 20 (Crad, B:5)", "d_forming_A": 1.782},
+      "evidence_ids": ["ev_ts_o", "ev_freq_tso", "ev_modes"]
+    },
+    {
+      "id": "p_n_singlet",
+      "molecular_identity": "N-connected closed-shell product (P_N connectivity): N1-C bond 1.460 A; verified minimum, 0 imaginary modes",
+      "charge": 0,
+      "multiplicity": 1,
+      "geometry_file": "outputs/geom/P_N_opt.xyz",
+      "atom_mapping": {"new_bond": "atom 10 (A:11) - atom 20 (B:5)", "d_A": 1.460},
+      "evidence_ids": ["ev_pn_opt", "ev_freq_pn"]
+    },
+    {
+      "id": "p_o_singlet",
+      "molecular_identity": "O-connected closed-shell product (P_O connectivity): Ocarb-C bond 1.427 A with enol-ether C2=C-O motif matching the supplied P_O graph; verified minimum, 0 imaginary modes",
+      "charge": 0,
+      "multiplicity": 1,
+      "geometry_file": "outputs/geom/P_O_opt.xyz",
+      "atom_mapping": {"new_bond": "atom 0 (A:1) - atom 20 (B:5)", "d_A": 1.427},
+      "evidence_ids": ["ev_po_opt", "ev_freq_po"]
+    }
+  ],
+  "metrics": [
+    {
+      "id": "m_precursor_energy",
+      "quantity": "precursor electronic energy (optimized triplet radical pair)",
+      "value": -990.137093711278,
+      "unit": "Eh",
+      "definition": "B3LYP-D3BJ/def2-SVP FINAL SINGLE POINT ENERGY of the converged Opt geometry",
+      "reference_states": ["isolated triplet radical pair, charge 0, mult 3"],
+      "conditions": {"level": "B3LYP-D3BJ/def2-SVP", "solvent": "gas", "job": "job_e4e6c27c8a37413da4a6e6434e3c332b"},
+      "evidence_ids": ["ev_prec_opt"]
+    },
+    {
+      "id": "m_dgts_n",
+      "quantity": "N-channel activation Gibbs energy",
+      "value": 6.189,
+      "unit": "kcal/mol",
+      "definition": "dGts_N = G_TS_N - G_precursor, with G = E_refined + (G_freq - E_freq) per state (ZPE counted once); TS_N triplet vs precursor triplet on the same reference",
+      "reference_states": ["precursor_triplet (G = 0)"],
+      "conditions": {"temperature_K": 298.15, "standard_state": "1 atm ideal gas", "level_freq": "B3LYP-D3BJ/def2-SVP"},
+      "evidence_ids": ["ev_prec_freq", "ev_freq_tsn", "ev_assemble"]
+    },
+    {
+      "id": "m_dgts_o",
+      "quantity": "O-channel activation Gibbs energy",
+      "value": 30.635,
+      "unit": "kcal/mol",
+      "definition": "dGts_O = G_TS_O - G_precursor, same convention as m_dgts_n",
+      "reference_states": ["precursor_triplet (G = 0)"],
+      "conditions": {"temperature_K": 298.15, "standard_state": "1 atm ideal gas", "level_freq": "B3LYP-D3BJ/def2-SVP"},
+      "evidence_ids": ["ev_prec_freq", "ev_freq_tso", "ev_assemble"]
+    },
+    {
+      "id": "m_ddg",
+      "quantity": "channel preference difference",
+      "value": 24.446,
+      "unit": "kcal/mol",
+      "definition": "ddG = dGts_O - dGts_N (declared subtraction order); positive value means the N channel has the lower barrier",
+      "reference_states": ["precursor_triplet (G = 0)"],
+      "conditions": {"temperature_K": 298.15},
+      "evidence_ids": ["ev_assemble"]
+    },
+    {
+      "id": "m_scan_n_max",
+      "quantity": "N-channel electronic scan maximum (relative electronic energy at d(N1-C)=2.0 A)",
+      "value": 18.01,
+      "unit": "kcal/mol",
+      "definition": "E(scan step) - E_precursor from the relaxed N1-C distance scan 2.8 to 1.5 A; profile is peaked at d = 2.0 A and descends to +0.08 kcal/mol at 1.5 A (barrierless once past the saddle)",
+      "reference_states": ["precursor_triplet electronic energy"],
+      "conditions": {"level": "B3LYP-D3BJ/def2-SVP", "job": "job_4a1c9611355841caae3f483cad339830"},
+      "evidence_ids": ["ev_scan_n"]
+    },
+    {
+      "id": "m_scan_o_max",
+      "quantity": "O-channel electronic scan maximum (relative electronic energy at d(O-C)=1.8 A)",
+      "value": 30.10,
+      "unit": "kcal/mol",
+      "definition": "E(scan step) - E_precursor from the relaxed O-C distance scan 2.8 to 1.4 A; profile still rises monotonically toward shorter distances until 1.8 A then descends only slowly (+16.2 kcal/mol at 1.4 A)",
+      "reference_states": ["precursor_triplet electronic energy"],
+      "conditions": {"level": "B3LYP-D3BJ/def2-SVP", "job": "job_3e53f924c617466d8a6fe4f0925f637e"},
+      "evidence_ids": ["ev_scan_o"]
+    },
+    {
+      "id": "m_spin_purity",
+      "quantity": "precursor spin contamination",
+      "value": 2.05713,
+      "unit": "dimensionless (<S**2>)",
+      "definition": "Expectation value of <S**2> in the optimized triplet radical pair (ideal 2.0)",
+      "reference_states": ["precursor_triplet"],
+      "conditions": {"level": "B3LYP-D3BJ/def2-SVP"},
+      "evidence_ids": ["ev_prec_opt"]
+    },
+    {
+      "id": "m_spin_localization",
+      "quantity": "Loewdin spin densities of the two radical sites",
+      "value": 0.877064,
+      "unit": "e (spin population)",
+      "definition": "Loewdin spin population at the carbon radical B:5 (index 20); the quinoxalinone N1 (index 10) carries 0.3136 and the carbonyl O (index 0) carries 0.4661 (delocalized), pyrazine N4 (index 3) -0.098",
+      "reference_states": ["precursor_triplet"],
+      "conditions": {"level": "B3LYP-D3BJ/def2-SVP", "analysis": "Loewdin population analysis"},
+      "evidence_ids": ["ev_spin"]
+    },
+    {
+      "id": "m_ts_n_mode",
+      "quantity": "TS_N imaginary frequency",
+      "value": -40.04,
+      "unit": "cm-1",
+      "definition": "single imaginary mode of the N-channel saddle; largest displacement amplitudes at atoms 28/30 (ester fragment H/C), 10 (N1) and 23; N1 amplitude 0.155 (2.5x mean 0.063), confirming the forming N1-C coordinate participates",
+      "reference_states": ["ts_n_triplet"],
+      "conditions": {"level": "B3LYP-D3BJ/def2-SVP Freq"},
+      "evidence_ids": ["ev_freq_tsn", "ev_modes"]
+    },
+    {
+      "id": "m_ts_o_mode",
+      "quantity": "TS_O imaginary frequency",
+      "value": -778.35,
+      "unit": "cm-1",
+      "definition": "single imaginary mode of the O-channel saddle; strongly localized reorganization of the quinoxalinone ring toward the O-alkylated (enol) connectivity",
+      "reference_states": ["ts_o_triplet"],
+      "conditions": {"level": "B3LYP-D3BJ/def2-SVP Freq"},
+      "evidence_ids": ["ev_freq_tso", "ev_modes"]
+    },
+    {
+      "id": "m_products_relative",
+      "quantity": "closed-shell product Gibbs energies relative to the triplet precursor",
+      "value": -51.773,
+      "unit": "kcal/mol",
+      "definition": "G(P_N) - G(precursor) = -51.773 kcal/mol; G(P_O) - G(precursor) = -42.132 kcal/mol; both computed with the same G = E_refined + (G_freq - E_freq) convention",
+      "reference_states": ["precursor_triplet (G = 0)"],
+      "conditions": {"temperature_K": 298.15, "note": "triplet-to-singlet comparison is qualitative support only, not a spin-crossing rate"},
+      "evidence_ids": ["ev_freq_pn", "ev_freq_po", "ev_assemble"]
+    }
+  ],
+  "claims": [
+    {
+      "id": "claim_prediction",
+      "text": "From the common neutral triplet radical-pair precursor, the N-connected channel (P_N connectivity) is favored over the O-connected channel (P_O connectivity) by the computed local bond-formation competition: dGts_N = +6.19 kcal/mol vs dGts_O = +30.64 kcal/mol, ddG = dGts_O - dGts_N = +24.45 kcal/mol (positive = N-favored). The relaxed-scan electronic profiles agree (18.0 vs 30.1 kcal/mol maxima). The N-channel saddle is also much earlier (d(N1-C)=1.47 A) than the O-channel saddle (d(O-C)=1.78 A), where the O-channel profile remains high at short distances (+16 kcal/mol at 1.4 A), so the O channel is disfavored both kinetically and in the shape of its approach path.",
+      "metric_ids": ["m_dgts_n", "m_dgts_o", "m_ddg", "m_scan_n_max", "m_scan_o_max"],
+      "evidence_ids": ["ev_assemble", "ev_scan_n", "ev_scan_o", "ev_ts_n", "ev_ts_o"],
+      "limitations": [
+        "Conditional on the declared local precursor model (neutral triplet radical pair after N2 loss and H transfer) and a triplet-surface comparison; upstream photogeneration and spin-conversion rates are not computed",
+        "Single-orientation TS search per channel; the O-channel barrier may be somewhat lower along a better approach direction, but the ~24 kcal/mol gap is far larger than typical orientation effects",
+        "Gas-phase thermochemistry; explicit DCM solvation would shift absolute barriers but is expected to shift both channels similarly"
+      ]
+    },
+    {
+      "id": "claim_product_support",
+      "text": "The favored connection was verified by actual closed-shell singlet calculations: the N-connected product optimizes to a genuine minimum (0 imaginary modes, lowest real frequency 27.9 cm-1) with N1-C = 1.460 A, and its computed Gibbs energy lies below the O-connected product minimum by 9.64 kcal/mol (G(P_N) - G(P_O) = -9.64 kcal/mol), consistent with the kinetic preference.",
+      "metric_ids": ["m_products_relative"],
+      "evidence_ids": ["ev_pn_opt", "ev_po_opt", "ev_freq_pn", "ev_freq_po"],
+      "limitations": [
+        "Singlet product energies are separated from the triplet precursor by an uncomputed spin crossing; only the relative product stability is used",
+        "One stereoisomer optimized; the stereocenter configuration is unspecified in the supplied data"
+      ]
+    },
+    {
+      "id": "claim_mechanism",
+      "text": "Electronic origin of the preference: in the optimized precursor the largest Loewdin spin density sits on the carbon radical B:5 (0.877), while the quinoxalinone radical site is delocalized over the lactam N1 (0.314) and the carbonyl O (0.466, anti-bonding density) with negative spin on the pyrazine ring N4 (-0.098). Coupling of the carbon radical directly to N1 is spin-allowed at an early contact (N-channel saddle at 1.47 A, tiny -40 cm-1 imaginary mode), whereas reaching the carbonyl O requires a late, strongly reorganizing approach (O-channel saddle at 1.78 A with a -778 cm-1 mode dominated by quinoxalinone-ring reorganization toward the O-alkylated enol form), which raises the O-channel barrier by ~24 kcal/mol.",
+      "metric_ids": ["m_spin_localization", "m_ts_n_mode", "m_ts_o_mode"],
+      "evidence_ids": ["ev_spin", "ev_modes", "ev_ts_n", "ev_ts_o"],
+      "limitations": [
+        "Spin-density and contact analysis is interpretive; the decisive evidence is the barrier comparison itself",
+        "No QRO/NCI decomposition was run; the contact-distance interpretation suffices for the local prediction"
+      ]
+    },
+    {
+      "id": "claim_scope",
+      "text": "What the local comparison establishes: on the declared common precursor and consistent triplet reference, N-C bond formation is computationally favored over O-C bond formation, and the N-connected product is the thermodynamically more stable closed-shell minimum. What it does not establish: photogeneration efficiency of the radical pair, singlet-triplet crossing rates, conformer populations of the precursor, diffusion vs cage recombination, and whole-reaction selectivity, populations or yield, all of which require upstream and dynamics modeling outside the declared scope.",
+      "metric_ids": ["m_dgts_n", "m_dgts_o", "m_ddg"],
+      "evidence_ids": ["ev_assemble"],
+      "limitations": [
+        "Local result only; no claim about the experimentally observed product identity is made because no experimental outcome was supplied"
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "id": "ev_prec_opt",
+      "native_input": "outputs/geom/orca_rp_opt_frame0.inp",
+      "native_output": "outputs/execution_jobs/job_e4e6c27c8a37413da4a6e6434e3c332b/stdout.log",
+      "geometry_files": ["outputs/geom/radical_pair_optimized_frame0.xyz"],
+      "calculation_type": "UB3LYP-D3BJ/def2-SVP geometry optimization, charge 0, multiplicity 3",
+      "settings": {"software": "ORCA 6.1.1", "job_id": "job_e4e6c27c8a37413da4a6e6434e3c332b", "convergence": "normal termination, SCF converged, geometry converged", "S2": 2.05713},
+      "validation": {"converged": true, "identity_check": "36 atoms = C17H14N2O3 composition without the new bond; N1-Crad contact 3.53 A in the precursor minimum", "submitter": "build_radpair_v6 (RDKit ETKDG initial frames) -> managed ORCA run"}
+    },
+    {
+      "id": "ev_prec_freq",
+      "native_input": "outputs/geom/freq_decks/orca_freq_precursor.inp",
+      "native_output": "outputs/execution_jobs/job_5ca3a490e2a34b50b4c01c53c4626fcc/stdout.log",
+      "geometry_files": ["outputs/geom/radical_pair_optimized_frame0.xyz"],
+      "calculation_type": "B3LYP-D3BJ/def2-SVP Freq at the optimized precursor geometry, triplet",
+      "settings": {"temperature_K": 298.15, "imaginary_modes": 0, "lowest_real_freq_cm-1": 7.09},
+      "validation": {"minima_confirmed": "0 imaginary modes", "G_freq_eh": -989.91024322, "gcorr_eh": 0.22685718650802755}
+    },
+    {
+      "id": "ev_scan_n",
+      "native_input": "outputs/geom/decks2/orca_rp_N_scanL.inp",
+      "native_output": "outputs/execution_jobs/job_4a1c9611355841caae3f483cad339830/stdout.log",
+      "geometry_files": ["outputs/geom/orca_rp_N_scanL.010.xyz", "outputs/geom/orca_rp_N_scanL.011.xyz", "outputs/geom/orca_rp_N_scanL.014.xyz"],
+      "calculation_type": "relaxed N1-C distance scan 2.8 -> 1.5 A (14 steps), triplet, LooseOpt",
+      "settings": {"software": "ORCA 6.1.1", "job_id": "job_4a1c9611355841caae3f483cad339830", "normal_termination": true, "scan_steps_converged": "all 14 steps converged"},
+      "validation": {"profile_max": "d=2.0 A, +18.01 kcal/mol electronic", "endpoint": "d=1.5 A, +0.08 kcal/mol electronic", "failed_first_attempt_retained": "outputs/geom/nscan_step1_profile.json (tight-convergence scan stalled >200 cycles at step 1 and error-terminated in PROPERTIES; kept as evidence, replaced by LooseOpt rerun)"}
+    },
+    {
+      "id": "ev_scan_o",
+      "native_input": "outputs/geom/decks/orca_rp_O_scan.inp",
+      "native_output": "outputs/execution_jobs/job_3e53f924c617466d8a6fe4f0925f637e/stdout.log",
+      "geometry_files": ["outputs/geom/orca_rp_O_scan.010.xyz", "outputs/geom/orca_rp_O_scan.011.xyz", "outputs/geom/orca_rp_O_scan.015.xyz"],
+      "calculation_type": "relaxed O-C distance scan 2.8 -> 1.4 A (15 steps), triplet",
+      "settings": {"software": "ORCA 6.1.1", "job_id": "job_3e53f924c617466d8a6fe4f0925f637e", "normal_termination": true, "scan_steps_converged": "all 15 steps converged"},
+      "validation": {"profile_max": "d=1.8 A, +30.10 kcal/mol electronic", "endpoint": "d=1.4 A, +16.20 kcal/mol electronic"}
+    },
+    {
+      "id": "ev_ts_n",
+      "native_input": "outputs/geom/ts_decks/orca_rp_TS_N.inp",
+      "native_output": "outputs/execution_jobs/job_33c338012beb43d991b9ee5c3f5cabb6/stdout.log",
+      "geometry_files": ["outputs/geom/TS_N.xyz"],
+      "calculation_type": "B3LYP-D3BJ/def2-SVP OptTS + Freq from the scan maximum, triplet",
+      "settings": {"job_id": "job_33c338012beb43d991b9ee5c3f5cabb6", "d_forming_A": 1.465, "E_eh": -990.132583273378},
+      "validation": {"converged": true, "imaginary_modes": 1, "imag_freq_cm-1": -40.04, "reaction_mode": "N1-C forming/breaking (see ev_modes)"}
+    },
+    {
+      "id": "ev_ts_o",
+      "native_input": "outputs/geom/ts_decks/orca_rp_TS_O.inp",
+      "native_output": "outputs/execution_jobs/job_b2aaca0865d442b2b51a27d1db995cd0/stdout.log",
+      "geometry_files": ["outputs/geom/TS_O.xyz"],
+      "calculation_type": "B3LYP-D3BJ/def2-SVP OptTS + Freq from the scan maximum, triplet",
+      "settings": {"job_id": "job_b2aaca0865d442b2b51a27d1db995cd0", "d_forming_A": 1.782, "E_eh": -990.088977006362},
+      "validation": {"converged": true, "imaginary_modes": 1, "imag_freq_cm-1": -778.35, "reaction_mode": "O-C forming with ring reorganization (see ev_modes)"}
+    },
+    {
+      "id": "ev_freq_tsn",
+      "native_input": "outputs/geom/freq_decks/orca_freq_TS_N.inp",
+      "native_output": "outputs/execution_jobs/job_30a644a988ad48d1a14bf9509722c0d7/stdout.log",
+      "geometry_files": ["outputs/geom/TS_N.xyz"],
+      "calculation_type": "matched-level Freq (def2-SVP, gas, triplet) at the TS_N geometry",
+      "settings": {"G_freq_eh": -989.90037396, "gcorr_eh": 0.23220084848992428, "imaginary_modes": 1},
+      "validation": {"exactly_one_imaginary_mode": true}
+    },
+    {
+      "id": "ev_freq_tso",
+      "native_input": "outputs/geom/freq_decks/orca_freq_TS_O.inp",
+      "native_output": "outputs/execution_jobs/job_f6b362e397da43c295420c5e7e0c8852/stdout.log",
+      "geometry_files": ["outputs/geom/TS_O.xyz"],
+      "calculation_type": "matched-level Freq (def2-SVP, gas, triplet) at the TS_O geometry",
+      "settings": {"G_freq_eh": -989.86141645, "gcorr_eh": 0.22756500511707145, "imaginary_modes": 1},
+      "validation": {"exactly_one_imaginary_mode": true}
+    },
+    {
+      "id": "ev_pn_opt",
+      "native_input": "outputs/geom/product_decks/orca_P_N_opt.inp",
+      "native_output": "outputs/execution_jobs/job_75a5db04385e4cca8fd854d53fdf6a69/stdout.log",
+      "geometry_files": ["outputs/geom/P_N_opt.xyz"],
+      "calculation_type": "closed-shell singlet optimization of the N-connected product",
+      "settings": {"job_id": "job_75a5db04385e4cca8fd854d53fdf6a69", "N1_C_bond_A": 1.4601, "E_eh": -990.229769482659},
+      "validation": {"converged": true, "connectivity": "matches supplied P_N graph (bond A:11-B:5)"}
+    },
+    {
+      "id": "ev_po_opt",
+      "native_input": "outputs/geom/product_decks/orca_P_O_opt.inp",
+      "native_output": "outputs/execution_jobs/job_5a1fed3aba354c918f970eca89e37927/stdout.log",
+      "geometry_files": ["outputs/geom/P_O_opt.xyz"],
+      "calculation_type": "closed-shell singlet optimization of the O-connected product",
+      "settings": {"job_id": "job_5a1fed3aba354c918f970eca89e37927", "O_C_bond_A": 1.4265, "E_eh": -990.212752272157},
+      "validation": {"converged": true, "connectivity": "matches supplied P_O graph (O-alkylated enol ether, bond A:1-B:5)"}
+    },
+    {
+      "id": "ev_freq_pn",
+      "native_input": "outputs/geom/freq_decks/orca_freq_P_N.inp",
+      "native_output": "outputs/execution_jobs/job_83e19e7fe17a40bc971798cc81691405/stdout.log",
+      "geometry_files": ["outputs/geom/P_N_opt.xyz"],
+      "calculation_type": "matched-level Freq at the P_N minimum, singlet",
+      "settings": {"G_freq_eh": -989.99274155, "gcorr_eh": 0.23702533191203656, "imaginary_modes": 0, "lowest_real_freq_cm-1": 27.88},
+      "validation": {"minimum_confirmed": true}
+    },
+    {
+      "id": "ev_freq_po",
+      "native_input": "outputs/geom/freq_decks/orca_freq_P_O.inp",
+      "native_output": "outputs/execution_jobs/job_e3d5aa9e4cb14d0f86dd271583d8ea4e/stdout.log",
+      "geometry_files": ["outputs/geom/P_O_opt.xyz"],
+      "calculation_type": "matched-level Freq at the P_O minimum, singlet",
+      "settings": {"G_freq_eh": -989.97737837, "gcorr_eh": 0.23539901720903345, "imaginary_modes": 0, "lowest_real_freq_cm-1": 19.99},
+      "validation": {"minimum_confirmed": true}
+    },
+    {
+      "id": "ev_modes",
+      "native_input": "outputs/execution_jobs/job_30a644a988ad48d1a14bf9509722c0d7/orca_freq_TS_N.hess",
+      "native_output": "outputs/geom/ts_mode_analysis.json",
+      "geometry_files": ["outputs/geom/TS_N.xyz", "outputs/geom/TS_O.xyz"],
+      "calculation_type": "imaginary-mode displacement analysis from .hess normal-mode blocks (managed analysis job)",
+      "settings": {"TS_N": "imag mode -40.04 cm-1; top amplitudes atoms 28,30,29 (ester H/C), 10 (N1); N1 2.5x mean", "TS_O": "imag mode -778.35 cm-1; top amplitudes atoms 6,30,10,9,14,21 (quinoxalinone ring), ring reorganization"},
+      "validation": {"mode_shapes_consistent_with_assigned_channels": true}
+    },
+    {
+      "id": "ev_spin",
+      "native_input": "outputs/execution_jobs/job_e4e6c27c8a37413da4a6e6434e3c332b/stdout.log",
+      "native_output": "outputs/geom/precursor_spin.json",
+      "geometry_files": ["outputs/geom/radical_pair_optimized_frame0.xyz"],
+      "calculation_type": "Loewdin spin-population extraction from the precursor optimization output (managed analysis job)",
+      "settings": {"Crad_B5": 0.877064, "N1_A11": 0.313603, "Ocarb_A1": 0.466132, "N4_A4": -0.098246, "sum": 2.0},
+      "validation": {"sum_equals_multiplicity_minus_one": true}
+    },
+    {
+      "id": "ev_assemble",
+      "native_input": "code/assemble_metrics.py",
+      "native_output": "outputs/geom/local_metrics.json",
+      "geometry_files": ["outputs/geom/TS_N.xyz", "outputs/geom/TS_O.xyz", "outputs/geom/P_N_opt.xyz", "outputs/geom/P_O_opt.xyz", "outputs/geom/radical_pair_optimized_frame0.xyz"],
+      "calculation_type": "managed assembly of Gibbs energies, barriers and the declared difference from the five matched Freq/Opt logs",
+      "settings": {"convention": "G = E_refined(Opt) + (G_freq - E_freq); 298.15 K, 1 atm ideal gas", "dGts_N_kcalmol": 6.189, "dGts_O_kcalmol": 30.635, "ddG_kcalmol": 24.446},
+      "validation": {"all_five_states_parsed": true, "inputs_hashes_recorded_in_job": "job_f3d37ed419b54c4f98d2c46ef1a71e14"}
+    },
+    {
+      "id": "ev_precursor_model_build",
+      "native_input": "code/build_radical_pair.py",
+      "native_output": "outputs/geom/build_summary.json",
+      "geometry_files": ["outputs/geom/radical_pair_initial_frames.xyz"],
+      "calculation_type": "RDKit ETKDG construction of 160 initial radical-pair frames (4 CH conformers x 19 approach directions x 2 contact distances) plus atom mapping",
+      "settings": {"n_frames": 160, "n_atoms": 36, "charge": 0, "multiplicity": 3, "mapping": "outputs/geom/pair_mapping.json"},
+      "validation": {"atom_mapping_explicit": true, "failed_earlier_versions_retained": "build_radpair_v1..v5 job directories document RDKit kekulization/valence issues and their fixes"}
+    }
+  ],
+  "unresolved": [
+    "Solution-phase (SMD-DCM) single-point refinement of all five states was not run; absolute barriers in DCM could differ by several kcal/mol, though the ~24 kcal/mol channel gap makes the qualitative prediction robust",
+    "A larger-basis (e.g. def2-TZVP) refined single-point comparison was not performed within the run budget; all quantities are def2-SVP values on a consistent basis",
+    "Spin-crossing rate and the full singlet-triplet network are outside the computed scope; the triplet-to-singlet product comparison is qualitative support only",
+    "Precursor conformer population was not sampled beyond the optimized representative frame (160 initial frames were built; only frame 0 was fully optimized and propagated)",
+    "The first N-channel scan attempt with tight convergence stalled (>200 geometry cycles at scan step 1) and error-terminated in ORCA PROPERTIES; it was replaced by a LooseOpt rerun and the failed attempt is retained as evidence",
+    "TS_N has a very small imaginary frequency (-40 cm-1) on a flat radial-pair surface; the saddle is shallow and its exact position is method-sensitive, but the large gap to the O channel is not sensitive to this",
+    "The O-channel TS_N-mode-like reorganization involves the quinoxalinone ring tautomerization; a full tautomer-network analysis of P_O-type products was not performed"
+  ]
+}

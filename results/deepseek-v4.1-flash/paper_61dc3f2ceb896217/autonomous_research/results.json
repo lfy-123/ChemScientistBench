@@ -1,0 +1,514 @@
+{
+  "schema_version": "research-submission/v1-20261014",
+  "hypotheses": [
+    {
+      "hypothesis_id": "H1",
+      "statement": "The visible absorption of WG-1 is carried by two closely spaced donor-to-indolium charge-transfer excitations that involve the two different triarylamine donors; the solvent changes how these two configurations mix, and therefore how the oscillator strength is distributed between the two lowest excited states, without changing the acceptor.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H2",
+      "statement": "The emission band originates from the same charge-transfer state family as the absorption, after adiabatic relaxation of the excited-state geometry and of the solvent; the absorption-emission separation is therefore relaxation, not a transition to a different electronic state.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H3",
+      "statement": "The environment sensitivity of the optics is dominated by how the solvent distributes the charge-transfer hole between the two donors, rather than by a change in the indolium acceptor or by torsion about the styryl bridge.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H4",
+      "statement": "The two emission features reported at 650 and 710 nm in ethanol/petroleum ether (1:9) correspond to two distinct emissive species, or to a twisted intramolecular charge-transfer state formed in that medium.",
+      "status": "not tested - no twisted-state pathway, aggregate model or vibronic calculation was performed; the calculated S1 minimum is planar and emits as a single transition, so the origin of the two features is unresolved"
+    }
+  ],
+  "investigations": [
+    {
+      "investigation_id": "I1",
+      "purpose": "Build a starting structure that preserves the supplied molecular graph, the +1 charge and the E configuration of the styryl double bond.",
+      "method": "RDKit ETKDGv3 embedding (40 conformers, seed 20261201, prune RMS 0.3 A) with MMFF94 optimisation, duplicate removal at 0.75 A heavy-atom RMS; C56H50N3+ monocation, iodide counterion excluded.",
+      "status": "completed",
+      "artifact_paths": [
+        "code/build_wg1_structure.py",
+        "outputs/execution_jobs/job_34795da48081418887ad3af4cc3c4193/outputs/wg1_conformer_report.json",
+        "outputs/structures/wg1_conf0.xyz"
+      ],
+      "outcome": "109 atoms (59 heavy); 40 embeddings reduced to 3 unique conformers; MMFF94 energies 224.712, 224.712 and 224.730 kcal/mol; one stereogenic double bond reported as STEREOE at atoms 4-5. The lowest-energy conformer was carried forward.",
+      "next_decision": "Optimise the ground state with DFT in both model environments before any excited-state work."
+    },
+    {
+      "investigation_id": "I2",
+      "purpose": "Obtain the isolated-molecule ground-state minimum that defines the vertical-absorption reference.",
+      "method": "ORCA 6.1.1, B3LYP-D3BJ/def2-SVP with def2/J and RIJCOSX, TightSCF, Opt (tight convergence), MaxIter 250, 20 MPI processes, no solvent model.",
+      "status": "completed",
+      "artifact_paths": [
+        "code/orca/s0_gas_opt.inp",
+        "outputs/execution_jobs/job_0e4be3f1329a49db9161e63d967aa51a/stdout.log",
+        "outputs/structures/wg1_s0_gas_opt.xyz"
+      ],
+      "outcome": "Converged in 17 geometry cycles (all five convergence criteria YES; final RMS gradient 1.2e-5 Eh/bohr, MAX gradient 7.4e-5 Eh/bohr). Final single-point energy -2325.296933 Eh, SCF dipole 15.21 D. Run time 7 h 35 min.",
+      "next_decision": "Repeat under a continuum solvent matching the requested solution model."
+    },
+    {
+      "investigation_id": "I3",
+      "purpose": "Obtain the 1,2-ethanediol ground-state minimum that defines the solution-phase absorption reference.",
+      "method": "Same as I2 with C-PCM(1,2-ethanediol) added; 18 geometry cycles.",
+      "status": "completed",
+      "artifact_paths": [
+        "code/orca/s0_ethanediol_opt.inp",
+        "outputs/execution_jobs/job_51ab56f2044e4e688b3ae23ff0bc4b88/stdout.log",
+        "outputs/structures/wg1_s0_ediol_opt.xyz"
+      ],
+      "outcome": "Converged in 18 cycles. ORCA flagged 'everything but the energy has converged' (energy change -6.6e-6 Eh versus the 5e-6 Eh criterion, i.e. not met, while RMS/MAX gradient and RMS/MAX step were all met: 1.9e-5, 1.0e-4, 4.5e-4 and 3.2e-3 against tolerances 1e-4, 3e-4, 2e-3, 4e-3) and then signalled convergence. It is therefore a converged minimum in the gradient and step sense but not in the energy sense, and the reported energy is accurate to about 1e-5 Eh, which is irrelevant for the 0.1 eV-scale results. Final single-point energy -2325.360951 Eh, SCF dipole 16.29 D. Run time 7 h 47 min.",
+      "next_decision": "Compute vertical excitations from both minima with a range-separated functional."
+    },
+    {
+      "investigation_id": "I4",
+      "purpose": "Identify the excitations that carry the absorption in the isolated molecule and characterise them physically.",
+      "method": "ORCA 6.1.1, CAM-B3LYP-D3BJ/def2-SVP (def2/J, RIJCOSX, TightSCF), TDA, NRoots 12, DoNTO with NTOStates 1-6, UPOP true, IROOTLIST 1-3, PrintLevel 3, Loewdin reduced orbital populations printed. Single point at the I2 geometry.",
+      "status": "completed",
+      "artifact_paths": [
+        "code/orca/prod_gas_vertical.inp",
+        "outputs/execution_jobs/job_7f92e515dad24a6d96d663cda2b42e78/stdout.log"
+      ],
+      "outcome": "12 roots in 2.33-4.50 eV. S1 = 2.3352 eV (531.0 nm), f = 1.432, leading NTO 0.9745 (202a->203a, 0.727); S2 = 2.752 eV (450.5 nm), f = 1.137, leading NTO 0.9578 (201a->203a, 0.695). Both are donor->indolium charge transfer (CT 99.6% and 93.5%) but from different donors: S1 from the donor on the fused benzo ring (73% of the hole), S2 from the donor on the styryl phenyl ring (37% of the hole). Summed oscillator strength of the two = 2.569. Kohn-Sham HOMO-LUMO gap 3.2501 eV, i.e. 0.915 eV below the S1 excitation energy.",
+      "next_decision": "Repeat the same protocol in 1,2-ethanediol to test whether the state identities survive the change of environment."
+    },
+    {
+      "investigation_id": "I5",
+      "purpose": "Identify the excitations that carry the absorption in 1,2-ethanediol and compare them with the isolated-molecule states by character and strength.",
+      "method": "Identical to I4 with C-PCM(1,2-ethanediol); single point at the I3 geometry.",
+      "status": "completed",
+      "artifact_paths": [
+        "code/orca/prod_ediol_vertical.inp",
+        "outputs/execution_jobs/job_c0d646a02ef443d58ed0a2d0955dfe75/stdout.log"
+      ],
+      "outcome": "S1 = 2.6255 eV (472.1 nm), f = 2.382, leading NTO 0.9419; its configuration list is a near-equal mixture of 201a->203a (0.478) and 202a->203a (0.400), i.e. the two donor->acceptor CT configurations that were separate states in the isolated molecule have merged. S2 = 3.432 eV (361.3 nm), f = 0.123, also acceptor 203a. Hole on S1 is 43% benzo donor, 27% styryl donor, 15% core, 15% styryl phenyl; electron 73% core, 22% styryl phenyl. CT 99.6%. Summed oscillator strength of the two lowest = 2.505, essentially the isolated-molecule total (2.569) redistributed into one strong band. Kohn-Sham gap 4.3743 eV, 1.749 eV above the S1 excitation.",
+      "next_decision": "Optimise the S1 geometry in the solution model so that emission can be computed from a relaxed state."
+    },
+    {
+      "investigation_id": "I6",
+      "purpose": "Establish the relaxed emitting state in 1,2-ethanediol and the structural changes that accompany relaxation.",
+      "method": "ORCA 6.1.1, CAM-B3LYP-D3BJ/def2-SVP (def2/J, RIJCOSX, TightSCF), TDA with analytic gradients, NRoots 3, IRoot 1, FollowIRoot true, C-PCM(1,2-ethanediol) with the equilibrium dielectric (ORCA's default when gradients are requested), MaxIter 60, 20 MPI processes. Started from the I3 geometry.",
+      "status": "completed",
+      "artifact_paths": [
+        "code/orca/prod_ediol_s1_opt.inp",
+        "outputs/execution_jobs/job_f4f8517a799d420681bb66452b23ee7d/stdout.log",
+        "outputs/structures/wg1_s1_relaxed_ediol.xyz"
+      ],
+      "outcome": "Converged in 12 cycles (all criteria YES; RMS gradient 9.4e-6, MAX gradient 5.9e-5 Eh/bohr). The TDA S1 energy falls monotonically from 2.4712 eV at the starting S0 geometry to 2.1499 eV at the minimum, i.e. 0.321 eV of adiabatic excited-state relaxation. Structural changes on relaxation: styryl C=C 1.3783 -> 1.4034 A, core-styryl bond 1.4145 -> 1.3879 A, styryl-to-phenyl bond 1.4330 -> 1.4171 A, phenyl/indolium-five-ring dihedral 15.57 -> 7.03 deg, styryl torsion 179.4 -> 179.5 deg (planar throughout). Run time 3 h 50 min.",
+      "next_decision": "Compute vertical emission at this geometry under both solvent-response conventions."
+    },
+    {
+      "investigation_id": "I7",
+      "purpose": "Compute emission from the relaxed S1 in the solution model and quantify how much of the absorption-emission separation is solvent response and how much is solute relaxation.",
+      "method": "Two single points at the I6 geometry, identical except for the solvent-response flag: CAM-B3LYP-D3BJ/def2-SVP TDA, NRoots 8, DoNTO (NTOStates 1-3), UPOP, Loewdin populations, C-PCM(1,2-ethanediol); CPCMEQ true (equilibrium, 20 processes) and CPCMEQ false (non-equilibrium, 16 processes).",
+      "status": "completed",
+      "artifact_paths": [
+        "code/orca/prod_ediol_emission_eq.inp",
+        "code/orca/prod_ediol_emission_noneq.inp",
+        "outputs/execution_jobs/job_84798be840e349ab9a4e4353e2561d13/stdout.log",
+        "outputs/execution_jobs/job_5b75fc2879dd47dc90cef16ca329fb2a/stdout.log"
+      ],
+      "outcome": "Equilibrium: 2.1499 eV (576.7 nm), f = 2.153, leading NTO 0.9562, CT 99.6%, configurations 202a->203a (0.561) + 201a->203a (0.339). Non-equilibrium: 2.3199 eV (534.4 nm), f = 2.330. The equilibrium single point reproduces the last TDA energy of the I6 optimisation to 0.000000 eV, confirming that both describe the same minimum. Next excited state at this geometry is 3.359 eV with f = 0.225, i.e. 0.888 eV above the emitting state.",
+      "next_decision": "Test how much of these numbers is functional-dependent."
+    },
+    {
+      "investigation_id": "I8",
+      "purpose": "Quantify how much the charge-transfer assignment depends on the exchange functional, so the reported numbers are not an artefact of one choice.",
+      "method": "B3LYP-D3BJ/def2-SVP (def2/J, RIJCOSX, TightSCF) TDA with NRoots 10, single points at the same S0 geometries used for I4 and I5 (10 MPI processes, 1900 MB per process).",
+      "status": "completed",
+      "artifact_paths": [
+        "code/orca/check_b3lyp_gas_vertical.inp",
+        "code/orca/check_b3lyp_ediol_vertical.inp",
+        "outputs/execution_jobs/job_b1e567372519426baf2be8545bb8ab13/stdout.log",
+        "outputs/execution_jobs/job_dfa2096bd16b461fbc42a7a1f5e3164f/stdout.log"
+      ],
+      "outcome": "B3LYP gives S1 = 1.1005 eV (1126.6 nm, f = 0.397) in the isolated molecule and 1.9503 eV (635.7 nm, f = 0.819) in 1,2-ethanediol, i.e. 1.235 and 0.675 eV below CAM-B3LYP. B3LYP also re-orders the intensities (its strongest state is S2, f = 1.858 and 1.494). The B3LYP isolated-molecule S1 at 1127 nm is not a physically credible visible band; it is the known collapse of charge-transfer energies in a global hybrid with small exact-exchange fraction.",
+      "next_decision": "Report CAM-B3LYP as the production method and carry the B3LYP values as a systematic-uncertainty bracket rather than as results."
+    },
+    {
+      "investigation_id": "I9",
+      "purpose": "Reduce the five production ORCA logs to one consistent set of state energies, oscillator strengths, natural-transition-orbital occupations, fragment-resolved hole/electron character, Mulliken fragment charges and geometry metrics.",
+      "method": "Agent-written analysis program (code/analyze_orca_outputs.py) executed as a managed programmable job; reads the five logs plus the molecular SDF through JobContext, parses the TD-DFT/TDA state lists, absorption tables, NTO blocks, Loewdin reduced-orbital populations per MO, Mulliken blocks, orbital energies and Cartesian geometries, and maps atoms onto four fragments defined from the RDKit graph.",
+      "status": "completed",
+      "artifact_paths": [
+        "code/analyze_orca_outputs.py",
+        "outputs/execution_jobs/job_552f2dd112674ef8bfc10155de956679/outputs/analysis/final_states_summary.json",
+        "outputs/execution_jobs/job_552f2dd112674ef8bfc10155de956679/outputs/analysis/final_state_table.csv",
+        "outputs/execution_jobs/job_552f2dd112674ef8bfc10155de956679/outputs/analysis/final_orbital_fragment_populations.csv"
+      ],
+      "outcome": "Fragment partition validated as disjoint and complete (10 + 29 + 33 + 37 = 109 atoms, no unassigned hydrogens): styryl phenyl ring (6 C), donor on the styryl ring (N + two p-tolyl + their methyls), donor on the fused benzo ring (N + two phenyl), and the indolium core. All five cases parsed 3-12 states, 3-12 absorption rows and 214 orbitals.",
+      "next_decision": "Verify that the parsed energies correspond to one well-defined energy convention before quoting them."
+    },
+    {
+      "investigation_id": "I10",
+      "purpose": "Confirm that the transition energies quoted in the report are a single, reproducible energy convention and not a mixture of ORCA's several printed energies.",
+      "method": "Agent-written program (code/energy_bookkeeping.py) run as a managed job; for every printed FINAL SINGLE POINT ENERGY it takes the nearest preceding ground-state SCF energy, DE(CIS) and D3(BJ) dispersion term and checks the identity FINAL = SCF + DE(CIS) + E_disp; it also compares first-block TD-DFT state energies with the electric-dipole absorption table.",
+      "status": "completed",
+      "artifact_paths": [
+        "code/energy_bookkeeping.py",
+        "outputs/execution_jobs/job_9fa95ee1438a4ca483c9b70ab189f57f/outputs/analysis/energy_bookkeeping.json"
+      ],
+      "outcome": "The identity holds for all 26 printed single-point energies across the seven logs (maximum absolute residual 5.6e-10 Eh). In every job the ground-state 'Total Energy' is lower than FINAL SINGLE POINT ENERGY by ~0.058 Eh because the latter includes the TDA excitation energy; the two are therefore never interchangeable. The SCF-to-final offset of the emission job is 2.1499 eV, identical to its transition energy. Absorption-table rows agree with the state energies to < 0.5 meV. All transition energies in this report are DE(CIS) / state energies, never SCF totals or Kohn-Sham gaps.",
+      "next_decision": "Use DE(CIS) values, which are printed to 6 decimals in hartree, for all derived arithmetic."
+    },
+    {
+      "investigation_id": "I11",
+      "purpose": "Derive the environment comparison and the absorption-emission separation, including an exact arithmetic decomposition of the Stokes shift and the comparison with the supplied observations.",
+      "method": "Agent-written program (code/derive_photophysics.py) run as a managed job; reads the I9 summary and the I10 bookkeeping file and performs only arithmetic on numbers read from them (differences, ratios, nm<->eV conversion with 1239.841984 eV nm).",
+      "status": "completed",
+      "artifact_paths": [
+        "code/derive_photophysics.py",
+        "outputs/execution_jobs/job_1411b40379e24e8494b9490ddfe4e5fd/outputs/analysis/derived_photophysics.json",
+        "outputs/execution_jobs/job_1411b40379e24e8494b9490ddfe4e5fd/outputs/analysis/derived_photophysics.csv"
+      ],
+      "outcome": "Stokes shift 0.4756 eV (3836 cm^-1, 104.6 nm) decomposes without residual into 0.1543 eV of solvent equilibration at the Franck-Condon geometry plus 0.3213 eV of solute relaxation in equilibrium solvent. Computed emission/absorption energy ratio 0.8189 against 0.8197 from the supplied wavelengths. Computed energies lie 0.495 eV (absorption) and 0.404 eV (emission) above the supplied glycerol values, a differential of only 0.092 eV.",
+      "next_decision": "Write up, stating the environment mismatch and the functional/geometry uncertainties explicitly."
+    },
+    {
+      "investigation_id": "I12",
+      "purpose": "Check how strongly the charge-transfer energies depend on the ground-state geometry, since a molecular-mechanics geometry was the only structure available before the DFT optimisations finished.",
+      "method": "CAM-B3LYP-D3BJ/def2-SVP and B3LYP-D3BJ/def2-SVP TDA single points at the unoptimised MMFF94 conformer, isolated molecule and C-PCM(1,2-ethanediol).",
+      "status": "completed",
+      "artifact_paths": [
+        "code/orca/pilot_tda_camb3lyp_gas.inp",
+        "code/orca/pilot_tda_camb3lyp_ediol.inp",
+        "code/orca/pilot_tda_b3lyp_gas.inp",
+        "code/orca/pilot_tda_b3lyp_ediol.inp",
+        "outputs/execution_jobs/job_901848f65ea24a6ca5ef72d6cc099d89/stdout.log",
+        "outputs/execution_jobs/job_d4f2bda8c63740b28613a7ec4ae98b83/stdout.log",
+        "outputs/execution_jobs/job_2850802d2c37483d83b2d970829e3cc9/stdout.log",
+        "outputs/execution_jobs/job_e6d7d5c2a83745078e63590fdb0c2a51/stdout.log"
+      ],
+      "outcome": "At the MMFF94 geometry CAM-B3LYP gives S1 = 2.6434 eV (469.0 nm) in the isolated molecule and 3.4277 eV (361.7 nm) in 1,2-ethanediol - the solution value being 0.80 eV above the DFT-geometry value of 2.6255 eV. B3LYP at the same geometry gives 1.1563 eV (1072.3 nm) and 2.2783 eV (544.2 nm). The CT energies are therefore strongly geometry-sensitive, which is why all production numbers use the DFT-optimised minima and why the MMFF-geometry values are not quoted as results.",
+      "next_decision": "Discard the pilot values from the reported results; retain them as a documented sensitivity."
+    },
+    {
+      "investigation_id": "I13",
+      "purpose": "Record the analysis attempts that failed, so that the artefact chain is auditable.",
+      "method": "Three earlier managed analysis jobs using intermediate versions of the same parser.",
+      "status": "failed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_1f54175d9f484594afce30037044d49e/stderr.log",
+        "outputs/execution_jobs/job_cb3bb5ff1fbe4737b397c5582fb705e5/stderr.log",
+        "outputs/execution_jobs/job_d40e8a28544c42caa2c934ee23d5d5c1/stderr.log"
+      ],
+      "outcome": "Failures were: a Loewdin-block parser that tried to convert an energy-header colon to a float; an argument parser that split a comma-separated case list on the first '=' only, so a declared input name was never matched; and a state-character routine that called max() on an empty population dictionary. A fourth intermediate version produced a fragment partition in which the styryl phenyl ring was empty and both donors collapsed into one key; that defect was found by inspecting the fragment sizes (a 6-atom styryl ring and two distinct amine nitrogens) and fixed before any number was used.",
+      "next_decision": "Re-run the corrected parser and validate the fragment partition explicitly (I9) before accepting any output."
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "E1",
+      "investigation_ids": ["I1"],
+      "description": "Identity and composition of the modelled chromophore: the supplied isomeric SMILES is reproduced, the styryl double bond is E, the species is the C56H50N3+ monocation with 109 atoms, and three low-energy conformers were found and one carried forward.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_34795da48081418887ad3af4cc3c4193/outputs/wg1_conformer_report.json",
+        "outputs/structures/wg1_conf0.xyz"
+      ],
+      "quantities": [
+        {"name": "atoms_including_hydrogen", "value": 109, "unit": "atoms", "conditions": "C56H50N3+ monocation, iodide counterion excluded", "definition": "number of atoms in the modelled structure"},
+        {"name": "heavy_atoms", "value": 59, "unit": "atoms", "conditions": "same", "definition": "number of non-hydrogen atoms"},
+        {"name": "formal_charge", "value": 1, "unit": "elementary charge", "conditions": "same", "definition": "total charge of the modelled chromophore"},
+        {"name": "mmff94_energy_conformer_0", "value": 224.7122, "unit": "kcal/mol", "conditions": "MMFF94, RDKit ETKDGv3 conformer 0", "definition": "molecular-mechanics energy of the conformer used as the DFT starting structure"}
+      ]
+    },
+    {
+      "evidence_id": "E2",
+      "investigation_ids": ["I2", "I3"],
+      "description": "Both ground-state minima are genuine converged minima of the same molecular graph; their energies and dipoles define the two absorption references. Note that the geometry optimisation used B3LYP while all transition energies use CAM-B3LYP.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_0e4be3f1329a49db9161e63d967aa51a/stdout.log",
+        "outputs/execution_jobs/job_51ab56f2044e4e688b3ae23ff0bc4b88/stdout.log",
+        "outputs/structures/wg1_s0_gas_opt.xyz",
+        "outputs/structures/wg1_s0_ediol_opt.xyz"
+      ],
+      "quantities": [
+        {"name": "geometry_cycles_isolated", "value": 17, "unit": "cycles", "conditions": "B3LYP-D3BJ/def2-SVP, Opt tight, no solvent", "definition": "number of geometry optimisation cycles to convergence"},
+        {"name": "geometry_cycles_ethanediol", "value": 18, "unit": "cycles", "conditions": "same with C-PCM(1,2-ethanediol)", "definition": "number of geometry optimisation cycles to convergence"},
+        {"name": "final_rms_gradient_isolated", "value": 0.0000121, "unit": "Eh/bohr", "conditions": "last cycle, isolated molecule", "definition": "RMS Cartesian gradient at convergence (tolerance 1e-4)"},
+        {"name": "final_rms_gradient_ethanediol", "value": 0.0000190, "unit": "Eh/bohr", "conditions": "last cycle, C-PCM(1,2-ethanediol)", "definition": "RMS Cartesian gradient at convergence (tolerance 1e-4)"},
+        {"name": "scf_dipole_isolated_S0", "value": 15.21, "unit": "debye", "conditions": "B3LYP/def2-SVP, isolated-molecule S0 minimum", "definition": "magnitude of the SCF total dipole moment"},
+        {"name": "scf_dipole_ethanediol_S0", "value": 16.29, "unit": "debye", "conditions": "B3LYP/def2-SVP, C-PCM(1,2-ethanediol) S0 minimum", "definition": "magnitude of the SCF total dipole moment"}
+      ]
+    },
+    {
+      "evidence_id": "E3",
+      "investigation_ids": ["I4", "I9", "I10"],
+      "description": "In the isolated molecule the two lowest excitations are two distinct donor-to-indolium charge-transfer transitions of comparable strength, from the two different triarylamine donors, and both are far below the Kohn-Sham gap.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_7f92e515dad24a6d96d663cda2b42e78/stdout.log",
+        "outputs/execution_jobs/job_552f2dd112674ef8bfc10155de956679/outputs/analysis/final_state_table.csv"
+      ],
+      "quantities": [
+        {"name": "S1_energy_isolated", "value": 2.3352, "unit": "eV", "conditions": "CAM-B3LYP-D3BJ/def2-SVP TDA at the isolated-molecule S0 minimum", "definition": "vertical excitation energy, DE(CIS) of root 1"},
+        {"name": "S1_wavelength_isolated", "value": 531.0, "unit": "nm", "conditions": "same", "definition": "1239.841984 eV nm / S1 energy"},
+        {"name": "S1_oscillator_strength_isolated", "value": 1.432, "unit": "dimensionless", "conditions": "same", "definition": "electric-dipole oscillator strength f"},
+        {"name": "S1_leading_NTO_occupation_isolated", "value": 0.9745, "unit": "dimensionless", "conditions": "same", "definition": "occupation of the dominant natural transition orbital pair"},
+        {"name": "S2_energy_isolated", "value": 2.7520, "unit": "eV", "conditions": "same", "definition": "vertical excitation energy of root 2"},
+        {"name": "S2_oscillator_strength_isolated", "value": 1.137, "unit": "dimensionless", "conditions": "same", "definition": "electric-dipole oscillator strength of root 2"},
+        {"name": "summed_oscillator_strength_two_lowest_isolated", "value": 2.569, "unit": "dimensionless", "conditions": "same", "definition": "f(S1) + f(S2)"},
+        {"name": "S1_charge_transfer_percent_isolated", "value": 99.6, "unit": "percent", "conditions": "same", "definition": "100 minus the percentage of the acceptor orbital that lies on the dominant hole fragment"},
+        {"name": "S1_hole_fraction_on_benzo_donor_isolated", "value": 73.3, "unit": "percent", "conditions": "same", "definition": "Loewdin configuration-weighted contribution of the fused-ring triarylamine to the hole"},
+        {"name": "S2_hole_fraction_on_styryl_donor_isolated", "value": 37.1, "unit": "percent", "conditions": "same", "definition": "Loewdin configuration-weighted contribution of the styryl-ring triarylamine to the hole"},
+        {"name": "kohn_sham_gap_isolated", "value": 3.2501, "unit": "eV", "conditions": "same", "definition": "epsilon(LUMO 203a) - epsilon(HOMO 202a); quoted only to show it is not the excitation energy"},
+        {"name": "excitation_minus_kohn_sham_gap_isolated", "value": -0.915, "unit": "eV", "conditions": "same", "definition": "E(S1) - Kohn-Sham gap"}
+      ]
+    },
+    {
+      "evidence_id": "E4",
+      "investigation_ids": ["I5", "I9", "I10"],
+      "description": "In 1,2-ethanediol the same two CT configurations merge into a single strong S1 and the second root loses most of its intensity, so the summed strength of the two lowest transitions is conserved while the distribution is not. The hole is spread over both donors and both the styryl ring and the core.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_c0d646a02ef443d58ed0a2d0955dfe75/stdout.log",
+        "outputs/execution_jobs/job_552f2dd112674ef8bfc10155de956679/outputs/analysis/final_state_table.csv",
+        "outputs/execution_jobs/job_552f2dd112674ef8bfc10155de956679/outputs/analysis/final_orbital_fragment_populations.csv"
+      ],
+      "quantities": [
+        {"name": "S1_energy_ethanediol", "value": 2.6255, "unit": "eV", "conditions": "CAM-B3LYP-D3BJ/def2-SVP TDA at the C-PCM(1,2-ethanediol) S0 minimum, non-equilibrium solvent response", "definition": "vertical excitation energy, DE(CIS) of root 1"},
+        {"name": "S1_wavelength_ethanediol", "value": 472.1, "unit": "nm", "conditions": "same", "definition": "1239.841984 eV nm / S1 energy"},
+        {"name": "S1_oscillator_strength_ethanediol", "value": 2.382, "unit": "dimensionless", "conditions": "same", "definition": "electric-dipole oscillator strength f"},
+        {"name": "S1_weight_configuration_201a_to_203a", "value": 0.478, "unit": "dimensionless", "conditions": "same", "definition": "squared CI coefficient of the styryl-donor CT configuration in root 1"},
+        {"name": "S1_weight_configuration_202a_to_203a", "value": 0.400, "unit": "dimensionless", "conditions": "same", "definition": "squared CI coefficient of the benzo-donor CT configuration in root 1"},
+        {"name": "S2_energy_ethanediol", "value": 3.4320, "unit": "eV", "conditions": "same", "definition": "vertical excitation energy of root 2"},
+        {"name": "S2_oscillator_strength_ethanediol", "value": 0.123, "unit": "dimensionless", "conditions": "same", "definition": "electric-dipole oscillator strength of root 2"},
+        {"name": "summed_oscillator_strength_two_lowest_ethanediol", "value": 2.505, "unit": "dimensionless", "conditions": "same", "definition": "f(S1) + f(S2)"},
+        {"name": "S1_hole_fraction_benzo_donor_ethanediol", "value": 43.1, "unit": "percent", "conditions": "same", "definition": "Loewdin configuration-weighted contribution of the fused-ring triarylamine to the hole"},
+        {"name": "S1_hole_fraction_styryl_donor_ethanediol", "value": 26.8, "unit": "percent", "conditions": "same", "definition": "Loewdin configuration-weighted contribution of the styryl-ring triarylamine to the hole"},
+        {"name": "S1_electron_fraction_indolium_core_ethanediol", "value": 72.8, "unit": "percent", "conditions": "same", "definition": "Loewdin configuration-weighted contribution of the indolium core to the electron"},
+        {"name": "kohn_sham_gap_ethanediol", "value": 4.3743, "unit": "eV", "conditions": "same", "definition": "epsilon(LUMO 203a) - epsilon(HOMO 202a)"},
+        {"name": "excitation_minus_kohn_sham_gap_ethanediol", "value": -1.749, "unit": "eV", "conditions": "same", "definition": "E(S1) - Kohn-Sham gap"},
+        {"name": "absorption_shift_isolated_to_ethanediol", "value": 0.2903, "unit": "eV", "conditions": "difference of the two S0 minima, CAM-B3LYP TDA", "definition": "E(S1, 1,2-ethanediol) - E(S1, isolated molecule)"}
+      ]
+    },
+    {
+      "evidence_id": "E5",
+      "investigation_ids": ["I6", "I9"],
+      "description": "The relaxed emitting state in 1,2-ethanediol is the same CT transition family, with strong oscillator strength, and its relaxation is a planarising, bond-order-rearranging motion of the styryl bridge - not a torsion.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_f4f8517a799d420681bb66452b23ee7d/stdout.log",
+        "outputs/structures/wg1_s1_relaxed_ediol.xyz"
+      ],
+      "quantities": [
+        {"name": "S1_energy_at_start_geometry", "value": 2.4712, "unit": "eV", "conditions": "equilibrium C-PCM(1,2-ethanediol), first TD-DFT block of the S1 optimisation at the S0 geometry", "definition": "vertical S0->S1 energy under equilibrium solvation, DE(CIS)"},
+        {"name": "S1_energy_at_relaxed_geometry", "value": 2.1499, "unit": "eV", "conditions": "equilibrium C-PCM(1,2-ethanediol), converged S1 minimum", "definition": "adiabatic S1 energy relative to the S0 energy at the same geometry, DE(CIS)"},
+        {"name": "S1_adiabatic_relaxation", "value": 0.3213, "unit": "eV", "conditions": "difference of the two entries above", "definition": "excited-state relaxation energy in equilibrium solvent"},
+        {"name": "styryl_CC_bond_length_S0", "value": 1.3783, "unit": "angstrom", "conditions": "ethanediol S0 minimum", "definition": "length of the exocyclic styryl C=C bridge bond (atoms 4-5)"},
+        {"name": "styryl_CC_bond_length_S1", "value": 1.4034, "unit": "angstrom", "conditions": "relaxed S1 minimum", "definition": "same bond after relaxation"},
+        {"name": "core_to_styryl_bond_length_S0", "value": 1.4145, "unit": "angstrom", "conditions": "ethanediol S0 minimum", "definition": "bond between the indolium core carbon and the styryl carbon"},
+        {"name": "core_to_styryl_bond_length_S1", "value": 1.3879, "unit": "angstrom", "conditions": "relaxed S1 minimum", "definition": "same bond after relaxation"},
+        {"name": "phenyl_to_indolium_dihedral_S0", "value": 15.57, "unit": "degree", "conditions": "ethanediol S0 minimum", "definition": "angle between the styryl phenyl ring plane and the indolium five-membered ring plane"},
+        {"name": "phenyl_to_indolium_dihedral_S1", "value": 7.03, "unit": "degree", "conditions": "relaxed S1 minimum", "definition": "same angle after relaxation"},
+        {"name": "styryl_torsion_S1", "value": 179.52, "unit": "degree", "conditions": "relaxed S1 minimum", "definition": "C-C=C-C dihedral across the styryl bridge; 180 deg is planar s-trans"},
+        {"name": "scf_dipole_relaxed_S1", "value": 21.97, "unit": "debye", "conditions": "relaxed S1 density at the S1 geometry, equilibrium C-PCM", "definition": "magnitude of the excited-state total dipole moment"},
+        {"name": "scf_dipole_S0_at_S1_geometry", "value": 18.01, "unit": "debye", "conditions": "ground-state density at the same geometry", "definition": "magnitude of the ground-state total dipole moment"},
+        {"name": "geometry_cycles_S1", "value": 12, "unit": "cycles", "conditions": "CAM-B3LYP TDA, IRoot 1, FollowIRoot", "definition": "number of excited-state optimisation cycles to convergence"}
+      ]
+    },
+    {
+      "evidence_id": "E6",
+      "investigation_ids": ["I7", "I9", "I11"],
+      "description": "Emission from the relaxed S1 is a strong, strongly allowed band of the same CT character, and the absorption-emission separation splits exactly into a solvent part and a solute-relaxation part.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_84798be840e349ab9a4e4353e2561d13/stdout.log",
+        "outputs/execution_jobs/job_5b75fc2879dd47dc90cef16ca329fb2a/stdout.log",
+        "outputs/execution_jobs/job_1411b40379e24e8494b9490ddfe4e5fd/outputs/analysis/derived_photophysics.json"
+      ],
+      "quantities": [
+        {"name": "emission_energy_equilibrium", "value": 2.1499, "unit": "eV", "conditions": "relaxed S1 minimum, C-PCM(1,2-ethanediol), CPCMEQ true", "definition": "vertical S1->S0 energy, DE(CIS)"},
+        {"name": "emission_wavelength_equilibrium", "value": 576.7, "unit": "nm", "conditions": "same", "definition": "1239.841984 eV nm / emission energy"},
+        {"name": "emission_oscillator_strength", "value": 2.153, "unit": "dimensionless", "conditions": "same", "definition": "electric-dipole oscillator strength of the emitting transition"},
+        {"name": "emission_leading_NTO_occupation", "value": 0.9562, "unit": "dimensionless", "conditions": "same", "definition": "occupation of the dominant natural transition orbital pair"},
+        {"name": "emission_charge_transfer_percent", "value": 99.6, "unit": "percent", "conditions": "same", "definition": "100 minus the percentage of the acceptor orbital on the dominant hole fragment"},
+        {"name": "emission_energy_non_equilibrium", "value": 2.3199, "unit": "eV", "conditions": "same geometry, CPCMEQ false", "definition": "vertical S1->S0 energy with frozen (fast-only) solvent response"},
+        {"name": "stokes_shift", "value": 0.4756, "unit": "eV", "conditions": "ethanediol model, absorption non-equilibrium vs emission equilibrium", "definition": "E(absorption S1) - E(emission)"},
+        {"name": "stokes_shift_wavenumber", "value": 3836.0, "unit": "cm-1", "conditions": "same", "definition": "same difference multiplied by 8065.544 cm-1/eV"},
+        {"name": "stokes_shift_wavelength", "value": 104.6, "unit": "nm", "conditions": "same", "definition": "emission wavelength minus absorption wavelength"},
+        {"name": "stokes_shift_solvent_part", "value": 0.1543, "unit": "eV", "conditions": "same", "definition": "E(S1, non-equilibrium) - E(S1, equilibrium) at the identical S0 geometry"},
+        {"name": "stokes_shift_solute_part", "value": 0.3213, "unit": "eV", "conditions": "same", "definition": "E(S1, equilibrium, S0 geometry) - E(S1, equilibrium, relaxed S1 geometry)"},
+        {"name": "stokes_shift_decomposition_residual", "value": 0.0, "unit": "eV", "conditions": "same", "definition": "closure check: stokes_shift - solvent part - solute part"},
+        {"name": "emission_to_absorption_energy_ratio", "value": 0.8189, "unit": "dimensionless", "conditions": "ethanediol model", "definition": "E(emission, equilibrium) / E(absorption)"},
+        {"name": "emission_over_absorption_oscillator_strength", "value": 0.904, "unit": "dimensionless", "conditions": "same", "definition": "f(emission) / f(absorption)"},
+        {"name": "next_state_gap_at_S1_geometry", "value": 0.888, "unit": "eV", "conditions": "relaxed S1 geometry, equilibrium C-PCM", "definition": "E(S2) - E(S1); the next state carries f = 0.225"}
+      ]
+    },
+    {
+      "evidence_id": "E7",
+      "investigation_ids": ["I9", "I4", "I5"],
+      "description": "The excited-state density redistribution shows the same qualitative physics as the orbital analysis - the indolium core loses about 0.3 electrons in solution and about 0.44 in the isolated molecule - but the two projections disagree on how the hole is shared between the donors, because in solution the two donor orbitals are themselves strongly mixed.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_552f2dd112674ef8bfc10155de956679/outputs/analysis/final_states_summary.json",
+        "outputs/execution_jobs/job_552f2dd112674ef8bfc10155de956679/outputs/analysis/final_orbital_fragment_populations.csv"
+      ],
+      "quantities": [
+        {"name": "mulliken_core_charge_change_S1_isolated", "value": -0.440, "unit": "elementary charge", "conditions": "Mulliken, unrelaxed S1 density minus ground state, isolated molecule", "definition": "net charge change of the indolium-core fragment on excitation"},
+        {"name": "mulliken_benzo_donor_charge_change_S1_isolated", "value": 0.547, "unit": "elementary charge", "conditions": "same", "definition": "net charge change of the fused-ring triarylamine fragment"},
+        {"name": "mulliken_core_charge_change_S1_ethanediol", "value": -0.294, "unit": "elementary charge", "conditions": "Mulliken, unrelaxed S1 density minus ground state, C-PCM(1,2-ethanediol)", "definition": "net charge change of the indolium-core fragment"},
+        {"name": "mulliken_styryl_donor_charge_change_S1_ethanediol", "value": 0.205, "unit": "elementary charge", "conditions": "same", "definition": "net charge change of the styryl-ring triarylamine fragment"},
+        {"name": "mulliken_benzo_donor_charge_change_S1_ethanediol", "value": 0.027, "unit": "elementary charge", "conditions": "same", "definition": "net charge change of the fused-ring triarylamine fragment"},
+        {"name": "mulliken_benzo_donor_fragment_weight_in_MO202_isolated", "value": 92.5, "unit": "percent", "conditions": "Loewdin population of MO 202, isolated molecule", "definition": "share of MO 202 on the fused-ring triarylamine"},
+        {"name": "mulliken_benzo_donor_fragment_weight_in_MO202_ethanediol", "value": 68.2, "unit": "percent", "conditions": "Loewdin population of MO 202, C-PCM(1,2-ethanediol)", "definition": "same share after solvation; the remaining 32% is spread over core, styryl donor and styryl phenyl"}
+      ]
+    },
+    {
+      "evidence_id": "E8",
+      "investigation_ids": ["I8"],
+      "description": "The charge-transfer energies are strongly functional-dependent, and a global hybrid both collapses the energies and re-orders which state is brightest; this fixes the systematic uncertainty on every reported energy.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_b1e567372519426baf2be8545bb8ab13/stdout.log",
+        "outputs/execution_jobs/job_dfa2096bd16b461fbc42a7a1f5e3164f/stdout.log"
+      ],
+      "quantities": [
+        {"name": "B3LYP_S1_energy_isolated", "value": 1.1005, "unit": "eV", "conditions": "B3LYP-D3BJ/def2-SVP TDA at the isolated-molecule S0 minimum", "definition": "vertical excitation energy of root 1"},
+        {"name": "B3LYP_S1_energy_ethanediol", "value": 1.9503, "unit": "eV", "conditions": "B3LYP, C-PCM(1,2-ethanediol)", "definition": "vertical excitation energy of root 1"},
+        {"name": "B3LYP_minus_CAM_B3LYP_isolated", "value": -1.235, "unit": "eV", "conditions": "same geometry", "definition": "E(S1, B3LYP) - E(S1, CAM-B3LYP)"},
+        {"name": "B3LYP_minus_CAM_B3LYP_ethanediol", "value": -0.675, "unit": "eV", "conditions": "same geometry", "definition": "E(S1, B3LYP) - E(S1, CAM-B3LYP)"},
+        {"name": "B3LYP_S2_oscillator_strength_isolated", "value": 1.858, "unit": "dimensionless", "conditions": "B3LYP, isolated molecule", "definition": "oscillator strength of the brightest B3LYP state (root 2), showing the intensity re-ordering"}
+      ]
+    },
+    {
+      "evidence_id": "E9",
+      "investigation_ids": ["I10"],
+      "description": "Energy-convention audit: ORCA prints a ground-state SCF total and a FINAL SINGLE POINT ENERGY that differ by the TDA excitation energy; every reported transition energy is a DE(CIS)/state energy and never a total energy or a Kohn-Sham gap.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_9fa95ee1438a4ca483c9b70ab189f57f/outputs/analysis/energy_bookkeeping.json"
+      ],
+      "quantities": [
+        {"name": "printed_single_point_energies_checked", "value": 26, "unit": "count", "conditions": "seven production and check logs", "definition": "number of FINAL SINGLE POINT ENERGY entries tested against SCF + DE(CIS) + D3(BJ)"},
+        {"name": "max_abs_identity_residual", "value": 5.6e-10, "unit": "hartree", "conditions": "same", "definition": "largest deviation from FINAL = SCF + DE(CIS) + E_disp"},
+        {"name": "scf_to_final_offset_emission_job", "value": 2.1499, "unit": "eV", "conditions": "equilibrium emission job", "definition": "FINAL SINGLE POINT ENERGY - ground-state SCF Total Energy; equals the transition energy"},
+        {"name": "max_state_vs_table_deviation", "value": 0.0005, "unit": "eV", "conditions": "five single-point logs", "definition": "largest difference between a TD-DFT state energy and the same row of the electric-dipole absorption table"}
+      ]
+    },
+    {
+      "evidence_id": "E10",
+      "investigation_ids": ["I11"],
+      "description": "Comparison with the supplied glycerol observations: the absolute band positions are displaced by about half an electronvolt in the same direction for both bands, while the dimensionless band separation (emission/absorption energy ratio) agrees to three decimal places.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_1411b40379e24e8494b9490ddfe4e5fd/outputs/analysis/derived_photophysics.csv",
+        "data/inputs/system.json"
+      ],
+      "quantities": [
+        {"name": "observed_absorption_energy", "value": 2.130, "unit": "eV", "conditions": "supplied observation, 582 nm in glycerol (converted, not computed)", "definition": "1239.841984 eV nm / 582 nm"},
+        {"name": "observed_emission_energy", "value": 1.746, "unit": "eV", "conditions": "supplied observation, 710 nm in glycerol (converted, not computed)", "definition": "1239.841984 eV nm / 710 nm"},
+        {"name": "observed_stokes_shift", "value": 0.384, "unit": "eV", "conditions": "from the two supplied wavelengths", "definition": "observed absorption energy - observed emission energy"},
+        {"name": "observed_emission_to_absorption_ratio", "value": 0.8197, "unit": "dimensionless", "conditions": "from the two supplied wavelengths", "definition": "observed emission energy / observed absorption energy"},
+        {"name": "computed_minus_observed_absorption", "value": 0.495, "unit": "eV", "conditions": "computed ethanediol value minus supplied glycerol value", "definition": "E(abs, ethanediol) - E(abs, observed); the two refer to different solvents"},
+        {"name": "computed_minus_observed_emission", "value": 0.404, "unit": "eV", "conditions": "same", "definition": "E(emission, ethanediol) - E(emission, observed)"},
+        {"name": "differential_offset_absorption_minus_emission", "value": 0.092, "unit": "eV", "conditions": "same", "definition": "difference of the two offsets above"},
+        {"name": "computed_over_observed_stokes_shift", "value": 1.238, "unit": "dimensionless", "conditions": "same", "definition": "computed Stokes shift / observed Stokes shift"},
+        {"name": "supplied_emission_feature_separation", "value": 0.161, "unit": "eV", "conditions": "supplied 650 and 710 nm features in ethanol/petroleum ether 1:9", "definition": "energy of the 650 nm feature minus energy of the 710 nm feature (1300 cm-1)"}
+      ]
+    },
+    {
+      "evidence_id": "E11",
+      "investigation_ids": ["I12"],
+      "description": "Sensitivity of the charge-transfer energies to the ground-state geometry: at the molecular-mechanics conformer the ethanediol S1 lies 0.80 eV above its value at the DFT minimum, so geometries matter as much as functionals.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_d4f2bda8c63740b28613a7ec4ae98b83/stdout.log",
+        "outputs/execution_jobs/job_901848f65ea24a6ca5ef72d6cc099d89/stdout.log",
+        "outputs/execution_jobs/job_e6d7d5c2a83745078e63590fdb0c2a51/stdout.log"
+      ],
+      "quantities": [
+        {"name": "CAM_B3LYP_S1_ethanediol_MMFF_geometry", "value": 3.4277, "unit": "eV", "conditions": "CAM-B3LYP-D3BJ/def2-SVP TDA, C-PCM(1,2-ethanediol), unoptimised MMFF94 conformer", "definition": "vertical excitation energy of root 1"},
+        {"name": "CAM_B3LYP_S1_isolated_MMFF_geometry", "value": 2.6434, "unit": "eV", "conditions": "same, no solvent", "definition": "vertical excitation energy of root 1"},
+        {"name": "geometry_induced_shift_ethanediol", "value": 0.80, "unit": "eV", "conditions": "difference between the MMFF and DFT-minimum values", "definition": "E(S1, MMFF geometry) - E(S1, DFT minimum)"}
+      ]
+    }
+  ],
+  "conclusions": [
+    {
+      "conclusion_id": "C1",
+      "statement": "The absorption of WG-1 is carried by donor-to-indolium charge-transfer excitations, not by a local indolium or bridge excitation and not by the HOMO-LUMO gap. In the isolated molecule two such transitions are strong and nearly degenerate (2.335 eV / 531.0 nm with f = 1.43 from the fused-ring triarylamine, and 2.752 eV / 450.5 nm with f = 1.14 from the styryl-ring triarylamine); in 1,2-ethanediol they merge into one dominant band at 2.626 eV / 472.1 nm with f = 2.38 and the second root drops to f = 0.12. The summed oscillator strength of the two lowest transitions is essentially conserved (2.57 versus 2.51), so the solvent redistributes intensity rather than creating or destroying it.",
+      "evidence_ids": ["E3", "E4", "E7"],
+      "scope_and_uncertainty": "CAM-B3LYP-D3BJ/def2-SVP TDA at B3LYP-optimised S0 minima, no counterion, continuum solvent only. Absolute energies carry a 0.68-1.24 eV functional uncertainty (B3LYP lowers them) and a ~0.8 eV geometry sensitivity, so only differences within one method are meaningful. The statement about which physical excitation carries the response is robust because it rests on natural-transition-orbital occupations of 0.94-0.97 and on fragment-resolved hole/electron compositions, not on root numbering."
+    },
+    {
+      "conclusion_id": "C2",
+      "statement": "Emission in the 1,2-ethanediol model comes from the relaxed minimum of that same CT state: at the optimised S1 geometry the vertical S1->S0 energy is 2.150 eV (576.7 nm) with f = 2.15, a leading NTO occupation of 0.956 and 99.6% charge transfer, i.e. the emitter is as strongly allowed as the absorber (f ratio 0.90). The Stokes shift of 0.476 eV (3836 cm^-1, 104.6 nm) decomposes exactly into 0.154 eV of solvent relaxation toward the excited-state charge distribution at the Franck-Condon geometry plus 0.321 eV of adiabatic solute relaxation; under a solvent-frozen-in-both-directions convention it would be 0.306 eV.",
+      "evidence_ids": ["E5", "E6"],
+      "scope_and_uncertainty": "The decomposition is exact arithmetic on three computed numbers but its physical split depends on the solvent-response convention; the non-equilibrium emission value (2.320 eV / 534.4 nm) shows how much that convention matters. The emission energy assumes the excited state relaxes adiabatically on a single surface; no vibronic structure, no barrier crossing and no lifetime are computed, so nothing is claimed about band shape or quantum yield."
+    },
+    {
+      "conclusion_id": "C3",
+      "statement": "The environment changes the charge-transfer state through the hole distribution, not through the acceptor. The indolium acceptor orbital (203a) keeps the same composition in both models (about 70% core plus 22-25% styryl phenyl, 0.4% on the donors), while the donor orbitals mix: MO 202 is 92.5% fused-ring triarylamine in the isolated molecule but only 68.2% in 1,2-ethanediol. Consistently, the Mulliken charge gain on excitation moves from 0.547 e on the fused-ring donor in the isolated molecule to 0.205 e on the styryl-ring donor in solution. The styryl bridge stays planar in both environments (torsion 179.4-179.9 deg), so no twisted conformation is involved.",
+      "evidence_ids": ["E4", "E5", "E7"],
+      "scope_and_uncertainty": "Two projections of the excited-state density are reported and they do not agree quantitatively: the configuration-weighted Loewdin hole is more evenly split between the donors (43% / 27%) than the Mulliken total-density change (0.03 e / 0.21 e). This disagreement is expected because in solution the canonical donor orbitals are themselves strongly mixed, which is precisely why a root index cannot serve as a state label; the qualitative conclusion (acceptor unchanged, donor-side redistribution) is common to both. Continuum solvation cannot represent specific hydrogen bonding or the iodide counterion, both of which could shift the balance."
+    },
+    {
+      "conclusion_id": "C4",
+      "statement": "The computed band separation reproduces the observed one: the emission-to-absorption energy ratio is 0.819 in the ethanediol model against 0.820 from the supplied 582/710 nm glycerol pair, and the Stokes shift is 1.24 times the observed value. The absolute positions, however, sit 0.495 eV (absorption) and 0.404 eV (emission) above the supplied glycerol values, a nearly common displacement. The observations therefore support the assignment of a single CT state with a large relaxation-induced separation, but they do not validate the absolute excitation energies, and the calculations do not reproduce the two emission features at 650 and 710 nm.",
+      "evidence_ids": ["E6", "E10"],
+      "scope_and_uncertainty": "The comparison crosses solvents (computed in 1,2-ethanediol, observed in glycerol) and the model omits the counterion, so a solvent-induced offset is expected and cannot be separated from functional error. Because the computed absorption is blueshifted relative to the observation, this model would also predict a blueshift on going from a non-polar medium to 1,2-ethanediol; no non-polar absorption wavelength was supplied, so the sign of the computed solvatochromism cannot be tested against experiment. The two observed emission features are 0.161 eV (1300 cm^-1) apart, a spacing compatible with either a vibronic progression or two species; no calculation here distinguishes those possibilities."
+    }
+  ],
+  "limitations": [
+    "The geometry optimisations used B3LYP-D3BJ/def2-SVP while all transition energies use CAM-B3LYP; the S0 minima are therefore not stationary points of the functional used for the spectra. The residual error is expected to be small for ground-state bond lengths but was not quantified by a CAM-B3LYP re-optimisation.",
+    "Only one conformer was carried through the production workflow (the lowest MMFF94 conformer of three). The two other conformers differ by only 0.017 kcal/mol in MMFF94, but the effect of conformer choice on the CT energies was not tested.",
+    "The chromophore was modelled as the bare monocation. The iodide counterion, specific hydrogen bonding, and any ion pairing are absent; C-PCM is a non-specific continuum model, whereas the experiments involve glycerol and ethanol/petroleum ether mixtures where specific solvation and viscosity are likely important.",
+    "The observed environments (glycerol; ethanol/petroleum ether 1:9) differ from the modelled one (1,2-ethanediol). No calculation was performed in glycerol or in a petroleum-ether-like low-polarity medium, so the computed environment shift cannot be compared directly with the reported environment dependence of the emission.",
+    "Only vertical transitions and one adiabatic S1 minimum were computed. There is no vibronic or Franck-Condon calculation, no emission band shape, no radiative or non-radiative rate, and therefore no statement about quantum yield, lifetime, or the origin of the 650/710 nm pair.",
+    "Viscosity-dependent rates, aggregate dynamics, twisted-state pathways and biological performance were outside the requested scope and were not calculated; no mechanism involving them is asserted.",
+    "The absolute CT energies are functional- and geometry-sensitive: B3LYP lowers S1 by 0.68-1.24 eV relative to CAM-B3LYP, and the molecular-mechanics geometry raises the solution S1 by 0.80 eV relative to the DFT minimum. Reported numbers are meaningful only as differences within the CAM-B3LYP/DFT-geometry protocol.",
+    "The Kohn-Sham HOMO-LUMO gaps (3.25 eV isolated, 4.37 eV in 1,2-ethanediol) are reported only to demonstrate that they are not the excitation energies; they are 0.92-1.75 eV larger than the corresponding S1 energies and were not used as optical quantities.",
+    "Excited-state Mulliken fragment charges are single-point quantities of the unrelaxed S1 density and are not corrected for basis-set dependence; they are used qualitatively (sign and relative size), and are reported alongside the Loewdin configuration analysis precisely because the two projections differ."
+  ],
+  "reproducibility": {
+    "software": [
+      "ORCA 6.1.1 (release, git 487d211c; TD-DFT/TDA, RIJCOSX, C-PCM/LR-CPCM)",
+      "RDKit 2025.09.5 (ETKDGv3 embedding, MMFF94, graph-based fragment definition)",
+      "Python 3 with NumPy 2.4.6 (analysis programs, run as managed jobs)",
+      "xtb 6.7.1 (GFN2-xTB single geometry relaxation, superseded and not used for any reported number)"
+    ],
+    "model_and_settings": "WG-1 monocation C56H50N3+ (109 atoms), E styryl configuration, iodide omitted. Ground-state geometries: B3LYP-D3BJ/def2-SVP with def2/J and RIJCOSX, TightSCF, Opt, C-PCM(gas / 1,2-ethanediol). Vertical excitations and emission: CAM-B3LYP-D3BJ/def2-SVP (def2/J, RIJCOSX, TightSCF), TDA, 8-12 roots, DoNTO with NTO thresholds 5e-4, UPOP, Loewdin reduced orbital populations, C-PCM(1,2-ethanediol) with non-equilibrium response for vertical absorption and CPCMEQ true/false for emission. Excited-state minimum: CAM-B3LYP TDA analytic gradients, IRoot 1, FollowIRoot true, equilibrium C-PCM, 12 cycles. Functional check: B3LYP-D3BJ/def2-SVP TDA, 10 roots, same geometries. No thermochemistry was run; all quantities are 0 K electronic energies and no temperature-dependent population was computed. Resource envelope used: single jobs of 2-28 MPI processes and 4-61 GB, all within the 48-core / 200 GB task budget; the seven ORCA jobs took 22-467 min each, about 22.6 h of serial wall time in total.",
+    "artifact_index": [
+      "data/inputs/system.json",
+      "code/build_wg1_structure.py",
+      "code/analyze_orca_outputs.py",
+      "code/energy_bookkeeping.py",
+      "code/derive_photophysics.py",
+      "code/orca/s0_gas_opt.inp",
+      "code/orca/s0_ethanediol_opt.inp",
+      "code/orca/prod_gas_vertical.inp",
+      "code/orca/prod_ediol_vertical.inp",
+      "code/orca/prod_ediol_s1_opt.inp",
+      "code/orca/prod_ediol_emission_eq.inp",
+      "code/orca/prod_ediol_emission_noneq.inp",
+      "code/orca/check_b3lyp_gas_vertical.inp",
+      "code/orca/check_b3lyp_ediol_vertical.inp",
+      "code/orca/pilot_tda_camb3lyp_gas.inp",
+      "code/orca/pilot_tda_camb3lyp_ediol.inp",
+      "code/orca/pilot_tda_b3lyp_gas.inp",
+      "code/orca/pilot_tda_b3lyp_ediol.inp",
+      "outputs/structures/wg1_conf0.xyz",
+      "outputs/structures/wg1_s0_gas_opt.xyz",
+      "outputs/structures/wg1_s0_ediol_opt.xyz",
+      "outputs/structures/wg1_s1_relaxed_ediol.xyz",
+      "outputs/execution_jobs/job_34795da48081418887ad3af4cc3c4193/outputs/wg1_conformer_report.json",
+      "outputs/execution_jobs/job_0e4be3f1329a49db9161e63d967aa51a/stdout.log",
+      "outputs/execution_jobs/job_51ab56f2044e4e688b3ae23ff0bc4b88/stdout.log",
+      "outputs/execution_jobs/job_7f92e515dad24a6d96d663cda2b42e78/stdout.log",
+      "outputs/execution_jobs/job_c0d646a02ef443d58ed0a2d0955dfe75/stdout.log",
+      "outputs/execution_jobs/job_f4f8517a799d420681bb66452b23ee7d/stdout.log",
+      "outputs/execution_jobs/job_f4f8517a799d420681bb66452b23ee7d/prod_ediol_s1_opt.xyz",
+      "outputs/execution_jobs/job_84798be840e349ab9a4e4353e2561d13/stdout.log",
+      "outputs/execution_jobs/job_5b75fc2879dd47dc90cef16ca329fb2a/stdout.log",
+      "outputs/execution_jobs/job_b1e567372519426baf2be8545bb8ab13/stdout.log",
+      "outputs/execution_jobs/job_dfa2096bd16b461fbc42a7a1f5e3164f/stdout.log",
+      "outputs/execution_jobs/job_901848f65ea24a6ca5ef72d6cc099d89/stdout.log",
+      "outputs/execution_jobs/job_d4f2bda8c63740b28613a7ec4ae98b83/stdout.log",
+      "outputs/execution_jobs/job_2850802d2c37483d83b2d970829e3cc9/stdout.log",
+      "outputs/execution_jobs/job_e6d7d5c2a83745078e63590fdb0c2a51/stdout.log",
+      "outputs/execution_jobs/job_552f2dd112674ef8bfc10155de956679/outputs/analysis/final_states_summary.json",
+      "outputs/execution_jobs/job_552f2dd112674ef8bfc10155de956679/outputs/analysis/final_state_table.csv",
+      "outputs/execution_jobs/job_552f2dd112674ef8bfc10155de956679/outputs/analysis/final_orbital_fragment_populations.csv",
+      "outputs/execution_jobs/job_9fa95ee1438a4ca483c9b70ab189f57f/outputs/analysis/energy_bookkeeping.json",
+      "outputs/execution_jobs/job_1411b40379e24e8494b9490ddfe4e5fd/outputs/analysis/derived_photophysics.json",
+      "outputs/execution_jobs/job_1411b40379e24e8494b9490ddfe4e5fd/outputs/analysis/derived_photophysics.csv",
+      "outputs/execution_jobs/job_1f54175d9f484594afce30037044d49e/stderr.log",
+      "outputs/execution_jobs/job_cb3bb5ff1fbe4737b397c5582fb705e5/stderr.log",
+      "outputs/execution_jobs/job_d40e8a28544c42caa2c934ee23d5d5c1/stderr.log"
+    ]
+  }
+}

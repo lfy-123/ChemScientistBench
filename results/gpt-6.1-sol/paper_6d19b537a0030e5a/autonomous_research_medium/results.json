@@ -1,0 +1,265 @@
+{
+  "schema_version": "research-submission/v1-20261014",
+  "hypotheses": [
+    {
+      "hypothesis_id": "H1",
+      "statement": "Trimethylamine N-oxide removes CO from the C_A tricarbonyl to generate a dicarbonyl catalyst that cleaves H2 cooperatively across Fe and the cyclopentadienone oxygen, yielding an Fe-H/ligand-OH pair.",
+      "status": "supported as a working mechanism; direct TMAO/CO activation step not calculated"
+    },
+    {
+      "hypothesis_id": "H2",
+      "statement": "Substrate carbonyl oxygen associates with the organized Fe catalyst and receives proton from ligand OH while carbonyl carbon receives hydride from Fe-H; the product alcohol dissociates as the dicarbonyl catalyst is restored.",
+      "status": "supported by full-catalyst GFN2-xTB transition structures and endpoint connections; DFT refinement is partial"
+    },
+    {
+      "hypothesis_id": "H3",
+      "statement": "The best-supported primary product prediction is the R silyl alcohol, based on the lower R local GFN2 barrier and slightly lower refined r2SCAN-3c R-transfer saddle free energy; the competing GFN2 absolute-saddle comparison favors S, so the sign remains uncertain.",
+      "status": "low-confidence, conformer-sensitive prediction; not an experimental er prediction"
+    },
+    {
+      "hypothesis_id": "H4",
+      "statement": "Once H2 has generated the active hydride/proton pair, productive turnover is more likely limited by product release and catalyst reorganization/CO-state management than by H2 cleavage or the local carbonyl-transfer event.",
+      "status": "conditional hypothesis; no validated release or CO-association barrier and no rate data"
+    }
+  ],
+  "investigations": [
+    {
+      "investigation_id": "I1",
+      "purpose": "Rebuild PI1-PI3 identities, verify the acylsilane bond and explicit product/catalyst stereochemistry, and prepare C_A conformers and catalytic states.",
+      "method": "RDKit graph construction and CIP assignment; GFN2-xTB conformer screening; neutral charge and declared singlet starting model.",
+      "status": "completed",
+      "artifact_paths": ["research/models/build_summary.json", "research/models/generated/metadata.json", "research/plans/plan.md"],
+      "outcome": "PI1 retains a direct C(=O)-Si bond; C_A ligand stereocenters are S,S. The alcohol is C10H16OSi. Explicit product structures assign S to C[Si](C)(C)[C@H](O)c1ccccc1 and R to C[Si](C)(C)[C@@H](O)c1ccccc1.",
+      "next_decision": "Use only C_A and the specified H2/acylsilane conditions; use the neutral singlet as a starting-state model and assess later states independently."
+    },
+    {
+      "investigation_id": "I2",
+      "purpose": "Test a cooperative H2-cleavage step and select a working electronic-state pathway.",
+      "method": "GFN2-xTB screening, ORCA 6.1.1 r2SCAN-3c/CPCM(toluene) optimizations and vertical singlet/triplet calculations, with charge 0 and explicit multiplicity.",
+      "status": "partial",
+      "artifact_paths": ["research/thermo/unsat_1/summary.json", "research/thermo/unsat_3/summary.json", "research/thermo/hydride_1/summary.json", "research/native/H2_constrained/stdout.log", "research/dft_inputs/h2_constrained.inp", "research/failures/H2_TS_OptTS_Mode_syntax_error.log", "research/failures/H2_TS_OptTS_Mode_syntax_error_v2.log"],
+      "outcome": "Singlet dicarbonyl plus H2 gives an optimized neutral singlet ligand-OH/Fe-H species. The corresponding reaction free energy is strongly favorable, but two attempts at an unconstrained DFT H2 saddle failed on input syntax; a corrected lowest-mode search remains active. Vertical triplets of three dicarbonyl conformers lie about 12.2-30.8 kcal/mol above the matched singlets.",
+      "next_decision": "Treat singlet as a conditional working pathway; do not infer spin-crossing rates or an H2 activation barrier."
+    },
+    {
+      "investigation_id": "I3",
+      "purpose": "Calculate thermochemical reference reactions and close a catalytic thermodynamic cycle.",
+      "method": "ORCA 6.1.1 r2SCAN-3c/CPCM(toluene), neutral singlets, 353.15 K RRHO thermochemistry at 1 atm, with ideal-gas 1 M corrections stated explicitly.",
+      "status": "completed",
+      "artifact_paths": ["research/analysis/dft_minima.json", "outputs/execution_jobs/job_fe043f41c7454594a7c930254b719c2e/outputs/summary.json", "research/thermo/substrate/summary.json", "research/thermo/h2/summary.json", "research/thermo/hydride_1/summary.json", "research/thermo/product_R/summary.json"],
+      "outcome": "For substrate + H2 -> alcohol, ΔE=-23.066 kcal/mol and ΔG=-6.194 kcal/mol at 1 atm (-8.557 kcal/mol for all species at 1 M). For dicarbonyl + H2 -> ligand-OH/Fe-H, ΔE=-31.245 and ΔG=-14.422 kcal/mol at 1 atm (-16.785 kcal/mol at 1 M). The reverse catalytic hydride-transfer thermochemical reaction is +8.228 kcal/mol in ΔG at 1 atm; adding it to H2 activation reproduces the net substrate hydrogenation free energy.",
+      "next_decision": "Keep reaction free energies separate from local or overall activation energies."
+    },
+    {
+      "investigation_id": "I4",
+      "purpose": "Locate and compare S- and R-forming transfer pathways in full C_A models, inspect their modes and endpoints, and refine high-priority candidates.",
+      "method": "Full-catalyst GFN2-xTB dimer/transition-state searches and endpoint optimizations; ORCA 6.1.1 r2SCAN-3c/CPCM(toluene) OptTS/Freq with full initial Hessian at 353.15 K.",
+      "status": "partial",
+      "artifact_paths": ["research/ts_S_gfn2/summary.json", "research/ts_R_gfn2/summary.json", "research/analysis/transfer_comparison.json", "research/native/S_ts_final/stdout.log", "research/native/S_ts_final/input.hess", "research/native/R_ts_prefinal/stdout.log", "research/native/R_ts_prefinal/prefinal_hessian.hess"],
+      "outcome": "The GFN2 S- and R-forming saddles each have one substantial imaginary mode and converged opposite-direction endpoint optimizations that give the corresponding product CIP assignments. Their absolute electronic saddle gap is 1.421 kcal/mol favoring S; 353.15 K RRHO gaps are 1.012-1.084 kcal/mol depending on low-frequency cutoff. Conditional local GFN2 barriers favor R by 0.480 kcal/mol electronically. ORCA r2SCAN-3c/CPCM(toluene) refinements for both configurations converged in geometry and final frequency jobs; each final Hessian has one substantial imaginary mode (-302.71 cm-1 S, -308.51 cm-1 R). The refined R-S electronic gap is -0.295 kcal/mol and the free-energy gap is -0.320 kcal/mol, favoring R. GFN2 opposite-direction endpoint connectivity was verified for both; DFT downhill connections remain incomplete.",
+      "next_decision": "Use R as a tentative best estimate because refined DFT energies and conditional local GFN2 barriers favor R, while retaining the conflicting GFN2 absolute-saddle preference for S."
+    },
+    {
+      "investigation_id": "I5",
+      "purpose": "Compare candidate catalytic turnover components and assess how catalyst folding/release can affect turnover and enantiodiscrimination.",
+      "method": "GFN2-xTB local barriers, 353.15 K RRHO sensitivities, fragment strain/interaction decomposition, interfragment contacts, and relaxed product-release scans; compare with DFT reaction thermochemistry.",
+      "status": "partial",
+      "artifact_paths": ["outputs/execution_jobs/job_fe043f41c7454594a7c930254b719c2e/outputs/summary.json", "research/analysis/transfer_comparison.json", "research/product_release/summary.json", "research/ts_S_gfn2/summary.json", "research/ts_R_gfn2/summary.json"],
+      "outcome": "Conditional xTB local electronic barriers from separately optimized bound complexes are 2.364 kcal/mol (S) and 1.884 kcal/mol (R), with RRHO cutoff-dependent local ΔG‡ ranges 2.68-4.72 and 1.73-3.17 kcal/mol, respectively. Release to a relaxed folded dicarbonyl/product reference costs 1.68 kcal/mol electronically, whereas the analogous relaxed/open-catalyst endpoint is 28.54 kcal/mol higher. Neither release comparison is a validated barrier.",
+      "next_decision": "Identify release/reorganization or CO-state management as a plausible conditional turnover gate, while leaving the true rate-limiting step unresolved."
+    },
+    {
+      "investigation_id": "I6",
+      "purpose": "Recover saved submissions, inspect active and terminal jobs, and preserve failed/partial calculation records without replaying unchanged requests.",
+      "method": "Chemistry MCP list/lookup/wait/collect operations; inspected receipts, termination states, logs, resource records, and retained original evidence paths.",
+      "status": "completed",
+      "artifact_paths": ["research/plans/plan.md", "research/failures/H2_TS_OptTS_Mode_syntax_error.log", "research/failures/H2_TS_OptTS_Mode_syntax_error_v2.log", "research/native/R_ts_prefinal/stdout.log", "research/native/S_ts_final/stdout.log"],
+      "outcome": "At the 2026-12-20 09:05 UTC reconciliation, the saved record contained 115 jobs: 95 succeeded, 10 failed, 7 were cancelled and 3 were running. The three active original submissions were looked up by key: the corrected H2 saddle search and both S-transfer DFT downhill connection optimizations remain running. No replacement was submitted. Three older result indexes are inaccessible and were not treated as evidence. The saved S-transfer refinement succeeded. The first R-transfer OptTS/Freq run terminated after geometry convergence when its final Hessian exceeded memory; the separate final R Hessian completed. Two earlier H2 OptTS attempts failed on ORCA input syntax.",
+      "next_decision": "Use only accessible, checked outputs as scientific evidence; leave active H2/DFT-connection results pending and report the inaccessible indexes as unavailable."
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "E1",
+      "investigation_ids": ["I1"],
+      "description": "Identity and CIP audit for the direct acylsilane, C_A catalyst and both explicit alcohol enantiomers.",
+      "artifact_paths": ["research/models/build_summary.json", "research/models/generated/metadata.json"],
+      "quantities": [
+        {"name": "product_formula", "value": null, "unit": "formula", "conditions": "PI1/PI2 graph-derived product", "definition": "C10H16OSi; formula is textual and value is null by schema convention."},
+        {"name": "product_S_smiles", "value": null, "unit": "SMILES", "conditions": "CIP-assigned product model", "definition": "C[Si](C)(C)[C@H](O)c1ccccc1; carbinol center CIP S."},
+        {"name": "product_R_smiles", "value": null, "unit": "SMILES", "conditions": "CIP-assigned product model", "definition": "C[Si](C)(C)[C@@H](O)c1ccccc1; carbinol center CIP R."}
+      ]
+    },
+    {
+      "evidence_id": "E2",
+      "investigation_ids": ["I2", "I3"],
+      "description": "DFT thermochemistry for substrate hydrogenation and catalyst H2 activation, using the complete stoichiometric sums shown in the report.",
+      "artifact_paths": ["research/analysis/dft_minima.json", "outputs/execution_jobs/job_fe043f41c7454594a7c930254b719c2e/outputs/summary.json"],
+      "quantities": [
+        {"name": "ΔE substrate + H2 -> alcohol", "value": -23.066, "unit": "kcal/mol", "conditions": "r2SCAN-3c/CPCM(toluene), 353.15 K species, charge 0 singlets", "definition": "E(product)-E(substrate)-E(H2), 627.509474 kcal mol-1 Eh-1."},
+        {"name": "ΔG substrate + H2 -> alcohol, 1 atm", "value": -6.194, "unit": "kcal/mol", "conditions": "r2SCAN-3c/CPCM(toluene), 353.15 K, 1 atm ideal-gas RRHO", "definition": "G(product)-G(substrate)-G(H2)."},
+        {"name": "ΔG substrate + H2 -> alcohol, 1 M", "value": -8.557, "unit": "kcal/mol", "conditions": "353.15 K; 1 M ideal-gas standard-state correction for Δn=-1", "definition": "1 atm result + Δn RT ln(0.082057366 T)."},
+        {"name": "ΔE dicarbonyl + H2 -> Fe-H/ligand-OH", "value": -31.245, "unit": "kcal/mol", "conditions": "r2SCAN-3c/CPCM(toluene), 353.15 K species, charge 0 singlets", "definition": "E(hydride/proton pair)-E(dicarbonyl)-E(H2); reaction energy, not barrier."},
+        {"name": "ΔG dicarbonyl + H2 -> Fe-H/ligand-OH, 1 atm", "value": -14.422, "unit": "kcal/mol", "conditions": "r2SCAN-3c/CPCM(toluene), 353.15 K, 1 atm RRHO", "definition": "G(hydride/proton pair)-G(dicarbonyl)-G(H2); reaction free energy, not activation free energy."},
+        {"name": "ΔG dicarbonyl + H2 -> Fe-H/ligand-OH, 1 M", "value": -16.785, "unit": "kcal/mol", "conditions": "353.15 K; 1 M correction for Δn=-1", "definition": "1 atm result + Δn RT ln(0.082057366 T)."},
+        {"name": "RT ln(30) for H2 pressure", "value": 2.387, "unit": "kcal/mol", "conditions": "353.15 K, hydrogen fugacity approximated by 30 atm ideal-gas pressure", "definition": "Pressure contribution to chemical potential of H2; increases favorability of reactions consuming H2 by 2.387 kcal/mol."}
+      ]
+    },
+    {
+      "evidence_id": "E3",
+      "investigation_ids": ["I3"],
+      "description": "Thermodynamic-cycle closure for hydride/proton transfer and overall hydrogenation.",
+      "artifact_paths": ["outputs/execution_jobs/job_fe043f41c7454594a7c930254b719c2e/outputs/summary.json", "research/analysis/dft_minima.json"],
+      "quantities": [
+        {"name": "ΔG Fe-H/ligand-OH + substrate -> dicarbonyl + alcohol", "value": 8.228, "unit": "kcal/mol", "conditions": "r2SCAN-3c/CPCM(toluene), 353.15 K, 1 atm ideal-gas RRHO", "definition": "G(dicarbonyl)+G(alcohol)-G(Fe-H/ligand-OH)-G(substrate); Δn=0."},
+        {"name": "cycle sum", "value": -6.194, "unit": "kcal/mol", "conditions": "353.15 K, 1 atm", "definition": "-14.422 kcal/mol H2 activation + 8.228 kcal/mol transfer/product release = -6.194 kcal/mol net substrate hydrogenation."}
+      ]
+    },
+    {
+      "evidence_id": "E4",
+      "investigation_ids": ["I4"],
+      "description": "Full-catalyst GFN2-xTB transfer saddles, one substantial imaginary mode each, downhill endpoint optimization, and product CIP identity.",
+      "artifact_paths": ["research/ts_S_gfn2/summary.json", "research/ts_R_gfn2/summary.json", "research/analysis/transfer_comparison.json"],
+      "quantities": [
+        {"name": "E_R_TS minus E_S_TS", "value": 1.421, "unit": "kcal/mol", "conditions": "GFN2-xTB, gas phase, neutral singlet full-catalyst complexes", "definition": "Electronic energy difference between separately optimized S- and R-forming transfer saddles; positive favors S."},
+        {"name": "ΔG_R_TS minus ΔG_S_TS, cutoff 0", "value": 1.012, "unit": "kcal/mol", "conditions": "GFN2-xTB RRHO, 353.15 K, 1 M, no low-frequency cutoff", "definition": "Single-conformer saddle Gibbs-energy difference; not experimental er."},
+        {"name": "ΔG_R_TS minus ΔG_S_TS, cutoff 100 cm-1", "value": 1.084, "unit": "kcal/mol", "conditions": "GFN2-xTB RRHO, 353.15 K, 1 M, 100 cm-1 floor", "definition": "Frequency-cutoff sensitivity comparison; not experimental er."},
+        {"name": "imaginary mode count per GFN2 transfer saddle", "value": 1, "unit": "modes", "conditions": "GFN2-xTB full catalyst, modes >40 cm-1 imaginary", "definition": "One substantial imaginary mode; both signs were displaced and separately optimized to reactant-like and product-like endpoints."},
+        {"name": "r2SCAN-3c single-point E_R minus E_S", "value": 0.084, "unit": "kcal/mol", "conditions": "CPCM(toluene), neutral singlet, single points on GFN2 saddle geometries", "definition": "Near-degenerate higher-level single-point comparison; not a refined TS barrier."}
+      ]
+    },
+    {
+      "evidence_id": "E5",
+      "investigation_ids": ["I4"],
+      "description": "Balanced ORCA r2SCAN-3c/CPCM(toluene) S- and R-transfer refinements with optimized structures, final Hessians and matched saddle energy comparisons.",
+      "artifact_paths": ["research/native/S_ts_final/stdout.log", "research/native/S_ts_final/input.hess", "research/native/R_ts_final/stdout.log", "research/native/R_ts_final/input.hess", "research/analysis/integrated_evidence.json"],
+      "quantities": [
+        {"name": "S-forming DFT final imaginary frequency", "value": -302.71, "unit": "cm-1", "conditions": "ORCA 6.1.1 r2SCAN-3c/CPCM(toluene), charge 0 multiplicity 1, final Hessian after optimization convergence", "definition": "One substantial negative harmonic frequency in final frequency block; requires reaction-mode endpoint confirmation for a DFT TS claim."},
+        {"name": "R-forming DFT final imaginary frequency", "value": -308.51, "unit": "cm-1", "conditions": "ORCA 6.1.1 r2SCAN-3c/CPCM(toluene), charge 0 multiplicity 1; final Hessian on coordinates matching converged R OptTS geometry", "definition": "One substantial negative harmonic frequency; optimized geometry match verified by exact XYZ SHA256."},
+        {"name": "DFT refined E_R minus E_S", "value": -0.295, "unit": "kcal/mol", "conditions": "r2SCAN-3c/CPCM(toluene), neutral singlets, final optimized TS geometries", "definition": "E(R-forming saddle)-E(S-forming saddle); slight one-conformer preference for R."},
+        {"name": "DFT refined G_R minus G_S", "value": -0.320, "unit": "kcal/mol", "conditions": "r2SCAN-3c/CPCM(toluene), neutral singlets, 353.15 K and 1 atm RRHO", "definition": "G(R-forming saddle)-G(S-forming saddle); slight one-conformer preference for R."}
+      ]
+    },
+    {
+      "evidence_id": "E6",
+      "investigation_ids": ["I4", "I5"],
+      "description": "Conditional local barrier and transition-state distortion/interaction comparison for the two GFN2 transfer conformers.",
+      "artifact_paths": ["outputs/execution_jobs/job_fe043f41c7454594a7c930254b719c2e/outputs/summary.json", "research/analysis/transfer_comparison.json"],
+      "quantities": [
+        {"name": "S local electronic barrier", "value": 2.364, "unit": "kcal/mol", "conditions": "GFN2-xTB, neutral singlet, gas phase; from the optimized S reactant complex", "definition": "E(S-forming saddle)-E(S encounter complex); conditional local barrier, not an overall energy height."},
+        {"name": "R local electronic barrier", "value": 1.884, "unit": "kcal/mol", "conditions": "GFN2-xTB, neutral singlet, gas phase; from the optimized R reactant complex", "definition": "E(R-forming saddle)-E(R encounter complex); conditional local barrier, not an overall energy height."},
+        {"name": "S local ΔG‡ cutoff range", "value": 2.683, "unit": "kcal/mol; 4.723 upper", "conditions": "GFN2-xTB RRHO, 353.15 K, 1 M, frequency floors 100 and 0 cm-1", "definition": "Cutoff-dependent local barrier; S/R ordering reverses relative to absolute saddle energies."},
+        {"name": "R local ΔG‡ cutoff range", "value": 1.734, "unit": "kcal/mol; 3.168 upper", "conditions": "GFN2-xTB RRHO, 353.15 K, 1 M, frequency floors 100 and 0 cm-1", "definition": "Cutoff-dependent local barrier; conditional on this R encounter conformer."},
+        {"name": "S catalyst strain / substrate strain / interaction", "value": 4.726, "unit": "kcal/mol catalyst strain; 7.605 substrate strain; -29.316 interaction", "conditions": "GFN2-xTB fixed-fragment decomposition at S-forming saddle", "definition": "Strain plus interaction relative to relaxed hydride and substrate fragments; total relative energy -16.984 kcal/mol."},
+        {"name": "R catalyst strain / substrate strain / interaction", "value": 6.618, "unit": "kcal/mol catalyst strain; 7.959 substrate strain; -30.140 interaction", "conditions": "GFN2-xTB fixed-fragment decomposition at R-forming saddle", "definition": "Strain plus interaction relative to relaxed hydride and substrate fragments; total relative energy -15.563 kcal/mol."}
+      ]
+    },
+    {
+      "evidence_id": "E7",
+      "investigation_ids": ["I5"],
+      "description": "Product release coordinates distinguish a relaxed folded catalyst endpoint from a more open catalyst geometry.",
+      "artifact_paths": ["research/product_release/summary.json", "research/product_release/files/release3.0.log", "research/product_release/files/release8.0.log"],
+      "quantities": [
+        {"name": "release to relaxed folded dicarbonyl + alcohol", "value": 1.680, "unit": "kcal/mol", "conditions": "GFN2-xTB electronic energies, 300 K electronic temperature; endpoint minus bound-product complex", "definition": "Endpoint energy difference, not a transition-state barrier."},
+        {"name": "release to open catalyst + alcohol endpoint", "value": 28.540, "unit": "kcal/mol", "conditions": "GFN2-xTB electronic energies, 300 K electronic temperature; endpoint minus bound-product complex", "definition": "Open/folded organization comparison, not a validated release barrier."}
+      ]
+    },
+    {
+      "evidence_id": "E8",
+      "investigation_ids": ["I2"],
+      "description": "Matched vertical triplet-minus-singlet electronic gaps for three neutral C_A dicarbonyl conformers.",
+      "artifact_paths": ["outputs/execution_jobs/job_2b3c1e328cf441d6a6a848dd0f65d5c1/_tool_artifacts/objects/art_f5274d7537bd411ab4d7ecf80a52461f.json", "outputs/execution_jobs/job_412e70f99467459c99a798a1de0e25c1/_tool_artifacts/objects/art_281a731128a349b6beb9a3fc419ec5bd.json", "outputs/execution_jobs/job_48ed83b49c4d4cd781143bcb8a322a64/_tool_artifacts/objects/art_0bf6794ece604786aff8bde272c6a7c2.json", "outputs/execution_jobs/job_8e571c05a21d47d3b889923bc1ab1ad5/_tool_artifacts/objects/art_a76186e7e841471e9ddbe4bb4b2f88f9.json", "outputs/execution_jobs/job_e5359e336f1b41ee84699f73c230863b/_tool_artifacts/objects/art_89cc69b9d4234cfea0ba52206ca51757.json", "outputs/execution_jobs/job_e4ff7911ecdc4125a029fac6463cebae/_tool_artifacts/objects/art_9fdacadde090481eaa98dd87884fe08e.json"],
+      "quantities": [
+        {"name": "vertical triplet gaps across conformers", "value": 12.18, "unit": "kcal/mol (minimum); 30.77 kcal/mol (maximum)", "conditions": "ORCA r2SCAN-3c/CPCM(toluene), neutral, triplet single points on corresponding singlet geometries", "definition": "E(T1)-E(S0), matched conformer pairs; no crossing rate information."}
+      ]
+    }
+  ],
+  "conclusions": [
+    {
+      "conclusion_id": "C1",
+      "statement": "For C_A under H2, a plausible cooperative catalytic cycle begins with CO loss from the tricarbonyl, then singlet dicarbonyl H2 cleavage produces Fe-H and ligand-OH. The substrate carbonyl is reduced by hydride delivery to carbon and ligand proton delivery to oxygen; product release returns the dicarbonyl for another H2 activation event.",
+      "evidence_ids": ["E2", "E3", "E4", "E5"],
+      "scope_and_uncertainty": "Dicarbonyl formation by TMAO-mediated CO scavenging is a mechanistic hypothesis rather than a calculated step. DFT H2 saddle is unresolved. GFN2 transfer saddles have frequency and endpoint checks; the S DFT candidate has a final single imaginary mode but lacks a completed DFT IRC. Productive return means return to the modeled dicarbonyl active state, not a demonstrated tricarbonyl re-formation."
+    },
+    {
+      "conclusion_id": "C2",
+      "statement": "H2 cleavage is thermodynamically favorable (ΔG=-14.422 kcal/mol at the 1 atm molecular standard state; -16.785 kcal/mol at 1 M) and the two bound-complex GFN2 local transfer barriers are small (1.884-2.364 kcal/mol). A plausible conditional turnover gate is product release/catalyst reorganization or CO-state management, because a relaxed open release endpoint is 28.540 kcal/mol above the bound product whereas a relaxed folded endpoint is only 1.680 kcal/mol above it.",
+      "evidence_ids": ["E2", "E3", "E6", "E7"],
+      "scope_and_uncertainty": "The reaction free energy is not the H2 activation barrier. The transfer barriers are model- and conformer-specific local quantities, and release values are relaxed endpoint energy differences rather than activation barriers. Without validated barriers for H2 cleavage, release, CO binding, and experimental kinetics, this is a conditional bottleneck assessment and not a rate-determining-step assignment."
+    },
+    {
+      "conclusion_id": "C3",
+      "statement": "Tentatively predict the primary product to be (R)-phenyl(trimethylsilyl)methanol, C[Si](C)(C)[C@@H](O)c1ccccc1. The S enantiomer is C[Si](C)(C)[C@H](O)c1ccccc1. The carbinol CIP order is Si > O > phenyl > H.",
+      "evidence_ids": ["E1", "E4", "E5", "E6"],
+      "scope_and_uncertainty": "Low-confidence absolute-configuration prediction: local GFN2 barriers favor R and the two optimized ORCA r2SCAN-3c candidates favor R by only 0.295 kcal/mol electronically and 0.320 kcal/mol in 353.15 K RRHO free energy, while a GFN2 absolute-saddle comparison favors S by 1.421 kcal/mol. The supplied 86:14 er is unsigned and cannot validate absolute configuration or calibrate these one-conformer gaps."
+    },
+    {
+      "conclusion_id": "C4",
+      "statement": "The C_A S,S ligand organizes the substrate through a folded pocket and short catalyst-O···substrate-O contact (~2.52 Å) as C-H and O-H bonds form. For the selected GFN2 saddles, the S approach pays lower catalyst and substrate deformation (4.726 and 7.605 kcal/mol versus 6.618 and 7.959 for R), although R has the more favorable interaction term (-30.140 versus -29.316 kcal/mol). This makes the GFN2 S absolute saddle 1.421 kcal/mol lower than R, but local GFN2 barriers and refined DFT saddle energies favor R, showing that organization and reference conformers control the small discrimination.",
+      "evidence_ids": ["E4", "E6", "E7"],
+      "scope_and_uncertainty": "This distortion/interaction interpretation applies to selected gas-phase GFN2 conformers, not an ensemble-averaged free-energy prediction. The opposite local/absolute and DFT/GFN2 orderings show that the favored sign is model- and conformer-sensitive. The folded/open endpoint difference indicates conformational control but does not establish populations or rates in toluene."
+    },
+    {
+      "conclusion_id": "C5",
+      "statement": "A neutral singlet pathway is a defensible working model for the precatalyst-derived dicarbonyl and transfer chemistry: three matched vertical triplets are 12.2-30.8 kcal/mol above their singlet geometries.",
+      "evidence_ids": ["E8"],
+      "scope_and_uncertainty": "These are vertical energy gaps for sampled conformers. They do not determine thermally populated states, spin-crossing rates, or exclude other open-shell states elsewhere on the catalytic surface."
+    }
+  ],
+  "limitations": [
+    "The C_A experimental yield (87%) and er (86:14) are supplied endpoint observations; the ratio is unsigned and there are no concentration-time data.",
+    "C_B and its optimized conditions/er are excluded from catalytic inference.",
+    "The DFT constrained H2 geometry does not furnish an H2 activation barrier. Two initial unconstrained DFT H2 saddle jobs failed on ORCA input syntax; a corrected search remains unresolved.",
+    "The final DFT R-transfer Hessian completed using a 120 GiB limit after the original 64 GiB job was memory-terminated; it has one imaginary frequency, but DFT downhill endpoints/IRC remain incomplete.",
+    "Both final DFT transfer Hessians have one substantial imaginary frequency; GFN2 endpoint connectivity supports analogous S and R transfer pathways. Full DFT IRC or both-sign DFT endpoint optimizations are incomplete.",
+    "GFN2 conformer-specific local barriers and RRHO cutoff-sensitive gaps are not a Boltzmann ensemble or experimental er. The GFN2 local reactant complexes are separately optimized references and their relation to the DFT ensemble is unestablished.",
+    "Product-release scan endpoints are not transition structures; no validated CO association/dissociation path was located.",
+    "No spin-orbit coupling, minimum-energy crossing point, nonadiabatic dynamics, or rate calculation was performed.",
+    "Trimethylamine N-oxide-mediated CO removal and the exact experimental catalyst resting state were not calculated. The predicted active dicarbonyl state is a model hypothesis."
+  ],
+  "reproducibility": {
+    "software": ["RDKit", "GFN2-xTB/tblite 0.4.0", "ORCA 6.1.1", "ASE", "Chemistry MCP managed execution"],
+    "model_and_settings": "All DFT molecular species used charge 0. The supplied tricarbonyl starting model used multiplicity 1; subsequent dicarbonyl, hydride/proton, substrate, product and transfer candidates were treated as singlets, with matched triplet single points on three singlet dicarbonyl conformers. DFT used r2SCAN-3c with CPCM(toluene); free energies were evaluated at 353.15 K and 1 atm with ideal-gas RRHO and explicitly converted to 1 M where stated. GFN2-xTB comparisons were gas phase unless release scan specifies electronic T=300 K; some H2 scans used electronic T=500 K. Resource budget 48 CPU cores, 204800 MiB, no GPU. S DFT OptTS/Freq used 16 cores/65536 MiB and ran 130453.6 s; R DFT OptTS/Freq used 16 cores/65536 MiB and ran 113586.4 s before memory termination; H2 constrained optimization used 16 cores/49152 MiB and ran 13941.5 s. Several independent program jobs used 1-8 CPU cores. No numerical fitting or statistics were run outside managed jobs.",
+    "artifact_index": [
+      "research/plans/plan.md",
+      "research/models/build_summary.json",
+      "research/models/generated/metadata.json",
+      "research/analysis/dft_minima.json",
+      "research/analysis/transfer_comparison.json",
+      "outputs/execution_jobs/job_fe043f41c7454594a7c930254b719c2e/outputs/summary.json",
+      "research/thermo/substrate/summary.json",
+      "research/thermo/h2/summary.json",
+      "research/thermo/hydride_1/summary.json",
+      "research/thermo/product_R/summary.json",
+      "research/thermo/unsat_1/summary.json",
+      "research/thermo/unsat_3/summary.json",
+      "research/ts_S_gfn2/summary.json",
+      "research/ts_R_gfn2/summary.json",
+      "research/native/S_ts_final/stdout.log",
+      "research/native/S_ts_final/input.hess",
+      "research/native/S_ts_final/input_trj.xyz",
+      "research/native/R_ts_prefinal/stdout.log",
+      "research/native/R_ts_prefinal/prefinal_hessian.hess",
+      "research/native/R_ts_prefinal/optimization_trajectory.xyz",
+      "research/native/R_ts_final/stdout.log",
+      "research/native/R_ts_final/input.hess",
+      "research/native/R_ts_final/geometry.xyz",
+      "research/analysis/integrated_evidence.json",
+      "research/analysis/frequency_summary.csv",
+      "research/native/R_product/stdout.log",
+      "research/native/H2_constrained/stdout.log",
+      "research/dft_inputs/h2_constrained.inp",
+      "research/dft_inputs/transfer_ts_exacthess.inp",
+      "research/product_release/summary.json",
+      "research/product_release/files/release3.0.log",
+      "research/product_release/files/release8.0.log",
+      "research/failures/H2_TS_OptTS_Mode_syntax_error.log",
+      "research/failures/H2_TS_OptTS_Mode_syntax_error_v2.log",
+      "research/failures/h2_ts_refinement_v1_error.log",
+      "research/failures/h2_ts_refinement_v2_error.log",
+      "research/integration_inputs.tar.gz",
+      "code/integrate_evidence.py",
+      "code/prepare_dft_connections.py"
+    ]
+  }
+}

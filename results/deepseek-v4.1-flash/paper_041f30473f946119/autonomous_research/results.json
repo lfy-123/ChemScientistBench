@@ -1,0 +1,1059 @@
+{
+  "schema_version": "research-submission/v1-20261014",
+  "hypotheses": [
+    {
+      "hypothesis_id": "H1",
+      "statement": "The isolated BO-QAD emitter's delayed component originates from its lowest triplet, which is a quinacridone-dione (QAD) acceptor-core-local pi-pi* state (T1 = 3.03-3.11 eV) lying 0.77-0.78 eV below the bright QAD-local singlet (S1 = 3.80-3.94 eV); the large gap suppresses thermally activated reverse intersystem crossing at 298 K, so the delayed emission is phosphorescence-type rather than TADF, and the spatially separated phenoxaborin/QAD frontier orbitals generate a separate intra-molecular charge-transfer manifold about 0.7-0.8 eV higher in energy.",
+      "status": "supported by the calculations reported here; the neat-film assignment itself was not spectroscopically verified"
+    },
+    {
+      "hypothesis_id": "H2",
+      "statement": "In each BO-QAD:partner binary film a new intermolecular charge-transfer state appears in which the partner donates and the BO-QAD quinacridone-dione acceptor core accepts; this weakly allowed CT state is responsible for the broader, red-shifted photoluminescence, and its energy is controlled by the separation between the partner's highest occupied level and the BO-QAD acceptor-core LUMO.",
+      "status": "partially supported: the CT character and the partner ordering are supported, but the computed absolute CT energies overestimate the film peaks by about 1.1 eV and do not reproduce the observed ordering"
+    },
+    {
+      "hypothesis_id": "H3",
+      "statement": "The delayed component that survives in all four binary films is a thermally activated CT channel: the singlet-triplet gap inside the intermolecular CT manifold is small enough at 298 K for reverse intersystem crossing, and becomes smallest for the partners that give the most red-shifted films.",
+      "status": "partially supported: the computed intra-CT gaps (0.057-0.279 eV) separate the four partners into exactly the observed two red-most and two blue-most groups, but only two of four partners have a Boltzmann factor above 1% at 298 K"
+    },
+    {
+      "hypothesis_id": "H4",
+      "statement": "The delayed emission of neat BO-QAD arises from a self-associated BO-QAD species (a cofacial dimer/exciplex) rather than from the isolated molecule.",
+      "status": "not supported for the cofacial donor-acceptor stacking tested: that geometry gives the largest CT-manifold gap of any model (0.866 eV) and essentially no activation at 298 K"
+    }
+  ],
+  "investigations": [
+    {
+      "investigation_id": "INV-01",
+      "purpose": "Generate independent three-dimensional conformations for BO-QAD and for each of the four partners from the supplied connectivity, and verify that every generated structure still matches the specified molecular formula.",
+      "method": "RDKit ETKDGv3 embedding (randomSeed 20261202, pruneRmsThresh 0.25 A), MMFF94s optimisation (5000 iterations), greedy heavy-atom RMSD clustering below 0.5 A; formula check against the supplied identities. Run as a managed analysis program (runtime 'core').",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/conformers/conformer_summary.json",
+        "outputs/conformers/boqad_conf1.xyz",
+        "outputs/conformers/dmac_dps_conf2.xyz",
+        "outputs/conformers/tcta_conf1.xyz",
+        "outputs/conformers/tapc_conf2.xyz",
+        "outputs/conformers/m_mtdata_conf0.xyz",
+        "code/gen_conformers.py"
+      ],
+      "outcome": "4 BO-QAD conformers and 3 conformers for each partner were retained (16 xyz files). All five molecular formulas reproduce the input identities exactly (C46H36BNO4, C42H36N2O2S, C54H36N4, C46H46N2, C57H48N4). MMFF94s did not converge for the large rigid partners but the ETKDG geometries were chemically sensible and were subsequently refined at the GFN2-xTB level.",
+      "next_decision": "Use one representative conformer per molecule for the electronic-structure work, refined by GFN2-xTB, and carry the others as conformer-sensitivity material."
+    },
+    {
+      "investigation_id": "INV-02",
+      "purpose": "Relax every monomer and every candidate pair/homodimer stacking to a physically consistent GFN2-xTB geometry so that the subsequent TD-DFT is not performed on an artefactual structure.",
+      "method": "36 predefined 'optimize_geometry' Actions, backend xtb 6.7.1, method gfn2, charge 0, 0 unpaired electrons; monomers at 'tight', pair and homodimer stacks at 'normal' optimisation level; 1-3 CPU cores per job.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/opt_monomers/boqad_conf1.xyz",
+        "outputs/opt_monomers/dmac_dps_conf2.xyz",
+        "outputs/opt_monomers/tcta_conf1.xyz",
+        "outputs/opt_monomers/tapc_conf2.xyz",
+        "outputs/opt_monomers/m_mtdata_conf0.xyz",
+        "outputs/opt_monomers/pair_dmac_dps_c2.xyz",
+        "outputs/opt_monomers/pair_tcta_c0.xyz",
+        "outputs/opt_monomers/pair_tapc_c3.xyz",
+        "outputs/opt_monomers/pair_m_mtdata_c1.xyz",
+        "outputs/pairs/hd_da_a.xyz",
+        "outputs/pairs/hd_aa_a.xyz"
+      ],
+      "outcome": "36/36 optimisations completed successfully (total 4117 s). 16 monomer, 16 pair and 4 homodimer structures were produced. Geometric inspection of the first-generation pair stacks afterwards revealed inter-fragment heavy-atom contacts of 0.5-1.3 A in the starting models, which is why those stacks were abandoned in favour of the clash-free construction in INV-06.",
+      "next_decision": "Rebuild the pair models under an explicit clash-free placement rule before spending TD-DFT time on them."
+    },
+    {
+      "investigation_id": "INV-03",
+      "purpose": "Establish the exact ORCA 6.1.1 syntax needed to (a) tag atoms as belonging to chemically defined fragments and (b) print per-atom-per-orbital Mulliken populations, so that orbital and configuration character can be decomposed over fragments after the run.",
+      "method": "Two minimal submit_native_job ORCA runs: a water dimer with candidate print flags, and a BO-QAD deck testing two fragment-definition syntaxes.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/orca_inputs/test_print_opts.inp",
+        "outputs/orca_inputs/test_fraglabel.inp",
+        "outputs/orca_logs/stdout_boqad_svp.log"
+      ],
+      "outcome": "The '%frag Definition {..} end' block was rejected by this build ('An identifier was expected after bracket', exit 49). The coordinate-section atom-label form 'C(1) x y z' is accepted and yields ORCA fragment indices that are 0-based in the output. Print[P_Mulliken] 1, Print[P_AtPopMO_M] 1 and Print[P_FragCharges_M] 1 together give a complete per-atom-per-MO population table.",
+      "next_decision": "Use atom labels (1) = phenoxaborin donor, (2) = quinacridone-dione acceptor core, (3) = partner in every production deck, and do all fragment decomposition post hoc from the per-atom-per-MO table."
+    },
+    {
+      "investigation_id": "INV-04",
+      "purpose": "Determine the isolated emitter's excited-state structure and the four partners' frontier levels under one common electronic-energy convention, and test the basis sensitivity of the BO-QAD result.",
+      "method": "Six submit_native_job ORCA 6.1.1 TD-DFT runs: wB97X-D3/def2-SVP (BO-QAD also def2-TZVP), def2/J with RIJCOSX, TightSCF, TDA with 8 singlet and 8 triplet roots, charge 0, multiplicity 1, gas phase. Fragment-resolved Mulliken decomposition of every MO and of every TDA configuration.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/orca_inputs/v4_boqad_svp.inp",
+        "outputs/orca_inputs/v4_boqad_tzvp.inp",
+        "outputs/orca_logs/stdout_boqad_svp.log",
+        "outputs/orca_logs/stdout_boqad_tzvp.log",
+        "outputs/orca_logs/stdout_dmac_dps.log",
+        "outputs/orca_logs/stdout_tcta.log",
+        "outputs/orca_logs/stdout_tapc.log",
+        "outputs/orca_logs/stdout_m_mtdata.log",
+        "outputs/analysis/orca_analysis.json",
+        "outputs/analysis/orca_summary_table.csv"
+      ],
+      "outcome": "All six runs terminated normally. BO-QAD: HOMO (MO 177, -7.890 eV) is 96.3% phenoxaborin, LUMO (MO 178, -0.595 eV) is 94.1% quinacridone-dione acceptor core; S1 = 3.884 eV (319.2 nm, f 0.017, 88.7% QAD-local), T1 = 3.108 eV (94.8% QAD-local), dEST = 0.776 eV. With def2-TZVP: S1 = 3.800 eV (326.3 nm, f 0.214), T1 = 3.026 eV, dEST = 0.774 eV; the basis changes the lowest transition energy by only -0.084 eV but reverses the S1/S2 ordering. Partner HOMO energies: DMAC-DPS -7.426, TCTA -7.171, TAPC -6.781, m-MTDATA -6.322 eV.",
+      "next_decision": "Treat the bright QAD-local state as 3.80-3.94 eV and dEST as 0.77-0.78 eV; use the isolated partner HOMO energies as an independent cross-check on any pair-derived alignment."
+    },
+    {
+      "investigation_id": "INV-05",
+      "purpose": "First attempt at BO-QAD:partner association models and their TD-DFT: build 16 pi-stacked pair candidates (4 per partner) and compute four of them.",
+      "method": "Rigid placement with fixed relative rotations and small in-plane offsets, GFN2-xTB relaxation ('normal'), then the same wB97X-D3/def2-SVP TDA protocol as INV-04 with 3-fragment labels.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/pairs/pair_models.json",
+        "outputs/pairs/pair_dmac_dps_c2.xyz",
+        "outputs/orca_inputs/v4_pair_dmac_dps.inp",
+        "outputs/orca_logs/stdout_pair_dmac_dps.log",
+        "outputs/analysis/orca_analysis.json"
+      ],
+      "outcome": "All four pair runs terminated normally, but geometric inspection showed that the starting models contained inter-fragment atom clashes down to 0.5-1.3 A. The results were therefore treated as a model-quality diagnostic and superseded; they are retained for transparency and are the second model family used for the model-dependence test INV-10. Their alignments (6.802 / 6.718 / 5.904 / 5.871 eV) reproduce the same partner ordering as the production series.",
+      "next_decision": "Replace the clashed models with a deterministic clash-free placement rule applied identically to every partner."
+    },
+    {
+      "investigation_id": "INV-06",
+      "purpose": "Build comparable, physically contact-free BO-QAD:partner cofacial models (one rule for every partner) plus a BO-QAD:BO-QAD homodimer for the self-association test.",
+      "method": "Managed analysis program: BO-QAD acceptor plane set in z = 0; partner's largest N-bonded aromatic ring system placed face-to-face at 3.40 A; deterministic grid over 12 azimuths and 11x11 in-plane offsets; accept only placements with minimum inter-fragment heavy-atom distance >= 2.30 A and lateral ring-centroid offset <= 3.0 A; rank by the number of partner heavy atoms within 4.0 A of a BO-QAD heavy atom; write the best three.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/pairs/contact_models.json",
+        "outputs/pairs/contact_dmac_dps_m0.xyz",
+        "outputs/pairs/contact_tcta_m0.xyz",
+        "outputs/pairs/contact_tapc_m0.xyz",
+        "outputs/pairs/contact_m_mtdata_m0.xyz",
+        "outputs/pairs/contact_homodimer_m0.xyz",
+        "code/build_contact_models.py"
+      ],
+      "outcome": "Five contact models (model 0 of each partner plus the homodimer) have minimum inter-fragment heavy-atom distances 2.333-2.510 A and 57-108 heavy-atom contact pairs below 4.0 A. The homodimer model has 160 contact pairs below 4.0 A at 2.329 A. Two earlier versions of this program failed (an undeclared input name and an undeclared output name) and were corrected.",
+      "next_decision": "Run the production TD-DFT on model 0 of each partner so that the series differs only in the partner identity."
+    },
+    {
+      "investigation_id": "INV-07",
+      "purpose": "Compute the production pair series: fragment-resolved frontier levels, partner->BO-QAD CT states, triplets and singlet-triplet gaps for all four partners plus the BO-QAD homodimer, all with one identical protocol.",
+      "method": "Five submit_native_job ORCA 6.1.1 runs on the clash-free contact models: wB97X-D3/def2-SVP def2/J RIJCOSX TightSCF, TDA, 8 singlet + 8 triplet roots, charge 0, multiplicity 1, gas phase, %pal nprocs 6, %maxcore 3000; fragment labels (1)/(2)/(3) plus per-atom-per-MO Mulliken printing.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/orca_inputs/v5_pair_dmac_dps.inp",
+        "outputs/orca_inputs/v5_pair_tcta.inp",
+        "outputs/orca_inputs/v5_pair_tapc.inp",
+        "outputs/orca_inputs/v5_pair_m_mtdata.inp",
+        "outputs/orca_inputs/v5_pair_homodimer.inp",
+        "outputs/orca_logs/stdout_v5_dmac_dps.log",
+        "outputs/orca_logs/stdout_v5_tcta.log",
+        "outputs/orca_logs/stdout_v5_tapc.log",
+        "outputs/orca_logs/stdout_v5_m_mtdata.log",
+        "outputs/orca_logs/stdout_v5_homodimer.log"
+      ],
+      "outcome": "5/5 runs terminated normally (ORCA TERMINATED NORMALLY present in every log). The global HOMO becomes partner-localised (88-100% on fragment 3) and the global LUMO stays BO-QAD-acceptor-localised (80-94% on the QAD core) in all four blends. The lowest singlet is a partner->BO-QAD CT state in every case.",
+      "next_decision": "Decompose the TDA configurations to confirm the CT assignment and to extract fragment-resolved frontier levels and gaps."
+    },
+    {
+      "investigation_id": "INV-08",
+      "purpose": "Convert the raw ORCA output into fragment-resolved, comparable descriptors: partner-associated HOMO, BO-QAD-acceptor-associated LUMO, the declared alignment, per-state CT weights, oscillator strengths, T1 and ΔEST.",
+      "method": "Managed analysis programs parsing the final ORBITAL ENERGIES table, the MULLIKEN ATOM POPULATIONS PER MO table and the TDA state block; oscillator strengths read only from the ABSORPTION SPECTRUM VIA TRANSITION ELECTRIC DIPOLE table. Fragment assignment by >50% Mulliken population; CT classification by the fragment pair of the dominant orbital in each configuration.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/analysis/orca_analysis.json",
+        "outputs/analysis/orca_summary_table.csv",
+        "outputs/analysis/pair_v5_analysis.json",
+        "outputs/analysis/pair_v5_table.csv",
+        "code/analyze_orca.py",
+        "code/analyze_v5.py"
+      ],
+      "outcome": "Alignment E(BO-QAD acceptor LUMO) - E(partner HOMO) = 6.355 / 6.321 / 5.954 / 5.453 eV for DMAC-DPS / TCTA / TAPC / m-MTDATA and 6.710 eV for the homodimer. Lowest CT singlet 3.160 / 3.550 / 3.285 / 2.842 / 3.125 eV with CT weights 0.955 / 0.932 / 1.000 / 1.000 / 0.885 and oscillator strengths 0.0456 / 0.0018 / 0.0017 / 0.0095 / 0.0275. A first version of the parser reported nonsense oscillator strengths because it read the wrong of ORCA's four absorption tables; this was corrected by restricting the read to the electric-dipole table.",
+      "next_decision": "Combine the pair series with the isolated-monomer values and the supplied film peaks, and quantify the rank agreement."
+    },
+    {
+      "investigation_id": "INV-09",
+      "purpose": "Test whether the delayed channel is governed by the CT-manifold singlet-triplet gap rather than by a bare S1-T1 gap, and quantify the thermal activation at 298 K.",
+      "method": "Pure re-analysis: lowest CT singlet (CT weight >= 0.5) and lowest CT triplet (CT weight >= 0.5) in each pair calculation; configuration-matched singlet for each triplet's dominant orbital pair; Boltzmann factor exp(-dE/kT) with k = 8.617333262e-5 eV/K at 298.15 K.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/analysis/ct_gap_analysis.json",
+        "outputs/analysis/ct_gap_table.csv",
+        "outputs/analysis/ct_manifold_gaps.json",
+        "outputs/analysis/ct_manifold_table.csv",
+        "code/ct_gaps.py",
+        "code/ct_manifold.py"
+      ],
+      "outcome": "Intra-CT singlet-triplet gaps: 0.252 (DMAC-DPS), 0.279 (TCTA), 0.057 (TAPC), 0.102 (m-MTDATA), 0.866 eV (homodimer); Boltzmann factors 5.5e-5, 1.9e-5, 0.109, 0.019, <1e-14. In DMAC-DPS, TCTA and TAPC the lowest triplet is BO-QAD-local and lies 0.149-0.321 eV below the CT triplet, so those blends have two distinct manifolds. Configuration matching shows the bare S1-T1 gap overstates the CT gap by 0.5-0.7 eV in three of four blends.",
+      "next_decision": "Use the intra-CT gap, not S1-T1, as the activation descriptor, and compare its partner ordering with the film ordering."
+    },
+    {
+      "investigation_id": "INV-10",
+      "purpose": "Test whether the partner-dependent conclusion is an artefact of a single stack geometry, by comparing the two independently constructed pair-model families.",
+      "method": "Re-analysis of the superseded fixed-rotation family (v4) against the production clash-free family (v5) at identical level of theory; Spearman rank correlation of the alignment and of the CT singlet energy between families.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/analysis/model_dependence.json",
+        "outputs/analysis/model_dependence_table.csv",
+        "code/model_dependence.py"
+      ],
+      "outcome": "The alignment keeps the identical partner ordering in both families (Spearman 1.00, maximum absolute change 0.447 eV). The absolute CT singlet energy does not (Spearman 0.40, mean absolute change 0.411 eV). The alignment is therefore the model-insensitive descriptor; the vertical CT energies are model-dependent. A first submission of this analysis failed on a numpy int64 JSON serialisation and was corrected.",
+      "next_decision": "Base the partner-dependence argument on the alignment and report the CT energies only with an explicit model-dependence caveat."
+    },
+    {
+      "investigation_id": "INV-11",
+      "purpose": "Quantify how far the computed gas-phase quantities sit from the supplied film peaks, and state the size of the residual scatter after a single constant offset, so that calculated and experimental numbers are never conflated.",
+      "method": "Managed analysis: signed difference E(computed) - E(film) for every partner; one-parameter rigid shift equal to the mean difference; RMS and maximum residual; Spearman rank correlation against the film energies.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/analysis/offset_statistics.json",
+        "outputs/analysis/offset_table.csv",
+        "outputs/analysis/report_numbers.json",
+        "outputs/analysis/report_table.csv",
+        "code/offset_stats.py",
+        "code/consolidate.py"
+      ],
+      "outcome": "Computed CT singlet minus film peak: +0.914, +1.405, +1.184, +0.994 eV. A single shift of -1.124 eV leaves residuals of -0.210, +0.281, +0.060, -0.130 eV (RMS 0.189 eV). The CT energy correlates with the film energy only at Spearman 0.40; the alignment at 1.00 with a 0.226 eV RMS residual after its own shift. Concluded that only the ordering law transfers, not the wavelengths.",
+      "next_decision": "Report the film peaks exclusively as supplied observations and the computed values exclusively as vertical gas-phase quantities."
+    },
+    {
+      "investigation_id": "INV-12",
+      "purpose": "Test whether a self-associated BO-QAD species can supply the neat-film delayed emission.",
+      "method": "BO-QAD:BO-QAD cofacial contact model built by the same clash-free rule (acceptor face over the second molecule's phenoxaborin donor face), same wB97X-D3/def2-SVP TDA protocol with 8 singlet and 8 triplet roots. A QAD-over-QAD (acceptor-acceptor) stack was built and GFN2-xTB-optimised but not taken to TD-DFT.",
+      "status": "partial",
+      "artifact_paths": [
+        "outputs/pairs/contact_homodimer_m0.xyz",
+        "outputs/pairs/hd_da_a.xyz",
+        "outputs/pairs/hd_aa_a.xyz",
+        "outputs/pairs/hd_aa_b.xyz",
+        "outputs/orca_inputs/v5_pair_homodimer.inp",
+        "outputs/orca_logs/stdout_v5_homodimer.log",
+        "outputs/analysis/pair_v5_analysis.json"
+      ],
+      "outcome": "Donor-acceptor stacking computed: alignment 6.710 eV, CT singlet 3.125 eV (396.7 nm, CT weight 0.885), T1 2.259 eV, intra-CT gap 0.866 eV (largest of any model, Boltzmann factor < 1e-14). This geometry therefore does not provide an activated delayed channel. The acceptor-acceptor stack was optimised but never calculated, so the self-association test is incomplete.",
+      "next_decision": "Attribute the neat-film delayed component to the monomer's QAD-local triplet rather than to a self-associated exciplex in the tested geometry, and record the uncalculated acceptor-acceptor stack as an explicit limitation."
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "E1",
+      "investigation_ids": [
+        "INV-04",
+        "INV-08"
+      ],
+      "description": "Isolated BO-QAD: fragment-resolved frontier orbitals, lowest singlet and triplet, and the basis sensitivity of the result, from wB97X-D3 TD-DFT with 8 singlet and 8 triplet roots.",
+      "artifact_paths": [
+        "outputs/analysis/orca_analysis.json",
+        "outputs/orca_logs/stdout_boqad_svp.log",
+        "outputs/orca_logs/stdout_boqad_tzvp.log"
+      ],
+      "quantities": [
+        {
+          "name": "BO-QAD_HOMO_energy",
+          "value": -7.8903,
+          "unit": "eV",
+          "conditions": "wB97X-D3/def2-SVP, gas phase, charge 0, multiplicity 1, MO 177",
+          "definition": "Kohn-Sham orbital energy of the highest occupied molecular orbital; 96.3% localised on the phenoxaborin donor fragment"
+        },
+        {
+          "name": "BO-QAD_LUMO_energy",
+          "value": -0.595,
+          "unit": "eV",
+          "conditions": "wB97X-D3/def2-SVP, gas phase, charge 0, multiplicity 1, MO 178",
+          "definition": "Kohn-Sham orbital energy of the lowest unoccupied molecular orbital; 94.1% localised on the quinacridone-dione acceptor-core fragment"
+        },
+        {
+          "name": "BO-QAD_S1_vertical_energy_def2-SVP",
+          "value": 3.884,
+          "unit": "eV",
+          "conditions": "TDA, 8 singlet roots, gas phase, vertical, def2-SVP",
+          "definition": "Lowest singlet TDA excitation energy; 88.7% quinacridone-dione-local pi-pi* character, dominant configuration 171->178, oscillator strength 0.017"
+        },
+        {
+          "name": "BO-QAD_S1_vertical_energy_def2-TZVP",
+          "value": 3.8,
+          "unit": "eV",
+          "conditions": "TDA, 8 singlet roots, gas phase, vertical, def2-TZVP",
+          "definition": "Lowest singlet TDA excitation energy with the larger basis; 98.4% quinacridone-dione-local, dominant configuration 176->178, oscillator strength 0.214"
+        },
+        {
+          "name": "BO-QAD_S1_wavelength_def2-SVP",
+          "value": 319.2,
+          "unit": "nm",
+          "conditions": "TDA, gas phase, vertical, def2-SVP",
+          "definition": "hc/E for the lowest singlet vertical energy (1 eV = 1239.841984 nm)"
+        },
+        {
+          "name": "BO-QAD_T1_vertical_energy_def2-SVP",
+          "value": 3.108,
+          "unit": "eV",
+          "conditions": "TDA, 8 triplet roots, gas phase, vertical, def2-SVP",
+          "definition": "Lowest triplet TDA excitation energy; 94.8% quinacridone-dione-local character (not a relaxed phosphorescence energy)"
+        },
+        {
+          "name": "BO-QAD_T1_vertical_energy_def2-TZVP",
+          "value": 3.026,
+          "unit": "eV",
+          "conditions": "TDA, 8 triplet roots, gas phase, vertical, def2-TZVP",
+          "definition": "Lowest triplet TDA excitation energy with the larger basis"
+        },
+        {
+          "name": "BO-QAD_delta_E_ST_def2-SVP",
+          "value": 0.776,
+          "unit": "eV",
+          "conditions": "vertical energies, gas phase, def2-SVP",
+          "definition": "E(S1) - E(T1), both vertical and computed at the same ground-state geometry; not a relaxed or adiabatic gap"
+        },
+        {
+          "name": "BO-QAD_delta_E_ST_def2-TZVP",
+          "value": 0.774,
+          "unit": "eV",
+          "conditions": "vertical energies, gas phase, def2-TZVP",
+          "definition": "E(S1) - E(T1) with the larger basis"
+        },
+        {
+          "name": "BO-QAD_delta_E_ST_Boltzmann_factor_298K",
+          "value": 8e-14,
+          "unit": "dimensionless",
+          "conditions": "298.15 K, k = 8.617333262e-5 eV/K",
+          "definition": "exp(-dEST/kT) for dEST = 0.776 eV; the approximate thermal population available for reverse intersystem crossing out of T1"
+        }
+      ]
+    },
+    {
+      "evidence_id": "E2",
+      "investigation_ids": [
+        "INV-04",
+        "INV-08",
+        "INV-09"
+      ],
+      "description": "The separate intra-molecular phenoxaborin->quinacridone-dione charge-transfer manifold of BO-QAD, showing that it lies well above the bright local state and has a larger singlet-triplet gap.",
+      "artifact_paths": [
+        "outputs/analysis/integrated_comparison.json",
+        "outputs/analysis/ct_gap_analysis.json"
+      ],
+      "quantities": [
+        {
+          "name": "BO-QAD_lowest_intra-CT_singlet_def2-SVP",
+          "value": 4.607,
+          "unit": "eV",
+          "conditions": "TDA singlet root 5, gas phase, def2-SVP",
+          "definition": "Lowest singlet with more than 45% of its configuration weight transferring population from the phenoxaborin donor moiety to the quinacridone-dione acceptor core (intra-molecular CT weight 0.522)"
+        },
+        {
+          "name": "BO-QAD_lowest_intra-CT_singlet_def2-TZVP",
+          "value": 4.488,
+          "unit": "eV",
+          "conditions": "TDA singlet root 5, gas phase, def2-TZVP",
+          "definition": "Same definition with the larger basis (intra-molecular CT weight 0.653)"
+        },
+        {
+          "name": "BO-QAD_lowest_intra-CT_triplet_def2-SVP",
+          "value": 3.639,
+          "unit": "eV",
+          "conditions": "TDA triplet root 14, gas phase, def2-SVP",
+          "definition": "Lowest triplet with intra-molecular CT weight above 0.30 (0.339)"
+        },
+        {
+          "name": "BO-QAD_intra-CT_singlet_minus_triplet_def2-SVP",
+          "value": 0.968,
+          "unit": "eV",
+          "conditions": "vertical energies, gas phase, def2-SVP",
+          "definition": "Energy difference between the lowest intra-molecular CT singlet and the lowest intra-molecular CT triplet"
+        },
+        {
+          "name": "BO-QAD_intra-CT_singlet_minus_triplet_def2-TZVP",
+          "value": 0.896,
+          "unit": "eV",
+          "conditions": "vertical energies, gas phase, def2-TZVP",
+          "definition": "Same difference with the larger basis"
+        }
+      ]
+    },
+    {
+      "evidence_id": "E3",
+      "investigation_ids": [
+        "INV-04"
+      ],
+      "description": "Isolated partner molecules under the same protocol: their own lowest singlet energies are far above the observed blend emission, so the blend emission cannot be a superposition of component emission.",
+      "artifact_paths": [
+        "outputs/analysis/orca_analysis.json",
+        "outputs/orca_logs/stdout_dmac_dps.log",
+        "outputs/orca_logs/stdout_tcta.log",
+        "outputs/orca_logs/stdout_tapc.log",
+        "outputs/orca_logs/stdout_m_mtdata.log"
+      ],
+      "quantities": [
+        {
+          "name": "DMAC-DPS_S1_vertical_energy",
+          "value": 4.108,
+          "unit": "eV",
+          "conditions": "TDA, gas phase, vertical, def2-SVP",
+          "definition": "Lowest singlet TDA excitation energy of the isolated partner (301.8 nm, f 0.036)"
+        },
+        {
+          "name": "TCTA_S1_vertical_energy",
+          "value": 4.295,
+          "unit": "eV",
+          "conditions": "TDA, gas phase, vertical, def2-SVP",
+          "definition": "Lowest singlet TDA excitation energy of the isolated partner (288.7 nm, f 0.856)"
+        },
+        {
+          "name": "TAPC_S1_vertical_energy",
+          "value": 4.463,
+          "unit": "eV",
+          "conditions": "TDA, gas phase, vertical, def2-SVP",
+          "definition": "Lowest singlet TDA excitation energy of the isolated partner (277.8 nm, f 0.414)"
+        },
+        {
+          "name": "m-MTDATA_S1_vertical_energy",
+          "value": 3.976,
+          "unit": "eV",
+          "conditions": "TDA, gas phase, vertical, def2-SVP",
+          "definition": "Lowest singlet TDA excitation energy of the isolated partner (311.8 nm, f 0.821)"
+        },
+        {
+          "name": "DMAC-DPS_HOMO_energy",
+          "value": -7.4255,
+          "unit": "eV",
+          "conditions": "wB97X-D3/def2-SVP, gas phase",
+          "definition": "Kohn-Sham HOMO energy of the isolated partner"
+        },
+        {
+          "name": "TCTA_HOMO_energy",
+          "value": -7.1705,
+          "unit": "eV",
+          "conditions": "wB97X-D3/def2-SVP, gas phase",
+          "definition": "Kohn-Sham HOMO energy of the isolated partner"
+        },
+        {
+          "name": "TAPC_HOMO_energy",
+          "value": -6.781,
+          "unit": "eV",
+          "conditions": "wB97X-D3/def2-SVP, gas phase",
+          "definition": "Kohn-Sham HOMO energy of the isolated partner"
+        },
+        {
+          "name": "m-MTDATA_HOMO_energy",
+          "value": -6.3224,
+          "unit": "eV",
+          "conditions": "wB97X-D3/def2-SVP, gas phase",
+          "definition": "Kohn-Sham HOMO energy of the isolated partner"
+        }
+      ]
+    },
+    {
+      "evidence_id": "E4",
+      "investigation_ids": [
+        "INV-06",
+        "INV-07",
+        "INV-08"
+      ],
+      "description": "BO-QAD:partner cofacial contact models and their TD-DFT descriptors: alignment, lowest CT singlet, CT weight, oscillator strength, T1 and dEST for each of the four partners.",
+      "artifact_paths": [
+        "outputs/analysis/pair_v5_analysis.json",
+        "outputs/analysis/pair_v5_table.csv",
+        "outputs/analysis/integrated_comparison.json",
+        "outputs/pairs/contact_models.json"
+      ],
+      "quantities": [
+        {
+          "name": "alignment_DMAC-DPS",
+          "value": 6.355,
+          "unit": "eV",
+          "conditions": "BO-QAD:DMAC-DPS contact model 0, wB97X-D3/def2-SVP, gas phase",
+          "definition": "E(BO-QAD acceptor-core-associated LUMO) - E(partner-associated HOMO) in the same pair calculation, both levels assigned by more than 50% Mulliken fragment population; partner HOMO -7.145 eV, acceptor LUMO -0.790 eV"
+        },
+        {
+          "name": "alignment_TCTA",
+          "value": 6.321,
+          "unit": "eV",
+          "conditions": "BO-QAD:TCTA contact model 0, same protocol",
+          "definition": "Same fragment-resolved frontier separation; partner HOMO -7.036 eV, acceptor LUMO -0.714 eV"
+        },
+        {
+          "name": "alignment_TAPC",
+          "value": 5.954,
+          "unit": "eV",
+          "conditions": "BO-QAD:TAPC contact model 0, same protocol",
+          "definition": "Same fragment-resolved frontier separation; partner HOMO -6.679 eV, acceptor LUMO -0.726 eV"
+        },
+        {
+          "name": "alignment_m-MTDATA",
+          "value": 5.453,
+          "unit": "eV",
+          "conditions": "BO-QAD:m-MTDATA contact model 0, same protocol",
+          "definition": "Same fragment-resolved frontier separation; partner HOMO -6.179 eV, acceptor LUMO -0.726 eV"
+        },
+        {
+          "name": "CT_S1_DMAC-DPS",
+          "value": 3.16,
+          "unit": "eV",
+          "conditions": "TDA, gas phase, vertical, contact model 0",
+          "definition": "Lowest singlet with partner->BO-QAD CT weight >= 0.5 (weight 0.955, oscillator strength 0.0456, dominant configuration 344->345 at weight 0.858)"
+        },
+        {
+          "name": "CT_S1_TCTA",
+          "value": 3.55,
+          "unit": "eV",
+          "conditions": "TDA, gas phase, vertical, contact model 0",
+          "definition": "Lowest partner->BO-QAD CT singlet (weight 0.932, oscillator strength 0.0018)"
+        },
+        {
+          "name": "CT_S1_TAPC",
+          "value": 3.285,
+          "unit": "eV",
+          "conditions": "TDA, gas phase, vertical, contact model 0",
+          "definition": "Lowest partner->BO-QAD CT singlet (weight 1.000, oscillator strength 0.0017)"
+        },
+        {
+          "name": "CT_S1_m-MTDATA",
+          "value": 2.842,
+          "unit": "eV",
+          "conditions": "TDA, gas phase, vertical, contact model 0",
+          "definition": "Lowest partner->BO-QAD CT singlet (weight 1.000, oscillator strength 0.0095)"
+        },
+        {
+          "name": "T1_DMAC-DPS_pair",
+          "value": 2.759,
+          "unit": "eV",
+          "conditions": "TDA triplet root 9, gas phase",
+          "definition": "Lowest triplet of the pair; 48.8% partner->BO-QAD CT, i.e. mixed local/CT character"
+        },
+        {
+          "name": "T1_TCTA_pair",
+          "value": 2.95,
+          "unit": "eV",
+          "conditions": "TDA triplet root 9, gas phase",
+          "definition": "Lowest triplet of the pair (32.9% CT character; predominantly BO-QAD-local)"
+        },
+        {
+          "name": "T1_TAPC_pair",
+          "value": 2.984,
+          "unit": "eV",
+          "conditions": "TDA triplet root 9, gas phase",
+          "definition": "Lowest triplet of the pair (5.3% CT character, essentially BO-QAD-local)"
+        },
+        {
+          "name": "T1_m-MTDATA_pair",
+          "value": 2.74,
+          "unit": "eV",
+          "conditions": "TDA triplet root 9, gas phase",
+          "definition": "Lowest triplet of the pair (96.3% CT character)"
+        },
+        {
+          "name": "delta_E_ST_S1_T1_DMAC-DPS",
+          "value": 0.401,
+          "unit": "eV",
+          "conditions": "vertical energies, gas phase",
+          "definition": "E(lowest singlet) - E(lowest triplet); mixes different orbital pairs and is therefore not the activation gap"
+        },
+        {
+          "name": "delta_E_ST_S1_T1_TCTA",
+          "value": 0.6,
+          "unit": "eV",
+          "conditions": "vertical energies, gas phase",
+          "definition": "E(lowest singlet) - E(lowest triplet)"
+        },
+        {
+          "name": "delta_E_ST_S1_T1_TAPC",
+          "value": 0.301,
+          "unit": "eV",
+          "conditions": "vertical energies, gas phase",
+          "definition": "E(lowest singlet) - E(lowest triplet)"
+        },
+        {
+          "name": "delta_E_ST_S1_T1_m-MTDATA",
+          "value": 0.102,
+          "unit": "eV",
+          "conditions": "vertical energies, gas phase",
+          "definition": "E(lowest singlet) - E(lowest triplet)"
+        }
+      ]
+    },
+    {
+      "evidence_id": "E5",
+      "investigation_ids": [
+        "INV-09"
+      ],
+      "description": "Gaps inside the intermolecular charge-transfer manifold (lowest CT singlet minus lowest CT triplet) and the corresponding thermal activation factors at 298 K.",
+      "artifact_paths": [
+        "outputs/analysis/ct_manifold_gaps.json",
+        "outputs/analysis/ct_manifold_table.csv",
+        "outputs/analysis/ct_gap_analysis.json"
+      ],
+      "quantities": [
+        {
+          "name": "delta_E_ST_CT_DMAC-DPS",
+          "value": 0.252,
+          "unit": "eV",
+          "conditions": "vertical, gas phase, 298.15 K reference",
+          "definition": "E(lowest CT singlet) - E(lowest CT triplet) where both states have partner->BO-QAD CT weight >= 0.5; singlet 3.160 eV (w 0.955), CT triplet 2.908 eV (w 0.837)"
+        },
+        {
+          "name": "delta_E_ST_CT_TCTA",
+          "value": 0.279,
+          "unit": "eV",
+          "conditions": "vertical, gas phase",
+          "definition": "Same intra-CT gap; singlet 3.550 eV (w 0.932), CT triplet 3.271 eV (w 0.618)"
+        },
+        {
+          "name": "delta_E_ST_CT_TAPC",
+          "value": 0.057,
+          "unit": "eV",
+          "conditions": "vertical, gas phase",
+          "definition": "Same intra-CT gap; singlet 3.285 eV (w 1.000), CT triplet 3.228 eV (w 0.905)"
+        },
+        {
+          "name": "delta_E_ST_CT_m-MTDATA",
+          "value": 0.102,
+          "unit": "eV",
+          "conditions": "vertical, gas phase",
+          "definition": "Same intra-CT gap; singlet 2.842 eV (w 1.000), CT triplet 2.740 eV (w 0.963); here the CT triplet is also T1"
+        },
+        {
+          "name": "Boltzmann_factor_298K_DMAC-DPS",
+          "value": 5.499e-05,
+          "unit": "dimensionless",
+          "conditions": "298.15 K",
+          "definition": "exp(-0.252 eV / kT)"
+        },
+        {
+          "name": "Boltzmann_factor_298K_TCTA",
+          "value": 1.923e-05,
+          "unit": "dimensionless",
+          "conditions": "298.15 K",
+          "definition": "exp(-0.279 eV / kT)"
+        },
+        {
+          "name": "Boltzmann_factor_298K_TAPC",
+          "value": 0.1088,
+          "unit": "dimensionless",
+          "conditions": "298.15 K",
+          "definition": "exp(-0.057 eV / kT)"
+        },
+        {
+          "name": "Boltzmann_factor_298K_m-MTDATA",
+          "value": 0.01887,
+          "unit": "dimensionless",
+          "conditions": "298.15 K",
+          "definition": "exp(-0.102 eV / kT)"
+        },
+        {
+          "name": "local_triplet_below_CT_triplet_DMAC-DPS",
+          "value": 0.149,
+          "unit": "eV",
+          "conditions": "vertical, gas phase",
+          "definition": "E(CT triplet) - E(lowest triplet): the lowest triplet is BO-QAD-local and lies below the CT triplet"
+        },
+        {
+          "name": "local_triplet_below_CT_triplet_TCTA",
+          "value": 0.321,
+          "unit": "eV",
+          "conditions": "vertical, gas phase",
+          "definition": "Same spacing for TCTA"
+        },
+        {
+          "name": "local_triplet_below_CT_triplet_TAPC",
+          "value": 0.244,
+          "unit": "eV",
+          "conditions": "vertical, gas phase",
+          "definition": "Same spacing for TAPC"
+        }
+      ]
+    },
+    {
+      "evidence_id": "E6",
+      "investigation_ids": [
+        "INV-12"
+      ],
+      "description": "BO-QAD:BO-QAD cofacial homodimer under the identical protocol, used to test whether self-association can supply an activated delayed channel.",
+      "artifact_paths": [
+        "outputs/analysis/pair_v5_analysis.json",
+        "outputs/orca_logs/stdout_v5_homodimer.log",
+        "outputs/pairs/contact_homodimer_m0.xyz"
+      ],
+      "quantities": [
+        {
+          "name": "homodimer_alignment",
+          "value": 6.71,
+          "unit": "eV",
+          "conditions": "acceptor face over phenoxaborin donor face, wB97X-D3/def2-SVP, gas phase",
+          "definition": "E(BO-QAD acceptor-core LUMO of molecule A) - E(phenoxaborin HOMO of molecule B) in the same homodimer calculation"
+        },
+        {
+          "name": "homodimer_CT_singlet",
+          "value": 3.125,
+          "unit": "eV",
+          "conditions": "TDA, gas phase, vertical",
+          "definition": "Lowest intermolecular CT singlet (weight 0.885, oscillator strength 0.0275, 396.7 nm)"
+        },
+        {
+          "name": "homodimer_delta_E_ST_CT",
+          "value": 0.866,
+          "unit": "eV",
+          "conditions": "vertical, gas phase",
+          "definition": "Lowest CT singlet minus lowest CT triplet; the largest intra-CT gap of any model"
+        },
+        {
+          "name": "homodimer_Boltzmann_factor_298K",
+          "value": 0.0,
+          "unit": "dimensionless",
+          "conditions": "298.15 K",
+          "definition": "exp(-0.866 eV / kT), below 1e-14"
+        },
+        {
+          "name": "homodimer_min_interfragment_distance",
+          "value": 2.329,
+          "unit": "angstrom",
+          "conditions": "optimised contact geometry",
+          "definition": "Minimum heavy-atom distance between the two BO-QAD molecules; 160 heavy-atom contact pairs below 4.0 A"
+        }
+      ]
+    },
+    {
+      "evidence_id": "E7",
+      "investigation_ids": [
+        "INV-10"
+      ],
+      "description": "Model-dependence cross-check: the two independently built pair-model families compared at identical level of theory.",
+      "artifact_paths": [
+        "outputs/analysis/model_dependence.json",
+        "outputs/analysis/model_dependence_table.csv"
+      ],
+      "quantities": [
+        {
+          "name": "alignment_ordering_agreement_between_model_families",
+          "value": 1.0,
+          "unit": "dimensionless",
+          "conditions": "n = 4 partners, two model families",
+          "definition": "Spearman rank correlation of the fragment-resolved alignment between the fixed-rotation family and the clash-free family"
+        },
+        {
+          "name": "alignment_max_change_between_families",
+          "value": 0.447,
+          "unit": "eV",
+          "conditions": "same four partners",
+          "definition": "Largest absolute difference in alignment between the two families (DMAC-DPS 6.802 vs 6.355 eV)"
+        },
+        {
+          "name": "CT_singlet_ordering_agreement_between_model_families",
+          "value": 0.4,
+          "unit": "dimensionless",
+          "conditions": "same four partners",
+          "definition": "Spearman rank correlation of the vertical CT singlet energy between the two families; the orderings differ"
+        },
+        {
+          "name": "CT_singlet_mean_abs_change_between_families",
+          "value": 0.411,
+          "unit": "eV",
+          "conditions": "same four partners",
+          "definition": "Mean absolute change of the vertical CT singlet energy between families"
+        }
+      ]
+    },
+    {
+      "evidence_id": "E8",
+      "investigation_ids": [
+        "INV-11"
+      ],
+      "description": "Separation of calculated and observed quantities: signed differences between computed values and the supplied film peaks, and the residual scatter after a single constant offset.",
+      "artifact_paths": [
+        "outputs/analysis/offset_statistics.json",
+        "outputs/analysis/offset_table.csv",
+        "outputs/analysis/report_numbers.json"
+      ],
+      "quantities": [
+        {
+          "name": "film_peak_DMAC-DPS",
+          "value": 552.0,
+          "unit": "nm",
+          "conditions": "supplied observation: 1:1 mass ratio film, 298 K, 385 nm excitation",
+          "definition": "Photoluminescence peak wavelength reported in data/inputs/system.json; experimental input, not a calculation"
+        },
+        {
+          "name": "film_peak_TCTA",
+          "value": 578.0,
+          "unit": "nm",
+          "conditions": "supplied observation",
+          "definition": "Photoluminescence peak wavelength from data/inputs/system.json"
+        },
+        {
+          "name": "film_peak_TAPC",
+          "value": 590.0,
+          "unit": "nm",
+          "conditions": "supplied observation",
+          "definition": "Photoluminescence peak wavelength from data/inputs/system.json"
+        },
+        {
+          "name": "film_peak_m-MTDATA",
+          "value": 671.0,
+          "unit": "nm",
+          "conditions": "supplied observation",
+          "definition": "Photoluminescence peak wavelength from data/inputs/system.json"
+        },
+        {
+          "name": "film_peak_energy_DMAC-DPS",
+          "value": 2.246,
+          "unit": "eV",
+          "conditions": "converted from the supplied 552 nm",
+          "definition": "hc/lambda with hc = 1239.841984 eV nm"
+        },
+        {
+          "name": "film_peak_energy_TCTA",
+          "value": 2.145,
+          "unit": "eV",
+          "conditions": "converted from the supplied 578 nm",
+          "definition": "hc/lambda"
+        },
+        {
+          "name": "film_peak_energy_TAPC",
+          "value": 2.101,
+          "unit": "eV",
+          "conditions": "converted from the supplied 590 nm",
+          "definition": "hc/lambda"
+        },
+        {
+          "name": "film_peak_energy_m-MTDATA",
+          "value": 1.848,
+          "unit": "eV",
+          "conditions": "converted from the supplied 671 nm",
+          "definition": "hc/lambda"
+        },
+        {
+          "name": "computed_CT_minus_film_DMAC-DPS",
+          "value": 0.914,
+          "unit": "eV",
+          "conditions": "computed vertical CT singlet minus supplied film energy",
+          "definition": "3.160 eV - 2.246 eV; the computed gas-phase value overestimates the condensed-phase peak"
+        },
+        {
+          "name": "computed_CT_minus_film_TCTA",
+          "value": 1.405,
+          "unit": "eV",
+          "conditions": "same comparison",
+          "definition": "3.550 eV - 2.145 eV"
+        },
+        {
+          "name": "computed_CT_minus_film_TAPC",
+          "value": 1.184,
+          "unit": "eV",
+          "conditions": "same comparison",
+          "definition": "3.285 eV - 2.101 eV"
+        },
+        {
+          "name": "computed_CT_minus_film_m-MTDATA",
+          "value": 0.994,
+          "unit": "eV",
+          "conditions": "same comparison",
+          "definition": "2.842 eV - 1.848 eV"
+        },
+        {
+          "name": "single_offset_CT_model",
+          "value": -1.124,
+          "unit": "eV",
+          "conditions": "one fitted constant for the whole series",
+          "definition": "Mean of the four computed-minus-film differences, applied as a rigid shift; no physical status beyond a constant screening offset"
+        },
+        {
+          "name": "residual_RMS_after_offset_CT_model",
+          "value": 0.189,
+          "unit": "eV",
+          "conditions": "after the single offset",
+          "definition": "Root-mean-square of the four residuals; maximum absolute residual 0.281 eV (TCTA)"
+        },
+        {
+          "name": "Spearman_computed_CT_vs_film",
+          "value": 0.4,
+          "unit": "dimensionless",
+          "conditions": "n = 4",
+          "definition": "Rank correlation between the computed CT singlet energies and the film energies; the computed CT energies do not reproduce the observed ordering"
+        },
+        {
+          "name": "Spearman_alignment_vs_film",
+          "value": 1.0,
+          "unit": "dimensionless",
+          "conditions": "n = 4",
+          "definition": "Rank correlation between the fragment-resolved alignment and the film energies; exact agreement of ordering (one-sided permutation probability 1/24 = 0.042)"
+        },
+        {
+          "name": "alignment_span",
+          "value": 0.902,
+          "unit": "eV",
+          "conditions": "across the four partners",
+          "definition": "6.355 eV - 5.453 eV"
+        },
+        {
+          "name": "film_energy_span",
+          "value": 0.398,
+          "unit": "eV",
+          "conditions": "across the four partners",
+          "definition": "2.246 eV - 1.848 eV; the model over-weights the partner dependence by about a factor of two in energy"
+        }
+      ]
+    }
+  ],
+  "conclusions": [
+    {
+      "conclusion_id": "C1",
+      "statement": "BO-QAD is a quinacridone-dione-core emitter, not a charge-transfer emitter: its lowest singlet (3.80-3.94 eV, 315-326 nm) and triplet (3.03-3.11 eV) are 89-98% localised on the QAD acceptor core even though the HOMO is 96% phenoxaborin. The resulting singlet-triplet gap of 0.774-0.776 eV suppresses reverse intersystem crossing at 298 K (Boltzmann factor about 1e-13), so the delayed emission of the isolated emitter is phosphorescence-type emission from the QAD-local triplet at a calculated 3.03-3.11 eV (about 399-409 nm), while the intra-molecular phenoxaborin->QAD CT manifold lies 0.6-0.8 eV higher with an even larger gap (0.90-0.97 eV).",
+      "evidence_ids": [
+        "E1",
+        "E2"
+      ],
+      "scope_and_uncertainty": "Vertical gas-phase TDA/wB97X-D3 energies; no excited-state geometry relaxation, no spin-orbit coupling, no environment. The assignment of the neat-film delayed component to this triplet is a mechanistic inference from the computed gap, not a spectroscopically verified phosphorescence energy. The S1/S2 ordering is basis-sensitive (SVP versus TZVP) but the 0.77-0.78 eV gap and the QAD-local character are stable."
+    },
+    {
+      "conclusion_id": "C2",
+      "statement": "In every BO-QAD:partner binary system the lowest excited state is a new intermolecular charge-transfer state in which the partner donates and the BO-QAD quinacridone-dione acceptor core accepts (CT weight 0.93-1.00, oscillator strength 0.0017-0.046, computed at 3.160 / 3.550 / 3.285 / 2.842 eV for DMAC-DPS / TCTA / TAPC / m-MTDATA). This weakly allowed, strongly dipolar state is the origin of the broader and longer-wavelength photoluminescence: the isolated partners emit at 3.98-4.46 eV (278-312 nm), far above the observed 552-671 nm, so the blend emission cannot be a superposition of component emission.",
+      "evidence_ids": [
+        "E3",
+        "E4"
+      ],
+      "scope_and_uncertainty": "One conformer per molecule and one placement per partner, rigid geometry, gas phase. The CT assignment and its partner->acceptor direction are robust (they follow the orbital localisation, not the stack details), but the absolute CT energies are model-dependent (mean change 0.411 eV between two model families) and the computed values sit 0.9-1.4 eV above the observed peaks."
+    },
+    {
+      "conclusion_id": "C3",
+      "statement": "The partner dependence of the emission follows the fragment-resolved frontier alignment E(BO-QAD acceptor-core LUMO) - E(partner HOMO): 6.355 eV (DMAC-DPS) > 6.321 eV (TCTA) > 5.954 eV (TAPC) > 5.453 eV (m-MTDATA), which is rank-for-rank identical to the supplied film series 552 / 578 / 590 / 671 nm (2.246 / 2.145 / 2.101 / 1.848 eV), Spearman rho = 1.00 with an exact one-sided permutation probability of 1/24 = 0.042. The same ordering is obtained from the two isolated monomers alone (6.831 / 6.575 / 6.186 / 5.727 eV) and in a second, independently constructed pair-model family, so the ordering is a molecular property rather than a geometric accident. The physical statement is that the shallower the partner's occupied level relative to the BO-QAD accepting level, the lower the CT state and the redder the film.",
+      "evidence_ids": [
+        "E4",
+        "E7",
+        "E8"
+      ],
+      "scope_and_uncertainty": "The alignment is a frontier-orbital separation under one declared convention (wB97X-D3 Kohn-Sham orbital energies, gas phase, charge 0, singlet); it is not a driving force, a Gibbs energy or a kinetic barrier. The ordering is reproduced exactly in all three independent views, but the model over-weights the partner dependence: the computed alignment span is 0.902 eV against a film span of 0.398 eV. With n = 4 the rank evidence is suggestive rather than conclusive, and no attempt was made to fit the wavelengths."
+    },
+    {
+      "conclusion_id": "C4",
+      "statement": "The delayed component that persists in all four binary films is consistent with an activated charge-transfer channel, and its partner dependence separates the series into exactly the observed two groups. The singlet-triplet gap inside the CT manifold is 0.057 eV (TAPC) and 0.102 eV (m-MTDATA) - Boltzmann factors 0.109 and 0.019 at 298 K - versus 0.252 eV (DMAC-DPS) and 0.279 eV (TCTA) with factors 5.5e-5 and 1.9e-5; the two low-gap partners are exactly the two red-most films (590 and 671 nm) and the two high-gap partners the two blue-most (552 and 578 nm). The same analysis also shows the limit of the argument: in DMAC-DPS, TCTA and TAPC the lowest triplet is a BO-QAD-local state lying 0.149-0.321 eV below the CT triplet and 0.301-0.600 eV below the CT singlet, so those three films are two-manifold systems in which a low local triplet competes with the CT channel; only in m-MTDATA does the CT triplet itself become T1, so that the small intra-CT gap acts directly.",
+      "evidence_ids": [
+        "E5",
+        "E4"
+      ],
+      "scope_and_uncertainty": "Vertical gaps only; no excited-state relaxation, no spin-orbit coupling, no rate calculation. Only two of the four partners reach a Boltzmann factor above 1% at 298 K, and in three of four blends the triplet that would have to be repopulated is the low local one rather than the CT triplet, so the mechanism is best supported for TAPC and m-MTDATA and marginal for DMAC-DPS and TCTA, where a phosphorescence contribution from the low local triplet is equally plausible. No time-resolved or temperature-dependent data were supplied, so the size of the delayed fraction cannot be tested."
+    },
+    {
+      "conclusion_id": "C5",
+      "statement": "A self-associated BO-QAD species is not required and, in the cofacial donor-acceptor geometry tested, cannot supply the neat-film delayed emission: the BO-QAD:BO-QAD stack gives the largest intra-CT gap of any model (0.866 eV, Boltzmann factor below 1e-14) together with a near-isolated alignment (6.710 eV against 7.295 eV from the isolated monomers). The neat-film delayed component is therefore attributed to the monomer's own QAD-local triplet rather than to an intermolecular exciplex.",
+      "evidence_ids": [
+        "E6",
+        "E1"
+      ],
+      "scope_and_uncertainty": "Only the acceptor-face-over-donor-face stacking was taken to TD-DFT; the acceptor-acceptor (QAD-over-QAD) stack was built and GFN2-xTB-optimised but never calculated, and disordered or higher aggregates were not modelled. The negative result is therefore specific to the tested geometry, and a different self-associated structure is not excluded."
+    },
+    {
+      "conclusion_id": "C6",
+      "statement": "Calculated transition energies and the supplied film quantities are kept strictly separate: the computed gas-phase CT singlets exceed the observed peaks by 0.914 / 1.405 / 1.184 / 0.994 eV, a single constant shift of -1.124 eV leaves a 0.189 eV RMS residual, and the computed CT energy correlates with the film energy only at Spearman 0.40 while the frontier alignment correlates at 1.00. The calculations therefore deliver the mechanism and the ordering law, not the emission wavelengths; the roughly 1.1 eV offset is consistent with the condensed-phase screening and orientational relaxation that a rigid gas-phase model omits.",
+      "evidence_ids": [
+        "E8",
+        "E7"
+      ],
+      "scope_and_uncertainty": "The single-offset treatment has one free parameter for four points and no physical status beyond a constant screening term; it is reported to make the residual scatter explicit, not as a model. No thermodynamic quantity (driving force, Gibbs energy, barrier) was computed or implied anywhere in this work, and no experimental peak was used as an input to any calculation."
+    }
+  ],
+  "limitations": [
+    "All electronic-structure results are vertical TDA/wB97X-D3 energies and Kohn-Sham orbital energies in the gas phase at fixed nuclear geometries; there is no excited-state geometry relaxation, no solvent or dielectric screening, no spin-orbit coupling, no vibronic coupling and no rate calculation.",
+    "The neat-film delayed emission is not reproduced by any calculation: the isolated monomer gives a 0.776 eV singlet-triplet gap and the cofacial homodimer 0.866 eV, so the phosphorescence-type assignment for the neat film is a mechanistic inference, not a verified spectral assignment.",
+    "The acceptor-acceptor BO-QAD homodimer (QAD over QAD) was built and GFN2-xTB-optimised but never taken to TD-DFT, so the self-association test covers only the donor-acceptor cofacial stacking.",
+    "Only model 0 of the contact-count ranking was taken to TD-DFT for each partner; models 1 and 2 were written but not calculated, so intra-series geometry sensitivity is tested only through the independent second model family.",
+    "The first-generation pair models contained inter-fragment atom clashes of 0.5-1.3 A; their TD-DFT results are retained in the workspace for transparency but are used only as the second model family in the model-dependence test, never as a scientific result.",
+    "Four analysis programs failed on their first submission (a missing dictionary key on fragment character, a numpy int64 JSON serialisation, an undeclared input name and an undeclared output name) and one ORCA job failed on the rejected '%frag' syntax; all failures, their stderr logs and the corrected versions are preserved under outputs/execution_jobs/.",
+    "Only 8 triplet roots were requested per calculation; higher CT triplets and quintet states were not computed, and in DMAC-DPS, TCTA and TAPC the CT triplet is already T10.",
+    "The 1:1 film composition is a mass ratio, not a molar ratio, so the actual pair stoichiometry and the distribution of association geometries in the film are unknown; a single rigid cofacial model per partner is a deliberate simplification.",
+    "The 385 nm excitation line is not reproduced as a vertical resonance of any isolated species (their lowest computed singlets are 3.98-4.46 eV); the claim that blend CT states absorb there rests on the computed CT energies plus the measured gas-phase offset, not on a spectral simulation.",
+    "With four partners, a perfect rank correlation has an exact one-sided permutation probability of about 0.04; the ordering evidence is suggestive but not statistically conclusive, and no fit of any computed quantity to the film peaks was performed.",
+    "Thermodynamic quantities were not computed: no Gibbs energy, driving force, kinetic barrier or activation energy is reported, and the 'alignment' is explicitly a frontier-orbital separation rather than any of those."
+  ],
+  "reproducibility": {
+    "software": [
+      "ORCA 6.1.1 (TD-DFT/TDA, single points; native jobs)",
+      "xtb 6.7.1 / GFN2-xTB (geometry optimisation; predefined optimize_geometry Action)",
+      "RDKit (ETKDGv3 embedding, MMFF94s, conformer clustering) in the managed 'core' Python runtime",
+      "numpy (post-processing and rank statistics) in the managed 'core' Python runtime"
+    ],
+    "model_and_settings": "Electronic structure: ORCA 6.1.1, wB97X-D3 range-separated hybrid with def2-SVP and def2/J auxiliary basis, RIJCOSX, TightSCF; BO-QAD additionally re-run with def2-TZVP; Tamm-Dancoff TD-DFT with NRoots 8, 'triplets true', TDA true, DoNTO false, ETol/RTol 1e-6; charge 0, multiplicity 1, gas phase, vertical transitions at the ground-state geometry; %maxcore 3000 (4000 for the TZVP run), %pal nprocs equal to the job's cpu_cores (3 for monomers, 6 for pairs). Fragment labelling in the coordinate section: (1) BO-QAD phenoxaborin donor, (2) BO-QAD quinacridone-dione acceptor core (ring atoms 25-47 plus the two carbonyl oxygens), (3) partner or second BO-QAD; per-atom-per-MO Mulliken populations printed and decomposed post hoc. Geometries: RDKit ETKDGv3 (seed 20261202, pruneRmsThresh 0.25 A) + MMFF94s, then GFN2-xTB optimisation (charge 0, 0 unpaired electrons; 'tight' for monomers, 'normal' for stacks). Pair models: deterministic clash-free cofacial placement, 3.40 A interplane separation, minimum inter-fragment heavy-atom distance >= 2.30 A, 12 azimuths x 11 x 11 in-plane offsets, ranked by heavy-atom contact count within 4.0 A, model 0 used. Alignment convention: E(BO-QAD acceptor-core-associated LUMO) - E(partner-associated HOMO) in the same pair calculation, both levels assigned by more than 50% Mulliken fragment population. Temperature: the calculations are 0 K electronic energies with no thermostat; the only 298.15 K element is the Boltzmann factor exp(-dE/kT) applied to the computed vertical gaps, and the 298 K in the observations refers to the supplied film measurements. No thermodynamic quantity (Gibbs energy, driving force, barrier) was computed.",
+    "artifact_index": [
+      "outputs/conformers/conformer_summary.json",
+      "outputs/conformers/boqad_conf1.xyz",
+      "outputs/conformers/dmac_dps_conf2.xyz",
+      "outputs/conformers/tcta_conf1.xyz",
+      "outputs/conformers/tapc_conf2.xyz",
+      "outputs/conformers/m_mtdata_conf0.xyz",
+      "outputs/opt_monomers/boqad_conf1.xyz",
+      "outputs/opt_monomers/dmac_dps_conf2.xyz",
+      "outputs/opt_monomers/tcta_conf1.xyz",
+      "outputs/opt_monomers/tapc_conf2.xyz",
+      "outputs/opt_monomers/m_mtdata_conf0.xyz",
+      "outputs/pairs/pair_models.json",
+      "outputs/pairs/contact_models.json",
+      "outputs/pairs/contact_dmac_dps_m0.xyz",
+      "outputs/pairs/contact_tcta_m0.xyz",
+      "outputs/pairs/contact_tapc_m0.xyz",
+      "outputs/pairs/contact_m_mtdata_m0.xyz",
+      "outputs/pairs/contact_homodimer_m0.xyz",
+      "outputs/pairs/hd_da_a.xyz",
+      "outputs/pairs/hd_aa_a.xyz",
+      "outputs/pairs/hd_aa_b.xyz",
+      "outputs/orca_inputs/orca_decks_v4_manifest.json",
+      "outputs/orca_inputs/decks_v5_manifest.json",
+      "outputs/orca_inputs/v4_boqad_svp.inp",
+      "outputs/orca_inputs/v4_boqad_tzvp.inp",
+      "outputs/orca_inputs/v4_dmac_dps.inp",
+      "outputs/orca_inputs/v4_tcta.inp",
+      "outputs/orca_inputs/v4_tapc.inp",
+      "outputs/orca_inputs/v4_m_mtdata.inp",
+      "outputs/orca_inputs/v4_pair_dmac_dps.inp",
+      "outputs/orca_inputs/v4_pair_tcta.inp",
+      "outputs/orca_inputs/v4_pair_tapc.inp",
+      "outputs/orca_inputs/v4_pair_m_mtdata.inp",
+      "outputs/orca_inputs/v5_pair_dmac_dps.inp",
+      "outputs/orca_inputs/v5_pair_tcta.inp",
+      "outputs/orca_inputs/v5_pair_tapc.inp",
+      "outputs/orca_inputs/v5_pair_m_mtdata.inp",
+      "outputs/orca_inputs/v5_pair_homodimer.inp",
+      "outputs/orca_logs/stdout_boqad_svp.log",
+      "outputs/orca_logs/stdout_boqad_tzvp.log",
+      "outputs/orca_logs/stdout_dmac_dps.log",
+      "outputs/orca_logs/stdout_tcta.log",
+      "outputs/orca_logs/stdout_tapc.log",
+      "outputs/orca_logs/stdout_m_mtdata.log",
+      "outputs/orca_logs/stdout_pair_dmac_dps.log",
+      "outputs/orca_logs/stdout_pair_tcta.log",
+      "outputs/orca_logs/stdout_pair_tapc.log",
+      "outputs/orca_logs/stdout_pair_m_mtdata.log",
+      "outputs/orca_logs/stdout_v5_dmac_dps.log",
+      "outputs/orca_logs/stdout_v5_tcta.log",
+      "outputs/orca_logs/stdout_v5_tapc.log",
+      "outputs/orca_logs/stdout_v5_m_mtdata.log",
+      "outputs/orca_logs/stdout_v5_homodimer.log",
+      "outputs/analysis/orca_analysis.json",
+      "outputs/analysis/orca_summary_table.csv",
+      "outputs/analysis/pair_v5_analysis.json",
+      "outputs/analysis/pair_v5_table.csv",
+      "outputs/analysis/integrated_comparison.json",
+      "outputs/analysis/integrated_table.csv",
+      "outputs/analysis/ct_gap_analysis.json",
+      "outputs/analysis/ct_gap_table.csv",
+      "outputs/analysis/ct_manifold_gaps.json",
+      "outputs/analysis/ct_manifold_table.csv",
+      "outputs/analysis/model_dependence.json",
+      "outputs/analysis/model_dependence_table.csv",
+      "outputs/analysis/offset_statistics.json",
+      "outputs/analysis/offset_table.csv",
+      "outputs/analysis/report_numbers.json",
+      "outputs/analysis/report_table.csv",
+      "code/gen_conformers.py",
+      "code/build_pairs.py",
+      "code/build_contact_models.py",
+      "code/build_homodimer.py",
+      "code/make_decks_v4.py",
+      "code/make_decks_v5.py",
+      "code/analyze_orca.py",
+      "code/analyze_v5.py",
+      "code/integrate.py",
+      "code/ct_gaps.py",
+      "code/ct_manifold.py",
+      "code/model_dependence.py",
+      "code/offset_stats.py",
+      "code/consolidate.py",
+      "code/partners.json",
+      "outputs/opt_monomers/pair_dmac_dps_c2.xyz",
+      "outputs/opt_monomers/pair_tcta_c0.xyz",
+      "outputs/opt_monomers/pair_tapc_c3.xyz",
+      "outputs/opt_monomers/pair_m_mtdata_c1.xyz",
+      "outputs/orca_inputs/test_print_opts.inp",
+      "outputs/orca_inputs/test_fraglabel.inp",
+      "outputs/pairs/pair_dmac_dps_c2.xyz"
+    ]
+  }
+}

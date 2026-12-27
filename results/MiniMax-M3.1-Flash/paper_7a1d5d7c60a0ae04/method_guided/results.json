@@ -1,0 +1,853 @@
+{
+  "schema_version": "research-submission/v1-20261014",
+  "hypotheses": [
+    {
+      "hypothesis_id": "H1",
+      "statement": "The local reduction is a facially selective hydride transfer: the borohydride delivers H- along one of the two diastereotopic sp2 normals of the electrophilic C2 of the oxocarbenium ion, and the two normals give the cis and the trans ether.",
+      "status": "supported: the geometry of every relaxed scan point confirms that the hydride approaches C2 along a ring face and that the resulting C2 phenyl sits on the opposite face, so the two channels map onto the two products"
+    },
+    {
+      "hypothesis_id": "H2",
+      "statement": "The cis/trans formation selectivity of the D4 reduction with both A and B is a kinetic discrimination between the two hydride-transfer channels, and it is smaller for B than for A.",
+      "status": "supported for the direction (cis favoured for both A and B) with a computed contrast of 12.23 kJ/mol (A) versus 4.53 kJ/mol (B) in the xTB matched-coordinate transfer region; the DFT single points reproduce the ordering but the size of the contrast is level dependent, see limitations"
+    },
+    {
+      "hypothesis_id": "H3",
+      "statement": "The independent stability of the neutral cis and trans ethers contributes to the observed ratios: the trans ether is the more stable product for both ring sizes, and the preference is larger for the six-membered ring.",
+      "status": "supported for the sign with the primary pure-RRHO treatment (D4 -12.18 kJ/mol, D5 -17.46 kJ/mol) and with the CPCM(diethyl ether) assembly (D4 -12.91 kJ/mol, D5 -17.53 kJ/mol); the quasi-RRHO treatment changes the sign for D4 and must be disclosed"
+    },
+    {
+      "hypothesis_id": "H4",
+      "statement": "With catalyst A fixed, the D4 to D5 ring-size change increases the cis/trans formation discrimination and also increases the trans preference of the isolated product.",
+      "status": "supported: the xTB matched-coordinate discrimination in the transfer region grows from 12.23 to 13.42 kJ/mol and the pure-RRHO product gap from -12.18 to -17.46 kJ/mol"
+    },
+    {
+      "hypothesis_id": "H5",
+      "statement": "The triarylborane performance differences of the K4 screen are explained by the Lewis acidity of the catalysts (fluoride and hydride affinity) and by the steric shielding of the boron centre by the ortho chlorines, but the affinities are not catalytic rate constants and cannot reproduce the endpoint yields.",
+      "status": "partially supported: the affinity ordering A > B > C is computed and reproduced structurally, but the endpoint yields of the K4 screen are not reproduced by any computed quantity; affinity, activation and endpoint conversion are kept distinct"
+    }
+  ],
+  "investigations": [
+    {
+      "investigation_id": "I1",
+      "purpose": "Molecular preparation of the D4/D5 oxocarbenium cations, the A/B/C boranes and borohydrides, and the six clash-minimised associated-pair starting geometries of the six formation channels.",
+      "method": "RDKit embedding of the mapped SMILES of data/local_reduction_structures.json; rigid rotation of the borohydride about the B-H axis on a 10 deg grid with a van-der-Waals overlap score; managed analysis job code/build_profile_starts.py, submission build_profile_starts_v1, job job_f28a1595f28e4c2d9325deb2705369b2",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/profile_starts",
+        "outputs/xtb_control",
+        "research/specs/profile_starts.json",
+        "research/specs/start_manifest.json",
+        "outputs/execution_jobs/job_f28a1595f28e4c2d9325deb2705369b2"
+      ],
+      "outcome": "All six d = 2.90 A associated-pair starts have a steric overlap score of 0.0 (no contact below 0.85 x sum of covalent radii); the borohydride twist is 0 deg for five channels and 30 deg for the D4/A trans channel.",
+      "next_decision": "Use these starts for the constrained relaxed scans of the hydride-transfer coordinate."
+    },
+    {
+      "investigation_id": "I2",
+      "purpose": "Competing hydride-transfer formation comparison for the pairs D4/A, D4/B and D5/A along a common reaction coordinate.",
+      "method": "GFN2-xTB 6.7.1 constrained relaxed scan (--gfn 2 --alpb ether) of d(H_borohydride, C2_cation) at 2.900, 2.650, 2.400, 2.150, 1.900 and 1.650 A with all other coordinates relaxed at every point; six native jobs, submission keys xtb_scan_D4_A_cis, xtb_scan_D4_A_trans, xtb_scan_D4Bcis, xtb_scan_D4Btrans, xtb_scan_D5Acis, xtb_scan_D5Atrans",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_e652e8cd1b9c4b018173188834a675d0",
+        "outputs/execution_jobs/job_81316cebc0444831881db435528b3056",
+        "outputs/execution_jobs/job_13e6fbe9c8cd4c58aae3599a2793d759",
+        "outputs/execution_jobs/job_b63bf0c2e35f4a07985dc5ad0516d2ec",
+        "outputs/execution_jobs/job_d5730f501c1a4085893974c84f0b045c",
+        "outputs/execution_jobs/job_77af3e223128444ba11d8999d87a6802",
+        "outputs/execution_jobs/job_80f50082fd624c618f073380c4df8f95/outputs/analysis/xtb_profiles.json",
+        "outputs/scan_geometries"
+      ],
+      "outcome": "Six complete six-point profiles. The realised H-C2 distance matches the frozen value within 0.002 A at every point. The cis/trans assignment of all six channels was verified geometrically at the two most advanced points (assigned product equals channel label in 6 of 6 channels). Matched-coordinate difference E(trans) - E(cis) in the transfer region (d <= 2.15 A): D4/A 12.23, D4/B 4.53, D5/A 13.42 kJ/mol, all in favour of cis formation.",
+      "next_decision": "Recompute the same geometries with DFT and with a continuum model to test the level dependence."
+    },
+    {
+      "investigation_id": "I3",
+      "purpose": "Independent DFT evaluation of the six relaxed hydride-transfer profiles in the gas phase and in diethyl ether.",
+      "method": "ORCA 6.1.1, wB97X-D3/def2-SVP, RIJCOSX, TightSCF, six multi-job single-point decks (one $new_job block per scan point) and the same six decks with CPCM(diethyl ether); submissions sp_scan_D4_A_cis ... sp_scan_D5_A_trans and cpcm_scan_D4_A_cis ... cpcm_scan_D5_A_trans",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_e3849c1f6f08421d97cdd3b0d3e37522",
+        "outputs/execution_jobs/job_f25448203d2345329d891119a7b2c734",
+        "outputs/execution_jobs/job_a645e404ca1b47fdb53e40455d932a39",
+        "outputs/execution_jobs/job_3a42eb4c92a44d5f87be4b79623e935d",
+        "outputs/execution_jobs/job_266041873a814c9e84a209c4f108d92e",
+        "outputs/execution_jobs/job_54fa618ee15a49f3b30cc13f6e7ddf08",
+        "outputs/execution_jobs/job_3f17dc3aec484d319d5897ad836de47d",
+        "outputs/execution_jobs/job_b0c85d3a51834d47b4819fd908d64668",
+        "outputs/execution_jobs/job_465b2072a0004fed9f636f6b1394e61e",
+        "outputs/execution_jobs/job_d1048e3ee236454ba12a7beb70c56bac",
+        "outputs/execution_jobs/job_c5f324d4ed9c48fbabbe378c27bdd3b6",
+        "outputs/execution_jobs/job_3fbc853324684e13b7012fa2387fde26",
+        "outputs/execution_jobs/job_1798818f4a654e6688be30cde4b8111d/outputs/analysis/scan_energies.json",
+        "outputs/execution_jobs/job_aa79ee1668a74aaa83df6506d050e967/outputs/analysis/common_reference.json",
+        "outputs/scan_sp_decks",
+        "outputs/scan_cpcm_decks"
+      ],
+      "outcome": "All twelve decks terminated normally with converged SCF. In the transfer region the DFT matched-coordinate difference in the gas phase is 14.21 (D4/A), -2.44 (D4/B) and 10.36 kJ/mol (D5/A); with CPCM(diethyl ether) the corresponding values are 10.38, -0.57 and 15.05 kJ/mol. The DFT values reproduce the cis preference of A and of D5/A but not of B.",
+      "next_decision": "Report the level dependence of the B channel explicitly instead of selecting one level."
+    },
+    {
+      "investigation_id": "I4",
+      "purpose": "Physical origin of the cis/trans discrimination in the formation step.",
+      "method": "Geometric analysis of the 36 relaxed scan geometries: signed side of the local O/C2/C5 plane of the delivered hydride and of the two phenyl ipso carbons, and the shortest H...C and H...H distances to the phenyl on the already-formed stereocentre; managed analysis job code/analyze_crowding.py, submission analyze_crowding_v5, job job_cec1bf0f15fd4ca68c1c6593d1118276",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_cec1bf0f15fd4ca68c1c6593d1118276/outputs/analysis/crowding.json",
+        "outputs/scan_geometries.tar.gz"
+      ],
+      "outcome": "In all six cis channels the delivered hydride approaches the face opposite to the C5 phenyl (min H...C distance to that phenyl 3.21-3.76 A), in all six trans channels it approaches the crowded face (min H...C 3.13-4.23 A, min H...H down to 2.59 A). The trans channel is the sterically disfavoured one in every pair.",
+      "next_decision": "Use this as the molecular mechanism of the cis preference."
+    },
+    {
+      "investigation_id": "I5",
+      "purpose": "Independent product stability of the neutral cis and trans ethers of D4 and D5, including the returned borane, and their structural descriptors.",
+      "method": "ORCA 6.1.1 gas-phase optimisation and frequency analysis at wB97X-D3/def2-TZVP (RIJCOSX, TightSCF) of the four ethers, the two cations, the three boranes, the three borohydrides, the three fluoride adducts and the two monatomic anions; CPCM(diethyl ether) single points on the converged gas-phase geometries; pure-RRHO and quasi-RRHO thermochemistry; structural analysis (code/analyze_products.py) and independent stereo validation (code/check_stereo.py)",
+      "status": "completed",
+      "artifact_paths": [
+        "research/evidence/logs_v3.tar.gz",
+        "outputs/execution_jobs/job_b78db6efcf8b46a396f47fffd6c9c69b/outputs/analysis/assembled.json",
+        "outputs/execution_jobs/job_b78db6efcf8b46a396f47fffd6c9c69b/outputs/analysis/summary.csv",
+        "outputs/execution_jobs/job_7c461433126e49478bb54269f67821bf/outputs/analysis/product_structure.json",
+        "outputs/execution_jobs/job_555353b03ff94157b6b9fb837a578ce7/outputs/analysis/stereo_check.json"
+      ],
+      "outcome": "Product free-energy difference G(trans + borane) - G(cis + borane) at 353.15 K: pure RRHO D4 -12.18 kJ/mol, D5 -17.46 kJ/mol; quasi-RRHO D4 13.27, D5 4.31 kJ/mol; CPCM(diethyl ether) assembly D4 -12.91, D5 -17.53 kJ/mol. The cis/trans assignment of all four optimised ethers is confirmed by two independent geometric tests.",
+      "next_decision": "Keep the pure-RRHO result as primary and disclose the quasi-RRHO spread."
+    },
+    {
+      "investigation_id": "I6",
+      "purpose": "Molecular account of the A/B/C performance differences of the K4 screen through fluoride and hydride affinities and the structural origin of the affinity ordering.",
+      "method": "Gas-phase wB97X-D3/def2-TZVP enthalpies at 298.15 K and 1 atm of the boranes, the borohydrides, the fluoride adducts, F- and H- with the ideal-gas monatomic convention H(X-) = E(el) + 5/2 RT; structural analysis of the boron pyramid, the B-F distance and the F...Cl contacts (code/analyze_catalyst_geometry.py, submission analyze_catalyst_geometry_v1, job job_7becc7f8b4864664ad9b8c513546a10d)",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_b78db6efcf8b46a396f47fffd6c9c69b/outputs/analysis/assembled.json",
+        "outputs/execution_jobs/job_7becc7f8b4864664ad9b8c513546a10d/outputs/analysis/catalyst_geometry.json"
+      ],
+      "outcome": "FIA(A/B/C) = 473.24 / 428.73 / 415.31 kJ/mol; HIA(A/B/C) = 522.47 / 483.02 / 470.18 kJ/mol. The ortho chlorines raise the boron pyramidalisation of the fluoride adduct from 26.33 deg (A) to 22.15 deg (B) and 22.01 deg (C) and hold F...Cl contacts of 2.83 A (B) and 2.83 A (C).",
+      "next_decision": "State explicitly that affinity is not a rate and not a conversion."
+    },
+    {
+      "investigation_id": "I7",
+      "purpose": "Attempted direct location of the B-H breaking / C-H forming transition states of the six channels.",
+      "method": "ORCA OptTS + Freq at def2-SVP on the six associated-pair starting points (submissions orca_svp2_ts_* and orca_ts3_*)",
+      "status": "failed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_1c9396f6e64249419437d8ae05d343cf",
+        "outputs/execution_jobs/job_bcac7da9b9634de78e2bcffc44bc108c",
+        "outputs/execution_jobs/job_5e8bd39105f8432680acca35fc54559a",
+        "outputs/execution_jobs/job_b8ab90ba415f44ccb8241fae86b0aa73",
+        "outputs/execution_jobs/job_99a999ec1c8c4a50a23cc98965b64e5d",
+        "outputs/execution_jobs/job_5c3983f3dfb7446a82e7554c15b99050",
+        "outputs/execution_jobs/job_577cd79b81ae42c8a6ff9ffa4224f806",
+        "outputs/execution_jobs/job_145f8c7d557344ef9bc33fb20662ce06",
+        "outputs/execution_jobs/job_3998bb9bb59a44e98d18eae7c4bce0fa",
+        "outputs/execution_jobs/job_de65e297e23141f4be1292270f2f8fec",
+        "outputs/execution_jobs/job_0a895efc2bd54c328950892b8516fd72",
+        "outputs/execution_jobs/job_f44480a127b84dc2947e995af4fd6b9f"
+      ],
+      "outcome": "All six transition-state optimisations failed to converge: three runs hit the 86400 s wall-time limit and three were cancelled after 5 h with the geometry still drifting (the borane fragment translated by about 8.9 A per optimisation cycle, energy change -1.7e-3 Eh against a 5e-6 Eh threshold). No converged transition state was obtained and no dDeltaG(dagger) could be computed; the formation evidence rests on the matched coordinate relaxed profiles instead.",
+      "next_decision": "Replace the transition-state route by the constrained relaxed scan and state the consequence for the interpretation."
+    },
+    {
+      "investigation_id": "I8",
+      "purpose": "Attempted rigid matched-geometry reaction paths at the DFT level and diagnosis of their validity.",
+      "method": "Rigid interpolation of the hydride along the C2 normal with eight fixed geometries per channel, ORCA wB97X-D3/def2-SVP single points (submissions orca_path_*)",
+      "status": "partial",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_1c6f054179d047b287bde7aea66cb1af",
+        "outputs/execution_jobs/job_6f12e64154cb4aaa9d03482c62724de3",
+        "outputs/execution_jobs/job_3a1a1234dcfe46e2b5ef1e6ba7b3970a",
+        "outputs/execution_jobs/job_6f38892d3eb44cbc860b90a3ffdf9f10",
+        "outputs/execution_jobs/job_4cbea76bf8ea45569aa940b6e58d3e3d",
+        "outputs/execution_jobs/job_0000e80198d844ac84e66b1606f9abff"
+      ],
+      "outcome": "Five of six paths completed, but the two trans paths are contaminated by steric clash (C-F contact 0.55 A and C-C contact 0.58 A in pair_D4_A_trans_precomplex; three severe contacts in pair_D4_B_trans_ts0), which is why the trans channel of the D4/B path reaches +18423 kJ/mol relative to its start while the cis channel reaches +1859 kJ/mol; the D4/A trans path was cancelled at 5 of 8 points. The rigid paths were therefore not used for any conclusion.",
+      "next_decision": "Rebuild clash-minimised associated pairs and use relaxed rather than rigid profiles."
+    },
+    {
+      "investigation_id": "I9",
+      "purpose": "Resource accounting of the complete run.",
+      "method": "Aggregation of the status and request records of every managed job (code/summarize_resources.py, submission summarize_resources_v1, job job_d0b397c1ba454ba79be7d025738d2f38)",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_d0b397c1ba454ba79be7d025738d2f38/outputs/analysis/resource_use.json",
+        "outputs/analysis/resource_use.json",
+        "outputs/job_status.tar.gz"
+      ],
+      "outcome": "160 managed jobs (100 success, 32 cancelled, 22 failed, 6 timeout); 1414 CPU hours consumed in total, 312 CPU hours in successful ORCA jobs.",
+      "next_decision": "Report the measured resource use in the readable report."
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "E1",
+      "investigation_ids": [
+        "I6"
+      ],
+      "description": "Gas-phase fluoride and hydride affinities of the three boranes and their structural origin.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_b78db6efcf8b46a396f47fffd6c9c69b/outputs/analysis/assembled.json",
+        "outputs/execution_jobs/job_7becc7f8b4864664ad9b8c513546a10d/outputs/analysis/catalyst_geometry.json"
+      ],
+      "quantities": [
+        {
+          "name": "FIA_A",
+          "value": 473.23839948929606,
+          "unit": "kJ/mol",
+          "conditions": "gas phase, 298.15 K, 1 atm, wB97X-D3/def2-TZVP",
+          "definition": "affinity_F = -[H(borane-F-) - H(borane) - H(F-)]; H(F-) = E(el) + 5/2 RT"
+        },
+        {
+          "name": "FIA_B",
+          "value": 428.7273186802768,
+          "unit": "kJ/mol",
+          "conditions": "gas phase, 298.15 K, 1 atm, wB97X-D3/def2-TZVP",
+          "definition": "affinity_F = -[H(borane-F-) - H(borane) - H(F-)]"
+        },
+        {
+          "name": "FIA_C",
+          "value": 415.31215459040135,
+          "unit": "kJ/mol",
+          "conditions": "gas phase, 298.15 K, 1 atm, wB97X-D3/def2-TZVP",
+          "definition": "affinity_F = -[H(borane-F-) - H(borane) - H(F-)]"
+        },
+        {
+          "name": "HIA_A",
+          "value": 522.4654749882986,
+          "unit": "kJ/mol",
+          "conditions": "gas phase, 298.15 K, 1 atm, wB97X-D3/def2-TZVP",
+          "definition": "affinity_H = -[H(borane-H-) - H(borane) - H(H-)]; H(H-) = E(el) + 5/2 RT"
+        },
+        {
+          "name": "HIA_B",
+          "value": 483.0231493871365,
+          "unit": "kJ/mol",
+          "conditions": "gas phase, 298.15 K, 1 atm, wB97X-D3/def2-TZVP",
+          "definition": "affinity_H = -[H(borane-H-) - H(borane) - H(H-)]"
+        },
+        {
+          "name": "HIA_C",
+          "value": 470.17805824956156,
+          "unit": "kJ/mol",
+          "conditions": "gas phase, 298.15 K, 1 atm, wB97X-D3/def2-TZVP",
+          "definition": "affinity_H = -[H(borane-H-) - H(borane) - H(H-)]"
+        },
+        {
+          "name": "FIA_drop_A_to_B",
+          "value": 44.511080809019234,
+          "unit": "kJ/mol",
+          "conditions": "gas phase, 298.15 K, 1 atm",
+          "definition": "FIA(A) - FIA(B)"
+        },
+        {
+          "name": "HIA_drop_A_to_B",
+          "value": 39.44232560116211,
+          "unit": "kJ/mol",
+          "conditions": "gas phase, 298.15 K, 1 atm",
+          "definition": "HIA(A) - HIA(B)"
+        },
+        {
+          "name": "fluoride_adduct_boron_pyramidalisation_A",
+          "value": 26.33149468494156,
+          "unit": "degree",
+          "conditions": "optimised gas-phase geometry, wB97X-D3/def2-TZVP",
+          "definition": "360 deg minus the sum of the three C-B-C angles at boron in the fluoride adduct"
+        },
+        {
+          "name": "fluoride_adduct_boron_pyramidalisation_B",
+          "value": 22.149924649253478,
+          "unit": "degree",
+          "conditions": "optimised gas-phase geometry, wB97X-D3/def2-TZVP",
+          "definition": "360 deg minus the sum of the three C-B-C angles at boron in the fluoride adduct"
+        },
+        {
+          "name": "fluoride_adduct_boron_pyramidalisation_C",
+          "value": 22.014875331184385,
+          "unit": "degree",
+          "conditions": "optimised gas-phase geometry, wB97X-D3/def2-TZVP",
+          "definition": "360 deg minus the sum of the three C-B-C angles at boron in the fluoride adduct"
+        },
+        {
+          "name": "min_F_Cl_contact_B",
+          "value": 2.830153987741833,
+          "unit": "angstrom",
+          "conditions": "optimised gas-phase geometry of B(C6F5)2(C6H3Cl2)F-",
+          "definition": "shortest F...Cl distance between the coordinated fluoride and the ortho chlorines"
+        },
+        {
+          "name": "min_F_Cl_contact_C",
+          "value": 2.826112080024074,
+          "unit": "angstrom",
+          "conditions": "optimised gas-phase geometry of B(C6HF4)2(C6H3Cl2)F-",
+          "definition": "shortest F...Cl distance between the coordinated fluoride and the ortho chlorines"
+        }
+      ]
+    },
+    {
+      "evidence_id": "E2",
+      "investigation_ids": [
+        "I2",
+        "I4"
+      ],
+      "description": "Matched-coordinate formation discrimination of the six hydride-transfer channels from the xTB constrained relaxed scans, with the geometric verification of the channel labels.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_80f50082fd624c618f073380c4df8f95/outputs/analysis/xtb_profiles.json",
+        "outputs/execution_jobs/job_cec1bf0f15fd4ca68c1c6593d1118276/outputs/analysis/crowding.json",
+        "outputs/scan_geometries"
+      ],
+      "quantities": [
+        {
+          "name": "dE_trans_minus_cis_D4_A_max_transfer_region",
+          "value": 12.232798079236149,
+          "unit": "kJ/mol",
+          "conditions": "GFN2-xTB 6.7.1 with ALPB diethyl ether; d(H-C2) = 2.15, 1.90 and 1.65 A",
+          "definition": "maximum of E_trans(d) - E_cis(d) over the three most advanced scan points; matched-coordinate electronic-energy difference in favour of cis formation"
+        },
+        {
+          "name": "dE_trans_minus_cis_D4_B_max_transfer_region",
+          "value": 4.533286285196109,
+          "unit": "kJ/mol",
+          "conditions": "GFN2-xTB 6.7.1 with ALPB diethyl ether; d(H-C2) = 2.15, 1.90 and 1.65 A",
+          "definition": "maximum of E_trans(d) - E_cis(d) over the three most advanced scan points"
+        },
+        {
+          "name": "dE_trans_minus_cis_D5_A_max_transfer_region",
+          "value": 13.415916101536537,
+          "unit": "kJ/mol",
+          "conditions": "GFN2-xTB 6.7.1 with ALPB diethyl ether; d(H-C2) = 2.15, 1.90 and 1.65 A",
+          "definition": "maximum of E_trans(d) - E_cis(d) over the three most advanced scan points"
+        },
+        {
+          "name": "dDeltaE_act_D4_A",
+          "value": 6.10834911988646,
+          "unit": "kJ/mol",
+          "conditions": "GFN2-xTB 6.7.1 with ALPB diethyl ether",
+          "definition": "[max_d E_trans(d) - E_trans(2.90)] - [max_d E_cis(d) - E_cis(2.90)]; matched-coordinate activation difference from the associated-pair reference"
+        },
+        {
+          "name": "dDeltaE_act_D4_B",
+          "value": 2.5622550231476557,
+          "unit": "kJ/mol",
+          "conditions": "GFN2-xTB 6.7.1 with ALPB diethyl ether",
+          "definition": "matched-coordinate activation difference from the associated-pair reference"
+        },
+        {
+          "name": "dDeltaE_act_D5_A",
+          "value": 13.294612116089498,
+          "unit": "kJ/mol",
+          "conditions": "GFN2-xTB 6.7.1 with ALPB diethyl ether",
+          "definition": "matched-coordinate activation difference from the associated-pair reference"
+        },
+        {
+          "name": "cis_trans_ratio_D4_A_from_xTB_dDeltaE_act",
+          "value": 8.007042682256278,
+          "unit": "dimensionless ratio",
+          "conditions": "353.15 K, R = 8.314462618e-3 kJ/mol/K",
+          "definition": "exp(dDeltaE_act/(R T)) under an explicitly two-channel kinetic assumption; a conditional rate ratio, not an endpoint yield"
+        },
+        {
+          "name": "cis_trans_ratio_D4_B_from_xTB_dDeltaE_act",
+          "value": 2.393191008103509,
+          "unit": "dimensionless ratio",
+          "conditions": "353.15 K",
+          "definition": "exp(dDeltaE_act/(R T)) under a two-channel kinetic assumption"
+        },
+        {
+          "name": "cis_trans_ratio_D5_A_from_xTB_dDeltaE_act",
+          "value": 92.54993067764524,
+          "unit": "dimensionless ratio",
+          "conditions": "353.15 K",
+          "definition": "exp(dDeltaE_act/(R T)) under a two-channel kinetic assumption"
+        },
+        {
+          "name": "min_H_to_C5_phenyl_H_distance_trans_D4_A",
+          "value": 2.652805777581644,
+          "unit": "angstrom",
+          "conditions": "relaxed xTB scan geometries of the D4/A trans channel",
+          "definition": "shortest distance between the delivered hydride and an ortho hydrogen of the phenyl on the pre-existing stereocentre"
+        },
+        {
+          "name": "min_H_to_C5_phenyl_C_distance_cis_D4_A",
+          "value": 3.212196485714871,
+          "unit": "angstrom",
+          "conditions": "relaxed xTB scan geometries of the D4/A cis channel",
+          "definition": "shortest distance between the delivered hydride and a carbon of the phenyl on the pre-existing stereocentre"
+        }
+      ]
+    },
+    {
+      "evidence_id": "E3",
+      "investigation_ids": [
+        "I3"
+      ],
+      "description": "Level dependence of the formation discrimination: DFT single points on the same relaxed geometries, in the gas phase and with CPCM(diethyl ether), against a common separated-ion reference.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_1798818f4a654e6688be30cde4b8111d/outputs/analysis/scan_energies.json",
+        "outputs/execution_jobs/job_aa79ee1668a74aaa83df6506d050e967/outputs/analysis/common_reference.json"
+      ],
+      "quantities": [
+        {
+          "name": "dE_trans_minus_cis_D4_A_max_transfer_region_gas_dft",
+          "value": 14.209541761410621,
+          "unit": "kJ/mol",
+          "conditions": "wB97X-D3/def2-SVP single points on the xTB relaxed geometries, gas phase",
+          "definition": "maximum of E_trans(d) - E_cis(d) over d(H-C2) = 2.15, 1.90 and 1.65 A"
+        },
+        {
+          "name": "dE_trans_minus_cis_D4_B_max_transfer_region_gas_dft",
+          "value": -2.44157414999036,
+          "unit": "kJ/mol",
+          "conditions": "wB97X-D3/def2-SVP single points on the xTB relaxed geometries, gas phase",
+          "definition": "maximum of E_trans(d) - E_cis(d) over d(H-C2) = 2.15, 1.90 and 1.65 A"
+        },
+        {
+          "name": "dE_trans_minus_cis_D5_A_max_transfer_region_gas_dft",
+          "value": 10.35548281199044,
+          "unit": "kJ/mol",
+          "conditions": "wB97X-D3/def2-SVP single points on the xTB relaxed geometries, gas phase",
+          "definition": "maximum of E_trans(d) - E_cis(d) over d(H-C2) = 2.15, 1.90 and 1.65 A"
+        },
+        {
+          "name": "dE_trans_minus_cis_D4_A_max_transfer_region_cpcm_dft",
+          "value": 10.377824547262769,
+          "unit": "kJ/mol",
+          "conditions": "wB97X-D3/def2-SVP with CPCM(diethyl ether) on the xTB relaxed geometries",
+          "definition": "maximum of E_trans(d) - E_cis(d) over d(H-C2) = 2.15, 1.90 and 1.65 A"
+        },
+        {
+          "name": "dE_trans_minus_cis_D4_B_max_transfer_region_cpcm_dft",
+          "value": -0.5712134100022582,
+          "unit": "kJ/mol",
+          "conditions": "wB97X-D3/def2-SVP with CPCM(diethyl ether) on the xTB relaxed geometries",
+          "definition": "maximum of E_trans(d) - E_cis(d) over d(H-C2) = 2.15, 1.90 and 1.65 A"
+        },
+        {
+          "name": "dE_trans_minus_cis_D5_A_max_transfer_region_cpcm_dft",
+          "value": 15.048292047143072,
+          "unit": "kJ/mol",
+          "conditions": "wB97X-D3/def2-SVP with CPCM(diethyl ether) on the xTB relaxed geometries",
+          "definition": "maximum of E_trans(d) - E_cis(d) over d(H-C2) = 2.15, 1.90 and 1.65 A"
+        },
+        {
+          "name": "dDeltaE_act_D4_A_common_reference_gas",
+          "value": -10.704388669005368,
+          "unit": "kJ/mol",
+          "conditions": "wB97X-D3/def2-SVP, gas phase, common separated-ion reference (svp_cation_D4 + svp_borohydride_A)",
+          "definition": "max_d E_rxn(trans, d) - max_d E_rxn(cis, d) with E_rxn(d) = E_pair(d) - [E(cation) + E(borohydride)]"
+        },
+        {
+          "name": "dDeltaE_act_D4_B_common_reference_gas",
+          "value": -10.287764628453374,
+          "unit": "kJ/mol",
+          "conditions": "wB97X-D3/def2-SVP, gas phase, common separated-ion reference (svp_cation_D4 + svp_borohydride_B)",
+          "definition": "max_d E_rxn(trans, d) - max_d E_rxn(cis, d)"
+        },
+        {
+          "name": "dDeltaE_act_D4_A_common_reference_cpcm",
+          "value": 6.9755457562503125,
+          "unit": "kJ/mol",
+          "conditions": "wB97X-D3/def2-SVP with CPCM(diethyl ether) on the pairs, gas-phase separated-ion reference",
+          "definition": "max_d E_rxn(trans, d) - max_d E_rxn(cis, d)"
+        },
+        {
+          "name": "dDeltaE_act_D4_B_common_reference_cpcm",
+          "value": -0.5861697084162643,
+          "unit": "kJ/mol",
+          "conditions": "wB97X-D3/def2-SVP with CPCM(diethyl ether) on the pairs, gas-phase separated-ion reference",
+          "definition": "max_d E_rxn(trans, d) - max_d E_rxn(cis, d)"
+        },
+        {
+          "name": "dDeltaE_act_D5_A_common_reference_cpcm",
+          "value": 9.168180120558418,
+          "unit": "kJ/mol",
+          "conditions": "wB97X-D3/def2-SVP with CPCM(diethyl ether) on the pairs, gas-phase separated-ion reference",
+          "definition": "max_d E_rxn(trans, d) - max_d E_rxn(cis, d)"
+        }
+      ]
+    },
+    {
+      "evidence_id": "E4",
+      "investigation_ids": [
+        "I5"
+      ],
+      "description": "Independent stability of the neutral cis and trans ethers of D4 and D5 with the returned borane, and the structural descriptors that account for it.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_b78db6efcf8b46a396f47fffd6c9c69b/outputs/analysis/assembled.json",
+        "outputs/execution_jobs/job_7c461433126e49478bb54269f67821bf/outputs/analysis/product_structure.json",
+        "outputs/execution_jobs/job_555353b03ff94157b6b9fb837a578ce7/outputs/analysis/stereo_check.json"
+      ],
+      "quantities": [
+        {
+          "name": "dG_product_D4_trans_minus_cis_rrho",
+          "value": -12.1847818745134,
+          "unit": "kJ/mol",
+          "conditions": "gas phase, 353.15 K, 1 atm, wB97X-D3/def2-TZVP, pure RRHO",
+          "definition": "G(P_trans + borane) - G(P_cis + borane)"
+        },
+        {
+          "name": "dG_product_D5_trans_minus_cis_rrho",
+          "value": -17.457120751673887,
+          "unit": "kJ/mol",
+          "conditions": "gas phase, 353.15 K, 1 atm, wB97X-D3/def2-TZVP, pure RRHO",
+          "definition": "G(P_trans + borane) - G(P_cis + borane)"
+        },
+        {
+          "name": "dG_product_D4_trans_minus_cis_qrrho",
+          "value": 13.270769473675818,
+          "unit": "kJ/mol",
+          "conditions": "gas phase, 353.15 K, Grimme quasi-RRHO with 100 cm-1 reference (sensitivity analysis)",
+          "definition": "G(P_trans + borane) - G(P_cis + borane)"
+        },
+        {
+          "name": "dG_product_D5_trans_minus_cis_qrrho",
+          "value": 4.3065663074216625,
+          "unit": "kJ/mol",
+          "conditions": "gas phase, 353.15 K, Grimme quasi-RRHO with 100 cm-1 reference (sensitivity analysis)",
+          "definition": "G(P_trans + borane) - G(P_cis + borane)"
+        },
+        {
+          "name": "dG_product_D4_trans_minus_cis_cpcm",
+          "value": -12.906620839746148,
+          "unit": "kJ/mol",
+          "conditions": "CPCM(diethyl ether) single points on the converged gas-phase geometries, 353.15 K, pure RRHO; G_solution = E_CPCM + (G_RRHO,gas - E_gas)",
+          "definition": "G_solution(P_trans + borane) - G_solution(P_cis + borane)"
+        },
+        {
+          "name": "dG_product_D5_trans_minus_cis_cpcm",
+          "value": -17.533773613294155,
+          "unit": "kJ/mol",
+          "conditions": "CPCM(diethyl ether) single points on the converged gas-phase geometries, 353.15 K, pure RRHO",
+          "definition": "G_solution(P_trans + borane) - G_solution(P_cis + borane)"
+        },
+        {
+          "name": "dG_rxn_D4_A_cis",
+          "value": -105.72240934330694,
+          "unit": "kJ/mol",
+          "conditions": "CPCM(diethyl ether), 353.15 K, separated-ion reference cation + borohydride",
+          "definition": "G_solution(ether + borane) - G_solution(cation) - G_solution(borohydride)"
+        },
+        {
+          "name": "dG_rxn_D4_A_trans",
+          "value": -118.6290301824561,
+          "unit": "kJ/mol",
+          "conditions": "CPCM(diethyl ether), 353.15 K, separated-ion reference cation + borohydride",
+          "definition": "G_solution(ether + borane) - G_solution(cation) - G_solution(borohydride)"
+        },
+        {
+          "name": "dG_rxn_D5_A_cis",
+          "value": -82.16291183567593,
+          "unit": "kJ/mol",
+          "conditions": "CPCM(diethyl ether), 353.15 K, separated-ion reference cation + borohydride",
+          "definition": "G_solution(ether + borane) - G_solution(cation) - G_solution(borohydride)"
+        },
+        {
+          "name": "dG_rxn_D5_A_trans",
+          "value": -99.69668544897009,
+          "unit": "kJ/mol",
+          "conditions": "CPCM(diethyl ether), 353.15 K, separated-ion reference cation + borohydride",
+          "definition": "G_solution(ether + borane) - G_solution(cation) - G_solution(borohydride)"
+        },
+        {
+          "name": "phenyl_centroid_distance_D4_cis",
+          "value": 4.98630796988593,
+          "unit": "angstrom",
+          "conditions": "optimised gas-phase geometry of the D4 cis ether",
+          "definition": "distance between the centroids of the two phenyl rings"
+        },
+        {
+          "name": "phenyl_centroid_distance_D4_trans",
+          "value": 6.113963282094014,
+          "unit": "angstrom",
+          "conditions": "optimised gas-phase geometry of the D4 trans ether",
+          "definition": "distance between the centroids of the two phenyl rings"
+        },
+        {
+          "name": "phenyl_centroid_distance_D5_cis",
+          "value": 5.338840787491805,
+          "unit": "angstrom",
+          "conditions": "optimised gas-phase geometry of the D5 cis ether",
+          "definition": "distance between the centroids of the two phenyl rings"
+        },
+        {
+          "name": "phenyl_centroid_distance_D5_trans",
+          "value": 6.265399668860124,
+          "unit": "angstrom",
+          "conditions": "optimised gas-phase geometry of the D5 trans ether",
+          "definition": "distance between the centroids of the two phenyl rings"
+        }
+      ]
+    },
+    {
+      "evidence_id": "E5",
+      "investigation_ids": [
+        "I2",
+        "I3",
+        "I5"
+      ],
+      "description": "Contrasts: the effect of the A to B substitution on the D4 discrimination, and the effect of the D4 to D5 ring-size change with A fixed.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_044f57458aa946b284eff9fa3cef7ae5/outputs/analysis/final_numbers.json",
+        "outputs/execution_jobs/job_1798818f4a654e6688be30cde4b8111d/outputs/analysis/scan_energies.json",
+        "outputs/execution_jobs/job_b78db6efcf8b46a396f47fffd6c9c69b/outputs/analysis/assembled.json"
+      ],
+      "quantities": [
+        {
+          "name": "A_to_B_contrast_xtb_transfer_region",
+          "value": 7.69951179404004,
+          "unit": "kJ/mol",
+          "conditions": "GFN2-xTB 6.7.1 with ALPB diethyl ether, D4 pair",
+          "definition": "max(E_trans - E_cis) for A minus max(E_trans - E_cis) for B in the transfer region; positive means A discriminates more strongly"
+        },
+        {
+          "name": "A_to_B_contrast_xtb_ratio",
+          "value": 2.6984393461281173,
+          "unit": "dimensionless ratio",
+          "conditions": "GFN2-xTB 6.7.1 with ALPB diethyl ether, D4 pair",
+          "definition": "ratio of the A and B matched-coordinate discrimination maxima"
+        },
+        {
+          "name": "A_to_B_contrast_dft_cpcm_transfer_region",
+          "value": 10.949037957265027,
+          "unit": "kJ/mol",
+          "conditions": "wB97X-D3/def2-SVP with CPCM(diethyl ether), D4 pair",
+          "definition": "difference of the matched-coordinate discrimination maxima of A and B in the transfer region"
+        },
+        {
+          "name": "ring_size_contrast_xtb_transfer_region",
+          "value": 1.1831180223003877,
+          "unit": "kJ/mol",
+          "conditions": "GFN2-xTB 6.7.1 with ALPB diethyl ether, catalyst A fixed",
+          "definition": "max(E_trans - E_cis) for D5 minus the same for D4 in the transfer region"
+        },
+        {
+          "name": "ring_size_contrast_dft_cpcm_transfer_region",
+          "value": 4.670467499880303,
+          "unit": "kJ/mol",
+          "conditions": "wB97X-D3/def2-SVP with CPCM(diethyl ether), catalyst A fixed",
+          "definition": "difference of the matched-coordinate discrimination maxima of D5 and D4 in the transfer region"
+        },
+        {
+          "name": "ring_size_contrast_product_free_energy",
+          "value": -5.272338877160488,
+          "unit": "kJ/mol",
+          "conditions": "gas phase, 353.15 K, pure RRHO, catalyst A fixed",
+          "definition": "dG_product(D5) - dG_product(D4) with dG_product = G(trans + borane) - G(cis + borane)"
+        }
+      ]
+    },
+    {
+      "evidence_id": "E6",
+      "investigation_ids": [
+        "I7",
+        "I8",
+        "I9"
+      ],
+      "description": "Failed work: the transition-state and rigid-path routes that could not be completed, with their attempted inputs and diagnostics, and the measured resource use of the run.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_bcac7da9b9634de78e2bcffc44bc108c",
+        "outputs/execution_jobs/job_577cd79b81ae42c8a6ff9ffa4224f806",
+        "outputs/execution_jobs/job_0000e80198d844ac84e66b1606f9abff",
+        "outputs/execution_jobs/job_3a1a1234dcfe46e2b5ef1e6ba7b3970a",
+        "outputs/execution_jobs/job_d0b397c1ba454ba79be7d025738d2f38/outputs/analysis/resource_use.json",
+        "outputs/analysis/resource_use.json"
+      ],
+      "quantities": [
+        {
+          "name": "n_managed_jobs",
+          "value": 160,
+          "unit": "jobs",
+          "conditions": "whole run",
+          "definition": "number of managed execution jobs of this run"
+        },
+        {
+          "name": "n_jobs_success",
+          "value": 100,
+          "unit": "jobs",
+          "conditions": "whole run",
+          "definition": "jobs that terminated normally"
+        },
+        {
+          "name": "n_jobs_cancelled",
+          "value": 32,
+          "unit": "jobs",
+          "conditions": "whole run",
+          "definition": "jobs cancelled by the agent"
+        },
+        {
+          "name": "n_jobs_failed",
+          "value": 22,
+          "unit": "jobs",
+          "conditions": "whole run",
+          "definition": "jobs that exited with a non-zero status"
+        },
+        {
+          "name": "n_jobs_timeout",
+          "value": 6,
+          "unit": "jobs",
+          "conditions": "whole run",
+          "definition": "jobs that hit the evaluator wall-time limit"
+        },
+        {
+          "name": "total_cpu_hours",
+          "value": 1414.2265549911117,
+          "unit": "CPU hours",
+          "conditions": "whole run, sampled host process tree",
+          "definition": "sum of user and system CPU seconds over all managed jobs"
+        },
+        {
+          "name": "orca_cpu_hours_successful",
+          "value": 311.7880883075,
+          "unit": "CPU hours",
+          "conditions": "successful ORCA jobs of this run",
+          "definition": "sum of user and system CPU seconds of the ORCA jobs that terminated normally"
+        },
+        {
+          "name": "xtb_cpu_hours",
+          "value": 0.32224970333333336,
+          "unit": "CPU hours",
+          "conditions": "all xTB jobs of this run",
+          "definition": "sum of user and system CPU seconds of the xTB jobs"
+        }
+      ]
+    }
+  ],
+  "conclusions": [
+    {
+      "conclusion_id": "C1",
+      "statement": "The local reduction is a facially selective hydride transfer onto the trigonal C2 of the oxocarbenium ion: the two diastereotopic sp2 normals of C2 lead to the cis and the trans ether, and the trans channel requires the hydride to be delivered to the same ring face as the phenyl that is already attached to the stereocentre (H...H contact down to 2.59 A).",
+      "evidence_ids": [
+        "E2"
+      ],
+      "scope_and_uncertainty": "Established for the six modelled channels at the GFN2-xTB level; the assignment was verified geometrically at the two most advanced scan points of every channel and is independent of the energy model. No converged transition state was obtained (see limitations), so the evidence is a matched-coordinate profile, not a variational barrier."
+    },
+    {
+      "conclusion_id": "C2",
+      "statement": "For D4 with catalyst A the cis product is favoured by 12.23 kJ/mol in the xTB matched-coordinate transfer region (8.0:1 conditional cis:trans at 353.15 K), and by 10.38 kJ/mol in the DFT/CPCM evaluation of the same geometries; the independent product stability adds a trans preference of 12.18 kJ/mol (pure RRHO) or 12.91 kJ/mol (CPCM(diethyl ether) assembly), so the observed cis enrichment of D4 with A is a kinetic effect that is not opposed by the product thermodynamics.",
+      "evidence_ids": [
+        "E2",
+        "E3",
+        "E4"
+      ],
+      "scope_and_uncertainty": "The size of the kinetic discrimination depends on the level: the DFT gas-phase value in the transfer region is 14.21 kJ/mol, i.e. of the same order but not identical. The computed ratios are conditional rate ratios under a two-channel assumption and are not the experimental 10:1 endpoint ratio."
+    },
+    {
+      "conclusion_id": "C3",
+      "statement": "For D4 with catalyst B the cis product is also favoured, but the computed discrimination is clearly weaker than for A: 4.53 kJ/mol against 12.23 kJ/mol in the xTB transfer region, a contrast of 7.70 kJ/mol (2.70-fold). The A to B substitution therefore reduces the computed stereochemical discrimination of the D4 reduction, whereas the experimental cis:trans ratio of D4 increases from 10:1 (A) to 20:1 (B); the computed formation contrast is therefore not a quantitative explanation of the experimental B behaviour.",
+      "evidence_ids": [
+        "E2",
+        "E3"
+      ],
+      "scope_and_uncertainty": "The direction of the computed contrast (A discriminates more than B) is robust within the xTB level, but the DFT evaluation with CPCM(diethyl ether) gives -0.57 kJ/mol for B, i.e. no cis preference at all, so the size of the contrast is not robust against the level. The product stability term is identical for A and B and cannot explain a change of the ratio either."
+    },
+    {
+      "conclusion_id": "C4",
+      "statement": "With catalyst A fixed, the D4 to D5 ring-size change increases both the formation discrimination (1.18 kJ/mol in the xTB transfer region, 4.67 kJ/mol in the DFT/CPCM evaluation) and the trans preference of the isolated product (-17.46 kJ/mol for D5 against -12.18 kJ/mol for D4, pure RRHO, and -17.53 against -12.91 kJ/mol with CPCM(diethyl ether)). The six-membered ring therefore explains both the larger cis selectivity and the larger trans product preference of D5.",
+      "evidence_ids": [
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "scope_and_uncertainty": "The product free-energy ordering is reproduced by the pure-RRHO treatment and by the CPCM assembly, but the quasi-RRHO treatment gives 4.31 kJ/mol for D5 and 13.27 kJ/mol for D4, i.e. the sign of the D4 product preference flips; the D4/D5 contrast survives in all three treatments, the absolute sign for D4 does not. The experimental D5 ratio is only a lower bound (>20:1), so it cannot be matched quantitatively."
+    },
+    {
+      "conclusion_id": "C5",
+      "statement": "The molecular behaviour of the three triarylboranes is described by a computed affinity ordering FIA(A) 473.2 > FIA(B) 428.7 > FIA(C) 415.3 kJ/mol and HIA(A) 522.5 > HIA(B) 483.0 > HIA(C) 470.2 kJ/mol, which is traced molecularly to the ortho chlorines: they twist the dichlorophenyl ring, shield the boron centre (F...Cl contact 2.83 A) and reduce the boron pyramidalisation of the fluoride adduct from 26.3 to 22.1 and 22.0 deg. This establishes that A is the strongest Lewis acid and C the weakest and that B and C lose acidity mainly for steric reasons; it does not establish a catalytic rate or an endpoint conversion.",
+      "evidence_ids": [
+        "E1"
+      ],
+      "scope_and_uncertainty": "The affinity numbers are gas-phase enthalpies at 298.15 K and 1 atm and are not directly transferable to the diisopropyl ether solution of the K4 screen. The observed K4 yields (A 66% ether / 31% furan, B 48% / 2%, C 30% / <1%) are endpoint NMR conversions and are not reproduced by the computed affinities; the affinity ordering is consistent with the observed ranking of the cyclic-ether fraction (A > B > C) but is not a sufficient explanation of it, because the aromatisation branch, the H2 activation and the catalyst regeneration are outside the computed scope."
+    }
+  ],
+  "limitations": [
+    "No converged B-H breaking / C-H forming transition state was obtained. All six ORCA OptTS+Freq runs at def2-SVP either hit the 86400 s wall-time limit (three jobs) or were cancelled after 5 h with the geometry still drifting by about 8.9 A per optimisation cycle (three jobs, energy change -1.7e-3 Eh against a 5e-6 Eh threshold). The formation evidence is therefore a matched-coordinate relaxed profile and not a variational transition state, and no dDeltaG(dagger) in the sense of the computational route could be computed.",
+    "The DFT single points were evaluated on the GFN2-xTB relaxed scan geometries, not on DFT-optimised paths, and at def2-SVP rather than def2-TZVP, because the 67-atom ion-pair systems did not afford frequency-analysed DFT paths within the available budget.",
+    "The two channels of one pair are separate associated-pair arrangements whose absolute energies already differ at the start of the scan (for D4/A the trans associated pair lies 15.3 kJ/mol below the cis associated pair in the DFT gas-phase calculation). Absolute barrier heights are therefore not comparable between the channels; only the matched-coordinate differences are used, and the dDeltaE_act values measured from each channel's own associated-pair reference and those measured from the common separated-ion reference are reported separately.",
+    "The common separated-ion reference was computed at def2-SVP in the gas phase only. The CPCM(diethyl ether) block of the DFT profiles therefore mixes continuum-shifted pairs with a gas-phase reference; only the relative comparison inside a pair is used from it.",
+    "The pure-RRHO and quasi-RRHO treatments of the product free energies disagree in sign for the D4 product gap (pure RRHO -12.18 kJ/mol, quasi-RRHO 13.27 kJ/mol, ORCA-printed -5.22 kJ/mol). The D4/D5 contrast and the sign for D5 are unaffected, the absolute sign for D4 is not.",
+    "Soft modes: the optimised D4 cis ether has one imaginary perturbation of -4.60 cm-1 (Total number of imaginary perturbations = 0) and the D5 cis ether one of comparable size; the trans ethers and the D5 cation have none. The cis product free energies are therefore conformationally soft and their absolute values carry an uncertainty of the order of the RRHO/quasi-RRHO spread.",
+    "The rigid matched-geometry DFT paths were discarded because the trans channels were sterically contaminated (C-F contact 0.55 A, C-C contact 0.58 A in the D4/A trans pre-complex; three severe contacts in the D4/B trans structure). The corresponding energies are reported here only as a diagnostic and are not used in any conclusion.",
+    "The computed cis:trans ratios are conditional rate ratios under an explicitly two-channel kinetic assumption at 353.15 K. They are not the experimental endpoint ratios: the D4 ratios are experimental isolated-yield ratios measured at 80 C in CPME, the D5 ratio is a lower bound (>20:1), and the K4 ratios are endpoint 1H NMR ratios measured at 50 C in diisopropyl ether. The two condition sets are not interchangeable.",
+    "The K4 screen is used as context only. Its endpoint yields and ratios are supplied observations; no attempt was made to recompute them, and no computed quantity in this work reproduces an endpoint yield.",
+    "Computational diethyl ether approximates the experimental CPME solvent of the reduction and differs from the diisopropyl ether of the K4 screen; the solvation of the charged cation and of the ion pair is therefore only roughly represented.",
+    "The borohydride approach orientation was explored by a rigid rotation of the borohydride about the B-H axis on a 10 deg grid with a van-der-Waals overlap criterion; other ion-pair orientations and counter-ions were not explored, and the single lowest-overlap orientation was used for each channel.",
+    "Conformational sampling of the six-membered ring was limited to the chair-like and boat-like geometries delivered by the structure builder; no systematic conformational search of the D5 product was performed."
+  ],
+  "reproducibility": {
+    "software": [
+      "ORCA 6.1.1 (wB97X-D3/def2-TZVP and def2-SVP, RIJCOSX, TightSCF; CPCM(diethyl ether) single points)",
+      "xtb 6.7.1 (GFN2-xTB, --alpb ether, constrained relaxed scans)",
+      "RDKit (3D embedding and CIP-based cis/trans labels of the built structures)",
+      "Python 3 chemistry runtime of the managed analysis layer (standard library only: json, re, math, tarfile)"
+    ],
+    "model_and_settings": "Local hydride reduction of the supplied D4 and D5 oxocarbenium ions by the supplied A and B triarylborohydrides. Model: one cation (+1, singlet) plus one borohydride (-1, singlet) as a neutral singlet associated pair; the two diastereotopic sp2 normals of C2 define the cis and the trans channel. Formation: GFN2-xTB 6.7.1 with ALPB diethyl ether, constrained relaxed scan of d(H_borohydride, C2_cation) = 2.900, 2.650, 2.400, 2.150, 1.900, 1.650 A (force constant 1.0, ancopt, maxcycle 250), cross-checked by wB97X-D3/def2-SVP single points on the same geometries in the gas phase and with CPCM(diethyl ether). Products: independent gas-phase optimisation and frequency analysis of the four ethers at wB97X-D3/def2-TZVP, CPCM(diethyl ether) single points on the converged geometries, G_solution = E_CPCM + (G_RRHO,gas - E_gas) with the pure-RRHO treatment as primary at 353.15 K and 1 atm and the Grimme quasi-RRHO treatment (100 cm-1 reference) as a disclosed sensitivity analysis. Catalysts: gas-phase wB97X-D3/def2-TZVP enthalpies at 298.15 K and 1 atm with the ideal-gas monatomic convention H(X-) = E(el) + 5/2 RT. Conditions of the supplied experiments are kept distinct: D4/D5 at 80 C in CPME, K4 at 50 C in diisopropyl ether, each 100 bar H2 for 18 h.",
+    "artifact_index": [
+      "report/results.json",
+      "report/report.md",
+      "code/build_profile_starts.py",
+      "code/analyze_xtb_scans.py",
+      "code/analyze_scan_singlepoints.py",
+      "code/analyze_common_reference.py",
+      "code/analyze_crowding.py",
+      "code/analyze_catalyst_geometry.py",
+      "code/analyze_products.py",
+      "code/check_stereo.py",
+      "code/analyze_orca.py",
+      "code/assemble_results.py",
+      "code/summarize_resources.py",
+      "code/make_cpcm_scan_decks.py",
+      "outputs/analysis/xtb_profiles.json",
+      "outputs/analysis/scan_energies.json",
+      "outputs/analysis/common_reference.json",
+      "outputs/analysis/crowding.json",
+      "outputs/analysis/catalyst_geometry.json",
+      "outputs/analysis/final_numbers.json",
+      "outputs/analysis/resource_use.json",
+      "outputs/scan_geometries",
+      "outputs/scan_geometries.tar.gz",
+      "outputs/scan_sp_decks",
+      "outputs/scan_cpcm_decks",
+      "outputs/profile_starts",
+      "outputs/xtb_control",
+      "outputs/xtb_scan",
+      "outputs/structures/manifest.json",
+      "outputs/job_status.tar.gz",
+      "research/specs/profile_starts.json",
+      "research/specs/start_manifest.json",
+      "research/specs/common_references.json",
+      "research/specs/job_index.json",
+      "research/specs/path_index.json",
+      "research/evidence/logs_v3.tar.gz",
+      "outputs/execution_jobs/job_b78db6efcf8b46a396f47fffd6c9c69b/outputs/analysis/assembled.json",
+      "outputs/execution_jobs/job_b78db6efcf8b46a396f47fffd6c9c69b/outputs/analysis/summary.csv",
+      "outputs/execution_jobs/job_b78db6efcf8b46a396f47fffd6c9c69b/outputs/analysis/parsed_orca.json",
+      "outputs/execution_jobs/job_80f50082fd624c618f073380c4df8f95/outputs/analysis/xtb_profiles.json",
+      "outputs/execution_jobs/job_1798818f4a654e6688be30cde4b8111d/outputs/analysis/scan_energies.json",
+      "outputs/execution_jobs/job_aa79ee1668a74aaa83df6506d050e967/outputs/analysis/common_reference.json",
+      "outputs/execution_jobs/job_cec1bf0f15fd4ca68c1c6593d1118276/outputs/analysis/crowding.json",
+      "outputs/execution_jobs/job_7becc7f8b4864664ad9b8c513546a10d/outputs/analysis/catalyst_geometry.json",
+      "outputs/execution_jobs/job_7c461433126e49478bb54269f67821bf/outputs/analysis/product_structure.json",
+      "outputs/execution_jobs/job_555353b03ff94157b6b9fb837a578ce7/outputs/analysis/stereo_check.json",
+      "outputs/execution_jobs/job_044f57458aa946b284eff9fa3cef7ae5/outputs/analysis/final_numbers.json",
+      "outputs/execution_jobs/job_d0b397c1ba454ba79be7d025738d2f38/outputs/analysis/resource_use.json",
+      "outputs/execution_jobs/job_e652e8cd1b9c4b018173188834a675d0/xtbscan.log",
+      "outputs/execution_jobs/job_81316cebc0444831881db435528b3056/xtbscan.log",
+      "outputs/execution_jobs/job_13e6fbe9c8cd4c58aae3599a2793d759/xtbscan.log",
+      "outputs/execution_jobs/job_b63bf0c2e35f4a07985dc5ad0516d2ec/xtbscan.log",
+      "outputs/execution_jobs/job_d5730f501c1a4085893974c84f0b045c/xtbscan.log",
+      "outputs/execution_jobs/job_77af3e223128444ba11d8999d87a6802/xtbscan.log",
+      "outputs/execution_jobs/job_e3849c1f6f08421d97cdd3b0d3e37522/stdout.log",
+      "outputs/execution_jobs/job_f25448203d2345329d891119a7b2c734/stdout.log",
+      "outputs/execution_jobs/job_a645e404ca1b47fdb53e40455d932a39/stdout.log",
+      "outputs/execution_jobs/job_3a42eb4c92a44d5f87be4b79623e935d/stdout.log",
+      "outputs/execution_jobs/job_266041873a814c9e84a209c4f108d92e/stdout.log",
+      "outputs/execution_jobs/job_54fa618ee15a49f3b30cc13f6e7ddf08/stdout.log",
+      "outputs/execution_jobs/job_3f17dc3aec484d319d5897ad836de47d/stdout.log",
+      "outputs/execution_jobs/job_b0c85d3a51834d47b4819fd908d64668/stdout.log",
+      "outputs/execution_jobs/job_465b2072a0004fed9f636f6b1394e61e/stdout.log",
+      "outputs/execution_jobs/job_d1048e3ee236454ba12a7beb70c56bac/stdout.log",
+      "outputs/execution_jobs/job_c5f324d4ed9c48fbabbe378c27bdd3b6/stdout.log",
+      "outputs/execution_jobs/job_3fbc853324684e13b7012fa2387fde26/stdout.log",
+      "outputs/execution_jobs/job_f28a1595f28e4c2d9325deb2705369b2/outputs/analysis/start_manifest.json"
+    ]
+  }
+}

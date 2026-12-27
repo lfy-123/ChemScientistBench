@@ -1,0 +1,487 @@
+{
+  "case_id": "case_10",
+  "models": [
+    {
+      "id": "xtb_scans",
+      "description": "GFN2-xTB relaxed coordinate scans and conformer triage used to locate candidate transition-state geometries and reaction coordinates before DFT.",
+      "conditions": {
+        "software": "xtb (GFN2-xTB)",
+        "temperature_K": 383.15,
+        "purpose": "scan coordinates: P-C17 addition, C18-C28 cyclization, C28-OEt departure, OEt-H proton transfer, phenol->C18 proton transfer"
+      },
+      "approximations": [
+        "semi-empirical GFN2-xTB energies and geometries",
+        "scan coordinates driven in 1 or 2 dimensions with remaining degrees of freedom relaxed",
+        "used only for pathfinding and TS-guess generation; all reported energetics are DFT"
+      ]
+    },
+    {
+      "id": "dft_opt_freq",
+      "description": "B3LYP-D3BJ/def2-SVP gas-phase geometry optimization and harmonic frequency calculation for all stationary points (minima and transition states).",
+      "conditions": {
+        "software": "ORCA 6.1.1",
+        "functional": "B3LYP",
+        "dispersion": "D3BJ",
+        "basis": "def2-SVP",
+        "integration": "RIJCOSX",
+        "scf": "TightSCF",
+        "solvent": "gas phase",
+        "parallel": "4 ranks, maxcore 2000"
+      },
+      "approximations": [
+        "harmonic frequencies",
+        "gas-phase optimization; solvation added as single-point correction",
+        "def2-SVP basis for geometry/frequency"
+      ]
+    },
+    {
+      "id": "dft_smd_sp",
+      "description": "Single-point energies at B3LYP-D3BJ/def2-TZVP with SMD(fluorobenzene) on the gas-phase optimized geometries; source of the solution electronic energies.",
+      "conditions": {
+        "software": "ORCA 6.1.1",
+        "functional": "B3LYP",
+        "dispersion": "D3BJ",
+        "basis": "def2-TZVP",
+        "integration": "RIJCOSX",
+        "scf": "TightSCF",
+        "solvation": "SMD, fluorobenzene",
+        "parallel": "8 ranks, maxcore 1500"
+      },
+      "approximations": [
+        "single-point solvation on gas-phase geometries (no solvent-induced geometry change)",
+        "def2-SZVP-quality geometries with def2-TZVP energies"
+      ]
+    },
+    {
+      "id": "thermo_383K",
+      "description": "GoodVibes 4.3.0 quasi-harmonic thermochemistry (Grimme qRRHO, 100 cm-1 cutoffs) at 383.15 K on the def2-SVP frequency data; combined with SMD single-point energies to give G(383.15 K, fluorobenzene).",
+      "conditions": {
+        "software": "GoodVibes 4.3.0",
+        "temperature_K": 383.15,
+        "quasi_harmonic": "grimme qRRHO",
+        "freq_cutoffs_cm-1": {"entropy": 100, "enthalpy": 100},
+        "frequency_scale_factor": 1.0,
+        "standard_states": ["1 atm", "1 mol/L"]
+      },
+      "approximations": [
+        "quasi-harmonic treatment of low-frequency modes",
+        "unit frequency scale factor (GoodVibes level-of-theory auto lookup resolved to 1.0; recorded)",
+        "rigid-rotor/harmonic partition functions for all modes above cutoff"
+      ]
+    }
+  ],
+  "states": [
+    {"id": "substrate", "molecular_identity": "diethyl 2-cinnamyl-2-(3-(4-nitrophenyl)prop-2-yn-1-yl)malonate (substrate 1a), C25H25NO6", "charge": 0, "multiplicity": 1, "geometry_file": "outputs/opt_geom/substrate_opt.xyz", "evidence_ids": ["ev_opt_substrate", "ev_sp_batch"]},
+    {"id": "pet3", "molecular_identity": "triethylphosphine, C6H15P", "charge": 0, "multiplicity": 1, "geometry_file": "outputs/opt_geom/pet3_opt.xyz", "evidence_ids": ["ev_opt_pet3", "ev_sp_batch"]},
+    {"id": "phenol", "molecular_identity": "4-fluorophenol, C6H5FO", "charge": 0, "multiplicity": 1, "geometry_file": "outputs/opt_geom/phenol_opt.xyz", "evidence_ids": ["ev_opt_phenol", "ev_sp_batch"]},
+    {"id": "ethanol", "molecular_identity": "ethanol (coproduct), C2H6O", "charge": 0, "multiplicity": 1, "geometry_file": "outputs/opt_geom/ethanol_opt.xyz", "evidence_ids": ["ev_opt_ethanol", "ev_sp_batch"]},
+    {"id": "product", "molecular_identity": "ethyl 2-cinnamyl-5-(4-fluorophenoxy)-3-(4-nitrophenyl)cyclopent-2-ene-1-carboxylate (cyclopentenone product), C29H24FNO6", "charge": 0, "multiplicity": 1, "geometry_file": "outputs/opt_geom/product_opt.xyz", "evidence_ids": ["ev_opt_product", "ev_sp_batch"]},
+    {"id": "A_zwit", "molecular_identity": "zwitterionic PEt3-alkyne adduct A: (Et3P+)C17=C18(-)(4-nitrophenyl), P-C17 bonded, C18 carbanion, C31H40NO6P", "charge": 0, "multiplicity": 1, "geometry_file": "outputs/opt_geom/A_zwit_opt.xyz", "evidence_ids": ["ev_opt_A_zwit", "ev_sp_batch"]},
+    {"id": "A_phenol_b", "molecular_identity": "trimolecular pre-complex substrate...PEt3...4-fluorophenol (P not bonded to C17; phenol H-bonded to ester carbonyl O), C37H45FNO7P", "charge": 0, "multiplicity": 1, "geometry_file": "outputs/opt_geom/A_phenol_b_opt.xyz", "evidence_ids": ["ev_opt_A_phenol_b", "ev_sp_batch"]},
+    {"id": "B_phenol_b", "molecular_identity": "cyclic alkoxide B with phenol H-bonded to the alkoxide O (C18-C28 ring closed, P-C17 bonded), C37H45FNO7P", "charge": 0, "multiplicity": 1, "geometry_file": "outputs/opt_geom/B_phenol_b_opt.xyz", "evidence_ids": ["ev_opt_B_phenol_b", "ev_sp_batch"]},
+    {"id": "B_phenol_a", "molecular_identity": "proton-transfer saddle [B-OH + PhO-]: phenol proton transferred to the alkoxide O36, first-order saddle (1 imaginary mode), C37H45FNO7P", "charge": 0, "multiplicity": 1, "geometry_file": "outputs/opt_geom/B_phenol_a_opt.xyz", "evidence_ids": ["ev_opt_B_phenol_a", "ev_sp_batch"]},
+    {"id": "TS_cyc", "molecular_identity": "cyclization transition state: C18-C28 forming (2.78 A), alkyne -> alkene, P-C17 intact, phenol H-bonded to incipient alkoxide, C37H45FNO7P", "charge": 0, "multiplicity": 1, "geometry_file": "outputs/opt_geom/TS_cyc_opt.xyz", "evidence_ids": ["ev_opt_TS_cyc", "ev_sp_batch"]},
+    {"id": "TS_dep", "molecular_identity": "ethoxide-departure + proton-transfer transition state: C28-OEt 1.97 A breaking, O36-H 1.10 -> OEt-H 1.37, phenoxide coordinated to P+ (P...O 2.22 A), C37H45FNO7P", "charge": 0, "multiplicity": 1, "geometry_file": "outputs/opt_geom/TS_dep_opt.xyz", "evidence_ids": ["ev_opt_TS_dep", "ev_sp_batch"]},
+    {"id": "C_phenoxide_ethanol_c", "molecular_identity": "cyclic vinyl-phosphonium enone C + phenoxide + ethanol ion-pair cluster (ethanol H-bonded to phenoxide), C37H45FNO7P", "charge": 0, "multiplicity": 1, "geometry_file": "outputs/opt_geom/C_phenoxide_ethanol_c_opt.xyz", "evidence_ids": ["ev_opt_C_ph", "ev_sp_batch"]},
+    {"id": "TS_nuc", "molecular_identity": "phenoxide-approach/attack transition state toward C17 (O...C17 3.28 A) with C17-P bond still intact, in the C+PhO-+EtOH cluster, C37H45FNO7P", "charge": 0, "multiplicity": 1, "geometry_file": "outputs/opt_geom/TS_nuc_opt.xyz", "evidence_ids": ["ev_opt_TS_nuc", "ev_sp_batch"]},
+    {"id": "C_assoc_perpB", "molecular_identity": "neutral 1:1 substrate...PEt3 association complex (perpB orientation, lowest of the two located), C31H40NO6P", "charge": 0, "multiplicity": 1, "geometry_file": "outputs/opt_geom/C_assoc_perpB_opt.xyz", "evidence_ids": ["ev_opt_C_assoc", "ev_sp_batch"]},
+    {"id": "C_assoc_perpA", "molecular_identity": "neutral 1:1 substrate...PEt3 association complex (perpA orientation, higher), C31H40NO6P", "charge": 0, "multiplicity": 1, "geometry_file": "outputs/opt_geom/C_assoc_perpA_opt.xyz", "evidence_ids": ["ev_opt_C_assoc", "ev_sp_batch"]},
+    {"id": "I2_phenoxide_a", "molecular_identity": "MIGRATION-branch entry ion pair: C18-protonated zwitterion I2 + phenoxide, C37H45FNO7P", "charge": 0, "multiplicity": 1, "geometry_file": "outputs/opt_geom/I2_phenoxide_a_opt.xyz", "evidence_ids": ["ev_opt_I2", "ev_sp_batch"]},
+    {"id": "I3_phenol_a", "molecular_identity": "MIGRATION-branch allylic anion I3 with phenol H-bonded, C37H45FNO7P", "charge": 0, "multiplicity": 1, "geometry_file": "outputs/opt_geom/I3_phenol_a_opt.xyz", "evidence_ids": ["ev_opt_I3", "ev_sp_batch"]}
+  ],
+  "metrics": [
+    {
+      "id": "m_assoc_1atm",
+      "quantity": "association free energy of the neutral 1:1 substrate-PEt3 complex",
+      "value": 40.61,
+      "unit": "kcal/mol",
+      "definition": "dG_assoc = G(C_assoc_perpB) - G(substrate) - G(PEt3); electronic +15.21, thermal/entropic +25.40",
+      "reference_states": ["substrate", "pet3", "C_assoc_perpB"],
+      "conditions": {"T_K": 383.15, "solvent": "fluorobenzene (SMD)", "standard_state": "1 atm"},
+      "evidence_ids": ["ev_profile", "ev_sp_batch", "ev_gv"]
+    },
+    {
+      "id": "m_assoc_1M",
+      "quantity": "association free energy of the neutral 1:1 substrate-PEt3 complex",
+      "value": 37.99,
+      "unit": "kcal/mol",
+      "definition": "same as m_assoc_1atm at the 1 mol/L standard state",
+      "reference_states": ["substrate", "pet3", "C_assoc_perpB"],
+      "conditions": {"T_K": 383.15, "solvent": "fluorobenzene (SMD)", "standard_state": "1 mol/L"},
+      "evidence_ids": ["ev_profile", "ev_sp_batch", "ev_gv"]
+    },
+    {
+      "id": "m_net_1atm",
+      "quantity": "net reaction free energy (balanced catalytic route)",
+      "value": -49.29,
+      "unit": "kcal/mol",
+      "definition": "dG_net = G(product) + G(PEt3) + G(ethanol) - G(C_assoc_perpB) - G(phenol); PEt3 cancels on both sides of the balanced route",
+      "reference_states": ["C_assoc_perpB", "phenol", "product", "pet3", "ethanol"],
+      "conditions": {"T_K": 383.15, "solvent": "fluorobenzene (SMD)", "standard_state": "1 atm"},
+      "evidence_ids": ["ev_profile", "ev_sp_batch", "ev_gv"]
+    },
+    {
+      "id": "m_net_1M",
+      "quantity": "net reaction free energy (balanced catalytic route)",
+      "value": -46.67,
+      "unit": "kcal/mol",
+      "definition": "same as m_net_1atm at the 1 mol/L standard state",
+      "reference_states": ["C_assoc_perpB", "phenol", "product", "pet3", "ethanol"],
+      "conditions": {"T_K": 383.15, "solvent": "fluorobenzene (SMD)", "standard_state": "1 mol/L"},
+      "evidence_ids": ["ev_profile", "ev_sp_batch", "ev_gv"]
+    },
+    {
+      "id": "m_netsamep_1atm",
+      "quantity": "net reaction free energy referenced to separated reactants (substrate + PEt3 + phenol)",
+      "value": -8.68,
+      "unit": "kcal/mol",
+      "definition": "dG_net(separated) = dG_net(C-ref) + dG_assoc = -49.29 + 40.61; equivalently G(product)+G(ethanol)-G(substrate)-G(phenol)",
+      "reference_states": ["substrate", "pet3", "phenol", "product", "ethanol"],
+      "conditions": {"T_K": 383.15, "solvent": "fluorobenzene (SMD)", "standard_state": "1 atm"},
+      "evidence_ids": ["ev_profile"]
+    },
+    {
+      "id": "m_bar_cyc",
+      "quantity": "activation free energy of PEt3 addition + intramolecular cyclization (C18-C28 bond formation)",
+      "value": 0.73,
+      "unit": "kcal/mol",
+      "definition": "G(TS_cyc) - G(A_phenol_b); the reverse barrier from B_phenol_b is 10.56 kcal/mol",
+      "reference_states": ["A_phenol_b", "TS_cyc"],
+      "conditions": {"T_K": 383.15, "solvent": "fluorobenzene (SMD)", "standard_state": "1 atm"},
+      "evidence_ids": ["ev_profile", "ev_opt_TS_cyc", "ev_scans"]
+    },
+    {
+      "id": "m_cyc_dg",
+      "quantity": "reaction free energy of the cyclization step (A.Ph -> B.Ph)",
+      "value": -9.84,
+      "unit": "kcal/mol",
+      "definition": "G(B_phenol_b) - G(A_phenol_b)",
+      "reference_states": ["A_phenol_b", "B_phenol_b"],
+      "conditions": {"T_K": 383.15, "solvent": "fluorobenzene (SMD)", "standard_state": "1 atm"},
+      "evidence_ids": ["ev_profile"]
+    },
+    {
+      "id": "m_bar_dep",
+      "quantity": "activation free energy of ethoxide departure + proton transfer (highest point on the direct-branch profile)",
+      "value": 52.19,
+      "unit": "kcal/mol",
+      "definition": "G(TS_dep) - G(B_phenol_b); TS_dep is the highest stationary point on the direct branch",
+      "reference_states": ["B_phenol_b", "TS_dep"],
+      "conditions": {"T_K": 383.15, "solvent": "fluorobenzene (SMD)", "standard_state": "1 atm"},
+      "evidence_ids": ["ev_profile", "ev_opt_TS_dep", "ev_scans"]
+    },
+    {
+      "id": "m_bar_dep_fromA",
+      "quantity": "activation free energy of the departure step measured from the trimolecular pre-complex",
+      "value": 42.35,
+      "unit": "kcal/mol",
+      "definition": "G(TS_dep) - G(A_phenol_b)",
+      "reference_states": ["A_phenol_b", "TS_dep"],
+      "conditions": {"T_K": 383.15, "solvent": "fluorobenzene (SMD)", "standard_state": "1 atm"},
+      "evidence_ids": ["ev_profile"]
+    },
+    {
+      "id": "m_bar_attack",
+      "quantity": "activation free energy of phenoxide attack / product release",
+      "value": 35.25,
+      "unit": "kcal/mol",
+      "definition": "G(TS_nuc) - G(C_phenoxide_ethanol_c); TS_nuc lies 30.05 kcal/mol above B_phenol_b",
+      "reference_states": ["C_phenoxide_ethanol_c", "TS_nuc"],
+      "conditions": {"T_K": 383.15, "solvent": "fluorobenzene (SMD)", "standard_state": "1 atm"},
+      "evidence_ids": ["ev_profile", "ev_opt_TS_nuc"]
+    },
+    {
+      "id": "m_bar_mig",
+      "quantity": "free-energy cost of the phenol-assisted 1,3-H-shift (migration) branch entry",
+      "value": 58.7,
+      "unit": "kcal/mol",
+      "definition": "G(I2_phenoxide_a) - G(A_phenol_b); the phenol->C18 proton transfer product ion pair is the branch bottleneck",
+      "reference_states": ["A_phenol_b", "I2_phenoxide_a"],
+      "conditions": {"T_K": 383.15, "solvent": "fluorobenzene (SMD)", "standard_state": "1 atm"},
+      "evidence_ids": ["ev_profile", "ev_opt_I2"]
+    },
+    {
+      "id": "m_branch_gap",
+      "quantity": "free-energy gap between the migration-branch entry and the highest direct-branch transition state",
+      "value": 16.35,
+      "unit": "kcal/mol",
+      "definition": "G(I2_phenoxide_a) - G(TS_dep) = 58.70 - 42.35, both measured from A_phenol_b; positive means the migration branch is disfavored",
+      "reference_states": ["A_phenol_b", "TS_dep", "I2_phenoxide_a"],
+      "conditions": {"T_K": 383.15, "solvent": "fluorobenzene (SMD)", "standard_state": "1 atm"},
+      "evidence_ids": ["ev_profile"]
+    },
+    {
+      "id": "m_addition_dg",
+      "quantity": "free energy of isolated PEt3 addition to the alkyne (A_zwit vs separated substrate + PEt3)",
+      "value": 20.14,
+      "unit": "kcal/mol",
+      "definition": "G(A_zwit) - G(substrate) - G(PEt3); electronic part -1.16, thermal/entropic +21.30 (bimolecular association entropy)",
+      "reference_states": ["substrate", "pet3", "A_zwit"],
+      "conditions": {"T_K": 383.15, "solvent": "fluorobenzene (SMD)", "standard_state": "1 atm"},
+      "evidence_ids": ["ev_profile", "ev_scans"]
+    },
+    {
+      "id": "m_overall_bar_sep",
+      "quantity": "overall activation free energy from separated reactants to the highest point on the minimum-energy path (TS_dep)",
+      "value": 68.47,
+      "unit": "kcal/mol",
+      "definition": "G(TS_dep) - G(substrate) - G(PEt3) - G(phenol) = 27.86 + 40.61",
+      "reference_states": ["substrate", "pet3", "phenol", "TS_dep"],
+      "conditions": {"T_K": 383.15, "solvent": "fluorobenzene (SMD)", "standard_state": "1 atm"},
+      "evidence_ids": ["ev_profile"]
+    }
+  ],
+  "claims": [
+    {
+      "id": "c_route",
+      "text": "A balanced catalytic route is established: substrate 1a + PEt3 -> A (PEt3-alkyne zwitterion) -> A.Ph -> B.Ph (cyclized alkoxide) -> [departure/PT] -> C (vinyl-phosphonium enone) + PhO- + EtOH -> product + PEt3 + EtOH. PEt3 is consumed in the first step and regenerated in the last; ethanol is the stoichiometric coproduct; the atom balance substrate(C25H25NO6) + 4-fluorophenol(C6H5FO) -> product(C29H24FNO6) + ethanol(C2H6O) is exact.",
+      "metric_ids": ["m_net_1atm", "m_net_1M"],
+      "evidence_ids": ["ev_build", "ev_opt_product", "ev_opt_A_zwit", "ev_opt_C_ph", "ev_profile"],
+      "limitations": ["the route is bounded to the catalytic cycle; catalyst degradation/off-cycle pathways were not modeled"]
+    },
+    {
+      "id": "c_cyclization",
+      "text": "After PEt3 addition, the intramolecular cyclization (C18 attacking the ester carbonyl C28 to close the cyclopentenone ring) is essentially barrierless: TS_cyc lies only +0.73 kcal/mol above the trimolecular pre-complex and the cyclized alkoxide B.Ph is 10.6 kcal/mol below it. The xtb scan along C18-C28 shows the same near-flat approach. Cyclization is not rate-limiting.",
+      "metric_ids": ["m_bar_cyc", "m_cyc_dg"],
+      "evidence_ids": ["ev_opt_TS_cyc", "ev_scans", "ev_profile"],
+      "limitations": ["the trimolecular pre-complex A_phenol_b, not the isolated adduct, is the lowest entrance configuration; the isolated zwitterionic adduct is only ~1 kcal/mol below separated substrate+PEt3 electronically"]
+    },
+    {
+      "id": "c_rds",
+      "text": "The rate-determining step of the direct (computational_route.md main) pathway is the ethoxide departure coupled to the phenol-assisted proton transfer (TS_dep): the phenol proton is relayed through the alkoxide O36 to the departing ethoxide while the C28-OEt bond breaks (1.97 A) and the alkoxide collapses to the enone carbonyl; the departing phenoxide is stabilized by the phosphonium center (P...O 2.22 A). TS_dep is the highest stationary point on the direct branch at +27.9 kcal/mol relative to the [neutral 1:1 complex + phenol] reference, i.e. +52.2 kcal/mol above the B.Ph resting complex.",
+      "metric_ids": ["m_bar_dep", "m_bar_dep_fromA", "m_overall_bar_sep"],
+      "evidence_ids": ["ev_opt_TS_dep", "ev_profile", "ev_distances", "ev_scans"],
+      "limitations": [
+        "the computed absolute barrier (+52 kcal/mol from B.Ph; +68.5 kcal/mol from separated reactants) is higher than compatible with the mild experimental conditions, indicating the static cluster model with qRRHO thermochemistry over-stabilizes the H-bonded minimum and/or under-screens the charge-separated transition state; the RDS assignment is robust within the model but the absolute value is an upper bound",
+        "a fully relaxed alternative departure conformer could not be stabilized as a minimum at DFT (it collapses to the proton-transfer ion pair), so a possible lower departure saddle was bracketed with constrained-coordinate single-point profiles instead"
+      ]
+    },
+    {
+      "id": "c_branches",
+      "text": "The phenol-assisted 1,3-H-shift ('migration') branch is disfavored by ~16 kcal/mol relative to the direct branch: its entry step (phenol protonating the alkyne carbon C18 of the zwitterion to give the I2/PhO- ion pair) costs +58.7 kcal/mol from the pre-complex, whereas the highest transition state on the direct branch (TS_dep) is at +42.4 kcal/mol from the same reference. The migration branch cannot compete.",
+      "metric_ids": ["m_bar_mig", "m_branch_gap", "m_bar_dep_fromA"],
+      "evidence_ids": ["ev_opt_I2", "ev_opt_I3", "ev_profile", "ev_scans"],
+      "limitations": [
+        "no DFT transition state was located for the migration entry (the scan-based guess had the PEt3 dissociated); the reported +58.7 kcal/mol is the energy of the entry-step product ion pair, a rigorous lower bound to that branch's bottleneck",
+        "the migration-branch cyclized alkoxide B_mig is not a stable DFT minimum (it reopens); only xtb-level evidence (4.7 kcal/mol barrier) exists for its subsequent cyclization"
+      ]
+    },
+    {
+      "id": "c_thermo",
+      "text": "The net reaction is strongly exergonic in fluorobenzene at 383.15 K: dG = -49.3 kcal/mol (1 atm standard state) or -46.7 kcal/mol (1 mol/L standard state) referenced to the neutral 1:1 substrate-PEt3 complex + separate phenol; referenced to separated reactants it is -8.7 kcal/mol. The association reference itself is endergonic (+40.6/+38.0 kcal/mol; electronic +15.2, association entropy +25.4), reflecting the entropic cost of forming the organized complex.",
+      "metric_ids": ["m_net_1atm", "m_net_1M", "m_netsamep_1atm", "m_assoc_1atm", "m_assoc_1M"],
+      "evidence_ids": ["ev_profile", "ev_gv", "ev_sp_batch"],
+      "limitations": ["standard-state and entropy treatment for a 2->1 association reference carries the usual qRRHO uncertainties (~5 kcal/mol)"]
+    },
+    {
+      "id": "c_regeneration",
+      "text": "Product release regenerates the catalyst: from the C.PhO-.EtOH cluster the phenoxide attacks the vinyl-phosphonium carbon C17 while the C17-P bond cleaves, releasing free PEt3 and the cyclopentenone product. The product + PEt3 + ethanol asymptote lies 49.3 kcal/mol below the [complex + phenol] reference, and PEt3 emerges with its free neutral geometry identical to the starting phosphine.",
+      "metric_ids": ["m_bar_attack", "m_net_1atm"],
+      "evidence_ids": ["ev_opt_TS_nuc", "ev_opt_C_ph", "ev_opt_product", "ev_profile"],
+      "limitations": ["the located TS_nuc is the phenoxide-approach saddle (O...C17 3.28 A, C17-P still 1.82 A); the actual C-P cleavage barrier is therefore bracketed above by +35.3 kcal/mol from C.PhO-.EtOH"]
+    }
+  ],
+  "evidence": [
+    {
+      "id": "ev_build",
+      "native_input": "code/build_structures.py",
+      "native_output": "outputs/build_manifest.json, outputs/structures/",
+      "geometry_files": ["outputs/structures/substrate.xyz"],
+      "calculation_type": "structure generation (RDKit ETKDG + MMFF94) with formula validation",
+      "settings": {"toolkit": "RDKit", "conformer_method": "ETKDG", "force_field": "MMFF94"},
+      "validation": {"formula_check": "Hill-notation formulas verified for all 22 built species", "atom_indices": "1-based key-atom indices recorded in build_manifest.json"}
+    },
+    {
+      "id": "ev_scans",
+      "native_input": "code/prep_scans2.py, code/prep_ts.py (xtb $constrain/$scan decks)",
+      "native_output": "outputs/scans/*.log, outputs/scan_profiles*.json, outputs/scan_frames/, outputs/ts_pick/, outputs/ts_guesses2/",
+      "calculation_type": "GFN2-xTB relaxed scans (P-C17 addition, C18-C28 cyclization, C28-OEt departure with OEt-H transfer, phenol->C18 proton transfer, phenoxide attack)",
+      "settings": {"software": "xtb GFN2", "scan_driver": "$constrain force_constant=0.5 + $scan mode=concerted"},
+      "validation": {"profiles_parsed": "scan_profiles.json / scan_profiles2.json; departure slice re-evaluated at DFT SMD level (ts_dep_step00-07)", "key_finding": "cyclization coordinate is near-flat; departure coordinate requires concerted proton transfer"}
+    },
+    {
+      "id": "ev_opt_substrate",
+      "native_input": "outputs/orca_inputs/substrate/input.inp",
+      "native_output": "outputs/orca_logs/substrate.log",
+      "geometry_files": ["outputs/opt_geom/substrate_opt.xyz"],
+      "calculation_type": "B3LYP-D3BJ/def2-SVP opt+freq (gas)",
+      "settings": {"job": "outputs/execution_jobs/job_bf0fe7f1a140492f911ea0e7f24ec626"},
+      "validation": {"converged": true, "imaginary_modes": 0, "final_energy_eh": -1471.878167}
+    },
+    {
+      "id": "ev_opt_pet3",
+      "native_input": "outputs/orca_inputs/pet3/input.inp",
+      "native_output": "outputs/orca_logs/pet3.log",
+      "geometry_files": ["outputs/opt_geom/pet3_opt.xyz"],
+      "calculation_type": "B3LYP-D3BJ/def2-SVP opt+freq (gas)",
+      "settings": {"job": "outputs/execution_jobs/job_c788b12230094dceac577034f1eb4e14"},
+      "validation": {"converged": true, "imaginary_modes": 0, "final_energy_eh": -578.563215}
+    },
+    {
+      "id": "ev_opt_phenol",
+      "native_input": "outputs/orca_inputs/phenol/input.inp",
+      "native_output": "outputs/orca_logs/phenol.log",
+      "geometry_files": ["outputs/opt_geom/phenol_opt.xyz"],
+      "calculation_type": "B3LYP-D3BJ/def2-SVP opt+freq (gas)",
+      "settings": {"job": "outputs/execution_jobs/job_6ef9ea4275f34a0281a8546bf98e9278"},
+      "validation": {"converged": true, "imaginary_modes": 0, "final_energy_eh": -406.213061}
+    },
+    {
+      "id": "ev_opt_ethanol",
+      "native_input": "outputs/orca_inputs/ethanol/input.inp",
+      "native_output": "outputs/orca_logs/ethanol.log",
+      "geometry_files": ["outputs/opt_geom/ethanol_opt.xyz"],
+      "calculation_type": "B3LYP-D3BJ/def2-SVP opt+freq (gas)",
+      "settings": {"job": "outputs/execution_jobs/job_075645af66ab45539f09f808f3811b86"},
+      "validation": {"converged": true, "imaginary_modes": 0, "final_energy_eh": -154.835568}
+    },
+    {
+      "id": "ev_opt_product",
+      "native_input": "outputs/orca_inputs/product/input.inp",
+      "native_output": "outputs/orca_logs/product.log",
+      "geometry_files": ["outputs/opt_geom/product_opt.xyz"],
+      "calculation_type": "B3LYP-D3BJ/def2-SVP opt+freq (gas)",
+      "settings": {"job": "outputs/execution_jobs/job_08d6f0e3272348ed9da1a3d40fad239c"},
+      "validation": {"converged": true, "imaginary_modes": 0, "final_energy_eh": -1723.284712}
+    },
+    {
+      "id": "ev_opt_A_zwit",
+      "native_input": "outputs/orca_inputs/A_zwit/input.inp",
+      "native_output": "outputs/orca_logs/A_zwit.log",
+      "geometry_files": ["outputs/opt_geom/A_zwit_opt.xyz"],
+      "calculation_type": "B3LYP-D3BJ/def2-SVP opt+freq (gas)",
+      "settings": {"job": "outputs/execution_jobs/job_3e2a3776139a4d7b9defa19925fe330c"},
+      "validation": {"converged": true, "imaginary_modes": 0, "final_energy_eh": -2050.442527}
+    },
+    {
+      "id": "ev_opt_A_phenol_b",
+      "native_input": "outputs/orca_inputs/A_phenol_b/input.inp",
+      "native_output": "outputs/orca_logs/A_phenol_b.log",
+      "geometry_files": ["outputs/opt_geom/A_phenol_b_opt.xyz"],
+      "calculation_type": "B3LYP-D3BJ/def2-SVP opt+freq (gas)",
+      "settings": {"job": "outputs/execution_jobs/job_4e736169d65144cc82f8f8a328d483d0"},
+      "validation": {"converged": true, "imaginary_modes": 0, "final_energy_eh": -2456.696358}
+    },
+    {
+      "id": "ev_opt_B_phenol_b",
+      "native_input": "outputs/orca_inputs/B_phenol_b/input.inp",
+      "native_output": "outputs/orca_logs/B_phenol_b.log",
+      "geometry_files": ["outputs/opt_geom/B_phenol_b_opt.xyz"],
+      "calculation_type": "B3LYP-D3BJ/def2-SVP opt+freq (gas)",
+      "settings": {"job": "outputs/execution_jobs/job_c92c5d2390a142e79e397d5f6a28cf0d"},
+      "validation": {"converged": true, "imaginary_modes": 0, "final_energy_eh": -2456.721723}
+    },
+    {
+      "id": "ev_opt_B_phenol_a",
+      "native_input": "outputs/orca_restart/../orca_inputs/B_phenol_a/input.inp",
+      "native_output": "outputs/orca_logs/B_phenol_a.log",
+      "geometry_files": ["outputs/opt_geom/B_phenol_a_opt.xyz"],
+      "calculation_type": "B3LYP-D3BJ/def2-SVP opt+freq (gas) from the departure-scan starting frame",
+      "settings": {"job": "outputs/execution_jobs/job_55291a575aec424daf0fd78beb884540"},
+      "validation": {"converged": true, "imaginary_modes": 1, "final_energy_eh": -2456.704263, "note": "first-order saddle for the phenol->alkoxide proton transfer / H-bond interchange"}
+    },
+    {
+      "id": "ev_opt_I2",
+      "native_input": "outputs/orca_inputs/I2_phenoxide_a/input.inp",
+      "native_output": "outputs/orca_logs/I2_phenoxide_a.log",
+      "geometry_files": ["outputs/opt_geom/I2_phenoxide_a_opt.xyz"],
+      "calculation_type": "B3LYP-D3BJ/def2-SVP opt+freq (gas)",
+      "settings": {"job": "outputs/execution_jobs/job_332084136d6c45319832297614c2cd13"},
+      "validation": {"converged": true, "imaginary_modes": 0, "final_energy_eh": -2456.600860}
+    },
+    {
+      "id": "ev_opt_I3",
+      "native_input": "outputs/orca_inputs/I3_phenol_a/input.inp",
+      "native_output": "outputs/orca_logs/I3_phenol_a.log",
+      "geometry_files": ["outputs/opt_geom/I3_phenol_a_opt.xyz"],
+      "calculation_type": "B3LYP-D3BJ/def2-SVP opt+freq (gas)",
+      "settings": {"job": "outputs/execution_jobs/job_61e446733060426f9f1cc6d3621d0880"},
+      "validation": {"converged": true, "imaginary_modes": 0, "final_energy_eh": -2456.709394}
+    },
+    {
+      "id": "ev_opt_C_assoc",
+      "native_input": "outputs/orca_inputs/C_assoc_perpA, C_assoc_perpB input decks",
+      "native_output": "outputs/orca_logs/C_assoc_perpA.log, outputs/orca_logs/C_assoc_perpB.log",
+      "geometry_files": ["outputs/opt_geom/C_assoc_perpA_opt.xyz", "outputs/opt_geom/C_assoc_perpB_opt.xyz"],
+      "calculation_type": "B3LYP-D3BJ/def2-SVP opt+freq (gas), two association orientations",
+      "settings": {"jobs": ["outputs/execution_jobs/job_c0b69e28a4dc4407a2bd2fc3487e1bc3", "outputs/execution_jobs/job_a0ffe34fb1264bb78d685651f36c37e3"]},
+      "validation": {"converged": true, "imaginary_modes": 0, "final_energy_eh": [-2050.413739, -2050.436707], "note": "perpB is lower and is used as the reference complex C"}
+    },
+    {
+      "id": "ev_opt_TS_cyc",
+      "native_input": "outputs/orca_inputs/TS_cyc/input.inp",
+      "native_output": "outputs/orca_logs/TS_cyc.log",
+      "geometry_files": ["outputs/opt_geom/TS_cyc_opt.xyz"],
+      "calculation_type": "B3LYP-D3BJ/def2-SVP OptTS+freq (gas) from xtb scan maximum",
+      "settings": {"job": "outputs/execution_jobs/job_cabfc3e7015f4c399ceb1e63d40af16f"},
+      "validation": {"converged": true, "imaginary_modes": 1, "imaginary_freq_cm-1": "see log", "final_energy_eh": -2456.696608}
+    },
+    {
+      "id": "ev_opt_TS_dep",
+      "native_input": "outputs/orca_inputs/TS_dep/input.inp",
+      "native_output": "outputs/orca_logs/TS_dep.log",
+      "geometry_files": ["outputs/opt_geom/TS_dep_opt.xyz"],
+      "calculation_type": "B3LYP-D3BJ/def2-SVP OptTS+freq (gas) from 2D departure/PT scan maximum",
+      "settings": {"job": "outputs/execution_jobs/job_810b67ed2050483e94a91c7c3f88feab"},
+      "validation": {"converged": true, "imaginary_modes": 1, "imaginary_freq_cm-1": -1044.45, "final_energy_eh": -2456.641473}
+    },
+    {
+      "id": "ev_opt_TS_nuc",
+      "native_input": "outputs/orca_inputs/TS_nuc/input.inp (initial), outputs/orca_restart/TS_nuc/input.inp (restart)",
+      "native_output": "outputs/orca_logs/TS_nuc.log, outputs/orca_logs/TS_nuc_restart.log",
+      "geometry_files": ["outputs/opt_geom/TS_nuc_opt.xyz"],
+      "calculation_type": "B3LYP-D3BJ/def2-SVP OptTS+freq (gas); initial run hit MaxIter and was restarted from its last geometry",
+      "settings": {"jobs": ["outputs/execution_jobs/job_29dd13c32c554f0b81ece80c6f1d7b21", "outputs/execution_jobs/job_7cf26bd72c584d6483c0a95ac5f44c45"]},
+      "validation": {"converged": true, "imaginary_modes": 1, "imaginary_freq_cm-1": -1021.58, "final_energy_eh": -2456.653980}
+    },
+    {
+      "id": "ev_opt_C_ph",
+      "native_input": "outputs/orca_restart/C_phenoxide_ethanol_c/input.inp (opt), outputs/orca_freq/C_phenoxide_ethanol_c/input.inp (freq)",
+      "native_output": "outputs/orca_logs/C_phenoxide_ethanol_c.log (initial, MaxIter), outputs/orca_logs/C_phenoxide_ethanol_c_restart.log (converged opt), outputs/orca_logs/C_phenoxide_ethanol_c_freq.log",
+      "geometry_files": ["outputs/opt_geom/C_phenoxide_ethanol_c_opt.xyz"],
+      "calculation_type": "B3LYP-D3BJ/def2-SVP opt (restarted) + separate freq job",
+      "settings": {"jobs": ["outputs/execution_jobs/job_ea16922ac2804c609602e1524a98013e", "outputs/execution_jobs/job_51f9bf771fc947b79cbafa5fabd8fd47", "outputs/execution_jobs/job_4b532a4047484bfba1dead85f2c98933"]},
+      "validation": {"converged": true, "imaginary_modes": 0, "final_energy_eh": -2456.709727}
+    },
+    {
+      "id": "ev_sp_batch",
+      "native_input": "outputs/orca_sp/<species>/input.inp (17 + B_phenol_a decks)",
+      "native_output": "outputs/sp_logs/*.log, outputs/sp_energies.json",
+      "calculation_type": "B3LYP-D3BJ/def2-TZVP SMD(fluorobenzene) single points on all optimized geometries",
+      "settings": {"jobs": "19 single-point jobs (submission keys smd-sp-*-1); energies collected by code/collect_sp.py into outputs/sp_energies.json"},
+      "validation": {"all_scf_converged": true, "all_normal_termination": true, "species_count": 22}
+    },
+    {
+      "id": "ev_gv",
+      "native_input": "outputs/orca_logs/*.log staged per job",
+      "native_output": "outputs/goodvibes/gv_383_1atm_all.json, outputs/goodvibes/gv_383_1M_all.json, GoodVibes_output.dat reports",
+      "calculation_type": "GoodVibes 4.3.0 quasi-harmonic thermochemistry at 383.15 K (1 atm and 1 mol/L)",
+      "settings": {"jobs": ["gv-383-1atm-1", "gv-383-1M-1", "gv-383-1atm-p2", "gv-383-1M-p2", "gv-383-1atm-p3", "gv-383-1M-p3"], "qs": "grimme", "qh": true, "cutoffs_cm-1": [100, 100], "freq_scale_factor": 1.0},
+      "validation": {"all_17_species_processed": true, "schema": "GoodVibes JSON schema 1.0"}
+    },
+    {
+      "id": "ev_distances",
+      "native_input": "outputs/geom_spec.json, outputs/geom_spec2.json",
+      "native_output": "outputs/geom_distances.json, outputs/geom_distances_final.json",
+      "calculation_type": "key interatomic distances in the optimized stationary points (bond formation/breaking and proton-relay evidence)",
+      "settings": {"script": "code/geom_distances.py"},
+      "validation": {"index_elements_verified": true}
+    },
+    {
+      "id": "ev_profile",
+      "native_input": "outputs/profile_manifest.json, outputs/sp_energies.json, outputs/goodvibes/gv_383_1atm_all.json, outputs/goodvibes/gv_383_1M_all.json",
+      "native_output": "outputs/profile.json",
+      "calculation_type": "free-energy profile assembly: G = E_SMD + (G_qh(383.15 K) - E_scf), per-step deltas, branch bottlenecks, RDS, dG_assoc, dG_net",
+      "settings": {"script": "code/assemble_profile.py", "hartree_to_kcal": 627.5094740631},
+      "validation": {"all_17_species_present": true, "atom_balance_checked": true}
+    }
+  ],
+  "unresolved": [
+    "The computed absolute barrier for the rate-determining departure/proton-transfer step (+52.2 kcal/mol from B.Ph, +68.5 kcal/mol from separated reactants) is far higher than the mild experimental conditions imply; static cluster models with harmonic/qRRHO thermochemistry are known to over-stabilize strongly H-bonded minima and to under-stabilize highly organized proton-relay transition states, so this value should be read as a model-level upper bound and the RDS ordering (departure > attack > cyclization) as the robust output.",
+    "A DFT-stable minimum corresponding to the 'phenol H-bonded to the departing ethoxide' conformer could not be found: optimization collapses to the proton-transfer ion pair [B-OH + PhO-]. The alternative departure route was therefore bracketed with constrained-coordinate (xtb-scan-frame) SMD single-point profiles, which confirm those geometries sit 55-60 kcal/mol above B.Ph and do not offer a lower path.",
+    "No DFT transition state was located for the migration-branch entry (the scan-derived guess had PEt3 dissociated from the alkyne); the quoted +58.7 kcal/mol is the energy of the entry-step product ion pair I2/PhO-, which is a rigorous lower bound to that branch's bottleneck and is sufficient to exclude the branch.",
+    "The migration-branch cyclized alkoxide B_mig is not a stable minimum at DFT (it reopens to I3); its subsequent cyclization is supported only by xtb-level scans (4.7 kcal/mol barrier).",
+    "The neutral 1:1 substrate-PEt3 association complex is endergonic by +40.6 kcal/mol (1 atm) relative to separated solutes at 383.15 K (+15.2 electronic, +25.4 entropic/thermal); it is used purely as the task-specified reference state and should not be interpreted as a resting state of the catalyst.",
+    "Conformational sampling was bounded: one low-energy orientation per cluster (selected at xtb level and verified at DFT) was carried forward rather than a full conformer ensemble; additional conformers could shift individual steps by a few kcal/mol."
+  ]
+}

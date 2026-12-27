@@ -1,0 +1,262 @@
+{
+  "schema_version": "research-submission/v1-20261014",
+  "hypotheses": [
+    {
+      "hypothesis_id": "H1",
+      "statement": "Productive benzoate capture tracks carbonyl-function electrophilicity/polarization of the alpha-carbonyl radical cation rather than its overall oxidation energetics: electron-donating substituents on the carbonyl (alkoxy ester, Weinreb amide N/O donors) raise electron density at the alpha-carbon radical center and stabilize the alpha-carbonyl radical formed after N-O cleavage, whereas carbonyl groups that cannot donate (aldehyde H, acid OH) leave the cation/radical manifold short-lived and nonproductive; voltammetric reversibility is a related but distinct property governed mainly by the persistence of the radical cation toward follow-up chemistry.",
+      "status": "partially_supported"
+    },
+    {
+      "hypothesis_id": "H2",
+      "statement": "The methyl (PI3) and butyl (PI4) Weinreb-amide substrates are electronically and conformationally equivalent at the reactive N-O/C=O core (the tested five-membered organization is present and lowest-energy in both), so their contrasting outcomes (44% vs no desired product; largely reversible vs irreversible CV) cannot be attributed to the ground-state electronic/conformational structure of the radical cation; the difference requires subsequent untested chemistry (e.g., side-chain involvement of the butyl group) that is outside the tested electronic evidence.",
+      "status": "supported_for_electronic_equivalence; mechanism_unresolved"
+    },
+    {
+      "hypothesis_id": "H3",
+      "statement": "The primary ketone (PI7) has a slightly stronger calculated C_alpha-O bond (Mayer B 0.878 vs 0.864 for PI1) and carries slightly more spin density in the aminoxy unit, while its radical-cation electronic structure is otherwise nearly identical to the secondary ketone; this supports similar intrinsic radical-cation behavior (consistent with its reversible MeCN CV) but does not explain the low productive capture, which instead reflects the unmatched DCM screening conditions, lower conversion at 6 F/mol (10% SM recovered), and other condition-dependent factors outside the computed descriptors.",
+      "status": "partially_supported"
+    }
+  ],
+  "investigations": [
+    {
+      "investigation_id": "INV1",
+      "purpose": "Construct the seven specified neutral molecular graphs (PI1-PI7) with an explicit connectivity-based site map (C_alpha, O_aminoxy, N_aminoxyl, C_carbonyl, O_carbonyl) so all later descriptors use consistent site definitions.",
+      "method": "RDKit ETKDGv3 3D embedding + MMFF94s relaxation in the managed 'core' analysis runtime; SMILES identities written from data/system.json PI1-PI7 names; site identification by connectivity (ring N bonded via O to C_alpha bearing the alpha carbonyl).",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_edd6343a034547e0a40b961c70b64ade/outputs/structures_index.json",
+        "code/gen_structures.py"
+      ],
+      "outcome": "All seven structures generated and validated (C19H29NO2, C14H27NO3, C15H30N2O3, C17H34N2O3, C13H25NO2, C13H25NO3, C18H27NO2). Site indices: PI1/2/3/5/6 share N=3,O=2,Ca=1,Ccb=14,Ocb=15; PI4 N=5,O=4,Ca=3,Ccb=16,Ocb=17; PI7 N=4,O=3,Ca=2,Ccb=1,Ocb=0 (0-based).",
+      "next_decision": "Use these graphs and site maps for radical-cation conformer sampling and DFT refinement."
+    },
+    {
+      "investigation_id": "INV2",
+      "purpose": "Explore the +1 doublet conformer space of each radical cation, quantify conformer families within 1-3 kcal/mol, and test whether the proposed five-membered N-O/C=O organization is populated (O_aminoxy...C_carbonyl approach, Oam-Ca-Ccb-Ocb dihedral).",
+      "method": "CREST conformer search, GFN2-xTB, --chrg 1 --uhf 1, 6 threads, default MTMSC/nci sampling; ensemble statistics and best-conformer geometry analysis in a managed analysis job.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/crest_ensemble_summary.json",
+        "outputs/execution_jobs/job_7c612b34c3244644a8389a2170dc45a6/outputs/crest_ensemble_summary.json",
+        "outputs/execution_jobs/job_7327de2d125448eea0184f9c2bae0972/stdout.log",
+        "outputs/execution_jobs/job_82ff6d29d5a94d468a1f3b3fc27aa323/stdout.log",
+        "outputs/execution_jobs/job_202583f2236546d98dfea7bb52b31c85/stdout.log",
+        "outputs/execution_jobs/job_a90a61a188aa47cdaf4b25182f9eca53/stdout.log",
+        "outputs/execution_jobs/job_9280e609a567444686ef98415d66fe09/stdout.log",
+        "outputs/execution_jobs/job_c94b1a3e27414812a93f63677384dc38/stdout.log",
+        "outputs/execution_jobs/job_318c580ca0dd4855bfebb167dbd59ee2/stdout.log",
+        "code/analyze_crest.py"
+      ],
+      "outcome": "All seven searches terminated normally and converged. Ensemble sizes 22-285 rows; best-conformer d(O_aminoxy...C_carbonyl) = 2.41-2.43 A and |tau| = 3-18 deg for every substrate, including both Weinreb amides: the five-membered N-O/C=O organization is the preferred (or co-preferred) arrangement in all seven radical cations. PI4 samples many more conformers (285 rows, 18 within 1 kcal/mol) purely from the butyl side chain; PI3 has 4 minima within 1 kcal/mol vs PI4's 18, so the butyl chain multiplies conformational entropy without changing the core organization.",
+      "next_decision": "Refine each best conformer at wB97X-3c and extract local electronic descriptors."
+    },
+    {
+      "investigation_id": "INV3",
+      "purpose": "Obtain consistent DFT-quality optimized radical-cation geometries and local electronic descriptors (Loewdin charges/spins at mapped sites, Mayer bond orders, key distances) for all seven radical cations.",
+      "method": "optimize_geometry Action, ORCA 6.1.1 backend, wB97X-3c (range-separated hybrid composite method with its own basis, no dispersion keyword needed), charge +1, multiplicity 2, Normal convergence, max 100 steps, 6 cores/job, batched via submit_action_batch_async. Descriptor extraction (Loewdin charges/spins, Mayer bond orders, geometry) in managed analysis jobs from the retained job.out/job.xyz files.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/loewdin_site_descriptors.json",
+        "outputs/mayer_geometry_descriptors.json",
+        "outputs/comparison_table.json",
+        "outputs/execution_jobs/job_5850939d1ba2495ca48c6b4fadeeaeda/outputs/optimize_geometry/orca/32751c14c8c3/job.out",
+        "outputs/execution_jobs/job_24b6afb29a95417299e8d20347a4231c/outputs/optimize_geometry/orca/8be6d9c9c593/job.out",
+        "outputs/execution_jobs/job_fc88ecdcf647403da9e317758ea4180d/outputs/optimize_geometry/orca/945b4deb05b3/job.out",
+        "outputs/execution_jobs/job_a2c698a63fb2460ba516433b1f5ddf74/outputs/optimize_geometry/orca/53ac4fb27b2a/job.out",
+        "outputs/execution_jobs/job_a4977c272ee5477e95ffe5eae7e060b9/outputs/optimize_geometry/orca/c29afa7408f6/job.out",
+        "outputs/execution_jobs/job_94e03c9b4c304824afdc5a5015a08943/outputs/optimize_geometry/orca/2aa30dc5ea69/job.out",
+        "outputs/execution_jobs/job_0b2ded547bc0469e8a0702f2b8d27c13/outputs/optimize_geometry/orca/ac0096ac70bd/job.out",
+        "outputs/execution_results/3614607d9a931ad008082ea8d66dffda837b294cb740c64ba54f5d651c9134dd.json",
+        "code/extract_loewdin.py",
+        "code/extract_mayer_geometry.py",
+        "code/build_comparison.py"
+      ],
+      "outcome": "All 7 optimizations converged (SCF converged each cycle; action status success; energies -130.922 to -185.145 hartree, formulas matching PI1-PI7). Loewdin charge/spin sums = +1.000/+1.000 for every species (state validated). Spin localized on aminoxy unit (N ~61-62%, O ~21-23% of total) in ALL seven; carbonyl C/O carry only 0.01-0.02 spin. Carbonyl polarization differs systematically: aldehyde PI5 has the most electrophilic carbonyl C (q +0.048) and shortest C=O (1.194 A, B 1.954); ester PI2 and acid PI6 intermediate; Weinreb amides PI3/PI4 most donor-polarized (q(Cb) -0.083/-0.085, q(Ob) -0.15, C=O 1.211 A, B 1.87); ketones PI1/PI7 least polar (q(Cb) ~-0.003, C=O 1.205 A). B(C_alpha-O) 0.849-0.878, essentially constant across the series.",
+      "next_decision": "Add screening-level oxidation descriptors to relate to the CV observations."
+    },
+    {
+      "investigation_id": "INV4",
+      "purpose": "Screen-level oxidation descriptors (vertical IP proxy and HOMO/SOMO energies) for all seven substrates at one consistent GFN2-xTB level, to relate the computed electronic structure to the reported CV behavior without claiming computed E1/2 values.",
+      "method": "Native xTB (GFN2) single points on the identical neutral starting geometries, charge 0/uhf 0 and charge 1/uhf 1 pairs (14 native jobs); vertical IP = E(+1)-E(0) at the neutral geometry in eV; HOMO/SOMO orbital energies extracted from retained stdout logs.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/xtb_ip_proxy.json",
+        "outputs/execution_jobs/job_c0f8390b679840fcb9ba3bc34dcc0c35/stdout.log",
+        "outputs/execution_jobs/job_bc35184189c84f01a6856921c7b4c118/stdout.log",
+        "outputs/execution_jobs/job_70980e846da943b792ad3caa645bfed9/stdout.log",
+        "outputs/execution_jobs/job_de16c8aa916349a290b0e5bc192dac87/stdout.log",
+        "outputs/execution_jobs/job_a9a34d0f6f4d46be82c25ac7767f36b2/stdout.log",
+        "outputs/execution_jobs/job_0d691c062a624d4e834d4687f5919c1a/stdout.log",
+        "outputs/execution_jobs/job_75edfbf320eb485a9b110ad088a78086/stdout.log",
+        "outputs/execution_jobs/job_b2089840284441e584702be1e25b9e6f/stdout.log",
+        "outputs/execution_jobs/job_d7423fafdebd4d43a166ba6b83942c73/stdout.log",
+        "outputs/execution_jobs/job_812e02ac2cbb4a1a8a4daaeae419f0d9/stdout.log",
+        "outputs/execution_jobs/job_ca9cab48cca34884832ce741b4992088/stdout.log",
+        "outputs/execution_jobs/job_7f818dcd007340249fe239f298e1f625/stdout.log",
+        "outputs/execution_jobs/job_7ed8c65642134b0080a2d29e207efe78/stdout.log",
+        "outputs/execution_jobs/job_e3f7f9b918704092bfba48da51431147/stdout.log"
+      ],
+      "outcome": "vIP(GFN2, gas, eV): PI1 12.05, PI2 12.58, PI3 12.36, PI4 12.12, PI5 12.49, PI6 12.50, PI7 12.42; neutral HOMO -9.44 to -9.88 eV. Spread is small (0.5 eV) and does not track the productive-capture ranking; it also fails to order the irreversible members separately (PI4 has one of the lowest IPs yet the most decomposing CV). Oxidation thermodynamics alone therefore do not explain the experimental contrast.",
+      "next_decision": "Combine descriptor sets into the three requested comparisons."
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "E1",
+      "investigation_ids": ["INV1", "INV2", "INV3"],
+      "description": "Carbonyl-function dependence (secondary substrates PI1, PI2, PI3, PI5, PI6): consistent wB97X-3c radical-cation descriptors at mapped sites show (a) essentially constant C_alpha-O bond order (0.850-0.864) and N-O bond (1.311-1.316 A) across all carbonyl functions, so the primary cleavable bond is not intrinsically differentiated in the ground radical cation; (b) monotonic carbonyl polarization: q(C_carbonyl) +0.048 (aldehyde PI5) > -0.046 (acid PI6) > -0.004 (ketone PI1) > -0.066 (ester PI2) > -0.083/-0.085 (Weinreb amides PI3/PI4); (c) C=O bond order/length 1.954/1.194 A (PI5) and 1.961/1.195 A (PI6) vs 1.872/1.211 A (PI3) and 1.877/1.211 A (PI4); (d) spin density stays on the aminoxy unit in all cases (N ~61-62%), with carbonyl participation only 0.01-0.02 spin. Interpretation (hypothesis, not computed): the non-donating aldehyde/acid groups leave the carbonyl most electron-poor, and the alpha-carbonyl radical formed after oxidative N-O scission is least stabilized exactly for PI5/PI6, which is also where the CV shows irreversible chemistry with an extra reverse-scan peak (Ep/2 1.0-1.1 V); donor-substituted ester/amides stabilize the radical manifold. The descriptors define relative stabilization tendencies; they are not barriers or rates.",
+      "artifact_paths": [
+        "outputs/comparison_table.json",
+        "outputs/mayer_geometry_descriptors.json",
+        "outputs/loewdin_site_descriptors.json"
+      ],
+      "quantities": [
+        {"name": "B_Mayer_Calpha_Oaminoxy_PI1", "value": 0.864, "unit": "bond order index", "conditions": "wB97X-3c ORCA 6.1.1, +1 doublet, gas, optimized minimum", "definition": "Mayer bond order of C_alpha-O_aminoxy in PI1 radical cation"},
+        {"name": "B_Mayer_Calpha_Oaminoxy_PI2", "value": 0.861, "unit": "bond order index", "conditions": "wB97X-3c ORCA 6.1.1, +1 doublet, gas, optimized minimum", "definition": "Mayer bond order of C_alpha-O_aminoxy in PI2 radical cation"},
+        {"name": "B_Mayer_Calpha_Oaminoxy_PI3", "value": 0.85, "unit": "bond order index", "conditions": "wB97X-3c ORCA 6.1.1, +1 doublet, gas, optimized minimum", "definition": "Mayer bond order of C_alpha-O_aminoxy in PI3 radical cation"},
+        {"name": "B_Mayer_Calpha_Oaminoxy_PI5", "value": 0.862, "unit": "bond order index", "conditions": "wB97X-3c ORCA 6.1.1, +1 doublet, gas, optimized minimum", "definition": "Mayer bond order of C_alpha-O_aminoxy in PI5 radical cation"},
+        {"name": "B_Mayer_Calpha_Oaminoxy_PI6", "value": 0.863, "unit": "bond order index", "conditions": "wB97X-3c ORCA 6.1.1, +1 doublet, gas, optimized minimum", "definition": "Mayer bond order of C_alpha-O_aminoxy in PI6 radical cation"},
+        {"name": "q_Loewdin_Ccarbonyl_PI5_aldehyde", "value": 0.0481, "unit": "e", "conditions": "wB97X-3c ORCA 6.1.1, +1 doublet, gas, optimized minimum", "definition": "Loewdin atomic charge of carbonyl carbon (most positive in series)"},
+        {"name": "q_Loewdin_Ccarbonyl_PI3_weinreb", "value": -0.0833, "unit": "e", "conditions": "wB97X-3c ORCA 6.1.1, +1 doublet, gas, optimized minimum", "definition": "Loewdin atomic charge of carbonyl carbon (most negative of secondary series with PI4)"},
+        {"name": "d_CequalO_PI5", "value": 1.194, "unit": "angstrom", "conditions": "wB97X-3c ORCA 6.1.1, +1 doublet, gas", "definition": "C=O bond length in aldehyde PI5 radical cation (shortest in series)"},
+        {"name": "d_CequalO_PI3", "value": 1.211, "unit": "angstrom", "conditions": "wB97X-3c ORCA 6.1.1, +1 doublet, gas", "definition": "C=O bond length in Weinreb amide PI3 radical cation (longest of secondary series)"},
+        {"name": "spin_N_aminoxyl_fraction_series", "value": 61.3, "unit": "percent", "conditions": "wB97X-3c ORCA 6.1.1, +1 doublet, gas; series range 61.3-62.2%", "definition": "Percentage of total Loewdin spin population on N_aminoxyl across PI1-PI7 (range quoted in conditions)"},
+        {"name": "vIP_gfn2_series_range", "value": 12.05, "unit": "eV", "conditions": "GFN2-xTB gas single points on identical neutral geometries; series range 12.05-12.58 eV", "definition": "Vertical ionization energy proxy E(+1)-E(0); PI1 lowest, series range quoted in conditions"}
+      ]
+    },
+    {
+      "evidence_id": "E2",
+      "investigation_ids": ["INV2", "INV3"],
+      "description": "Methyl (PI3) vs butyl (PI4) Weinreb-amide comparison: the tested electronic and conformational core is equivalent. Same five-membered N-O/C=O organization in both (best-conformer d(Oam...Cb) 2.411 vs 2.408 A; |tau| 6.2 vs 4.6 deg); near-identical Loewdin site charges/spins (q(Cb) -0.0833 vs -0.0847; q(Ob) -0.1520 vs -0.1500; N spin 61.5 vs 61.3%); same Mayer B(O-Ca) 0.850 vs 0.849 and B(C=O) 1.872 vs 1.877; same C=O length 1.211 A. The only difference found is conformational multiplicity from the butyl chain: PI4 samples 285 conformer rows with 18 distinct minima within 1 kcal/mol, vs 64 rows and 4 within 1 kcal/mol for PI3; every one of PI4's low-energy conformers retains the same core organization. No computed quantity distinguishes the two in a way that explains 44% yield + largely reversible CV (PI3) vs no desired product + irreversible CV (PI4). A conformational preference or spin localization is not a barrier; side-chain H-abstraction or other follow-up fates of the butyl chain remain untested possible subsequent chemistry.",
+      "artifact_paths": [
+        "outputs/crest_ensemble_summary.json",
+        "outputs/comparison_table.json",
+        "outputs/mayer_geometry_descriptors.json",
+        "outputs/loewdin_site_descriptors.json"
+      ],
+      "quantities": [
+        {"name": "n_conformers_within_1kcal_PI3", "value": 4, "unit": "count", "conditions": "CREST GFN2-xTB, +1 doublet, ensemble search", "definition": "Number of ensemble rows within 1 kcal/mol of PI3 radical-cation minimum"},
+        {"name": "n_conformers_within_1kcal_PI4", "value": 18, "unit": "count", "conditions": "CREST GFN2-xTB, +1 doublet, ensemble search", "definition": "Number of ensemble rows within 1 kcal/mol of PI4 radical-cation minimum"},
+        {"name": "d_Oaminoxy_Ccarbonyl_best_PI3", "value": 2.411, "unit": "angstrom", "conditions": "CREST best conformer, +1 doublet", "definition": "Distance between aminoxy O and carbonyl C in PI3 best conformer (five-membered organization)"},
+        {"name": "d_Oaminoxy_Ccarbonyl_best_PI4", "value": 2.408, "unit": "angstrom", "conditions": "CREST best conformer, +1 doublet", "definition": "Distance between aminoxy O and carbonyl C in PI4 best conformer"},
+        {"name": "mayer_B_O_Calpha_PI3_vs_PI4", "value": 0.85, "unit": "bond order index", "conditions": "wB97X-3c ORCA 6.1.1, +1 doublet; PI3 0.850 vs PI4 0.849", "definition": "Mayer C_alpha-O bond order, both Weinreb amides (both values quoted in conditions)"},
+        {"name": "q_Loewdin_Ocarbonyl_PI3_vs_PI4", "value": -0.152, "unit": "e", "conditions": "wB97X-3c ORCA 6.1.1, +1 doublet; PI3 -0.1520 vs PI4 -0.1500", "definition": "Loewdin carbonyl-O charge, both Weinreb amides"}
+      ]
+    },
+    {
+      "evidence_id": "E3",
+      "investigation_ids": ["INV2", "INV3", "INV4"],
+      "description": "Primary (PI7) vs secondary (PI1) ketone: the two radical cations are electronically near-identical (q(Cb) -0.0027 vs -0.0038; spin at carbonyl 0.020 vs 0.013; vIP 12.42 vs 12.05 eV; N spin 61.9 vs 61.3%). The one systematic difference: B(C_alpha-O) is slightly higher in the primary substrate (0.878 vs 0.864) and the aminoxy spin fraction slightly larger (N 61.9%, O 21.2% vs N 61.3%, O 22.7%), consistent with the primary CH2 alpha-carbon radical (after N-O cleavage) being less stabilized than the secondary CH radical. These are small ground-state differences that do not establish why productive capture drops from 82% (PI1, matched MeCN baseline) to 12% crude-qNMR (PI7, unmatched DCM screening at 6 F/mol with 10% SM recovered). The measured reversible MeCN CV of PI7 (E1/2 0.95 V) agrees with its persistent, ketone-like radical cation; persistence of the cation and productive capture are different experiments, and the condition mismatch (DCM vs MeCN, 6 vs 13 F/mol) remains a retained limitation.",
+      "artifact_paths": [
+        "outputs/comparison_table.json",
+        "outputs/mayer_geometry_descriptors.json",
+        "outputs/loewdin_site_descriptors.json",
+        "outputs/xtb_ip_proxy.json"
+      ],
+      "quantities": [
+        {"name": "B_Mayer_Calpha_Oaminoxy_PI7_vs_PI1", "value": 0.878, "unit": "bond order index", "conditions": "wB97X-3c ORCA 6.1.1, +1 doublet; PI7 0.878 vs PI1 0.864", "definition": "Mayer C_alpha-O bond order, primary vs secondary ketone radical cation"},
+        {"name": "vIP_gfn2_PI7_vs_PI1", "value": 12.421, "unit": "eV", "conditions": "GFN2-xTB gas; PI7 12.421 vs PI1 12.045 eV", "definition": "Vertical IP proxy, primary vs secondary ketone"},
+        {"name": "spin_carbonyl_sum_PI7_vs_PI1", "value": 0.02, "unit": "spin population", "conditions": "wB97X-3c ORCA 6.1.1, +1 doublet; PI7 0.0203 vs PI1 0.0131 (C+O sum)", "definition": "Total Loewdin spin on carbonyl C and O, primary vs secondary ketone"}
+      ]
+    },
+    {
+      "evidence_id": "E4",
+      "investigation_ids": ["INV4"],
+      "description": "Oxidation-energetics screening: vertical IPs (GFN2, gas) and HOMO energies span only ~0.5 eV and do not rank the productive (PI1, PI2, PI3) against the nonproductive (PI4, PI5, PI6) members; PI4 has one of the lowest computed IPs (12.12 eV) yet shows the most decomposing CV. This supports the interpretation that the reported CV differences (reversible E1/2 vs irreversible Ep/2 with/without reverse peak) reflect follow-up chemical persistence rather than oxidation thermodynamics. These xTB numbers are screening proxies and not computed E1/2 values; no solvation or electrode modeling was applied.",
+      "artifact_paths": [
+        "outputs/xtb_ip_proxy.json"
+      ],
+      "quantities": [
+        {"name": "vIP_gfn2_PI4", "value": 12.116, "unit": "eV", "conditions": "GFN2-xTB gas, charge 1/uhf 1 single point on neutral geometry", "definition": "Vertical IP proxy of PI4 (lowest-but-one in series despite irreversible CV)"},
+        {"name": "vIP_gfn2_series_spread", "value": 0.535, "unit": "eV", "conditions": "GFN2-xTB gas; PI2 12.580 max minus PI1 12.045 min", "definition": "Total vertical-IP spread across the seven radical-cation series"}
+      ]
+    }
+  ],
+  "conclusions": [
+    {
+      "conclusion_id": "C1",
+      "statement": "Carbonyl-function dependence of productive benzoate capture is consistent with stabilization of the oxidized radical manifold by electron-donating carbonyl substituents, not with differences in the primary cleavable bond or oxidation energy. Computed radical cations show a constant C_alpha-O bond (Mayer B 0.850-0.864, d 1.440-1.448 A) and nearly invariant aminoxy spin localization across PI1/PI2/PI3/PI5/PI6, while carbonyl polarization varies systematically and monotonically: aldehyde (q(Cb) +0.048, C=O 1.194 A) > acid > ketone > ester > Weinreb amides (q(Cb) -0.083/-0.085, C=O 1.211 A). The two members whose carbonyls cannot donate by resonance (aldehyde PI5, acid PI6) are exactly the two with no detected benzoate and irreversible CV with an extra reverse-scan peak (Ep/2 1.0 and 1.1 V), indicating a chemically distinct, nonpersistent oxidation product; donor-substituted members show reversible or quasi-reversible CV and productive capture (82%, 66-70%, 44%).",
+      "evidence_ids": ["E1", "E4"],
+      "scope_and_uncertainty": "Ground-state DFT descriptors of the intact radical cations; the alpha-carbonyl radical formed after N-O scission and the benzoate-capture transition state were not computed, so the stabilization argument is an inference from carbonyl polarization trends, not a computed barrier. Nondetection in PI5/PI6 is not an exact zero yield; no detection limit is supplied. CV reversibility and electrolysis yield are different experiments."
+    },
+    {
+      "conclusion_id": "C2",
+      "statement": "The methyl and butyl Weinreb amides are indistinguishable in every computed ground-state quantity of the reactive core: same lowest-energy five-membered N-O/C=O organization (d(Oam...Cb) 2.411 vs 2.408 A, |tau| 6.2 vs 4.6 deg), same C_alpha-O bond order (0.850 vs 0.849), same carbonyl polarization (q(Cb) -0.083 vs -0.085, q(Ob) -0.152 vs -0.150), same spin distribution, and similar oxidation proxy (12.36 vs 12.12 eV). Their contrasting outcomes (PI3: 44% yield, largely reversible CV; PI4: no desired product, irreversible CV without the PI5/PI6 reverse peak) therefore cannot be explained by the tested electronic/conformational structure. The butyl chain's only computed effect is conformational multiplicity (18 vs 4 minima within 1 kcal/mol; 285 vs 64 ensemble rows), which increases side-chain conformational entropy but leaves the core organization unchanged. Possible subsequent fates of the butyl chain (e.g., H-atom abstraction from the activated methylene adjacent to the carbonyl) are consistent with the electronic evidence but were not computed and remain untested.",
+      "evidence_ids": ["E2", "E4"],
+      "scope_and_uncertainty": "Tested finding: electronic/conformational equivalence of the two radical cations' reactive cores. Untested: HAT barriers, decomposition pathways, and the actual PI4 follow-up chemistry; a conformer gap or spin localization does not establish a HAT barrier or occurrence. Ensemble populations from CREST are sampling-level estimates, not exhaustive Boltzmann distributions."
+    },
+    {
+      "conclusion_id": "C3",
+      "statement": "The primary ketone PI7 is electronically and electrochemically ketone-like: its computed radical cation matches PI1 in carbonyl polarization (q(Cb) -0.0027 vs -0.0038), spin distribution, and oxidation proxy (12.42 vs 12.05 eV), consistent with its separately measured reversible MeCN CV (E1/2 0.95 V). The small computed differences (slightly stronger C_alpha-O bond, 0.878 vs 0.864, and slightly larger aminoxy spin fraction) point to the primary alpha-CH2 radical being marginally less stabilized after N-O cleavage, which is a plausible contributor to lower productive capture but is far too small to account for the observed drop from 82% to 12% crude-qNMR yield. The retained dominant limitation is that PI7's yield was measured under unmatched DCM screening conditions (0.2 M substrate, 1 equiv base, 0.1 M TBAPF6, 6 F/mol, 10% SM recovered) rather than the MeCN baseline, so the yield contrast cannot be causally assigned to molecular structure from these computations.",
+      "evidence_ids": ["E3", "E4"],
+      "scope_and_uncertainty": "Ground-state descriptors only; no DCM solvation model, no capture transition state, no conversion/coulombic-efficiency model. Crude-qNMR (12%, relative to mesitylene) is not an isolated yield; 10% SM at 6 F/mol shows incomplete conversion, so per-electron comparisons with the 13 F/mol baseline are not defined."
+    },
+    {
+      "conclusion_id": "C4",
+      "statement": "Across all three comparisons, computed oxidation energetics (vertical IP spread only 0.54 eV; HOMO -9.44 to -9.88 eV) do not rank the substrates by outcome, and spin density in every radical cation stays on the aminoxy unit (N ~61-62%, O ~21-23%) with the carbonyl carrying <0.03 spin. The experimental contrast therefore reflects the persistence of the radical cation and of the alpha-carbonyl radical generated after N-O cleavage toward follow-up chemistry (which differs by carbonyl function and side chain), not the intrinsic oxidation thermodynamics or the strength of the bond that is cleaved. The descriptors computed here support relative-stabilization arguments but are not activation barriers, rates, or yields.",
+      "evidence_ids": ["E1", "E2", "E3", "E4"],
+      "scope_and_uncertainty": "Screening-level GFN2 proxies without solvation/electrode modeling; wB97X-3c gas-phase radical cations; no frequency validation was performed on the optimized minima (optimization convergence and state sums were validated; stationary-point character was not)."
+    }
+  ],
+  "limitations": [
+    "The PI7 primary-ketone yield (12% crude qNMR + 10% SM) was measured under DCM screening conditions that do not match the MeCN baseline used for PI1-PI6, so the primary/secondary yield contrast cannot be causally attributed to molecular structure; this condition mismatch is retained as an explicit limitation.",
+    "All quantum calculations are gas-phase; no SMD/CPCM solvation (MeCN or DCM) was applied to the radical cations, and no electrode potential reference was computed, so computed vertical IPs are screening proxies and not E1/2 or Ep/2 values.",
+    "Ground-state conformers and minima were characterized by optimization convergence and charge/spin-sum validation only; harmonic frequency verification of stationary-point character was not performed, so thermal corrections and strict minimum character are unverified.",
+    "No transition states, N-O cleavage pathways, or benzoate-capture barrier were computed; all mechanistic statements about capture efficiency are inferences from ground-state polarization/stabilization trends, not computed barriers or rates.",
+    "CREST conformer ensembles are sampling-level results; populations and conformer counts within energy windows are not exhaustive thermodynamic distributions, and starting-conformer collapse was not tracked per family.",
+    "PI5/PI6 benzoate nondetection has no supplied detection limit and is not an exact zero; PI3/PI2 yield definitions differ (44% isolated vs 70% crude qNMR + 66% isolated) and are not directly comparable at equal precision.",
+    "The PI4 follow-up chemistry (no desired product, irreversible CV without reverse peak) is not identified by these computations; side-chain H-abstraction and other fates remain untested hypotheses.",
+    "Mayer bond orders below the 0.1 print cutoff would be missed by the parser; all four target bonds are above the cutoff in all seven outputs, so this does not affect the reported values."
+  ],
+  "reproducibility": {
+    "software": [
+      "RDKit (ETKDGv3, MMFF94s) via managed 'core' analysis runtime",
+      "CREST + xTB GFN2 (native, kinetics-legacy runtime), --chrg 1 --uhf 1 --T 6",
+      "ORCA 6.1.1 (native, quantum runtime) via optimize_geometry Action, wB97X-3c",
+      "xTB GFN2 native single points (quantum runtime), charge 0/1 pairs",
+      "Python analysis programs via submit_analysis_program (core runtime; numpy, rdkit)"
+    ],
+    "model_and_settings": "Structures: RDKit ETKDGv3 seed 0xF00D + MMFF94s (2000 iters). Conformer search: CREST GFN2-xTB, charge +1, uhf 1, 6 threads, default sampling, per-substrate ensemble (crest.energies, crest_best.xyz retained). Refinement: ORCA 6.1.1 wB97X-3c, charge +1, multiplicity 2, optimization convergence Normal, max 100 steps, 6 cores/8192 MB per job, batch batch_70cb7fcd5c98479ca6664bfbb1c2de82 (all 7 items success, converged). Population analysis: Loewdin charges/spins and Mayer bond orders parsed from the final SCF block of each retained job.out; geometry from job.xyz. Oxidation proxies: xTB GFN2 gas single points on the identical neutral starting geometries, charge 0/uhf 0 vs charge 1/uhf 1, vertical IP = dE * 27.211386245988 eV. Site mapping: connectivity-based indices in structures_index.json (PI1/2/3/5/6: N3,O2,Ca1,Ccb14,Ocb15; PI4: N5,O4,Ca3,Ccb16,Ocb17; PI7: N4,O3,Ca2,Ccb1,Ocb0, 0-based).",
+    "artifact_index": [
+      "outputs/execution_jobs/job_edd6343a034547e0a40b961c70b64ade/outputs/structures_index.json",
+      "outputs/crest_ensemble_summary.json",
+      "outputs/loewdin_site_descriptors.json",
+      "outputs/mayer_geometry_descriptors.json",
+      "outputs/comparison_table.json",
+      "outputs/xtb_ip_proxy.json",
+      "outputs/execution_jobs/job_7327de2d125448eea0184f9c2bae0972/stdout.log",
+      "outputs/execution_jobs/job_82ff6d29d5a94d468a1f3b3fc27aa323/stdout.log",
+      "outputs/execution_jobs/job_202583f2236546d98dfea7bb52b31c85/stdout.log",
+      "outputs/execution_jobs/job_a90a61a188aa47cdaf4b25182f9eca53/stdout.log",
+      "outputs/execution_jobs/job_9280e609a567444686ef98415d66fe09/stdout.log",
+      "outputs/execution_jobs/job_c94b1a3e27414812a93f63677384dc38/stdout.log",
+      "outputs/execution_jobs/job_318c580ca0dd4855bfebb167dbd59ee2/stdout.log",
+      "outputs/execution_jobs/job_7c612b34c3244644a8389a2170dc45a6/outputs/crest_ensemble_summary.json",
+      "outputs/execution_jobs/job_5850939d1ba2495ca48c6b4fadeeaeda/outputs/optimize_geometry/orca/32751c14c8c3/job.out",
+      "outputs/execution_jobs/job_24b6afb29a95417299e8d20347a4231c/outputs/optimize_geometry/orca/8be6d9c9c593/job.out",
+      "outputs/execution_jobs/job_fc88ecdcf647403da9e317758ea4180d/outputs/optimize_geometry/orca/945b4deb05b3/job.out",
+      "outputs/execution_jobs/job_a2c698a63fb2460ba516433b1f5ddf74/outputs/optimize_geometry/orca/53ac4fb27b2a/job.out",
+      "outputs/execution_jobs/job_a4977c272ee5477e95ffe5eae7e060b9/outputs/optimize_geometry/orca/c29afa7408f6/job.out",
+      "outputs/execution_jobs/job_94e03c9b4c304824afdc5a5015a08943/outputs/optimize_geometry/orca/2aa30dc5ea69/job.out",
+      "outputs/execution_jobs/job_0b2ded547bc0469e8a0702f2b8d27c13/outputs/optimize_geometry/orca/ac0096ac70bd/job.out",
+      "outputs/execution_jobs/job_465cbfecc9dc4441b9b07aea3bc4f360/outputs/loewdin_site_descriptors.json",
+      "outputs/execution_jobs/job_23ab184a28df45d19940acc5ff378f33/outputs/mayer_geometry_descriptors.json",
+      "outputs/execution_jobs/job_fc293b514ff54986a3251ea6175a3556/outputs/comparison_table.json",
+      "outputs/execution_results/3614607d9a931ad008082ea8d66dffda837b294cb740c64ba54f5d651c9134dd.json",
+      "outputs/execution_results/5472b158accd0594cb25b61fae830ca3140cd3fec269469127c0dd893829e30f.json",
+      "outputs/execution_results/5f409abed4ca0e5a3da9fca843951b3ee50495057eb509fe79922eafe9aa7c44.json",
+      "outputs/execution_results/0ebf90231db8d44926c014036261f668247fc9229be8a645f80dbb21d68eba98.json",
+      "outputs/execution_results/7a9b94a66d2a9f1f51ba0e6c50d0c8021ae75d14044d5fe269dce4a4f9dfe1ee.json",
+      "outputs/execution_results/bd1fb6cd7097bcb433bd55f3e902a68f1f1e7586dc73827e1b33edcd07056833.json",
+      "outputs/execution_results/dfe7c358723b1f338b353e2aea6be112ccc0ef3efc3d66433a9b2e3d8a6ab6ab.json",
+      "code/gen_structures.py",
+      "code/analyze_crest.py",
+      "code/extract_loewdin.py",
+      "code/extract_mayer_geometry.py",
+      "code/build_comparison.py",
+      "research/xtb_energies.json",
+      "research/xtb_homo.json",
+      "research/orca_opt_job_map.json"
+    ]
+  }
+}

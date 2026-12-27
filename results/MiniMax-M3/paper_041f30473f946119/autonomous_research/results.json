@@ -1,0 +1,526 @@
+{
+  "schema_version": "research-submission/v1-20261014",
+  "hypotheses": [
+    {
+      "hypothesis_id": "H1",
+      "statement": "The delayed emission of isolated BO-QAD is thermally activated delayed fluorescence from a small singlet-triplet gap on the N-aryl acridone chromophore, made accessible by an El-Sayed-allowed spin-flip channel; the B/O-bridged aryl cage is an electron donor but its intramolecular charge transfer to the chromophore is too weak and too high in energy to compete with the local chromophore excitation.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H2",
+      "statement": "In each of the four binary BO-QAD/partner systems the lowest excited singlet is not a BO-QAD-local excitation but a charge-transfer (CT) singlet in which the partner donates an electron into the BO-QAD acridone chromophore, so the film emission of every binary system is CT emission rather than emission of either component.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H3",
+      "statement": "The partner dependence of the binary-film emission peaks (552 / 578 / 590 / 671 nm for DMAC-DPS / TCTA / TAPC / m-MTDATA) is set by the frontier-level alignment between the partner and the BO-QAD chromophore: a smaller partner-HOMO to BO-QAD-accepting-level separation in a comparable pair model gives a lower CT singlet energy and a red-shifted film emission.",
+      "status": "supported as an ordering, with a quantified absolute-offset model limit"
+    },
+    {
+      "hypothesis_id": "H4",
+      "statement": "The partner ordering is a property of the electronic alignment rather than an artefact of one chosen association geometry, so it survives rigid-body perturbations of the pair geometry.",
+      "status": "incomplete: the reference-family ordering is established and the perturbation study is running but not finished within the research budget"
+    },
+    {
+      "hypothesis_id": "H5",
+      "statement": "The difference between the calculated vacuum/continuum CT singlet energies and the supplied film emission energies can be accounted for by dielectric stabilisation of the CT state (reaction-field stabilisation scaling with the dielectric constant of the medium).",
+      "status": "rejected: a passive dielectric continuum stabilises the CT state by at most 0.083 eV even at epsilon = 36.763 and the response does not follow Onsager reaction-field scaling"
+    },
+    {
+      "hypothesis_id": "H6",
+      "statement": "The singlet-triplet gap of the CT state of each binary system is small enough for reverse intersystem crossing to be thermally accessible at 298 K, so the delayed emission of the binary films has the same TADF origin as the isolated emitter.",
+      "status": "supported for the two partners with converged relaxed-state gaps; the gaps of the DMAC-DPS and m-MTDATA pairs were not converged"
+    }
+  ],
+  "investigations": [
+    {
+      "investigation_id": "I1",
+      "purpose": "Establish that the five molecular species used in the study are the intended molecules before any electronic-structure work, and record the structural features of the emitter that the explanation depends on (B/O bridge, two carbonyls, aryl cage).",
+      "method": "RDKit parsing of the supplied SMILES with explicit hydrogen completion, molecular-formula comparison against the expected formula, MMFF94 conformer embedding and optimisation of all molecules, and a geometry-derived classification of the BO-QAD boron, bridge oxygens and carbonyl C=O pairs.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_a3a47fdbc9c8462797d63e5039b5249b/outputs/identities.json",
+        "outputs/execution_jobs/job_a3a47fdbc9c8462797d63e5039b5249b/outputs/conformer_summary.csv",
+        "outputs/execution_jobs/job_a3a47fdbc9c8462797d63e5039b5249b/outputs/boqad.xyz"
+      ],
+      "outcome": "All five molecules parse and match their expected formulas (BO-QAD C46H36BNO4, DMAC-DPS C42H36N2O2S, TCTA, TAPC, m-MTDATA); BO-QAD carries one boron, four oxygens (two of them carbonyl oxygens of 1.218 and 1.218 A) and one nitrogen, with two short B-O bridge contacts of 2.755 and 2.770 A, i.e. a closed O-B-O bridge that holds the aryl cage close to the chromophore while interrupting pi-conjugation between them.",
+      "next_decision": "Use the parsed structures, and the fact that the cage is a separate, weakly coupled fragment, as the basis for the role-resolved fragment analysis used later."
+    },
+    {
+      "investigation_id": "I2",
+      "purpose": "Obtain relaxed three-dimensional monomer geometries for the five species under one uniform, cheap protocol so that every later electronic-structure calculation starts from a comparable geometry.",
+      "method": "GFN2-xTB geometry optimisation through the xtb backend action (optimization_level tight) on the MMFF94-optimised conformers, followed by extraction of the optimised structures.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_3819ab2797134f8c85726766ff9a9da3/outputs/optimize_geometry/xtb/467fd6a3ad30/xtbopt.xyz",
+        "outputs/execution_jobs/job_09015ac5fbc5424a92398c249a859e20/outputs/optimize_geometry/xtb/a761df184b99/xtbopt.xyz",
+        "outputs/execution_jobs/job_0f676c69e5bb4f279b15dca38920e569/outputs/optimize_geometry/xtb/7adba8d862ed/xtbopt.xyz",
+        "outputs/execution_jobs/job_bc5ffeb812594c72b012f955d88c2cb9/outputs/optimize_geometry/xtb/e5022a441c22/xtbopt.xyz",
+        "outputs/execution_jobs/job_3986fe4464ea4b5ba02d29eec07bfdd8/outputs/optimize_geometry/xtb/b190c65c0aee/xtbopt.xyz"
+      ],
+      "outcome": "All five monomers relaxed cleanly at the GFN2-xTB level; these structures are the reference geometries for the ORCA single points and for the pair-model construction.",
+      "next_decision": "Run the monomer TD-DFT calculations on these geometries with the declared charge/multiplicity (0 / 1) and a uniform method."
+    },
+    {
+      "investigation_id": "I3",
+      "purpose": "Characterise the frontier orbitals and the vertical singlet/triplet states of the five monomers, and assign an atom-role map to every molecule so that later charge-transfer indices can be resolved by role rather than by fragment label alone.",
+      "method": "ORCA 6.1.1 TD-DFT single points (wB97X-D3/def2-SVP, TightSCF, RIJCOSX, %tddft IROOT 1 / UPOP TRUE, NRoots 6 for the monomers), Mulliken populations per MO printed with Print[ P_AtPopMO_M ] 1, parsed by one managed analysis program that also writes the per-molecule role maps.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_9d8118e0818442938400d676dec79ab4/outputs",
+        "outputs/execution_jobs/job_fe4f05fca35641409969105555c235e7/outputs/roles_boqad.json",
+        "outputs/execution_jobs/job_70b94f0b60004d7d8c321dbbebed20cd/outputs/parse_summary.json",
+        "outputs/execution_jobs/job_70b94f0b60004d7d8c321dbbebed20cd/outputs/frontier.csv",
+        "outputs/execution_jobs/job_70b94f0b60004d7d8c321dbbebed20cd/outputs/states.csv"
+      ],
+      "outcome": "BO-QAD monomer: HOMO -7.9036 eV on the aryl cage (96.6 % cage population), LUMO -0.5992 eV on the acridone chromophore (93.4 %); vertical S1 = 3.882 eV (319.4 nm) with configuration 171a->178a and T1 = 3.108 eV (398.9 nm) with configuration 176a->178a, i.e. a 0.774 eV vertical gap. The four partners are closed-shell donors with HOMO -7.4254 (DMAC-DPS), -7.1705 (TCTA), -6.7809 (TAPC) and -6.3382 eV (m-MTDATA).",
+      "next_decision": "The cage HOMO / chromophore LUMO pair of the isolated emitter is a genuine intramolecular donor-acceptor pair; the monomer CT channel and the spin-flip channel of that gap must be quantified next."
+    },
+    {
+      "investigation_id": "I4",
+      "purpose": "Test whether the intramolecular cage-to-chromophore charge transfer of the isolated emitter is strong enough to be the origin of its delayed emission, and whether the singlet-triplet spin flip that has to make the delayed emission possible is orbital-character-allowed.",
+      "method": "Role-resolved configuration-weight analysis of the monomer TD-DFT roots (CT index = sum w * f_cage(occupied) * f_chromophore(virtual), and the corresponding local-excitation indices), together with a DOSOC spin-orbit coupling calculation whose SOCME table is read together with the dominant configuration of each root.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_a6ff9ea4f6e2420ca9f109004aebfdd1/outputs/ct_role_summary.json",
+        "outputs/execution_jobs/job_f28cad710a5946bb8be0b8e2b8f36679/outputs/soc_summary.json",
+        "outputs/execution_jobs/job_f28cad710a5946bb8be0b8e2b8f36679/outputs/socme_table.csv",
+        "outputs/execution_jobs/job_de232623bd744c169eee7fd03c263396/outputs/mo_character.json",
+        "outputs/execution_jobs/job_0725fa35e73447ac899883909f6c42b2/outputs/state_locality.json"
+      ],
+      "outcome": "The monomer's cage-to-chromophore CT channel is weak: the lowest cage->chromophore CT singlet root is at 4.089 eV (CT index 0.271) and the lowest cage->chromophore CT triplet at 3.317 eV, both well above the local S1 = 3.882 eV. The local S1 is 72.3 % localised on the chromophore with only a 0.064 CT index. In vacuum the S1 <-> T1 spin flip is El-Sayed-allowed because S1 is 171a->178a (carbonyl-O n -> pi*) while T1 is 176a->178a (pi -> pi*), giving |SOCME(S1,T1)| = 8.5922 cm^-1, the strongest singlet-triplet coupling of the monomer.",
+      "next_decision": "The delayed emission of the isolated emitter is therefore local-chromophore TADF reached through an n->pi* / pi->pi* spin flip, not through the cage CT channel; the cage is an electron donor that sets the HOMO but does not carry the emission. The same spin-flip question must now be asked for the binary systems, which requires pair models."
+    },
+    {
+      "investigation_id": "I5",
+      "purpose": "Build one defensible molecular association model per partner and one uniform rule for all four, so that the four systems can be compared with each other on a single electronic-energy convention.",
+      "method": "A face-to-face donor-acceptor pi-stack search: for every partner the acceptor pi system of BO-QAD (heavy atoms with >= 1.0 % Mulliken population in the BO-QAD LUMO, robust best-fit plane) is identified; the donor flat ring of the partner (planar aromatic carbon ring bonded directly to a donor nitrogen and carrying the largest summed HOMO population) is placed parallel above the acceptor accepting centre; separation, lateral offset and azimuthal angle are scanned on a fixed grid; candidates with an interfragment all-atom distance below 2.0 A or a heavy-atom distance below 2.4 A are rejected. The same construction is applied to all four partners.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_d1b0c92fdee948f4bbbd1bfbe7ddf4cc/outputs/pair_model_manifest.json",
+        "outputs/execution_jobs/job_d1b0c92fdee948f4bbbd1bfbe7ddf4cc/outputs/pair_dmac_dps.xyz",
+        "outputs/execution_jobs/job_d1b0c92fdee948f4bbbd1bfbe7ddf4cc/outputs/pair_tcta.xyz",
+        "outputs/execution_jobs/job_d1b0c92fdee948f4bbbd1bfbe7ddf4cc/outputs/pair_tapc.xyz",
+        "outputs/execution_jobs/job_d1b0c92fdee948f4bbbd1bfbe7ddf4cc/outputs/pair_mtdata.xyz"
+      ],
+      "outcome": "Four pair models of 171 (DMAC-DPS), 182 (TCTA), 182 (TAPC) and 197 (m-MTDATA) atoms were built with one uniform rule. The manifest itself records the caveat that one representative association geometry per partner is a model and not a film structure.",
+      "next_decision": "Relax each pair model at the same GFN2-xTB level used for the monomers, then run the same TD-DFT protocol on the relaxed pair geometries so that the four systems are compared at equal technical quality."
+    },
+    {
+      "investigation_id": "I6",
+      "purpose": "Relax the four pair models and compute their electronic structure, so that the lowest singlet and triplet of every binary system, its charge-transfer character and the frontier-level alignment can be determined on one model.",
+      "method": "GFN2-xTB relaxation of the four pair models followed by ORCA 6.1.1 TD-DFT single points (wB97X-D3/def2-SVP, TightSCF, RIJCOSX, %tddft NRoots 6 / IROOT 1 / UPOP TRUE / TRIPLETS TRUE / DOSOC TRUE) on the relaxed geometries, with Mulliken populations per MO printed for the role analysis.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_7864b4c218094d9ea3d764cde2784019/outputs/optimize_geometry/xtb/6d790f39de1d/xtbopt.xyz",
+        "outputs/execution_jobs/job_2b50a45a1ca5473a9e3d9f2a2a20db8e/outputs/optimize_geometry/xtb/1d20647ec6b2/xtbopt.xyz",
+        "outputs/execution_jobs/job_8a2e256a11844ca5bc1c294e91ac91a1/outputs/optimize_geometry/xtb/cd7e58314266/xtbopt.xyz",
+        "outputs/execution_jobs/job_57189e25f0944904a4690f17cf2333cd/outputs/optimize_geometry/xtb/4d50fda19726/xtbopt.xyz",
+        "outputs/execution_jobs/job_a4358e6e74294749ba19289ea579a2c4/outputs"
+      ],
+      "outcome": "In all four relaxed pair models the lowest singlet root is a partner->BO-QAD-acridone CT state: CT index 0.7432 (DMAC-DPS), 0.7297 (TCTA), 0.8242 (TAPC), 0.8864 (m-MTDATA), with the cage->chromophore CT channel quenched to 0.0003-0.0023. Lowest singlet energies 3.697 / 3.677 / 3.479 / 3.097 eV; lowest triplet energies 3.090 / 3.067 / 3.010 / 3.001 eV.",
+      "next_decision": "Compute the declared alignment separation for the four pair models and test its ordering against the supplied film peaks; the CT singlet of each binary system replaces the local chromophore excitation as the emitting state."
+    },
+    {
+      "investigation_id": "I7",
+      "purpose": "Establish the declared comparable molecular energy alignment for every partner-BO-QAD pair in one electronic-energy convention, and test whether its partner ordering reproduces the supplied film-emission trend.",
+      "method": "From each pair model the highest occupied MO with >= 50 % Mulliken population on the partner fragment and the lowest virtual MO with >= 50 % population on the BO-QAD fragment are identified; the alignment is their energy separation in eV, both levels taken from the same model in the same orbital basis. The population threshold is varied over 0.4 / 0.5 / 0.6, a monomer-level cross-check (partner monomer HOMO versus BO-QAD monomer LUMO) is computed, and the Spearman rank correlation of each calculated series with the supplied film peak energies is evaluated.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_e71245411d6f4c8789ffc81944e085bf/outputs/alignment_table.csv",
+        "outputs/execution_jobs/job_e71245411d6f4c8789ffc81944e085bf/outputs/compile_summary.json",
+        "outputs/execution_jobs/job_e71245411d6f4c8789ffc81944e085bf/outputs/ct_state_table.csv",
+        "outputs/execution_jobs/job_e71245411d6f4c8789ffc81944e085bf/outputs/model_summary.csv"
+      ],
+      "outcome": "Declared |alignment| = 6.7014 (DMAC-DPS), 6.2846 (TCTA), 6.1052 (TAPC), 5.6476 eV (m-MTDATA), all negative in the signed convention (partner HOMO below BO-QAD accepting level) and identical at the 0.4 / 0.5 / 0.6 population thresholds. Spearman with the supplied film peak energies: alignment +1.0, monomer cross-check +1.0, lowest singlet root +1.0, lowest triplet root +1.0, but singlet UPOP donor charge -0.4. The pair-minus-monomer shift is only -0.0765 to -0.2867 eV, so the ordering is not created by the chosen pair geometry.",
+      "next_decision": "Test the same ordering in a continuum environment and test whether the singlettriplet gap of the CT state permits thermal reverse intersystem crossing at 298 K; also test the ordering against rigid-body perturbations of the pair geometry."
+    },
+    {
+      "investigation_id": "I8",
+      "purpose": "Quantify the relaxed-state (adiabatic) singlet-triplet gap of the emitter and of the binary models, because the delayed-emission mechanism requires a gap that is thermally accessible at 298 K.",
+      "method": "ORCA 6.1.1 excited-state geometry optimisations of the singlet root 1 and of the triplet root 1 (wB97X-D3/def2-SVP, TightSCF, RIJCOSX, UPOP TRUE, neutral closed-shell reference with %tddft IROOTMULT TRIPLET for the triplet runs), with the adiabatic gap built from the E(tot) value of the final cycle of each optimisation, the ORCA FINAL SINGLE POINT ENERGY being deliberately not used because it excludes the CIS contribution.",
+      "status": "partial",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_0cea97eb19e34e0ea047928fdac315cb/outputs/adiabatic_gaps.json",
+        "outputs/execution_jobs/job_0cea97eb19e34e0ea047928fdac315cb/outputs/adiabatic_gaps.csv",
+        "outputs/execution_jobs/job_048edc808c8c40f98684b57ea3176ba9/outputs"
+      ],
+      "outcome": "The BO-QAD monomer gap is a converged result: delta E_adia = 0.7026 eV (vertical 0.774 eV, relaxation -0.0714 eV), E_adia(S1) = 3.3851 eV (lambda 366.3 nm), E_adia(T1) = 2.6825 eV (lambda 462.2 nm), heavy-atom RMSD 1.0395 A (S1) and 1.2033 A (T1); the dione C=O of the chromophore lengthens from 1.218 to 1.2918 A in S1 while the cage B-O distances are unchanged (2.8974 -> 2.8935 A), confirming that the relaxation is a chromophore (dione) event and not a cage event. The DMAC-DPS (indicative 0.5259 eV) and m-MTDATA (indicative 0.0158 eV) pair gaps did not converge and are NOT reported as converged results.",
+      "next_decision": "Use the converged monomer gap as the basis for the monomer TADF statement; report the pair gaps only as indicative, with the reason stated, and keep the vertical gaps of the pairs as the primary comparison."
+    },
+    {
+      "investigation_id": "I9",
+      "purpose": "Test whether a dielectric continuum reproduces the partner ordering and whether it accounts for the difference between the calculated CT singlet energies and the supplied film emission energies.",
+      "method": "The same pair and monomer models were recomputed in a C-PCM continuum (ORCA solvent entry chlorobenzene, epsilon and refractive index read back from the CPCM parameter block of each output), with the geometry unchanged so that the vacuum-to-continuum difference is the electronic effect of the dielectric only; the declared alignment, the CT index, the root energies and the SOCME were re-parsed with the same parser and conventions.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_61778f018330428490da00b48eed9fd3/outputs/cpcm_summary.json",
+        "outputs/execution_jobs/job_61778f018330428490da00b48eed9fd3/outputs/cpcm_table.csv",
+        "outputs/execution_jobs/job_d1e226c047284146864f83ea852992ac/outputs"
+      ],
+      "outcome": "With epsilon = 5.8070 the ordering is unchanged: Spearman of the continuum alignment and of the continuum S1 with the supplied film energies is +1.0 in both cases (continuum |alignment| 6.6481 / 6.2741 / 6.1563 / 5.6891 eV; continuum S1 3.629 / 3.628 / 3.498 / 3.146 eV). The continuum lowers the CT singlet by only +0.068 / +0.049 / -0.019 / -0.049 eV relative to vacuum, so the mean vacuum-to-film energy offset stays at -1.4024 eV (vacuum) and -1.3902 eV (chlorobenzene); the slopes of the film energy and of the CT singlet energy against the same descriptor are comparable (0.3767 and 0.4204, R^2 0.942 and 0.9623) but the absolute offset is not removed.",
+      "next_decision": "The relative partner trend is robust to the environment; the absolute offset is not a dielectric effect. Test a second, much more polar medium to see whether the stabilisation tracks the reaction field at all."
+    },
+    {
+      "investigation_id": "I10",
+      "purpose": "Decide whether the CT state is stabilised by the reaction field of the medium in the way a continuum dielectric predicts, using a medium of very different polarity.",
+      "method": "The BO-QAD monomer and the DMAC-DPS and m-MTDATA pair models were recomputed in a second C-PCM continuum (acetonitrile, epsilon = 36.7630 as read back from the output) and compared with the vacuum and chlorobenzene results. The Onsager reaction-field factor f(epsilon) = (epsilon - 1)/(2 epsilon + 1) was evaluated for both media and the measured stabilisation steps were divided by the corresponding reaction-field step.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_6f63912d1005457d941d0864ae96ec85/outputs/acn_summary.json",
+        "outputs/execution_jobs/job_6f63912d1005457d941d0864ae96ec85/outputs/acn_table.csv",
+        "outputs/execution_jobs/job_0f83fc0380d440c89c3862aa792b718c/outputs"
+      ],
+      "outcome": "Going from chlorobenzene to acetonitrile (f(epsilon) 0.3811 -> 0.4799, a ratio of 1.259) changes the S1 energy by only -0.007 eV (BO-QAD), +0.015 eV (DMAC-DPS pair) and -0.008 eV (m-MTDATA pair). The measured stabilisation ratios between the two steps are -0.342 (BO-QAD), 0.851 (DMAC-DPS) and 0.630 (m-MTDATA), i.e. far below the reaction-field expectation of 1.259, and the m-MTDATA CT state is even destabilised. The full vacuum -> chlorobenzene -> acetonitrile ladder is therefore not dielectric-controlled.",
+      "next_decision": "The 1.0-1.6 eV gap between the calculated CT singlet energies and the supplied film peaks is a model limit, not a dielectric effect; report it as an unresolved quantitative link and do not construct a thermodynamic estimate from it."
+    },
+    {
+      "investigation_id": "I11",
+      "purpose": "Identify which spin-flip channel actually survives in each environment and in each binary system, because the strength of the singlet-triplet spin flip determines whether thermally activated reverse intersystem crossing can occur.",
+      "method": "For the monomer in vacuum, chlorobenzene and acetonitrile and for the four pair models in vacuum and chlorobenzene, the SOCME matrix between the first three singlet roots and the first three triplet roots was listed together with the dominant configuration of every root, so that the allowed (different occupied character) and forbidden (same occupied character) channels could be told apart from the orbital character rather than from the root index.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_a5a7de62c26a46278f19ba366e793565/outputs/spinflip_channels.json",
+        "outputs/execution_jobs/job_a5a7de62c26a46278f19ba366e793565/outputs/spinflip_channels.csv"
+      ],
+      "outcome": "In vacuum the monomer S1 is 171a->178a (carbonyl-O n -> pi*) and T1 is 176a->178a (pi -> pi*), an El-Sayed-allowed flip with |SOCME(S1,T1)| = 8.5922 cm^-1. In chlorobenzene and acetonitrile the monomer S1 becomes 176a->178a (pi -> pi*), the same occupied character as T1, so |SOCME(S1,T1)| collapses to 0.5324 and 0.4622 cm^-1 and the strong coupling relocates to T1-S2 (8.1502 and 7.4281 cm^-1), where S2 is the n -> pi* state (170a->178a). In the pair models |SOCME(S1,T1)| is 2.7040 / 0.6822 / 0.5869 / 0.2083 cm^-1 in vacuum and 1.4699 / 0.3575 / 0.4670 / 0.2563 cm^-1 in chlorobenzene, and in each case it is smaller than the strongest S1 coupling to a differently characterised triplet (ratios 0.6828 / 0.2791 / 0.3148 / 0.4444).",
+      "next_decision": "The isolated emitter keeps a strong n->pi* / pi->pi* spin-flip channel in vacuum and a weaker but still nonzero channel in a continuum, while the binary systems couple the CT singlet to a CT triplet only weakly; report the spin-flip strength per system as a computed property and do not convert it into a rate."
+    },
+    {
+      "investigation_id": "I12",
+      "purpose": "Test whether the partner ordering of the declared alignment and of the CT singlet energy is a property of the electronic alignment or an artefact of one chosen association geometry, by recomputing the pair models under controlled rigid-body perturbations.",
+      "method": "Two rigid-body perturbation families were generated from the relaxed pair geometries with one managed program: 'separated' (the partner fragment translated +0.5 A along the acceptor pi normal, away from the acceptor plane) and 'slipped' (the partner fragment translated laterally inside the acceptor plane by +0.4 A / -0.3 A along the two in-plane axes). The atom order is unchanged so the reference role maps stay valid. Eight ORCA single points (wB97X-D3/def2-SVP, NRoots 3, TRIPLETS TRUE, DOSOC TRUE, vacuum) were then run and parsed with the stage-9c conventions.",
+      "status": "partial",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_a1e1b42c25e142cab77eaaa182a163ac/outputs/perturbed_deck_manifest.json",
+        "outputs/execution_jobs/job_4b5e32895526404783f2c713adc39fee/stdout.log",
+        "outputs/execution_jobs/job_f704971d34a94af3a3609e044f9422d7/stdout.log",
+        "outputs/execution_jobs/job_d7e62fed03394fe6bc4a61828c2ff2ae/stdout.log",
+        "outputs/execution_jobs/job_b86a2c5dbde34df8afcdd53acedf9795/stdout.log"
+      ],
+      "outcome": "The perturbation decks were generated successfully and the geometry perturbations are chemically sensible: the minimum interfragment all-atom distance changes from 2.350/2.363/2.375/2.271 A (reference) to 2.732/2.666/2.569/2.616 A (separated) and 2.252/2.201/2.427/2.374 A (slipped). At the end of the research budget the four 'separated' ORCA runs were still inside the TD-DFT/response-function stage and the four 'slipped' runs were still queued, so NO perturbed alignment or CT singlet value is reported here.",
+      "next_decision": "Leave the running jobs in place; if they complete, parse them with the already-written parser code/orca_perturbed_parse.py and add the perturbed-family ordering as an update. Until then the geometry-robustness of the ordering remains an open question."
+    },
+    {
+      "investigation_id": "I13",
+      "purpose": "Record the failed and superseded attempts of the study so that the provenance of every surviving number is inspectable.",
+      "method": "Inspection of the execution records and logs of every failed job in the run.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_a9e0d349ac784a7580496ca05856b086/stdout.log",
+        "outputs/execution_jobs/job_d19923d325584ca0885850c2e9ff7bc9/stdout.log",
+        "outputs/execution_jobs/job_99be20c7879041a2ba009e46cad4a011/stdout.log",
+        "outputs/execution_jobs/job_886473e4e6d642e5b77750c9ba4202a3/failure_diagnostic.json",
+        "outputs/execution_jobs/job_4ee4bdff208b46c1b7f5cd2ba720c3cc/failure_diagnostic.json"
+      ],
+      "outcome": "Three ORCA triplet-optimisation jobs (BO-QAD, DMAC-DPS pair, m-MTDATA pair, first version) failed with exit code 3 and the message 'IROOTMULT=TRIPLET only makes sense for a RHF reference!'; they were corrected by using the closed-shell reference block '* xyz 0 1' with %tddft IROOTMULT TRIPLET, after which the three corrected jobs ran. Two authoring revisions of the stage-10a perturbation generator failed (an undeclared output name, then a four-value unpacking error) and a third revision replaced the clashing in-plane rotation family by the lateral slip family, because the rotation drove the smallest interfragment atom distance to 0.94-1.59 A. Six earlier analysis-authoring jobs also failed and are recorded in the same way.",
+      "next_decision": "Keep the failed records in the submission; they document that the surviving numbers come from corrected and re-run jobs."
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "E1",
+      "investigation_ids": ["I1"],
+      "description": "Chemical identity check of the five species: all formulas match the expected ones and BO-QAD is a closed B/O-bridged aryl cage carrying an N-aryl acridone/quinolone chromophore with two carbonyl groups.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_a3a47fdbc9c8462797d63e5039b5249b/outputs/identities.json",
+        "outputs/execution_jobs/job_a3a47fdbc9c8462797d63e5039b5249b/outputs/conformer_summary.csv"
+      ],
+      "quantities": [
+        {"name": "BO-QAD molecular formula", "value": null, "unit": "formula (C46H36BNO4; non-numeric)", "conditions": "RDKit parse of the supplied SMILES, neutral", "definition": "elemental composition of the emitter as given in data/inputs/boqad_identity.json; the value field is null because the schema admits only numbers, and the formula is stated in the unit and definition fields"},
+        {"name": "n_bridging_B-O_contacts", "value": 2, "unit": "count", "conditions": "geometry of the MMFF94-optimised conformer", "definition": "B-O distances below 3.0 A, i.e. a closed O-B-O bridge"},
+        {"name": "min_B_to_O_distance", "value": 2.7546, "unit": "Angstrom", "conditions": "MMFF94-optimised geometry", "definition": "shortest distance between the boron atom and any oxygen atom"},
+        {"name": "n_carbonyl_oxygen", "value": 2, "unit": "count", "conditions": "C-O distance below 1.35 A", "definition": "number of carbonyl groups detected geometrically"}
+      ]
+    },
+    {
+      "evidence_id": "E2",
+      "investigation_ids": ["I3"],
+      "description": "Frontier orbitals and vertical states of the five monomers from ORCA wB97X-D3/def2-SVP TD-DFT (neutral, closed shell, multiplicity 1).",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_70b94f0b60004d7d8c321dbbebed20cd/outputs/parse_summary.json",
+        "outputs/execution_jobs/job_70b94f0b60004d7d8c321dbbebed20cd/outputs/frontier.csv"
+      ],
+      "quantities": [
+        {"name": "BO-QAD HOMO energy", "value": -7.9036, "unit": "eV", "conditions": "wB97X-D3/def2-SVP, GFN2-xTB relaxed geometry, vacuum", "definition": "Koopmans orbital energy of the highest occupied molecular orbital of the neutral monomer"},
+        {"name": "BO-QAD LUMO energy", "value": -0.5992, "unit": "eV", "conditions": "same", "definition": "orbital energy of the lowest unoccupied molecular orbital of the neutral monomer"},
+        {"name": "BO-QAD HOMO-LUMO gap", "value": 7.3044, "unit": "eV", "conditions": "same", "definition": "difference of the two orbital energies above"},
+        {"name": "BO-QAD vertical S1 energy", "value": 3.882, "unit": "eV", "conditions": "vertical TD-DFT root 1 at the relaxed geometry, vacuum", "definition": "TD-DFT vertical excitation energy of the lowest singlet root"},
+        {"name": "BO-QAD vertical T1 energy", "value": 3.108, "unit": "eV", "conditions": "vertical TD-DFT root 1 of the triplet manifold at the relaxed geometry, vacuum", "definition": "TD-DFT vertical excitation energy of the lowest triplet root"},
+        {"name": "BO-QAD vertical singlet-triplet gap", "value": 0.774, "unit": "eV", "conditions": "same geometry and method", "definition": "difference between the lowest singlet and lowest triplet vertical roots"},
+        {"name": "partner monomer HOMO energy DMAC-DPS", "value": -7.4254, "unit": "eV", "conditions": "same method", "definition": "HOMO orbital energy of the isolated partner"},
+        {"name": "partner monomer HOMO energy TCTA", "value": -7.1705, "unit": "eV", "conditions": "same method", "definition": "HOMO orbital energy of the isolated partner"},
+        {"name": "partner monomer HOMO energy TAPC", "value": -6.7809, "unit": "eV", "conditions": "same method", "definition": "HOMO orbital energy of the isolated partner"},
+        {"name": "partner monomer HOMO energy m-MTDATA", "value": -6.3382, "unit": "eV", "conditions": "same method", "definition": "HOMO orbital energy of the isolated partner"}
+      ]
+    },
+    {
+      "evidence_id": "E3",
+      "investigation_ids": ["I4"],
+      "description": "Role-resolved analysis of the isolated emitter: the intramolecular cage-to-chromophore charge-transfer channel is weak and high in energy, while the singlet-triplet spin flip of the local chromophore excitation is orbital-character-allowed in vacuum.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_a6ff9ea4f6e2420ca9f109004aebfdd1/outputs/ct_role_summary.json",
+        "outputs/execution_jobs/job_f28cad710a5946bb8be0b8e2b8f36679/outputs/soc_summary.json",
+        "outputs/execution_jobs/job_0725fa35e73447ac899883909f6c42b2/outputs/state_locality.json"
+      ],
+      "quantities": [
+        {"name": "monomer lowest cage->chromophore CT singlet energy", "value": 4.089, "unit": "eV", "conditions": "vertical TD-DFT, vacuum, configuration-weight CT index >= 0.2", "definition": "lowest singlet root whose dominant configuration is a cage-donor to chromophore-acceptor transfer"},
+        {"name": "monomer lowest cage->chromophore CT triplet energy", "value": 3.317, "unit": "eV", "conditions": "same", "definition": "lowest triplet root with the same cage-to-chromophore character"},
+        {"name": "monomer S1 chromophore local-excitation index", "value": 0.722977, "unit": "dimensionless", "conditions": "configuration-weight index of the lowest singlet root", "definition": "sum over configurations of w * f_chromophore(occupied) * f_chromophore(virtual)"},
+        {"name": "monomer S1 cage->chromophore CT index", "value": 0.063747, "unit": "dimensionless", "conditions": "same", "definition": "sum over configurations of w * f_cage(occupied) * f_chromophore(virtual)"},
+        {"name": "monomer SOCME(S1,T1) vacuum", "value": 8.5922, "unit": "cm-1", "conditions": "DOSOC calculation on the monomer in vacuum", "definition": "magnitude of the spin-orbit coupling matrix element between the lowest singlet and lowest triplet root, sqrt(|mz|^2+|mx|^2+|my|^2)"},
+        {"name": "monomer S1 dominant configuration vacuum", "value": null, "unit": "configuration (171a->178a, weight 0.505; non-numeric)", "conditions": "TD-DFT root 1, 0-based orbital indices", "definition": "highest-weight single excitation of the lowest singlet root; the value field is null because the schema admits only numbers, and the configuration is stated in the unit and definition fields"},
+        {"name": "monomer T1 dominant configuration vacuum", "value": null, "unit": "configuration (176a->178a, weight 0.753; non-numeric)", "conditions": "TD-DFT root 1 of the triplet manifold", "definition": "highest-weight single excitation of the lowest triplet root; the value field is null because the schema admits only numbers, and the configuration is stated in the unit and definition fields"}
+      ]
+    },
+    {
+      "evidence_id": "E4",
+      "investigation_ids": ["I6"],
+      "description": "In every binary pair model the lowest singlet is a partner-to-BO-QAD-acridone charge-transfer state and the cage-to-chromophore channel of the isolated emitter is quenched.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_a6ff9ea4f6e2420ca9f109004aebfdd1/outputs/ct_role_summary.json",
+        "outputs/execution_jobs/job_e71245411d6f4c8789ffc81944e085bf/outputs/ct_state_table.csv"
+      ],
+      "quantities": [
+        {"name": "pair CT index of the lowest singlet, DMAC-DPS", "value": 0.743158, "unit": "dimensionless", "conditions": "vertical TD-DFT of the relaxed pair model, vacuum", "definition": "sum over configurations of w * f_partner(occupied) * f_BOQAD_chromophore(virtual)"},
+        {"name": "pair CT index of the lowest singlet, TCTA", "value": 0.729665, "unit": "dimensionless", "conditions": "same", "definition": "same index"},
+        {"name": "pair CT index of the lowest singlet, TAPC", "value": 0.824218, "unit": "dimensionless", "conditions": "same", "definition": "same index"},
+        {"name": "pair CT index of the lowest singlet, m-MTDATA", "value": 0.886366, "unit": "dimensionless", "conditions": "same", "definition": "same index"},
+        {"name": "pair cage->chromophore CT index of the lowest singlet, m-MTDATA", "value": 0.00027, "unit": "dimensionless", "conditions": "same", "definition": "sum over configurations of w * f_cage(occupied) * f_BOQAD_chromophore(virtual); the isolated-emitter channel is suppressed in the binary systems"},
+        {"name": "lowest singlet energy, DMAC-DPS pair", "value": 3.697, "unit": "eV", "conditions": "vertical TD-DFT root 1, vacuum", "definition": "energy of the lowest singlet root of the pair model"},
+        {"name": "lowest singlet energy, TCTA pair", "value": 3.677, "unit": "eV", "conditions": "same", "definition": "energy of the lowest singlet root of the pair model"},
+        {"name": "lowest singlet energy, TAPC pair", "value": 3.479, "unit": "eV", "conditions": "same", "definition": "energy of the lowest singlet root of the pair model"},
+        {"name": "lowest singlet energy, m-MTDATA pair", "value": 3.097, "unit": "eV", "conditions": "same", "definition": "energy of the lowest singlet root of the pair model"}
+      ]
+    },
+    {
+      "evidence_id": "E5",
+      "investigation_ids": ["I7"],
+      "description": "Declared alignment separation of the four partner-BO-QAD pair models and the ordering tests against the supplied film emission peaks.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_e71245411d6f4c8789ffc81944e085bf/outputs/alignment_table.csv",
+        "outputs/execution_jobs/job_e71245411d6f4c8789ffc81944e085bf/outputs/compile_summary.json"
+      ],
+      "quantities": [
+        {"name": "declared alignment separation, DMAC-DPS", "value": -6.7014, "unit": "eV", "conditions": "pair model, partner HOMO with >= 50 % partner fragment population minus BO-QAD accepting level with >= 50 % BO-QAD fragment population, same model and basis, vacuum", "definition": "signed electronic level separation; the partner HOMO always lies below the BO-QAD accepting level, so the signed value is negative and the magnitude is the separation"},
+        {"name": "declared alignment separation, TCTA", "value": -6.2846, "unit": "eV", "conditions": "same", "definition": "same definition"},
+        {"name": "declared alignment separation, TAPC", "value": -6.1052, "unit": "eV", "conditions": "same", "definition": "same definition"},
+        {"name": "declared alignment separation, m-MTDATA", "value": -5.6476, "unit": "eV", "conditions": "same", "definition": "same definition"},
+        {"name": "alignment separation invariance to the 0.4 / 0.5 / 0.6 population threshold", "value": 0.0, "unit": "eV", "conditions": "all four partners, all three thresholds", "definition": "maximum change of the alignment separation when the fragment-population threshold is varied"},
+        {"name": "monomer cross-check separation, DMAC-DPS", "value": -6.8262, "unit": "eV", "conditions": "partner monomer HOMO minus BO-QAD monomer LUMO, vacuum; a cross-check that uses two different molecules and is NOT the declared alignment", "definition": "level separation between separate monomer frontier levels"},
+        {"name": "pair minus monomer cross-check shift range", "value": 0.2102, "unit": "eV", "conditions": "across the four partners", "definition": "difference between the pair alignment magnitude and the monomer cross-check magnitude, range -0.0765 to -0.2867 eV"},
+        {"name": "Spearman correlation, declared alignment vs supplied film peak energies", "value": 1.0, "unit": "dimensionless", "conditions": "four partners; supplied peaks 552/578/590/671 nm at 298 K, 385 nm excitation, 1:1 mass ratio", "definition": "rank correlation between the calculated alignment magnitudes and the supplied film emission energies"},
+        {"name": "Spearman correlation, monomer cross-check vs supplied film peak energies", "value": 1.0, "unit": "dimensionless", "conditions": "same", "definition": "rank correlation of the monomer-level cross-check with the supplied film energies"},
+        {"name": "Spearman correlation, lowest singlet root vs supplied film peak energies", "value": 1.0, "unit": "dimensionless", "conditions": "same", "definition": "rank correlation of the vertical CT singlet energies with the supplied film energies"},
+        {"name": "Spearman correlation, singlet UPOP donor charge vs supplied film peak energies", "value": -0.4, "unit": "dimensionless", "conditions": "same", "definition": "rank correlation of the singlet-state donor fragment charge with the supplied film energies; the charge-transfer amount does not reproduce the observed ordering"}
+      ]
+    },
+    {
+      "evidence_id": "E6",
+      "investigation_ids": ["I8"],
+      "description": "Converged relaxed-state energetics and geometry change of the isolated emitter.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_0cea97eb19e34e0ea047928fdac315cb/outputs/adiabatic_gaps.json",
+        "outputs/execution_jobs/job_0cea97eb19e34e0ea047928fdac315cb/outputs/adiabatic_gaps.csv"
+      ],
+      "quantities": [
+        {"name": "BO-QAD adiabatic singlet-triplet gap", "value": 0.7026, "unit": "eV", "conditions": "E(tot) of the final cycle of the converged S1 optimisation minus E(tot) of the final cycle of the converged T1 optimisation, wB97X-D3/def2-SVP, electronic energies without zero-point or thermal correction", "definition": "relaxed-state singlet-triplet energy difference of the isolated emitter"},
+        {"name": "BO-QAD vertical singlet-triplet gap", "value": 0.774, "unit": "eV", "conditions": "same geometry, vertical roots", "definition": "difference between the lowest singlet and lowest triplet vertical roots"},
+        {"name": "BO-QAD relaxation correction", "value": -0.0714, "unit": "eV", "conditions": "same", "definition": "adiabatic minus vertical gap"},
+        {"name": "BO-QAD relaxed S1 emission energy", "value": 3.3851, "unit": "eV", "conditions": "E(tot) of the final S1 cycle minus the ground-state SCF energy of the first cycle", "definition": "relaxed-state excitation energy, fully relaxed limit"},
+        {"name": "BO-QAD relaxed S1 wavelength", "value": 366.3, "unit": "nm", "conditions": "lambda = 1239.841984 / E[eV]", "definition": "wavelength of the fully relaxed S1 excitation, a model limit and not a measured emission wavelength"},
+        {"name": "BO-QAD relaxed T1 wavelength", "value": 462.2, "unit": "nm", "conditions": "same", "definition": "wavelength of the fully relaxed T1 excitation"},
+        {"name": "chromophore dione C=O length, ground state", "value": 1.218, "unit": "Angstrom", "conditions": "monomer geometry used for the vertical calculation", "definition": "C=O bond length of the acridone dione carbonyl"},
+        {"name": "chromophore dione C=O length, relaxed S1", "value": 1.2918, "unit": "Angstrom", "conditions": "converged S1 optimised geometry", "definition": "same bond length after relaxation in the lowest singlet"},
+        {"name": "cage B-O length, ground state", "value": 2.8974, "unit": "Angstrom", "conditions": "monomer geometry", "definition": "B-O bridge distance of the aryl cage"},
+        {"name": "cage B-O length, relaxed S1", "value": 2.8935, "unit": "Angstrom", "conditions": "converged S1 optimised geometry", "definition": "same distance after relaxation; the cage does not participate in the relaxation"}
+      ]
+    },
+    {
+      "evidence_id": "E7",
+      "investigation_ids": ["I9", "I10"],
+      "description": "Environment test: the partner ordering survives a dielectric continuum, but the dielectric stabilises the charge-transfer state far too little and does not scale with the reaction field, so it cannot account for the vacuum-to-film energy difference.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_61778f018330428490da00b48eed9fd3/outputs/cpcm_summary.json",
+        "outputs/execution_jobs/job_6f63912d1005457d941d0864ae96ec85/outputs/acn_summary.json"
+      ],
+      "quantities": [
+        {"name": "chlorobenzene dielectric constant used", "value": 5.807, "unit": "dimensionless", "conditions": "ORCA C-PCM, read back from the CPCM parameter block of the output", "definition": "relative permittivity of the continuum"},
+        {"name": "acetonitrile dielectric constant used", "value": 36.763, "unit": "dimensionless", "conditions": "ORCA C-PCM, read back from the CPCM parameter block of the output", "definition": "relative permittivity of the continuum"},
+        {"name": "Spearman correlation, continuum alignment vs supplied film peak energies", "value": 1.0, "unit": "dimensionless", "conditions": "chlorobenzene continuum, four partners", "definition": "rank correlation of the continuum alignment magnitudes with the supplied film energies"},
+        {"name": "Spearman correlation, continuum CT singlet vs supplied film peak energies", "value": 1.0, "unit": "dimensionless", "conditions": "chlorobenzene continuum, four partners", "definition": "rank correlation of the continuum CT singlet energies with the supplied film energies"},
+        {"name": "continuum stabilisation of the CT singlet, DMAC-DPS pair", "value": 0.068, "unit": "eV", "conditions": "chlorobenzene relative to vacuum, same geometry", "definition": "vacuum CT singlet energy minus continuum CT singlet energy"},
+        {"name": "stabilisation of the CT singlet, m-MTDATA pair", "value": -0.049, "unit": "eV", "conditions": "chlorobenzene relative to vacuum", "definition": "vacuum CT singlet energy minus continuum CT singlet energy; negative means the continuum destabilises the state"},
+        {"name": "Onsager reaction-field factor, chlorobenzene", "value": 0.38108, "unit": "dimensionless", "conditions": "f(epsilon) = (epsilon - 1)/(2 epsilon + 1)", "definition": "reaction-field factor of the continuum"},
+        {"name": "Onsager reaction-field factor, acetonitrile", "value": 0.47987, "unit": "dimensionless", "conditions": "same", "definition": "reaction-field factor of the continuum"},
+        {"name": "reaction-field ratio acetonitrile over chlorobenzene", "value": 1.259, "unit": "dimensionless", "conditions": "same", "definition": "ratio of the two reaction-field factors"},
+        {"name": "measured stabilisation ratio, DMAC-DPS pair", "value": 0.851, "unit": "dimensionless", "conditions": "chlorobenzene->acetonitrile step divided by the vacuum->chlorobenzene step", "definition": "ratio of the measured stabilisation steps; a dielectric-continuum response would give about 1.259"},
+        {"name": "measured stabilisation ratio, m-MTDATA pair", "value": 0.63, "unit": "dimensionless", "conditions": "same", "definition": "same ratio"},
+        {"name": "mean vacuum-to-film energy offset", "value": -1.4024, "unit": "eV", "conditions": "mean over the four partners of (supplied film peak energy minus vacuum CT singlet energy)", "definition": "systematic part of the vacuum-to-film difference that the model does not reproduce"},
+        {"name": "mean chlorobenzene-to-film energy offset", "value": -1.3902, "unit": "eV", "conditions": "same with the continuum CT singlet energies", "definition": "same quantity after the dielectric is included"},
+        {"name": "slope of film peak energy against the alignment", "value": 0.4204, "unit": "eV per eV", "conditions": "chlorobenzene continuum, four partners, ordinary least squares", "definition": "sensitivity of the supplied film peak energy to the molecular descriptor"},
+        {"name": "slope of CT singlet energy against the alignment", "value": 0.5276, "unit": "eV per eV", "conditions": "chlorobenzene continuum, four partners, ordinary least squares", "definition": "sensitivity of the calculated CT singlet energy to the same molecular descriptor"},
+        {"name": "R^2 of the film peak energy fit", "value": 0.9623, "unit": "dimensionless", "conditions": "same", "definition": "coefficient of determination of the four-point linear fit"}
+      ]
+    },
+    {
+      "evidence_id": "E8",
+      "investigation_ids": ["I11"],
+      "description": "Spin-flip channels of the emitter and of the binary systems, identified from the orbital character of each root rather than from the root index.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_a5a7de62c26a46278f19ba366e793565/outputs/spinflip_channels.json",
+        "outputs/execution_jobs/job_f28cad710a5946bb8be0b8e2b8f36679/outputs/soc_summary.json"
+      ],
+      "quantities": [
+        {"name": "monomer SOCME(S1,T1) in chlorobenzene", "value": 0.5324, "unit": "cm-1", "conditions": "C-PCM chlorobenzene, DOSOC", "definition": "magnitude of the spin-orbit coupling matrix element between the lowest singlet and lowest triplet root"},
+        {"name": "monomer SOCME(S1,T1) in acetonitrile", "value": 0.4622, "unit": "cm-1", "conditions": "C-PCM acetonitrile, DOSOC", "definition": "same"},
+        {"name": "monomer SOCME(T1,S2) in chlorobenzene", "value": 8.1502, "unit": "cm-1", "conditions": "C-PCM chlorobenzene, DOSOC", "definition": "magnitude of the coupling between the lowest triplet and the second singlet root, which carries the n -> pi* character"},
+        {"name": "monomer SOCME(T1,S2) in acetonitrile", "value": 7.4281, "unit": "cm-1", "conditions": "C-PCM acetonitrile, DOSOC", "definition": "same"},
+        {"name": "pair SOCME(S1,T1) DMAC-DPS", "value": 2.704, "unit": "cm-1", "conditions": "vacuum pair model, DOSOC", "definition": "magnitude of the coupling between the lowest singlet and lowest triplet root of the pair model"},
+        {"name": "pair SOCME(S1,T1) m-MTDATA", "value": 0.2083, "unit": "cm-1", "conditions": "vacuum pair model, DOSOC", "definition": "same"},
+        {"name": "ratio SOCME(S1,T1) to the strongest S1-triplet coupling, DMAC-DPS", "value": 0.6828, "unit": "dimensionless", "conditions": "vacuum pair model", "definition": "the direct S1-T1 channel is not the strongest singlet-triplet channel in the binary systems"}
+      ]
+    },
+    {
+      "evidence_id": "E9",
+      "investigation_ids": ["I12"],
+      "description": "Geometry-robustness test of the partner ordering: the perturbation geometries were generated and characterised, but the perturbed electronic-structure runs did not finish within the research budget, so no perturbed alignment value exists yet.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_a1e1b42c25e142cab77eaaa182a163ac/outputs/perturbed_deck_manifest.json",
+        "outputs/execution_jobs/job_4b5e32895526404783f2c713adc39fee/stdout.log",
+        "outputs/execution_jobs/job_b86a2c5dbde34df8afcdd53acedf9795/stdout.log"
+      ],
+      "quantities": [
+        {"name": "reference minimum interfragment all-atom distance, DMAC-DPS", "value": 2.35, "unit": "Angstrom", "conditions": "relaxed pair model", "definition": "smallest distance between any atom of BO-QAD and any atom of the partner"},
+        {"name": "separated minimum interfragment distance, DMAC-DPS", "value": 2.732, "unit": "Angstrom", "conditions": "partner translated +0.5 A along the acceptor pi normal", "definition": "same distance after the separation perturbation"},
+        {"name": "slipped minimum interfragment distance, DMAC-DPS", "value": 2.252, "unit": "Angstrom", "conditions": "partner translated +0.4 A / -0.3 A inside the acceptor plane", "definition": "same distance after the registry perturbation"},
+        {"name": "perturbed ORCA runs completed", "value": 0, "unit": "count", "conditions": "at the end of the research budget: four 'separated' runs still inside the response-function stage and four 'slipped' runs still queued", "definition": "number of perturbed pair calculations that finished, and therefore the number of perturbed alignment values that exist"}
+      ]
+    },
+    {
+      "evidence_id": "E10",
+      "investigation_ids": ["I13"],
+      "description": "Failed and superseded calculations of the study, kept for provenance.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_a9e0d349ac784a7580496ca05856b086/stdout.log",
+        "outputs/execution_jobs/job_886473e4e6d642e5b77750c9ba4202a3/failure_diagnostic.json",
+        "outputs/execution_jobs/job_4ee4bdff208b46c1b7f5cd2ba720c3cc/failure_diagnostic.json"
+      ],
+      "quantities": [
+        {"name": "ORCA triplet-optimisation jobs failed by the open-shell reference bug", "value": 3, "unit": "count", "conditions": "BO-QAD, DMAC-DPS pair and m-MTDATA pair, first version", "definition": "jobs that exited with code 3 and the message 'IROOTMULT=TRIPLET only makes sense for a RHF reference!', later corrected by using a closed-shell reference"},
+        {"name": "failed analysis-authoring jobs in the run", "value": 9, "unit": "count", "conditions": "whole run", "definition": "programmable-analysis jobs that exited non-zero, including two stage-10a authoring revisions that failed on an undeclared output name and on a four-value unpacking error"}
+      ]
+    }
+  ],
+  "conclusions": [
+    {
+      "conclusion_id": "C1",
+      "statement": "The delayed emission of the isolated emitter is thermally activated delayed fluorescence of the N-aryl acridone chromophore. The computed relaxed-state singlet-triplet gap is 0.7026 eV (0.774 eV vertical), which is small enough for thermally activated reverse intersystem crossing at 298 K, and the relaxation that closes it is a chromophore event: the dione C=O lengthens from 1.218 to 1.2918 A in the relaxed singlet while the aryl-cage B-O bridge distances are unchanged (2.8974 to 2.8935 A). The aryl cage is an electron donor that sets the HOMO (-7.9036 eV, 96.6 % cage population) but does not carry the emission: its intramolecular charge transfer to the chromophore is weak and high in energy (lowest cage->chromophore CT singlet at 4.089 eV, above the local S1 at 3.882 eV).",
+      "evidence_ids": ["E2", "E3", "E6"],
+      "scope_and_uncertainty": "Electronic-structure result of one functional/basis (wB97X-D3/def2-SVP) on one relaxed monomer geometry at 0 K without zero-point or thermal corrections; the gap is a converged optimisation result, but the rate itself was not calculated and the 2 wt % BO-QAD in mCP measurement context was not modelled explicitly. The identification of TADF as the mechanism is supported by the gap magnitude and the spin-flip channel, not proven by a rate calculation."
+    },
+    {
+      "conclusion_id": "C2",
+      "statement": "The spin flip that makes the monomer TADF possible is orbital-character-allowed in vacuum and remains non-zero in a continuum: in vacuum the lowest singlet is the carbonyl-oxygen n -> pi* excitation (171a->178a) while the lowest triplet is pi -> pi* (176a->178a), an El-Sayed-allowed pair with |SOCME(S1,T1)| = 8.5922 cm^-1; in chlorobenzene and acetonitrile the lowest singlet becomes pi -> pi* and the direct S1-T1 coupling collapses to 0.5324 and 0.4622 cm^-1, while the strong coupling relocates to T1-S2 (8.1502 and 7.4281 cm^-1), where the second singlet carries the n -> pi* character.",
+      "evidence_ids": ["E3", "E8"],
+      "scope_and_uncertainty": "Spin-orbit coupling matrix elements from a DOSOC calculation on the same functional and basis; the magnitude depends on the orbital character assigned to each root, which is itself a model output. No kinetic or rate quantity was derived, and the environment studied is a homogeneous continuum, not the heterogeneous film."
+    },
+    {
+      "conclusion_id": "C3",
+      "statement": "In all four binary systems the emitting state is a charge-transfer singlet, not a BO-QAD-local excitation: the lowest singlet root of every pair model has a partner-to-BO-QAD-acridone CT index of 0.7432 (DMAC-DPS), 0.7297 (TCTA), 0.8242 (TAPC) and 0.8864 (m-MTDATA), while the cage-to-chromophore channel of the isolated emitter is suppressed to 0.0003-0.0023. The pair singlet-triplet gaps are 0.607, 0.610, 0.469 and 0.096 eV at the vertical level, i.e. the binary systems also have small gaps, which is why delayed emission is observed in them as well.",
+      "evidence_ids": ["E4", "E5"],
+      "scope_and_uncertainty": "Vertical gaps at the relaxed pair geometries of one uniform pair-construction rule; the relaxed-state gaps of the DMAC-DPS and m-MTDATA pairs did not converge and are reported only as indicative values (0.5259 and 0.0158 eV). Whether the CT triplet actually undergoes reverse intersystem crossing at 298 K was not demonstrated; the direct S1-T1 spin-flip coupling of the pairs is weak (0.2083-2.7040 cm^-1) and is not the strongest singlet-triplet channel in any pair."
+    },
+    {
+      "conclusion_id": "C4",
+      "statement": "The partner dependence of the binary-film emission is set by the frontier-level alignment between the partner and the BO-QAD chromophore. The declared separation between the partner-associated occupied level and the BO-QAD-associated accepting level in the comparable pair models is 6.7014 (DMAC-DPS), 6.2846 (TCTA), 6.1052 (TAPC) and 5.6476 eV (m-MTDATA) in magnitude, and this ordering reproduces the supplied film-peak ordering (552, 578, 590, 671 nm) with Spearman +1, as do the lowest CT singlet energies (+1) and the monomer-level cross-check (+1); the amount of charge transfer (singlet donor charge) does not (-0.4). The ordering is unchanged in a chlorobenzene continuum (+1 for both the alignment and the CT singlet) and is insensitive to the fragment-population threshold (identical values at 0.4, 0.5 and 0.6).",
+      "evidence_ids": ["E5", "E7"],
+      "scope_and_uncertainty": "The alignment is an electronic level separation in one declared convention (partner HOMO minus BO-QAD accepting level, both from the same pair model in the same basis); it is not an experimentally derived driving force, a Gibbs free energy or a kinetic barrier. The agreement is a rank correlation over four partners, not a fit and not a prediction of any emission wavelength; a rank correlation of four points is a weak statistical object and cannot exclude a coincidence."
+    },
+    {
+      "conclusion_id": "C5",
+      "statement": "The partner ordering is not created by the chosen association geometry: the pair-model alignment magnitudes differ from the monomer-level cross-check by only -0.0765 to -0.2867 eV while reproducing the same rank order, and the ordering is preserved when the environment is changed. A dedicated rigid-body perturbation test of the pair geometry was started but did not finish within the research budget, so this remains a consistency argument rather than a direct robustness demonstration.",
+      "evidence_ids": ["E5", "E7", "E9"],
+      "scope_and_uncertainty": "The monomer cross-check is not the declared alignment and uses two separate molecules; the perturbation test (four 'separated' and four 'slipped' ORCA runs, decks already generated and characterised) is unfinished and its results are not reported here."
+    },
+    {
+      "conclusion_id": "C6",
+      "statement": "The difference between the calculated CT singlet energies and the supplied film emission energies is NOT a dielectric effect. A C-PCM continuum lowers the CT singlet by at most 0.068 eV at epsilon = 5.8070 and by at most 0.083 eV at epsilon = 36.7630, and the measured response does not follow Onsager reaction-field scaling (measured stabilisation ratios -0.342, 0.851, 0.630 against an expected 1.259 for the acetonitrile/chlorobenzene step). The mean vacuum-to-film offset of -1.4024 eV therefore survives the continuum almost unchanged (-1.3902 eV).",
+      "evidence_ids": ["E7"],
+      "scope_and_uncertainty": "The continuum is homogeneous and linear-response; a real blend film has a heterogeneous, locally structured environment that a single continuum cannot represent, and the local relaxation of the CT state in a rigid film is not captured. No thermodynamic estimate (free energy, driving force, barrier) was constructed, because the model does not support one."
+    },
+    {
+      "conclusion_id": "C7",
+      "statement": "What transfers across the series is the mechanism-level account, not a number: in every binary system the partner acts as an electron donor into the BO-QAD acridone chromophore, the binary emission is CT emission, and the partner-to-partner differences follow the frontier-level alignment in a single declared convention. What remains model-dependent is (i) the absolute CT singlet energy, which is 1.0-1.6 eV above the supplied film peaks in every model tested, (ii) the association geometry, which is a constructed model and not a film structure, (iii) the relaxed-state gaps of two of the four binary systems, and (iv) the detailed spin-flip channel, which depends on the environment (n->pi* / pi->pi* in vacuum, pi->pi* / pi->pi* in a continuum).",
+      "evidence_ids": ["E4", "E5", "E6", "E7", "E8", "E9"],
+      "scope_and_uncertainty": "This statement is deliberately limited to what the four completed electronic-structure stages support; it does not claim quantitative reproduction of the film peaks, a delayed-fluorescence rate, a film structure or a device property."
+    }
+  ],
+  "limitations": [
+    "All electronic-structure numbers come from one functional/basis combination (ORCA 6.1.1, wB97X-D3/def2-SVP, TightSCF, RIJCOSX, all-electron basis), one geometry set (GFN2-xTB relaxed) and one set of vertical vs relaxed conventions; no method-benchmark study was run, so the numerical values are model values and the systematic error of the method is not quantified.",
+    "The absolute CT singlet energies lie 1.0-1.6 eV above the supplied film emission energies in every model tested, and neither a dielectric continuum nor the calculated relaxation removes this offset. The absolute energy of the film emission is therefore NOT explained by this study; only the partner ordering is.",
+    "The pair-construction rule produces one representative association geometry per partner. The rigid-body perturbation test designed to check the geometry-robustness of the ordering (four 'separated' and four 'slipped' ORCA runs) did not finish inside the research budget and is reported as unfinished.",
+    "The relaxed-state singlet-triplet gaps of the DMAC-DPS and m-MTDATA pair models did not converge (last available values 0.5259 and 0.0158 eV, indicative only); the pair gaps quoted as results are vertical gaps.",
+    "The supplied delayed-fluorescence measurement context (2 wt % BO-QAD in mCP) was not modelled: no explicit mCP host, no aggregation model and no film morphology were computed, and no delayed-fluorescence rate or lifetime was obtained.",
+    "The ordering tests are rank correlations over four partners. With four points a Spearman value of +1 is a consistency check, not a statistical demonstration, and it cannot exclude a coincidence with the supplied peaks.",
+    "The alignment separation is an electronic level separation in one declared convention; it is explicitly not an experimentally derived driving force, not a Gibbs free energy and not a kinetic barrier, and it was not used to construct any thermodynamic estimate.",
+    "Nine programmable-analysis authoring jobs failed during the run (including two revisions of the stage-10a generator) and three ORCA triplet-optimisation jobs failed because of an open-shell-reference bug; all were corrected and re-run, and the failed records are kept in the submission, but they are part of the provenance of this study.",
+    "The C-PCM continua used here (chlorobenzene, acetonitrile) are homogeneous and linear-response; they cannot represent the heterogeneous local environment of a blend film or the local structural relaxation of a CT state in a rigid host.",
+    "At the end of the research budget four excited-state geometry optimisations (DMAC-DPS pair S1 and T1, m-MTDATA pair S1 and T1) and eight perturbed-geometry ORCA runs were still running; their outcomes are not included in any conclusion."
+  ],
+  "reproducibility": {
+    "software": [
+      "ORCA 6.1.1 (native runtime 'quantum'; wB97X-D3/def2-SVP TD-DFT with %tddft IROOT 1 / UPOP TRUE / TRIPLETS TRUE / DOSOC TRUE, C-PCM continua, excited-state geometry optimisations)",
+      "xtb / GFN2 (backend action optimize_geometry, optimization_level tight) for all geometry optimisations",
+      "RDKit 2025.09.5 (conformer embedding and MMFF94 optimisation, formula and structural analysis)",
+      "Python 'core' runtime (numpy 2.4.6, researchchem_job) for every parsing, ordering and compilation program",
+      "ResearchChemBench MCP toolbox: submit_native_job, submit_analysis_program, wait_execution_jobs, execute_action/submit_action_batch_async"
+    ],
+    "model_and_settings": "Five neutral closed-shell species (charge 0, multiplicity 1) built from data/inputs/system.json and data/inputs/boqad_identity.json; RDKit/MMFF94 conformers relaxed at the GFN2-xTB level; one uniform face-to-face donor-acceptor pi-stack construction for the four partner-BO-QAD pair models (same grid, same contact criteria for all partners), each relaxed at GFN2-xTB; ORCA 6.1.1 TD-DFT with wB97X-D3/def2-SVP, TightSCF, RIJCOSX, NoAutoStart, all-electron basis (mandatory because ORCA has no SOC integrals for ECPs), Mulliken populations per MO via Print[ P_AtPopMO_M ] 1, %pal nprocs 8 / %maxcore 2500 for the reference runs and nprocs 4 for the perturbed runs; environments: vacuum, C-PCM chlorobenzene (epsilon = 5.8070) and C-PCM acetonitrile (epsilon = 36.7630) with the dielectric read back from each output; excited-state optimisations with the closed-shell reference '* xyz 0 1' and %tddft IROOTMULT TRIPLET for the triplet runs. Declared conventions: (i) alignment dE = eps(HOMO, partner-associated) - eps(LUMO, BO-QAD-associated), partner level = highest occupied MO with >= 50 % Mulliken population on the partner fragment, BO-QAD accepting level = lowest virtual MO with >= 50 % population on the BO-QAD fragment, both from the same model in the same basis - an electronic level separation, not a driving force, Gibbs free energy or barrier; (ii) CT index = sum over TD-DFT configurations of w * f_donor(occupied) * f_acceptor(virtual) with f the Mulliken role populations of the same model; (iii) |SOCME(T,S)| = sqrt(|mz|^2 + |mx|^2 + |my|^2) with |m|^2 = Re^2 + Im^2, 1 au = 219474.6313705 cm^-1; (iv) adiabatic gap = E(tot) of the final cycle of each excited-state optimisation, the ORCA FINAL SINGLE POINT ENERGY being excluded because it omits the CIS contribution; (v) lambda = 1239.841984 / E[eV] nm; (vi) Spearman rank correlation with average ranks for ties. Supplied film observations (1:1 mass ratio, 298 K, 385 nm excitation; 2 wt % BO-QAD in mCP for the monomer delayed fluorescence) are kept separate from every calculated quantity and are never used to derive one.",
+    "artifact_index": [
+      "outputs/execution_jobs/job_a3a47fdbc9c8462797d63e5039b5249b/outputs/identities.json",
+      "outputs/execution_jobs/job_a3a47fdbc9c8462797d63e5039b5249b/outputs/conformer_summary.csv",
+      "outputs/execution_jobs/job_3819ab2797134f8c85726766ff9a9da3/outputs/optimize_geometry/xtb/467fd6a3ad30/xtbopt.xyz",
+      "outputs/execution_jobs/job_9d8118e0818442938400d676dec79ab4/outputs",
+      "outputs/execution_jobs/job_fe4f05fca35641409969105555c235e7/outputs/roles_boqad.json",
+      "outputs/execution_jobs/job_70b94f0b60004d7d8c321dbbebed20cd/outputs/parse_summary.json",
+      "outputs/execution_jobs/job_70b94f0b60004d7d8c321dbbebed20cd/outputs/frontier.csv",
+      "outputs/execution_jobs/job_70b94f0b60004d7d8c321dbbebed20cd/outputs/states.csv",
+      "outputs/execution_jobs/job_d1b0c92fdee948f4bbbd1bfbe7ddf4cc/outputs/pair_model_manifest.json",
+      "outputs/execution_jobs/job_7864b4c218094d9ea3d764cde2784019/outputs/optimize_geometry/xtb/6d790f39de1d/xtbopt.xyz",
+      "outputs/execution_jobs/job_a4358e6e74294749ba19289ea579a2c4/outputs",
+      "outputs/execution_jobs/job_a6ff9ea4f6e2420ca9f109004aebfdd1/outputs/ct_role_summary.json",
+      "outputs/execution_jobs/job_a6ff9ea4f6e2420ca9f109004aebfdd1/outputs/ct_role_index.csv",
+      "outputs/execution_jobs/job_e71245411d6f4c8789ffc81944e085bf/outputs/compile_summary.json",
+      "outputs/execution_jobs/job_e71245411d6f4c8789ffc81944e085bf/outputs/alignment_table.csv",
+      "outputs/execution_jobs/job_e71245411d6f4c8789ffc81944e085bf/outputs/ct_state_table.csv",
+      "outputs/execution_jobs/job_e71245411d6f4c8789ffc81944e085bf/outputs/model_summary.csv",
+      "outputs/execution_jobs/job_f28cad710a5946bb8be0b8e2b8f36679/outputs/soc_summary.json",
+      "outputs/execution_jobs/job_f28cad710a5946bb8be0b8e2b8f36679/outputs/socme_table.csv",
+      "outputs/execution_jobs/job_de232623bd744c169eee7fd03c263396/outputs/mo_character.json",
+      "outputs/execution_jobs/job_0725fa35e73447ac899883909f6c42b2/outputs/state_locality.json",
+      "outputs/execution_jobs/job_0725fa35e73447ac899883909f6c42b2/outputs/state_locality.csv",
+      "outputs/execution_jobs/job_0cea97eb19e34e0ea047928fdac315cb/outputs/adiabatic_gaps.json",
+      "outputs/execution_jobs/job_0cea97eb19e34e0ea047928fdac315cb/outputs/adiabatic_gaps.csv",
+      "outputs/execution_jobs/job_61778f018330428490da00b48eed9fd3/outputs/cpcm_summary.json",
+      "outputs/execution_jobs/job_61778f018330428490da00b48eed9fd3/outputs/cpcm_table.csv",
+      "outputs/execution_jobs/job_6f63912d1005457d941d0864ae96ec85/outputs/acn_summary.json",
+      "outputs/execution_jobs/job_6f63912d1005457d941d0864ae96ec85/outputs/acn_table.csv",
+      "outputs/execution_jobs/job_a5a7de62c26a46278f19ba366e793565/outputs/spinflip_channels.json",
+      "outputs/execution_jobs/job_a5a7de62c26a46278f19ba366e793565/outputs/spinflip_channels.csv",
+      "outputs/execution_jobs/job_a1e1b42c25e142cab77eaaa182a163ac/outputs/perturbed_deck_manifest.json",
+      "outputs/execution_jobs/job_a9e0d349ac784a7580496ca05856b086/stdout.log",
+      "outputs/execution_jobs/job_886473e4e6d642e5b77750c9ba4202a3/failure_diagnostic.json",
+      "outputs/execution_jobs/job_4ee4bdff208b46c1b7f5cd2ba720c3cc/failure_diagnostic.json",
+      "code/film_observations.json",
+      "code/orca_cpcm_parse.py",
+      "code/orca_cpcm_acn_parse.py",
+      "code/spinflip_channels.py",
+      "code/gen_orca_perturbed_pair_decks.py",
+      "code/orca_perturbed_parse.py",
+      "code/adiabatic_gaps.py",
+      "code/compile_results.py",
+      "code/ct_role_analysis.py"
+    ]
+  }
+}

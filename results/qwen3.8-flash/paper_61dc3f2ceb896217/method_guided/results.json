@@ -1,0 +1,535 @@
+{
+  "schema_version": "research-submission/v1-20261014",
+  "hypotheses": [
+    {
+      "hypothesis_id": "H1",
+      "statement": "The visible absorption band of WG-1 is carried by a single bright intramolecular charge-transfer (ICT) pi-pi* excitation whose natural transition orbitals move density from the diphenylamino donor arm to the indolium-vinylene-styryl acceptor, in both the 1,2-ethanediol (SMD) solution model and the isolated-molecule model.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H2",
+      "statement": "Emission arises from a geometrically relaxed S1 state in the solution model, and the large absorption-emission (Stokes) separation is produced mainly by bond-length-alternation inversion and vinylene planarization along the cyanine-like backbone, with a secondary contribution from polar-solvent response on the ICT state.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H3",
+      "statement": "Environment sensitivity of the optical bands is a property of the same physical ICT state (tracked by transition character and oscillator strength, not TD-DFT root number), whose energy and hole-electron extent shift between the SMD solution model and the isolated molecule.",
+      "status": "supported"
+    }
+  ],
+  "investigations": [
+    {
+      "investigation_id": "I1",
+      "purpose": "Build the WG-1 monocation (C56H50N3+, singlet, E styryl) 3D structure and pre-optimized starting geometry for the DFT workflow.",
+      "method": "Managed Actions: generate_3d_structure (rdkit ETKDG, seed 20261206) followed by optimize_geometry (xTB GFN2); strict charge +1 / multiplicity 1.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_6beb0281a49b4e43bdcdafc81d15f28c/_tool_artifacts/objects/art_5f36206129c04104964eb86c8e8229db.json",
+        "outputs/execution_jobs/job_a8bdeb445ba845388426c4b39902d2b7/_tool_artifacts/objects/art_97ed88e78ab947daa4200ff85b2dece8.json"
+      ],
+      "outcome": "Embedded structure with molblock connectivity (59 heavy + 50 H atoms) and GFN2 pre-optimized geometry, E = -153.866752 Eh, converged.",
+      "next_decision": "Proceed to wB97X-D4/def2-SVP S0 optimizations in the SMD 1,2-ethanediol model and in the isolated-molecule model."
+    },
+    {
+      "investigation_id": "I2",
+      "purpose": "Obtain ground-state reference minima for both environments required by the route (SMD solution model and isolated molecule).",
+      "method": "optimize_geometry Action, backend orca: wB97X with D4 dispersion, def2-SVP, TightSCF, charge +1 singlet; SMD via %cpcm smd true SMDsolvent \"1,2-ethanediol\"; the isolated run omits the solvation block.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_2f55d7d349444c5ba0b78d5e9780adc9/outputs/optimize_geometry/orca/b7848f37092c/job.out",
+        "outputs/execution_jobs/job_5ef4e857794e471b90b9bf8895e0e254/outputs/optimize_geometry/orca/8325c1e9d7e9/job.out",
+        "outputs/wg1_s0_eg.xyz",
+        "outputs/wg1_s0_vac.xyz"
+      ],
+      "outcome": "S0(EG) E = -2326.015735 Eh; S0(vacuum) E = -2325.947849 Eh (SMD solvation stabilizes S0 by 1.8472 eV); both converged; backbone RMSD between the two S0 minima is only 0.109 A.",
+      "next_decision": "Run full-TD-DFT vertical absorption at each S0 minimum, plus an isolated-Hamiltonian single point at the EG geometry to split solvent response from geometry effects."
+    },
+    {
+      "investigation_id": "I3",
+      "purpose": "Identify which physical excitations carry the absorption band in the solution model and in the isolated molecule, with transition character.",
+      "method": "ORCA 6.1.1 native single points (! wB97X D4 def2-SVP SP; %tddft NRoots 12, tda false) at S0(EG) and S0(vacuum), plus the same vacuum-Hamiltonian calculation at S0(EG); oscillator-strength tables and NTO prints; MO/overlap exports via orca_2json and Mulliken fragment decomposition of NTO partners in a managed analysis program (runtime core).",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_9415e7a5fc29404c98f9722882569e8b/stdout.log",
+        "outputs/execution_jobs/job_8705d7422a7e4e93ac65dd123cea7084/stdout.log",
+        "outputs/execution_jobs/job_a2a748b0f7b54e7d8dc7316b7e92f537/stdout.log",
+        "code/deck_abs_eg.inp",
+        "code/deck_abs_vac.inp",
+        "code/deck_abs_vac_at_s0eg.inp",
+        "outputs/analysis/wg1_states_abs_eg_wb.json",
+        "outputs/analysis/wg1_states_abs_vac_wb.json",
+        "outputs/analysis/wg1_states_summary_v2.tsv",
+        "outputs/analysis/wg1_fragment_atom_groups.json"
+      ],
+      "outcome": "S1 is the band carrier in both models: 3.0236 eV / 410.0 nm, f = 2.071 (EG) and 2.7577 eV / 449.6 nm, f = 2.206 (isolated); one dominant NTO pair 202->203 (n = 0.929/0.932), hole on the diphenylamino donor, electron on indolium+vinylene+styryl; higher singlets S2-S4 are weak (f <= 0.39). Isolated-Hamiltonian at the EG geometry: 2.7847 eV, giving solvent response at fixed geometry of +0.2389 eV.",
+      "next_decision": "Optimize S1 in the solution model with root following and evaluate vertical emission at the relaxed geometry."
+    },
+    {
+      "investigation_id": "I4",
+      "purpose": "Establish that emission originates from a relaxed S1 state in the solution model and quantify the Stokes separation.",
+      "method": "ORCA native S1 optimization (! wB97X D4 def2-SVP Opt; %tddft NRoots 5, IRoot 1, FOLLOWIROOT TRUE) from S0(EG), then vertical S1->S0 full-TD-DFT single point at the relaxed geometry (and the same geometry with the vacuum Hamiltonian); convergence and root tracking read from the retained logs; consolidated energetics from a managed analysis program.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_ea3ca54748604788b31b9e75b5bab6d3/stdout.log",
+        "outputs/execution_jobs/job_84ca65e98abc4311ae2ac6ef2e68dd5e/stdout.log",
+        "outputs/execution_jobs/job_42422b972322483abc1dec4c24f854d6/stdout.log",
+        "code/deck_s1opt_eg.inp",
+        "code/deck_em_eg.inp",
+        "code/deck_em_vac_at_s1.inp",
+        "outputs/wg1_s1_eg.xyz",
+        "outputs/analysis/s1opt_state1_trajectory.txt",
+        "outputs/analysis/wg1_states_em_eg_wb.json",
+        "outputs/analysis/wg1_states_em_vac_at_s1.json",
+        "outputs/analysis/wg1_energetics_v4.json"
+      ],
+      "outcome": "S1 optimization converged with IRoot following root 1 at every step; vertical emission 2.3867 eV / 519.5 nm, f = 2.128, same 202->203 ICT NTO (n = 0.944). Stokes shift 0.637 eV (5138 cm-1; 410.0 -> 519.5 nm, 109.4 nm), decomposed as geometry 0.4258 eV + solvent response at S0 geometry 0.2389 eV - at S1 geometry 0.0278 eV; adiabatic S1-S0 gap 2.677 eV (full-TD totals including the SMD term).",
+      "next_decision": "Verify the relaxed-S1 emission mechanism and the root-number caveat with a self-consistent B3LYP cycle in both environments."
+    },
+    {
+      "investigation_id": "I5",
+      "purpose": "Compare optical states across environments by physical character and strength rather than root number, and quantify the structural changes between S0 and relaxed S1.",
+      "method": "B3LYP/def2-SVP cross-checks (full TD-DFT, same SMD solvent; S1 optimization required ! LibXC(B3LYP) for analytic gradients); managed analysis programs computing NTO fragment profiles, hole-electron barycenter separations, bond/torsion tables, ring planarity and Kabsch RMSD over the five retained geometries.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_8aaafd882eab4016a7dd729c8c955b62/stdout.log",
+        "outputs/execution_jobs/job_01e0f1546322451dad9449da54271da6/stdout.log",
+        "outputs/execution_jobs/job_e436608600c048438f2c6c2dea8e4796/stdout.log",
+        "outputs/execution_jobs/job_1074f75bb86e4a4593e2db8469404942/stdout.log",
+        "code/deck_abs_eg_b3lyp.inp",
+        "code/deck_abs_vac_b3lyp.inp",
+        "code/deck_s1opt_eg_b3lyp_libxc.inp",
+        "code/deck_em_eg_b3lyp_at_b3s1.inp",
+        "outputs/wg1_s1_eg_b3lyp.xyz",
+        "outputs/analysis/wg1_states_abs_eg_b3.json",
+        "outputs/analysis/wg1_states_abs_vac_b3.json",
+        "outputs/analysis/wg1_geometry_analysis_all.json",
+        "outputs/analysis/wg1_geometry_table_all.tsv"
+      ],
+      "outcome": "With B3LYP the bright ICT is root 1 in SMD (578.1 nm, f = 1.06) but root 2 in the isolated model (558.0 nm, f = 1.50) behind a weak root 1 (1077.8 nm, f = 0.25): root indices are not state identities. Self-consistent B3LYP EG emission 766.7 nm (f = 1.24), Stokes 0.5274 eV. S0->S1 structure: BLA inversion (N1=C2 1.317->1.371 A, Ca=Cb 1.359->1.417 A), vinylene planarization (23.85->8.20 deg), E configuration retained, backbone RMSD 0.577 A; hole-electron separation 7.46 A (EG, S0 geometry) vs 13.32 A (isolated).",
+      "next_decision": "Consolidate all parsed energies, wavelengths, dipoles and decompositions; assemble the submission."
+    },
+    {
+      "investigation_id": "I6",
+      "purpose": "Quantify the electronic (dipole) change accompanying the ICT excitation that underlies the environment sensitivity.",
+      "method": "Dipole moments read from the retained ORCA logs (ground state at S0 geometries in both environments; excited state at the relaxed S1 geometry with the SMD and vacuum Hamiltonians) via the consolidated energetics analysis program.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/analysis/wg1_energetics_table_v4.tsv",
+        "outputs/execution_jobs/job_5c3488b4782e49d9878fa1216ea93314/outputs/wg1_energetics_v4.json"
+      ],
+      "outcome": "Dipole 14.03 D (S0, EG geometry) and 14.21 D (S0, vacuum) vs 19.51 D for the relaxed S1 in the solution model (18.25 D with the vacuum Hamiltonian): the ICT excitation adds ~5.5 D, explaining selective stabilization of the emissive state by a polar hydrogen-bonding environment.",
+      "next_decision": "Report the account with its limits regarding the experimental environmental-response interpretation."
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "E1",
+      "investigation_ids": ["I2"],
+      "description": "Ground-state total energies of the two S0 minima (solution model vs isolated molecule), which set the reference for every vertical transition and give the S0 solvation stabilization.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_2f55d7d349444c5ba0b78d5e9780adc9/outputs/optimize_geometry/orca/b7848f37092c/job.out",
+        "outputs/execution_jobs/job_5ef4e857794e471b90b9bf8895e0e254/outputs/optimize_geometry/orca/8325c1e9d7e9/job.out",
+        "outputs/analysis/wg1_energetics_v4.json"
+      ],
+      "quantities": [
+        {
+          "name": "E(S0, SMD 1,2-ethanediol minimum)",
+          "value": -2326.015735,
+          "unit": "hartree",
+          "conditions": "wB97X-D4/def2-SVP, charge +1, singlet, converged optimization",
+          "definition": "Last FINAL SINGLE POINT ENERGY of the S0(EG) optimization log (includes the SMD/CPCM term)"
+        },
+        {
+          "name": "E(S0, isolated minimum)",
+          "value": -2325.947849,
+          "unit": "hartree",
+          "conditions": "wB97X-D4/def2-SVP, charge +1, singlet, no solvation",
+          "definition": "Last FINAL SINGLE POINT ENERGY of the vacuum S0 optimization log"
+        },
+        {
+          "name": "S0 solvation stabilization",
+          "value": 1.8472,
+          "unit": "eV",
+          "conditions": "difference of the two S0 minima at the same level of theory",
+          "definition": "(E_S0_vacuum - E_S0_EG) * 27.2114, i.e. how much the SMD model lowers the ground state"
+        }
+      ]
+    },
+    {
+      "evidence_id": "E2",
+      "investigation_ids": ["I3"],
+      "description": "Vertical absorption of the lowest bright singlet in the solution model at its own S0 geometry: the excitation that carries the experimental visible absorption band.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_9415e7a5fc29404c98f9722882569e8b/stdout.log",
+        "outputs/analysis/wg1_states_abs_eg_wb.json",
+        "outputs/analysis/wg1_states_summary_v2.tsv"
+      ],
+      "quantities": [
+        {
+          "name": "S1 vertical excitation (EG)",
+          "value": 3.0236,
+          "unit": "eV",
+          "conditions": "wB97X/def2-SVP full TD-DFT (tda false), SMD 1,2-ethanediol, S0(EG) geometry",
+          "definition": "electric-dipole absorption energy of state 1-1A (first row of the absorption table)"
+        },
+        {
+          "name": "S1 absorption wavelength (EG)",
+          "value": 410.0,
+          "unit": "nm",
+          "conditions": "same as above",
+          "definition": "1239.842/S1 vertical excitation energy"
+        },
+        {
+          "name": "S1 oscillator strength (EG)",
+          "value": 2.071,
+          "unit": "dimensionless",
+          "conditions": "same as above",
+          "definition": "f_osc from the absorption table; makes S1 the band carrier"
+        },
+        {
+          "name": "S1 NTO dominant-pair weight (EG)",
+          "value": 0.929,
+          "unit": "dimensionless",
+          "conditions": "same as above",
+          "definition": "occupation n of the 202a->203a natural transition orbital pair (single-pair ICT)"
+        }
+      ]
+    },
+    {
+      "evidence_id": "E3",
+      "investigation_ids": ["I3"],
+      "description": "Vertical absorption of the same physical ICT state in the isolated-molecule model at its own S0 minimum, with the NTO hole-electron separation showing the much less screened, more extended character in vacuum.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_8705d7422a7e4e93ac65dd123cea7084/stdout.log",
+        "outputs/analysis/wg1_states_abs_vac_wb.json"
+      ],
+      "quantities": [
+        {
+          "name": "S1 vertical excitation (isolated)",
+          "value": 2.7577,
+          "unit": "eV",
+          "conditions": "wB97X/def2-SVP full TD-DFT, no solvation, S0(vacuum) geometry",
+          "definition": "electric-dipole absorption energy of state 1"
+        },
+        {
+          "name": "S1 absorption wavelength (isolated)",
+          "value": 449.6,
+          "unit": "nm",
+          "conditions": "same as above",
+          "definition": "1239.842/S1 vertical excitation energy"
+        },
+        {
+          "name": "S1 oscillator strength (isolated)",
+          "value": 2.206,
+          "unit": "dimensionless",
+          "conditions": "same as above",
+          "definition": "f_osc; brightest low-energy state of the isolated molecule"
+        },
+        {
+          "name": "NTO hole-electron separation (isolated, S0 geometry)",
+          "value": 13.32,
+          "unit": "angstrom",
+          "conditions": "Mulliken AO-weight barycenters of NTO partners 202/203",
+          "definition": "|barycenter(hole) - barycenter(electron)| from the MO/overlap export"
+        },
+        {
+          "name": "NTO hole-electron separation (EG, S0 geometry)",
+          "value": 7.46,
+          "unit": "angstrom",
+          "conditions": "same analysis on the SMD calculation",
+          "definition": "contracted by solvent polarization relative to vacuum"
+        }
+      ]
+    },
+    {
+      "evidence_id": "E4",
+      "investigation_ids": ["I4"],
+      "description": "Vertical S1->S0 emission evaluated at the converged, root-tracked relaxed S1 geometry of the solution model - the fluorescence energy under the model.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_84ca65e98abc4311ae2ac6ef2e68dd5e/stdout.log",
+        "outputs/execution_jobs/job_ea3ca54748604788b31b9e75b5bab6d3/stdout.log",
+        "outputs/analysis/wg1_states_em_eg_wb.json",
+        "outputs/analysis/s1opt_state1_trajectory.txt",
+        "outputs/wg1_s1_eg.xyz"
+      ],
+      "quantities": [
+        {
+          "name": "S1 vertical emission (EG)",
+          "value": 2.3867,
+          "unit": "eV",
+          "conditions": "wB97X/def2-SVP full TD-DFT, SMD 1,2-ethanediol, relaxed S1(EG) geometry",
+          "definition": "S1->S0 transition energy from the emission single point"
+        },
+        {
+          "name": "S1 emission wavelength (EG)",
+          "value": 519.5,
+          "unit": "nm",
+          "conditions": "same as above",
+          "definition": "1239.842/emission energy"
+        },
+        {
+          "name": "emission oscillator strength (EG)",
+          "value": 2.128,
+          "unit": "dimensionless",
+          "conditions": "same as above",
+          "definition": "f_osc of the S1->S0 transition; strongly allowed emission"
+        },
+        {
+          "name": "emission NTO weight",
+          "value": 0.944,
+          "unit": "dimensionless",
+          "conditions": "same as above",
+          "definition": "202a->203a pair weight; emission is the same ICT transition as absorption"
+        }
+      ]
+    },
+    {
+      "evidence_id": "E5",
+      "investigation_ids": ["I4", "I6"],
+      "description": "Consolidated Stokes decomposition and excited-state energetics of the solution model, showing how much of the separation is internal geometry relaxation and how much is solvent response, plus the adiabatic gap.",
+      "artifact_paths": [
+        "outputs/analysis/wg1_energetics_v4.json",
+        "outputs/analysis/wg1_energetics_table_v4.tsv"
+      ],
+      "quantities": [
+        {
+          "name": "vertical Stokes shift (EG)",
+          "value": 0.637,
+          "unit": "eV",
+          "conditions": "S1 vertical absorption minus S1 vertical emission, same functional/solvent model",
+          "definition": "3.0236 - 2.3867 eV; equivalently 5138 cm-1 or 109.4 nm"
+        },
+        {
+          "name": "geometry-relaxation component",
+          "value": 0.4258,
+          "unit": "eV",
+          "conditions": "vacuum Hamiltonian at S0(EG) geometry vs vacuum Hamiltonian at relaxed S1(EG) geometry (both wB97X full TD-DFT)",
+          "definition": "absorption-side minus emission-side pure structural contribution to the Stokes shift"
+        },
+        {
+          "name": "solvent response at S0 geometry",
+          "value": 0.2389,
+          "unit": "eV",
+          "conditions": "SMD vs isolated Hamiltonian single points at the same S0(EG) geometry",
+          "definition": "3.0236 (EG) - 2.7847 (vacuum Hamiltonian at same geometry) eV; blue-shift of vertical absorption by solvation"
+        },
+        {
+          "name": "solvent response at S1 geometry",
+          "value": 0.0278,
+          "unit": "eV",
+          "conditions": "SMD vs isolated Hamiltonian at the relaxed S1(EG) geometry",
+          "definition": "2.3867 (EG) - 2.3589 (vacuum Hamiltonian) eV"
+        },
+        {
+          "name": "adiabatic S1-S0 gap (EG)",
+          "value": 2.677,
+          "unit": "eV",
+          "conditions": "full-TD-DFT relaxed-S1 total energy at the optimized geometry minus S0(EG) minimum energy, both including the SMD term",
+          "definition": "E(S1,relaxed) - E(S0); vertical absorption/emission exceed/fall below it by reorganization energies 0.3466/0.2904 eV that sum to the Stokes shift"
+        },
+        {
+          "name": "excited-state dipole (relaxed S1, EG)",
+          "value": 19.506,
+          "unit": "debye",
+          "conditions": "TD-DFT density at the S1(EG) minimum with SMD",
+          "definition": "magnitude of the total dipole moment; ground state is 14.03 D at S0(EG)"
+        },
+        {
+          "name": "ground-state dipole (S0, EG)",
+          "value": 14.027,
+          "unit": "debye",
+          "conditions": "SMD 1,2-ethanediol at the S0 minimum",
+          "definition": "total dipole magnitude; isolated-molecule value 14.21 D"
+        }
+      ]
+    },
+    {
+      "evidence_id": "E6",
+      "investigation_ids": ["I5"],
+      "description": "Structural changes between S0 and the relaxed S1 in the solution model: bond-length-alternation inversion along the methine bridge, vinylene planarization, retention of the E configuration, and the backbone RMSD.",
+      "artifact_paths": [
+        "outputs/analysis/wg1_geometry_analysis_all.json",
+        "outputs/analysis/wg1_geometry_table_all.tsv",
+        "outputs/wg1_s0_eg.xyz",
+        "outputs/wg1_s1_eg.xyz"
+      ],
+      "quantities": [
+        {
+          "name": "N1=C2 bond length S0 -> S1",
+          "value": 0.0539,
+          "unit": "angstrom",
+          "conditions": "wB97X-D4/def2-SVP, SMD 1,2-ethanediol",
+          "definition": "increase from 1.3169 to 1.3708 A: imine bond loses its double-bond order (BLA inversion begins)"
+        },
+        {
+          "name": "Ca=Cb vinyl bond S0 -> S1",
+          "value": 0.0584,
+          "unit": "angstrom",
+          "conditions": "same",
+          "definition": "lengthening from 1.3589 to 1.4173 A: vinyl double bond order decreases toward equalized polymethine"
+        },
+        {
+          "name": "N1=C2-Ca=Cb torsion (planarization)",
+          "value": -15.65,
+          "unit": "degree",
+          "conditions": "same",
+          "definition": "23.85 deg (S0) -> 8.20 deg (S1): the excited minimum planarizes the indolium-vinylene junction"
+        },
+        {
+          "name": "backbone Kabsch RMSD S0(EG) vs S1(EG)",
+          "value": 0.577,
+          "unit": "angstrom",
+          "conditions": "conjugated-backbone atom set, optimal rotation alignment",
+          "definition": "RMSD over the conjugated backbone (all atoms: 0.656 A); E-styryl configuration retained (C2-Ca=Cb-Cipso torsion 178.3 -> -169.6 deg)"
+        }
+      ]
+    },
+    {
+      "evidence_id": "E7",
+      "investigation_ids": ["I5"],
+      "description": "Root-number vs physical-identity demonstration with a global hybrid (B3LYP) and self-consistent excited-state cycle: the same bright ICT moves between TD-DFT roots while keeping its charge-transfer character and strength.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_8aaafd882eab4016a7dd729c8c955b62/stdout.log",
+        "outputs/execution_jobs/job_01e0f1546322451dad9449da54271da6/stdout.log",
+        "outputs/execution_jobs/job_e436608600c048438f2c6c2dea8e4796/stdout.log",
+        "outputs/execution_jobs/job_1074f75bb86e4a4593e2db8469404942/stdout.log",
+        "outputs/analysis/wg1_states_abs_eg_b3.json",
+        "outputs/analysis/wg1_states_abs_vac_b3.json"
+      ],
+      "quantities": [
+        {
+          "name": "B3LYP EG absorption of ICT state",
+          "value": 2.1445,
+          "unit": "eV",
+          "conditions": "B3LYP/def2-SVP full TD-DFT, SMD, S0(EG) geometry; root 1",
+          "definition": "f = 1.063, NTO 202->203-type ICT, separation 10.9 A; same physical state as wB97X S1 at 3.0236 eV"
+        },
+        {
+          "name": "B3LYP isolated bright ICT (root 2)",
+          "value": 2.2218,
+          "unit": "eV",
+          "conditions": "B3LYP/def2-SVP full TD-DFT, vacuum, S0(vac) geometry",
+          "definition": "558.0 nm, f = 1.499; the weak root 1 (1077.8 nm, f = 0.253) shows the bright state is not identified by root number"
+        },
+        {
+          "name": "B3LYP self-consistent EG emission",
+          "value": 1.6171,
+          "unit": "eV",
+          "conditions": "LibXC(B3LYP)-relaxed S1 EG geometry, B3LYP full TD-DFT vertical S1->S0",
+          "definition": "766.7 nm, f = 1.24; B3LYP Stokes shift 0.5274 eV - the relaxed-S1 emission mechanism persists with another functional"
+        }
+      ]
+    }
+  ],
+  "conclusions": [
+    {
+      "conclusion_id": "C1",
+      "statement": "In the 1,2-ethanediol (SMD) solution model the absorption band of the WG-1 monocation is carried by one physical excitation: a strongly allowed (f = 2.07) ICT pi-pi* transition at 3.024 eV (410.0 nm), described by a single NTO pair (93%) that transfers density from the diphenylamino donor arm to the indolium-vinylene-styryl acceptor; the same state is the brightest low-energy transition of the isolated molecule at 2.758 eV (449.6 nm, f = 2.21).",
+      "evidence_ids": ["E2", "E3"],
+      "scope_and_uncertainty": "Vertical TD-DFT energies at the wB97X-D4/def2-SVP level; absolute values are functional-dependent (B3LYP gives 2.14 eV in SMD) but the transition identity (NTO pair, fragments, strength) is robust. Higher singlets contribute negligibly (f <= 0.39)."
+    },
+    {
+      "conclusion_id": "C2",
+      "statement": "Emission in the solution model comes from a relaxed S1 minimum: a converged, root-1-followed S1 optimization followed by vertical S1->S0 gives 2.387 eV (519.5 nm) with f = 2.13 and the same ICT NTO (94%), while the adiabatic gap is 2.677 eV - establishing fluorescence from the relaxed excited state rather than from the absorption transition or any ground-state orbital gap.",
+      "evidence_ids": ["E4", "E5"],
+      "scope_and_uncertainty": "The S1 gradient surface used TDA (documented deviation); re-evaluation of the same geometry with the full-TD Hamiltonian gives the reported 2.387 eV. Emission energy is a vertical 0-0 approximation; vibrational zero-point corrections were not computed."
+    },
+    {
+      "conclusion_id": "C3",
+      "statement": "The 0.637 eV (5138 cm-1, 109.4 nm) absorption-emission separation is dominated by internal structural relaxation (0.426 eV: BLA inversion along N1=C2-Ca=Cb-Cipso and vinylene planarization, backbone RMSD 0.58 A, E configuration retained) with a secondary polar-solvent contribution (+0.239 eV at the S0 geometry, -0.028 eV at the S1 geometry); the two reorganization energies around the adiabatic gap (0.347 and 0.290 eV) reconstruct the Stokes shift exactly.",
+      "evidence_ids": ["E5", "E6"],
+      "scope_and_uncertainty": "Decomposition within the linear-response/CPCM framework; explicit-solvent hydrogen bonding to 1,2-ethanediol is not modeled, so the solvent split is dielectric (including CPCM cavity terms) rather than specific."
+    },
+    {
+      "conclusion_id": "C4",
+      "statement": "Comparing optical states across environments by physical character (not root number): the bright ICT persists in every calculation but its root index moves (B3LYP isolated: root 2 behind a weak root 1 at 1077.8 nm; B3LYP SMD and all wB97X runs: root 1); solvation blue-shifts the vertical absorption by 0.266 eV versus the isolated S0 minimum and contracts the hole-electron separation from 13.32 A (vacuum) to 7.46 A (SMD), while the ground geometries of the two environments are nearly identical (0.109 A backbone RMSD).",
+      "evidence_ids": ["E2", "E3", "E7"],
+      "scope_and_uncertainty": "Environment comparison at fixed functional; the isolated model lacks any dielectric screening, so its CT state energy is an extreme. The root-ordering sensitivity is a caution applicable to any state assignment in this dye."
+    },
+    {
+      "conclusion_id": "C5",
+      "statement": "The excitation is strongly dipole-growing (14.0 -> 19.5 D), which is the electronic reason a polar, hydrogen-bond-donating environment selectively stabilizes the emissive ICT state; this gives a coherent structural/electronic account of the separated bands and their environment sensitivity within the modeled environments.",
+      "evidence_ids": ["E4", "E5"],
+      "scope_and_uncertainty": "Dipole magnitudes at the TD-DFT densities of the respective geometries; the trend is the claim, not absolute dipole values."
+    },
+    {
+      "conclusion_id": "C6",
+      "statement": "The experimental glycerol observation (abs 582 nm, fl 710 nm) and the ethanol/petroleum-ether 1:9 band enhancement (650/710 nm) are consistent in kind with a polar-environment-stabilized relaxed ICT emission (red-shifted, large separation), but the present single-conformer continuum models reproduce only the direction and physical origin of the effect and cannot adjudicate the proposed environmental-response mechanism; that attribution remains limited to the modeled EG-solution and isolated systems.",
+      "evidence_ids": ["E4", "E5", "E7"],
+      "scope_and_uncertainty": "Experiment is context: the computed SMD 1,2-ethanediol bands (410/519 nm wB97X; 578/767 nm B3LYP) bracket the experimental 582/710 nm range, showing qualitative agreement on the separation (109-189 nm vs ~128 nm experimental) without claiming a quantitative match; viscosity, aggregation and twisted-state hypotheses were out of scope and are neither tested nor assumed."
+    }
+  ],
+  "limitations": [
+    "Single-conformer treatment: no conformational ensemble or Boltzmann averaging of the optical spectra.",
+    "S1 geometry optimization used TDA gradients (tda false was omitted in that deck); all reported excitation energies were re-evaluated with the full TD-DFT Hamiltonian at the retained geometries.",
+    "Linear-response TD-DFT excited-state total energies are not variational; the adiabatic gap is reported as E(relaxed-root total from the run log) - E(S0) including the CPCM term, and the vertical values carry the conclusions.",
+    "Continuum SMD solvation has no explicit hydrogen bonds or microviscosity; glycerol-specific and aggregation effects observed experimentally cannot be reproduced by this model.",
+    "No excited-state dynamics, twisted-state (e.g. TICT) pathway search, or non-radiative rate computation: the environment-response mechanism proposed in the paper is treated as context, not tested.",
+    "def2-SVP basis and no diffuse functions; Rydberg-contaminated states are not described reliably (all states discussed here are valence pi-pi*/ICT).",
+    "Absolute excitation energies are functional-dependent (wB97X vs B3LYP differ by up to ~0.9 eV); comparisons were therefore made at fixed functional and by physical state identity."
+  ],
+  "reproducibility": {
+    "software": [
+      "ORCA 6.1.1 (native jobs; TD-DFT, SMD/CPCM, geometry optimization, orca_2json)",
+      "xTB (GFN2) via optimize_geometry Action",
+      "RDKit via generate_3d_structure Action and analysis runtime",
+      "toolbox programmable-analysis runtime 'core' (Python, numpy, RDKit) for state/geometry/energetics analyses"
+    ],
+    "model_and_settings": "WG-1 monocation C56H50N3+ (E styryl), charge +1, multiplicity 1 throughout (strict electronic-state policy). Geometries: wB97X-D4/def2-SVP S0 optimizations in the SMD 1,2-ethanediol model (%cpcm smd true SMDsolvent \"1,2-ethanediol\") and isolated; S1 optimization with %tddft NRoots 5 IRoot 1 FOLLOWIROOT TRUE (TDA gradients) followed by full-TD-DFT re-evaluation. Spectroscopy: TD-DFT with tda false, NRoots 12, at S0 minima (absorption) and at the relaxed S1 geometry (emission); DoNTO/NTO prints. Cross-checks: B3LYP/def2-SVP (S1 optimization via ! LibXC(B3LYP)). State identity assigned by NTO pair, fragment populations, oscillator strength and energy, never by root number.",
+    "artifact_index": [
+      "data/inputs/system.json",
+      "computational_route.md",
+      "report/report.md",
+      "code/wg1_energetics.py",
+      "code/wg1_state_analysis2.py",
+      "code/wg1_geom_analysis.py",
+      "code/wg1_manifest2.json",
+      "code/deck_abs_eg.inp",
+      "code/deck_abs_vac.inp",
+      "code/deck_abs_vac_at_s0eg.inp",
+      "code/deck_s1opt_eg.inp",
+      "code/deck_em_eg.inp",
+      "code/deck_em_vac_at_s1.inp",
+      "code/deck_abs_eg_b3lyp.inp",
+      "code/deck_abs_vac_b3lyp.inp",
+      "code/deck_s1opt_eg_b3lyp_libxc.inp",
+      "code/deck_em_eg_b3lyp_at_b3s1.inp",
+      "code/mo_export_S.json.conf",
+      "outputs/wg1_s0_eg.xyz",
+      "outputs/wg1_s0_vac.xyz",
+      "outputs/wg1_s1_eg.xyz",
+      "outputs/wg1_s1_eg_b3lyp.xyz",
+      "outputs/execution_jobs/job_6beb0281a49b4e43bdcdafc81d15f28c/_tool_artifacts/objects/art_5f36206129c04104964eb86c8e8229db.json",
+      "outputs/execution_jobs/job_a8bdeb445ba845388426c4b39902d2b7/_tool_artifacts/objects/art_97ed88e78ab947daa4200ff85b2dece8.json",
+      "outputs/execution_jobs/job_2f55d7d349444c5ba0b78d5e9780adc9/outputs/optimize_geometry/orca/b7848f37092c/job.out",
+      "outputs/execution_jobs/job_5ef4e857794e471b90b9bf8895e0e254/outputs/optimize_geometry/orca/8325c1e9d7e9/job.out",
+      "outputs/execution_jobs/job_ea3ca54748604788b31b9e75b5bab6d3/stdout.log",
+      "outputs/execution_jobs/job_9415e7a5fc29404c98f9722882569e8b/stdout.log",
+      "outputs/execution_jobs/job_8705d7422a7e4e93ac65dd123cea7084/stdout.log",
+      "outputs/execution_jobs/job_a2a748b0f7b54e7d8dc7316b7e92f537/stdout.log",
+      "outputs/execution_jobs/job_84ca65e98abc4311ae2ac6ef2e68dd5e/stdout.log",
+      "outputs/execution_jobs/job_42422b972322483abc1dec4c24f854d6/stdout.log",
+      "outputs/execution_jobs/job_8aaafd882eab4016a7dd729c8c955b62/stdout.log",
+      "outputs/execution_jobs/job_01e0f1546322451dad9449da54271da6/stdout.log",
+      "outputs/execution_jobs/job_e436608600c048438f2c6c2dea8e4796/stdout.log",
+      "outputs/execution_jobs/job_1074f75bb86e4a4593e2db8469404942/stdout.log",
+      "outputs/execution_jobs/job_62a40862974547ba964fcd1b822f1443/outputs",
+      "outputs/execution_jobs/job_285b0c880b104893840bfded74e20617/outputs",
+      "outputs/execution_jobs/job_5c3488b4782e49d9878fa1216ea93314/outputs/wg1_energetics_v4.json",
+      "outputs/analysis/wg1_energetics_v4.json",
+      "outputs/analysis/wg1_energetics_table_v4.tsv",
+      "outputs/analysis/wg1_states_summary_v2.tsv",
+      "outputs/analysis/wg1_states_abs_eg_wb.json",
+      "outputs/analysis/wg1_states_abs_vac_wb.json",
+      "outputs/analysis/wg1_states_em_eg_wb.json",
+      "outputs/analysis/wg1_states_em_vac_at_s1.json",
+      "outputs/analysis/wg1_states_abs_eg_b3.json",
+      "outputs/analysis/wg1_states_abs_vac_b3.json",
+      "outputs/analysis/wg1_geometry_analysis_all.json",
+      "outputs/analysis/wg1_geometry_table_all.tsv",
+      "outputs/analysis/wg1_fragment_atom_groups.json",
+      "outputs/analysis/s1opt_state1_trajectory.txt",
+      "research/evidence_notes.md"
+    ]
+  }
+}

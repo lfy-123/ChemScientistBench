@@ -1,0 +1,1757 @@
+{
+  "schema_version": "research-submission/v1-20261014",
+  "hypotheses": [
+    {
+      "hypothesis_id": "H1",
+      "statement": "Carbonyl functionality controls how much of the anodically generated +1 radical cation of an alpha-carbonyl alkoxyamine is captured by benzoate at the alpha carbon, through the extent to which the radical cation is stabilised in a cyclic N-O-C(alpha)-C(=O)-O arrangement in which the aminoxyl nitrogen and the carbonyl oxygen interact.",
+      "status": "supported in part: the closed (N...O(carbonyl) <= 3.0 A) radical-cation population and the carbonyl-oxygen Hirshfeld spin separate the carbonyl families in the expected order, but the correlation with the measured product is not one-to-one (the ester PI2 has a closed population of 0.337 and gives 70% product, while the Weinreb amides PI3/PI4 have closed populations of 0.995/0.998 and give 44%/no product)"
+    },
+    {
+      "hypothesis_id": "H2",
+      "statement": "The methyl/butyl Weinreb-amide difference arises from the side chain rather than from the alkoxyamine core, through the electrochemical accessibility of the radical cation and the availability of side-chain C-H bonds that could compete with productive capture.",
+      "status": "supported for the electrochemical part: PI4 is 0.066 eV easier to oxidise than PI3 on the vertical model (+0.095 eV on the adiabatic solution model) and shows the same irreversible voltammogram; the tested core electronic and conformational descriptors of PI3 and PI4 are nearly identical, and the side-chain hydrogen-abstraction channel is identified as a possible subsequent fate that was NOT computed here (no HAT barrier, no transition state, no kinetics)"
+    },
+    {
+      "hypothesis_id": "H3",
+      "statement": "Primary versus secondary alpha-carbon substitution changes the electrochemistry and the steric accessibility of the alpha carbon, so electrochemical persistence and productive benzoate capture need not track each other.",
+      "status": "supported: the primary ketone PI7 has a completely closed radical-cation ensemble, the most exposed alpha carbon (PBV 85.4% vs 93.6% for PI1) and the highest local electrophilicity f-(alpha C) = 0.0339, yet it gives only 12% benzoate, and its MeCN voltammetry is reversible (E1/2 = 0.95 V); the unmatched DCM reaction conditions remain a limitation"
+    }
+  ],
+  "investigations": [
+    {
+      "investigation_id": "INV1",
+      "purpose": "Build and validate the seven neutral molecular graphs, the corresponding +1 radical cations and a connectivity-based site map (aminoxyl N, alkoxy O, alpha C, carbonyl C, carbonyl O, amide N / OMe O where present, alkyl-chain carbons and alpha-hydrogen counts).",
+      "method": "RDKit ETKDGv3 + MMFF94 embedding of the SMILES given in data/system.json, formula and hydrogen-count verification, and an explicit index-to-label site map; every later descriptor is attached to a named atom.",
+      "status": "completed",
+      "artifact_paths": [
+        "research/structures.json",
+        "research/extended_labels.json",
+        "research/extended_labels.csv",
+        "code/build_structures.py",
+        "code/label_atoms.py",
+        "outputs/execution_jobs/job_bbb82e2f6471434b8f34c77a1436f282"
+      ],
+      "outcome": "All seven graphs built with the expected formulas (PI1 C18H27NO2, PI2 C13H25NO3, PI3 C14H28N2O3, PI4 C17H34N2O3, PI5 C12H23NO2, PI6 C12H23NO3, PI7 C17H25NO2); alpha-hydrogen counts 1 for PI1-PI6 and 2 for PI7; alkyl-chain hydrogen totals 3 for the methyl substrates, 9 for PI4 and 0 for PI7; the PI4 chain is mapped as C1-C4.",
+      "next_decision": "Use this map unchanged for every subsequent descriptor so that the cross-substrate comparisons refer to identical sites."
+    },
+    {
+      "investigation_id": "INV2",
+      "purpose": "Sample the conformational ensemble of every +1 radical cation and separate the cyclic N-O-C(alpha)-C(=O)-O ('closed') arrangement from the distal ('open') one.",
+      "method": "CREST 3.0.2 iMTD-GC careful-mode searches with GFN2-xTB, charge +1, 1 unpaired electron, ALPB acetonitrile, 4 threads, 5 kcal/mol energy window; the retained ensembles were classified by the torsion N-O-C(alpha)-C(=O) and the N(aminoxyl)...O(carbonyl) distance and the best members of each family were refined at DFT level.",
+      "status": "completed",
+      "artifact_paths": [
+        "research/crest/PI1_conformers.xyz",
+        "research/crest/PI1_energies.txt",
+        "research/crest/PI2_conformers.xyz",
+        "research/crest/PI3_conformers.xyz",
+        "research/crest/PI4_conformers.xyz",
+        "research/crest/PI5_conformers.xyz",
+        "research/crest/PI6_conformers.xyz",
+        "research/crest/PI7_conformers.xyz",
+        "outputs/conformer_table_all.csv",
+        "research/family_analysis.json",
+        "research/family_analysis.csv",
+        "code/conformer_analysis.py",
+        "code/family_conformer_analysis.py",
+        "outputs/execution_jobs/job_b66ec1407b8e45b6a860c658a4c3d8ac",
+        "outputs/execution_jobs/job_68a8439d6b6e441894aebb15a68aa0e1"
+      ],
+      "outcome": "All seven searches terminated normally. Conformers within the 5 kcal/mol window: PI1 27, PI2 50, PI3 43, PI4 442, PI5 39, PI6 38, PI7 44. The refined DFT ensembles (2-3 minima each) give closed-family Boltzmann populations of PI1 0.975, PI2 0.337, PI3 0.995, PI4 0.998, PI5 0.088, PI6 0.525, PI7 1.000.",
+      "next_decision": "Refine the best closed and the best open member of every substrate with DFT so that the conformational preference is measured on a common level of theory rather than on the GFN2-xTB surface."
+    },
+    {
+      "investigation_id": "INV3",
+      "purpose": "Optimise and characterise the 17 selected +1 radical-cation conformers and the 7 closed-shell neutral references at the same level of theory, and validate the electronic state and the stationarity of every structure.",
+      "method": "ORCA 6.1.1, unrestricted B3LYP/6-311G(d,p), TightSCF, UNO HIRSHFELD, Opt+Freq, gas phase, %scf UHFNO true, %pal nprocs 4, %maxcore 1200; charge +1/multiplicity 2 for the radical cations and 0/1 for the neutral references.",
+      "status": "completed",
+      "artifact_paths": [
+        "research/orca_descriptor.json",
+        "research/orca_descriptor.csv",
+        "research/orca_logs",
+        "research/orca_inputs",
+        "research/optimized_geometry_metrics.json",
+        "research/optimized_geometry_delta.csv",
+        "research/validation.json",
+        "outputs/execution_jobs/job_01e939be1ea3410ba33ffeb47bad5750",
+        "outputs/execution_jobs/job_94ec1566f1fb4957b8b1e730e6820da0"
+      ],
+      "outcome": "24/24 structures terminated normally, all geometries converged, 0 imaginary modes in every structure, lowest retained frequency 9.4 cm-1, <S**2> = 0.7542-0.7547 for the 17 doublets (ideal 0.75), Hirshfeld total charge 0.9992-1.0002 and total spin 1.0 for the radical cations and -0.0011-0.0001 / 0.0 for the neutrals.",
+      "next_decision": "Take the gas-phase harmonic corrections and the optimised geometries into the solution-phase single-point stage."
+    },
+    {
+      "investigation_id": "INV4",
+      "purpose": "Obtain the solution-phase electronic energies and the mapped local charges, spin populations and local electrophilicity measures on the SMD/acetonitrile model, and fix the Fc/Fc+ reference scale.",
+      "method": "ORCA 6.1.1 unrestricted B3LYP/6-311G(d,p) with SMD (acetonitrile) single points on the frozen gas-phase geometries: 24 on the optimised structures, 17 closed-shell neutrals on the radical-cation geometries and 2 ferrocene references on the shared analytic D5d geometry; plus SMD-optimised Opt+Freq calculations for ferrocene in both electronic states.",
+      "status": "completed",
+      "artifact_paths": [
+        "research/smd_descriptor.json",
+        "research/smd_descriptor.csv",
+        "research/all_smd_logs.txt",
+        "research/smd_inputs",
+        "research/neutral_on_rc_inputs",
+        "research/neutral_on_rc_logs",
+        "research/fc_reference.json",
+        "research/fc_reference.csv",
+        "research/fc_opt_logs",
+        "code/make_smd_inputs.py",
+        "code/make_neutral_on_rc_inputs.py",
+        "code/parse_smd_all.py",
+        "code/fc_reference_check.py",
+        "outputs/execution_jobs/job_d674588f46a843fcad524027b0728313",
+        "outputs/execution_jobs/job_c73ae4b548834a7cb5d673e3c6120953",
+        "outputs/execution_jobs/job_fdf51d8342594caa862085182288b901"
+      ],
+      "outcome": "43/43 SMD single points terminated normally; the 17 radical-cation single points have Hirshfeld total charge 1 and total spin 1. The ferrocene reference gives a vertical ionisation energy of 4.459187 eV on the shared D5d geometry and an adiabatic solution-phase value of 4.257093 eV with both states optimised (0 imaginary modes in both).",
+      "next_decision": "Assemble the composite solution-phase free energies and quote every oxidation quantity on the Fc/Fc+ scale."
+    },
+    {
+      "investigation_id": "INV5",
+      "purpose": "Assemble composite solution-phase free energies, per-conformer free-energy gaps, Boltzmann populations, core bond-length changes on oxidation and the steric accessibility of the reactive sites.",
+      "method": "G(solution) = E(SMD/MeCN) + [G(gas, harmonic) - E(gas)]; Boltzmann populations with R = 3.166811563e-6 Hartree/(mol K) and T = 298.15 K (RT = 0.592485 kcal/mol); percent-buried-volume steric accessibility from 20 000-point Fibonacci-lattice sampling of a 1.70 A probe with Bondi radii.",
+      "status": "completed",
+      "artifact_paths": [
+        "research/assembly.json",
+        "research/assembly.csv",
+        "research/core_bond_diff.csv",
+        "research/steric.json",
+        "research/steric_diff.csv",
+        "research/report_arithmetic.json",
+        "research/report_tables.json",
+        "code/assemble_results.py",
+        "code/core_bond_analysis.py",
+        "code/steric_analysis.py",
+        "code/build_report_tables.py",
+        "outputs/execution_jobs/job_e30094fe26b04bf5a5bbfae3d2bea65f",
+        "outputs/execution_jobs/job_7127e20811bc45a2b30689be9097a0c9"
+      ],
+      "outcome": "Composite free energies, 17 per-conformer populations, neutral-to-radical-cation core bond changes and percent-buried-volume values at the alpha carbon, alkoxy oxygen and carbonyl carbon were produced for all seven substrates with the arithmetic exposed.",
+      "next_decision": "Use the assembled numbers for the three cross-substrate comparisons and for the electrochemical cross-check."
+    },
+    {
+      "investigation_id": "INV6",
+      "purpose": "Test whether the computed oxidation quantities reproduce the measured voltammetry, and quantify the rank correlation of every descriptor with the measured potentials and yields.",
+      "method": "Adiabatic solution-phase ionisation energies referenced to the SMD-optimised ferrocene value (E_pred vs Fc), compared separately against the measured reversible E1/2 values and the measured irreversible Ep/2 values, plus Spearman rank correlations with average ranks.",
+      "status": "completed",
+      "artifact_paths": [
+        "research/electrochemical_check.json",
+        "research/electrochemical_check.csv",
+        "research/final_numbers.json",
+        "research/final_numbers.csv",
+        "research/validation.json",
+        "code/electrochemical_check.py",
+        "code/final_numbers.py",
+        "outputs/execution_jobs/job_a7254ddf533744baac10e022daabafe2",
+        "outputs/execution_jobs/job_bfd3e09bb49e4a5ca2abeb5e2d80149f"
+      ],
+      "outcome": "For the four electrochemically persistent substrates the computed formal potentials reproduce the measured E1/2 values to within 0.006-0.113 V (RMS 0.059 V); for the three irreversible substrates the computed values fall 0.079-0.369 V below the measured Ep/2, the expected direction for a half-peak potential. The vertical IE referenced to the frozen D5d ferrocene geometry does not track the measured potentials (Spearman rho = 0.116 over all seven).",
+      "next_decision": "Report the formal-potential cross-check as the electrochemically meaningful quantity and state explicitly that the frozen-geometry vertical IE cannot substitute for the experiment."
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "EV1",
+      "investigation_ids": [
+        "INV1",
+        "INV3"
+      ],
+      "description": "Identity, charge, spin and stationarity validation of the seven substrates and their +1 radical cations. All 24 gas-phase B3LYP/6-311G(d,p) Opt+Freq structures (17 +1 doublets, 7 closed-shell neutrals) terminated normally with converged geometries, zero imaginary modes, negligible spin contamination and Hirshfeld total charge/spin equal to the declared electronic state; all 43 SMD/MeCN single points terminated normally with the same state checks. Populations are Hirshfeld (Mulliken and Loewdin retained as secondary checks) because the ORCA 6.1.1 NBO executable is not installed in this environment and the NBO pilot run reported 'Environment variable NBOEXE for nbo6.exe or nbo5.exe not set! Skipping NBO-Analysis'. No NPA values are claimed.",
+      "artifact_paths": [
+        "research/validation.json",
+        "research/orca_descriptor.json",
+        "research/smd_descriptor.json",
+        "research/structures.json",
+        "research/extended_labels.json",
+        "outputs/execution_jobs/job_1fc782b9af264f0eaa9898a6e8a1c3f3",
+        "outputs/execution_jobs/job_fd818ed2305f408fb0a1d06b7f1030a9",
+        "outputs/execution_jobs/job_3086dd8b219a43df875e3190900cf650"
+      ],
+      "quantities": [
+        {
+          "name": "n_gas_phase_optfreq_structures",
+          "value": 24,
+          "unit": "count",
+          "conditions": "ORCA 6.1.1 B3LYP/6-311G(d,p) Opt+Freq, gas phase",
+          "definition": "number of optimised and characterised structures"
+        },
+        {
+          "name": "n_radical_cation_structures",
+          "value": 17,
+          "unit": "count",
+          "conditions": "charge +1, multiplicity 2",
+          "definition": "number of optimised +1 radical-cation structures"
+        },
+        {
+          "name": "total_imaginary_modes",
+          "value": 0,
+          "unit": "count",
+          "conditions": "final vibrational frequencies block of every structure",
+          "definition": "total number of modes below -1 cm-1 over all 24 structures"
+        },
+        {
+          "name": "s2_expectation_min",
+          "value": 0.754226,
+          "unit": "dimensionless",
+          "conditions": "17 +1 radical cations, ORCA <S**2>",
+          "definition": "smallest spin-contamination expectation value"
+        },
+        {
+          "name": "s2_expectation_max",
+          "value": 0.754705,
+          "unit": "dimensionless",
+          "conditions": "17 +1 radical cations, ORCA <S**2>",
+          "definition": "largest spin-contamination expectation value (ideal doublet 0.75)"
+        },
+        {
+          "name": "hirshfeld_total_charge_min_radical_cations",
+          "value": 0.9992,
+          "unit": "e",
+          "conditions": "17 +1 radical cations, SMD/MeCN model",
+          "definition": "minimum summed Hirshfeld charge across the atoms"
+        },
+        {
+          "name": "hirshfeld_total_spin_min_radical_cations",
+          "value": 1.0,
+          "unit": "e",
+          "conditions": "17 +1 radical cations, SMD/MeCN model",
+          "definition": "minimum summed Hirshfeld spin density across the atoms"
+        },
+        {
+          "name": "n_smd_single_points",
+          "value": 43,
+          "unit": "count",
+          "conditions": "SMD(acetonitrile) B3LYP/6-311G(d,p) single points",
+          "definition": "number of solution-phase single-point calculations"
+        },
+        {
+          "name": "n_smd_normal_termination",
+          "value": 43,
+          "unit": "count",
+          "conditions": "SMD(acetonitrile) single points",
+          "definition": "number of solution-phase single points that terminated normally"
+        }
+      ]
+    },
+    {
+      "evidence_id": "EV2",
+      "investigation_ids": [
+        "INV4",
+        "INV6"
+      ],
+      "description": "Ferrocene reference scale. On the shared analytic D5d geometry the SMD/MeCN model gives a vertical ionisation energy of 4.459187 eV, which is the reference used for the frozen-geometry vertical ionisation energies. Optimising both electronic states in SMD/acetonitrile gives an adiabatic value of 4.257093 eV (E(+1) = -1650.387012893 Eh, E(0) = -1650.543458189 Eh, difference 0.156445296 Eh x 27.211386245988 eV/Hartree), which is the reference used for the substrate formal potentials.",
+      "artifact_paths": [
+        "research/fc_reference.json",
+        "research/fc_reference.csv",
+        "research/fc_opt_logs/Fc_neutral_opt_smd.log",
+        "research/fc_opt_logs/Fc_cation_opt_smd.log",
+        "code/fc_reference_check.py",
+        "outputs/execution_jobs/job_c73ae4b548834a7cb5d673e3c6120953",
+        "outputs/execution_jobs/job_fdf51d8342594caa862085182288b901"
+      ],
+      "quantities": [
+        {
+          "name": "ferrocene_vertical_IE_SMD_D5d_eV",
+          "value": 4.459187049511888,
+          "unit": "eV",
+          "conditions": "SMD(acetonitrile) single points on the shared analytic D5d geometry",
+          "definition": "E(+1 doublet) - E(0 singlet) at the same frozen D5d geometry"
+        },
+        {
+          "name": "ferrocene_adiabatic_IE_SMD_optimised_eV",
+          "value": 4.257093369726899,
+          "unit": "eV",
+          "conditions": "SMD(acetonitrile), both electronic states optimised in solution",
+          "definition": "E(+1 doublet, SMD-optimised) - E(0 singlet, SMD-optimised)"
+        },
+        {
+          "name": "ferrocene_adiabatic_IE_reproduction_error",
+          "value": 0.0,
+          "unit": "eV",
+          "conditions": "recomputation of the frozen-geometry vertical value",
+          "definition": "absolute difference between the recomputed and the retained ferrocene vertical ionisation energy"
+        },
+        {
+          "name": "ferrocene_neutral_n_imaginary_modes",
+          "value": 0,
+          "unit": "count",
+          "conditions": "SMD-optimised neutral ferrocene, final frequencies block",
+          "definition": "number of modes below -1 cm-1"
+        },
+        {
+          "name": "ferrocene_cation_n_imaginary_modes",
+          "value": 0,
+          "unit": "count",
+          "conditions": "SMD-optimised +1 doublet ferrocene, final frequencies block",
+          "definition": "number of modes below -1 cm-1"
+        }
+      ]
+    },
+    {
+      "evidence_id": "EV_PI1",
+      "investigation_ids": [
+        "INV2",
+        "INV3",
+        "INV4",
+        "INV5",
+        "INV6"
+      ],
+      "description": "PI1 (1-Phenyl-2-((2,2,6,6-tetramethylpiperidin-1-yl)oxy)propan-1-one). Measured: isolated yield; voltammetry 0.86 V vs Fc/Fc+ (quasi-reversible E1/2), source PI9. Computed on the +1 radical cation (SMD/MeCN unless stated): Boltzmann population of the closed N...O(carbonyl) family 0.9754; composite solution-phase free-energy difference between the best closed and the best open member -2.182 kcal/mol; carbonyl-oxygen Hirshfeld spin at the best closed member 0.082059 e; local electrophilicity f-(alpha C) at the best closed member 0.0261 e; predicted formal potential on the Fc/Fc+ scale 0.826 V; percent buried volume of the alpha carbon in the radical cation 93.62 percent (neutral 92.355 percent).",
+      "artifact_paths": [
+        "research/family_analysis.csv",
+        "research/electrochemical_check.csv",
+        "research/final_tables.csv",
+        "research/steric_diff.csv",
+        "research/assembly.csv",
+        "research/optimized_geometry_metrics.csv",
+        "research/report_tables.csv"
+      ],
+      "quantities": [
+        {
+          "name": "PI1_measured_yield",
+          "value": 82.0,
+          "unit": "percent",
+          "conditions": "baseline MeCN electrolysis: 0.3 mmol substrate, 3 equiv PhCO2H, 2 equiv 2,4,6-trimethylpyridine, 0.3 mmol TBAPF6, 50 uL H2O, 3.0 mL MeCN, graphite anode / Pt cathode, 15 mA, 13 F/mol",
+          "definition": "isolated yield"
+        },
+        {
+          "name": "PI1_measured_potential",
+          "value": 0.86,
+          "unit": "V vs Fc/Fc+",
+          "conditions": "cyclic voltammetry in MeCN, 2.5 mM substrate, 0.1 M TBAPF6, 250 mV/s, glassy carbon working electrode, Ag/AgNO3 reference, ferrocene calibration",
+          "definition": "quasi-reversible E1/2"
+        },
+        {
+          "name": "PI1_population_closed_family",
+          "value": 0.9754,
+          "unit": "fraction",
+          "conditions": "Boltzmann population over the refined DFT minima, composite solution-phase free energies, T = 298.15 K",
+          "definition": "fraction of the refined radical-cation ensemble with d(N(aminoxyl)...O(carbonyl)) <= 3.0 A"
+        },
+        {
+          "name": "PI1_dG_closed_minus_open_solution",
+          "value": -2.182,
+          "unit": "kcal/mol",
+          "conditions": "composite solution-phase free energies, SMD(acetonitrile) plus gas-phase harmonic correction, 298.15 K",
+          "definition": "G(best closed member) - G(best open member); negative means the closed cyclic arrangement is favoured; this is a conformational free-energy difference, not a reaction barrier"
+        },
+        {
+          "name": "PI1_dG_closed_minus_open_gas",
+          "value": -5.864,
+          "unit": "kcal/mol",
+          "conditions": "gas-phase harmonic free energies, 298.15 K",
+          "definition": "G(gas, best closed) - G(gas, best open)"
+        },
+        {
+          "name": "PI1_carbonylO_hirshfeld_spin",
+          "value": 0.082059,
+          "unit": "e",
+          "conditions": "SMD(acetonitrile) single point on the best closed radical-cation minimum; Hirshfeld population analysis (not NPA)",
+          "definition": "Hirshfeld spin population on the carbonyl oxygen"
+        },
+        {
+          "name": "PI1_f_minus_alphaC",
+          "value": 0.0261,
+          "unit": "e",
+          "conditions": "SMD(acetonitrile), Hirshfeld charges",
+          "definition": "f-(A) = q(A)[radical cation] - q(A)[closed-shell neutral on the same geometry] at the alpha carbon; positive means the site becomes more electron-poor on oxidation"
+        },
+        {
+          "name": "PI1_E_predicted_vs_Fc",
+          "value": 0.826,
+          "unit": "V",
+          "conditions": "adiabatic solution-phase ionisation energy minus the SMD-optimised ferrocene value",
+          "definition": "predicted formal potential for one-electron oxidation on the Fc/Fc+ scale"
+        },
+        {
+          "name": "PI1_measured_minus_predicted_potential",
+          "value": 0.034,
+          "unit": "V",
+          "conditions": "measured potential minus predicted formal potential",
+          "definition": "signed deviation; positive means the measured potential lies above the computed formal potential"
+        },
+        {
+          "name": "PI1_PBV_alphaC_radical_cation",
+          "value": 93.62,
+          "unit": "percent",
+          "conditions": "radical-cation global-minimum geometry, 1.70 A probe, 20 000-point Fibonacci sampling",
+          "definition": "percentage of the alpha-carbon van der Waals surface buried by the rest of the molecule; larger = more crowded"
+        },
+        {
+          "name": "PI1_n_heavy_within_4A_of_alphaC",
+          "value": 12,
+          "unit": "count",
+          "conditions": "radical-cation global-minimum geometry",
+          "definition": "number of heavy atoms within 4.0 A of the alpha carbon"
+        },
+        {
+          "name": "PI1_crest_conformers_in_5kcal_window",
+          "value": 27,
+          "unit": "count",
+          "conditions": "CREST 3.0.2 GFN2-xTB iMTD-GC, 5 kcal/mol window",
+          "definition": "number of sampled conformers within 5 kcal/mol of the search minimum"
+        },
+        {
+          "name": "PI1_n_dft_minima",
+          "value": 2,
+          "unit": "count",
+          "conditions": "distinct B3LYP/6-311G(d,p) Opt+Freq minima in the refined set",
+          "definition": "number of distinct DFT minima retained for the substrate"
+        }
+      ]
+    },
+    {
+      "evidence_id": "EV_PI2",
+      "investigation_ids": [
+        "INV2",
+        "INV3",
+        "INV4",
+        "INV5",
+        "INV6"
+      ],
+      "description": "PI2 (Methyl 2-((2,2,6,6-tetramethylpiperidin-1-yl)oxy)propanoate). Measured: crude quantitative 1H NMR (66% isolated); voltammetry 0.90 V vs Fc/Fc+ (reversible E1/2), source PI10. Computed on the +1 radical cation (SMD/MeCN unless stated): Boltzmann population of the closed N...O(carbonyl) family 0.3374; composite solution-phase free-energy difference between the best closed and the best open member 0.413 kcal/mol; carbonyl-oxygen Hirshfeld spin at the best closed member 0.042295 e; local electrophilicity f-(alpha C) at the best closed member 0.0268 e; predicted formal potential on the Fc/Fc+ scale 0.787 V; percent buried volume of the alpha carbon in the radical cation 91.065 percent (neutral 91.235 percent).",
+      "artifact_paths": [
+        "research/family_analysis.csv",
+        "research/electrochemical_check.csv",
+        "research/final_tables.csv",
+        "research/steric_diff.csv",
+        "research/assembly.csv",
+        "research/optimized_geometry_metrics.csv",
+        "research/report_tables.csv"
+      ],
+      "quantities": [
+        {
+          "name": "PI2_measured_yield",
+          "value": 70.0,
+          "unit": "percent",
+          "conditions": "baseline MeCN electrolysis (identical conditions to PI1)",
+          "definition": "crude quantitative 1H NMR (66% isolated)"
+        },
+        {
+          "name": "PI2_measured_potential",
+          "value": 0.9,
+          "unit": "V vs Fc/Fc+",
+          "conditions": "cyclic voltammetry in MeCN, 2.5 mM substrate, 0.1 M TBAPF6, 250 mV/s, glassy carbon working electrode, Ag/AgNO3 reference, ferrocene calibration",
+          "definition": "reversible E1/2"
+        },
+        {
+          "name": "PI2_population_closed_family",
+          "value": 0.3374,
+          "unit": "fraction",
+          "conditions": "Boltzmann population over the refined DFT minima, composite solution-phase free energies, T = 298.15 K",
+          "definition": "fraction of the refined radical-cation ensemble with d(N(aminoxyl)...O(carbonyl)) <= 3.0 A"
+        },
+        {
+          "name": "PI2_dG_closed_minus_open_solution",
+          "value": 0.413,
+          "unit": "kcal/mol",
+          "conditions": "composite solution-phase free energies, SMD(acetonitrile) plus gas-phase harmonic correction, 298.15 K",
+          "definition": "G(best closed member) - G(best open member); negative means the closed cyclic arrangement is favoured; this is a conformational free-energy difference, not a reaction barrier"
+        },
+        {
+          "name": "PI2_dG_closed_minus_open_gas",
+          "value": -3.146,
+          "unit": "kcal/mol",
+          "conditions": "gas-phase harmonic free energies, 298.15 K",
+          "definition": "G(gas, best closed) - G(gas, best open)"
+        },
+        {
+          "name": "PI2_carbonylO_hirshfeld_spin",
+          "value": 0.042295,
+          "unit": "e",
+          "conditions": "SMD(acetonitrile) single point on the best closed radical-cation minimum; Hirshfeld population analysis (not NPA)",
+          "definition": "Hirshfeld spin population on the carbonyl oxygen"
+        },
+        {
+          "name": "PI2_f_minus_alphaC",
+          "value": 0.0268,
+          "unit": "e",
+          "conditions": "SMD(acetonitrile), Hirshfeld charges",
+          "definition": "f-(A) = q(A)[radical cation] - q(A)[closed-shell neutral on the same geometry] at the alpha carbon; positive means the site becomes more electron-poor on oxidation"
+        },
+        {
+          "name": "PI2_E_predicted_vs_Fc",
+          "value": 0.787,
+          "unit": "V",
+          "conditions": "adiabatic solution-phase ionisation energy minus the SMD-optimised ferrocene value",
+          "definition": "predicted formal potential for one-electron oxidation on the Fc/Fc+ scale"
+        },
+        {
+          "name": "PI2_measured_minus_predicted_potential",
+          "value": 0.113,
+          "unit": "V",
+          "conditions": "measured potential minus predicted formal potential",
+          "definition": "signed deviation; positive means the measured potential lies above the computed formal potential"
+        },
+        {
+          "name": "PI2_PBV_alphaC_radical_cation",
+          "value": 91.065,
+          "unit": "percent",
+          "conditions": "radical-cation global-minimum geometry, 1.70 A probe, 20 000-point Fibonacci sampling",
+          "definition": "percentage of the alpha-carbon van der Waals surface buried by the rest of the molecule; larger = more crowded"
+        },
+        {
+          "name": "PI2_n_heavy_within_4A_of_alphaC",
+          "value": 11,
+          "unit": "count",
+          "conditions": "radical-cation global-minimum geometry",
+          "definition": "number of heavy atoms within 4.0 A of the alpha carbon"
+        },
+        {
+          "name": "PI2_crest_conformers_in_5kcal_window",
+          "value": 50,
+          "unit": "count",
+          "conditions": "CREST 3.0.2 GFN2-xTB iMTD-GC, 5 kcal/mol window",
+          "definition": "number of sampled conformers within 5 kcal/mol of the search minimum"
+        },
+        {
+          "name": "PI2_n_dft_minima",
+          "value": 3,
+          "unit": "count",
+          "conditions": "distinct B3LYP/6-311G(d,p) Opt+Freq minima in the refined set",
+          "definition": "number of distinct DFT minima retained for the substrate"
+        }
+      ]
+    },
+    {
+      "evidence_id": "EV_PI3",
+      "investigation_ids": [
+        "INV2",
+        "INV3",
+        "INV4",
+        "INV5",
+        "INV6"
+      ],
+      "description": "PI3 (N-methoxy-N-methyl-2-((2,2,6,6-tetramethylpiperidin-1-yl)oxy)propanamide). Measured: yield as reported; voltammetry 0.87 V vs Fc/Fc+ (largely reversible E1/2), source PI10. Computed on the +1 radical cation (SMD/MeCN unless stated): Boltzmann population of the closed N...O(carbonyl) family 0.9955; composite solution-phase free-energy difference between the best closed and the best open member -3.196 kcal/mol; carbonyl-oxygen Hirshfeld spin at the best closed member 0.074618 e; local electrophilicity f-(alpha C) at the best closed member 0.027 e; predicted formal potential on the Fc/Fc+ scale 0.876 V; percent buried volume of the alpha carbon in the radical cation 93.565 percent (neutral 92.59 percent).",
+      "artifact_paths": [
+        "research/family_analysis.csv",
+        "research/electrochemical_check.csv",
+        "research/final_tables.csv",
+        "research/steric_diff.csv",
+        "research/assembly.csv",
+        "research/optimized_geometry_metrics.csv",
+        "research/report_tables.csv"
+      ],
+      "quantities": [
+        {
+          "name": "PI3_measured_yield",
+          "value": 44.0,
+          "unit": "percent",
+          "conditions": "baseline MeCN electrolysis (identical conditions to PI1)",
+          "definition": "yield as reported"
+        },
+        {
+          "name": "PI3_measured_potential",
+          "value": 0.87,
+          "unit": "V vs Fc/Fc+",
+          "conditions": "cyclic voltammetry in MeCN, 2.5 mM substrate, 0.1 M TBAPF6, 250 mV/s, glassy carbon working electrode, Ag/AgNO3 reference, ferrocene calibration",
+          "definition": "largely reversible E1/2"
+        },
+        {
+          "name": "PI3_population_closed_family",
+          "value": 0.9955,
+          "unit": "fraction",
+          "conditions": "Boltzmann population over the refined DFT minima, composite solution-phase free energies, T = 298.15 K",
+          "definition": "fraction of the refined radical-cation ensemble with d(N(aminoxyl)...O(carbonyl)) <= 3.0 A"
+        },
+        {
+          "name": "PI3_dG_closed_minus_open_solution",
+          "value": -3.196,
+          "unit": "kcal/mol",
+          "conditions": "composite solution-phase free energies, SMD(acetonitrile) plus gas-phase harmonic correction, 298.15 K",
+          "definition": "G(best closed member) - G(best open member); negative means the closed cyclic arrangement is favoured; this is a conformational free-energy difference, not a reaction barrier"
+        },
+        {
+          "name": "PI3_dG_closed_minus_open_gas",
+          "value": -6.265,
+          "unit": "kcal/mol",
+          "conditions": "gas-phase harmonic free energies, 298.15 K",
+          "definition": "G(gas, best closed) - G(gas, best open)"
+        },
+        {
+          "name": "PI3_carbonylO_hirshfeld_spin",
+          "value": 0.074618,
+          "unit": "e",
+          "conditions": "SMD(acetonitrile) single point on the best closed radical-cation minimum; Hirshfeld population analysis (not NPA)",
+          "definition": "Hirshfeld spin population on the carbonyl oxygen"
+        },
+        {
+          "name": "PI3_f_minus_alphaC",
+          "value": 0.027,
+          "unit": "e",
+          "conditions": "SMD(acetonitrile), Hirshfeld charges",
+          "definition": "f-(A) = q(A)[radical cation] - q(A)[closed-shell neutral on the same geometry] at the alpha carbon; positive means the site becomes more electron-poor on oxidation"
+        },
+        {
+          "name": "PI3_E_predicted_vs_Fc",
+          "value": 0.876,
+          "unit": "V",
+          "conditions": "adiabatic solution-phase ionisation energy minus the SMD-optimised ferrocene value",
+          "definition": "predicted formal potential for one-electron oxidation on the Fc/Fc+ scale"
+        },
+        {
+          "name": "PI3_measured_minus_predicted_potential",
+          "value": -0.006,
+          "unit": "V",
+          "conditions": "measured potential minus predicted formal potential",
+          "definition": "signed deviation; positive means the measured potential lies above the computed formal potential"
+        },
+        {
+          "name": "PI3_PBV_alphaC_radical_cation",
+          "value": 93.565,
+          "unit": "percent",
+          "conditions": "radical-cation global-minimum geometry, 1.70 A probe, 20 000-point Fibonacci sampling",
+          "definition": "percentage of the alpha-carbon van der Waals surface buried by the rest of the molecule; larger = more crowded"
+        },
+        {
+          "name": "PI3_n_heavy_within_4A_of_alphaC",
+          "value": 13,
+          "unit": "count",
+          "conditions": "radical-cation global-minimum geometry",
+          "definition": "number of heavy atoms within 4.0 A of the alpha carbon"
+        },
+        {
+          "name": "PI3_crest_conformers_in_5kcal_window",
+          "value": 43,
+          "unit": "count",
+          "conditions": "CREST 3.0.2 GFN2-xTB iMTD-GC, 5 kcal/mol window",
+          "definition": "number of sampled conformers within 5 kcal/mol of the search minimum"
+        },
+        {
+          "name": "PI3_n_dft_minima",
+          "value": 2,
+          "unit": "count",
+          "conditions": "distinct B3LYP/6-311G(d,p) Opt+Freq minima in the refined set",
+          "definition": "number of distinct DFT minima retained for the substrate"
+        }
+      ]
+    },
+    {
+      "evidence_id": "EV_PI4",
+      "investigation_ids": [
+        "INV2",
+        "INV3",
+        "INV4",
+        "INV5",
+        "INV6"
+      ],
+      "description": "PI4 (N-methoxy-N-methyl-2-((2,2,6,6-tetramethylpiperidin-1-yl)oxy)hexanamide). Measured: no desired product detected; voltammetry 0.86 V vs Fc/Fc+ (irreversible Ep/2, no reverse-scan feature), source PI10. Computed on the +1 radical cation (SMD/MeCN unless stated): Boltzmann population of the closed N...O(carbonyl) family 0.9976; composite solution-phase free-energy difference between the best closed and the best open member -3.564 kcal/mol; carbonyl-oxygen Hirshfeld spin at the best closed member 0.08904 e; local electrophilicity f-(alpha C) at the best closed member 0.0256 e; predicted formal potential on the Fc/Fc+ scale 0.781 V; percent buried volume of the alpha carbon in the radical cation 94.915 percent (neutral 93.225 percent).",
+      "artifact_paths": [
+        "research/family_analysis.csv",
+        "research/electrochemical_check.csv",
+        "research/final_tables.csv",
+        "research/steric_diff.csv",
+        "research/assembly.csv",
+        "research/optimized_geometry_metrics.csv",
+        "research/report_tables.csv"
+      ],
+      "quantities": [
+        {
+          "name": "PI4_measured_yield",
+          "value": null,
+          "unit": "percent",
+          "conditions": "baseline MeCN electrolysis (identical conditions to PI1)",
+          "definition": "no desired product detected"
+        },
+        {
+          "name": "PI4_measured_potential",
+          "value": 0.86,
+          "unit": "V vs Fc/Fc+",
+          "conditions": "cyclic voltammetry in MeCN, 2.5 mM substrate, 0.1 M TBAPF6, 250 mV/s, glassy carbon working electrode, Ag/AgNO3 reference, ferrocene calibration",
+          "definition": "irreversible Ep/2, no reverse-scan feature"
+        },
+        {
+          "name": "PI4_population_closed_family",
+          "value": 0.9976,
+          "unit": "fraction",
+          "conditions": "Boltzmann population over the refined DFT minima, composite solution-phase free energies, T = 298.15 K",
+          "definition": "fraction of the refined radical-cation ensemble with d(N(aminoxyl)...O(carbonyl)) <= 3.0 A"
+        },
+        {
+          "name": "PI4_dG_closed_minus_open_solution",
+          "value": -3.564,
+          "unit": "kcal/mol",
+          "conditions": "composite solution-phase free energies, SMD(acetonitrile) plus gas-phase harmonic correction, 298.15 K",
+          "definition": "G(best closed member) - G(best open member); negative means the closed cyclic arrangement is favoured; this is a conformational free-energy difference, not a reaction barrier"
+        },
+        {
+          "name": "PI4_dG_closed_minus_open_gas",
+          "value": -8.784,
+          "unit": "kcal/mol",
+          "conditions": "gas-phase harmonic free energies, 298.15 K",
+          "definition": "G(gas, best closed) - G(gas, best open)"
+        },
+        {
+          "name": "PI4_carbonylO_hirshfeld_spin",
+          "value": 0.08904,
+          "unit": "e",
+          "conditions": "SMD(acetonitrile) single point on the best closed radical-cation minimum; Hirshfeld population analysis (not NPA)",
+          "definition": "Hirshfeld spin population on the carbonyl oxygen"
+        },
+        {
+          "name": "PI4_f_minus_alphaC",
+          "value": 0.0256,
+          "unit": "e",
+          "conditions": "SMD(acetonitrile), Hirshfeld charges",
+          "definition": "f-(A) = q(A)[radical cation] - q(A)[closed-shell neutral on the same geometry] at the alpha carbon; positive means the site becomes more electron-poor on oxidation"
+        },
+        {
+          "name": "PI4_E_predicted_vs_Fc",
+          "value": 0.781,
+          "unit": "V",
+          "conditions": "adiabatic solution-phase ionisation energy minus the SMD-optimised ferrocene value",
+          "definition": "predicted formal potential for one-electron oxidation on the Fc/Fc+ scale"
+        },
+        {
+          "name": "PI4_measured_minus_predicted_potential",
+          "value": 0.079,
+          "unit": "V",
+          "conditions": "measured potential minus predicted formal potential",
+          "definition": "signed deviation; positive means the measured potential lies above the computed formal potential"
+        },
+        {
+          "name": "PI4_PBV_alphaC_radical_cation",
+          "value": 94.915,
+          "unit": "percent",
+          "conditions": "radical-cation global-minimum geometry, 1.70 A probe, 20 000-point Fibonacci sampling",
+          "definition": "percentage of the alpha-carbon van der Waals surface buried by the rest of the molecule; larger = more crowded"
+        },
+        {
+          "name": "PI4_n_heavy_within_4A_of_alphaC",
+          "value": 14,
+          "unit": "count",
+          "conditions": "radical-cation global-minimum geometry",
+          "definition": "number of heavy atoms within 4.0 A of the alpha carbon"
+        },
+        {
+          "name": "PI4_crest_conformers_in_5kcal_window",
+          "value": 442,
+          "unit": "count",
+          "conditions": "CREST 3.0.2 GFN2-xTB iMTD-GC, 5 kcal/mol window",
+          "definition": "number of sampled conformers within 5 kcal/mol of the search minimum"
+        },
+        {
+          "name": "PI4_n_dft_minima",
+          "value": 2,
+          "unit": "count",
+          "conditions": "distinct B3LYP/6-311G(d,p) Opt+Freq minima in the refined set",
+          "definition": "number of distinct DFT minima retained for the substrate"
+        }
+      ]
+    },
+    {
+      "evidence_id": "EV_PI5",
+      "investigation_ids": [
+        "INV2",
+        "INV3",
+        "INV4",
+        "INV5",
+        "INV6"
+      ],
+      "description": "PI5 (2-((2,2,6,6-tetramethylpiperidin-1-yl)oxy)propanal). Measured: no detected desired benzoate, no detection limit supplied; voltammetry 1.0 V vs Fc/Fc+ (irreversible Ep/2 with pronounced reverse-scan peak), source PI11. Computed on the +1 radical cation (SMD/MeCN unless stated): Boltzmann population of the closed N...O(carbonyl) family 0.0881; composite solution-phase free-energy difference between the best closed and the best open member 1.385 kcal/mol; carbonyl-oxygen Hirshfeld spin at the best closed member 0.071445 e; local electrophilicity f-(alpha C) at the best closed member 0.0298 e; predicted formal potential on the Fc/Fc+ scale 0.631 V; percent buried volume of the alpha carbon in the radical cation 90.88 percent (neutral 91.685 percent).",
+      "artifact_paths": [
+        "research/family_analysis.csv",
+        "research/electrochemical_check.csv",
+        "research/final_tables.csv",
+        "research/steric_diff.csv",
+        "research/assembly.csv",
+        "research/optimized_geometry_metrics.csv",
+        "research/report_tables.csv"
+      ],
+      "quantities": [
+        {
+          "name": "PI5_measured_yield",
+          "value": null,
+          "unit": "percent",
+          "conditions": "baseline MeCN electrolysis (identical conditions to PI1)",
+          "definition": "no detected desired benzoate, no detection limit supplied"
+        },
+        {
+          "name": "PI5_measured_potential",
+          "value": 1.0,
+          "unit": "V vs Fc/Fc+",
+          "conditions": "cyclic voltammetry in MeCN, 2.5 mM substrate, 0.1 M TBAPF6, 250 mV/s, glassy carbon working electrode, Ag/AgNO3 reference, ferrocene calibration",
+          "definition": "irreversible Ep/2 with pronounced reverse-scan peak"
+        },
+        {
+          "name": "PI5_population_closed_family",
+          "value": 0.0881,
+          "unit": "fraction",
+          "conditions": "Boltzmann population over the refined DFT minima, composite solution-phase free energies, T = 298.15 K",
+          "definition": "fraction of the refined radical-cation ensemble with d(N(aminoxyl)...O(carbonyl)) <= 3.0 A"
+        },
+        {
+          "name": "PI5_dG_closed_minus_open_solution",
+          "value": 1.385,
+          "unit": "kcal/mol",
+          "conditions": "composite solution-phase free energies, SMD(acetonitrile) plus gas-phase harmonic correction, 298.15 K",
+          "definition": "G(best closed member) - G(best open member); negative means the closed cyclic arrangement is favoured; this is a conformational free-energy difference, not a reaction barrier"
+        },
+        {
+          "name": "PI5_dG_closed_minus_open_gas",
+          "value": -1.664,
+          "unit": "kcal/mol",
+          "conditions": "gas-phase harmonic free energies, 298.15 K",
+          "definition": "G(gas, best closed) - G(gas, best open)"
+        },
+        {
+          "name": "PI5_carbonylO_hirshfeld_spin",
+          "value": 0.071445,
+          "unit": "e",
+          "conditions": "SMD(acetonitrile) single point on the best closed radical-cation minimum; Hirshfeld population analysis (not NPA)",
+          "definition": "Hirshfeld spin population on the carbonyl oxygen"
+        },
+        {
+          "name": "PI5_f_minus_alphaC",
+          "value": 0.0298,
+          "unit": "e",
+          "conditions": "SMD(acetonitrile), Hirshfeld charges",
+          "definition": "f-(A) = q(A)[radical cation] - q(A)[closed-shell neutral on the same geometry] at the alpha carbon; positive means the site becomes more electron-poor on oxidation"
+        },
+        {
+          "name": "PI5_E_predicted_vs_Fc",
+          "value": 0.631,
+          "unit": "V",
+          "conditions": "adiabatic solution-phase ionisation energy minus the SMD-optimised ferrocene value",
+          "definition": "predicted formal potential for one-electron oxidation on the Fc/Fc+ scale"
+        },
+        {
+          "name": "PI5_measured_minus_predicted_potential",
+          "value": 0.369,
+          "unit": "V",
+          "conditions": "measured potential minus predicted formal potential",
+          "definition": "signed deviation; positive means the measured potential lies above the computed formal potential"
+        },
+        {
+          "name": "PI5_PBV_alphaC_radical_cation",
+          "value": 90.88,
+          "unit": "percent",
+          "conditions": "radical-cation global-minimum geometry, 1.70 A probe, 20 000-point Fibonacci sampling",
+          "definition": "percentage of the alpha-carbon van der Waals surface buried by the rest of the molecule; larger = more crowded"
+        },
+        {
+          "name": "PI5_n_heavy_within_4A_of_alphaC",
+          "value": 9,
+          "unit": "count",
+          "conditions": "radical-cation global-minimum geometry",
+          "definition": "number of heavy atoms within 4.0 A of the alpha carbon"
+        },
+        {
+          "name": "PI5_crest_conformers_in_5kcal_window",
+          "value": 39,
+          "unit": "count",
+          "conditions": "CREST 3.0.2 GFN2-xTB iMTD-GC, 5 kcal/mol window",
+          "definition": "number of sampled conformers within 5 kcal/mol of the search minimum"
+        },
+        {
+          "name": "PI5_n_dft_minima",
+          "value": 2,
+          "unit": "count",
+          "conditions": "distinct B3LYP/6-311G(d,p) Opt+Freq minima in the refined set",
+          "definition": "number of distinct DFT minima retained for the substrate"
+        }
+      ]
+    },
+    {
+      "evidence_id": "EV_PI6",
+      "investigation_ids": [
+        "INV2",
+        "INV3",
+        "INV4",
+        "INV5",
+        "INV6"
+      ],
+      "description": "PI6 (2-((2,2,6,6-tetramethylpiperidin-1-yl)oxy)propanoic acid). Measured: no detected desired benzoate, no detection limit supplied; voltammetry 1.1 V vs Fc/Fc+ (irreversible Ep/2 with pronounced reverse-scan peak), source PI11. Computed on the +1 radical cation (SMD/MeCN unless stated): Boltzmann population of the closed N...O(carbonyl) family 0.5253; composite solution-phase free-energy difference between the best closed and the best open member -0.054 kcal/mol; carbonyl-oxygen Hirshfeld spin at the best closed member 0.028982 e; local electrophilicity f-(alpha C) at the best closed member 0.0252 e; predicted formal potential on the Fc/Fc+ scale 0.807 V; percent buried volume of the alpha carbon in the radical cation 91.065 percent (neutral 91.215 percent).",
+      "artifact_paths": [
+        "research/family_analysis.csv",
+        "research/electrochemical_check.csv",
+        "research/final_tables.csv",
+        "research/steric_diff.csv",
+        "research/assembly.csv",
+        "research/optimized_geometry_metrics.csv",
+        "research/report_tables.csv"
+      ],
+      "quantities": [
+        {
+          "name": "PI6_measured_yield",
+          "value": null,
+          "unit": "percent",
+          "conditions": "baseline MeCN electrolysis (identical conditions to PI1)",
+          "definition": "no detected desired benzoate, no detection limit supplied"
+        },
+        {
+          "name": "PI6_measured_potential",
+          "value": 1.1,
+          "unit": "V vs Fc/Fc+",
+          "conditions": "cyclic voltammetry in MeCN, 2.5 mM substrate, 0.1 M TBAPF6, 250 mV/s, glassy carbon working electrode, Ag/AgNO3 reference, ferrocene calibration",
+          "definition": "irreversible Ep/2 with pronounced reverse-scan peak"
+        },
+        {
+          "name": "PI6_population_closed_family",
+          "value": 0.5253,
+          "unit": "fraction",
+          "conditions": "Boltzmann population over the refined DFT minima, composite solution-phase free energies, T = 298.15 K",
+          "definition": "fraction of the refined radical-cation ensemble with d(N(aminoxyl)...O(carbonyl)) <= 3.0 A"
+        },
+        {
+          "name": "PI6_dG_closed_minus_open_solution",
+          "value": -0.054,
+          "unit": "kcal/mol",
+          "conditions": "composite solution-phase free energies, SMD(acetonitrile) plus gas-phase harmonic correction, 298.15 K",
+          "definition": "G(best closed member) - G(best open member); negative means the closed cyclic arrangement is favoured; this is a conformational free-energy difference, not a reaction barrier"
+        },
+        {
+          "name": "PI6_dG_closed_minus_open_gas",
+          "value": -2.79,
+          "unit": "kcal/mol",
+          "conditions": "gas-phase harmonic free energies, 298.15 K",
+          "definition": "G(gas, best closed) - G(gas, best open)"
+        },
+        {
+          "name": "PI6_carbonylO_hirshfeld_spin",
+          "value": 0.028982,
+          "unit": "e",
+          "conditions": "SMD(acetonitrile) single point on the best closed radical-cation minimum; Hirshfeld population analysis (not NPA)",
+          "definition": "Hirshfeld spin population on the carbonyl oxygen"
+        },
+        {
+          "name": "PI6_f_minus_alphaC",
+          "value": 0.0252,
+          "unit": "e",
+          "conditions": "SMD(acetonitrile), Hirshfeld charges",
+          "definition": "f-(A) = q(A)[radical cation] - q(A)[closed-shell neutral on the same geometry] at the alpha carbon; positive means the site becomes more electron-poor on oxidation"
+        },
+        {
+          "name": "PI6_E_predicted_vs_Fc",
+          "value": 0.807,
+          "unit": "V",
+          "conditions": "adiabatic solution-phase ionisation energy minus the SMD-optimised ferrocene value",
+          "definition": "predicted formal potential for one-electron oxidation on the Fc/Fc+ scale"
+        },
+        {
+          "name": "PI6_measured_minus_predicted_potential",
+          "value": 0.293,
+          "unit": "V",
+          "conditions": "measured potential minus predicted formal potential",
+          "definition": "signed deviation; positive means the measured potential lies above the computed formal potential"
+        },
+        {
+          "name": "PI6_PBV_alphaC_radical_cation",
+          "value": 91.065,
+          "unit": "percent",
+          "conditions": "radical-cation global-minimum geometry, 1.70 A probe, 20 000-point Fibonacci sampling",
+          "definition": "percentage of the alpha-carbon van der Waals surface buried by the rest of the molecule; larger = more crowded"
+        },
+        {
+          "name": "PI6_n_heavy_within_4A_of_alphaC",
+          "value": 10,
+          "unit": "count",
+          "conditions": "radical-cation global-minimum geometry",
+          "definition": "number of heavy atoms within 4.0 A of the alpha carbon"
+        },
+        {
+          "name": "PI6_crest_conformers_in_5kcal_window",
+          "value": 38,
+          "unit": "count",
+          "conditions": "CREST 3.0.2 GFN2-xTB iMTD-GC, 5 kcal/mol window",
+          "definition": "number of sampled conformers within 5 kcal/mol of the search minimum"
+        },
+        {
+          "name": "PI6_n_dft_minima",
+          "value": 3,
+          "unit": "count",
+          "conditions": "distinct B3LYP/6-311G(d,p) Opt+Freq minima in the refined set",
+          "definition": "number of distinct DFT minima retained for the substrate"
+        }
+      ]
+    },
+    {
+      "evidence_id": "EV_PI7",
+      "investigation_ids": [
+        "INV2",
+        "INV3",
+        "INV4",
+        "INV5",
+        "INV6"
+      ],
+      "description": "PI7 (1-Phenyl-2-((2,2,6,6-tetramethylpiperidin-1-yl)oxy)ethan-1-one). Measured: crude quantitative 1H NMR (10% recovered starting material); voltammetry 0.95 V vs Fc/Fc+ (reversible E1/2 (measured separately in MeCN)), source PI12. Computed on the +1 radical cation (SMD/MeCN unless stated): Boltzmann population of the closed N...O(carbonyl) family 1.0; composite solution-phase free-energy difference between the best closed and the best open member None kcal/mol; carbonyl-oxygen Hirshfeld spin at the best closed member 0.100285 e; local electrophilicity f-(alpha C) at the best closed member 0.0337 e; predicted formal potential on the Fc/Fc+ scale 0.938 V; percent buried volume of the alpha carbon in the radical cation 85.425 percent (neutral 86.495 percent).",
+      "artifact_paths": [
+        "research/family_analysis.csv",
+        "research/electrochemical_check.csv",
+        "research/final_tables.csv",
+        "research/steric_diff.csv",
+        "research/assembly.csv",
+        "research/optimized_geometry_metrics.csv",
+        "research/report_tables.csv"
+      ],
+      "quantities": [
+        {
+          "name": "PI7_measured_yield",
+          "value": 12.0,
+          "unit": "percent",
+          "conditions": "UNMATCHED DCM screening: 0.2 M substrate, 3 equiv PhCO2H, 1 equiv collidine, 0.1 M TBAPF6, graphite anode / Pt cathode, 15 mA, 6 F/mol, mesitylene internal standard, no water additive quantity specified",
+          "definition": "crude quantitative 1H NMR (10% recovered starting material)"
+        },
+        {
+          "name": "PI7_measured_potential",
+          "value": 0.95,
+          "unit": "V vs Fc/Fc+",
+          "conditions": "cyclic voltammetry in MeCN, 2.5 mM substrate, 0.1 M TBAPF6, 250 mV/s, glassy carbon working electrode, Ag/AgNO3 reference, ferrocene calibration",
+          "definition": "reversible E1/2 (measured separately in MeCN)"
+        },
+        {
+          "name": "PI7_population_closed_family",
+          "value": 1.0,
+          "unit": "fraction",
+          "conditions": "Boltzmann population over the refined DFT minima, composite solution-phase free energies, T = 298.15 K",
+          "definition": "fraction of the refined radical-cation ensemble with d(N(aminoxyl)...O(carbonyl)) <= 3.0 A"
+        },
+        {
+          "name": "PI7_dG_closed_minus_open_solution",
+          "value": null,
+          "unit": "kcal/mol",
+          "conditions": "composite solution-phase free energies, SMD(acetonitrile) plus gas-phase harmonic correction, 298.15 K",
+          "definition": "G(best closed member) - G(best open member); negative means the closed cyclic arrangement is favoured; this is a conformational free-energy difference, not a reaction barrier"
+        },
+        {
+          "name": "PI7_dG_closed_minus_open_gas",
+          "value": null,
+          "unit": "kcal/mol",
+          "conditions": "gas-phase harmonic free energies, 298.15 K",
+          "definition": "G(gas, best closed) - G(gas, best open)"
+        },
+        {
+          "name": "PI7_carbonylO_hirshfeld_spin",
+          "value": 0.100285,
+          "unit": "e",
+          "conditions": "SMD(acetonitrile) single point on the best closed radical-cation minimum; Hirshfeld population analysis (not NPA)",
+          "definition": "Hirshfeld spin population on the carbonyl oxygen"
+        },
+        {
+          "name": "PI7_f_minus_alphaC",
+          "value": 0.0337,
+          "unit": "e",
+          "conditions": "SMD(acetonitrile), Hirshfeld charges",
+          "definition": "f-(A) = q(A)[radical cation] - q(A)[closed-shell neutral on the same geometry] at the alpha carbon; positive means the site becomes more electron-poor on oxidation"
+        },
+        {
+          "name": "PI7_E_predicted_vs_Fc",
+          "value": 0.938,
+          "unit": "V",
+          "conditions": "adiabatic solution-phase ionisation energy minus the SMD-optimised ferrocene value",
+          "definition": "predicted formal potential for one-electron oxidation on the Fc/Fc+ scale"
+        },
+        {
+          "name": "PI7_measured_minus_predicted_potential",
+          "value": 0.012,
+          "unit": "V",
+          "conditions": "measured potential minus predicted formal potential",
+          "definition": "signed deviation; positive means the measured potential lies above the computed formal potential"
+        },
+        {
+          "name": "PI7_PBV_alphaC_radical_cation",
+          "value": 85.425,
+          "unit": "percent",
+          "conditions": "radical-cation global-minimum geometry, 1.70 A probe, 20 000-point Fibonacci sampling",
+          "definition": "percentage of the alpha-carbon van der Waals surface buried by the rest of the molecule; larger = more crowded"
+        },
+        {
+          "name": "PI7_n_heavy_within_4A_of_alphaC",
+          "value": 11,
+          "unit": "count",
+          "conditions": "radical-cation global-minimum geometry",
+          "definition": "number of heavy atoms within 4.0 A of the alpha carbon"
+        },
+        {
+          "name": "PI7_crest_conformers_in_5kcal_window",
+          "value": 44,
+          "unit": "count",
+          "conditions": "CREST 3.0.2 GFN2-xTB iMTD-GC, 5 kcal/mol window",
+          "definition": "number of sampled conformers within 5 kcal/mol of the search minimum"
+        },
+        {
+          "name": "PI7_n_dft_minima",
+          "value": 3,
+          "unit": "count",
+          "conditions": "distinct B3LYP/6-311G(d,p) Opt+Freq minima in the refined set",
+          "definition": "number of distinct DFT minima retained for the substrate"
+        }
+      ]
+    },
+    {
+      "evidence_id": "EV_BOND",
+      "investigation_ids": [
+        "INV3",
+        "INV5"
+      ],
+      "description": "Oxidation-induced changes of the core bonds and of the aminoxyl-nitrogen / carbonyl-oxygen contact, radical cation minus closed-shell neutral reference, at the refined global-minimum geometries (gas-phase B3LYP/6-311G(d,p) Opt+Freq). The N-O bond of the aminoxyl shortens by 0.087-0.113 A and the O-C(alpha) bond lengthens by 0.032-0.048 A for every substrate, i.e. the alkoxyamine linkage is weakened on oxidation in all seven cases; the C=O bond changes by at most 0.008 A, so the carbonyl itself is not strongly activated.",
+      "artifact_paths": [
+        "research/core_bond_diff.csv",
+        "research/core_bond.json",
+        "research/optimized_geometry_delta.csv",
+        "code/core_bond_analysis.py",
+        "outputs/execution_jobs/job_97d7a94aea744c7e828824410ed66e53"
+      ],
+      "quantities": [
+        {
+          "name": "delta_r_N_O_alkoxy_min",
+          "value": -0.11251433895101814,
+          "unit": "Angstrom",
+          "conditions": "radical cation minus neutral, all seven substrates",
+          "definition": "smallest change of the aminoxyl N-O bond length"
+        },
+        {
+          "name": "delta_r_N_O_alkoxy_max",
+          "value": -0.08732545447065254,
+          "unit": "Angstrom",
+          "conditions": "radical cation minus neutral, all seven substrates",
+          "definition": "least negative change of the aminoxyl N-O bond length"
+        },
+        {
+          "name": "delta_r_Calpha_Oalkoxy_min",
+          "value": 0.03228599659754017,
+          "unit": "Angstrom",
+          "conditions": "radical cation minus neutral, all seven substrates",
+          "definition": "smallest lengthening of the O-C(alpha) bond"
+        },
+        {
+          "name": "delta_r_Calpha_Oalkoxy_max",
+          "value": 0.047754897652828365,
+          "unit": "Angstrom",
+          "conditions": "radical cation minus neutral, all seven substrates",
+          "definition": "largest lengthening of the O-C(alpha) bond"
+        },
+        {
+          "name": "delta_r_Ccarbonyl_O_max_abs",
+          "value": 0.007724600172497098,
+          "unit": "Angstrom",
+          "conditions": "radical cation minus neutral, all seven substrates",
+          "definition": "largest absolute change of the C=O bond length"
+        }
+      ]
+    },
+    {
+      "evidence_id": "EV_CONFORM",
+      "investigation_ids": [
+        "INV2",
+        "INV3",
+        "INV5"
+      ],
+      "description": "Conformational preference of the two radical-cation families. Composite solution-phase free-energy difference between the best closed and the best open member: PI1 -2.182, PI3 -3.196, PI4 -3.564 kcal/mol (closed family strongly favoured), PI6 -0.054 (nearly degenerate), PI2 +0.413 and PI5 +1.385 kcal/mol (open family favoured). The corresponding gas-phase differences are PI1 -5.864, PI3 -6.265, PI4 -8.784, PI2 -3.146, PI5 -1.664, PI6 -2.790 kcal/mol. For PI7 no open member exists in the refined set: all three refined minima are closed and lie within 0.054 kcal/mol of each other.",
+      "artifact_paths": [
+        "research/family_analysis.json",
+        "research/family_analysis.csv",
+        "research/assembly.csv",
+        "research/report_arithmetic.json",
+        "code/family_conformer_analysis.py",
+        "outputs/execution_jobs/job_f2adb3f287ba40a9bdaf21f520c06eb6"
+      ],
+      "quantities": [
+        {
+          "name": "PI1_dG_closed_minus_open_solution",
+          "value": -2.182,
+          "unit": "kcal/mol",
+          "conditions": "composite solution-phase free energies, 298.15 K",
+          "definition": "G(best closed) - G(best open) for the PI1 refined ensemble"
+        },
+        {
+          "name": "PI3_dG_closed_minus_open_solution",
+          "value": -3.196,
+          "unit": "kcal/mol",
+          "conditions": "composite solution-phase free energies, 298.15 K",
+          "definition": "G(best closed) - G(best open) for the PI3 refined ensemble"
+        },
+        {
+          "name": "PI4_dG_closed_minus_open_solution",
+          "value": -3.564,
+          "unit": "kcal/mol",
+          "conditions": "composite solution-phase free energies, 298.15 K",
+          "definition": "G(best closed) - G(best open) for the PI4 refined ensemble"
+        },
+        {
+          "name": "PI2_dG_closed_minus_open_solution",
+          "value": 0.413,
+          "unit": "kcal/mol",
+          "conditions": "composite solution-phase free energies, 298.15 K",
+          "definition": "G(best closed) - G(best open) for the PI2 refined ensemble"
+        },
+        {
+          "name": "PI5_dG_closed_minus_open_solution",
+          "value": 1.385,
+          "unit": "kcal/mol",
+          "conditions": "composite solution-phase free energies, 298.15 K",
+          "definition": "G(best closed) - G(best open) for the PI5 refined ensemble"
+        },
+        {
+          "name": "PI6_dG_closed_minus_open_solution",
+          "value": -0.054,
+          "unit": "kcal/mol",
+          "conditions": "composite solution-phase free energies, 298.15 K",
+          "definition": "G(best closed) - G(best open) for the PI6 refined ensemble"
+        },
+        {
+          "name": "PI7_dG_closed_minus_open_solution",
+          "value": null,
+          "unit": "kcal/mol",
+          "conditions": "composite solution-phase free energies, 298.15 K",
+          "definition": "undefined because the PI7 refined ensemble contains no member with d(N(aminoxyl)...O(carbonyl)) > 3.0 A"
+        },
+        {
+          "name": "PI7_refined_ensemble_spread",
+          "value": 0.054,
+          "unit": "kcal/mol",
+          "conditions": "composite solution-phase free energies over the three refined PI7 minima",
+          "definition": "spread between the highest and the lowest refined minimum"
+        },
+        {
+          "name": "PI1_refined_ensemble_spread",
+          "value": 2.182,
+          "unit": "kcal/mol",
+          "conditions": "composite solution-phase free energies over the two refined PI1 minima",
+          "definition": "spread between the highest and the lowest refined minimum"
+        }
+      ]
+    },
+    {
+      "evidence_id": "EV_CHAIN",
+      "investigation_ids": [
+        "INV1",
+        "INV4"
+      ],
+      "description": "Structural difference between the two Weinreb amides and the consequence for a possible side-chain hydrogen-abstraction channel. PI3 and PI4 share the same alkoxyamine core and the same Weinreb group; PI4 replaces the methyl group on the alpha carbon by an n-butyl chain, adding three carbons and six hydrogens (9 alkyl-chain hydrogens in total against 3 in PI3). The radical-cation ensemble of PI4 is much larger (442 CREST conformers within 5 kcal/mol against 43 for PI3). Hirshfeld spin on the alpha-chain carbons of the closed members is small in both cases (chain C1 0.00096 e in PI4 against 0.00089 e in PI3), so the computations do not identify a hydrogen-abstraction site; the channel is discussed only as a possible subsequent fate.",
+      "artifact_paths": [
+        "research/assembly.csv",
+        "research/extended_labels.json",
+        "research/optimized_geometry_metrics.csv",
+        "research/family_analysis.csv"
+      ],
+      "quantities": [
+        {
+          "name": "PI3_alkyl_chain_hydrogen_total",
+          "value": 3,
+          "unit": "count",
+          "conditions": "RDKit-derived graph of the neutral substrate",
+          "definition": "total number of hydrogens on the alkyl chain attached to the alpha carbon"
+        },
+        {
+          "name": "PI4_alkyl_chain_hydrogen_total",
+          "value": 9,
+          "unit": "count",
+          "conditions": "RDKit-derived graph of the neutral substrate",
+          "definition": "total number of hydrogens on the alkyl chain attached to the alpha carbon"
+        },
+        {
+          "name": "PI4_chain_carbon_count",
+          "value": 4,
+          "unit": "count",
+          "conditions": "RDKit-derived graph of the neutral substrate",
+          "definition": "number of carbons in the chain attached to the alpha carbon"
+        },
+        {
+          "name": "PI4_crest_conformers_in_5kcal_window",
+          "value": 442,
+          "unit": "count",
+          "conditions": "CREST 3.0.2 GFN2-xTB iMTD-GC, 5 kcal/mol window",
+          "definition": "number of sampled conformers within 5 kcal/mol of the search minimum"
+        },
+        {
+          "name": "PI3_crest_conformers_in_5kcal_window",
+          "value": 43,
+          "unit": "count",
+          "conditions": "CREST 3.0.2 GFN2-xTB iMTD-GC, 5 kcal/mol window",
+          "definition": "number of sampled conformers within 5 kcal/mol of the search minimum"
+        },
+        {
+          "name": "PI4_chain_C1_hirshfeld_spin_closed_member",
+          "value": 0.000963,
+          "unit": "e",
+          "conditions": "SMD(acetonitrile) single point on the PI4 closed radical-cation minimum; Hirshfeld population analysis",
+          "definition": "Hirshfeld spin population on the first alkyl-chain carbon"
+        },
+        {
+          "name": "PI3_chain_C1_hirshfeld_spin_closed_member",
+          "value": 0.000888,
+          "unit": "e",
+          "conditions": "SMD(acetonitrile) single point on the PI3 closed radical-cation minimum; Hirshfeld population analysis",
+          "definition": "Hirshfeld spin population on the first alkyl-chain carbon"
+        }
+      ]
+    },
+    {
+      "evidence_id": "EV_BLOCKS",
+      "investigation_ids": [
+        "INV3",
+        "INV4",
+        "INV5",
+        "INV6"
+      ],
+      "description": "Explicit numerical comparison blocks for the three questions, computed from the retained tables. Each block entry stores value(second) - value(first) for every descriptor, so the sign convention matches the block key '<second>_minus_<first>'. Q1 (secondary carbonyl function): PI2_minus_PI1 closed-family population -0.6381, closed-minus-open gap +2.5943 kcal/mol, carbonyl-oxygen Hirshfeld spin -0.0817 e; PI5_minus_PI1 population -0.8874, gap +3.5662 kcal/mol; PI6_minus_PI1 population -0.4501, gap +2.1275 kcal/mol. Q2 (methyl versus butyl Weinreb amide): PI4_minus_PI3 vertical IE -0.0663 eV, adiabatic solution IE -0.0954 eV, closed-family population +0.0021, closed-minus-open gap -0.3680 kcal/mol, alkyl-chain hydrogens +6, chain carbons +3, CREST conformers in the 5 kcal/mol window +399. Q3 (primary versus secondary ketone): PI7_minus_PI1 f-(alpha C) +0.0078 e, carbonyl-oxygen Hirshfeld spin +0.0181 e, closed-family population +0.0246, alpha-carbon percent buried volume -8.195, adiabatic solution IE +0.1127 eV, measured potential +0.0900 V.",
+      "artifact_paths": [
+        "research/final_numbers.json",
+        "research/family_analysis.csv",
+        "research/electrochemical_check.csv",
+        "research/steric_diff.csv",
+        "research/core_bond_diff.csv",
+        "research/final_tables.csv"
+      ],
+      "quantities": [
+        {
+          "name": "Q1_PI2_minus_PI1_population_closed",
+          "value": -0.6381,
+          "unit": "fraction",
+          "conditions": "Boltzmann population over the refined radical-cation minima",
+          "definition": "p(closed) of PI2 minus p(closed) of PI1"
+        },
+        {
+          "name": "Q1_PI2_minus_PI1_dG_closed_minus_open_solution",
+          "value": 2.594,
+          "unit": "kcal/mol",
+          "conditions": "composite solution-phase free energies, 298.15 K",
+          "definition": "closed-minus-open free-energy gap of PI2 minus that of PI1"
+        },
+        {
+          "name": "Q1_PI5_minus_PI1_population_closed",
+          "value": -0.8874,
+          "unit": "fraction",
+          "conditions": "Boltzmann population over the refined radical-cation minima",
+          "definition": "p(closed) of PI5 minus p(closed) of PI1"
+        },
+        {
+          "name": "Q1_PI6_minus_PI1_population_closed",
+          "value": -0.4501,
+          "unit": "fraction",
+          "conditions": "Boltzmann population over the refined radical-cation minima",
+          "definition": "p(closed) of PI6 minus p(closed) of PI1"
+        },
+        {
+          "name": "Q2_PI4_minus_PI3_vertical_IE_vs_Fc",
+          "value": -0.0663,
+          "unit": "eV",
+          "conditions": "SMD(acetonitrile) vertical ionisation energy on the frozen D5d ferrocene reference",
+          "definition": "vertical IE of PI4 minus vertical IE of PI3; negative means PI4 is easier to oxidise"
+        },
+        {
+          "name": "Q2_PI4_minus_PI3_adiabatic_IE_smd",
+          "value": -0.0954,
+          "unit": "eV",
+          "conditions": "SMD(acetonitrile), both states optimised in solution",
+          "definition": "adiabatic ionisation energy of PI4 minus that of PI3"
+        },
+        {
+          "name": "Q2_PI4_minus_PI3_alkyl_chain_hydrogens",
+          "value": 6.0,
+          "unit": "count",
+          "conditions": "RDKit-derived graph of the neutral substrate",
+          "definition": "alkyl-chain hydrogen total of PI4 minus that of PI3"
+        },
+        {
+          "name": "Q3_PI7_minus_PI1_f_minus_alphaC",
+          "value": 0.0078,
+          "unit": "e",
+          "conditions": "SMD(acetonitrile), Hirshfeld charges",
+          "definition": "f-(alpha C) of PI7 minus f-(alpha C) of PI1"
+        },
+        {
+          "name": "Q3_PI7_minus_PI1_PBV_alphaC",
+          "value": -8.195,
+          "unit": "percent",
+          "conditions": "radical-cation global-minimum geometry, 1.70 A probe",
+          "definition": "alpha-carbon percent buried volume of PI7 minus that of PI1; negative means PI7 is less crowded"
+        },
+        {
+          "name": "Q3_PI7_minus_PI1_adiabatic_IE_smd",
+          "value": 0.1127,
+          "unit": "eV",
+          "conditions": "SMD(acetonitrile), both states optimised in solution",
+          "definition": "adiabatic ionisation energy of PI7 minus that of PI1"
+        }
+      ]
+    },
+    {
+      "evidence_id": "EV_CORR",
+      "investigation_ids": [
+        "INV5",
+        "INV6"
+      ],
+      "description": "Rank correlations of the computed descriptors with the measured outcomes (Spearman, average ranks). Over all seven substrates the predicted formal potential has rho = 0.75 against the binary product-observed outcome but only -0.08 against the measured potential (because the three irreversible substrates report Ep/2, not E1/2). The frozen-geometry vertical ionisation energy has rho = 0.12 against the measured potential and 0.50 against product formation. The closed-family population has rho = 0.38 against product formation and -0.80 against the yields of the four substrates that do give product. With only seven (or four) substrates these coefficients are indicative only.",
+      "artifact_paths": [
+        "research/final_numbers.json",
+        "research/final_numbers.csv",
+        "code/final_numbers.py",
+        "outputs/execution_jobs/job_bfd3e09bb49e4a5ca2abeb5e2d80149f"
+      ],
+      "quantities": [
+        {
+          "name": "spearman_adiabatic_formal_potential_vs_measured_potential_all_seven",
+          "value": -0.08,
+          "unit": "dimensionless",
+          "conditions": "Spearman rank correlation, average ranks, n = 7",
+          "definition": "rank correlation between the computed formal potential and the measured potential (E1/2 or Ep/2) of all seven substrates"
+        },
+        {
+          "name": "spearman_adiabatic_formal_potential_vs_product_observed_all_seven",
+          "value": 0.75,
+          "unit": "dimensionless",
+          "conditions": "Spearman rank correlation, average ranks, n = 7",
+          "definition": "rank correlation between the computed formal potential and the binary presence of a detected benzoate product"
+        },
+        {
+          "name": "spearman_vertical_IE_vs_measured_potential_all_seven",
+          "value": 0.116,
+          "unit": "dimensionless",
+          "conditions": "Spearman rank correlation, average ranks, n = 7",
+          "definition": "rank correlation between the frozen-geometry vertical ionisation energy and the measured potential"
+        },
+        {
+          "name": "spearman_closed_population_vs_product_observed_all_seven",
+          "value": 0.375,
+          "unit": "dimensionless",
+          "conditions": "Spearman rank correlation, average ranks, n = 7",
+          "definition": "rank correlation between the closed-family population and the binary presence of a detected benzoate product"
+        },
+        {
+          "name": "spearman_f_minus_alphaC_vs_measured_potential_all_seven",
+          "value": 0.741,
+          "unit": "dimensionless",
+          "conditions": "Spearman rank correlation, average ranks, n = 7",
+          "definition": "rank correlation between f-(alpha C) and the measured potential"
+        },
+        {
+          "name": "spearman_PBV_alphaC_vs_measured_potential_all_seven",
+          "value": -0.768,
+          "unit": "dimensionless",
+          "conditions": "Spearman rank correlation, average ranks, n = 7",
+          "definition": "rank correlation between the alpha-carbon percent buried volume and the measured potential"
+        }
+      ]
+    }
+  ],
+  "conclusions": [
+    {
+      "conclusion_id": "C1",
+      "statement": "Within the matched MeCN baseline electrolysis, the carbonyl function controls how strongly the +1 radical cation is trapped in the cyclic N-O-C(alpha)-C(=O)-O arrangement, and the resulting carbonyl-oxygen spin and closed-family population separate the productive secondary substrates (ketone PI1, ester PI2, methyl Weinreb amide PI3) from the unproductive aldehyde PI5 and acid PI6. The ketone and the Weinreb amide are almost entirely closed (populations 0.975 and 0.995) with carbonyl-oxygen Hirshfeld spins of 0.082 e and 0.075 e and closed-minus-open free-energy gaps of -2.182 and -3.196 kcal/mol; the aldehyde is mostly open (population 0.088, gap +1.385 kcal/mol) and the acid is nearly degenerate (population 0.525, gap -0.054 kcal/mol). The ester is the important exception: its radical cation is mostly open (population 0.337, gap +0.413 kcal/mol) and its carbonyl-oxygen spin is only 0.042 e, yet it gives 70% benzoate by crude NMR (66% isolated). The closed-family population is therefore a useful but not sufficient descriptor of productive capture.",
+      "evidence_ids": [
+        "EV_PI1",
+        "EV_PI2",
+        "EV_PI3",
+        "EV_PI5",
+        "EV_PI6",
+        "EV_CONFORM",
+        "EV_CORR"
+      ],
+      "scope_and_uncertainty": "The comparison is restricted to the six secondary substrates measured under the same MeCN electrolysis conditions and to the radical cation, which is the species the voltammetry probes but not proven to be the reactive intermediate under the electrolysis conditions. The populations are Boltzmann averages over an incomplete refined ensemble (2-3 DFT minima per substrate) and the free-energy gaps are conformational free-energy differences, not barriers, rates or yields. The closed/open split uses a 3.0 A contact cutoff; the stricter aligned5 criterion (torsion within 30 deg of 0/180 and contact <= 3.5 A) selects no member at all for PI2, PI5, PI6 and PI7, which shows that the two criteria are not interchangeable."
+    },
+    {
+      "conclusion_id": "C2",
+      "statement": "The computed formal potentials reproduce the measured reversible half-wave potentials of the four electrochemically persistent substrates to within 0.006-0.113 V (PI1 0.826 vs 0.86, PI2 0.787 vs 0.90, PI3 0.876 vs 0.87, PI7 0.938 vs 0.95 V), while for the three substrates with irreversible voltammograms the computed values lie 0.079-0.369 V below the measured half-peak potentials (PI4 0.781 vs 0.86, PI5 0.631 vs 1.00, PI6 0.807 vs 1.10 V), the direction expected when an irreversible half-peak potential is displaced positive of the formal potential. The frozen-geometry vertical ionisation energy, by contrast, does not track the measured potentials (Spearman rho = 0.12 over all seven) and must not be used as a substitute for the experiment.",
+      "evidence_ids": [
+        "EV_PI1",
+        "EV_PI2",
+        "EV_PI3",
+        "EV_PI4",
+        "EV_PI5",
+        "EV_PI6",
+        "EV_PI7",
+        "EV_CORR"
+      ],
+      "scope_and_uncertainty": "E1/2 and Ep/2 are different quantities and are never compared as equals: the reversible subset is used for the quantitative check and the irreversible subset only for the direction of the discrepancy. The predicted values inherit the approximations of B3LYP/6-311G(d,p) with an SMD acetonitrile continuum, of a single reference (ferrocene) and of a one-electron formal-potential model that neglects electron-transfer kinetics, ion pairing and the uncompensated resistance of the voltammetric cell. The PI7 potential was measured in MeCN while its yield was measured in DCM."
+    },
+    {
+      "conclusion_id": "C3",
+      "statement": "PI3 and PI4 differ almost not at all in the electronic structure of the alkoxyamine core: their oxidation changes of the N-O bond (-0.101 vs -0.102 A) and of the O-C(alpha) bond (+0.044 vs +0.037 A) are the same to within 0.008 A, their carbonyl-oxygen Hirshfeld spins in the closed radical cation are 0.075 e and 0.089 e, their closed-family populations are 0.995 and 0.998 and their closed-minus-open free-energy gaps are -3.196 and -3.564 kcal/mol. The measurable electronic difference is the ease of oxidation: PI4 is 0.066 eV easier to oxidise on the vertical model and 0.095 eV easier on the adiabatic solution model, which is consistent with the measured voltammograms (PI4 shows an irreversible Ep/2 = 0.86 V with no reverse-scan feature while PI3 is largely reversible at E1/2 = 0.87 V). The structural difference is the n-butyl chain: three extra carbons and six extra hydrogens (9 chain hydrogens against 3), a tenfold larger conformational ensemble (442 against 43 CREST conformers within 5 kcal/mol) and a slightly more crowded alpha carbon (percent buried volume 94.9% against 93.6%, 14 against 13 heavy atoms within 4 A). A subsequent side-chain hydrogen-abstraction fate is a plausible consequence of that extra C-H inventory, but it was NOT tested here: no HAT transition state, barrier, rate or product was computed, and the computed spin density on the chain carbons (0.00096 e on C1 of PI4) does not identify such a site.",
+      "evidence_ids": [
+        "EV_PI3",
+        "EV_PI4",
+        "EV_CONFORM",
+        "EV_CHAIN",
+        "EV_BOND"
+      ],
+      "scope_and_uncertainty": "The 'tested' part is the conformational, structural and electronic comparison of the two radical cations and the cross-check of their oxidation energetics against the measured voltammetry. The 'possible subsequent fate' part (side-chain H abstraction) is explicitly untested: the computed quantities are conformer free-energy differences and local populations, not barriers, and the spin-density argument does not establish that HAT occurs or is fast. The measured PI4 outcome is a non-detection of the desired product, which is not the same as an exact zero yield."
+    },
+    {
+      "conclusion_id": "C4",
+      "statement": "The primary ketone PI7 is electrochemically the most persistent of the seven substrates (reversible E1/2 = 0.95 V in MeCN; the computed formal potential 0.938 V is within 0.012 V of it) and its radical cation is completely carbonyl-coupled (closed-family population 1.000, all three refined minima closed and within 0.054 kcal/mol of each other, carbonyl-oxygen Hirshfeld spin 0.100 e). It also has the most electrophilic and most accessible alpha carbon of the set (f-(alpha C) = 0.0339 e against 0.0259 e for PI1; percent buried volume 85.4% against 93.6%; 11 against 12 heavy atoms within 4 A). Despite all of that it gave only 12% benzoate and 10% recovered starting material by crude NMR in the DCM screening, i.e. electrochemical persistence and productive capture clearly dissociate in this pair.",
+      "evidence_ids": [
+        "EV_PI1",
+        "EV_PI7",
+        "EV_CONFORM",
+        "EV_CORR"
+      ],
+      "scope_and_uncertainty": "The PI7 reaction was run in DCM at 0.2 M with 1 equivalent of collidine, 0.1 M TBAPF6, 6 F/mol and no specified water additive, whereas the PI1 baseline used MeCN at 3.0 mL, 2 equivalents of 2,4,6-trimethylpyridine, 0.3 mmol TBAPF6, 50 uL of water and 13 F/mol. The two substrates are therefore NOT compared under matched conditions and the 82%/12% yield difference cannot be attributed to the alpha-carbon substitution alone. The PI7 voltammetry was measured separately in MeCN, so the electrochemical statement is not tied to the DCM reaction either. The primary-versus-secondary difference is also confounded by the different alpha substituent (H instead of CH3), which changes the alpha-hydrogen count from 1 to 2 and leaves no alkyl chain."
+    },
+    {
+      "conclusion_id": "C5",
+      "statement": "Across the whole set, the tested descriptors do not reproduce the experimental yield ordering. The closed-family population correlates poorly with the measured yields (Spearman rho = -0.80 over the four substrates that give product) and the computed formal potential correlates with the binary presence of product but not with the yields. The measured yields span an isolated 82% (PI1), a crude-NMR 70% with 66% isolated (PI2), a 44% yield as reported (PI3), a non-detection (PI4), two non-detections without a stated detection limit (PI5, PI6) and a crude-NMR 12% with 10% recovered starting material in unmatched DCM conditions (PI7); these are different measurements and are not combined into a single quantitative scale.",
+      "evidence_ids": [
+        "EV_CORR",
+        "EV_PI1",
+        "EV_PI2",
+        "EV_PI3",
+        "EV_PI4",
+        "EV_PI5",
+        "EV_PI6",
+        "EV_PI7"
+      ],
+      "scope_and_uncertainty": "Seven substrates (four with a yield) is a small sample and the rank correlations are indicative only. The yields mix isolated and crude-NMR determinations and two different solvents and are not converted into a common scale. The study models no transition state, no capture kinetics and no reaction network, so no computed quantity here can be read as a barrier, a rate or a yield."
+    }
+  ],
+  "limitations": [
+    "No transition states, no reaction pathways and no rate constants were computed. Every free-energy difference quoted here is a difference between two minima (conformer free-energy differences, or the difference between an oxidised and a reduced state). A conformer energy is not a barrier, a rate or a yield.",
+    "The NBO/NPA population analysis specified in computational_route.md was not available: ORCA 6.1.1 in this environment printed 'Environment variable NBOEXE for nbo6.exe or nbo5.exe not set! Skipping NBO-Analysis' in the NBO pilot run (outputs/execution_jobs/job_3086dd8b219a43df875e3190900cf650/stdout.log). All charges and spin populations quoted in this report are Hirshfeld populations (with Mulliken and Loewdin retained as secondary checks in research/orca_descriptor.json and research/smd_descriptor.json). They are explicitly NOT NPA values and are not relabelled as such.",
+    "The Boltzmann populations are averages over an incomplete ensemble: 2-3 DFT-refined minima per substrate, selected from a CREST 5 kcal/mol window that itself contains 27-442 sampled conformers. Unrefined minima could change the populations, particularly for PI4, whose sampled ensemble is ten times larger than that of PI3.",
+    "The radical cation is the species the voltammetry probes. It is not independently demonstrated that the same species is the one captured by benzoate under the electrolysis conditions (different current, different mediator environment, 13 F/mol).",
+    "The measured outcomes mix different determinations: PI1 is an 82% isolated yield, PI2 is 70% by crude quantitative 1H NMR with a 66% isolated yield, PI3 is a 44% yield as reported, PI4 is a non-detection of the desired product, PI5 and PI6 are non-detections with no detection limit stated (not exact zeros), and PI7 is a 12% crude-NMR yield with 10% recovered starting material.",
+    "The PI7 reaction conditions are not matched to the PI1-PI6 baseline: DCM at 0.2 M with 1 equivalent of collidine, 0.1 M TBAPF6, 6 F/mol and no specified water additive versus MeCN at 3.0 mL with 2 equivalents of 2,4,6-trimethylpyridine, 0.3 mmol TBAPF6, 50 uL of water and 13 F/mol. The primary/secondary-ketone comparison therefore carries an unmatched-condition limitation that the present modelling cannot remove, and the SMD/acetonitrile electronic model does not erase it.",
+    "Reversible E1/2 values (PI1 0.86, PI2 0.90, PI3 0.87, PI7 0.95 V) and irreversible Ep/2 values (PI4 0.86, PI5 1.0, PI6 1.1 V) are different physical quantities; an Ep/2 is displaced positive of the formal potential by an electron-transfer kinetic offset that was not computed, and the two classes are never compared as equals.",
+    "The method-guided route asks for NBO/NPA descriptors and an explicit identification of the alternative population analysis; the deviation above is stated for that reason. The route's instruction not to treat a negative orbital energy as a bond-breaking energy is observed: no orbital energy, bond occupancy or dissociation energy is used as a reactivity argument anywhere in this report.",
+    "No stereochemistry is predicted and no absolute configuration or enantiopurity is implied; the alpha carbon and the Weinreb amide nitrogen are stereogenic in several substrates and the ensembles were treated without stereochemical discrimination.",
+    "Exact yields, a full reaction network and stereochemical predictions are outside the scope of the task and are not attempted."
+  ],
+  "reproducibility": {
+    "software": [
+      "CREST 3.0.2 (iMTD-GC conformer sampling with GFN2-xTB; commit 6914a25, built 2025-08-05)",
+      "ORCA 6.1.1 (unrestricted B3LYP/6-311G(d,p) Opt+Freq in the gas phase and SMD(acetonitrile) single points; UNO HIRSHFELD; OpenMPI 4.1.8 runtime)",
+      "RDKit (core analysis runtime; ETKDGv3 embedding and MMFF94 optimisation for the initial geometry construction)",
+      "Python 3 (core analysis runtime) for all parsing, assembly, population, steric and reporting programs listed under code/"
+    ],
+    "model_and_settings": "Stage 1: CREST 3.0.2 iMTD-GC careful-mode search per +1 radical cation with GFN2-xTB, --chrg 1 --uhf 1 --alpb acetonitrile --T 4 --ewin 5 (4 cores, 8192 MB); conformers within 5 kcal/mol of the search minimum were retained. Stage 2: ORCA 6.1.1 unrestricted B3LYP/6-311G(d,p) TightSCF UNO HIRSHFELD Opt+Freq in the gas phase, %scf UHFNO true, %pal nprocs 4, %maxcore 1200; 17 +1 doublet conformers and 7 closed-shell neutral references; unscaled harmonic frequencies at 298.15 K and 1 atm, no dispersion correction and no ECP. Stage 3: ORCA 6.1.1 unrestricted B3LYP/6-311G(d,p) TightSCF UNO HIRSHFELD SMD(acetonitrile) single points on the frozen gas-phase geometries (24 on the optimised structures, 17 closed-shell neutrals on the radical-cation geometries, 2 ferrocene references on a shared analytic D5d geometry) plus SMD-optimised Opt+Freq calculations for ferrocene in both electronic states. Energy assembly: G(solution) = E(SMD/MeCN) + [G(gas, harmonic) - E(gas)]; conformational populations use p_i = exp(-dG_i/RT)/sum_j exp(-dG_j/RT) with R = 3.166811563e-6 Hartree/(mol K) and T = 298.15 K (RT = 0.592485 kcal/mol). Descriptors: Hirshfeld charges and spin populations (Mulliken and Loewdin retained as secondary checks; NBO/NPA unavailable in this ORCA installation and therefore not used), local electrophilicity f-(A) = q(A)[radical cation] - q(A)[neutral on the same geometry], geometric measures r(N-O), r(O-C(alpha)), r(C(alpha)-C(=O)), r(C=O), d(N(aminoxyl)...O(carbonyl)), torsion N-O-C(alpha)-C(=O) and the closed/open family split at a 3.0 A contact, and percent-buried-volume steric accessibility with a 1.70 A probe on a 20 000-point Fibonacci lattice. Electrochemical reference: ferrocene, vertical IE 4.459187 eV on the shared D5d geometry and adiabatic IE 4.257093 eV with both states SMD-optimised; E_pred vs Fc = IE_ad(substrate) - IE_ad(Fc). All calculations were run as managed jobs; the per-job request records, stdout logs and collection manifests are retained under outputs/execution_jobs/.",
+    "artifact_index": [
+      "outputs/execution_jobs/job_e68e1e4cb3674b90adf49a12737077c4",
+      "outputs/execution_jobs/job_76c53c9013df4d4daf9f71497e01eef4",
+      "outputs/execution_jobs/job_01e939be1ea3410ba33ffeb47bad5750",
+      "outputs/execution_jobs/job_7d9191af61164d2f99b574c05f16debc",
+      "outputs/execution_jobs/job_d674588f46a843fcad524027b0728313",
+      "outputs/execution_jobs/job_6d07959f829d4d15a095173af441a9a1",
+      "outputs/execution_jobs/job_661314eeb6fb4ef5a00ff35b117c4bea",
+      "outputs/execution_jobs/job_5143786038f24b9b98ab5121c5f7f7a8",
+      "outputs/execution_jobs/job_7de1dce8ce7f4a079f50bcf8b6c342b9",
+      "outputs/execution_jobs/job_aaa0edbe5e2644ee95f61b31cca9bbe9",
+      "outputs/execution_jobs/job_5014376b26cc462599f471ae3f585194",
+      "outputs/execution_jobs/job_0e4498909be1449b8f74fb15c526e054",
+      "outputs/execution_jobs/job_2806d4e991c244128af37e2d939bdea3",
+      "outputs/execution_jobs/job_9ad4c6f49f8e485c9f480f6f4c6534d6",
+      "outputs/execution_jobs/job_3d349ad49e5447f68b21d1ba8622bfdf",
+      "outputs/execution_jobs/job_c860fac5ff704d739b46d671362e5e36",
+      "outputs/execution_jobs/job_869bc371bf8143fcbe5b6ff5e9065b2f",
+      "outputs/execution_jobs/job_b34da9ebf938489eb076ae7d2da45e2c",
+      "outputs/execution_jobs/job_80793832dcfb4643a037171aa37b8e3f",
+      "outputs/execution_jobs/job_b4401cbaceeb4078ac89a52632b875a7",
+      "outputs/execution_jobs/job_3f57c6a550bf4efbbfb0d3b07312bae6",
+      "outputs/execution_jobs/job_3b875a59d79d466bbe272b28f1582685",
+      "outputs/execution_jobs/job_068185a85d59477d841b7e7f4d25b05d",
+      "outputs/execution_jobs/job_11f5057d51b34245af69aeb08febed21",
+      "outputs/execution_jobs/job_d5c3ce6f589846cc87fed3ea0e0bde1a",
+      "outputs/execution_jobs/job_2dc1ffdf1b1b426aa5cc7c0a7475c514",
+      "outputs/execution_jobs/job_5ed0b02d6372483b923d7286d511a23b",
+      "outputs/execution_jobs/job_4c859fcecb2a458b95cef9fff6519388",
+      "outputs/execution_jobs/job_175ae249a34d470995c385e8ac48a7a1",
+      "outputs/execution_jobs/job_fed0346a9dcd49189dc9da17bf7bb195",
+      "outputs/execution_jobs/job_24172b80f7d449b6b6b185dda9b389df",
+      "outputs/execution_jobs/job_5cfb1ff03e864be09d4051b69c85dbfc",
+      "outputs/execution_jobs/job_9ba0ed9cc63f42bb9dffe3c14189b704",
+      "outputs/execution_jobs/job_84c7b8bf0eec40b6a48f68d8e5724dc0",
+      "outputs/execution_jobs/job_95fc40d8cbd44c1f815e734f47392101",
+      "outputs/execution_jobs/job_22675e25c3344e43ad7064df3f8ddcaf",
+      "outputs/execution_jobs/job_78803183d40743dbbe7f77b10097a2d0",
+      "outputs/execution_jobs/job_dce0f5c4472d45d0ba3877d474259faf",
+      "outputs/execution_jobs/job_1f2a5f3ad3cb4dd09c01b7b92488f7d6",
+      "outputs/execution_jobs/job_467ef05e81374c8fa9eba6b3942fa889",
+      "outputs/execution_jobs/job_1f9b03b2d27f479fb463e3804c7a04d6",
+      "outputs/execution_jobs/job_3d5c0c5e278a400f83b5fbf34b4bd18a",
+      "outputs/execution_jobs/job_4ad5d43ea20848b8bd9522dea63af3cc",
+      "outputs/execution_jobs/job_614f2eddcfa0407887d9159c65c90388",
+      "outputs/execution_jobs/job_93ab9b2e98354db094a185beb3e1b687",
+      "outputs/execution_jobs/job_33581755fc334ee7a457d8d9ed80f997",
+      "outputs/execution_jobs/job_542df38b9b7d4404b3006f1a9c337edf",
+      "outputs/execution_jobs/job_7cc676e821c1472eadc70e154650b56d",
+      "outputs/execution_jobs/job_3fd93971ae7c4ff39b9be4331a95d6b8",
+      "outputs/execution_jobs/job_0e77d38eed8a47588d8a6d8e5c8d8fa6",
+      "outputs/execution_jobs/job_47717e84117a4d1ba6bcd264a778dac6",
+      "outputs/execution_jobs/job_d0925264c0c349bca6d50c361e17cf32",
+      "outputs/execution_jobs/job_45a311a59e81455898e614f1910c0734",
+      "outputs/execution_jobs/job_ca4a75bee2414b149ccfdd3398ce44bc",
+      "outputs/execution_jobs/job_77cf2ef6cdf44ad893ee76380575309f",
+      "outputs/execution_jobs/job_fe0deb8f603a482e8aaddc8a39d39197",
+      "outputs/execution_jobs/job_757ff7da4e4a410582a9c6567c4b3549",
+      "outputs/execution_jobs/job_7b16eec4b1ae41aca9bca050a71f4768",
+      "outputs/execution_jobs/job_51f18ee56fa04521aecf2827d498f356",
+      "outputs/execution_jobs/job_94ec1566f1fb4957b8b1e730e6820da0",
+      "outputs/execution_jobs/job_de931f19ad5d4466aa02ad9cb17dc6d7",
+      "outputs/execution_jobs/job_083df51aef504cc2a29dae2c15e45c2e",
+      "outputs/execution_jobs/job_763ab1a525254fe6a55109a946f2bd96",
+      "outputs/execution_jobs/job_d6de831c40974c64913e03e893a689d0",
+      "outputs/execution_jobs/job_45c9a5788707471bbf840351b80bbc8e",
+      "outputs/execution_jobs/job_60b67fe410bf471a9df5ba91878cd6da",
+      "outputs/execution_jobs/job_0f87cba15d4448fab7bb2aebfecc020e",
+      "outputs/execution_jobs/job_2674efd6e99b4af3a876c75fa2a39791",
+      "outputs/execution_jobs/job_523ddf66098946c9a44006c1af0dc9d9",
+      "outputs/execution_jobs/job_69a69143bb5e4effa268d547625878fb",
+      "outputs/execution_jobs/job_e30094fe26b04bf5a5bbfae3d2bea65f",
+      "outputs/execution_jobs/job_fc4c7b9a0b0a44609b2f45c17659c302",
+      "outputs/execution_jobs/job_fd823d18c54a4db3aa5541635356fde0",
+      "outputs/execution_jobs/job_4b870f80a2a04a908124a3d0202a281c",
+      "outputs/execution_jobs/job_f2cce9ce5c7746768061dbf3f807d24d",
+      "outputs/execution_jobs/job_65b99b13ba7143219001373da4df5eba",
+      "outputs/execution_jobs/job_fadfd74ba6be42d3bc9df77cb709ecd3",
+      "outputs/execution_jobs/job_0e1d15f6c84c468192f6247857d57312",
+      "outputs/execution_jobs/job_5647eab086b04ce29d5cc13d9f248650",
+      "outputs/execution_jobs/job_57526efdf3a840098fca9133e51d23aa",
+      "outputs/execution_jobs/job_3b08d253fc6e4eb9985804d2c08452d7",
+      "outputs/execution_jobs/job_64f44d513a2a4a7faf8764cd951a908e",
+      "outputs/execution_jobs/job_6f65e67e1055426d806ad5065c6b6785",
+      "outputs/execution_jobs/job_26eb4af4cc3f4f03b2d95678a9e603c1",
+      "outputs/execution_jobs/job_4fad307e8ca84cf4b82332ea1033cdc7",
+      "outputs/execution_jobs/job_797d36a7d8e6494e844b47a6472d6e8e",
+      "outputs/execution_jobs/job_0e3f286ada9c4e3db6c63f585e26aad5",
+      "outputs/execution_jobs/job_543e5dfbbd484991a402d57d1246f2d9",
+      "outputs/execution_jobs/job_abb44b58656647708939ff18c6445b33",
+      "outputs/execution_jobs/job_97d7a94aea744c7e828824410ed66e53",
+      "outputs/execution_jobs/job_3043d6411b664678aea2ab3525a1db75",
+      "outputs/execution_jobs/job_a7254ddf533744baac10e022daabafe2",
+      "outputs/execution_jobs/job_881b845b18d042499492961884ce2344",
+      "outputs/execution_jobs/job_8edf0704fe2b415d8e9f53728a26d157",
+      "outputs/execution_jobs/job_f2adb3f287ba40a9bdaf21f520c06eb6",
+      "outputs/execution_jobs/job_035ed43e30174795ba18d4b215e21e82",
+      "outputs/execution_jobs/job_10cd4781ca61497594dccabc4fe84acf",
+      "outputs/execution_jobs/job_6df81f10c68e438b9db574b4f72c15e8",
+      "outputs/execution_jobs/job_9fb6a55634e54a7faff4e0f99d5e517a",
+      "outputs/execution_jobs/job_c39d0cfd84954baba4adafb7365f9f2c",
+      "outputs/execution_jobs/job_682cfc9f02fe4464b48e72d8d9cf0ad3",
+      "outputs/execution_jobs/job_a806420621724dfab007f5f0744427d1",
+      "outputs/execution_jobs/job_bfd3e09bb49e4a5ca2abeb5e2d80149f",
+      "outputs/execution_jobs/job_c42be446723b4ce9a095413b3c940dee",
+      "outputs/execution_jobs/job_1e4a95fdefc745d79dec56d4a39cda89",
+      "outputs/execution_jobs/job_908d4b0dc11942a2bd8f82d586df3920",
+      "outputs/execution_jobs/job_b0581eef0e4f4780a7181753cea8b6ff",
+      "outputs/execution_jobs/job_bbb82e2f6471434b8f34c77a1436f282",
+      "outputs/execution_jobs/job_a58321713b074ed29c139011cbf80b79",
+      "outputs/execution_jobs/job_9e8e9e75493b424c8de498e8e3c58814",
+      "outputs/execution_jobs/job_bbbf879b350d476299ab4ccd9a092225",
+      "outputs/execution_jobs/job_c47b0943064e42d7a4464b9ee6b5ccda",
+      "outputs/execution_jobs/job_ec4956b1b42b4ffa84b1bf6acb07685b",
+      "outputs/execution_jobs/job_5ab6429e869e4bb1a8a3aa1e1118498c",
+      "outputs/execution_jobs/job_9cd0b5fb4af34f3fa3cd06f3da6cb998",
+      "outputs/execution_jobs/job_21e22918144e4a3a8c3973979a636fe3",
+      "outputs/execution_jobs/job_1fc782b9af264f0eaa9898a6e8a1c3f3",
+      "outputs/execution_jobs/job_337dcd3f05044401a43fa517b346edc2",
+      "outputs/execution_jobs/job_35331fd1d8114490b5ddb45018f612ed",
+      "outputs/execution_jobs/job_40c3f56c289a4482ba0b0273cd052754",
+      "outputs/execution_jobs/job_80d0675bef0547da80003bc5129bd0a7",
+      "outputs/execution_jobs/job_8dd57bd270e24c6d8245bba67df3ba56",
+      "outputs/execution_jobs/job_b9247c889eaa4ea19ee844c033cb757e",
+      "outputs/execution_jobs/job_d3f389e3e2314f18ba64f76d9051f368",
+      "outputs/execution_jobs/job_59c8ba7c396347fdaf1bfa5b2cb6692b",
+      "outputs/execution_jobs/job_a297edf8cffd4eb68abbc3df55ce3d12",
+      "outputs/execution_jobs/job_e71de32167df4a8cbe28058fe6ab24d7",
+      "outputs/execution_jobs/job_f33b94ca1b9549a59c80a7d8c7ca31ba",
+      "outputs/execution_jobs/job_fd818ed2305f408fb0a1d06b7f1030a9",
+      "outputs/execution_jobs/job_0cd1c15389e94966a2cf74a897fd0dc5",
+      "outputs/execution_jobs/job_924b6b64fa9f4e46b2e2b852cf0e7452",
+      "outputs/execution_jobs/job_f80870fd98c4419dbb0fe5097aa84721",
+      "outputs/execution_jobs/job_7127e20811bc45a2b30689be9097a0c9",
+      "outputs/execution_jobs/job_b66ec1407b8e45b6a860c658a4c3d8ac",
+      "outputs/execution_jobs/job_6fdd98a7c7da4c1c9dcc0e9dfc8971ce",
+      "outputs/execution_jobs/job_fd21320a8a1d47ca94e121b627e45fab",
+      "outputs/execution_jobs/job_68a8439d6b6e441894aebb15a68aa0e1",
+      "outputs/execution_jobs/job_a2bfd4a57b004992b2f79c4b81d99723",
+      "outputs/execution_jobs/job_27e26a5c54164296b57b5bdb3a7573a2",
+      "outputs/execution_jobs/job_226a7afd6aca4398ad7e662b8ff65861",
+      "outputs/execution_jobs/job_fdf51d8342594caa862085182288b901",
+      "outputs/execution_jobs/job_c73ae4b548834a7cb5d673e3c6120953",
+      "outputs/execution_jobs/job_331bc7bd4365466680e331d3198e3621",
+      "outputs/execution_jobs/job_c7d1979d4e4946d5afcddbc89b28223e",
+      "outputs/execution_jobs/job_43399e717be44b04b0d05a7142364499",
+      "outputs/execution_jobs/job_d3405329f4b7409f94446783b43b4bc8",
+      "outputs/execution_jobs/job_de928c9250d6454e9e54de0cb72e685e",
+      "outputs/execution_jobs/job_530bc21560ae468b8f100568b7a11a26",
+      "outputs/execution_jobs/job_66673133c4524162ac0dd828cc00633d",
+      "outputs/execution_jobs/job_040d4a97641543eb844a5e595fcc8f3c",
+      "outputs/execution_jobs/job_edb9bb962d7e4a56b1f57a98b4b8ae8f",
+      "outputs/execution_jobs/job_f1bcbe8edf864f209487d0fd2cce76d2",
+      "outputs/execution_jobs/job_2173d76b230d475f9be79cf72af66e9c",
+      "outputs/execution_jobs/job_3086dd8b219a43df875e3190900cf650",
+      "outputs/execution_jobs/job_a0fce08c69684f8ab140e6cb77ebac3c",
+      "outputs/execution_jobs/job_3498a4fe8f514eae865f7cc617bbc4c7",
+      "outputs/execution_jobs/job_f0ee14779cfa49bd9bf6da0af0696f31",
+      "outputs/execution_jobs/job_26b1044be3b5428f94ab080e33b32b9b",
+      "outputs/execution_jobs/job_a36599ab7f8b44d28be24b3c9c5177f8",
+      "outputs/execution_jobs/job_380fcfa047984880929007a4210d716e",
+      "outputs/execution_jobs/job_2ab391e384fd417c944641a45b11e907",
+      "outputs/execution_jobs/job_9e7d16e3aef2446aa283a2485de9e48f",
+      "outputs/execution_jobs/job_23d8f0f7dc784f458d6e4ed8068de1e0",
+      "outputs/execution_jobs/job_a9fd95b4b79243a1826103f22f032e9e",
+      "outputs/execution_jobs/job_35abe14bc14f4f4c920d90ba7fe47533",
+      "research/structures.json",
+      "research/extended_labels.json",
+      "research/orca_descriptor.json",
+      "research/smd_descriptor.json",
+      "research/assembly.json",
+      "research/family_analysis.json",
+      "research/electrochemical_check.json",
+      "research/final_numbers.json",
+      "research/validation.json",
+      "research/fc_reference.json",
+      "research/optimized_geometry_metrics.json",
+      "research/optimized_geometry_delta.csv",
+      "research/core_bond_diff.csv",
+      "research/steric_diff.csv",
+      "research/report_tables.json",
+      "research/report_arithmetic.json",
+      "research/evidence_index.json",
+      "research/calculation_job_map.json",
+      "research/all_smd_logs.txt",
+      "research/orca_logs",
+      "research/smd_inputs",
+      "research/neutral_on_rc_inputs",
+      "research/crest",
+      "outputs/conformer_table_all.csv",
+      "outputs/selected_conformers",
+      "code/build_structures.py",
+      "code/label_atoms.py",
+      "code/conformer_analysis.py",
+      "code/make_orca_inputs.py",
+      "code/parse_orca.py",
+      "code/make_smd_inputs.py",
+      "code/parse_smd_all.py",
+      "code/make_neutral_on_rc_inputs.py",
+      "code/assemble_results.py",
+      "code/core_bond_analysis.py",
+      "code/steric_analysis.py",
+      "code/final_report_tables.py",
+      "code/final_analysis.py",
+      "code/report_data.py",
+      "code/optimized_geometry_metrics.py",
+      "code/fc_reference_check.py",
+      "code/electrochemical_check.py",
+      "code/family_conformer_analysis.py",
+      "code/build_report_tables.py",
+      "code/build_evidence_index.py",
+      "code/final_numbers.py",
+      "report/report.md",
+      "research/extended_labels.csv",
+      "research/crest/PI1_conformers.xyz",
+      "research/crest/PI1_energies.txt",
+      "research/crest/PI2_conformers.xyz",
+      "research/crest/PI3_conformers.xyz",
+      "research/crest/PI4_conformers.xyz",
+      "research/crest/PI5_conformers.xyz",
+      "research/crest/PI6_conformers.xyz",
+      "research/crest/PI7_conformers.xyz",
+      "research/family_analysis.csv",
+      "research/orca_descriptor.csv",
+      "research/orca_inputs",
+      "research/smd_descriptor.csv",
+      "research/neutral_on_rc_logs",
+      "research/fc_reference.csv",
+      "research/fc_opt_logs",
+      "research/assembly.csv",
+      "research/steric.json",
+      "research/electrochemical_check.csv",
+      "research/final_numbers.csv",
+      "research/fc_opt_logs/Fc_neutral_opt_smd.log",
+      "research/fc_opt_logs/Fc_cation_opt_smd.log",
+      "research/final_tables.csv",
+      "research/optimized_geometry_metrics.csv",
+      "research/report_tables.csv",
+      "research/core_bond.json"
+    ]
+  }
+}

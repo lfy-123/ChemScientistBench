@@ -1,0 +1,425 @@
+{
+  "schema_version": "research-submission/v1-20261014",
+  "hypotheses": [
+    {
+      "hypothesis_id": "h1_bare_dark_first",
+      "statement": "Bare neutral 5-methoxyflavone has an npi*/dark lowest singlet below its bright pi-pi* state in aprotic environments, so its own fluorescence is weak (route model: bare neutral).",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "h2_hbond_inversion",
+      "statement": "One explicit carbonyl hydrogen-bonded water combined with a polar continuum inverts the neutral state ordering so the lowest singlet becomes bright pi-pi*, switching on allowed emission (route model: neutral + one carbonyl H-bonded water).",
+      "status": "supported (with functional-dependence caveat)"
+    },
+    {
+      "hypothesis_id": "h3_protonated_species",
+      "statement": "Under acidic conditions protonation at the carbonyl oxygen (flavylium-type cation, with or without an associated water) is the preferred product, and its relaxed excited state emits green at ~480-500 nm, producing the new acidic-film band (route model: carbonyl-O-protonated, water-associated).",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "h4_bare_bright_minimum",
+      "statement": "A stable bare-molecule bright excited-state minimum is required to explain the observations.",
+      "status": "not required by the route; bare bright and dark branches were both relaxed as the supported comparison and neither changes the conclusions"
+    }
+  ],
+  "investigations": [
+    {
+      "investigation_id": "i0_model_construction",
+      "purpose": "Build the seven molecular models (bare neutral; neutral + 1 and 2 carbonyl-H-bonded waters; carbonyl-O-protonated with 0/1 water; methoxy-O- and ring-O-protonated with water) with identity-preserving atom ordering.",
+      "method": "Managed analysis program (runtime core): RDKit ETKDG embedding of the mapped SMILES (seed 20261208, 30 conformers, MMFF best), manual water placement along the in-plane carbonyl lone-pair directions at O...O = 2.85 A, explicit proton added to the chosen oxygen site.",
+      "status": "completed",
+      "artifact_paths": [
+        "code/build_models.py",
+        "outputs/execution_jobs/job_d6af6fb045e24b228299d3af961098e7/outputs/models/manifest.json"
+      ],
+      "outcome": "Seven xyz models produced (31-37 atoms; heavy atoms 1-19 in identity order, then H, then appended groups). Atom indices for the H-bond/proton partners recorded in the manifest.",
+      "next_decision": "Optimize every model at the ground state in a water continuum before any excited-state comparison."
+    },
+    {
+      "investigation_id": "i1_ground_state_optfreq",
+      "purpose": "Establish S0 minima, harmonic character and Gibbs energies for all models plus water and hydronium references.",
+      "method": "ORCA 6.1.1 native jobs: B3LYP-D3BJ/def2-SVP Opt+Freq, CPCM(Water), PAL4, charge/multiplicity explicit (0,1) and (1,1) per electronic-state policy.",
+      "status": "completed",
+      "artifact_paths": [
+        "code/orca/bare_gs.inp",
+        "code/orca/n1w_gs.inp",
+        "code/orca/n2w_gs.inp",
+        "code/orca/cat0w_gs.inp",
+        "code/orca/cm1w_gs.inp",
+        "code/orca/cr1w_gs.inp",
+        "code/orca/water_gs.inp",
+        "code/orca/h3o_gs.inp",
+        "outputs/execution_jobs/job_32cb5bf9e7424ce98b27ea814785b2b3/stdout.log",
+        "outputs/execution_jobs/job_b0b0bb4dcf654f27b78f83193fb9e96a/stdout.log",
+        "outputs/execution_jobs/job_aaa00b7f68d9405fbf340c6016e11fd7/stdout.log",
+        "outputs/execution_jobs/job_fedf0133107c43dbb3b6c60461fa4dd9/stdout.log",
+        "outputs/execution_jobs/job_9e9893725d1f4fb988bd3f7629ff5b88/stdout.log",
+        "outputs/execution_jobs/job_00decec207984d999f632c01bd538898/stdout.log",
+        "outputs/execution_jobs/job_d61e3a8e28da4dcc8bca31c8f4d3ee90/stdout.log",
+        "outputs/execution_jobs/job_48df0af002a54984aaee9766e803904c/stdout.log",
+        "outputs/execution_jobs/job_6dc52484400349d7b9e0ca8a7356b04e/stdout.log"
+      ],
+      "outcome": "bare/n1w/n2w/cat0w minima have zero imaginary frequencies. The carbonyl-protonated+water model optimized from the methoxy-protonated start (cm1w) retains zero imaginary modes and keeps the proton on the carbonyl O (O-H 1.001 A); the ring-O start (cr1w) transferred its proton to water and is 23.62 kcal/mol higher in electronic energy. The first direct carbonyl-protonated+water optimization (c1w_gs) kept one soft imaginary mode (-73 cm-1), so cm1w_gs was adopted as the working cation S0 geometry. Derived S0 Gibbs values: first-water hydration of the neutral +1.25 kcal/mol, two-water +2.31 kcal/mol cumulative, bare-cation protonation vs H3O+/H2O -21.70 kcal/mol.",
+      "next_decision": "Run vertical TD-DFT at every S0 minimum with a full (non-TDA) kernel, and cross-check the neutral ordering with a range-separated functional and in the gas phase."
+    },
+    {
+      "investigation_id": "i2_vertical_neutral_states",
+      "purpose": "Determine the S1/S2 ordering and npi* vs pi-pi* character for bare and hydrated neutral models at their S0 minima.",
+      "method": "ORCA TD-DFT (nroots 6-8, tda false) single points: B3LYP-D3BJ/def2-SVP CPCM(Water); wB97X-D3/def2-SVP CPCM(Water); B3LYP-D3BJ/def2-SVP gas. Bright/dark assigned by oscillator strength and the out-of-plane dipole fraction Dz^2/|D|^2 from the electric-dipole absorption table.",
+      "status": "completed",
+      "artifact_paths": [
+        "code/orca/bare_gsmin_es_b3lyp.inp",
+        "code/orca/bare_gsmin_es_wb97.inp",
+        "code/orca/bare_gsmin_es_gas.inp",
+        "code/orca/n1w_gsmin_es.inp",
+        "code/orca/n1w_gsmin_es_wb97.inp",
+        "code/orca/n1w_gsmin_es_gas.inp",
+        "code/orca/n2w_gsmin_es.inp",
+        "outputs/execution_jobs/job_219b8476bb4d4513ad05c13cc435f3ff/stdout.log",
+        "outputs/execution_jobs/job_933b2bb750a74bd98aaca08a11f1753d/stdout.log",
+        "outputs/execution_jobs/job_380fbd02195a44cab87c16476a64a82a/stdout.log",
+        "outputs/execution_jobs/job_9a3444832abb461eb341a7fbc9979a67/stdout.log",
+        "outputs/execution_jobs/job_86b61e822cc747de804aeb11589fe110/stdout.log",
+        "outputs/execution_jobs/job_6e4c7c1d500e4dabb4ccc055c66009c2/stdout.log",
+        "outputs/execution_jobs/job_e45ab6cd4dd044c2bcb644f9391db63a/stdout.log",
+        "outputs/execution_jobs/job_49a8efbf0991411f95bb0fb60c31f648/outputs/analysis/states_table.csv"
+      ],
+      "outcome": "Bare neutral: S1 dark (npi* character; f = 3.7e-5 at B3LYP, 3.3e-5 at wB97X, 1.2e-5 gas) lies below bright S2 (f = 0.13 / 0.58 / 0.09). Ordering is robust across functional and medium. One carbonyl H-bonded water plus CPCM(Water): S1 becomes bright (f = 0.137) with dark S2 (f = 8e-5) - inverted. The same H-bonded dimer in the gas phase stays dark-first, and wB97X keeps dark-first with only a 0.09 eV S1-S2 gap, so the inversion is conditioned on local H-bond plus polar solvation acting together. Two waters: S1 bright (f = 0.146).",
+      "next_decision": "Relax the bright and dark hydrated branches on the excited state and measure vertical emission at the relaxed minima; do the same for the bare molecule as the supported comparison."
+    },
+    {
+      "investigation_id": "i3_vertical_cation_states",
+      "purpose": "Establish the optical state structure of the protonated models.",
+      "method": "ORCA TD-DFT (tda false) vertical single points at the cation S0 minima; B3LYP-D3BJ and wB97X-D3 with CPCM(Water).",
+      "status": "completed",
+      "artifact_paths": [
+        "code/orca/cat0w_gsmin_es.inp",
+        "code/orca/cat0w_gsmin_es_wb97.inp",
+        "code/orca/cm1w_gsmin_es.inp",
+        "outputs/execution_jobs/job_d95316b1bb614e3ca6705af9e9088bb3/stdout.log",
+        "outputs/execution_jobs/job_a1b1d39aadcb419fa1f866222dbd3e3b/stdout.log",
+        "outputs/execution_jobs/job_a7293277621e451cb8cccd78e218b0bf/stdout.log"
+      ],
+      "outcome": "Both cation models have a bright pi-pi* S1 at the B3LYP level: cat0w S1 3.227 eV (f = 0.160), c1w S1 3.178 eV (f = 0.150); wB97X gives an even stronger S1 (f = 0.624). No dark npi* state precedes the bright state in the cation.",
+      "next_decision": "Relax the cation S1 bright minima and compute vertical emission; compare band positions with the 420/460/500 nm observations."
+    },
+    {
+      "investigation_id": "i4_protonation_site_preference",
+      "purpose": "Determine which oxygen carries the proton in the acidic adducts.",
+      "method": "S0 constrained-free optimizations from three different proton-placement starts (carbonyl, methoxy, ring O), each with one water, B3LYP-D3BJ/def2-SVP/CPCM(Water), plus proton-contact geometry descriptors in the managed analysis.",
+      "status": "completed",
+      "artifact_paths": [
+        "code/orca/cat0w_gs.inp",
+        "code/orca/cm1w_gs.inp",
+        "code/orca/cr1w_gs.inp",
+        "outputs/execution_jobs/job_fedf0133107c43dbb3b6c60461fa4dd9/stdout.log",
+        "outputs/execution_jobs/job_9e9893725d1f4fb988bd3f7629ff5b88/stdout.log",
+        "outputs/execution_jobs/job_00decec207984d999f632c01bd538898/stdout.log",
+        "outputs/execution_jobs/job_49a8efbf0991411f95bb0fb60c31f648/outputs/analysis/geometry_table.csv"
+      ],
+      "outcome": "The methoxy-protonated start converts to the carbonyl-O-protonated hydrate (proton ends at O-H 1.001 A on the carbonyl O); the ring-O start transfers the proton to water (O_ring-H 1.594 A, H-O_w 1.021 A) and sits 23.62 kcal/mol above the carbonyl form. Carbonyl O4 is therefore the preferred protonation site; the protonation free energy vs H3O+/H2O is -21.70 kcal/mol.",
+      "next_decision": "Use the carbonyl-O-protonated hydrate (cm1w_gs geometry, labeled c1w) as the acidic model for excited-state relaxation."
+    },
+    {
+      "investigation_id": "i5_excited_state_relaxation",
+      "purpose": "Follow the bright and dark hydrated branches, plus the bare comparison and the cation, to relaxed excited-state minima.",
+      "method": "ORCA TD-DFT analytic gradients on the LibXC(B3LYP)-D3BJ surface, def2-SVP, CPCM(Water), PAL6, %tddft nroots 6 iroot X followiroot true tda false. First attempt with the native B3LYP keyword failed (exit 55, unsupported B88 third derivative); corrected to LibXC(B3LYP).",
+      "status": "partial",
+      "artifact_paths": [
+        "code/orca/es2/n1w_b.inp",
+        "code/orca/es2/n1w_d.inp",
+        "code/orca/es2/n2w_b.inp",
+        "code/orca/es2/bare_b.inp",
+        "code/orca/es2/bare_d.inp",
+        "code/orca/es2/c1w_b.inp",
+        "code/orca/es2/cat0w_b.inp",
+        "outputs/execution_jobs/job_4b270104cba34a26beed59a3b622ca22/stdout.log",
+        "outputs/execution_jobs/job_fae0e64e5c69470ba333b2f9d2b84cdf/stdout.log",
+        "outputs/execution_jobs/job_27af77c6316041a2ae3808c83f51cb80/stdout.log",
+        "outputs/execution_jobs/job_3cc0b7e116da4f0f872a62472eb39f3f/stdout.log",
+        "outputs/execution_jobs/job_a7f11966b7184fe99b050e81e115db96/stdout.log",
+        "outputs/execution_jobs/job_cde43d882bad4459a6cf30b747d5656d/stdout.log",
+        "outputs/execution_jobs/job_1622d0c6b7634dd490f3d18ded3edd6a/stdout.log",
+        "outputs/execution_jobs/job_fcb75165bcb04099a0981e72d520bb83/stdout.log",
+        "outputs/execution_jobs/job_f43d3d39dc354605800fc77aa05f79ca/stderr.log"
+      ],
+      "outcome": "Seven TD-DFT minima converged (bare bright, bare dark, n1w bright, n1w dark-root, n2w bright, c1w bright, cat0w bright) plus a wB97X-D3 bare bright minimization. Root-following stayed on root 1 for all runs except n1w_d, which reported switches to roots 2-3 and six 'lambda equations have not converged' warnings: the hydrated dark hypersurface is unstable and its minimum is treated as indicative only. The bare iroot-2 run ended with the bright state as root 1. Key relaxation descriptors: carbonyl C-O lengthens 1.239 -> 1.263 A on the hydrated bright surface but 1.232 -> 1.306 A on the bare dark (npi*) surface; the excited-state H-bond tightens (O...O 2.813 -> 2.729 A).",
+      "next_decision": "Compute vertical S0<-S1 emission at every relaxed minimum and cross-check the bare wB97X minimum with both functionals."
+    },
+    {
+      "investigation_id": "i6_emission_verticals",
+      "purpose": "Obtain predicted emission energies, wavelengths and oscillator strengths for each relaxed excited-state structure.",
+      "method": "ORCA TD-DFT (tda false) vertical single points at the ES minima; B3LYP-D3BJ/def2-SVP/CPCM(Water), PAL6. First submission batch (v2) failed on a deck comment syntax (exit 4); corrected v3 succeeded. Cross-check: wB97X-D3 and B3LYP verticals at the wB97X-relaxed bare S1 geometry.",
+      "status": "completed",
+      "artifact_paths": [
+        "code/orca/es2/em_bare_b.inp",
+        "code/orca/es2/em_bare_d.inp",
+        "code/orca/es2/em_n1w_b.inp",
+        "code/orca/es2/em_n1w_d.inp",
+        "code/orca/es2/em_n2w_b.inp",
+        "code/orca/es2/em_c1w_b.inp",
+        "code/orca/es2/em_cat0w_b.inp",
+        "code/orca/es2/em_wb_bareb_wb97.inp",
+        "code/orca/es2/em_wb_bareb_b3lyp.inp",
+        "outputs/execution_jobs/job_63999cd2882e4683a092f7fbcdaa457e/stdout.log",
+        "outputs/execution_jobs/job_f119b6b10638492bb6dd31c2ef2ff48a/stdout.log",
+        "outputs/execution_jobs/job_1bfa4e59f4d04215be7d897b16e406e4/stdout.log",
+        "outputs/execution_jobs/job_5ffd79200d7140a5b0f1cf35ad979be6/stdout.log",
+        "outputs/execution_jobs/job_b8eaa1a968ef49aa94e94cb377559ea0/stdout.log",
+        "outputs/execution_jobs/job_c6218638d6614f19a736e89ea212cb45/stdout.log",
+        "outputs/execution_jobs/job_7072e785dd1d42319da706bba13347da/stdout.log",
+        "outputs/execution_jobs/job_6b86ef06156a4ab596e66a4fb55b41a4/stdout.log",
+        "outputs/execution_jobs/job_b63de63381ed40c5b6117d1baf22d961/stdout.log",
+        "outputs/execution_jobs/job_3e3b8ee57d4548c2b4bcf4296b6b327b/stderr.log"
+      ],
+      "outcome": "Hydrated neutral bright minima emit at 2.87-2.94 eV (421.6-431.4 nm, f ~ 0.039-0.042). The bare bright minimum emits at 3.022 eV (410.2 nm, f = 0.035); the bare dark minimum at 2.841 eV (436.3 nm) with f = 4e-6 and Dz fraction 0.447 (npi*). The protonated models emit at 2.476 eV (500.7 nm, f = 0.039) with water and 2.585 eV (479.6 nm, f = 0.041) without. At the wB97X-relaxed bare minimum the wB97X vertical has S1 dark 3.945 eV with bright S2 only 0.04 eV above, and the B3LYP vertical there gives S1 3.276 eV f = 0.0024 with bright S2 0.07 eV above: bare emission is weak under either functional, with the bright state nearly degenerate.",
+      "next_decision": "Consolidate all parsed quantities, geometry descriptors, thermodynamics and quality flags into one managed analysis table and reconcile with the observations."
+    },
+    {
+      "investigation_id": "i7_consolidated_analysis",
+      "purpose": "Machine-parse every retained log/geometry into one auditable summary with derived thermodynamics and adiabatic/stokes quantities.",
+      "method": "Managed analysis program (runtime core) over the staged stdout logs and xyz files; column-split parser for the electric-dipole absorption table; derived values from S0 Gibbs energies (627.509 kcal/mol per Eh) and adiabatic gaps from final xyz energies (27.211386 eV per Eh). Five earlier submissions of this analysis failed on parser bugs (kept in artifacts) before the corrected v6 succeeded.",
+      "status": "completed",
+      "artifact_paths": [
+        "code/analyze_final.py",
+        "outputs/execution_jobs/job_49a8efbf0991411f95bb0fb60c31f648/outputs/analysis/master_summary.json",
+        "outputs/execution_jobs/job_49a8efbf0991411f95bb0fb60c31f648/outputs/analysis/states_table.csv",
+        "outputs/execution_jobs/job_49a8efbf0991411f95bb0fb60c31f648/outputs/analysis/geometry_table.csv",
+        "outputs/execution_jobs/job_14f109364ac0405b9f8a1b10d5d0ad9b/stderr.log"
+      ],
+      "outcome": "master_summary.json holds the complete vertical/emission state tables (state, eV, nm, fosc, Dz fraction, label, dominant configuration), geometry descriptors, S0 Gibbs energies, execution-quality flags and derived thermodynamics used by this report. Adiabatic gaps: bare bright 3.361 eV, bare dark 3.246 eV, n1w bright 3.285 eV, n2w bright 3.215 eV, c1w bright 2.824 eV, cat0w bright 2.890 eV; Stokes shifts 0.55-0.82 eV.",
+      "next_decision": "Write the final report; label clearly what is computed, what is interpretation, and what remains unresolved."
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "e_bare_dark_S1",
+      "investigation_ids": ["i2_vertical_neutral_states"],
+      "description": "At the bare neutral S0 minimum the lowest vertical singlet is dark and of npi* character, below a bright pi-pi* state, across B3LYP/CPCM, wB97X-D3/CPCM and B3LYP gas-phase TD-DFT.",
+      "artifact_paths": ["outputs/execution_jobs/job_49a8efbf0991411f95bb0fb60c31f648/outputs/analysis/states_table.csv"],
+      "quantities": [
+        {"name": "S1 excitation energy (bare, B3LYP/CPCM water)", "value": 3.574, "unit": "eV", "conditions": "S0 minimum geometry; C16H12O3 neutral, singlet, CPCM(Water), def2-SVP, full TD-DFT kernel", "definition": "vertical 0-1A transition energy from the electric-dipole absorption table"},
+        {"name": "S1 oscillator strength (bare, B3LYP/CPCM water)", "value": 3.7e-05, "unit": "dimensionless", "conditions": "same as above", "definition": "total electric-dipole oscillator strength of the 0->1 transition"},
+        {"name": "S2 excitation energy (bare, B3LYP/CPCM water)", "value": 3.712, "unit": "eV", "conditions": "same", "definition": "vertical 0-2A transition energy"},
+        {"name": "S2 oscillator strength (bare, B3LYP/CPCM water)", "value": 0.129949, "unit": "dimensionless", "conditions": "same", "definition": "total electric-dipole oscillator strength of the 0->2 transition"},
+        {"name": "S1 excitation energy (bare, wB97X-D3/CPCM water)", "value": 4.108, "unit": "eV", "conditions": "same geometry, range-separated functional", "definition": "vertical 0-1A transition energy"},
+        {"name": "S1 excitation energy (bare, B3LYP gas)", "value": 3.257, "unit": "eV", "conditions": "same geometry, no continuum", "definition": "vertical 0-1A transition energy"},
+        {"name": "S1 out-of-plane dipole fraction (bare dark, relaxed)", "value": 0.447, "unit": "dimensionless", "conditions": "vertical emission at the bare dark ES minimum, B3LYP/CPCM", "definition": "Dz^2/(Dx^2+Dy^2+Dz^2) of the S1 transition dipole; npi* signature"}
+      ]
+    },
+    {
+      "evidence_id": "e_hydration_inverts_neutral",
+      "investigation_ids": ["i2_vertical_neutral_states", "i1_ground_state_optfreq"],
+      "description": "With one explicit carbonyl H-bonded water in CPCM(Water) the neutral ordering inverts: S1 becomes bright (f = 0.137) and S2 dark. The same dimer in the gas phase and the wB97X treatment keep dark-first, so both the local H-bond and the polar medium contribute to the inversion. The H-bond geometry is a standard neutral O-H...O=C contact.",
+      "artifact_paths": ["outputs/execution_jobs/job_9a3444832abb461eb341a7fbc9979a67/stdout.log", "outputs/execution_jobs/job_6e4c7c1d500e4dabb4ccc055c66009c2/stdout.log", "outputs/execution_jobs/job_86b61e822cc747de804aeb11589fe110/stdout.log", "outputs/execution_jobs/job_49a8efbf0991411f95bb0fb60c31f648/outputs/analysis/geometry_table.csv"],
+      "quantities": [
+        {"name": "S1 oscillator strength (n1w, B3LYP/CPCM water)", "value": 0.137308, "unit": "dimensionless", "conditions": "neutral+1 water S0 minimum, singlet, CPCM(Water), full kernel", "definition": "0->1 electric-dipole oscillator strength"},
+        {"name": "S2 oscillator strength (n1w, B3LYP/CPCM water)", "value": 8e-05, "unit": "dimensionless", "conditions": "same", "definition": "0->2 oscillator strength"},
+        {"name": "S1 oscillator strength (n1w, gas)", "value": 3.2e-05, "unit": "dimensionless", "conditions": "same geometry, no continuum", "definition": "0->1 oscillator strength"},
+        {"name": "S1-S2 gap (n1w, wB97X-D3/CPCM)", "value": 0.093, "unit": "eV", "conditions": "4.369 - 4.276 eV", "definition": "vertical gap between dark S1 and bright S2 at the range-separated level"},
+        {"name": "Carbonyl O...water O distance (n1w S0)", "value": 2.813, "unit": "angstrom", "conditions": "B3LYP-D3BJ/def2-SVP/CPCM(Water) minimum", "definition": "O(identity 1)...O(water) distance"},
+        {"name": "Water H...carbonyl O distance (n1w S0)", "value": 1.861, "unit": "angstrom", "conditions": "same", "definition": "shortest water-H to carbonyl-O distance"},
+        {"name": "S1 oscillator strength (n2w, B3LYP/CPCM water)", "value": 0.145678, "unit": "dimensionless", "conditions": "neutral+2 water S0 minimum", "definition": "0->1 oscillator strength"}
+      ]
+    },
+    {
+      "evidence_id": "e_neutral_emission_bands",
+      "investigation_ids": ["i5_excited_state_relaxation", "i6_emission_verticals"],
+      "description": "Vertical S0<-S1 emission at relaxed bright excited-state minima: hydrated neutral models emit at 421.6-431.4 nm with weakly allowed oscillator strengths ~0.04; the bare bright minimum emits at 410.2 nm; the bare dark minimum is essentially non-emissive (f = 4e-6).",
+      "artifact_paths": ["outputs/execution_jobs/job_1bfa4e59f4d04215be7d897b16e406e4/stdout.log", "outputs/execution_jobs/job_b8eaa1a968ef49aa94e94cb377559ea0/stdout.log", "outputs/execution_jobs/job_63999cd2882e4683a092f7fbcdaa457e/stdout.log", "outputs/execution_jobs/job_f119b6b10638492bb6dd31c2ef2ff48a/stdout.log", "outputs/execution_jobs/job_49a8efbf0991411f95bb0fb60c31f648/outputs/analysis/master_summary.json"],
+      "quantities": [
+        {"name": "Emission energy (n1w bright minimum)", "value": 2.941, "unit": "eV", "conditions": "vertical S0<-S1 TD-DFT at relaxed S1(n1w) minimum, B3LYP/CPCM", "definition": "0->1 transition energy in emission direction"},
+        {"name": "Emission wavelength (n1w bright minimum)", "value": 421.6, "unit": "nm", "conditions": "same", "definition": "corresponding absorption-table wavelength column"},
+        {"name": "Emission oscillator strength (n1w bright minimum)", "value": 0.038598, "unit": "dimensionless", "conditions": "same", "definition": "0->1 oscillator strength"},
+        {"name": "Emission wavelength (n2w bright minimum)", "value": 431.4, "unit": "nm", "conditions": "vertical at relaxed n2w S1 minimum", "definition": "0->1 emission wavelength"},
+        {"name": "Emission wavelength (bare bright minimum)", "value": 410.2, "unit": "nm", "conditions": "vertical at relaxed bare S2-followed-to-S1 minimum", "definition": "0->1 emission wavelength"},
+        {"name": "Emission oscillator strength (bare bright minimum)", "value": 0.035484, "unit": "dimensionless", "conditions": "same", "definition": "0->1 oscillator strength"},
+        {"name": "Emission oscillator strength (bare dark minimum)", "value": 4e-06, "unit": "dimensionless", "conditions": "vertical at relaxed bare S1(npi*) minimum", "definition": "0->1 oscillator strength"},
+        {"name": "Emission wavelength (bare dark minimum)", "value": 436.3, "unit": "nm", "conditions": "same", "definition": "0->1 emission wavelength"},
+        {"name": "Stokes shift (n1w bright)", "value": 0.702, "unit": "eV", "conditions": "vertical absorption 3.643 eV minus emission 2.941 eV", "definition": "0-0 energy difference between absorption and emission verticals"}
+      ]
+    },
+    {
+      "evidence_id": "e_protonation_chemistry",
+      "investigation_ids": ["i1_ground_state_optfreq", "i4_protonation_site_preference"],
+      "description": "Thermodynamic and structural evidence for carbonyl-O protonation: exergonic protonation vs the hydronium reference, spontaneous migration of a methoxy-placed proton to the carbonyl oxygen, and a ring-O-protonated start that transfers its proton to water and ends 23.62 kcal/mol higher.",
+      "artifact_paths": ["outputs/execution_jobs/job_fedf0133107c43dbb3b6c60461fa4dd9/stdout.log", "outputs/execution_jobs/job_9e9893725d1f4fb988bd3f7629ff5b88/stdout.log", "outputs/execution_jobs/job_00decec207984d999f632c01bd538898/stdout.log", "outputs/execution_jobs/job_6dc52484400349d7b9e0ca8a7356b04e/stdout.log", "outputs/execution_jobs/job_49a8efbf0991411f95bb0fb60c31f648/outputs/analysis/master_summary.json"],
+      "quantities": [
+        {"name": "Protonation Gibbs energy (bare cation)", "value": -21.7, "unit": "kcal/mol", "conditions": "C16H12O3H+ + H2O reference cycle vs H3O+ in CPCM(Water), 298.15 K, 1 M standard state", "definition": "G(cat0w) + G(water) - G(bare) - G(h3o)"},
+        {"name": "Protonation-site energy difference", "value": 23.62, "unit": "kcal/mol", "conditions": "electronic energies at CPCM(Water) S0 minima", "definition": "E(ring-O-protonated hydrate) - E(carbonyl-O-protonated hydrate)"},
+        {"name": "Carbonyl O-H bond length (cat0w S0)", "value": 0.99, "unit": "angstrom", "conditions": "B3LYP-D3BJ/def2-SVP/CPCM(Water)", "definition": "distance from carbonyl O to the added proton"},
+        {"name": "Ring O-H distance (cr1w final S0)", "value": 1.594, "unit": "angstrom", "conditions": "same; proton transferred to water", "definition": "distance from ring O to the original proton"},
+        {"name": "First hydration Gibbs energy (neutral)", "value": 1.25, "unit": "kcal/mol", "conditions": "CPCM(Water), 298.15 K, 1 M standard state", "definition": "G(n1w) - G(bare) - G(water)"},
+        {"name": "Two-water hydration Gibbs energy (neutral)", "value": 2.31, "unit": "kcal/mol", "conditions": "same", "definition": "G(n2w) - G(bare) - 2 G(water)"}
+      ]
+    },
+    {
+      "evidence_id": "e_cation_emission",
+      "investigation_ids": ["i3_vertical_cation_states", "i5_excited_state_relaxation", "i6_emission_verticals"],
+      "description": "The carbonyl-O-protonated species has a bright pi-pi* S1 (no dark pre-state) at both functionals and emits at 479.6 nm (anhydrous) and 500.7 nm (with associated water) at its relaxed S1 minima, with f ~ 0.04.",
+      "artifact_paths": ["outputs/execution_jobs/job_d95316b1bb614e3ca6705af9e9088bb3/stdout.log", "outputs/execution_jobs/job_a7293277621e451cb8cccd78e218b0bf/stdout.log", "outputs/execution_jobs/job_c6218638d6614f19a736e89ea212cb45/stdout.log", "outputs/execution_jobs/job_7072e785dd1d42319da706bba13347da/stdout.log", "outputs/execution_jobs/job_49a8efbf0991411f95bb0fb60c31f648/outputs/analysis/master_summary.json"],
+      "quantities": [
+        {"name": "Emission energy (c1w bright minimum)", "value": 2.476, "unit": "eV", "conditions": "vertical S0<-S1 at relaxed cation+water S1 minimum, B3LYP/CPCM", "definition": "0->1 transition energy"},
+        {"name": "Emission wavelength (c1w bright minimum)", "value": 500.7, "unit": "nm", "conditions": "same", "definition": "0->1 emission wavelength"},
+        {"name": "Emission oscillator strength (c1w bright minimum)", "value": 0.039289, "unit": "dimensionless", "conditions": "same", "definition": "0->1 oscillator strength"},
+        {"name": "Emission wavelength (cat0w bright minimum)", "value": 479.6, "unit": "nm", "conditions": "vertical at relaxed anhydrous cation S1 minimum", "definition": "0->1 emission wavelength"},
+        {"name": "Vertical S1 energy (cat0w, B3LYP/CPCM)", "value": 3.227, "unit": "eV", "conditions": "cation S0 minimum", "definition": "vertical 0->1 excitation energy, f = 0.160"},
+        {"name": "Adiabatic gap (c1w)", "value": 2.824, "unit": "eV", "conditions": "S1(c1w) minimum energy minus S0(c1w) minimum energy", "definition": "adiabatic excitation energy"}
+      ]
+    },
+    {
+      "evidence_id": "e_bare_crosschecks",
+      "investigation_ids": ["i6_emission_verticals", "i5_excited_state_relaxation"],
+      "description": "Functional cross-validation of the bare excited-state ordering: at the wB97X-relaxed bare S1 minimum the wB97X vertical gives a dark S1 with the bright state only 0.04 eV above, and the B3LYP vertical gives f = 0.0024 with the bright state 0.07 eV above; the bare bright optimization ended with the bright state as root 1. Bare emission is weak in every treatment.",
+      "artifact_paths": ["outputs/execution_jobs/job_6b86ef06156a4ab596e66a4fb55b41a4/stdout.log", "outputs/execution_jobs/job_b63de63381ed40c5b6117d1baf22d961/stdout.log", "outputs/execution_jobs/job_fcb75165bcb04099a0981e72d520bb83/stdout.log", "outputs/execution_jobs/job_3cc0b7e116da4f0f872a62472eb39f3f/stdout.log"],
+      "quantities": [
+        {"name": "Emission S1 oscillator strength (bare, wB97X min, wB97X vertical)", "value": 0.000121, "unit": "dimensionless", "conditions": "vertical at the wB97X-relaxed bare S1 minimum", "definition": "0->1 oscillator strength (dark)"},
+        {"name": "Emission S1-S2 gap (bare, wB97X min, wB97X vertical)", "value": 0.039, "unit": "eV", "conditions": "3.984 - 3.945 eV", "definition": "gap from dark S1 to bright S2 at the relaxed geometry"},
+        {"name": "Emission S1 oscillator strength (bare, wB97X min, B3LYP vertical)", "value": 0.002365, "unit": "dimensionless", "conditions": "B3LYP vertical at the same geometry", "definition": "0->1 oscillator strength"},
+        {"name": "Emission S1-S2 gap (bare, wB97X min, B3LYP vertical)", "value": 0.066, "unit": "eV", "conditions": "3.342 - 3.276 eV", "definition": "gap from near-dark S1 to bright S2"}
+      ]
+    }
+  ],
+  "conclusions": [
+    {
+      "conclusion_id": "c1_aprotic_quenching_molecular",
+      "statement": "The negligible fluorescence of 5-methoxyflavone in aprotic solvents has a molecular basis within the neutral species itself: the lowest singlet is a dark npi* state (f <= 1e-4 at vertical, f = 4e-6 after relaxation) lying below a bright pi-pi* state, robust to functional and medium.",
+      "evidence_ids": ["e_bare_dark_S1", "e_bare_crosschecks"],
+      "scope_and_uncertainty": "Applies to the isolated/neutral molecule in non-H-bond-donor environments; radiative/nonradiative rates were not computed, so 'weak emission' is an electronic-structure statement, not a calculated quantum yield."
+    },
+    {
+      "conclusion_id": "c2_hbond_plus_polar_medium_switches_emission_on",
+      "statement": "A single carbonyl hydrogen bond from an explicit water, acting inside a polar continuum, converts the lowest neutral singlet into a bright pi-pi* state (f = 0.14) whose relaxed emission is 421.6 nm. Neither the H-bond alone (gas-phase dimer stays dark-first) nor the continuum alone (bare molecule in CPCM stays dark-first) achieves the inversion. This supports the observed enhancement in ethanol/ethylene glycol and the ~90% water THF mixture as a hydrogen-bond-donor/water-cluster-assisted brightening of the neutral dye.",
+      "evidence_ids": ["e_hydration_inverts_neutral", "e_neutral_emission_bands"],
+      "scope_and_uncertainty": "One- and two-water explicit models in a dielectric continuum; larger water networks, EtOH/EG as donors (modeled by water) and the exact bright/dark energy balance at the range-separated level (0.09 eV gap, still dark-first) mean the inversion is established at the hybrid functional level and should be read as the qualitative mechanism, not a quantitative prediction for every aqueous mixture."
+    },
+    {
+      "conclusion_id": "c3_420nm_neutral_film_band",
+      "statement": "The ~420 nm band of films cast from pH 6.2 PVA is consistent with emission from the neutral chromophore whose carbonyl is hydrogen-bonded (calculated hydrated bright emission 421.6-431.4 nm, f ~ 0.04, and bare bright 410.2 nm). The polymer environment acts, like the H-bonding solution media, by stabilizing the bright hydrated/bonded state and by restricting the non-radiative motion that would otherwise quench it.",
+      "evidence_ids": ["e_neutral_emission_bands", "e_hydration_inverts_neutral"],
+      "scope_and_uncertainty": "The polymer itself was not modeled; the restriction argument (phenyl/methoxy geometry stays planar-locked along the relaxed surfaces) is computed, but the matrix effect linking it to PVA is an interpretation combining these results with the supplied observations."
+    },
+    {
+      "conclusion_id": "c4_500nm_acidic_band_is_flavylium_type_cation",
+      "statement": "The new ~500 nm band appearing when films are cast from acidic precursor solution (with the 420 nm band diminishing) is assigned to the carbonyl-O-protonated (flavylium-type) species: protonation at O4 is strongly exergonic (-21.7 kcal/mol vs H3O+/H2O), site-preferred (methoxy start migrates to O4; ring-O start +23.6 kcal/mol with proton on water), gives a bright S1 with no dark pre-state, and its relaxed emission is 479.6 nm anhydrous and 500.7 nm with an associated water, matching the acidic-film band and the red-shifted (~460 nm) polymer-solution emission.",
+      "evidence_ids": ["e_protonation_chemistry", "e_cation_emission"],
+      "scope_and_uncertainty": "Standard-state continuum thermodynamics; the pH ~3.3 threshold in solution and the partial conversion in films reflect speciation equilibria (ground-state deprotonation re-forming the neutral dye at higher pH) rather than additional excited-state chemistry, which was not computed. Ground-state absorption being nearly unchanged is consistent with the cation being a minor absorbing species whose emission dominates only after excited-state speciation - interpretation, not computation."
+    },
+    {
+      "conclusion_id": "c5_unified_account",
+      "statement": "A single molecular account reconciles all conditions: the neutral dye is intrinsically weakly emissive because of a dark npi* S1; hydrogen-bond donation (protic solvents, water clusters, adsorbed water in PVA) makes its S1 bright and shifts emission to ~420-430 nm; protonation at the carbonyl oxygen converts the species entirely to a bright green emitter (~480-500 nm), so emission tracks the neutral/cation speciation set by pH in solution and by precursor acidity in films.",
+      "evidence_ids": ["e_bare_dark_S1", "e_hydration_inverts_neutral", "e_neutral_emission_bands", "e_protonation_chemistry", "e_cation_emission"],
+      "scope_and_uncertainty": "Composite of computed electronic structure plus the supplied observations; quantitative yields, decay rates, proton-transfer pathways, conical intersections and polymer morphology remain outside the computed scope."
+    }
+  ],
+  "limitations": [
+    "Static vertical emission energies and oscillator strengths only; no radiative/nonradiative rates, quantum yields or excited-state lifetime model was computed.",
+    "Explicit hydration limited to one/two water molecules inside CPCM(Water); water-cluster size distribution, ethanol/ethylene-glycol treated as water donors, and specific polymer interactions were not simulated.",
+    "TD-DFT adiabatic B3LYP is known to understate charge-transfer excitation energies; the neutral state ordering was cross-checked with wB97X-D3 (which keeps dark-first for the hydrated dimer with a 0.09 eV gap), so the bright-inversion conclusion is functional-dependent at the quantitative level, though not for the bare molecule.",
+    "The hydrated dark-root relaxation (n1w_d) showed root switching between IROOT 1-3 and six lambda-convergence warnings; its 'minimum' is treated as indicative of an unstable dark hypersurface, not a validated stationary point.",
+    "The directly optimized carbonyl-protonated hydrate (c1w_gs) retained one imaginary frequency (-73 cm-1); the isomeric optimization (cm1w_gs) was used as the working geometry instead.",
+    "Protonation thermodynamics use 1 M standard-state continuum references (H3O+/H2O); they establish strong acidity dependence but not the exact pH 3.3 threshold.",
+    "Single-conformer sampling: only one MMFF-selected conformer per model was propagated; conformational effects of the phenyl twist (2.9 deg S0, ~0.5 deg relaxed) were checked but not scanned.",
+    "PVA film environment and morphology are not modeled; band assignment to the neutral vs cation species relies on computed solution-phase-like models plus the supplied observations."
+  ],
+  "reproducibility": {
+    "software": [
+      "ORCA 6.1.1 (DFT, TD-DFT, geometry optimization, frequencies, CPCM)",
+      "RDKit (ETKDG embedding + MMFF via managed core runtime)",
+      "Managed analysis runtime 'core' (model construction and final consolidated analysis)"
+    ],
+    "model_and_settings": "Ground states: B3LYP-D3BJ/def2-SVP, Opt+Freq, CPCM(Water), PAL4, closed-shell singlets, charge 0 (neutral) or +1 (protonated), multiplicity 1. Vertical excitations: TD-DFT full kernel (tda false), nroots 6-8, DoNTO, at B3LYP-D3BJ and wB97X-D3 with def2-SVP, aqueous CPCM unless stated. Excited-state optimizations: TD-DFT gradients on LibXC(B3LYP)-D3BJ/def2-SVP, CPCM(Water), PAL6, %tddft nroots 6 iroot R followiroot true tda false; %maxcore 1300 for the emission single points. Emission spectra: vertical TD-DFT at the relaxed minima. Thermochemistry: Gibbs energies at 298.15 K/1 M with CPCM(Water) water and hydronium references; 627.509 kcal/mol per Eh and 27.211386 eV per Eh for the derived quantities in the analysis script code/analyze_final.py.",
+    "artifact_index": [
+      "computational_route.md",
+      "data/inputs/system.json",
+      "data/inputs/identity_graphs.json",
+      "code/build_models.py",
+      "code/analyze_final.py",
+      "code/parse_results.py",
+      "outputs/execution_jobs/job_d6af6fb045e24b228299d3af961098e7/outputs/models/manifest.json",
+      "outputs/execution_jobs/job_d6af6fb045e24b228299d3af961098e7/outputs/models/bare.xyz",
+      "outputs/execution_jobs/job_d6af6fb045e24b228299d3af961098e7/outputs/models/n1w.xyz",
+      "outputs/execution_jobs/job_d6af6fb045e24b228299d3af961098e7/outputs/models/n2w.xyz",
+      "outputs/execution_jobs/job_d6af6fb045e24b228299d3af961098e7/outputs/models/c1w.xyz",
+      "outputs/execution_jobs/job_d6af6fb045e24b228299d3af961098e7/outputs/models/cat0w.xyz",
+      "outputs/execution_jobs/job_d6af6fb045e24b228299d3af961098e7/outputs/models/cm1w.xyz",
+      "outputs/execution_jobs/job_d6af6fb045e24b228299d3af961098e7/outputs/models/cr1w.xyz",
+      "code/orca/bare_gs.inp",
+      "code/orca/n1w_gs.inp",
+      "code/orca/n2w_gs.inp",
+      "code/orca/cat0w_gs.inp",
+      "code/orca/cm1w_gs.inp",
+      "code/orca/cr1w_gs.inp",
+      "code/orca/water_gs.inp",
+      "code/orca/h3o_gs.inp",
+      "code/orca/bare_gsmin_es_b3lyp.inp",
+      "code/orca/bare_gsmin_es_wb97.inp",
+      "code/orca/bare_gsmin_es_gas.inp",
+      "code/orca/n1w_gsmin_es.inp",
+      "code/orca/n1w_gsmin_es_wb97.inp",
+      "code/orca/n1w_gsmin_es_gas.inp",
+      "code/orca/n2w_gsmin_es.inp",
+      "code/orca/cat0w_gsmin_es.inp",
+      "code/orca/cat0w_gsmin_es_wb97.inp",
+      "code/orca/cm1w_gsmin_es.inp",
+      "code/orca/es2/n1w_b.inp",
+      "code/orca/es2/n1w_d.inp",
+      "code/orca/es2/n2w_b.inp",
+      "code/orca/es2/bare_b.inp",
+      "code/orca/es2/bare_d.inp",
+      "code/orca/es2/c1w_b.inp",
+      "code/orca/es2/cat0w_b.inp",
+      "code/orca/es2/em_bare_b.inp",
+      "code/orca/es2/em_bare_d.inp",
+      "code/orca/es2/em_n1w_b.inp",
+      "code/orca/es2/em_n1w_d.inp",
+      "code/orca/es2/em_n2w_b.inp",
+      "code/orca/es2/em_c1w_b.inp",
+      "code/orca/es2/em_cat0w_b.inp",
+      "code/orca/es2/em_wb_bareb_wb97.inp",
+      "code/orca/es2/em_wb_bareb_b3lyp.inp",
+      "outputs/execution_jobs/job_32cb5bf9e7424ce98b27ea814785b2b3/bare_gs.xyz",
+      "outputs/execution_jobs/job_b0b0bb4dcf654f27b78f83193fb9e96a/n1w_gs.xyz",
+      "outputs/execution_jobs/job_aaa00b7f68d9405fbf340c6016e11fd7/n2w_gs.xyz",
+      "outputs/execution_jobs/job_fedf0133107c43dbb3b6c60461fa4dd9/cat0w_gs.xyz",
+      "outputs/execution_jobs/job_9e9893725d1f4fb988bd3f7629ff5b88/cm1w_gs.xyz",
+      "outputs/execution_jobs/job_00decec207984d999f632c01bd538898/cr1w_gs.xyz",
+      "outputs/execution_jobs/job_3cc0b7e116da4f0f872a62472eb39f3f/bare_b.xyz",
+      "outputs/execution_jobs/job_a7f11966b7184fe99b050e81e115db96/bare_d.xyz",
+      "outputs/execution_jobs/job_4b270104cba34a26beed59a3b622ca22/n1w_b.xyz",
+      "outputs/execution_jobs/job_fae0e64e5c69470ba333b2f9d2b84cdf/n1w_d.xyz",
+      "outputs/execution_jobs/job_27af77c6316041a2ae3808c83f51cb80/n2w_b.xyz",
+      "outputs/execution_jobs/job_cde43d882bad4459a6cf30b747d5656d/c1w_b.xyz",
+      "outputs/execution_jobs/job_1622d0c6b7634dd490f3d18ded3edd6a/cat0w_b.xyz",
+      "outputs/execution_jobs/job_fcb75165bcb04099a0981e72d520bb83/bare_s1opt_wb97.xyz",
+      "outputs/execution_jobs/job_219b8476bb4d4513ad05c13cc435f3ff/stdout.log",
+      "outputs/execution_jobs/job_933b2bb750a74bd98aaca08a11f1753d/stdout.log",
+      "outputs/execution_jobs/job_380fbd02195a44cab87c16476a64a82a/stdout.log",
+      "outputs/execution_jobs/job_9a3444832abb461eb341a7fbc9979a67/stdout.log",
+      "outputs/execution_jobs/job_86b61e822cc747de804aeb11589fe110/stdout.log",
+      "outputs/execution_jobs/job_6e4c7c1d500e4dabb4ccc055c66009c2/stdout.log",
+      "outputs/execution_jobs/job_e45ab6cd4dd044c2bcb644f9391db63a/stdout.log",
+      "outputs/execution_jobs/job_d95316b1bb614e3ca6705af9e9088bb3/stdout.log",
+      "outputs/execution_jobs/job_a1b1d39aadcb419fa1f866222dbd3e3b/stdout.log",
+      "outputs/execution_jobs/job_a7293277621e451cb8cccd78e218b0bf/stdout.log",
+      "outputs/execution_jobs/job_63999cd2882e4683a092f7fbcdaa457e/stdout.log",
+      "outputs/execution_jobs/job_f119b6b10638492bb6dd31c2ef2ff48a/stdout.log",
+      "outputs/execution_jobs/job_1bfa4e59f4d04215be7d897b16e406e4/stdout.log",
+      "outputs/execution_jobs/job_5ffd79200d7140a5b0f1cf35ad979be6/stdout.log",
+      "outputs/execution_jobs/job_b8eaa1a968ef49aa94e94cb377559ea0/stdout.log",
+      "outputs/execution_jobs/job_c6218638d6614f19a736e89ea212cb45/stdout.log",
+      "outputs/execution_jobs/job_7072e785dd1d42319da706bba13347da/stdout.log",
+      "outputs/execution_jobs/job_6b86ef06156a4ab596e66a4fb55b41a4/stdout.log",
+      "outputs/execution_jobs/job_b63de63381ed40c5b6117d1baf22d961/stdout.log",
+      "outputs/execution_jobs/job_48df0af002a54984aaee9766e803904c/stdout.log",
+      "outputs/execution_jobs/job_6dc52484400349d7b9e0ca8a7356b04e/stdout.log",
+      "outputs/execution_jobs/job_49a8efbf0991411f95bb0fb60c31f648/outputs/analysis/master_summary.json",
+      "outputs/execution_jobs/job_49a8efbf0991411f95bb0fb60c31f648/outputs/analysis/states_table.csv",
+      "outputs/execution_jobs/job_49a8efbf0991411f95bb0fb60c31f648/outputs/analysis/geometry_table.csv",
+      "outputs/execution_jobs/job_aa3fb36fe96941fb9678769813982b18/stdout.log",
+      "outputs/execution_jobs/job_f43d3d39dc354605800fc77aa05f79ca/stderr.log",
+      "outputs/execution_jobs/job_3e3b8ee57d4548c2b4bcf4296b6b327b/stderr.log",
+      "outputs/execution_jobs/job_14f109364ac0405b9f8a1b10d5d0ad9b/stderr.log"
+    ]
+  }
+}

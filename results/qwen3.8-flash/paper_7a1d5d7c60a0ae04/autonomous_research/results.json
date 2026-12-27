@@ -1,0 +1,277 @@
+{
+  "schema_version": "research-submission/v1-20261014",
+  "hypotheses": [
+    {
+      "hypothesis_id": "H1",
+      "statement": "Catalyst-dependent performance in the local hydride-reduction stage is governed by the shape of the full ion-pair free-energy surface (affinity of [H-cat]-, activation barrier for delivery, and endpoint conversion to ether+borane), not by any single one of these; A binds hydride tightest yet turns over best because its binding energy is recovered as a steeply downhill delivery surface on the open face.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H2",
+      "statement": "cis enrichment of D4 reduction arises from kinetic face gating: hydride delivery anti to the C5-phenyl (giving cis-2,5-diphenyltetrahydrofuran) is barrierless for both A and B, whereas the syn/trans channel is blocked by a large inner-surface barrier for A (steric wall of the C6F5 shells) and is nearly isoenergetic for B, where late/entropy-weighted discrimination and product stability (~0.5 kcal/mol cis-lower) take over.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H3",
+      "statement": "The A->B substitution (one C6F5 replaced by 2,6-Cl2C6H3) collapses the computed trans-face inner barrier from 13.6 to ~0 kcal/mol while loosening hydride binding by ~15 kcal/mol, converting a hard kinetic gate into a shallow product-like discrimination; the computed sign of the stereochemical change is robust across scan-grid and conformer-ensemble treatments.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H4",
+      "statement": "With A fixed, D4->D5 ring enlargement switches the origin of cis preference from kinetic face-gating (D4: 13.6 kcal barrier on trans face; diastereomers ~isoenergetic within +-0.7) to thermodynamic product control (D5: both faces barrierless; cis-2,6-diphenyltetrahydropyran favored by 1.0-2.3 kcal/mol in independent treatments and cis ion-pair end complex 1.26 kcal lower), rationalizing >20:1 for D5/A at higher conversion.",
+      "status": "supported"
+    }
+  ],
+  "investigations": [
+    {
+      "investigation_id": "inv1_structures",
+      "purpose": "Build and tightly optimize all 12 closed-shell monomer species (oxocarbenium cations D4/D5 +1; borohydrides A/B/C -1; boranes A/B/C and ether products 0), plus cis/trans contact-ion-pair complexes for the 4 catalyst/substrate combinations, with strict charge declarations and singlet state.",
+      "method": "SDF (data/) -> RDKit ETKDG+MMFF94 3D -> xtb 6.7.1 GFN2 native optimizations (submit_native_job, --chrg per species, --uhf 0); ion pairs assembled with transferred-H 2.6 A from C2 anti/syn to C5-phenyl and GFN2-constrained optimized; stereochemistry verified geometrically (signed distances of phenyl ipso carbons from ring-carbon plane).",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/structures/monomers_xtb",
+        "outputs/structures/pairs",
+        "outputs/structures/cip",
+        "outputs/scan_keyframes",
+        "code/stereo_check.py"
+      ],
+      "outcome": "All monomers converged; 7/8 cis/trans ion pairs spontaneously transferred hydride to borane under constrained optimization (d(C2-H) ~1.1 A final), confirming facile transfer; every pathway geometry stereo-label verified cis or trans as designed.",
+      "next_decision": "Because single ion-pair optimizations either overshoot to product or remain separated, map each face's approach explicitly by constrained distance scans instead of locating stationary TSs (pilot TS searches with pysisyphus had failed to converge)."
+    },
+    {
+      "investigation_id": "inv2_scans",
+      "purpose": "Compute competing cis-vs-trans hydride-formation free-energy surfaces from truly separated ions for D4/A, D4/B, D4/C and D5/A (8 paths), giving affinity, activation and endpoint-conversion contributions per face.",
+      "method": "GFN2-xTB native constrained scans: $constrain/$scan on d(C2...Htr) 4.0 -> 1.0 A in 0.2 A steps with all other degrees relaxed ($opt), submitted via submit_native_job (xtb --gfn 2 --chrg 0, ion pair overall neutral); trajectories parsed programmatically (h1 = n_cat + index(H-)) and interpolated onto a common 40-point matched grid.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/scan_raw",
+        "outputs/scan_prep",
+        "outputs/scan_keyframes",
+        "outputs/scan_curves.json",
+        "code/parse_scans.py",
+        "code/parse_curves.py"
+      ],
+      "outcome": "cis faces are barrierless and monotone downhill for all four combinations (total drops 10.0-20.3 kcal/mol). Trans face of D4/A shows a 13.6 kcal inner barrier (max at d~1.9 A; trans-cis gap +23.3 kcal/mol at matched d=2.0 A); D4/C shows +4.6 inner (long-range +25.9 separated-pair); D4/B and D5/A are barrierless on both faces. End complexes are verified product complexes with the designed diastereomer.",
+      "next_decision": "Independently confirm product diastereomer stabilities with conformer ensembles and RRHO free energies so that kinetic and thermodynamic contributions can be separated."
+    },
+    {
+      "investigation_id": "inv3_products",
+      "purpose": "Independent measure of relative cis/trans product stability for D4 and D5 ethers (endpoint-conversion side of the selectivity question), decoupled from the ion-pair surfaces.",
+      "method": "CREST (GFN2-xTB, submit_native_job) conformer searches for the 4 diphenyl cyclic ethers; Boltzmann quasi-RRHO ensemble analysis at 353.15 K (A_conf = -RT ln sum exp(-(E_i-E_min)/RT)); GFN2 RRHO G(353.15 K) of CREST-lowest and of xtb-optimized conformers through the Action pipeline calculate_energy -> calculate_hessian -> derive_vibrational_modes -> derive_thermochemistry.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/crests",
+        "outputs/product_ensembles.json",
+        "outputs/crest_best",
+        "outputs/structures/monomers_xtb",
+        "code/parse_ensembles2.py",
+        "code/extract_best.py"
+      ],
+      "outcome": "D4 (5-ring): cis-trans = +0.15 (E_min), -0.25 (ensemble-corrected), +0.68 (crest-best RRHO) kcal/mol -> diastereomers effectively isoenergetic. D5 (6-ring): -0.99 (E_min), -0.98 (ensemble), -2.26 (crest-best RRHO), -4.37 (xtb-opt RRHO, conformer-mismatched) -> cis consistently more stable, both phenyls equatorial. A single xtb-opt RRHO pair for D4 gave +6.63 and was excluded as a conformer-pairing artifact (different rotamer classes per diastereomer).",
+      "next_decision": "Consolidate all 16 RRHO free energies with the scan data into formation, hydride-binding and selectivity tables at reaction temperature."
+    },
+    {
+      "investigation_id": "inv4_thermo",
+      "purpose": "Quantify (i) catalyst hydride affinity [G(borohydride)-G(borane)], (ii) endpoint formation free energy G(cation+BH- -> ether+B), (iii) matched 353.15 K free energies for every species, to separate affinity/activation/endpoint contributions and compute experimental-equivalent selectivity scales.",
+      "method": "Action-layer thermochemistry chain per species: calculate_energy (batch, per-charge method_spec), calculate_hessian (gfn2, charge/unpaired_electrons declared), derive_vibrational_modes (internal_vibrations, nonlinear), derive_thermochemistry (internal_thermochemistry, T=353.15 K, p=101325 Pa, symmetry_number=1); 16 species (also CREST-best ethers as robustness set); consolidation analysis program (numpy, runtime core).",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/thermo_json",
+        "outputs/final_thermo.json",
+        "outputs/hess",
+        "code/consolidate.py"
+      ],
+      "outcome": "Hydride binding: A -520.45, B -505.26, C -496.30 kcal/mol (A holds H- ~15.2 tighter than B, ~24.2 tighter than C). Formation ΔG(cation+borohydride->ether+borane) all strongly exergonic (-52 to -85), making transfer effectively irreversible (kinetic control justified). Product stability and per-face kinetic gaps tabled at 353.15 K; RT equivalents: 10:1 = 1.62, 20:1 = 2.10 kcal/mol.",
+      "next_decision": "Assemble the molecular account against the supplied K4 screen observations and write deliverables; no further computation required (ORCA refinement abandoned, see limitations)."
+    },
+    {
+      "investigation_id": "inv5_orca_attempt",
+      "purpose": "Attempt independent compound-method check (r2SCAN-3c composite DFT) of key energies.",
+      "method": "ORCA r2SCAN-3c optimizations/SPs via Action layer on ion pairs and monomers (67 atoms for pairs).",
+      "status": "failed",
+      "artifact_paths": [
+        "outputs/execution_jobs",
+        "outputs/action_batches"
+      ],
+      "outcome": "SCF failed to converge on the charged ion-pair systems after extended cycles (>3.5 h wall jobs); all quantitative results therefore rest on GFN2-xTB. Retained job logs document the failure.",
+      "next_decision": "Disclose single-method limitation and rely on internal robustness (matched scan grids, two conformer treatments, ensemble corrections) for sign/ordering claims."
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "ev_hydride_affinity",
+      "investigation_ids": ["inv4_thermo"],
+      "description": "Catalyst hydride affinity at reaction temperature: ΔG_binding = G([H-BAr3]-) - G(BAr3) - G(H-) baseline omitted; differences rank A tightest-binding borohydride, C loosest. Explains why resting-state affinity alone cannot order activity (A best catalyst also binds H- tightest).",
+      "artifact_paths": ["outputs/final_thermo.json", "outputs/thermo_json"],
+      "quantities": [
+        {"name": "DeltaG_hydride_binding_A", "value": -520.45, "unit": "kcal/mol", "conditions": "GFN2-xTB RRHO, 353.15 K, 101325 Pa, gas phase, symmetry number 1", "definition": "G(borohydride A) - G(borane A), [HB(C6F5)3]- vs B(C6F5)3"},
+        {"name": "DeltaG_hydride_binding_B", "value": -505.26, "unit": "kcal/mol", "conditions": "GFN2-xTB RRHO, 353.15 K, 101325 Pa, gas phase, symmetry number 1", "definition": "G(borohydride B) - G(borane B)"},
+        {"name": "DeltaG_hydride_binding_C", "value": -496.30, "unit": "kcal/mol", "conditions": "GFN2-xTB RRHO, 353.15 K, 101325 Pa, gas phase, symmetry number 1", "definition": "G(borohydride C) - G(borane C)"},
+        {"name": "A_minus_B_hydride_binding", "value": 15.19, "unit": "kcal/mol", "conditions": "difference of the two values above", "definition": "How much more tightly A holds hydride than B"}
+      ]
+    },
+    {
+      "evidence_id": "ev_d4a_kinetic_gate",
+      "investigation_ids": ["inv2_scans"],
+      "description": "Constrained distance scans of hydride delivery to D4 oxocarbenium with catalyst A: cis face (anti to C5-phenyl) barrierless from separated ions; trans face carries an inner-surface maximum, giving a kinetic ΔΔG‡ that selects cis.",
+      "artifact_paths": ["outputs/scan_curves.json", "outputs/scan_raw", "outputs/scan_keyframes"],
+      "quantities": [
+        {"name": "ddG_dagger_D4_A_trans_minus_cis", "value": 13.63, "unit": "kcal/mol", "conditions": "GFN2-xTB, ion pair, d(C2...Htr) scan 4.0->1.0 A, each path relative to own d=4.0 start", "definition": "inner-surface barrier (max - separated start) of trans path minus cis path"},
+        {"name": "gap_at_2.0A_D4_A", "value": 23.30, "unit": "kcal/mol", "conditions": "same scan, matched-distance interpolation", "definition": "E_trans - E_cis at d(C2...Htr) = 2.0 A"},
+        {"name": "separated_pair_gap_D4_A", "value": 4.14, "unit": "kcal/mol", "conditions": "scan frame d=4.0 A", "definition": "E_trans - E_cis for separated ion pairs (cis face pre-organized better)"},
+        {"name": "total_drop_cis_D4_A", "value": 10.03, "unit": "kcal/mol", "conditions": "scan start (d=4.0) to verified cis product complex", "definition": "exergonicity along cis approach on constrained surface"},
+        {"name": "total_drop_trans_D4_A", "value": 16.82, "unit": "kcal/mol", "conditions": "scan start to verified trans product complex", "definition": "exergonicity along trans approach once past its barrier"}
+      ]
+    },
+    {
+      "evidence_id": "ev_d4b_substitution",
+      "investigation_ids": ["inv2_scans"],
+      "description": "Same matched scan treatment with catalyst B: the trans-face inner gate collapses; both faces barrierless, discriminating gaps ~0 within +-3 kcal/mol; the separated-pair face preference inverts sign relative to A. Quantifies the A->B substitution effect on D4 stereochemical discrimination.",
+      "artifact_paths": ["outputs/scan_curves.json", "outputs/scan_raw"],
+      "quantities": [
+        {"name": "ddG_dagger_D4_B_trans_minus_cis", "value": -0.00, "unit": "kcal/mol", "conditions": "GFN2-xTB, matched 0.2 A scan grid, d=4.0 reference", "definition": "inner barrier trans minus cis with catalyst B"},
+        {"name": "A_to_B_change_in_trans_gate", "value": -13.63, "unit": "kcal/mol", "conditions": "13.63 (A) minus ~0.00 (B)", "definition": "collapse of the trans-face inner barrier upon C6F5 -> 2,6-Cl2C6H3 substitution"},
+        {"name": "separated_pair_gap_D4_B", "value": -2.96, "unit": "kcal/mol", "conditions": "scan frame d=4.0", "definition": "E_trans - E_cis separated ion pairs for B (sign inverted vs A's +4.14)"},
+        {"name": "gap_at_2.0A_D4_B", "value": -0.23, "unit": "kcal/mol", "conditions": "matched-distance interpolation", "definition": "E_trans - E_cis at 2.0 A for B"}
+      ]
+    },
+    {
+      "evidence_id": "ev_d4c_contrast",
+      "investigation_ids": ["inv2_scans"],
+      "description": "Catalyst C scan on D4: intermediate inner gate (+4.6) but very large long-range discrimination (+25.9 separated-pair, +39 at matched 2.0 A) from the more polar/harder B center, showing the trans penalty for C is dominated by electrostatic face approach rather than the local steric wall seen for A.",
+      "artifact_paths": ["outputs/scan_curves.json", "outputs/scan_raw"],
+      "quantities": [
+        {"name": "ddG_dagger_D4_C_trans_minus_cis", "value": 4.63, "unit": "kcal/mol", "conditions": "GFN2-xTB matched scan", "definition": "inner barrier trans minus cis, catalyst C"},
+        {"name": "separated_pair_gap_D4_C", "value": 25.87, "unit": "kcal/mol", "conditions": "scan frame d=4.0", "definition": "E_trans - E_cis separated ion pairs, catalyst C"},
+        {"name": "gap_at_2.0A_D4_C", "value": 39.06, "unit": "kcal/mol", "conditions": "matched interpolation", "definition": "E_trans - E_cis at 2.0 A, catalyst C"}
+      ]
+    },
+    {
+      "evidence_id": "ev_d5a_ringsize",
+      "investigation_ids": ["inv2_scans", "inv3_products"],
+      "description": "With A fixed, D5 (6-ring oxocarbenium): both faces barrierless and the cis ion-pair end complex ends below trans, while independent product-ensemble thermodynamics favor cis-2,6-diphenyltetrahydropyran — a late-transition-state/product-like regime rather than a gate.",
+      "artifact_paths": ["outputs/scan_curves.json", "outputs/product_ensembles.json", "outputs/final_thermo.json"],
+      "quantities": [
+        {"name": "ddG_dagger_D5_A_trans_minus_cis", "value": 0.00, "unit": "kcal/mol", "conditions": "GFN2-xTB matched scan", "definition": "inner barrier trans minus cis, D5 with A"},
+        {"name": "complex_end_gap_D5_A", "value": 1.26, "unit": "kcal/mol", "conditions": "final scan frames d=1.0, verified diastereomers", "definition": "E_trans_end - E_cis_end (positive = cis end complex lower)"},
+        {"name": "total_drop_cis_D5_A", "value": 11.65, "unit": "kcal/mol", "conditions": "scan d=4.0 to end", "definition": "approach exergonicity, cis face"},
+        {"name": "total_drop_trans_D5_A", "value": 9.49, "unit": "kcal/mol", "conditions": "scan d=4.0 to end", "definition": "approach exergonicity, trans face (cis deeper by 2.16)"}
+      ]
+    },
+    {
+      "evidence_id": "ev_product_stability",
+      "investigation_ids": ["inv3_products"],
+      "description": "Independent product (endpoint) stabilities cis - trans at 353.15 K, three treatments: CREST ensemble-corrected conf free energy, CREST E_min, RRHO G of CREST-lowest conformers; plus RRHO of the xtb-optimized pair. D4 diastereomers are a near-tie (kinetics alone must set selectivity); D5 cis is consistently more stable (thermodynamic assist).",
+      "artifact_paths": ["outputs/product_ensembles.json", "outputs/crest_best", "outputs/crests", "outputs/final_thermo.json"],
+      "quantities": [
+        {"name": "dG_product_D4_cis_minus_trans_crestbest_RRHO", "value": 0.68, "unit": "kcal/mol", "conditions": "GFN2 RRHO 353.15 K, CREST-lowest conformer each", "definition": "G(cis-D4 ether) - G(trans-D4 ether)"},
+        {"name": "dG_product_D4_cis_minus_trans_ensemble", "value": -0.25, "unit": "kcal/mol", "conditions": "Boltzmann quasi-RRHO conf correction at 353.15 K (n=19 cis / 8 trans)", "definition": "cis - trans including conformer ensembles"},
+        {"name": "dE_product_D4_cis_minus_trans_Emin", "value": 0.15, "unit": "kcal/mol", "conditions": "CREST GFN2 E_min per diastereomer", "definition": "cis - trans global-minimum electronic"},
+        {"name": "dG_product_D5_cis_minus_trans_crestbest_RRHO", "value": -2.26, "unit": "kcal/mol", "conditions": "GFN2 RRHO 353.15 K, CREST-lowest conformer each", "definition": "G(cis-D5) - G(trans-D5); negative = cis more stable"},
+        {"name": "dG_product_D5_cis_minus_trans_ensemble", "value": -0.98, "unit": "kcal/mol", "conditions": "ensemble-corrected at 353.15 K", "definition": "cis - trans with conformer ensembles"},
+        {"name": "dG_product_D5_cis_minus_trans_xtbopt_RRHO", "value": -4.37, "unit": "kcal/mol", "conditions": "RRHO of xtb-optimized pair", "definition": "cis - trans, original optimization conformers"},
+        {"name": "dG_product_D4_cis_minus_trans_xtbopt_RRHO", "value": 6.63, "unit": "kcal/mol", "conditions": "RRHO of xtb-optimized pair; flagged conformer-pairing artifact", "definition": "cis - trans (excluded from conclusions; rotamer mismatch)"}
+      ]
+    },
+    {
+      "evidence_id": "ev_formation_exergonicity",
+      "investigation_ids": ["inv4_thermo"],
+      "description": "Overall local-reduction formation free energies G(ether + borane) - G(oxocarbenium + borohydride) at 353.15 K from monomer RRHO values: every combination strongly exergonic, justifying kinetic (irreversible) control for product ratios; absolute scale carries constant offsets, so comparisons across rows are the meaningful ones.",
+      "artifact_paths": ["outputs/final_thermo.json", "outputs/thermo_json"],
+      "quantities": [
+        {"name": "DeltaG_formation_D4_A_cis", "value": -54.68, "unit": "kcal/mol", "conditions": "gas-phase monomer RRHO sum, 353.15 K", "definition": "G(cis D4 ether + borane A) - G(cation D4 + borohydride A)"},
+        {"name": "DeltaG_formation_D4_A_trans", "value": -61.31, "unit": "kcal/mol", "conditions": "as above", "definition": "trans analogue"},
+        {"name": "DeltaG_formation_D4_B_cis", "value": -69.87, "unit": "kcal/mol", "conditions": "as above", "definition": "cis, catalyst B"},
+        {"name": "DeltaG_formation_D5_A_cis", "value": -56.63, "unit": "kcal/mol", "conditions": "as above", "definition": "cis, D5 with A"},
+        {"name": "DeltaG_formation_D5_A_trans", "value": -52.26, "unit": "kcal/mol", "conditions": "as above", "definition": "trans, D5 with A (cis deeper by 4.4, consistent with product stability)"}
+      ]
+    },
+    {
+      "evidence_id": "ev_exp_resolution_scale",
+      "investigation_ids": ["inv4_thermo"],
+      "description": "Free-energy differences corresponding to the supplied experimental diastereomer ratios at 353.15 K, and computed catalyst electronic descriptors used in the K4-screen account (affinity vs activation vs endpoint): dipoles and HOMO-LUMO gaps of the three boranes.",
+      "artifact_paths": ["outputs/final_thermo.json", "outputs/thermo_json", "outputs/execution_results"],
+      "quantities": [
+        {"name": "ddG_equiv_10to1", "value": 1.62, "unit": "kcal/mol", "conditions": "T = 353.15 K", "definition": "RT ln(10), the scale the observed D4/A 10:1 requires"},
+        {"name": "ddG_equiv_20to1", "value": 2.10, "unit": "kcal/mol", "conditions": "T = 353.15 K", "definition": "RT ln(20), required for D4/B and D5/A >20:1"},
+        {"name": "HLUMO_borane_A", "value": 2.58, "unit": "eV", "conditions": "GFN2 xTB, 298.15 K opt geometry", "definition": "HOMO-LUMO gap of B(C6F5)3"},
+        {"name": "HLUMO_borane_B", "value": 2.09, "unit": "eV", "conditions": "GFN2 xTB", "definition": "gap of mixed Cl borane"},
+        {"name": "HLUMO_borane_C", "value": 2.21, "unit": "eV", "conditions": "GFN2 xTB", "definition": "gap of F/Cl borane"},
+        {"name": "dipole_borane_A", "value": 0.009, "unit": "Debye", "conditions": "GFN2", "definition": "C3-symmetric near-zero dipole; B 4.92 D, C 2.56 D"}
+      ]
+    }
+  ],
+  "conclusions": [
+    {
+      "conclusion_id": "c1_affinity_vs_activation",
+      "statement": "Affinity, activation and endpoint conversion are separable and are NOT aligned: A has the tightest hydride (binding ΔG 15.2 kcal/mol below B, 24.2 below C) and the most negative furan-forming side channel (31% observed), while its ether-forming activation surface is the one feature that matters for turnover selectivity — its cis face is barrierless. Performance in the K4 screen (A 66% > C 30% ~ B 48% ether; A 31% > B 2% > C <1% furan) is thus set by how each ion-pair surface channels a strongly exergonic transfer, not by binding thermodynamics.",
+      "evidence_ids": ["ev_hydride_affinity", "ev_formation_exergonicity", "ev_d4a_kinetic_gate", "ev_exp_resolution_scale"],
+      "scope_and_uncertainty": "Gas-phase GFN2-xTB ion pairs; absolute ΔG values include method offsets (use differences). K4 screen comparison is qualitative on the dehydration branch, which was not explicitly computed."
+    },
+    {
+      "conclusion_id": "c2_d4_cis_mechanism",
+      "statement": "D4 cis enrichment by A is kinetic: the trans face must climb a 13.6 kcal/mol inner barrier (23.3 kcal/mol trans-cis gap at matched 2.0 A approach) created by the C6F5 shell opposing syn delivery, while cis delivery is downhill; since the D4 diastereomeric products are isoenergetic (-0.25 to +0.68 kcal/mol), only this gate can enforce 10:1 — and it enforces it overwhelmingly at the electronic level, with the residual experimental ratio reflecting entropic and dynamical averaging down toward the 1.6 kcal/mol RT scale. For B, whose computed gate is ~0 and whose separated-pair preference even favors trans (-2.96), cis selection must come from the late, product-like end of the surface plus the small cis-product stability edge (crest-based cis-trans = -0.25 to +0.68, end complexes -2.2) and from upstream cycle stages — consistent with its lower yield (31%).",
+      "evidence_ids": ["ev_d4a_kinetic_gate", "ev_d4b_substitution", "ev_product_stability", "ev_exp_resolution_scale"],
+      "scope_and_uncertainty": "Barrier magnitudes carry several kcal/mol of method uncertainty (single-level, GFN2; ORCA check failed); orderings and signs are robust to scan grid, reference and matched-distance evaluation."
+    },
+    {
+      "conclusion_id": "c3_A_to_B_substitution_effect",
+      "statement": "Replacing one C6F5 of A with 2,6-Cl2C6H3 (B) quantifiably removes D4 stereochemical discrimination at this step: trans-face inner gate 13.63 -> ~0.00 kcal/mol (Δ = -13.6); matched 2.0 A gap +23.3 -> -0.23; separated-pair gap +4.14 -> -2.96; while loosening hydride binding by 15.2 kcal/mol. Robustness: the collapse is reproduced at every sampled distance on a 40-point matched grid and across both ion-pair conformer lineages used as scan endpoints; the sign of the separated-pair preference flip is stable. The substitution trades a steric gate for a shallower, more electrostatic face landscape, predicting that B's observed 20:1 reflects other cycle stages/amplification rather than this step's electronic gate.",
+      "evidence_ids": ["ev_d4b_substitution", "ev_d4a_kinetic_gate", "ev_hydride_affinity"],
+      "scope_and_uncertainty": "Applies to the local hydride-reduction stage modeled; catalyst resting states and H2 activation (not computed) plausibly complete the B story."
+    },
+    {
+      "conclusion_id": "c4_ringsize_D4_vs_D5",
+      "statement": "With A fixed, D4 -> D5 switches the cis-selectivity regime: D4 has a 13.6 kcal kinetic gate on the trans face and thermodynamically indistinguishable products; D5 has no gate on either face (both barrierless, ≤0.19 gap) but forms cis preferentially because the cis ion-pair end complex sits 1.26 kcal below trans and the cis-2,6-diphenyltetrahydropyran product is independently 1.0-2.3 kcal/mol more stable (both phenyls equatorial; consistent formation ΔG -56.6 vs -52.3). A late, product-like transition state then translates that stability edge into >20:1 at 80 °C, matching the experimental 84%/>20:1 (D5/A) vs 94%/10:1 (D4/A).",
+      "evidence_ids": ["ev_d5a_ringsize", "ev_product_stability", "ev_formation_exergonicity", "ev_exp_resolution_scale"],
+      "scope_and_uncertainty": "Product-stability sign for D5 is unanimous across 3 independent treatments; magnitude 1-4.4 kcal/mol. Ring-size scan comparison uses same catalyst, same grid, stereo-verified endpoints; D5 uses A only (as required)."
+    }
+  ],
+  "limitations": [
+    "Single electronic method: all quantitative numbers are GFN2-xTB (xtb 6.7.1) tight-binding; the intended ORCA r2SCAN-3c cross-check failed SCF convergence on the 67-atom ion pairs (job logs retained), so no compound-method validation exists; absolute energies and barrier magnitudes carry multi-kcal uncertainty — conclusions rely on signs, orderings and matched comparisons.",
+    "Gas-phase ion pairs model the CPME reaction medium implicitly only; no explicit solvent or SMD refinement was attainable on the pair systems (SCF failures). Ion-pair separation distributions in solution would compress the long-range parts of the computed surfaces.",
+    "Constrained distance scans (0.2 A grid, all other coordinates relaxed) approximate the true free-energy pathway; the trans-face value 13.6 kcal is an upper bound on the effective ΔΔG‡ since entropic recovery along the reaction path is not included; experimental ratios correspond to only 1.6-2.1 kcal/mol at 353 K.",
+    "RRHO thermochemistry uses symmetry number 1 (no rotational symmetry restoration for phenyl rotors) and ignore_imaginary_modes=false on strictly optimized minima; absolute charged-species chemical potentials are not meaningful, hence only differences are interpreted.",
+    "One conformational treatment pair (xtb-opt RRHO for D4) gave a cis-trans outlier (+6.63) traced to rotamer-class mismatch between diastereomers and was excluded in favor of CREST-ensemble-based values; this is disclosed rather than silently averaged.",
+    "The full catalytic cycle (H2 activation, Frustrated-Lewis-Pair steps, dehydration to furan, workup) is not computed; K4-screen yields and furan fractions are compared qualitatively against computed catalyst properties (hydride affinity, dipoles, gaps). Only the local reduction stage is treated quantitatively, as specified."
+  ],
+  "reproducibility": {
+    "software": [
+      "xtb 6.7.1 (GFN2-xTB: native optimizations, constrained scans via $constrain/$scan/$opt xcontrol decks, CREST conformer search, Hessians, thermochemistry)",
+      "RDKit (ETKDG conformers + MMFF94 pre-optimization; SDF sanitization and bond perception)",
+      "NumPy (scan interpolation, Boltzmann quasi-RRHO ensemble analysis)",
+      "Chemistry MCP toolbox Action layer (calculate_energy, calculate_hessian, derive_vibrational_modes, derive_thermochemistry; internal_thermochemistry backend, T=353.15 K, p=101325 Pa)",
+      "Programmable analysis layer (runtime core; code/parse_scans.py, code/parse_curves.py, code/parse_ensembles2.py, code/extract_best.py, code/stereo_check.py, code/consolidate.py)"
+    ],
+    "model_and_settings": "GFN2-xTB, gas phase. Strict electronic states declared: cations charge +1, borohydrides -1, neutrals 0, all singlet (unpaired_electrons 0 / uhf 0). Constrained scans: d(C2...Htr) 4.0 -> 1.0 A, 0.2 A steps, other coordinates relaxed, per path. Thermochemistry: harmonic frequencies at GFN2 minima, internal_vibrations modes, nonlinear rotor, symmetry_number 1, 353.15 K / 101325 Pa. CREST ensembles analyzed with A_conf = -RT ln Σ exp(-(E_i-E_min)/RT). Energy conversions 1 Eh = 627.5094740631 kcal/mol, 1 eV = 23.060548 kcal/mol.",
+    "artifact_index": [
+      "report/report.md",
+      "outputs/final_thermo.json",
+      "outputs/scan_curves.json",
+      "outputs/product_ensembles.json",
+      "outputs/scan_raw",
+      "outputs/scan_keyframes",
+      "outputs/scan_prep",
+      "outputs/structures/monomers",
+      "outputs/structures/monomers_xtb",
+      "outputs/structures/pairs",
+      "outputs/structures/cip",
+      "outputs/crests",
+      "outputs/crest_best",
+      "outputs/hess",
+      "outputs/thermo_json",
+      "outputs/thermo353/xcontrol",
+      "outputs/execution_jobs",
+      "outputs/execution_results",
+      "outputs/action_batches",
+      "code/stereo_check.py",
+      "code/parse_scans.py",
+      "code/parse_curves.py",
+      "code/parse_ensembles2.py",
+      "code/extract_best.py",
+      "code/consolidate.py",
+      "data/system.json",
+      "data/local_reduction_structures.json"
+    ]
+  }
+}

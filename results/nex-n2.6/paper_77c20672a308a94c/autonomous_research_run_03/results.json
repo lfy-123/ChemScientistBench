@@ -1,0 +1,344 @@
+{
+  "schema_version": "research-submission/v1-20261014",
+  "hypotheses": [
+    {
+      "hypothesis_id": "H1",
+      "statement": "Replacing the terminal BDD unit by 3T-CN preserves the conjugated integration of the donor backbone: the third-BDT-F-to-fourth-unit junction remains planar and carries the same interunit bond order as the internal BDT-F-BDD junctions.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H2",
+      "statement": "The donor frontier-level changes caused by BDD-to-3T-CN substitution are small and cannot be inferred from the isolated units alone, because isolated BDD and 3T-CN have nearly identical frontier energies; the effect only becomes visible in the conjugated backbone.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H3",
+      "statement": "The cyano group acts as a local, strongly polar perturbation: it roughly doubles the segment dipole while leaving the delocalized backbone HOMO almost unchanged, so its main molecular signature relevant to aggregation is electrostatic rather than electronic-structure level shifts.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H4",
+      "statement": "The 3T-CN junction is conformationally softer (lower rotational barrier) than the BDD junction, giving the substituted backbone easier access to planar, aggregation-favorable conformations.",
+      "status": "partially_supported"
+    }
+  ],
+  "investigations": [
+    {
+      "investigation_id": "inv_build",
+      "purpose": "Construct the exact computational objects required by the task: H-capped, methyl-substituted unit controls (BDT-F, BDD, 3T-CN) and the two four-unit segments BDT-F-BDD-BDT-F-BDD and BDT-F-BDD-BDT-F-3T-CN with the defined connection sites and terminal-junction convention.",
+      "method": "RDKit 2025.09.5 RWMol graphs built atom-by-atom from the labelled connectivity in data/inputs/system.json (Kekule structures as specified for BDD; fused-ring Kekule forms for BDT-F; 3T-CN attached through the 5'' end with the unprimed 5 end H-capped). Long alkyls replaced by methyl at the same ring positions. 3D coordinates from ETKDGv3 (fixed seed) with MMFF94 relaxation. Formulas asserted against expectations.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/structures/bdtf_unit.xyz",
+        "outputs/structures/bdd_unit.xyz",
+        "outputs/structures/t3cn_unit.xyz",
+        "outputs/structures/tetramer_pm6.xyz",
+        "outputs/structures/tetramer_pm6cn.xyz",
+        "outputs/structures/atom_maps.json",
+        "outputs/execution_jobs/job_5b8e74787ddb43d0b7d83328cfd36bfb/stdout.log"
+      ],
+      "outcome": "All five molecules built with the expected formulas (C20H12F2S4, C20H12O2S4, C15H11NS3, C80H42F4O4S16, C75H41F4NO2S15), correct ring counts (5/5/3/20/18) and explicit atom-index maps for residues, interunit bonds, junction torsions and reference bonds. An earlier attempt (build-molecules-v1) failed on a nitrile valence error and was repaired; a bookkeeping fix (build-molecules-v3) completed the residue atom spans used by all downstream partitioning.",
+      "next_decision": "Use these structures as inputs for GFN2-xTB geometry optimization."
+    },
+    {
+      "investigation_id": "inv_opt",
+      "purpose": "Obtain relaxed 3D geometries for all five molecules without any supplied starting structure.",
+      "method": "optimize_geometry Action, xtb 6.7.1 backend, GFN2-xTB, optimization_level=tight, neutral singlets (charge 0, unpaired_electrons 0), submitted as one resource-aware batch of five independent items.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/structures/opt/bdtf_unit.xyz",
+        "outputs/structures/opt/bdd_unit.xyz",
+        "outputs/structures/opt/t3cn_unit.xyz",
+        "outputs/structures/opt/tetramer_pm6.xyz",
+        "outputs/structures/opt/tetramer_pm6cn.xyz",
+        "outputs/execution_jobs/job_2549057630204a53a3a811ab64e65fa6/outputs/optimize_geometry/xtb/07fd95916000/xtbopt.log",
+        "outputs/execution_jobs/job_527b4ff598e744509667c67f6de5b28d/outputs/optimize_geometry/xtb/b1d26e157d12/xtbopt.log"
+      ],
+      "outcome": "All five optimizations converged (GTB energies: -71.406425, -70.053323, -50.342875, -279.978312, -260.264584 Hartree). Optimized junction dihedrals are essentially planar in both tetramers (-1.3 deg for BDT-F-BDD, +1.8 deg for BDT-F-3T-CN).",
+      "next_decision": "Use optimized geometries for DFT single-point electronic analysis and for the junction torsional scans."
+    },
+    {
+      "investigation_id": "inv_elec_units",
+      "purpose": "Quantify the constituent-unit electronic behavior: frontier levels, dipoles and bond-order references of isolated BDT-F, BDD and 3T-CN.",
+      "method": "PySCF 2.13.1 B3LYP/def2-SVP single points (RI-JK, def2-svp-jkfit, conv_tol 1e-9, neutral singlet) on GFN2-optimized geometries; Mulliken gross populations per residue, Mulliken-weighted HOMO/LUMO atom fractions, Lowdin-orthogonalized Wiberg bond orders (validated against C=O and C#N references), dipole moments.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/electronic/bdtf_unit.json",
+        "outputs/electronic/bdd_unit.json",
+        "outputs/electronic/t3cn_unit.json",
+        "outputs/execution_jobs/job_651ed2103f1f41bb88b2df4cbceecc96/stdout.log",
+        "outputs/execution_jobs/job_b6e3a6c8aa84495a8c91b489210eb769/stdout.log",
+        "outputs/execution_jobs/job_609acc40b5c14ab6abbd287a262ca721/stdout.log"
+      ],
+      "outcome": "Unit HOMO levels (B3LYP): BDT-F -5.341 eV, BDD -5.561 eV, 3T-CN -5.571 eV. Unit LUMO levels: -1.881, -2.321, -2.253 eV. BDD and 3T-CN are nearly degenerate in both frontier levels, but 3T-CN carries a 4.01 D dipole versus 0.59 D for BDD (CN group). Wiberg references: C=O 2.03-2.10, C#N 3.11, intraring aromatic C-C mean 1.31-1.35.",
+      "next_decision": "Compare with the same analysis on the two tetramers to separate unit-level from backbone-level effects."
+    },
+    {
+      "investigation_id": "inv_elec_tetramers",
+      "purpose": "Determine how BDD versus 3T-CN incorporation changes donor energetics, junction conjugation and orbital localization in the PM6-derived backbone, with the comparison focused on the third-BDT-F-to-fourth-unit junction.",
+      "method": "Same B3LYP/def2-SVP protocol as inv_elec_units on the two optimized tetramers; residue-resolved orbital populations (bdtf1/bdd1/bdtf2/unit4), Wiberg bond orders for all three interunit bonds including the terminal junction, junction bond lengths, backbone dihedrals and dipoles.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/electronic/tetramer_pm6.json",
+        "outputs/electronic/tetramer_pm6cn.json",
+        "outputs/execution_jobs/job_bc566c6c1c754806a4075315ad7fd517/stdout.log",
+        "outputs/execution_jobs/job_26314d3275214eb78a69ce336983f0c1/stdout.log"
+      ],
+      "outcome": "T1 (all-BDD): HOMO -5.006 eV, LUMO -2.784 eV, gap 2.222 eV, dipole 1.66 D. T2 (3T-CN): HOMO -5.052 eV, LUMO -2.819 eV, gap 2.233 eV, dipole 3.71 D. Terminal-junction Wiberg 1.217 (T1) vs 1.221 (T2), lengths 1.421 vs 1.424 A, both within 0.004 A / 0.004 of the internal junctions. HOMO delocalized over all four units in both (largest share on the third BDT-F: 0.433/0.423); LUMO concentrated on BDD units (0.501/0.553).",
+      "next_decision": "Test the conformational stiffness of the two terminal junctions with relaxed torsional scans."
+    },
+    {
+      "investigation_id": "inv_scan",
+      "purpose": "Compare the rotational preference and stiffness of the third-BDT-F-to-fourth-unit junction for BDD versus 3T-CN (aggregation-relevant planarity), rather than unrelated internal links.",
+      "method": "GFN2-xTB relaxed dihedral scans (xtb 6.7.1, --opt tight, restraining force constant 1.0, 25 points spanning -180 to 180 deg) of the junction torsion BDTF2.betaC-BDTF2.siteC-unit4.C5-unit4.C4 (atom quadruples 83,82,135,134 for T1 and 83,82,131,130 for T2, 1-based). Profiles re-evaluated restraint-free with tblite 0.4.0 GFN2 single points; measured dihedrals recomputed for every frame.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/scan/scan_pm6.inp",
+        "outputs/scan/scan_pm6cn.inp",
+        "outputs/scan/scan_profile_tetramer_pm6.json",
+        "outputs/scan/scan_profile_tetramer_pm6cn.json",
+        "outputs/execution_jobs/job_63c85af523b542298df0339cf1f47dac/xtbscan.log",
+        "outputs/execution_jobs/job_bd721480cf424257956f1d93695a3539/xtbscan.log"
+      ],
+      "outcome": "Both junctions have their global minimum at planarity (phi = 0 deg in the reported convention). Rotational barrier at perpendicular geometry: 7.2 kcal/mol (T1, BDD junction) versus 5.9 kcal/mol (T2, 3T-CN junction). The anti-planar arrangement lies only ~1.7-2.0 kcal/mol above the minimum in both. Internal junctions stay within 5 deg of planarity in all scan frames. Endpoint frames of each scan converged to the same planar structure, confirming profile consistency.",
+      "next_decision": "Cross-check the DFT frontier-level trends with an independent semiempirical model (GFN2-xTB single points)."
+    },
+    {
+      "investigation_id": "inv_xtbsp",
+      "purpose": "Independent model-chemistry cross-check of the frontier-level trends (different code and Hamiltonian from the PySCF B3LYP results).",
+      "method": "GFN2-xTB single points (xtb 6.7.1, --sp, neutral) on all five optimized geometries; HOMO/LUMO read from the xtb orbital summary.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_8f44c2a323b64153b86aecd154a1cdab/stdout.log",
+        "outputs/execution_jobs/job_ecef09b625a841b492167dfc233b526b/stdout.log",
+        "outputs/execution_jobs/job_1eb72f6774cb42aa86eec702cd579484/stdout.log",
+        "outputs/execution_jobs/job_4ce299a47465424e99df649efa5a1bdb/stdout.log",
+        "outputs/execution_jobs/job_522cc599caa94295bf5a68ad63bf26dc/stdout.log"
+      ],
+      "outcome": "GFN2 reproduces the B3LYP trends: unit HOMO ordering BDT-F (-9.974 eV) > 3T-CN (-10.081 eV) ~ BDD (-10.108 eV); tetramer HOMO slightly stabilized by the substitution (-9.765 to -9.809 eV), LUMO slightly stabilized (-8.553 to -8.585 eV), gap essentially unchanged (1.212 to 1.224 eV).",
+      "next_decision": "Compile the final scientific account and submission files."
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "ev_unit_frontiers",
+      "investigation_ids": ["inv_elec_units", "inv_xtbsp"],
+      "description": "Frontier orbital energies of the three isolated, methyl-substituted, H-capped unit controls at two levels of theory.",
+      "artifact_paths": [
+        "outputs/electronic/bdtf_unit.json",
+        "outputs/electronic/bdd_unit.json",
+        "outputs/electronic/t3cn_unit.json"
+      ],
+      "quantities": [
+        {"name": "HOMO_BDTF_unit_B3LYP", "value": -5.341, "unit": "eV", "conditions": "B3LYP/def2-SVP RI-JK single point, GFN2-xTB optimized geometry, neutral singlet, gas phase", "definition": "Energy of the highest occupied molecular orbital of the isolated BDT-F unit control"},
+        {"name": "HOMO_BDD_unit_B3LYP", "value": -5.561, "unit": "eV", "conditions": "B3LYP/def2-SVP RI-JK single point, GFN2-xTB optimized geometry, neutral singlet, gas phase", "definition": "Energy of the highest occupied molecular orbital of the isolated BDD unit control"},
+        {"name": "HOMO_3TCN_unit_B3LYP", "value": -5.571, "unit": "eV", "conditions": "B3LYP/def2-SVP RI-JK single point, GFN2-xTB optimized geometry, neutral singlet, gas phase", "definition": "Energy of the highest occupied molecular orbital of the isolated 3T-CN unit control"},
+        {"name": "LUMO_BDTF_unit_B3LYP", "value": -1.881, "unit": "eV", "conditions": "B3LYP/def2-SVP RI-JK single point, GFN2-xTB optimized geometry, neutral singlet, gas phase", "definition": "Energy of the lowest unoccupied molecular orbital of the isolated BDT-F unit control"},
+        {"name": "LUMO_BDD_unit_B3LYP", "value": -2.321, "unit": "eV", "conditions": "B3LYP/def2-SVP RI-JK single point, GFN2-xTB optimized geometry, neutral singlet, gas phase", "definition": "Energy of the lowest unoccupied molecular orbital of the isolated BDD unit control"},
+        {"name": "LUMO_3TCN_unit_B3LYP", "value": -2.253, "unit": "eV", "conditions": "B3LYP/def2-SVP RI-JK single point, GFN2-xTB optimized geometry, neutral singlet, gas phase", "definition": "Energy of the lowest unoccupied molecular orbital of the isolated 3T-CN unit control"},
+        {"name": "HOMO_BDTF_unit_GFN2", "value": -9.974, "unit": "eV", "conditions": "GFN2-xTB single point, xtb 6.7.1, optimized geometry", "definition": "GFN2-xTB HOMO energy of the isolated BDT-F unit control"},
+        {"name": "HOMO_BDD_unit_GFN2", "value": -10.108, "unit": "eV", "conditions": "GFN2-xTB single point, xtb 6.7.1, optimized geometry", "definition": "GFN2-xTB HOMO energy of the isolated BDD unit control"},
+        {"name": "HOMO_3TCN_unit_GFN2", "value": -10.081, "unit": "eV", "conditions": "GFN2-xTB single point, xtb 6.7.1, optimized geometry", "definition": "GFN2-xTB HOMO energy of the isolated 3T-CN unit control"},
+        {"name": "dipole_BDD_unit", "value": 0.59, "unit": "D", "conditions": "B3LYP/def2-SVP, GFN2-xTB optimized geometry", "definition": "Dipole moment magnitude of the isolated BDD unit control"},
+        {"name": "dipole_3TCN_unit", "value": 4.01, "unit": "D", "conditions": "B3LYP/def2-SVP, GFN2-xTB optimized geometry", "definition": "Dipole moment magnitude of the isolated 3T-CN unit control"}
+      ]
+    },
+    {
+      "evidence_id": "ev_tetramer_frontiers",
+      "investigation_ids": ["inv_elec_tetramers", "inv_xtbsp"],
+      "description": "Frontier orbital energies of the two four-unit segments (PM6-type BDT-F-BDD-BDT-F-BDD versus BDT-F-BDD-BDT-F-3T-CN).",
+      "artifact_paths": [
+        "outputs/electronic/tetramer_pm6.json",
+        "outputs/electronic/tetramer_pm6cn.json"
+      ],
+      "quantities": [
+        {"name": "HOMO_T1_B3LYP", "value": -5.006, "unit": "eV", "conditions": "B3LYP/def2-SVP RI-JK single point, GFN2-xTB optimized geometry, neutral singlet", "definition": "HOMO energy of the BDT-F-BDD-BDT-F-BDD tetramer (T1)"},
+        {"name": "HOMO_T2_B3LYP", "value": -5.052, "unit": "eV", "conditions": "B3LYP/def2-SVP RI-JK single point, GFN2-xTB optimized geometry, neutral singlet", "definition": "HOMO energy of the BDT-F-BDD-BDT-F-3T-CN tetramer (T2)"},
+        {"name": "LUMO_T1_B3LYP", "value": -2.784, "unit": "eV", "conditions": "B3LYP/def2-SVP RI-JK single point, GFN2-xTB optimized geometry, neutral singlet", "definition": "LUMO energy of T1"},
+        {"name": "LUMO_T2_B3LYP", "value": -2.819, "unit": "eV", "conditions": "B3LYP/def2-SVP RI-JK single point, GFN2-xTB optimized geometry, neutral singlet", "definition": "LUMO energy of T2"},
+        {"name": "gap_T1_B3LYP", "value": 2.222, "unit": "eV", "conditions": "B3LYP/def2-SVP RI-JK single point", "definition": "HOMO-LUMO gap of T1"},
+        {"name": "gap_T2_B3LYP", "value": 2.233, "unit": "eV", "conditions": "B3LYP/def2-SVP RI-JK single point", "definition": "HOMO-LUMO gap of T2"},
+        {"name": "HOMO_T1_GFN2", "value": -9.765, "unit": "eV", "conditions": "GFN2-xTB single point, xtb 6.7.1", "definition": "GFN2-xTB HOMO energy of T1"},
+        {"name": "HOMO_T2_GFN2", "value": -9.809, "unit": "eV", "conditions": "GFN2-xTB single point, xtb 6.7.1", "definition": "GFN2-xTB HOMO energy of T2"},
+        {"name": "LUMO_T1_GFN2", "value": -8.553, "unit": "eV", "conditions": "GFN2-xTB single point, xtb 6.7.1", "definition": "GFN2-xTB LUMO energy of T1"},
+        {"name": "LUMO_T2_GFN2", "value": -8.585, "unit": "eV", "conditions": "GFN2-xTB single point, xtb 6.7.1", "definition": "GFN2-xTB LUMO energy of T2"},
+        {"name": "HOMO_shift_substitution_B3LYP", "value": -0.046, "unit": "eV", "conditions": "B3LYP/def2-SVP, T2 minus T1", "definition": "Change of backbone HOMO energy upon replacing the terminal BDD by 3T-CN (negative = stabilized)"},
+        {"name": "HOMO_shift_substitution_GFN2", "value": -0.044, "unit": "eV", "conditions": "GFN2-xTB, T2 minus T1", "definition": "Change of backbone HOMO energy upon replacing the terminal BDD by 3T-CN (negative = stabilized)"}
+      ]
+    },
+    {
+      "evidence_id": "ev_junction_conjugation",
+      "investigation_ids": ["inv_elec_tetramers"],
+      "description": "Interunit conjugation across the terminal junction versus internal junctions, from Lowdin-orthogonalized Wiberg bond orders and bond lengths.",
+      "artifact_paths": [
+        "outputs/electronic/tetramer_pm6.json",
+        "outputs/electronic/tetramer_pm6cn.json"
+      ],
+      "quantities": [
+        {"name": "Wiberg_terminal_junction_T1", "value": 1.217, "unit": "dimensionless", "conditions": "B3LYP/def2-SVP on GFN2-optimized T1", "definition": "Wiberg bond order of the BDT-F2(pos6)-BDD2 C-C junction bond (third BDT-F to fourth unit)"},
+        {"name": "Wiberg_terminal_junction_T2", "value": 1.221, "unit": "dimensionless", "conditions": "B3LYP/def2-SVP on GFN2-optimized T2", "definition": "Wiberg bond order of the BDT-F2(pos6)-3T-CN C5'' junction bond (third BDT-F to fourth unit)"},
+        {"name": "Wiberg_internal_junctions_T1", "value": 1.216, "unit": "dimensionless", "conditions": "B3LYP/def2-SVP on GFN2-optimized T1", "definition": "Mean Wiberg bond order of the two internal BDT-F-BDD junction bonds of T1 (1.214 and 1.218)"},
+        {"name": "Wiberg_internal_junctions_T2", "value": 1.216, "unit": "dimensionless", "conditions": "B3LYP/def2-SVP on GFN2-optimized T2", "definition": "Mean Wiberg bond order of the two internal BDT-F-BDD junction bonds of T2 (1.214 and 1.217)"},
+        {"name": "junction_bond_length_T1", "value": 1.421, "unit": "angstrom", "conditions": "GFN2-xTB optimized T1", "definition": "Bond length of the terminal BDT-F2-BDD2 junction C-C bond"},
+        {"name": "junction_bond_length_T2", "value": 1.424, "unit": "angstrom", "conditions": "GFN2-xTB optimized T2", "definition": "Bond length of the terminal BDT-F2-3T-CN junction C-C bond"},
+        {"name": "junction_dihedral_T1", "value": -1.3, "unit": "degree", "conditions": "GFN2-xTB optimized T1", "definition": "Backbone torsion across the terminal junction (betaC-siteC-C5-C4 quadruple), T1"},
+        {"name": "junction_dihedral_T2", "value": 1.8, "unit": "degree", "conditions": "GFN2-xTB optimized T2", "definition": "Backbone torsion across the terminal junction (betaC-siteC-C5''-C4''' quadruple), T2"},
+        {"name": "Wiberg_intraring_CC_mean_T2", "value": 1.33, "unit": "dimensionless", "conditions": "B3LYP/def2-SVP on GFN2-optimized T2", "definition": "Mean Wiberg bond order of intraring aromatic C-C bonds of T2, the reference for a fully conjugated C-C bond"}
+      ]
+    },
+    {
+      "evidence_id": "ev_orbital_localization",
+      "investigation_ids": ["inv_elec_tetramers"],
+      "description": "Residue-resolved Mulliken gross-population fractions of the backbone HOMO and LUMO in the two tetramers.",
+      "artifact_paths": [
+        "outputs/electronic/tetramer_pm6.json",
+        "outputs/electronic/tetramer_pm6cn.json"
+      ],
+      "quantities": [
+        {"name": "HOMO_fraction_bdtf1_T1", "value": 0.093, "unit": "fraction", "conditions": "B3LYP/def2-SVP, T1", "definition": "Fraction of the T1 HOMO Mulliken gross population on the first BDT-F unit"},
+        {"name": "HOMO_fraction_bdd1_T1", "value": 0.294, "unit": "fraction", "conditions": "B3LYP/def2-SVP, T1", "definition": "Fraction of the T1 HOMO on the first BDD unit"},
+        {"name": "HOMO_fraction_bdtf2_T1", "value": 0.433, "unit": "fraction", "conditions": "B3LYP/def2-SVP, T1", "definition": "Fraction of the T1 HOMO on the third unit (second BDT-F)"},
+        {"name": "HOMO_fraction_unit4_T1", "value": 0.181, "unit": "fraction", "conditions": "B3LYP/def2-SVP, T1", "definition": "Fraction of the T1 HOMO on the fourth unit (BDD)"},
+        {"name": "HOMO_fraction_bdtf1_T2", "value": 0.093, "unit": "fraction", "conditions": "B3LYP/def2-SVP, T2", "definition": "Fraction of the T2 HOMO on the first BDT-F unit"},
+        {"name": "HOMO_fraction_bdd1_T2", "value": 0.287, "unit": "fraction", "conditions": "B3LYP/def2-SVP, T2", "definition": "Fraction of the T2 HOMO on the first BDD unit"},
+        {"name": "HOMO_fraction_bdtf2_T2", "value": 0.423, "unit": "fraction", "conditions": "B3LYP/def2-SVP, T2", "definition": "Fraction of the T2 HOMO on the third unit (second BDT-F)"},
+        {"name": "HOMO_fraction_unit4_T2", "value": 0.197, "unit": "fraction", "conditions": "B3LYP/def2-SVP, T2", "definition": "Fraction of the T2 HOMO on the fourth unit (3T-CN)"},
+        {"name": "LUMO_fraction_bdd_units_T1", "value": 0.724, "unit": "fraction", "conditions": "B3LYP/def2-SVP, T1", "definition": "Sum of T1 LUMO fractions on the two BDD units (0.501 + 0.223)"},
+        {"name": "LUMO_fraction_bdd1_T2", "value": 0.553, "unit": "fraction", "conditions": "B3LYP/def2-SVP, T2", "definition": "Fraction of the T2 LUMO on the first BDD unit"},
+        {"name": "LUMO_fraction_unit4_T2", "value": 0.158, "unit": "fraction", "conditions": "B3LYP/def2-SVP, T2", "definition": "Fraction of the T2 LUMO on the 3T-CN unit"},
+        {"name": "HOMO_minus1_fraction_bdtf1_T2", "value": 0.619, "unit": "fraction", "conditions": "B3LYP/def2-SVP, T2", "definition": "Fraction of the T2 HOMO-1 on the terminal (H-capped) first BDT-F unit, a finite-segment end effect"}
+      ]
+    },
+    {
+      "evidence_id": "ev_scan_profiles",
+      "investigation_ids": ["inv_scan"],
+      "description": "Relaxed GFN2-xTB torsional profiles of the terminal junction for both tetramers (25 points, -180 to 180 deg).",
+      "artifact_paths": [
+        "outputs/scan/scan_profile_tetramer_pm6.json",
+        "outputs/scan/scan_profile_tetramer_pm6cn.json"
+      ],
+      "quantities": [
+        {"name": "scan_barrier_T1", "value": 7.2, "unit": "kcal/mol", "conditions": "GFN2-xTB relaxed scan, tblite GFN2 single-point energies, T1 junction", "definition": "Highest relative energy along the T1 terminal-junction torsional profile (at perpendicular geometry, ~90 deg)"},
+        {"name": "scan_barrier_T2", "value": 5.9, "unit": "kcal/mol", "conditions": "GFN2-xTB relaxed scan, tblite GFN2 single-point energies, T2 junction", "definition": "Highest relative energy along the T2 terminal-junction torsional profile (at perpendicular geometry, ~90 deg)"},
+        {"name": "scan_antiplanar_energy_T1", "value": 1.72, "unit": "kcal/mol", "conditions": "GFN2-xTB relaxed scan, T1 junction", "definition": "Relative energy of the anti-planar junction conformation (phi ~ 180 deg) of T1"},
+        {"name": "scan_antiplanar_energy_T2", "value": 1.93, "unit": "kcal/mol", "conditions": "GFN2-xTB relaxed scan, T2 junction", "definition": "Relative energy of the anti-planar junction conformation (phi ~ 180 deg) of T2"},
+        {"name": "scan_minimum_position_T1", "value": 0.0, "unit": "degree", "conditions": "GFN2-xTB relaxed scan, T1 junction", "definition": "Junction torsion at the global minimum of the T1 profile (planar)"},
+        {"name": "scan_minimum_position_T2", "value": 0.0, "unit": "degree", "conditions": "GFN2-xTB relaxed scan, T2 junction", "definition": "Junction torsion at the global minimum of the T2 profile (planar)"}
+      ]
+    },
+    {
+      "evidence_id": "ev_dipoles",
+      "investigation_ids": ["inv_elec_units", "inv_elec_tetramers"],
+      "description": "Dipole moments of the unit controls and both tetramers (B3LYP/def2-SVP).",
+      "artifact_paths": [
+        "outputs/electronic/bdd_unit.json",
+        "outputs/electronic/t3cn_unit.json",
+        "outputs/electronic/tetramer_pm6.json",
+        "outputs/electronic/tetramer_pm6cn.json"
+      ],
+      "quantities": [
+        {"name": "dipole_T1", "value": 1.66, "unit": "D", "conditions": "B3LYP/def2-SVP, GFN2-optimized T1", "definition": "Dipole moment magnitude of the BDT-F-BDD-BDT-F-BDD tetramer"},
+        {"name": "dipole_T2", "value": 3.71, "unit": "D", "conditions": "B3LYP/def2-SVP, GFN2-optimized T2", "definition": "Dipole moment magnitude of the BDT-F-BDD-BDT-F-3T-CN tetramer"},
+        {"name": "dipole_bdtf_unit", "value": 0.0, "unit": "D", "conditions": "B3LYP/def2-SVP, GFN2-optimized BDT-F unit", "definition": "Dipole moment magnitude of the isolated BDT-F unit (symmetric, essentially zero)"}
+      ]
+    }
+  ],
+  "conclusions": [
+    {
+      "conclusion_id": "C1",
+      "statement": "In the PM6-derived four-unit backbone, replacing the terminal BDD unit by 3T-CN leaves the interunit electronic coupling essentially unchanged: the terminal BDT-F3-3T-CN junction has Wiberg bond order 1.221 and length 1.424 A versus 1.217 and 1.421 A for the BDT-F3-BDD junction in the reference segment, both indistinguishable from the internal junctions (1.214-1.218) and close to the intraring aromatic C-C reference (mean 1.33).",
+      "evidence_ids": ["ev_junction_conjugation"],
+      "scope_and_uncertainty": "B3LYP/def2-SVP single points on GFN2-xTB optimized geometries of neutral methyl-substituted H-capped four-unit segments, gas phase. Differences between junctions (<=0.004 in Wiberg, <=0.003 A) are far larger than numerical noise but small in chemical terms; the conclusion applies to the specific finite sequences and junction convention defined in the task."
+    },
+    {
+      "conclusion_id": "C2",
+      "statement": "The backbone HOMO of both segments is a delocalized four-unit state (residue shares 9-43%) dominated by the BDT-F units, while the LUMO is concentrated on the electron-poor BDD dione units (50-72%); the 3T-CN unit participates normally in both (19.7% of the HOMO, 15.8% of the LUMO), i.e. it is electronically incorporated into the donor backbone rather than acting as an isolated defect.",
+      "evidence_ids": ["ev_orbital_localization", "ev_junction_conjugation"],
+      "scope_and_uncertainty": "Mulliken gross-population partitioning at B3LYP/def2-SVP is basis-set dependent in absolute terms but robust for these coarse residue-level shares; verified programmatically (fractions sum to 1 within numerical error)."
+    },
+    {
+      "conclusion_id": "C3",
+      "statement": "The BDD-to-3T-CN substitution slightly stabilizes both frontier levels of the segment (HOMO -5.006 to -5.052 eV, LUMO -2.784 to -2.819 eV at B3LYP/def2-SVP; HOMO -9.765 to -9.809 eV, LUMO -8.553 to -8.585 eV at GFN2-xTB) and leaves the gap essentially unchanged (2.222 to 2.233 eV). The donor electronic structure is therefore only weakly perturbed at this substitution level, with a small stabilizing shift rather than a large HOMO/LUMO rearrangement.",
+      "evidence_ids": ["ev_tetramer_frontiers"],
+      "scope_and_uncertainty": "Trend confirmed by two independent model chemistries (B3LYP/def2-SVP DFT and GFN2-xTB). Absolute orbital energies are method-dependent (B3LYP and GFN2 differ by several eV in absolute scale); only the substitution-induced shifts and orderings should be compared across methods. Limited to one substitution position in a four-unit segment; no composition or sequence averaging."
+    },
+    {
+      "conclusion_id": "C4",
+      "statement": "Isolated-unit frontier energies do not explain the substitution effect: BDD and 3T-CN unit controls are nearly degenerate (HOMO -5.561 vs -5.571 eV; LUMO -2.321 vs -2.253 eV at B3LYP), so a constituent-only representation would predict no electronic difference. The distinct behavior of the substituted backbone arises from how the units couple through the conjugated junctions, which is why the segment-level calculation is required.",
+      "evidence_ids": ["ev_unit_frontiers", "ev_tetramer_frontiers"],
+      "scope_and_uncertainty": "Unit controls carry H caps at their backbone valences and methyl groups in place of long alkyls, as required by the task convention; their frontier levels are therefore reference values for the residue identity, not models of the actual substituted polymer environment."
+    },
+    {
+      "conclusion_id": "C5",
+      "statement": "The molecular contribution relevant to aggregation is preserved by the substitution: both terminal junctions are planar in their optimized structures (|torsion| <= 1.8 deg) and their relaxed torsional profiles have the global minimum at planarity, with only moderate perpendicular barriers (7.2 kcal/mol for the BDD junction, 5.9 kcal/mol for the 3T-CN junction) and anti-planar shelves at ~1.7-2.0 kcal/mol. The 3T-CN junction is conformationally somewhat softer but still strongly planar-preferring, so the substituted backbone retains the flat, conjugated, pi-stackable geometry that favors aggregation.",
+      "evidence_ids": ["ev_scan_profiles", "ev_junction_conjugation"],
+      "scope_and_uncertainty": "One-dimensional relaxed scans at GFN2-xTB with a 1.0 restraining force constant; energies re-evaluated without restraints. This is a single-molecule conformational proxy for aggregation tendency, not a computed bulk aggregation free energy, crystal packing or morphology prediction."
+    },
+    {
+      "conclusion_id": "C6",
+      "statement": "The cyano group is a strong local electrostatic perturbation: the isolated 3T-CN unit has a 4.01 D dipole (versus 0.59 D for BDD and ~0 for BDT-F), and the substituted tetramer's dipole doubles (1.66 to 3.71 D). This enlarged segment dipole is the clearest molecular-level change introduced by the substitution and is the property most likely to modify intermolecular electrostatic contributions to packing.",
+      "evidence_ids": ["ev_dipoles", "ev_unit_frontiers"],
+      "scope_and_uncertainty": "Gas-phase single-molecule dipoles at B3LYP/def2-SVP. Any statement about how this changes bulk aggregation, miscibility or device voltage is a proposed implication outside the computed scope."
+    }
+  ],
+  "limitations": [
+    "Long alkyl side chains (2-ethylhexyl, n-octyl) were replaced by methyl groups as required by the task convention; side-chain-driven packing, solubility and steric effects of the real substituents are therefore not represented.",
+    "Only the two defined four-unit sequences were studied; the 5-20% random substitution statistics of the PM6-CN-x family, sequence randomness and composition ensembles were not simulated (outside the defined scope).",
+    "Finite H-capped segments show end effects (e.g. the HOMO-1 is 62% localized on the terminal H-capped BDT-F unit); absolute frontier levels of a long polymer would differ, although the junction-level comparisons are internal to the same segment size.",
+    "Aggregation was assessed only through single-molecule proxies (junction planarity, torsional barriers, conjugation, dipole). No dimers, crystal packing, bulk aggregation free energies, morphology or device-level quantities were computed; those remain proposed implications, not calculated results.",
+    "Geometry optimization used GFN2-xTB and electronic properties were evaluated at B3LYP/def2-SVP without DFT re-optimization; absolute HOMO/LUMO values are method-dependent (B3LYP and GFN2 differ by several eV absolutely) and only trends were cross-checked.",
+    "One starting conformation per molecule (ETKDG embedding) plus a one-dimensional junction torsional scan; other soft degrees of freedom (pendant thiophene torsions, methyl rotations) were not systematically sampled, so the reported minima are local minima.",
+    "Solvation, temperature and environmental dielectric effects on the frontier levels were not included (gas-phase calculations)."
+  ],
+  "reproducibility": {
+    "software": [
+      "RDKit 2025.09.5 (molecule construction from explicit graphs, ETKDGv3 embedding, MMFF94 relaxation; core runtime)",
+      "xtb 6.7.1 (GFN2-xTB geometry optimization, relaxed dihedral scans, single-point frontier cross-check; native jobs)",
+      "PySCF 2.13.1 (B3LYP/def2-SVP RI-JK single points, Mulliken and Lowdin/Wiberg population analysis; quantum runtime)",
+      "tblite 0.4.0 with ASE 3.29.0 (GFN2-xTB single-point energies of scan frames; quantum runtime)"
+    ],
+    "model_and_settings": "All molecules neutral singlets (charge 0, multiplicity 1), gas phase. Construction: explicit Kekule graphs per data/inputs/system.json, methyl groups replacing all long alkyls, H caps on free backbone valences, ETKDGv3 seed 0x5EED, MMFF94 3000-step relaxation. Geometry optimization: optimize_geometry Action, backend xtb, GFN2-xTB, optimization_level=tight. Electronic analysis: B3LYP/def2-SVP, density fitting with def2-svp-jkfit auxiliary basis, conv_tol 1e-9, 8 CPU cores per job; residue-resolved Mulliken gross populations, Mulliken-weighted orbital fractions (occupation-free weights normalized to 1), Wiberg bond orders from the Lowdin-orthogonalized density matrix S^(1/2) P S^(1/2). Torsional scans: xtb --gfn 2 --opt tight with $constrain/$scan blocks (force constant 1.0, 25 points, -180 to 180 deg) on the terminal-junction quadruples (1-based atoms 83,82,135,134 for T1 and 83,82,131,130 for T2); scan profiles evaluated with tblite GFN2 single points and recomputed dihedrals. Junction convention: third BDT-F position 6 bonded to the 5'' carbon of 3T-CN (or the pendant-thiophene 5-carbon of BDD), unprimed 5 end H-capped.",
+    "artifact_index": [
+      "outputs/structures/bdtf_unit.xyz",
+      "outputs/structures/bdd_unit.xyz",
+      "outputs/structures/t3cn_unit.xyz",
+      "outputs/structures/tetramer_pm6.xyz",
+      "outputs/structures/tetramer_pm6cn.xyz",
+      "outputs/structures/atom_maps.json",
+      "outputs/structures/opt/bdtf_unit.xyz",
+      "outputs/structures/opt/bdd_unit.xyz",
+      "outputs/structures/opt/t3cn_unit.xyz",
+      "outputs/structures/opt/tetramer_pm6.xyz",
+      "outputs/structures/opt/tetramer_pm6cn.xyz",
+      "outputs/electronic/bdtf_unit.json",
+      "outputs/electronic/bdd_unit.json",
+      "outputs/electronic/t3cn_unit.json",
+      "outputs/electronic/tetramer_pm6.json",
+      "outputs/electronic/tetramer_pm6cn.json",
+      "outputs/scan/scan_pm6.inp",
+      "outputs/scan/scan_pm6cn.inp",
+      "outputs/scan/scan_profile_tetramer_pm6.json",
+      "outputs/scan/scan_profile_tetramer_pm6cn.json",
+      "outputs/execution_jobs/job_5b8e74787ddb43d0b7d83328cfd36bfb/outputs/structures/atom_maps.json",
+      "outputs/execution_jobs/job_2549057630204a53a3a811ab64e65fa6/outputs/optimize_geometry/xtb/07fd95916000/xtbopt.xyz",
+      "outputs/execution_jobs/job_527b4ff598e744509667c67f6de5b28d/outputs/optimize_geometry/xtb/b1d26e157d12/xtbopt.xyz",
+      "outputs/execution_jobs/job_d09f2bd4d5b74be38859ca1cc66388cd/outputs/optimize_geometry/xtb/a6b9bef5a95e/xtbopt.xyz",
+      "outputs/execution_jobs/job_7eabeedb24484da6b7a6c18a2084df61/outputs/optimize_geometry/xtb/86e038b30f84/xtbopt.xyz",
+      "outputs/execution_jobs/job_d4c3a78c577e4b4b914c94042061ef8a/outputs/optimize_geometry/xtb/331c8e58a0ba/xtbopt.xyz",
+      "outputs/execution_jobs/job_651ed2103f1f41bb88b2df4cbceecc96/outputs/electronic/bdtf_unit.json",
+      "outputs/execution_jobs/job_b6e3a6c8aa84495a8c91b489210eb769/outputs/electronic/bdd_unit.json",
+      "outputs/execution_jobs/job_609acc40b5c14ab6abbd287a262ca721/outputs/electronic/t3cn_unit.json",
+      "outputs/execution_jobs/job_bc566c6c1c754806a4075315ad7fd517/outputs/electronic/tetramer_pm6.json",
+      "outputs/execution_jobs/job_26314d3275214eb78a69ce336983f0c1/outputs/electronic/tetramer_pm6cn.json",
+      "outputs/execution_jobs/job_63c85af523b542298df0339cf1f47dac/xtbscan.log",
+      "outputs/execution_jobs/job_bd721480cf424257956f1d93695a3539/xtbscan.log",
+      "outputs/execution_jobs/job_8f44c2a323b64153b86aecd154a1cdab/stdout.log",
+      "outputs/execution_jobs/job_ecef09b625a841b492167dfc233b526b/stdout.log",
+      "outputs/execution_jobs/job_1eb72f6774cb42aa86eec702cd579484/stdout.log",
+      "outputs/execution_jobs/job_4ce299a47465424e99df649efa5a1bdb/stdout.log",
+      "outputs/execution_jobs/job_522cc599caa94295bf5a68ad63bf26dc/stdout.log",
+      "outputs/execution_jobs/job_f5d75e8f34f942c085250111708fb0d9/outputs/scan/scan_profile_tetramer_pm6cn.json",
+      "outputs/execution_jobs/job_aacb576c1f4d41279bb5002a34327d3e/outputs/scan/scan_profile_tetramer_pm6.json"
+    ]
+  }
+}

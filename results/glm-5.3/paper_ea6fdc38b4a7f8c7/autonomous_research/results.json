@@ -1,0 +1,358 @@
+{
+  "schema_version": "research-submission/v1-20261014",
+  "hypotheses": [
+    {
+      "hypothesis_id": "H1",
+      "statement": "The ordering of the measured oxidation potentials (E1/2 or Ep/2 vs Fc/Fc+) across the seven substrates is governed by the intrinsic electron-donor strength of the alpha-carbonyl chromophore, captured by the GFN2-xTB vertical ionization energy (VIE) or HOMO energy of the neutral molecule.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H2",
+      "statement": "The productive secondary ketone/ester/Weinreb-amide substrates (PI1, PI2, PI3) differ from the unproductive aldehyde and acid (PI5, PI6) by a combination of higher VIE (harder to oxidize), higher alpha-C-H bond dissociation energy, and less favorable isodesmic benzoate-capture energy.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H3",
+      "statement": "The methyl/butyl Weinreb-amide contrast (PI3 gives 44% benzoate; PI4 gives none) is electronic in origin (different alpha-C polarization, bond orders, or ionization energies).",
+      "status": "rejected"
+    },
+    {
+      "hypothesis_id": "H4",
+      "statement": "The methyl/butyl Weinreb-amide contrast instead arises from the conformational freedom of the butyl side chain (7 vs 4 rotatable bonds; flatter conformer landscape; lowest-energy conformers that orient the alpha-O-N(TEMPO) unit differently), gating a follow-up chemical step rather than the electron transfer itself.",
+      "status": "partially supported"
+    },
+    {
+      "hypothesis_id": "H5",
+      "statement": "Electrochemical persistence and productive benzoate capture are separable: the primary ketone PI7 retains reversible voltammetry (stable radical cation) but is the least favorable substrate for capture (weakest alpha-C-H bond, least favorable isodesmic capture energy), explaining low yield despite electrochemical persistence.",
+      "status": "supported"
+    }
+  ],
+  "investigations": [
+    {
+      "investigation_id": "INV1",
+      "purpose": "Build validated 3D structures for the seven substrates (PI1-PI7), the corresponding benzoate products (P1-P7), a TEMPO-H model fragment, and benzoic acid, from the identity strings in data/system.json.",
+      "method": "RDKit generate_3d_structure (SMILES from the supplied full names; canonical round-trip validation; fixed random seeds 20260120-20260135).",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/structures/PI1.sdf",
+        "outputs/structures/PI2.sdf",
+        "outputs/structures/PI3.sdf",
+        "outputs/structures/PI4.sdf",
+        "outputs/structures/PI5.sdf",
+        "outputs/structures/PI6.sdf",
+        "outputs/structures/PI7.sdf",
+        "outputs/structures/P1.sdf",
+        "outputs/structures/P2.sdf",
+        "outputs/structures/P3.sdf",
+        "outputs/structures/P4.sdf",
+        "outputs/structures/P5.sdf",
+        "outputs/structures/P6.sdf",
+        "outputs/structures/P7.sdf",
+        "outputs/structures/TEMPH.sdf",
+        "outputs/structures/BzOH.sdf"
+      ],
+      "outcome": "16 structures generated and collected under stable names; SMILES validated by RDKit canonicalization; site mapping (alpha-C, alpha-H, piperidine N, alkoxy O) verified by distance checks against the optimized geometries.",
+      "next_decision": "Proceed to GFN2-xTB geometry optimization of all neutral structures."
+    },
+    {
+      "investigation_id": "INV2",
+      "purpose": "Obtain converged neutral geometries for all substrates, products, and reference fragments for single-point property calculations.",
+      "method": "xTB (GFN2-xTB) optimize_geometry, level 'normal', charge 0, 0 unpaired electrons, batched (15 items + benzoic acid follow-up).",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/opt/PI1_opt.xyz",
+        "outputs/opt/PI2_opt.xyz",
+        "outputs/opt/PI3_opt.xyz",
+        "outputs/opt/PI4_opt.xyz",
+        "outputs/opt/PI5_opt.xyz",
+        "outputs/opt/PI6_opt.xyz",
+        "outputs/opt/PI7_opt.xyz",
+        "outputs/opt/P1_opt.xyz",
+        "outputs/opt/P2_opt.xyz",
+        "outputs/opt/P3_opt.xyz",
+        "outputs/opt/P4_opt.xyz",
+        "outputs/opt/P5_opt.xyz",
+        "outputs/opt/P6_opt.xyz",
+        "outputs/opt/P7_opt.xyz",
+        "outputs/opt/TEMPH_opt.xyz",
+        "outputs/opt/BzOH_opt.xyz"
+      ],
+      "outcome": "All optimizations converged (gnorm < 0.001 in all cases; e.g. PI1 final gnorm 0.00039, PI3 0.00021); optimized geometries retained with Wiberg bond-order files from the same jobs.",
+      "next_decision": "Run single-point energies in four electronic states per substrate."
+    },
+    {
+      "investigation_id": "INV3",
+      "purpose": "Compute state-resolved single-point energies for vertical ionization energies (radical cation at neutral geometry) and alpha-C-H bond strength proxies (alpha radical and alpha cation with the alpha H removed).",
+      "method": "xTB calculate_energy, GFN2-xTB, strict charge/spin declaration: neutral (q=0,s=0), radical cation (q=1,s=1), alpha radical (q=0,s=1, alpha-H removed), alpha cation (q=1,s=0, alpha-H removed).",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/energy_table_raw.json",
+        "outputs/cations/PI1_alphaH_removed.xyz",
+        "outputs/cations/PI2_alphaH_removed.xyz",
+        "outputs/cations/PI3_alphaH_removed.xyz",
+        "outputs/cations/PI4_alphaH_removed.xyz",
+        "outputs/cations/PI5_alphaH_removed.xyz",
+        "outputs/cations/PI6_alphaH_removed.xyz",
+        "outputs/cations/PI7_alphaH_removed.xyz",
+        "research/energy_table_raw.json"
+      ],
+      "outcome": "37 (later 39) managed single-point jobs completed. An initial PI3 alpha-H removal was found to have removed a methoxy H (index-verification pass caught the mismatch); the PI3 cation/radical pair was recomputed with the correct atom removed (-61.249717 / -61.675200 Ha).",
+      "next_decision": "Derive VIE, BDE, and correlation with measured potentials."
+    },
+    {
+      "investigation_id": "INV4",
+      "purpose": "Derive numerical descriptors and test H1/H2/H5 by correlating computed VIE with the reported E1/2/Ep/2 values.",
+      "method": "VIE = [E(q=1,s=1) - E(q=0,s=0)] in eV; BDE(Ca-H) = [E(alpha radical) + E(H atom, -0.466664 Ha) - E(neutral)] in kcal/mol; Pearson and Spearman correlation against the supplied potentials (PI1-PI6 matched MeCN conditions; PI7 CV also MeCN but yield from DCM screening).",
+      "status": "completed",
+      "artifact_paths": [
+        "research/descriptor_summary.json",
+        "research/computed_summary.json"
+      ],
+      "outcome": "VIE ordering PI6 (12.55) > PI5 (12.45) > PI2 (12.36) > PI3 (12.26) > PI7 (12.19) > PI1 (12.09) > PI4 (11.99) eV tracks the potential ordering (Pearson r = 0.86 for the PI1-PI6 matched subset, 0.83 for all seven; Spearman rho = 0.86). Alpha-C-H BDEs: PI7 68.6 < PI4 74.1 < PI1 75.3 < PI2 76.0 < PI3 76.2 < PI5 77.1 < PI6 79.5 kcal/mol.",
+      "next_decision": "Quantify the conformational difference between the two Weinreb amides (H3/H4)."
+    },
+    {
+      "investigation_id": "INV5",
+      "purpose": "Test whether the PI3/PI4 contrast is electronic (H3) by comparing alpha-C charges, Wiberg bond orders, frontier orbitals, and Weinreb-amide geometry.",
+      "method": "xTB calculate_atomic_charges (Mulliken) on PI1-PI4, PI7; Wiberg bond orders from the managed optimization outputs; HOMO/LUMO/gap/dipole parsed from the managed neutral single-point stdout logs; geometric torsion analysis of the optimized structures.",
+      "status": "completed",
+      "artifact_paths": [
+        "research/site_charges.json",
+        "research/bond_orders.json",
+        "research/frontier_orbitals.json",
+        "research/geometry_metrics.json"
+      ],
+      "outcome": "H3 rejected: PI3 and PI4 have nearly identical N-O bond orders (0.957 both), alpha-O bond orders (0.970 vs 0.987), VIE (12.26 vs 11.99 eV), BDE (76.2 vs 74.1 kcal/mol), and both Weinreb amides adopt the planar chelated conformation (O-N-C(=O)-O dihedral -174.6 and -3.3 deg). The only large differences are conformational (rotatable bonds 4 vs 7; O-Calpha-Ccarbonyl-O dihedral -65.5 vs +32.4 deg; N-O-Calpha-Ccarbonyl -85.3 vs +155.7 deg).",
+      "next_decision": "Quantify the conformational landscapes with two independent conformer pools per molecule (H4)."
+    },
+    {
+      "investigation_id": "INV6",
+      "purpose": "Quantify the conformational preference difference between PI3 and PI4 (H4) using managed conformer ensembles refined at GFN2-xTB.",
+      "method": "Two independent RDKit ETKDG conformer pools per molecule (PI3: 32 and 40 requested, 27 and 33 after pruning, seeds 7701/8811; PI4: 48 and 64 requested, 47 and 60 after pruning, seeds 7702/8812; prune RMS 0.5 A), each conformer re-scored by a managed GFN2-xTB single-point (charge 0, spin 0), Boltzmann weights at 298.15 K.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/structures/PI3_conformers.sdf",
+        "outputs/structures/PI4_conformers.sdf",
+        "outputs/structures/PI3_conformers_s2.sdf",
+        "outputs/structures/PI4_conformers_s2.sdf",
+        "research/conformer_stats.json"
+      ],
+      "outcome": "PI4 samples roughly twice as many distinct low-energy conformers (47-60 vs 27-33) with a flatter landscape: in pool B the two dominant PI4 conformers are nearly isoenergetic (Boltzmann weights 0.527/0.473; n_eff 1.99) and the lowest-energy PI4 conformers place the alpha-O-N(TEMPO) unit gauche to the carbonyl (O-Ca-Cc-O = 32.4 deg). H4 partially supported: the conformational difference is real and quantified, but the specific unproductive follow-up chemistry was not computed.",
+      "next_decision": "Compute the isodesmic benzoate-capture energies to test H5 and the capture thermodynamics."
+    },
+    {
+      "investigation_id": "INV7",
+      "purpose": "Compare the thermodynamic propensity for benzoate capture across the seven substrates with an isodesmic reaction within the family.",
+      "method": "Managed GFN2-xTB single points of the benzoate products (P1-P7), a TEMPO-H model fragment, and benzoic acid; reaction substrate + BzOH -> benzoate product + TEMPO-H model; relative energies reported against PI1 (absolute values not meaningful because of the model fragment).",
+      "status": "completed",
+      "artifact_paths": [
+        "research/capture_energy.json",
+        "outputs/opt/BzOH_opt.xyz"
+      ],
+      "outcome": "Relative capture energies (kcal/mol vs PI1): PI2 -0.1, PI1 0.0, PI5 +2.0, PI3 +2.1, PI6 +3.5, PI7 +6.4, PI4 -4.6. The productive ketone/ester pair is isoenergetic; the aldehyde/acid and primary ketone are uphill; PI4 is computed as favorable, reinforcing that its failure is kinetic/chemical rather than thermodynamic.",
+      "next_decision": "Correlate all descriptors with observed yields under matched conditions and write the final report."
+    },
+    {
+      "investigation_id": "INV8",
+      "purpose": "Consolidate all computed evidence, preserve job provenance, and validate the final submission against the public schema.",
+      "method": "Aggregation of managed-job result files into research/computed_summary.json and research/job_index.json (253 jobs with submission keys); report.md and results.json authoring; validate_output_contract preflight.",
+      "status": "completed",
+      "artifact_paths": [
+        "research/computed_summary.json",
+        "research/job_index.json",
+        "report/report.md"
+      ],
+      "outcome": "All required comparisons (carbonyl-function, methyl/butyl Weinreb, primary/secondary ketone) are supported by numerical managed-calculated evidence with preserved condition distinctions and explicit unresolved items.",
+      "next_decision": "Submit."
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "E1",
+      "investigation_ids": ["INV3", "INV4"],
+      "description": "GFN2-xTB vertical ionization energies (radical cation at neutral geometry) for all seven substrates, correlated with the supplied oxidation potentials.",
+      "artifact_paths": ["research/descriptor_summary.json", "research/energy_table_raw.json"],
+      "quantities": [
+        {"name": "VIE PI1", "value": 12.09, "unit": "eV", "conditions": "GFN2-xTB single point at neutral optimized geometry, gas phase, charge 0->1, spin 0->1", "definition": "E(radical cation) - E(neutral)"},
+        {"name": "VIE PI2", "value": 12.36, "unit": "eV", "conditions": "same", "definition": "E(radical cation) - E(neutral)"},
+        {"name": "VIE PI3", "value": 12.26, "unit": "eV", "conditions": "same", "definition": "E(radical cation) - E(neutral)"},
+        {"name": "VIE PI4", "value": 11.99, "unit": "eV", "conditions": "same", "definition": "E(radical cation) - E(neutral)"},
+        {"name": "VIE PI5", "value": 12.45, "unit": "eV", "conditions": "same", "definition": "E(radical cation) - E(neutral)"},
+        {"name": "VIE PI6", "value": 12.55, "unit": "eV", "conditions": "same", "definition": "E(radical cation) - E(neutral)"},
+        {"name": "VIE PI7", "value": 12.19, "unit": "eV", "conditions": "same", "definition": "E(radical cation) - E(neutral)"},
+        {"name": "Pearson r VIE vs potential (PI1-PI6)", "value": 0.86, "unit": "dimensionless", "conditions": "matched MeCN CV subset from PI9-PI11", "definition": "linear correlation coefficient"},
+        {"name": "Spearman rho VIE vs potential (all 7)", "value": 0.86, "unit": "dimensionless", "conditions": "all seven substrates, potentials as supplied (E1/2 for reversible, Ep/2 for irreversible)", "definition": "rank correlation coefficient"}
+      ]
+    },
+    {
+      "evidence_id": "E2",
+      "investigation_ids": ["INV3", "INV4"],
+      "description": "Alpha-C-H bond dissociation energies from the alpha-radical single points (alpha H removed from the neutral optimized geometry, E(H atom) = -0.466664 Ha).",
+      "artifact_paths": ["research/descriptor_summary.json"],
+      "quantities": [
+        {"name": "BDE(Ca-H) PI1", "value": 75.3, "unit": "kcal/mol", "conditions": "GFN2-xTB, vertical (unrelaxed radical), gas phase", "definition": "E(alpha radical, N-1 atoms) + E(H) - E(neutral)"},
+        {"name": "BDE(Ca-H) PI2", "value": 76.0, "unit": "kcal/mol", "conditions": "same", "definition": "E(alpha radical) + E(H) - E(neutral)"},
+        {"name": "BDE(Ca-H) PI3", "value": 76.2, "unit": "kcal/mol", "conditions": "same (corrected alpha-H removal)", "definition": "E(alpha radical) + E(H) - E(neutral)"},
+        {"name": "BDE(Ca-H) PI4", "value": 74.1, "unit": "kcal/mol", "conditions": "same", "definition": "E(alpha radical) + E(H) - E(neutral)"},
+        {"name": "BDE(Ca-H) PI5", "value": 77.1, "unit": "kcal/mol", "conditions": "same", "definition": "E(alpha radical) + E(H) - E(neutral)"},
+        {"name": "BDE(Ca-H) PI6", "value": 79.5, "unit": "kcal/mol", "conditions": "same", "definition": "E(alpha radical) + E(H) - E(neutral)"},
+        {"name": "BDE(Ca-H) PI7", "value": 68.6, "unit": "kcal/mol", "conditions": "same", "definition": "E(alpha radical) + E(H) - E(neutral)"}
+      ]
+    },
+    {
+      "evidence_id": "E3",
+      "investigation_ids": ["INV5"],
+      "description": "Electronic-structure comparison of the two Weinreb amides (PI3 methyl vs PI4 butyl): Mulliken site charges, Wiberg bond orders, frontier orbitals, and Weinreb-amide geometry — all nearly identical, rejecting the electronic hypothesis H3.",
+      "artifact_paths": ["research/site_charges.json", "research/bond_orders.json", "research/frontier_orbitals.json", "research/geometry_metrics.json"],
+      "quantities": [
+        {"name": "WBO(N-O) PI3 vs PI4", "value": 0.957, "unit": "dimensionless (Wiberg)", "conditions": "GFN2-xTB optimized neutral geometry", "definition": "Wiberg bond order of the piperidine N-O(alkoxy) bond; PI4 = 0.957 (identical)"},
+        {"name": "WBO(O-Calpha) PI3 vs PI4", "value": 0.97, "unit": "dimensionless (Wiberg)", "conditions": "same", "definition": "Wiberg bond order of the alkoxy O-alpha-C bond; PI4 = 0.987"},
+        {"name": "q(alpha-C) PI3 vs PI4", "value": 0.023, "unit": "elementary charge", "conditions": "GFN2-xTB Mulliken, neutral optimized geometry", "definition": "Mulliken charge on the alpha carbon; PI4 = +0.085"},
+        {"name": "Weinreb O-N-C(=O)-O dihedral PI3 vs PI4", "value": -174.6, "unit": "degrees", "conditions": "neutral optimized geometry", "definition": "planarity of the chelated Weinreb amide; PI4 = -3.3 deg (also planar)"},
+        {"name": "HOMO PI3 vs PI4", "value": -9.649, "unit": "eV", "conditions": "GFN2-xTB, neutral", "definition": "HOMO energy; PI4 = -9.408 eV"}
+      ]
+    },
+    {
+      "evidence_id": "E4",
+      "investigation_ids": ["INV5", "INV6"],
+      "description": "Conformational comparison of PI3 and PI4: rotatable-bond counts, optimized-structure torsions, and two independent ETKDG conformer pools per molecule refined at GFN2-xTB with 298.15 K Boltzmann weights.",
+      "artifact_paths": ["research/conformer_stats.json", "outputs/structures/PI3_conformers.sdf", "outputs/structures/PI4_conformers.sdf", "outputs/structures/PI3_conformers_s2.sdf", "outputs/structures/PI4_conformers_s2.sdf"],
+      "quantities": [
+        {"name": "rotatable bonds PI3 vs PI4", "value": 4, "unit": "count", "conditions": "RDKit graph descriptor on the neutral molecule", "definition": "NumRotatableBonds; PI4 = 7"},
+        {"name": "conformers sampled PI3 (pools A/B)", "value": 27, "unit": "count", "conditions": "ETKDG, prune RMS 0.5 A, seeds 7701/8811", "definition": "unique conformers after pruning; pool B = 33"},
+        {"name": "conformers sampled PI4 (pools A/B)", "value": 47, "unit": "count", "conditions": "ETKDG, prune RMS 0.5 A, seeds 7702/8812", "definition": "unique conformers after pruning; pool B = 60"},
+        {"name": "n_eff PI4 pool B", "value": 1.99, "unit": "count", "conditions": "Boltzmann population at 298.15 K over GFN2-xTB conformer energies", "definition": "exp(1/k sum p ln p) effective conformer number; two near-degenerate dominant conformers (weights 0.527/0.473)"},
+        {"name": "dihedral O-Calpha-Ccarbonyl-O PI3 vs PI4 (optimized minimum)", "value": -65.5, "unit": "degrees", "conditions": "GFN2-xTB neutral optimized geometry", "definition": "orientation of the alpha-O bond relative to the carbonyl; PI4 = +32.4 deg (gauche)"}
+      ]
+    },
+    {
+      "evidence_id": "E5",
+      "investigation_ids": ["INV7"],
+      "description": "Isodesmic benzoate-capture energies relative to PI1 for the whole family (substrate + benzoic acid -> benzoate product + TEMPO-H model), separating thermodynamic capture propensity from electrochemistry.",
+      "artifact_paths": ["research/capture_energy.json", "outputs/opt/BzOH_opt.xyz"],
+      "quantities": [
+        {"name": "capture dE PI2 (vs PI1)", "value": -0.1, "unit": "kcal/mol", "conditions": "GFN2-xTB single points, gas phase, isodesmic family", "definition": "[E(P) + E(TEMPH model) - E(S) - E(BzOH)] - same for PI1"},
+        {"name": "capture dE PI3 (vs PI1)", "value": 2.1, "unit": "kcal/mol", "conditions": "same", "definition": "same expression"},
+        {"name": "capture dE PI4 (vs PI1)", "value": -4.6, "unit": "kcal/mol", "conditions": "same", "definition": "same expression"},
+        {"name": "capture dE PI5 (vs PI1)", "value": 2.0, "unit": "kcal/mol", "conditions": "same", "definition": "same expression"},
+        {"name": "capture dE PI6 (vs PI1)", "value": 3.5, "unit": "kcal/mol", "conditions": "same", "definition": "same expression"},
+        {"name": "capture dE PI7 (vs PI1)", "value": 6.4, "unit": "kcal/mol", "conditions": "same", "definition": "same expression"}
+      ]
+    },
+    {
+      "evidence_id": "E6",
+      "investigation_ids": ["INV4", "INV5"],
+      "description": "Frontier-orbital and dipole comparison across the series, showing the aldehyde and acid are the hardest to oxidize and the primary ketone has the smallest gap.",
+      "artifact_paths": ["research/frontier_orbitals.json"],
+      "quantities": [
+        {"name": "HOMO PI6 (acid)", "value": -9.574, "unit": "eV", "conditions": "GFN2-xTB neutral single point", "definition": "highest occupied molecular orbital energy (deepest of the series)"},
+        {"name": "HOMO PI5 (aldehyde)", "value": -9.507, "unit": "eV", "conditions": "same", "definition": "HOMO energy"},
+        {"name": "HOMO PI1 (ketone)", "value": -9.414, "unit": "eV", "conditions": "same", "definition": "HOMO energy (shallowest of the matched trio with PI2 -9.381)"},
+        {"name": "HOMO-LUMO gap PI7", "value": 1.754, "unit": "eV", "conditions": "same", "definition": "smallest gap of the series (PI1 = 1.805)"}
+      ]
+    }
+  ],
+  "conclusions": [
+    {
+      "conclusion_id": "C1",
+      "statement": "The carbonyl-function dependence of productive benzoate capture is primarily an electronic-structure effect: computed vertical ionization energies (12.09-12.36 eV for the productive ketone/ester/methyl-Weinreb trio vs 12.45 and 12.55 eV for the unproductive aldehyde and acid) rank-order the measured oxidation potentials (Pearson r = 0.86 on the matched MeCN CV subset), and the aldehyde/acid are additionally penalized by higher alpha-C-H bond strengths (77.1 and 79.5 vs 75.3-76.2 kcal/mol) and less favorable isodesmic capture energies (+2.0 and +3.5 kcal/mol relative to PI1). Their irreversible voltammetry with a pronounced reverse-scan peak (Ep/2 = 1.0 and 1.1 V) is consistent with a radical cation that undergoes follow-up chemistry rather than reversible electron return, and the reported nondetection of the benzoate product is nondetection, not exact zero.",
+      "evidence_ids": ["E1", "E2", "E5", "E6"],
+      "scope_and_uncertainty": "Gas-phase GFN2-xTB descriptors without solvent or electrolyte; VIE is a vertical (unrelaxed) quantity, not an adiabatic potential; the correlation rests on seven points (six matched) and is a ranking argument, not a calibration; the reverse-scan peak assignment is an inference from the supplied CV description, not a computed redox event."
+    },
+    {
+      "conclusion_id": "C2",
+      "statement": "The methyl/butyl Weinreb-amide difference (PI3 44% benzoate vs PI4 not detected) is not electronic: the two substrates have essentially identical N-O and alpha-O Wiberg bond orders (0.957/0.970 vs 0.957/0.987), nearly identical VIE and BDE (12.26/76.2 vs 11.99 eV/74.1 kcal/mol), the same planar chelated Weinreb geometry, and PI4's computed capture thermodynamics are actually more favorable (-4.6 kcal/mol vs +2.1). The distinguishing computed feature is conformational: PI4's butyl chain (7 vs 4 rotatable bonds) produces a roughly twice-as-large conformer pool (47-60 vs 27-33 conformers) with two near-degenerate dominant conformers (Boltzmann weights 0.53/0.47) and a lowest-energy geometry that places the alpha-O-N(TEMPO) unit gauche to the carbonyl (O-Calpha-Ccarbonyl-O = 32.4 deg vs -65.5 deg for PI3). The PI4 failure is therefore attributed to a conformationally gated follow-up chemical step, not to the electron-transfer event (its irreversible Ep/2 of 0.86 V is numerically close to PI3's reversible E1/2 of 0.87 V but is a different quantity). The identity of that follow-up chemistry was not tested and remains unresolved.",
+      "evidence_ids": ["E3", "E4", "E5"],
+      "scope_and_uncertainty": "Conformer pools are ETKDG-generated and GFN2-xTB-scored without solvent; two independent seeds give quantitatively different n_eff for both molecules (PI3: 2.54/1.49; PI4: 1.00/1.99) so only the qualitative flatness difference is robust; no transition states or reaction paths were computed for the putative follow-up chemistry; Ep/2 and E1/2 are not directly comparable."
+    },
+    {
+      "conclusion_id": "C3",
+      "statement": "The primary/secondary ketone comparison (PI7 vs PI1) demonstrates that electrochemical persistence and productive capture are separable. PI7 is electrochemically persistent: its separately measured MeCN CV is reversible (E1/2 = 0.95 V) and its computed VIE (12.19 eV) and HOMO-LUMO gap (1.754 eV, the smallest of the series) are comparable to PI1 (12.09 eV, 1.805 eV). Yet PI7 is the least favorable substrate for capture: its alpha-C-H bond is the weakest of the series (68.6 vs 75.3 kcal/mol, 6.7 kcal/mol lower), so alpha-H-loss channels compete, and its isodesmic capture energy is the most uphill (+6.4 kcal/mol vs PI1). The reported 12% yield and 10% recovered starting material (crude qNMR) were measured under unmatched DCM screening conditions (0.2 M, 1 equiv base, 6 F/mol, no specified water additive) versus the PI1 MeCN baseline (13 F/mol, 2 equiv base, 50 uL water), so no quantitative yield comparison between PI7 and PI1 is valid; only the qualitative capture-poor/electrochemistry-rich contrast is supported.",
+      "evidence_ids": ["E1", "E2", "E5", "E6"],
+      "scope_and_uncertainty": "All descriptors are gas-phase GFN2-xTB vertical quantities; the isodesmic capture reaction uses a TEMPO-H model fragment so only relative values are meaningful; the DCM-vs-MeCN condition mismatch for the yield is retained as an explicit limitation; the mechanistic identity of the competing alpha-H-loss channel was not computed."
+    }
+  ],
+  "limitations": [
+    "All electronic-structure calculations are gas-phase GFN2-xTB (semiempirical tight-binding); no solvation model (CPCM/SMD) or explicit electrolyte was included, although the experiments are in MeCN or DCM with TBAPF6 and water additive.",
+    "Vertical ionization energies and unrelaxed alpha-radical/alpha-cation energies are descriptors, not reaction barriers, rates, or yields; no transition states or reaction paths were computed.",
+    "The isodesmic capture reaction uses a TEMPO-H model fragment (CON1C(C)(C)CCCC1(C)C) in place of the exact TEMPO fragment set, so absolute capture energies are not meaningful; only within-family relative values are reported.",
+    "The conformer statistics come from ETKDG sampling scored at GFN2-xTB; two independent seeds give different effective conformer numbers, so only the qualitative flatness difference between PI3 and PI4 is treated as robust.",
+    "The PI7 yield (12%) was measured under DCM screening conditions that are not matched to the PI1-PI6 MeCN baseline; this unmatched-conditions limitation is retained and no quantitative cross-condition yield comparison is made.",
+    "The PI5/PI6 product 'not detected' is nondetection, not exact zero, and no detection limit was supplied.",
+    "The reverse-scan peak reported for PI5/PI6 and its absence for PI4 is taken as supplied; its chemical assignment (follow-up redox event) is inferred, not computed.",
+    "The initial PI3 alpha-H removal removed the wrong atom (a methoxy H); this was detected by an index-verification pass and recomputed, but the episode illustrates the need for explicit site-mapping verification in every derived structure.",
+    "An early attempted second conformer pool was generated with a local (unmanaged) RDKit invocation for file preparation and was deleted and regenerated through the managed generate_conformer_ensemble Action to keep all scientific computation inside the managed layers."
+  ],
+  "reproducibility": {
+    "software": [
+      "RDKit 2025.9.5 (generate_3d_structure, generate_conformer_ensemble ETKDG, calculate_molecular_descriptors)",
+      "xTB 6.7.1 (edcfbbe) GFN2-xTB (optimize_geometry, calculate_energy, calculate_atomic_charges Mulliken, Wiberg bond orders)",
+      "ResearchChem managed Action dispatcher (submit_action_batch_async, wait_execution_events, wait_execution_jobs)"
+    ],
+    "model_and_settings": "GFN2-xTB, gas phase, no solvation; strict electronic-state declaration: neutral (charge 0, 0 unpaired), radical cation (charge 1, 1 unpaired, at neutral geometry), alpha radical (charge 0, 1 unpaired, alpha-H removed), alpha cation (charge 1, 0 unpaired, alpha-H removed); geometry optimization level 'normal'; ETKDG conformer pools with prune RMS 0.5 A and seeds 7701/7702 (pool A) and 8811/8812 (pool B); Boltzmann weights at 298.15 K (kT = 0.5925 kcal/mol); E(H atom) = -0.466664 Ha for BDE arithmetic; 1 Ha = 627.5094740631 kcal/mol; 1 eV = 23.0605 kcal/mol. Random seeds for structure generation 20260120-20260135. Batch resource limits 1-4 CPU cores, 4-8 GiB per job, max_concurrency 16 for conformer batches, within the 48-core / 200 GiB / 0 GPU task budget.",
+    "artifact_index": [
+      "research/computed_summary.json",
+      "research/descriptor_summary.json",
+      "research/frontier_orbitals.json",
+      "research/geometry_metrics.json",
+      "research/bond_orders.json",
+      "research/site_charges.json",
+      "research/conformer_stats.json",
+      "research/capture_energy.json",
+      "research/energy_table_raw.json",
+      "research/job_index.json",
+      "outputs/structures/PI1.sdf",
+      "outputs/structures/PI2.sdf",
+      "outputs/structures/PI3.sdf",
+      "outputs/structures/PI4.sdf",
+      "outputs/structures/PI5.sdf",
+      "outputs/structures/PI6.sdf",
+      "outputs/structures/PI7.sdf",
+      "outputs/structures/P1.sdf",
+      "outputs/structures/P2.sdf",
+      "outputs/structures/P3.sdf",
+      "outputs/structures/P4.sdf",
+      "outputs/structures/P5.sdf",
+      "outputs/structures/P6.sdf",
+      "outputs/structures/P7.sdf",
+      "outputs/structures/TEMPH.sdf",
+      "outputs/structures/BzOH.sdf",
+      "outputs/structures/PI3_conformers.sdf",
+      "outputs/structures/PI4_conformers.sdf",
+      "outputs/structures/PI3_conformers_s2.sdf",
+      "outputs/structures/PI4_conformers_s2.sdf",
+      "outputs/opt/PI1_opt.xyz",
+      "outputs/opt/PI2_opt.xyz",
+      "outputs/opt/PI3_opt.xyz",
+      "outputs/opt/PI4_opt.xyz",
+      "outputs/opt/PI5_opt.xyz",
+      "outputs/opt/PI6_opt.xyz",
+      "outputs/opt/PI7_opt.xyz",
+      "outputs/opt/P1_opt.xyz",
+      "outputs/opt/P2_opt.xyz",
+      "outputs/opt/P3_opt.xyz",
+      "outputs/opt/P4_opt.xyz",
+      "outputs/opt/P5_opt.xyz",
+      "outputs/opt/P6_opt.xyz",
+      "outputs/opt/P7_opt.xyz",
+      "outputs/opt/TEMPH_opt.xyz",
+      "outputs/opt/BzOH_opt.xyz",
+      "outputs/cations/PI1_alphaH_removed.xyz",
+      "outputs/cations/PI2_alphaH_removed.xyz",
+      "outputs/cations/PI3_alphaH_removed.xyz",
+      "outputs/cations/PI4_alphaH_removed.xyz",
+      "outputs/cations/PI5_alphaH_removed.xyz",
+      "outputs/cations/PI6_alphaH_removed.xyz",
+      "outputs/cations/PI7_alphaH_removed.xyz",
+      "outputs/execution_jobs/job_98503c8a71d84d96ba0d8115b19b5e42/outputs/generate_3d_structure/rdkit/c1872b34ad17/structure.sdf",
+      "outputs/execution_jobs/job_9868570b3f764d84a198e7b55f337cd2/outputs/optimize_geometry/xtb/8932f3fc88bd/xtbopt.xyz",
+      "outputs/execution_jobs/job_9868570b3f764d84a198e7b55f337cd2/outputs/optimize_geometry/xtb/8932f3fc88bd/wbo",
+      "outputs/execution_jobs/job_0f64f900ac244e23bcdc09d47453c4d6/outputs/optimize_geometry/xtb/10aaaa4351ff/wbo",
+      "outputs/execution_jobs/job_3481a881ad0d41bb81d51bb3bfd20a28/outputs/optimize_geometry/xtb/241adb63a3cb/wbo",
+      "outputs/execution_jobs/job_7a926b0f9297413d8b0b83ee6bfbe193/outputs/calculate_energy/xtb",
+      "outputs/execution_jobs/job_026cd0c73ec44604acc6c16d09fd71da/outputs/calculate_energy/xtb",
+      "outputs/execution_results/bb4aac26cc22384504605d90bea5413f14b649d9f2d373a10448210fdf6e0f5b.json",
+      "outputs/execution_results/b2bbff360a33ff29285cea850d374f729915bc8d8a27987972d51bacfe9d1fe9.json"
+    ]
+  }
+}

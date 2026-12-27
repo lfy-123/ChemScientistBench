@@ -1,0 +1,742 @@
+{
+  "schema_version": "research-submission/v1-20261014",
+  "hypotheses": [
+    {
+      "hypothesis_id": "H1",
+      "statement": "The reaction proceeds by the route of computational_route.md: oxidative fragmentation of CHF2SO2- into CF2H* + SO2, CF2H* addition to the diene giving an allyl radical, SO2 capture at the allyl to give a sulfonyl radical, one-electron reduction to a sulfinate, and SNAr on methyl pentafluorobenzoate with C-S bond formation and C-F cleavage.",
+      "status": "supported for connectivity and for every step up to the sulfinate; the electron-transfer (photoredox) step itself was not modelled and the SNAr step is supported only as an exergonic end state"
+    },
+    {
+      "hypothesis_id": "H2",
+      "statement": "SO2 capture at the terminal (1,4) carbon of the butadiene-derived allyl radical is faster than capture at the internal (1,2) carbon, because the 1,2 saddle must deform the allyl fragment much more.",
+      "status": "supported; 1,4-E saddle 1.90 kcal/mol below the 1,2 saddle on a local reference and 1.91 on a common reference, with the distortion term (8.56 vs 1.54 kcal/mol) accounting for the ordering"
+    },
+    {
+      "hypothesis_id": "H3",
+      "statement": "The E product is favoured over the Z product, and the E/Z ratio is set late (near the sulfinate/product stage) rather than by the SO2-capture barrier alone.",
+      "status": "E preference supported at every stage; the claim about where the ratio is set is a mechanistic inference only, because isolated yields are not rate or equilibrium constants"
+    },
+    {
+      "hypothesis_id": "H4",
+      "statement": "For (1E)-1-phenylbuta-1,3-diene the 1,2 adduct is preferred over the 1,4 adduct, reversing the butadiene preference, because the 1,2 arrangement keeps the alkene conjugated with the phenyl ring and keeps the sulfonyl off the phenyl-bearing carbon.",
+      "status": "supported in direction at two stages (SO2 complexes and sulfinates); magnitude is an upper estimate because the phenyl S-C contacts are loose and no phenyl 1,2 saddle exists"
+    }
+  ],
+  "investigations": [
+    {
+      "investigation_id": "INV-structures",
+      "purpose": "Generate 3D starting structures for every species of the cascade in both diene systems.",
+      "method": "RDKit 2025.09.5 SMILES parsing, ETKDGv3 embedding with MMFF/UFF relaxation, dihedral selection for the allyl conformers, then ORCA input decks (r2SCAN-3c, Opt Freq, SMD).",
+      "status": "completed",
+      "artifact_paths": [
+        "code/build_inputs.py",
+        "outputs/structure_manifest.json"
+      ],
+      "outcome": "27 species built (20 butadiene/DMSO, 7 phenyl/DMF); formulas, charges, multiplicities, atom counts and achieved allyl dihedrals recorded per species.",
+      "next_decision": "Optimise every species at r2SCAN-3c; build saddles separately from the optimised minima."
+    },
+    {
+      "investigation_id": "INV-optfreq",
+      "purpose": "Locate every minimum of the cascade at one consistent level of theory.",
+      "method": "ORCA 6.1.1 native jobs: r2SCAN-3c (gCP + D4) Opt Freq, SMD (DMSO or DMF), 303.15 K, 1 atm.",
+      "status": "completed",
+      "artifact_paths": [
+        "research/low_logs.tgz",
+        "research/opt_xyz.tgz",
+        "outputs/reduction_final.json",
+        "research/low_map.json"
+      ],
+      "outcome": "All minima converged. Two exceptions retained as invalid: b_meis_para_na (optimisation hit the cycle limit, no frequencies) and p_sulfone_12 / p_sulfone_14 (relaxed to ring-fused bicyclic isomers). b_sulfone_14Z kept one imaginary mode at -11.9 cm-1.",
+      "next_decision": "Build SO2-capture transition states from the converged sulfonyl radicals."
+    },
+    {
+      "investigation_id": "INV-saddles",
+      "purpose": "Locate the SO2-capture transition states that decide regiochemistry and E/Z configuration.",
+      "method": "ORCA OptTS Freq from rigidly stretched S-C guesses (2.25-2.60 A), r2SCAN-3c, SMD, with Calc_Hess.",
+      "status": "partial",
+      "artifact_paths": [
+        "code/build_ts.py",
+        "code/build_ts_p2.py",
+        "research/low_logs.tgz",
+        "research/opt_xyz.tgz"
+      ],
+      "outcome": "ts_b_14E (-8.1 cm-1), ts_b_12 (-179.8), ts_b_14Z (-162.0, optimisation not converged) and ts_p_14 (-42.2) converged with one imaginary mode each. ts_p_12 gave three imaginary modes and was rejected; an IRC job was rejected by ORCA input parsing.",
+      "next_decision": "Compare barriers both locally and on a common reference; test the 1,2/1,4 order by distortion/interaction rather than by spin density."
+    },
+    {
+      "investigation_id": "INV-highlevel",
+      "purpose": "Put all thermal free energies on a higher electronic-structure level without re-optimising.",
+      "method": "Single points at wB97X-D4/def2-TZVPP, RIJCOSX + def2/J, TightSCF, SMD, on the r2SCAN-3c geometries; G_model = E_elec(high) + [G_thermo(low) - E_elec(low)].",
+      "status": "completed",
+      "artifact_paths": [
+        "code/make_sp.py",
+        "code/make_sp_missing.py",
+        "code/make_sp_frag.py",
+        "research/high_logs.tgz",
+        "research/high_map.json"
+      ],
+      "outcome": "39 high-level points parsed after filtering def2-TZVPP logs only; every difference in the final table is evaluated at a single level. An earlier mixed-level reduction was discarded.",
+      "next_decision": "Recompute all differences with a level-consistency rule."
+    },
+    {
+      "investigation_id": "INV-reduction",
+      "purpose": "Assemble every free-energy difference with explicit provenance and per-species validity flags.",
+      "method": "Managed Python program (code/reduce3.py) over the low- and high-level logs; differences use G_model only if all species have a high-level point.",
+      "status": "completed",
+      "artifact_paths": [
+        "code/reduce3.py",
+        "outputs/reduction_final.json",
+        "outputs/reduction_final.txt",
+        "research/job_usage.tgz"
+      ],
+      "outcome": "43 species, no missing species, every difference labelled G_model or G_low; seven species flagged invalid/unreliable and excluded from comparisons.",
+      "next_decision": "Verify the structural identity of the species used in the key comparisons."
+    },
+    {
+      "investigation_id": "INV-connectivity",
+      "purpose": "Verify that 1,2/1,4 and E/Z labels attached to file names correspond to the geometry actually obtained.",
+      "method": "Distance-based heavy-atom adjacency (covalent radii x 1.25) on 18 adducts; S-C, C=C and CF2-carbon assignment.",
+      "status": "completed",
+      "artifact_paths": [
+        "code/check_graph.py",
+        "code/metrics.py",
+        "outputs/connectivity.json",
+        "outputs/geometry_metrics.json"
+      ],
+      "outcome": "Confirmed 1,4 structures have S on the terminal carbon and 1,2 structures a terminal CH2=CH-; caught the ring-fusion artefact in p_sulfone_12 and p_sulfone_14.",
+      "next_decision": "Confirm the E/Z labels independently with RDKit stereochemistry calibrated on known controls."
+    },
+    {
+      "investigation_id": "INV-stereo",
+      "purpose": "Assign and validate the C=C configuration of every alkene.",
+      "method": "RDKit DetermineBonds + AssignStereochemistryFrom3D from the ORCA geometries, cross-checked with a four-atom torsion and a signed side test, calibrated on cis- and trans-2-butene built from SMILES.",
+      "status": "completed",
+      "artifact_paths": [
+        "code/ez_final.py",
+        "outputs/stereo_assignment.json",
+        "outputs/stereo_assignment_log.txt"
+      ],
+      "outcome": "E diastereomers 0.3-5.5 deg torsion, Z diastereomers 176.4-179.5 deg; the 1,2 adducts have a terminal CH2= (heavy_sub [1,2]), independently confirming the 1,2 assignment.",
+      "next_decision": "Apply the same geometric audit to the S-C bonds themselves, since the phenyl system looked qualitatively different."
+    },
+    {
+      "investigation_id": "INV-contact-audit",
+      "purpose": "Check whether every C-S-bearing species actually contains a covalent S-C bond, and compare the phenyl 1,4 saddle with its putative minimum.",
+      "method": "Distance and angle analysis plus fit-free internal-coordinate RMS comparison of optimised geometries (code/contact_check.py).",
+      "status": "completed",
+      "artifact_paths": [
+        "code/contact_check.py",
+        "outputs/contact_pairs.json",
+        "outputs/contact_pairs_log.txt",
+        "outputs/opt_xyz/b_meis_para_na.xyz"
+      ],
+      "outcome": "Butadiene sulfonyl radicals and sulfinates are covalent (S-C 1.945-1.980 A). The phenyl sulfonyl radicals are SO2...allyl contact pairs (S-C 2.710/2.725 A, no carbon within 2.05 A of S) and ts_p_14 is a reorganisation saddle of the same contact pair (RMS 0.194 A).",
+      "next_decision": "Report the phenyl 1,2/1,4 preference as a contact-pair comparison and state the magnitude limit explicitly."
+    },
+    {
+      "investigation_id": "INV-DI",
+      "purpose": "Separate distortion from interaction in the butadiene SO2-capture saddles.",
+      "method": "Matched distortion/interaction at wB97X-D4/def2-TZVPP: allyl and SO2 fragments evaluated at exactly the TS geometry and at their own relaxed minima.",
+      "status": "completed",
+      "artifact_paths": [
+        "code/make_sp_frag.py",
+        "outputs/reduction_final.json"
+      ],
+      "outcome": "Allyl distortion 1.54 (1,4-E), 8.56 (1,2), 1.21 (1,4-Z) kcal/mol; interaction -8.52, -14.55, -6.40; net activation -4.39, -2.64, -2.97.",
+      "next_decision": "Use the distortion term as the physical explanation of the 1,4 preference."
+    },
+    {
+      "investigation_id": "INV-snar",
+      "purpose": "Test the substitution end state and the Na+-assisted Meisenheimer model for the polyfluoroarene.",
+      "method": "Meisenheimer adducts (para, meta, Na+-bridged para) at r2SCAN-3c; SNAr end state as an electronic-energy difference because F- has no vibrational thermochemistry.",
+      "status": "partial",
+      "artifact_paths": [
+        "research/low_logs.tgz",
+        "outputs/reduction_final.json"
+      ],
+      "outcome": "SNAr end state exergonic by -10.87 (1,4-E), -9.82 (1,4-Z), -8.71 (1,2) kcal/mol in electronic energy. Na+-bridged model did not converge; the para/meta Meisenheimer comparison (+16.21 vs -1.84) contradicts the observed para selectivity and is not used.",
+      "next_decision": "Report the SNAr as an end-state electronic energy with a documented free-energy gap."
+    },
+    {
+      "investigation_id": "INV-photoredox",
+      "purpose": "Attempt to include the 4CzIPN/4CzIPN radical-anion electron-transfer term.",
+      "method": "wB97X-D4 single points on 4CzIPN and its radical anion submitted as native jobs.",
+      "status": "failed",
+      "artifact_paths": [
+        "research/low_logs.tgz"
+      ],
+      "outcome": "Both jobs remained queued and were cancelled without producing output; no electron-transfer free energy exists.",
+      "next_decision": "Report fragmentation and reduction with the electron at zero chemical potential and state that isomer comparisons are unaffected."
+    },
+    {
+      "investigation_id": "INV-irc",
+      "purpose": "Verify the TS-to-minimum connections by following the intrinsic reaction coordinate.",
+      "method": "ORCA IRC from ts_b_14E reading the TS Hessian.",
+      "status": "failed",
+      "artifact_paths": [
+        "research/low_logs.tgz"
+      ],
+      "outcome": "ORCA 6.1.1 rejected the %irc Init_Displ_DE keyword at input parsing (Unknown identifier in IRC block, line 16); exit status 1, no IRC path.",
+      "next_decision": "Use indirect connection evidence (one imaginary mode, forming S-C distance, reverse barrier) and state that IRC was not performed."
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "E-frag",
+      "investigation_ids": ["INV-optfreq", "INV-highlevel", "INV-reduction"],
+      "description": "Local free energies of the oxidative fragmentation of CHF2SO2-, with the electron removed at zero chemical potential.",
+      "artifact_paths": ["outputs/reduction_final.json", "outputs/reduction_final.txt"],
+      "quantities": [
+        {
+          "name": "dG_CHF2SO2m_to_CHF2SO2rad",
+          "value": 116.96,
+          "unit": "kcal/mol",
+          "conditions": "wB97X-D4/def2-TZVPP SMD(DMSO) electronic energy + r2SCAN-3c SMD thermal correction, 303.15 K, 1 atm; electron at zero chemical potential",
+          "definition": "G(CHF2SO2*) - G(CHF2SO2-), i.e. ionisation without the acceptor"
+        },
+        {
+          "name": "dG_CHF2SO2rad_to_CF2H_plus_SO2",
+          "value": 2.42,
+          "unit": "kcal/mol",
+          "conditions": "same model and temperature",
+          "definition": "G(CF2H*) + G(SO2) - G(CHF2SO2*): C-S bond cleavage of the radical cation"
+        },
+        {
+          "name": "dG_CHF2SO2m_to_CF2H_plus_SO2",
+          "value": 119.38,
+          "unit": "kcal/mol",
+          "conditions": "same model and temperature",
+          "definition": "G(CF2H*) + G(SO2) - G(CHF2SO2-): overall local fragmentation free energy"
+        }
+      ]
+    },
+    {
+      "evidence_id": "E-addition",
+      "investigation_ids": ["INV-optfreq", "INV-highlevel", "INV-reduction"],
+      "description": "Free energies of CF2H* addition to the two dienes and the s-trans/s-cis allyl conformer gap.",
+      "artifact_paths": ["outputs/reduction_final.json"],
+      "quantities": [
+        {
+          "name": "dG_CF2H_plus_butadiene_to_allyl_s_trans",
+          "value": -33.56,
+          "unit": "kcal/mol",
+          "conditions": "DMSO, SMD, 303.15 K",
+          "definition": "G(allyl s-trans) - G(CF2H*) - G(butadiene)"
+        },
+        {
+          "name": "dG_CF2H_plus_butadiene_to_allyl_s_cis",
+          "value": -32.87,
+          "unit": "kcal/mol",
+          "conditions": "DMSO, SMD, 303.15 K",
+          "definition": "G(allyl s-cis) - G(CF2H*) - G(butadiene)"
+        },
+        {
+          "name": "dG_CF2H_plus_phenyl_diene_to_p_allyl",
+          "value": -36.85,
+          "unit": "kcal/mol",
+          "conditions": "DMF, SMD, 303.15 K",
+          "definition": "G(p-allyl) - G(CF2H*) - G((1E)-1-phenylbuta-1,3-diene)"
+        },
+        {
+          "name": "dG_allyl_s_trans_minus_s_cis",
+          "value": -0.68,
+          "unit": "kcal/mol",
+          "conditions": "DMSO, SMD, 303.15 K",
+          "definition": "conformer free-energy gap used as the E/Z precursor assumption"
+        }
+      ]
+    },
+    {
+      "evidence_id": "E-spin",
+      "investigation_ids": ["INV-optfreq", "INV-reduction"],
+      "description": "Mulliken and Loewdin spin populations of the allyl radicals at the final geometry; both schemes agree that the two termini share the unpaired electron almost equally.",
+      "artifact_paths": ["outputs/reduction_final.json", "research/low_logs.tgz"],
+      "quantities": [
+        {
+          "name": "mulliken_spin_C4_terminal_s_trans",
+          "value": 0.763,
+          "unit": "e",
+          "conditions": "r2SCAN-3c SMD(DMSO), final geometry",
+          "definition": "Mulliken atomic spin population on the first allyl terminus"
+        },
+        {
+          "name": "mulliken_spin_C6_terminal_s_trans",
+          "value": 0.815,
+          "unit": "e",
+          "conditions": "r2SCAN-3c SMD(DMSO), final geometry",
+          "definition": "Mulliken atomic spin population on the second allyl terminus"
+        },
+        {
+          "name": "loewdin_spin_C4_terminal_s_trans",
+          "value": 0.564,
+          "unit": "e",
+          "conditions": "r2SCAN-3c SMD(DMSO), final geometry",
+          "definition": "Loewdin atomic spin population on the first allyl terminus"
+        },
+        {
+          "name": "loewdin_spin_C6_terminal_s_trans",
+          "value": 0.608,
+          "unit": "e",
+          "conditions": "r2SCAN-3c SMD(DMSO), final geometry",
+          "definition": "Loewdin atomic spin population on the second allyl terminus"
+        }
+      ]
+    },
+    {
+      "evidence_id": "E-barriers",
+      "investigation_ids": ["INV-saddles", "INV-highlevel", "INV-reduction"],
+      "description": "SO2-capture barriers at the butadiene allyl, given both from the local (allyl + SO2) reference and as TS-to-TS differences.",
+      "artifact_paths": ["outputs/reduction_final.json", "outputs/geometry_metrics.json"],
+      "quantities": [
+        {
+          "name": "dG_double_dagger_1_4E_from_allyl_SO2",
+          "value": 9.28,
+          "unit": "kcal/mol",
+          "conditions": "wB97X-D4/def2-TZVPP SMD(DMSO) + r2SCAN-3c thermal, 303.15 K",
+          "definition": "G(ts_b_14E) - G(allyl s-trans) - G(SO2), local capture barrier"
+        },
+        {
+          "name": "dG_double_dagger_1_2_from_allyl_SO2",
+          "value": 11.18,
+          "unit": "kcal/mol",
+          "conditions": "same model and temperature",
+          "definition": "G(ts_b_12) - G(allyl s-trans) - G(SO2)"
+        },
+        {
+          "name": "dG_double_dagger_1_4Z_from_allyl_SO2",
+          "value": 12.64,
+          "unit": "kcal/mol",
+          "conditions": "same model and temperature",
+          "definition": "G(ts_b_14Z) - G(allyl s-cis) - G(SO2)"
+        },
+        {
+          "name": "ddG_dagger_1_4E_minus_1_2_common_reference",
+          "value": -1.91,
+          "unit": "kcal/mol",
+          "conditions": "same model and temperature",
+          "definition": "G(ts_b_14E) - G(ts_b_12), a TS-to-TS difference that removes the precursor"
+        },
+        {
+          "name": "k_ratio_1_4E_over_1_2",
+          "value": 23.82,
+          "unit": "dimensionless",
+          "conditions": "303.15 K, exp(-ddG/RT) with RT = 0.6024 kcal/mol",
+          "definition": "conditional rate ratio if the two capture steps share a precursor pool and capture is rate-limiting"
+        }
+      ]
+    },
+    {
+      "evidence_id": "E-sulfonyl-minima",
+      "investigation_ids": ["INV-optfreq", "INV-highlevel", "INV-reduction", "INV-contact-audit"],
+      "description": "Sulfonyl-radical minima: isomeric ordering for butadiene (bonded adducts) and the association free energy showing capture is entropically uphill.",
+      "artifact_paths": ["outputs/reduction_final.json", "outputs/contact_pairs.json"],
+      "quantities": [
+        {
+          "name": "dG_sulfonyl_1_4E_minus_1_2",
+          "value": -4.25,
+          "unit": "kcal/mol",
+          "conditions": "DMSO, SMD, 303.15 K; both species covalent (S-C 1.956 / 1.975 A)",
+          "definition": "G(b_so2_14E) - G(b_so2_12)"
+        },
+        {
+          "name": "dG_sulfonyl_1_4Z_minus_1_2",
+          "value": -2.53,
+          "unit": "kcal/mol",
+          "conditions": "DMSO, SMD, 303.15 K",
+          "definition": "G(b_so2_14Z) - G(b_so2_12)"
+        },
+        {
+          "name": "dG_sulfonyl_1_4E_minus_1_4Z",
+          "value": -1.72,
+          "unit": "kcal/mol",
+          "conditions": "DMSO, SMD, 303.15 K",
+          "definition": "G(b_so2_14E) - G(b_so2_14Z)"
+        },
+        {
+          "name": "dG_association_allyl_SO2_1_4E",
+          "value": 2.97,
+          "unit": "kcal/mol",
+          "conditions": "DMSO, SMD, 303.15 K",
+          "definition": "G(b_so2_14E) - G(allyl s-trans) - G(SO2); positive because two free fragments lose translational/rotational entropy"
+        },
+        {
+          "name": "dG_association_allyl_SO2_1_2",
+          "value": 7.22,
+          "unit": "kcal/mol",
+          "conditions": "DMSO, SMD, 303.15 K",
+          "definition": "G(b_so2_12) - G(allyl s-trans) - G(SO2)"
+        }
+      ]
+    },
+    {
+      "evidence_id": "E-DI",
+      "investigation_ids": ["INV-DI", "INV-highlevel"],
+      "description": "Matched distortion/interaction decomposition of the three butadiene capture saddles.",
+      "artifact_paths": ["outputs/reduction_final.json", "code/make_sp_frag.py"],
+      "quantities": [
+        {
+          "name": "dE_dist_allyl_1_4E",
+          "value": 1.54,
+          "unit": "kcal/mol",
+          "conditions": "wB97X-D4/def2-TZVPP SMD(DMSO), fragments at the TS geometry",
+          "definition": "E(allyl fragment at ts_b_14E geometry) - E(relaxed allyl s-trans)"
+        },
+        {
+          "name": "dE_dist_allyl_1_2",
+          "value": 8.56,
+          "unit": "kcal/mol",
+          "conditions": "same level",
+          "definition": "E(allyl fragment at ts_b_12 geometry) - E(relaxed allyl s-trans)"
+        },
+        {
+          "name": "dE_int_1_4E",
+          "value": -8.52,
+          "unit": "kcal/mol",
+          "conditions": "same level",
+          "definition": "E(ts_b_14E) - E(allyl fragment) - E(SO2 fragment), both fragments at the TS geometry"
+        },
+        {
+          "name": "dE_int_1_2",
+          "value": -14.55,
+          "unit": "kcal/mol",
+          "conditions": "same level",
+          "definition": "E(ts_b_12) - E(allyl fragment) - E(SO2 fragment)"
+        },
+        {
+          "name": "dE_activation_1_4E",
+          "value": -4.39,
+          "unit": "kcal/mol",
+          "conditions": "same level",
+          "definition": "sum of distortions plus interaction, referenced to relaxed allyl + relaxed SO2"
+        },
+        {
+          "name": "dE_activation_1_2",
+          "value": -2.64,
+          "unit": "kcal/mol",
+          "conditions": "same level",
+          "definition": "same construction for the 1,2 saddle"
+        }
+      ]
+    },
+    {
+      "evidence_id": "E-EZ",
+      "investigation_ids": ["INV-saddles", "INV-optfreq", "INV-highlevel", "INV-reduction", "INV-stereo"],
+      "description": "E/Z energetics at four stages, with stereo labels verified against cis/trans-2-butene controls.",
+      "artifact_paths": ["outputs/reduction_final.json", "outputs/stereo_assignment.json", "outputs/stereo_assignment_log.txt"],
+      "quantities": [
+        {
+          "name": "dG_TS_E_minus_Z",
+          "value": -4.05,
+          "unit": "kcal/mol",
+          "conditions": "DMSO, SMD, 303.15 K; ts_b_14Z not fully converged",
+          "definition": "G(ts_b_14E) - G(ts_b_14Z), common-reference saddle difference"
+        },
+        {
+          "name": "k_ratio_E_over_Z_from_TS",
+          "value": 831.2,
+          "unit": "dimensionless",
+          "conditions": "303.15 K, RT = 0.6024 kcal/mol",
+          "definition": "exp(-ddG/RT) for the saddle difference; a conditional kinetic prediction"
+        },
+        {
+          "name": "dG_sulfonyl_E_minus_Z",
+          "value": -1.72,
+          "unit": "kcal/mol",
+          "conditions": "DMSO, SMD, 303.15 K",
+          "definition": "G(b_so2_14E) - G(b_so2_14Z)"
+        },
+        {
+          "name": "dG_sulfinate_E_minus_Z",
+          "value": -0.26,
+          "unit": "kcal/mol",
+          "conditions": "DMSO, SMD, 303.15 K",
+          "definition": "G(b_sulfinate_14E) - G(b_sulfinate_14Z)"
+        },
+        {
+          "name": "dG_product_E_minus_Z",
+          "value": -1.64,
+          "unit": "kcal/mol",
+          "conditions": "DMSO, SMD, 303.15 K; b_sulfone_14Z carries one -11.9 cm-1 mode",
+          "definition": "G(b_sulfone_14E) - G(b_sulfone_14Z)"
+        },
+        {
+          "name": "ratio_E_over_Z_from_product",
+          "value": 15.22,
+          "unit": "dimensionless",
+          "conditions": "303.15 K, exp(-dG/RT)",
+          "definition": "equilibrium-like product ratio implied by the product free energies, for comparison with the observed 74:7"
+        },
+        {
+          "name": "observed_isolated_yield_ratio_E_over_Z",
+          "value": 10.6,
+          "unit": "dimensionless",
+          "conditions": "reported isolated yields 74% (E) and 7% (Z), 48 h",
+          "definition": "74/7; a yield ratio, not a rate or equilibrium constant"
+        }
+      ]
+    },
+    {
+      "evidence_id": "E-reduction",
+      "investigation_ids": ["INV-optfreq", "INV-highlevel", "INV-reduction"],
+      "description": "Sulfonyl-radical one-electron reduction to the sulfinate, electron at zero chemical potential.",
+      "artifact_paths": ["outputs/reduction_final.json"],
+      "quantities": [
+        {
+          "name": "dG_electron_attachment_b_so2_14E",
+          "value": -103.73,
+          "unit": "kcal/mol",
+          "conditions": "DMSO, SMD, 303.15 K; electron at zero chemical potential",
+          "definition": "G(b_sulfinate_14E) - G(b_so2_14E)"
+        },
+        {
+          "name": "dG_electron_attachment_b_so2_14Z",
+          "value": -105.18,
+          "unit": "kcal/mol",
+          "conditions": "same",
+          "definition": "G(b_sulfinate_14Z) - G(b_so2_14Z)"
+        },
+        {
+          "name": "dG_electron_attachment_b_so2_12",
+          "value": -107.5,
+          "unit": "kcal/mol",
+          "conditions": "same",
+          "definition": "G(b_sulfinate_12) - G(b_so2_12)"
+        }
+      ]
+    },
+    {
+      "evidence_id": "E-sulfinate",
+      "investigation_ids": ["INV-optfreq", "INV-highlevel", "INV-reduction"],
+      "description": "Sulfinate-stage isomeric ordering for butadiene (covalent C-S bonds).",
+      "artifact_paths": ["outputs/reduction_final.json", "outputs/contact_pairs.json"],
+      "quantities": [
+        {
+          "name": "dG_sulfinate_1_4E_minus_1_2",
+          "value": -0.47,
+          "unit": "kcal/mol",
+          "conditions": "DMSO, SMD, 303.15 K; S-C 1.945 / 1.980 A",
+          "definition": "G(b_sulfinate_14E) - G(b_sulfinate_12)"
+        },
+        {
+          "name": "dG_sulfinate_1_4Z_minus_1_2",
+          "value": -0.22,
+          "unit": "kcal/mol",
+          "conditions": "same",
+          "definition": "G(b_sulfinate_14Z) - G(b_sulfinate_12)"
+        }
+      ]
+    },
+    {
+      "evidence_id": "E-phenyl",
+      "investigation_ids": ["INV-optfreq", "INV-highlevel", "INV-reduction", "INV-contact-audit"],
+      "description": "Phenyl-system 1,2 versus 1,4 ordering at the SO2-complex and sulfinate stages, with the measured S-C status of each species.",
+      "artifact_paths": ["outputs/reduction_final.json", "outputs/contact_pairs.json", "outputs/contact_pairs_log.txt"],
+      "quantities": [
+        {
+          "name": "dG_p_so2_1_2_minus_1_4",
+          "value": -1.13,
+          "unit": "kcal/mol",
+          "conditions": "DMF, SMD, 303.15 K; both species are SO2...allyl contact pairs (S-C 2.710 / 2.725 A)",
+          "definition": "G(p_so2_12) - G(p_so2_14)"
+        },
+        {
+          "name": "dG_p_sulfinate_1_2_minus_1_4",
+          "value": -3.99,
+          "unit": "kcal/mol",
+          "conditions": "DMF, SMD, 303.15 K; loose S-C contacts (2.010 / 2.124 A)",
+          "definition": "G(p_sulfinate_12) - G(p_sulfinate_14)"
+        },
+        {
+          "name": "dG_association_p_allyl_SO2_1_2",
+          "value": 5.89,
+          "unit": "kcal/mol",
+          "conditions": "DMF, SMD, 303.15 K",
+          "definition": "G(p_so2_12) - G(p_allyl) - G(SO2); endergonic, so SO2 does not bind covalently"
+        },
+        {
+          "name": "dG_association_p_allyl_SO2_1_4",
+          "value": 8.59,
+          "unit": "kcal/mol",
+          "conditions": "DMF, SMD, 303.15 K",
+          "definition": "G(p_so2_14) - G(p_allyl) - G(SO2)"
+        },
+        {
+          "name": "rms_internal_coords_ts_p_14_vs_p_so2_14",
+          "value": 0.194,
+          "unit": "angstrom",
+          "conditions": "fit-free comparison of all heavy-atom internal distances, DMF geometries",
+          "definition": "RMS difference of the internal-distance vectors; measures how little the 'saddle' differs from the contact pair"
+        },
+        {
+          "name": "reversal_shift_sulfinate_stage_on_1_2_preference_axis",
+          "value": 4.46,
+          "unit": "kcal/mol",
+          "conditions": "difference of the two isomeric preferences, butadiene vs phenyl, on a common 1,2-preference axis (positive = shift towards 1,2)",
+          "definition": "X_phenyl - X_butadiene with X = G(1,2) - G(1,4): (3.99) - (-0.47)"
+        },
+        {
+          "name": "reversal_shift_SO2_stage_on_1_2_preference_axis",
+          "value": 5.38,
+          "unit": "kcal/mol",
+          "conditions": "same axis; note the two members of each pair are structurally different (bonded radicals vs contact pairs)",
+          "definition": "X_phenyl - X_butadiene with X = G(1,2) - G(1,4): (1.13) - (-4.25)"
+        }
+      ]
+    },
+    {
+      "evidence_id": "E-snar",
+      "investigation_ids": ["INV-snar", "INV-highlevel", "INV-reduction"],
+      "description": "SNAr end state as an electronic-energy difference (F- has no thermochemistry) and the whole balanced reaction energy.",
+      "artifact_paths": ["outputs/reduction_final.json"],
+      "quantities": [
+        {
+          "name": "dE_SNAr_1_4E",
+          "value": -10.87,
+          "unit": "kcal/mol",
+          "conditions": "wB97X-D4/def2-TZVPP SMD(DMSO) electronic energies only",
+          "definition": "E(b_sulfone_14E) + E(F-) - E(b_sulfinate_14E) - E(arene_pfb)"
+        },
+        {
+          "name": "dE_SNAr_1_4Z",
+          "value": -9.82,
+          "unit": "kcal/mol",
+          "conditions": "same",
+          "definition": "same construction for the Z isomer"
+        },
+        {
+          "name": "dE_SNAr_1_2",
+          "value": -8.71,
+          "unit": "kcal/mol",
+          "conditions": "same",
+          "definition": "same construction for the 1,2 isomer"
+        },
+        {
+          "name": "dE_overall_1_4E",
+          "value": -41.6,
+          "unit": "kcal/mol",
+          "conditions": "wB97X-D4/def2-TZVPP SMD(DMSO) electronic energies; SO2 cancels",
+          "definition": "E(product) + E(F-) - E(CHF2SO2-) - E(butadiene) - E(arene_pfb)"
+        },
+        {
+          "name": "dE_overall_1_2",
+          "value": -38.91,
+          "unit": "kcal/mol",
+          "conditions": "same",
+          "definition": "same stoichiometry for the 1,2 product"
+        },
+        {
+          "name": "dG_Meis_para_minus_meta",
+          "value": 18.05,
+          "unit": "kcal/mol",
+          "conditions": "DMSO, SMD, 303.15 K",
+          "definition": "G(para-Meisenheimer) - G(meta-Meisenheimer); contradicts the observed para selectivity and is not used as evidence for it"
+        }
+      ]
+    },
+    {
+      "evidence_id": "E-products",
+      "investigation_ids": ["INV-optfreq", "INV-highlevel", "INV-reduction"],
+      "description": "Product free energies for the butadiene system; the phenyl product energies exist but are excluded because the geometries are ring-fused.",
+      "artifact_paths": ["outputs/reduction_final.json", "outputs/connectivity.json"],
+      "quantities": [
+        {
+          "name": "dG_product_1_4E_minus_1_2",
+          "value": -2.96,
+          "unit": "kcal/mol",
+          "conditions": "DMSO, SMD, 303.15 K",
+          "definition": "G(b_sulfone_14E) - G(b_sulfone_12)"
+        },
+        {
+          "name": "dG_product_1_4Z_minus_1_2",
+          "value": -1.33,
+          "unit": "kcal/mol",
+          "conditions": "same",
+          "definition": "G(b_sulfone_14Z) - G(b_sulfone_12)"
+        },
+        {
+          "name": "dG_phenyl_product_1_2_minus_1_4_excluded",
+          "value": -9.93,
+          "unit": "kcal/mol",
+          "conditions": "DMF, SMD, 303.15 K; both geometries ring-fused",
+          "definition": "G(p_sulfone_12) - G(p_sulfone_14); reported only to document that it must NOT be used"
+        }
+      ]
+    }
+  ],
+  "conclusions": [
+    {
+      "conclusion_id": "C1",
+      "statement": "The cascade of computational_route.md accounts for the connectivity of the observed products: CHF2SO2- fragments to CF2H* + SO2 (+119.4 kcal/mol locally with the electron removed at zero chemical potential), CF2H* adds to a diene terminus (-33.6 kcal/mol for butadiene, -36.9 for the phenyl diene), SO2 capture gives the sulfonyl radical, one-electron reduction gives the sulfinate (-103 to -107 kcal/mol with the electron at zero chemical potential), and C-S bond formation with C-F cleavage on methyl pentafluorobenzoate is exergonic by -10.9 (1,4-E), -9.8 (1,4-Z) and -8.7 (1,2) kcal/mol in electronic energy. The whole balanced reaction CHF2SO2- + diene + ArF -> ArSO2R + F- is downhill by -41.6 (1,4-E), -41.0 (1,4-Z) and -38.9 (1,2) kcal/mol in electronic energy.",
+      "evidence_ids": ["E-frag", "E-addition", "E-reduction", "E-snar", "E-sulfonyl-minima"],
+      "scope_and_uncertainty": "The photoredox electron transfer itself is outside the model (the 4CzIPN/4CzIPN radical-anion pair was never computed; both jobs were cancelled), and the fragmentation/reduction numbers are local values with the electron at zero chemical potential, so only their isomer-to-isomer differences are physically meaningful. The SNAr and overall numbers are electronic energies, not free energies, because F- has no vibrational thermochemistry. No SNAr barrier was located, so the mechanism of the substitution step is not established, only its end-state thermodynamics."
+    },
+    {
+      "conclusion_id": "C2",
+      "statement": "SO2 capture at the terminal carbon of the butadiene allyl radical (1,4) is favoured over the internal carbon (1,2) by 1.90 kcal/mol on a local reference (9.28 vs 11.18 kcal/mol from allyl + SO2) and by 1.91 kcal/mol on a common TS-to-TS reference, corresponding to k(1,4)/k(1,2) about 24 if capture is rate-limiting. The 1,4-E sulfonyl radical is also 4.25 kcal/mol more stable than the 1,2 one and the 1,4-E sulfinate 0.47 kcal/mol more stable. The origin is the allyl distortion energy: 8.56 kcal/mol at the 1,2 saddle versus 1.54 at the 1,4-E saddle, which outweighs the more favourable 1,2 interaction energy (-14.55 vs -8.52).",
+      "evidence_ids": ["E-barriers", "E-DI", "E-sulfonyl-minima", "E-sulfinate"],
+      "scope_and_uncertainty": "Both saddles used here converged and have one imaginary mode, but ts_b_14E has a very soft -8.1 cm-1 mode. The 1,2 and 1,4 branches share the same allyl precursor (conformers 0.68 kcal/mol apart), so the rate ratio is conditional on that shared precursor and on capture being rate-limiting. No detection limit was reported for the missing 1,2 product, so the calculation explains the direction of the preference and its rough magnitude, not the non-observation itself."
+    },
+    {
+      "conclusion_id": "C3",
+      "statement": "The E product is favoured over the Z product at every stage: the common-reference capture saddles differ by -4.05 kcal/mol (k_E/k_Z about 830), the sulfonyl radicals by -1.72, the sulfinates by -0.26 and the products by -1.64 kcal/mol (ratio 15.2). Because the observed isolated-yield ratio is 74:7 = 10.6, close to the product-level ratio (15) and two orders of magnitude below the barrier ratio (830), the E/Z ratio is most plausibly set late (near or after the sulfinate stage) rather than by the capture barrier alone; consistent with this, capture is not exergonic on the free-energy surface (the sulfonyl minima lie +2.97 to +7.22 kcal/mol above separated allyl + SO2), so the sulfonyl radical is a reversible, entropically discouraged intermediate.",
+      "evidence_ids": ["E-EZ", "E-sulfonyl-minima", "E-barriers"],
+      "scope_and_uncertainty": "This is a mechanistic inference, not a fitted selectivity model: isolated yields are not rate constants or equilibrium constants. The Z saddle ts_b_14Z did not reach the optimisation criterion and the Z product b_sulfone_14Z has one -11.9 cm-1 mode, so the barrier-level E/Z numbers are the least robust in the study; the product-level difference rests on two genuine minima. The precursor assumption (s-trans and s-cis allyl in equilibrium before capture, gap 0.68 kcal/mol) is explicit and is what makes a population-weighted kinetic ratio meaningful at all."
+    },
+    {
+      "conclusion_id": "C4",
+      "statement": "For (1E)-1-phenylbuta-1,3-diene the 1,2 arrangement is preferred over the 1,4 arrangement at both stages examined: p-SO2 complexes differ by -1.13 kcal/mol and phenyl sulfinates by -3.99 kcal/mol in favour of 1,2, whereas for butadiene the corresponding preferences are 4.25 (SO2 stage) and 0.47 (sulfinate stage) in favour of 1,4. The preference therefore reverses, and the physical origin is that the 1,2 adduct leaves a Ph-CH=CH- styrenyl unit in conjugation with the ring while the 1,4 adduct has an isolated alkene and forces the sulfonyl onto the phenyl-bearing carbon.",
+      "evidence_ids": ["E-phenyl", "E-sulfonyl-minima", "E-sulfinate"],
+      "scope_and_uncertainty": "Direction supported by two independent stages; magnitude uncertain. The phenyl SO2 species are SO2...allyl contact pairs (S-C 2.710/2.725 A, no carbon within 2.05 A of S, association endergonic by +5.9/+8.6 kcal/mol) and the phenyl sulfinates are loose contacts (2.010/2.124 A), so the -1.13 and -3.99 kcal/mol values compare loosely bound complexes rather than fully bonded adducts and are upper estimates. There is no phenyl 1,2 saddle (ts_p_12 had three imaginary modes), and ts_p_14 is a shallow reorganisation saddle of the contact pair (internal-coordinate RMS 0.194 A from p_so2_14), not a capture barrier. The two diene systems also differ in solvent, base and light source, so the shift cannot be attributed to the phenyl substituent alone."
+    }
+  ],
+  "limitations": [
+    "The photoredox step is not modelled: no excited-state 4CzIPN, no electron transfer, no single-electron-reduction free energy. The two 4CzIPN single-point jobs never produced output and were cancelled. Fragmentation and reduction are reported with the electron at zero chemical potential; their absolute values are not whole-step free energies and only isomer-to-isomer differences are used.",
+    "No IRC was completed: ORCA 6.1.1 rejected the %irc Init_Displ_DE keyword at input parsing. Transition-state-to-minimum connections rest on one imaginary mode plus geometric and energetic consistency (forming S-C distance, small positive reverse barrier), not on a followed reaction path.",
+    "Transition states are not equally reliable: ts_b_14E has a -8.1 cm-1 mode, ts_b_14Z did not converge, ts_p_12 has three imaginary modes and was rejected, and ts_p_14 is a contact-pair reorganisation saddle rather than a bond-forming barrier.",
+    "Single-point level only on the low-level geometry: no wB97X-D4 optimisation, so high-level differences inherit r2SCAN-3c geometries. This is expected to shift regiochemical differences by a few tenths of a kcal/mol.",
+    "Thermochemistry is QRRHO at 303.15 K and 1 atm ideal gas, with no 1 M/1 atm standard-state correction, no explicit solvent, no counterions except the failed Na+ model, and no tunnelling. Low-frequency modes of the floppy CHF2 chains dominate the absolute free energies.",
+    "One conformer per species; no conformational ensemble or Boltzmann averaging. This can move individual free energies by up to about 1 kcal/mol and matters for the 0.26 kcal/mol sulfinate E/Z difference.",
+    "The phenyl intermediates are contact pairs rather than bonded adducts, so the phenyl 1,2/1,4 comparison is between loosely bound complexes; its direction is supported by two stages but its magnitude is an upper estimate.",
+    "The arene substitution step is the weakest part: no SNAr barrier was located, F- has no free energy (single atom, no vibrational thermochemistry), and the Meisenheimer model gives para +16.21 vs meta -1.84 kcal/mol, contradicting the observed para selectivity, so it is not used to explain the arene regiochemistry.",
+    "Two species are structurally invalid and excluded: p_sulfone_12 and p_sulfone_14 relaxed to ring-fused bicyclic isomers, so the phenyl product free energies (including dG_p_12_minus_14 = -9.93 kcal/mol) must not be used.",
+    "Observed yields are not reproduced, only explained: isolated yields are not rate constants, no detection limit for the missing 1,2 butadiene product was supplied, and no absolute configuration at the phenyl product's sulfur-bearing carbon is claimed.",
+    "The two diene systems differ in more than the phenyl substituent (DMSO/THF/ZnCl2/Na2CO3/5 W vs DMF/no carbonate/40 W), so the computed shift cannot be assigned to the phenyl group alone."
+  ],
+  "reproducibility": {
+    "software": [
+      "ORCA 6.1.1",
+      "RDKit 2025.09.5",
+      "Python 3 (managed JobContext runtime 'core')"
+    ],
+    "model_and_settings": "Geometry optimisation and frequencies: r2SCAN-3c composite (gCP + D4), ORCA Opt / OptTS / Freq, SMD solvation (DMSO for the butadiene system, N,N-dimethylformamide for the phenyl system), 303.15 K, 1 atm. Electronic energies for all reported differences: wB97X-D4/def2-TZVPP with RIJCOSX and the def2/J auxiliary basis, TightSCF, SMD, single points on the r2SCAN-3c geometries. Model free energy G_model = E_elec(wB97X-D4/def2-TZVPP, SMD) + [G_thermo(r2SCAN-3c, SMD) - E_elec(r2SCAN-3c, SMD)]; a difference is evaluated with G_model only if every species in it has a high-level point, otherwise with G_low = G_thermo(r2SCAN-3c, SMD). Hartree-to-kcal/mol factor 627.509474; RT = 0.6024 kcal/mol at 303.15 K; Eyring-style ratios k_A/k_B = exp(-ddG/RT) are reported only as conditional values with an explicit shared-precursor assumption. Structures generated with RDKit ETKDGv3 + MMFF/UFF; labels verified by distance-based connectivity, RDKit CIP perception calibrated on cis/trans-2-butene, and an S-C bond audit.",
+    "artifact_index": [
+      "code/build_inputs.py",
+      "code/build_ts.py",
+      "code/build_ts_p2.py",
+      "code/check_graph.py",
+      "code/contact_check.py",
+      "code/ez_final.py",
+      "code/make_sp.py",
+      "code/make_sp_frag.py",
+      "code/make_sp_missing.py",
+      "code/metrics.py",
+      "code/reduce3.py",
+      "outputs/connectivity.json",
+      "outputs/contact_pairs.json",
+      "outputs/contact_pairs_log.txt",
+      "outputs/geometry_metrics.json",
+      "outputs/opt_xyz/b_meis_para_na.xyz",
+      "outputs/reduction_final.json",
+      "outputs/reduction_final.txt",
+      "outputs/stereo_assignment.json",
+      "outputs/stereo_assignment_log.txt",
+      "outputs/structure_manifest.json",
+      "research/high_logs.tgz",
+      "research/high_map.json",
+      "research/job_usage.tgz",
+      "research/low_logs.tgz",
+      "research/low_map.json",
+      "research/opt_xyz.tgz"
+    ]
+  }
+}

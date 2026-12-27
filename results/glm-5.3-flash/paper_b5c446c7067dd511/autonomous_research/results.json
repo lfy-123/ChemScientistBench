@@ -1,0 +1,1433 @@
+{
+ "paper_id": "paper_b5c446c7067dd511",
+ "research_question": "How can triplet excitation connect to the lowest singlet excited state S1 in the four supplied molecules at the level of molecular electronic evidence, and how does aromatic substitution affect that account?",
+ "objects": [
+  {
+   "id": "Ph-mP",
+   "identity": "Phenanthrimidazole core + methylphenyl (mP) linker + distal appended phenyl ring (Ph); neutral closed-shell N-heteroaromatic",
+   "formula_or_composition": "C34H24N2",
+   "charge": 0,
+   "multiplicity": 1,
+   "electronic_state": "S0 (closed-shell singlet ground state); vertical excited states computed at own S0 minimum",
+   "conditions": "isolated molecule, gas phase, no solvent; THF 1e-5 M is measurement context only",
+   "source_object_ids": [],
+   "changes_and_atom_mapping": "From data/Ph-mP_identity.json mapped SMILES; atom mapping preserved from public input (atom-map numbers 1-60)",
+   "structure_artifact_ids": [
+    "art_sdf_ph",
+    "art_xyz_ph",
+    "art_opt_ph"
+   ]
+  },
+  {
+   "id": "Na-mP",
+   "identity": "Same phenanthrimidazole+mP core with distal ring extended to naphthalene (Na = naphthyl)",
+   "formula_or_composition": "C38H26N2",
+   "charge": 0,
+   "multiplicity": 1,
+   "electronic_state": "S0 (closed-shell singlet ground state); vertical excited states computed at own S0 minimum",
+   "conditions": "isolated molecule, gas phase",
+   "source_object_ids": [
+    "Ph-mP"
+   ],
+   "changes_and_atom_mapping": "Distal pendant ring extended from phenyl to naphthyl: +4 aromatic carbons (MCS variable group, RDKit indices 35-38); rest of graph identical by MCS",
+   "structure_artifact_ids": [
+    "art_sdf_na",
+    "art_xyz_na",
+    "art_opt_na"
+   ]
+  },
+  {
+   "id": "An-mP",
+   "identity": "Same core with distal ring extended to anthracene (An = anthracenyl)",
+   "formula_or_composition": "C42H28N2",
+   "charge": 0,
+   "multiplicity": 1,
+   "electronic_state": "S0 (closed-shell singlet ground state); vertical excited states computed at own S0 minimum",
+   "conditions": "isolated molecule, gas phase",
+   "source_object_ids": [
+    "Ph-mP",
+    "Na-mP"
+   ],
+   "changes_and_atom_mapping": "Distal pendant ring extended to anthracenyl: +8 aromatic carbons vs Ph (MCS variable group)",
+   "structure_artifact_ids": [
+    "art_sdf_an",
+    "art_xyz_an",
+    "art_opt_an"
+   ]
+  },
+  {
+   "id": "Py-mP",
+   "identity": "Same core with distal ring extended to pyrene (Py = pyrenyl)",
+   "formula_or_composition": "C44H28N2",
+   "charge": 0,
+   "multiplicity": 1,
+   "electronic_state": "S0 (closed-shell singlet ground state); vertical excited states computed at own S0 minimum",
+   "conditions": "isolated molecule, gas phase",
+   "source_object_ids": [
+    "Ph-mP",
+    "Na-mP",
+    "An-mP"
+   ],
+   "changes_and_atom_mapping": "Distal pendant ring extended to pyrenyl: +10 aromatic carbons vs Ph (MCS variable group)",
+   "structure_artifact_ids": [
+    "art_sdf_py",
+    "art_xyz_py",
+    "art_opt_py"
+   ]
+  }
+ ],
+ "methods": [
+  {
+   "id": "struct_generation",
+   "description": "RDKit ETKDGv3 3D embedding (useRandomCoords, seed 0xF00D) from mapped SMILES + MMFF94 (2000-step) relaxation; formula verified against public identity",
+   "software_version": "RDKit 2025.09.5 (runtime 'core' python)",
+   "approximations": "classical MMFF94 pre-relaxation only; serves as starting guess for QC optimization",
+   "applicability": "initial 3D structures for all four molecules",
+   "numerical_settings": "ETKDGv3 defaults, randomSeed 0xF00D (fallback 0x12345), MMFF maxIters=2000"
+  },
+  {
+   "id": "s0_opt",
+   "description": "B3LYP/def2-SVP RIJCOSX def2/J TightSCF TightOpt S0 geometry optimization of the full molecules (gas phase)",
+   "software_version": "ORCA 6.1.1",
+   "approximations": "RI-J Coulomb + COSX exchange approximations; def2/J auxiliary basis; gas-phase RKS reference; no dispersion correction",
+   "applicability": "common S0 reference geometry per molecule for all vertical response calculations",
+   "numerical_settings": "%pal nprocs 12; %maxcore 8000; SCF maxiter 200; geometry maxiter 120; TightSCF (1e-8 Eh energy conv); TightOpt criteria; all four optimizations terminated with 'THE OPTIMIZATION HAS CONVERGED'"
+  },
+  {
+   "id": "vertical_tddft",
+   "description": "Vertical TDA/TD-DFT excited states with DoNTO natural-transition-orbital analysis at each molecule's own S0 optimized geometry; 20 singlet + 20 spin-adapted triplet roots in one run",
+   "software_version": "ORCA 6.1.1",
+   "approximations": "Tamm-Dancoff approximation (tda true); RIJCOSX; spin-adapted TDA triplets from RKS reference; NTOThresh 1e-4; neutral closed-shell reference (charge 0, multiplicity 1)",
+   "applicability": "vertical excitation energies, oscillator strengths, and spatial (NTO) character at the S0 reference geometry; relaxed/adiabatic quantities and solution spectra are separate and not computed",
+   "numerical_settings": "! B3LYP def2-SVP def2/J RIJCOSX TightSCF; %tddft nroots 20, triplets true, tda true, maxdim 5, DoNTO true, NTOThresh 1e-4; %pal nprocs 12; %maxcore 8000"
+  },
+  {
+   "id": "mo_export",
+   "description": "orca_2json export of converged ground-state MO coefficients, basis, and overlap matrix from each TDDFT job GBW for fragment-population analysis",
+   "software_version": "ORCA 6.1.1 orca_2json",
+   "approximations": "no SCF/TD recalculation; export only",
+   "applicability": "Mulliken gross populations of HOMO-1..LUMO+1 and of NTO-pair MOs on graph fragments",
+   "numerical_settings": "{\"MOCoefficients\": true, \"Basisset\": true, \"1elIntegrals\": [\"S\"], \"JSONFormats\": [\"json\"]}"
+  },
+  {
+   "id": "fragment_mcs",
+   "description": "RDKit maximum-common-substructure (MCS) decomposition: shared 36-heavy-atom scaffold (phenanthrimidazole + methylphenyl + linker phenyl) vs variable appended-PAH atoms (Ph 0, Na 4, An 8, Py 10)",
+   "software_version": "RDKit 2025.09.5 rdFMCS",
+   "approximations": "graph-topology fragmentation, ringMatchesRingOnly + completeRingsOnly; heavy atoms only for spatial projections",
+   "applicability": "defines the two fragments used in all spatial character numbers",
+   "numerical_settings": "FindMCS timeout 600 s; substructure matching on parsed mapped SMILES; atom order verified equal to ORCA xyz heavy-atom order"
+  },
+  {
+   "id": "spatial_analysis",
+   "description": "Managed analysis (job_6429c10df1834838b34c02523e2fd2ad): Mulliken gross population of frontier and NTO-pair MOs projected on the two fragments; NTO-occupation-weighted donor/acceptor fragment shares of S1; parsing of printed TDA triplet excitation vectors for T1 configuration; state tables and oscillator strengths parsed from native ORCA stdout",
+   "software_version": "numpy, RDKit 2025.09.5 (runtime 'core' python)",
+   "approximations": "Mulliken partitioning (basis-function cross terms within an atom only); def2-SVP AO counts C/N=14, H=5 verified against overlap-matrix dimensionality (624 AOs for Ph)",
+   "applicability": "normalized fragment shares (sum over fragments + H = 1 per MO); T1 character from printed configuration weights (>=0.01 threshold of ORCA printing)",
+   "numerical_settings": "HARTREE_EV=27.211386245988; NTO pairs retained until >=99.5% of summed leading occupations"
+  }
+ ],
+ "hypotheses": [
+  {
+   "id": "h_core_le_acceptor",
+   "proposition": "The phenanthrimidazole core is the electron-accepting unit: the LUMO and the S1 acceptor NTO live mostly on the fused core, independent of the appended aromatic group.",
+   "status": "retained",
+   "record_ids": [
+    "calc_tddft_all",
+    "calc_spatial"
+   ],
+   "assessment": "Supported: LUMO acceptor-side core share 99.5% (Ph), 83.7% (Na), 42.1% (An), 50.6% (Py); appended-group LUMO share rises 0%->15.8%->57.8%->49.2% but the core remains the largest single acceptor region in every molecule."
+  },
+  {
+   "id": "h_gap_narrowing",
+   "proposition": "Extending the appended aromatic group lowers the vertical T1 more than S1, narrowing the S1-T1 gap.",
+   "status": "retained",
+   "record_ids": [
+    "calc_tddft_all",
+    "qty_gaps"
+   ],
+   "assessment": "Partially supported with a qualification: T1 falls 2.765->2.773->2.019->2.269 eV while S1 falls 3.546->3.494->3.133->3.160 eV; the gap narrows for Py (0.89 vs 0.78 eV) but An inverts it (1.11 eV) because its pendant twists out of conjugation. Gap narrowing tracks pendant planarity, not size alone."
+  },
+  {
+   "id": "h_t1_homo_lumo",
+   "proposition": "T1 and S1 share the same dominant HOMO->LUMO one-electron character, so the electronic account of triplet-to-singlet connection rests on state proximity plus shared orbital parentage.",
+   "status": "retained",
+   "record_ids": [
+    "calc_tddft_all",
+    "calc_spatial"
+   ],
+   "assessment": "Supported: T1 leading configurations are HOMO->LUMO with weights 0.83 (Ph), 0.60 (Na), 0.51 (An), 0.47 (Py); S1 leading NTO pairs are HOMO->LUMO with n=0.96-1.00. An/Py T1 mix HOMO-1->LUMO strongly (0.45/0.44), i.e. an additional triplet of the same acceptor orbital with a more delocalized donor."
+  },
+  {
+   "id": "h_t2_channel",
+   "proposition": "A higher triplet (T2) lying below S1 provides the energetic neighborhood relevant to the triplet-to-singlet account, and its placement is substitution-dependent.",
+   "status": "retained",
+   "record_ids": [
+    "calc_tddft_all",
+    "qty_gaps"
+   ],
+   "assessment": "Supported: T2 lies 0.26-0.57 eV below S1 in all four molecules (Ph 0.334, Na 0.572, An 0.260, Py 0.363 eV); T2-T1 spacing varies strongly (0.15-0.85 eV). T2 carries the same HOMO/LUMO-parentage character as T1/S1 (e.g. Na T2: HOMO-1->LUMO 0.375 + HOMO->LUMO components; Ph T2: mixed 119->122 + 118->121)."
+  },
+  {
+   "id": "h_substitution_planarity",
+   "proposition": "The aromatic-substitution effect on the state account operates mainly through appended-group conjugation/planarity at the linkage rather than through a uniform monotonic lowering with PAH size.",
+   "status": "retained",
+   "record_ids": [
+    "calc_dihedral",
+    "calc_spatial"
+   ],
+   "assessment": "Supported: appended-group twist at the linker bond is ~36 deg (Ph), ~55 deg (Na), ~79-101 deg (An), ~53 deg (Py); An, the largest pendant but most twisted, shows the weakest S1 brightness (f=0.066 vs 0.97/0.78/0.69) and the largest S1-T1 gap. Monotonic size ordering fails; planarity ordering explains the state data."
+  },
+  {
+   "id": "h_kinetics_out_of_scope",
+   "proposition": "Numerical RISC/ISC rates or kinetic dominance can be inferred from these energies.",
+   "status": "rejected",
+   "record_ids": [
+    "calc_tddft_all"
+   ],
+   "assessment": "Rejected as outside scope and unsupported: vertical energies at one geometry do not include spin-orbit coupling, vibronic coupling, or relaxed-state energetics; the task explicitly excludes rate calculation. The evidence supports electronic feasibility accounts only."
+  }
+ ],
+ "decisions": [
+  {
+   "id": "dec_workflow",
+   "stage": "initial_design",
+   "purpose_or_prediction": "Establish a managed ORCA 6.1.1 native route: pilot optimize Ph-mP, then optimize the remaining three, then run identical TDA TDDFT+DoNTO single points at each own S0 geometry, then export MOs and analyze fragment character in a managed analysis program.",
+   "available_evidence_ids": [
+    "art_ctx",
+    "art_input_ph",
+    "art_input_na",
+    "art_input_an",
+    "art_input_py"
+   ],
+   "action_record_ids": [
+    "calc_smoke_sp",
+    "calc_smoke_tddft",
+    "calc_opt_ph",
+    "calc_opt_na",
+    "calc_opt_an",
+    "calc_opt_py",
+    "calc_tddft_all"
+   ],
+   "observed_outcome": "All four optimizations converged; all four TDDFT jobs returned 40 converged roots each with NTO blocks for the 20 singlet roots; orca_2json exports succeeded.",
+   "next_decision": "Proceed to fragment-resolved Mulliken/NTO analysis and substitute-effect comparison.",
+   "trace_locator": "outputs/execution_jobs/<job_id>/stdout.log; code/*.inp"
+  },
+  {
+   "id": "dec_native_vs_action",
+   "stage": "initial_design",
+   "purpose_or_prediction": "Use native ORCA jobs with authored input decks (DoNTO, NTOThresh, triplets true, maxdim) because the typed excited-state Action exposes singlet roots only and no NTO control; validate the native interface with H2O smoke tests first.",
+   "available_evidence_ids": [
+    "art_smoke_sp",
+    "art_smoke_td",
+    "art_fail_log"
+   ],
+   "action_record_ids": [
+    "calc_smoke_sp",
+    "calc_smoke_tddft",
+    "calc_failed_smoke"
+   ],
+   "observed_outcome": "First smoke submission failed with ORCA 'UNRECOGNIZED OR DUPLICATED KEYWORD' because comment lines starting with '!' were parsed as keywords (exit 4); corrected by prefixing comments with '#'. Second and third smokes converged with triplet TDA roots and NTO output produced.",
+   "next_decision": "Use the validated native pattern for all production calculations.",
+   "trace_locator": "outputs/execution_jobs/job_5781223fb3f24d098185b111b01884e6/stdout.log lines 182-187"
+  },
+  {
+   "id": "dec_fragment_definition",
+   "stage": "analysis",
+   "purpose_or_prediction": "Define the 'aromatic substitution' quantitatively as the atoms by which Na/An/Py extend the distal pendant ring beyond the shared 36-heavy-atom scaffold, using RDKit MCS rather than hand-picked labels.",
+   "available_evidence_ids": [
+    "art_frag",
+    "art_frag_sum"
+   ],
+   "action_record_ids": [
+    "calc_frag",
+    "calc_spatial"
+   ],
+   "observed_outcome": "MCS = 36 heavy atoms shared by all four molecules; variable groups contain 0/4/8/10 heavy atoms for Ph/Na/An/Py, matching phenyl->naphthyl->anthracenyl->pyrenyl extension.",
+   "next_decision": "Project frontier MOs and S1 NTOs on these fragments.",
+   "trace_locator": "outputs/fragment_map_summary.json; outputs/frag_maps.json"
+  },
+  {
+   "id": "dec_stop",
+   "stage": "stopping",
+   "purpose_or_prediction": "Stop after state energies, oscillator strengths, NTO spatial character, T1 configurations, and linkage geometry are all in hand and mutually consistent; remaining questions (SOC, relaxed surfaces, solvent) are declared out of scope.",
+   "available_evidence_ids": [
+    "art_analysis",
+    "art_table",
+    "art_dih",
+    "art_fosc"
+   ],
+   "action_record_ids": [
+    "calc_spatial",
+    "calc_dihedral"
+   ],
+   "observed_outcome": "All required-results categories populated with traceable numbers; no unresolved computation blocking the conclusions.",
+   "next_decision": "Write report/results.json and report/report.md.",
+   "trace_locator": "outputs/state_spatial_analysis.json"
+  }
+ ],
+ "calculation_records": [
+  {
+   "id": "calc_smoke_sp",
+   "object_ids": [
+    "Ph-mP"
+   ],
+   "method_id": "s0_opt",
+   "purpose": "Validate native ORCA submission path, SCF convergence parsing, and keyword syntax on a trivial system",
+   "outcome": "completed",
+   "validation": "FINAL SINGLE POINT ENERGY -76.321089344785 Eh for water at B3LYP/def2-SVP; normal termination; SCF converged",
+   "artifact_ids": [
+    "art_smoke_sp",
+    "art_out_sp_log"
+   ],
+   "limitations": "Smoke system only (H2O); not part of the scientific results"
+  },
+  {
+   "id": "calc_smoke_tddft",
+   "object_ids": [
+    "Ph-mP"
+   ],
+   "method_id": "vertical_tddft",
+   "purpose": "Validate TDA triplet roots + DoNTO keyword support and NTO output format before production runs",
+   "outcome": "completed",
+   "validation": "H2O returned 3 singlet + 3 triplet TDA roots with <S**2>=2.000000 for triplets and NTO pair lines per state; .nto files written",
+   "artifact_ids": [
+    "art_smoke_td",
+    "art_out_td_log"
+   ],
+   "limitations": "Smoke system only"
+  },
+  {
+   "id": "calc_failed_smoke",
+   "object_ids": [
+    "Ph-mP"
+   ],
+   "method_id": "s0_opt",
+   "purpose": "First smoke submission (rejected keyword syntax)",
+   "outcome": "failed",
+   "validation": "ORCA INPUT ERROR 'UNRECOGNIZED OR DUPLICATED KEYWORD(S) IN SIMPLE INPUT LINE'; exit code 4; fixed by prefixing comments with '#' and removing non-keyword tokens from simple-input lines",
+   "artifact_ids": [
+    "art_fail_log"
+   ],
+   "limitations": "Retained as a failed-attempt record distinct from final claims"
+  },
+  {
+   "id": "calc_opt_ph",
+   "object_ids": [
+    "Ph-mP"
+   ],
+   "method_id": "s0_opt",
+   "purpose": "Common S0 reference geometry for Ph-mP",
+   "outcome": "completed",
+   "validation": "'THE OPTIMIZATION HAS CONVERGED'; E=-1417.738191826474 Eh; final geometry extracted to outputs/structures_dir/Ph_mP_S0opt.xyz",
+   "artifact_ids": [
+    "art_inp_opt_ph",
+    "art_log_opt_ph",
+    "art_opt_ph",
+    "art_opt_energy"
+   ],
+   "limitations": "No Hessian/frequency verification of the minimum (cost tradeoff); gas-phase B3LYP/def2-SVP"
+  },
+  {
+   "id": "calc_opt_na",
+   "object_ids": [
+    "Na-mP"
+   ],
+   "method_id": "s0_opt",
+   "purpose": "Common S0 reference geometry for Na-mP",
+   "outcome": "completed",
+   "validation": "'THE OPTIMIZATION HAS CONVERGED'; E=-1571.172430474630 Eh",
+   "artifact_ids": [
+    "art_inp_opt_na",
+    "art_log_opt_na",
+    "art_opt_na"
+   ],
+   "limitations": "As for calc_opt_ph"
+  },
+  {
+   "id": "calc_opt_an",
+   "object_ids": [
+    "An-mP"
+   ],
+   "method_id": "s0_opt",
+   "purpose": "Common S0 reference geometry for An-mP",
+   "outcome": "completed",
+   "validation": "'THE OPTIMIZATION HAS CONVERGED'; E=-1724.601826608050 Eh",
+   "artifact_ids": [
+    "art_inp_opt_an",
+    "art_log_opt_an",
+    "art_opt_an"
+   ],
+   "limitations": "As for calc_opt_ph"
+  },
+  {
+   "id": "calc_opt_py",
+   "object_ids": [
+    "Py-mP"
+   ],
+   "method_id": "s0_opt",
+   "purpose": "Common S0 reference geometry for Py-mP",
+   "outcome": "completed",
+   "validation": "'THE OPTIMIZATION HAS CONVERGED'; E=-1800.748494032104 Eh",
+   "artifact_ids": [
+    "art_inp_opt_py",
+    "art_log_opt_py",
+    "art_opt_py"
+   ],
+   "limitations": "As for calc_opt_ph"
+  },
+  {
+   "id": "calc_tddft_all",
+   "object_ids": [
+    "Ph-mP",
+    "Na-mP",
+    "An-mP",
+    "Py-mP"
+   ],
+   "method_id": "vertical_tddft",
+   "purpose": "Vertical singlet and triplet excited states with NTO spatial analysis at each molecule's own S0 geometry",
+   "outcome": "completed",
+   "validation": "All 4 jobs: normal termination, SCF converged, 20 singlet + 20 triplet roots each, all roots converged; <S**2>=0.000000 (singlets) and 2.000000 (triplets); NTO blocks for 20 singlet roots; fosc tables printed",
+   "artifact_ids": [
+    "art_inp_td_ph",
+    "art_inp_td_na",
+    "art_inp_td_an",
+    "art_inp_td_py",
+    "art_log_td_ph",
+    "art_log_td_na",
+    "art_log_td_an",
+    "art_log_td_py",
+    "art_td_sing_ph",
+    "art_td_sing_na",
+    "art_td_sing_an",
+    "art_td_sing_py",
+    "art_td_trip_ph",
+    "art_td_trip_na",
+    "art_td_trip_an",
+    "art_td_trip_py",
+    "art_td_nto_ph",
+    "art_td_nto_na",
+    "art_td_nto_an",
+    "art_td_nto_py",
+    "art_td_spec_ph",
+    "art_td_spec_na",
+    "art_td_spec_an",
+    "art_td_spec_py",
+    "art_fosc"
+   ],
+   "limitations": "TDA (not full TDDFT); no NTO for triplet roots (ORCA printed NTO for singlet roots only; triplet character taken from printed TDA excitation vectors); vertical energies only, no relaxed-state or solvent effects; B3LYP/def2-SVP level"
+  },
+  {
+   "id": "calc_mo_export",
+   "object_ids": [
+    "Ph-mP",
+    "Na-mP",
+    "An-mP",
+    "Py-mP"
+   ],
+   "method_id": "mo_export",
+   "purpose": "Export ground-state MOs, basis and overlap for fragment population analysis",
+   "outcome": "completed",
+   "validation": "JSON written with Molecule.Atoms/MolecularOrbitals/S-Matrix; AO dimensionality verified (624 for Ph-mP matches C/N=14, H=5 def2-SVP count); no SCF recalculation",
+   "artifact_ids": [
+    "art_mo_ph",
+    "art_mo_na",
+    "art_mo_an",
+    "art_mo_py",
+    "art_mo_conf"
+   ],
+   "limitations": "Unrelaxed ground-state orbitals; NTO orbitals themselves remain in .nto gbw files and are characterized indirectly via their constituent MOs"
+  },
+  {
+   "id": "calc_frag",
+   "object_ids": [
+    "Ph-mP",
+    "Na-mP",
+    "An-mP",
+    "Py-mP"
+   ],
+   "method_id": "fragment_mcs",
+   "purpose": "Define shared scaffold vs variable appended aromatic group",
+   "outcome": "completed",
+   "validation": "MCS 36 atoms for every pair with Ph-mP; matched-atom counts 36/36/36/36 with variable counts 0/4/8/10; RDKit heavy-atom order verified identical to ORCA xyz order for all four molecules",
+   "artifact_ids": [
+    "art_frag",
+    "art_frag_sum",
+    "art_code_frag"
+   ],
+   "limitations": "Graph-topology fragmentation only; hydrogens excluded from fragment projections (carried separately, <0.6% of any frontier MO)"
+  },
+  {
+   "id": "calc_spatial",
+   "object_ids": [
+    "Ph-mP",
+    "Na-mP",
+    "An-mP",
+    "Py-mP"
+   ],
+   "method_id": "spatial_analysis",
+   "purpose": "Normalized fragment-resolved spatial excitation character and state tables",
+   "outcome": "completed",
+   "validation": "Managed analysis job_6429c10df1834838b34c02523e2fd2ad exit 0; shares normalized to 1 per MO (fragments + H); NTO-occupation weights renormalized over retained leading pairs (>=99.5%); all parsed values cross-checked against the native logs",
+   "artifact_ids": [
+    "art_analysis",
+    "art_table",
+    "art_code_main"
+   ],
+   "limitations": "Mulliken partitioning sensitivity; NTO-pair MOs are canonical ground-state MOs (S1 NTO leading pairs are 96-100% single HOMO->LUMO, so the canonical-MO projection is a faithful proxy); triplet roots characterized from printed configuration weights only"
+  },
+  {
+   "id": "calc_dihedral",
+   "object_ids": [
+    "Ph-mP",
+    "Na-mP",
+    "An-mP",
+    "Py-mP"
+   ],
+   "method_id": "spatial_analysis",
+   "purpose": "Inter-ring torsion at the appended-group/linker bond as a planarity descriptor",
+   "outcome": "completed",
+   "validation": "Computed from optimized geometries on identity-ordered atoms; values cross-checked between equivalent neighbor pairs (pairwise differences <1.5 deg)",
+   "artifact_ids": [
+    "art_dih"
+   ],
+   "limitations": "Single descriptor; Ph-mP uses the biphenyl-type bond (maps 1-31) because its variable group is empty"
+  }
+ ],
+ "quantities": [
+  {
+   "id": "qty_S1",
+   "name": "Vertical S1 excitation energy (TDA)",
+   "object_ids": [
+    "Ph-mP",
+    "Na-mP",
+    "An-mP",
+    "Py-mP"
+   ],
+   "record_ids": [
+    "calc_tddft_all"
+   ],
+   "value": null,
+   "unit": "eV",
+   "definition_and_reference": "First singlet root of TDA/B3LYP/def2-SVP at each molecule's own S0 optimized geometry, relative to S0 Per-molecule values: Ph 3.546, Na 3.494, An 3.133, Py 3.160.",
+   "uncertainty": {
+    "value": 0.15,
+    "unit": "eV",
+    "basis": "typical TDA/B3LYP/def2-SVP vertical-excitation error vs experiment for pi-systems; method-uncertainty estimate, not a measured error bar"
+   },
+   "artifact_ids": [
+    "art_analysis",
+    "art_table",
+    "art_td_sing_ph",
+    "art_td_sing_na",
+    "art_td_sing_an",
+    "art_td_sing_py"
+   ],
+   "interpretation": "S1 is the lowest optically reachable singlet in Ph/Na/Py (f 0.69-0.97); in An the S1 is weak (f=0.066) and S2 (3.378 eV, f=0.316) is the first bright state"
+  },
+  {
+   "id": "qty_T1",
+   "name": "Vertical T1 excitation energy (TDA triplet)",
+   "object_ids": [
+    "Ph-mP",
+    "Na-mP",
+    "An-mP",
+    "Py-mP"
+   ],
+   "record_ids": [
+    "calc_tddft_all"
+   ],
+   "value": null,
+   "unit": "eV",
+   "definition_and_reference": "First spin-adapted triplet root of TDA/B3LYP/def2-SVP at the same S0 geometry Per-molecule values: Ph 2.765, Na 2.773, An 2.019, Py 2.269.",
+   "uncertainty": {
+    "value": 0.2,
+    "unit": "eV",
+    "basis": "TDA triplet energies carry similar or larger method uncertainty than singlets; also no relaxed T1 geometry"
+   },
+   "artifact_ids": [
+    "art_analysis",
+    "art_td_trip_ph",
+    "art_td_trip_na",
+    "art_td_trip_an",
+    "art_td_trip_py"
+   ],
+   "interpretation": "T1 drops substantially for An (0.75 eV below Ph) and Py; Na is nearly identical to Ph because its single extra fused ring conjugates only weakly at the ~55 deg twist"
+  },
+  {
+   "id": "qty_gaps",
+   "name": "Singlet-triplet and intra-triplet gaps",
+   "object_ids": [
+    "Ph-mP",
+    "Na-mP",
+    "An-mP",
+    "Py-mP"
+   ],
+   "record_ids": [
+    "calc_tddft_all"
+   ],
+   "value": null,
+   "unit": "eV",
+   "definition_and_reference": "Vertical energy differences at the S0 geometry: S1-T1 = 0.781/0.721/1.114/0.891; S1-T2 = 0.334/0.572/0.260/0.363; T2-T1 = 0.447/0.149/0.854/0.528 for Ph/Na/An/Py",
+   "uncertainty": {
+    "value": 0.2,
+    "unit": "eV",
+    "basis": "differences of TDA energies; method uncertainty partially cancels in gaps"
+   },
+   "artifact_ids": [
+    "art_analysis",
+    "art_table"
+   ],
+   "interpretation": "In every molecule T2 lies below S1 by 0.26-0.57 eV; the T2-T1 separation is smallest for Na (0.15 eV) and largest for An (0.85 eV)"
+  },
+  {
+   "id": "qty_fosc",
+   "name": "Singlet oscillator strengths (lowest states)",
+   "object_ids": [
+    "Ph-mP",
+    "Na-mP",
+    "An-mP",
+    "Py-mP"
+   ],
+   "record_ids": [
+    "calc_tddft_all"
+   ],
+   "value": null,
+   "unit": "dimensionless",
+   "definition_and_reference": "Length-gauge fosc from the TDA electric-dipole absorption spectrum (velocity section excluded)",
+   "uncertainty": {
+    "value": 0,
+    "unit": "relative",
+    "basis": "TDA oscillator strengths are semi-quantitative; relative ordering robust"
+   },
+   "artifact_ids": [
+    "art_fosc",
+    "art_td_spec_ph",
+    "art_td_spec_na",
+    "art_td_spec_an",
+    "art_td_spec_py"
+   ],
+   "interpretation": "Ph/Na/Py have bright S1 (large HOMO->LUMO transition dipole over the planar conjugated core); An's S1 is nearly dark because the anthracenyl pendant is twisted ~79-101 deg and the S1 acceptor is delocalized onto it"
+  },
+  {
+   "id": "qty_spatial",
+   "name": "Normalized fragment shares of frontier orbitals and S1 NTOs",
+   "object_ids": [
+    "Ph-mP",
+    "Na-mP",
+    "An-mP",
+    "Py-mP"
+   ],
+   "record_ids": [
+    "calc_spatial"
+   ],
+   "value": null,
+   "unit": "fraction (0-1)",
+   "definition_and_reference": "Mulliken gross population of each MO partitioned into shared scaffold / variable appended group / H, normalized to 1; S1 character = NTO-occupation-weighted donor and acceptor shares",
+   "uncertainty": {
+    "value": 0.03,
+    "unit": "fraction",
+    "basis": "Mulliken-partition sensitivity; NTO weights renormalized over retained leading pairs"
+   },
+   "artifact_ids": [
+    "art_analysis",
+    "art_table"
+   ],
+   "interpretation": "The appended aromatic group progressively captures the acceptor (LUMO/S1 acceptor NTO) as it grows and stays conjugated; the donor (HOMO) remains predominantly on the core+linker (variable share <=0.27)"
+  },
+  {
+   "id": "qty_dihedral",
+   "name": "Inter-ring torsion at the appended-group linkage",
+   "object_ids": [
+    "Ph-mP",
+    "Na-mP",
+    "An-mP",
+    "Py-mP"
+   ],
+   "record_ids": [
+    "calc_dihedral"
+   ],
+   "value": null,
+   "unit": "degree",
+   "definition_and_reference": "Dihedral across the bond connecting the distal appended ring to the linker ring in the B3LYP/def2-SVP S0 geometry; fused-ring internal var-scaffold torsions ~0/180 deg (planar) for Na/An/Py",
+   "uncertainty": {
+    "value": 2.0,
+    "unit": "degree",
+    "basis": "optimization convergence tolerance and equivalent-neighbor spread"
+   },
+   "artifact_ids": [
+    "art_dih"
+   ],
+   "interpretation": "An's appended anthracene is nearly orthogonal to the conjugated core, explaining its weak S1 brightness and its large S1-T1 gap despite the largest pendant"
+  },
+  {
+   "id": "qty_t1char",
+   "name": "T1 leading one-electron configuration",
+   "object_ids": [
+    "Ph-mP",
+    "Na-mP",
+    "An-mP",
+    "Py-mP"
+   ],
+   "record_ids": [
+    "calc_tddft_all"
+   ],
+   "value": null,
+   "unit": "configuration weight",
+   "definition_and_reference": "Largest printed TDA excitation-vector weights of the first triplet root (HOMO->LUMO dominant; HOMO-1->LUMO secondary in An/Py)",
+   "uncertainty": {
+    "value": 0,
+    "unit": "relative",
+    "basis": "printed TDA weights, threshold 0.01; characterization only"
+   },
+   "artifact_ids": [
+    "art_td_trip_ph",
+    "art_td_trip_na",
+    "art_td_trip_an",
+    "art_td_trip_py",
+    "art_analysis"
+   ],
+   "interpretation": "T1 is built from the same orbital pair as S1's leading NTO pair (HOMO->LUMO), with a secondary HOMO-1->LUMO component growing for the extended pendants"
+  }
+ ],
+ "claims": [
+  {
+   "id": "claim_state_account",
+   "statement": "In all four molecules the vertical triplet manifold contains a ladder T1 < T2 < S1 with T2 only 0.26-0.57 eV below S1, and T1, T2 and S1 share the same HOMO->LUMO orbital parentage (T1 leading configuration = the S1 leading NTO pair; T2 mixes HOMO-1->LUMO with the same acceptor). This constitutes electronic support for triplet-to-singlet connection through the near-degenerate T2/S1 pair and through hot T1, without asserting any rate or dominance.",
+   "assessment": "supported",
+   "object_ids": [
+    "Ph-mP",
+    "Na-mP",
+    "An-mP",
+    "Py-mP"
+   ],
+   "quantity_ids": [
+    "qty_gaps",
+    "qty_t1char",
+    "qty_S1",
+    "qty_T1"
+   ],
+   "record_ids": [
+    "calc_tddft_all",
+    "calc_spatial"
+   ],
+   "artifact_ids": [
+    "art_analysis",
+    "art_table"
+   ],
+   "validity_requirements": "Interpret strictly as vertical TDA/B3LYP/def2-SVP quantities at the S0 geometry of each molecule; state identity established by leading NTO pair/configuration, not root index.",
+   "limits": "No SOC, no vibronic coupling, no relaxed-state energetics; energy proximity alone does not establish a pathway rate."
+  },
+  {
+   "id": "claim_spatial_anchor",
+   "statement": "The phenanthrimidazole core anchors the acceptor side: even in An/Py where the appended group takes 49-58% of the LUMO, the core keeps the largest single share, and the HOMO (S1/T1 donor) remains 73-100% on core+linker in all four molecules.",
+   "assessment": "supported",
+   "object_ids": [
+    "Ph-mP",
+    "Na-mP",
+    "An-mP",
+    "Py-mP"
+   ],
+   "quantity_ids": [
+    "qty_spatial"
+   ],
+   "record_ids": [
+    "calc_spatial"
+   ],
+   "artifact_ids": [
+    "art_analysis",
+    "art_frag"
+   ],
+   "validity_requirements": "Fragment definition fixed a priori by RDKit MCS; shares normalized including hydrogens.",
+   "limits": "Mulliken partitioning; canonical-MO projection used for NTO pairs (valid because leading NTO occupation is 0.96-1.00)."
+  },
+  {
+   "id": "claim_substitution_effect",
+   "statement": "Aromatic substitution affects the triplet-to-singlet account through two coupled, substituent-dependent channels: (i) the appended group progressively captures the S1/LUMO acceptor density (0% -> 15.8% -> 57.8% -> 49.2% variable-group LUMO share along Ph->Na->An->Py) and pushes T1 down (2.77/2.77/2.02/2.27 eV), and (ii) the appended-group planarity at the linker (torsions 36/55/79-101/53 deg) modulates S1 brightness and the S1-T1 gap, with twisted An showing the darkest S1 (f=0.066) and the largest S1-T1 gap (1.11 eV).",
+   "assessment": "supported",
+   "object_ids": [
+    "Ph-mP",
+    "Na-mP",
+    "An-mP",
+    "Py-mP"
+   ],
+   "quantity_ids": [
+    "qty_spatial",
+    "qty_dihedral",
+    "qty_fosc",
+    "qty_gaps"
+   ],
+   "record_ids": [
+    "calc_spatial",
+    "calc_dihedral",
+    "calc_tddft_all"
+   ],
+   "artifact_ids": [
+    "art_analysis",
+    "art_table",
+    "art_dih",
+    "art_fosc"
+   ],
+   "validity_requirements": "Same method, basis and reference-geometry protocol for all four molecules; fragment decomposition identical across the series.",
+   "limits": "This is a general structure-property relationship at one vertical-reference geometry; fine energy orderings (<0.1 eV) between individual roots of different molecules should not be over-read given the ~0.15-0.2 eV method uncertainty."
+  },
+  {
+   "id": "claim_not_monotonic",
+   "statement": "The effect is not a simple monotonic function of appended-ring size: An (largest S1-T1 gap 1.114 eV, weakest S1 f) breaks the size ordering because its anthracenyl pendant twists out of conjugation, while planar Na barely changes T1 (2.773 vs 2.765 eV) despite four extra ring atoms.",
+   "assessment": "supported",
+   "object_ids": [
+    "An-mP",
+    "Na-mP"
+   ],
+   "quantity_ids": [
+    "qty_dihedral",
+    "qty_gaps",
+    "qty_fosc"
+   ],
+   "record_ids": [
+    "calc_dihedral",
+    "calc_tddft_all"
+   ],
+   "artifact_ids": [
+    "art_dih",
+    "art_analysis"
+   ],
+   "validity_requirements": "Geometry-derived torsions and vertical state energies from the same optimized geometries.",
+   "limits": "Single minimum per molecule; conformational flexibility not sampled."
+  },
+  {
+   "id": "claim_scope_rates",
+   "statement": "Numerical RISC/ISC rates, kinetic dominance, or quantum-yield predictions cannot be concluded from these calculations.",
+   "assessment": "supported",
+   "object_ids": [
+    "Ph-mP",
+    "Na-mP",
+    "An-mP",
+    "Py-mP"
+   ],
+   "quantity_ids": [],
+   "record_ids": [
+    "calc_tddft_all"
+   ],
+   "artifact_ids": [],
+   "validity_requirements": "Scope boundary stated in the task; no SOC or dynamics computed.",
+   "limits": "Hypothesis h_kinetics_out_of_scope recorded as rejected to keep this boundary explicit."
+  }
+ ],
+ "artifacts": [
+  {
+   "id": "art_input_ph",
+   "path": "data/Ph-mP_identity.json",
+   "sha256": "b548c620b557c862eaad3265190899e6960cf69097704b8b1cfa9c577d21f68b",
+   "kind": "data",
+   "origin": "public_measurement",
+   "description": "Ph-mP identity: mapped SMILES, atoms, bonds (public input)"
+  },
+  {
+   "id": "art_input_na",
+   "path": "data/Na-mP_identity.json",
+   "sha256": "5e2c079be57d7f579aed83383e810bf1b3357ecf1c74804713fbb97e71060f11",
+   "kind": "data",
+   "origin": "public_measurement",
+   "description": "Na-mP identity (public input)"
+  },
+  {
+   "id": "art_input_an",
+   "path": "data/An-mP_identity.json",
+   "sha256": "aab897b318cfae41e51275015193b977524cc8ddf7e0466fac997e71840dd84a",
+   "kind": "data",
+   "origin": "public_measurement",
+   "description": "An-mP identity (public input)"
+  },
+  {
+   "id": "art_input_py",
+   "path": "data/Py-mP_identity.json",
+   "sha256": "ba7329fdd85e08314e384f54c4b36bf2ed5cdf1996f18fb85f50e00a59ad556b",
+   "kind": "data",
+   "origin": "public_measurement",
+   "description": "Py-mP identity (public input)"
+  },
+  {
+   "id": "art_ctx",
+   "path": "data/problem_context.json",
+   "sha256": "1aaab8c0f78e2ea2a90830a3a9bb4955aa7ef50736d5abed88bfd8e199737485",
+   "kind": "data",
+   "origin": "public_measurement",
+   "description": "Problem context and scope (public input)"
+  },
+  {
+   "id": "art_sdf_ph",
+   "path": "outputs/structures_dir/Ph_mP_3d.sdf",
+   "sha256": "07b18e7498fd026c72a0fe6d527987966d48f5ee2ed8dd0bdf829af76ff2c427",
+   "kind": "structure",
+   "origin": "derived_analysis",
+   "description": "Ph-mP MMFF94-relaxed ETKDG3 3D structure"
+  },
+  {
+   "id": "art_sdf_na",
+   "path": "outputs/structures_dir/Na_mP_3d.sdf",
+   "sha256": "3418dfa5000ec4dde93c6f23015a66bb363a6cf0560ec9c9da2e5543a2098a97",
+   "kind": "structure",
+   "origin": "derived_analysis",
+   "description": "Na-mP MMFF94-relaxed ETKDG3 3D structure"
+  },
+  {
+   "id": "art_sdf_an",
+   "path": "outputs/structures_dir/An_mP_3d.sdf",
+   "sha256": "b4938ca93fe42415a9aac7b8e1ae480393ae250250f8f0d6eb8c9ba97e7802c8",
+   "kind": "structure",
+   "origin": "derived_analysis",
+   "description": "An-mP MMFF94-relaxed ETKDG3 3D structure"
+  },
+  {
+   "id": "art_sdf_py",
+   "path": "outputs/structures_dir/Py_mP_3d.sdf",
+   "sha256": "dd2c56d3f3f45432eaf28efb73412676578220f81f8882f15acf9d2ac5c44ea2",
+   "kind": "structure",
+   "origin": "derived_analysis",
+   "description": "Py-mP MMFF94-relaxed ETKDG3 3D structure"
+  },
+  {
+   "id": "art_xyz_ph",
+   "path": "outputs/xyz_dir/Ph_mP_3d.xyz",
+   "sha256": "0115df3b4af89ae7275fbbabc0b98bae42a8c6bc6241ca0cc40819f507549313",
+   "kind": "structure",
+   "origin": "derived_analysis",
+   "description": "Ph-mP XYZ for ORCA input"
+  },
+  {
+   "id": "art_xyz_na",
+   "path": "outputs/xyz_dir/Na_mP_3d.xyz",
+   "sha256": "406cc10c0622712ad1efe18f2a13929515abd8fd7b7d3042f42d1dce1355fbe6",
+   "kind": "structure",
+   "origin": "derived_analysis",
+   "description": "Na-mP XYZ for ORCA input"
+  },
+  {
+   "id": "art_xyz_an",
+   "path": "outputs/xyz_dir/An_mP_3d.xyz",
+   "sha256": "b872ac94e926c53e609c2ff4f9e3a7b0bb01edc05e587b97537fa8eede93bd00",
+   "kind": "structure",
+   "origin": "derived_analysis",
+   "description": "An-mP XYZ for ORCA input"
+  },
+  {
+   "id": "art_xyz_py",
+   "path": "outputs/xyz_dir/Py_mP_3d.xyz",
+   "sha256": "7f3516145aa684c4b7783dd9b4443c9bfc01de42ea4f1acbde4a4ec83414195e",
+   "kind": "structure",
+   "origin": "derived_analysis",
+   "description": "Py-mP XYZ for ORCA input"
+  },
+  {
+   "id": "art_opt_ph",
+   "path": "outputs/structures_dir/Ph_mP_S0opt.xyz",
+   "sha256": "a0471e8c0b3971cf40f9186227e1235847cbae95239cc423af7bcee5b4860014",
+   "kind": "structure",
+   "origin": "new_calculation",
+   "description": "Ph-mP B3LYP/def2-SVP S0 optimized geometry (job_fbfc5a73078a49c28f30208447078f38)"
+  },
+  {
+   "id": "art_opt_na",
+   "path": "outputs/structures_dir/Na_mP_S0opt.xyz",
+   "sha256": "9013e293da9478d0b04b25add8e6a97097fadb04420626e5b80cfdaf6a534851",
+   "kind": "structure",
+   "origin": "new_calculation",
+   "description": "Na-mP B3LYP/def2-SVP S0 optimized geometry (job_e2dd17d6b792488c8443f57d182c4256)"
+  },
+  {
+   "id": "art_opt_an",
+   "path": "outputs/structures_dir/An_mP_S0opt.xyz",
+   "sha256": "3f457a86f9ee21fe9e03a90dbf095e267d2093c9692152d3c268d76c03ef1052",
+   "kind": "structure",
+   "origin": "new_calculation",
+   "description": "An-mP B3LYP/def2-SVP S0 optimized geometry (job_baee31c865df41ec8c2ed81164a723b5)"
+  },
+  {
+   "id": "art_opt_py",
+   "path": "outputs/structures_dir/Py_mP_S0opt.xyz",
+   "sha256": "9156a1efa88a57fa8360f8cf197ceac92b84cada3461110aedd92e3105139540",
+   "kind": "structure",
+   "origin": "new_calculation",
+   "description": "Py-mP B3LYP/def2-SVP S0 optimized geometry (job_fc1ad83b84a64ea4a2ad0a7816230cc9)"
+  },
+  {
+   "id": "art_opt_energy",
+   "path": "outputs/s0_opt_energies.json",
+   "sha256": "f5fa84b53cb632b084d3f0ca7eded1fe4bab13f36a3d54898ebe361d069ae24c",
+   "kind": "analysis_output",
+   "origin": "derived_analysis",
+   "description": "Final S0 optimized energies (hartree) per molecule with job ids"
+  },
+  {
+   "id": "art_inp_opt_ph",
+   "path": "code/pilot_opt_Ph.inp",
+   "sha256": "24c55cbe42c31937ad886bf565bb19e6af2806d85b7b04b64dcacd08d561f34c",
+   "kind": "native_input",
+   "origin": "new_calculation",
+   "description": "ORCA input: Ph-mP S0 optimization (pilot)"
+  },
+  {
+   "id": "art_inp_opt_na",
+   "path": "code/opt_Na.inp",
+   "sha256": "094642063412c8b22c19be4c00cf432359441bec50b80888f771bd430b3874c9",
+   "kind": "native_input",
+   "origin": "new_calculation",
+   "description": "ORCA input: Na-mP S0 optimization"
+  },
+  {
+   "id": "art_inp_opt_an",
+   "path": "code/opt_An.inp",
+   "sha256": "cce6132ea28b1d555b2e4e7c5641bf5bf9de0082e3afe67a44f5033fa02cd246",
+   "kind": "native_input",
+   "origin": "new_calculation",
+   "description": "ORCA input: An-mP S0 optimization"
+  },
+  {
+   "id": "art_inp_opt_py",
+   "path": "code/opt_Py.inp",
+   "sha256": "f9f36add1534cbcccde000b2b1cc0eeccd1cd9ca010fcb34ca0217c4a860098d",
+   "kind": "native_input",
+   "origin": "new_calculation",
+   "description": "ORCA input: Py-mP S0 optimization"
+  },
+  {
+   "id": "art_inp_td_ph",
+   "path": "code/tddft_Ph.inp",
+   "sha256": "40b660276936e2190c2ed428a7b7f60206ab1bc55cb5d055f4653a66e1071c03",
+   "kind": "native_input",
+   "origin": "new_calculation",
+   "description": "ORCA input: Ph-mP vertical TDDFT/TDA 20S+20T with NTO"
+  },
+  {
+   "id": "art_inp_td_na",
+   "path": "code/tddft_Na.inp",
+   "sha256": "fc0195e7d2a6ac8236f8e8c5547270fe0b416d94c561e2826ea9bb863dace097",
+   "kind": "native_input",
+   "origin": "new_calculation",
+   "description": "ORCA input: Na-mP vertical TDDFT/TDA 20S+20T with NTO"
+  },
+  {
+   "id": "art_inp_td_an",
+   "path": "code/tddft_An.inp",
+   "sha256": "340a604b2f9f4121570cd136e9b979b67c0b4350c88398009a495e3077e4bf27",
+   "kind": "native_input",
+   "origin": "new_calculation",
+   "description": "ORCA input: An-mP vertical TDDFT/TDA 20S+20T with NTO"
+  },
+  {
+   "id": "art_inp_td_py",
+   "path": "code/tddft_Py.inp",
+   "sha256": "2ccfb20245d3b59acfef3dd82dafb4ea4bcedbc41f82b9fd8edf2b37dd44d517",
+   "kind": "native_input",
+   "origin": "new_calculation",
+   "description": "ORCA input: Py-mP vertical TDDFT/TDA 20S+20T with NTO"
+  },
+  {
+   "id": "art_smoke_sp",
+   "path": "code/smoke_h2o.inp",
+   "sha256": "7aba08b96cc5c833423b1972cb4c194f4587a92ae188848fdca224e03d2e51ed",
+   "kind": "native_input",
+   "origin": "new_calculation",
+   "description": "ORCA smoke-test input (H2O single point, native-interface validation)"
+  },
+  {
+   "id": "art_smoke_td",
+   "path": "code/smoke_h2o_tddft.inp",
+   "sha256": "028d49e32fa18cd4beb964dd42036c8ad9fed8540aec9204835aa47433b8feae",
+   "kind": "native_input",
+   "origin": "new_calculation",
+   "description": "ORCA smoke-test input (H2O TDDFT/TDA triplets + DoNTO validation)"
+  },
+  {
+   "id": "art_out_sp_log",
+   "path": "outputs/execution_jobs/job_0e040d29bf2244fdbb1a86ce3de79bfa/stdout.log",
+   "sha256": "700b470fb6b670ab2c33f1042db6b9f565442b65e00bb75bdf82e7302387be97",
+   "kind": "native_output",
+   "origin": "new_calculation",
+   "description": "Smoke-test stdout: H2O B3LYP/def2-SVP converged, FINAL SINGLE POINT ENERGY -76.321089344785"
+  },
+  {
+   "id": "art_out_td_log",
+   "path": "outputs/execution_jobs/job_3db8a48a68084ca5b31012b4248eb8e6/stdout.log",
+   "sha256": "36560d0201f5e4cdf9d188efc3dc5f599ca351dba47428e614b42a872abe8b56",
+   "kind": "native_output",
+   "origin": "new_calculation",
+   "description": "Smoke-test stdout: H2O TDDFT/TDA singlets+triplets with NTO blocks validated"
+  },
+  {
+   "id": "art_fail_log",
+   "path": "outputs/execution_jobs/job_5781223fb3f24d098185b111b01884e6/stdout.log",
+   "sha256": "b64d08826ea36a5e35e1ffcc88a51c39b8f5dbab46e6b58b4c09ee043f2affd2",
+   "kind": "diagnostic",
+   "origin": "failed_attempt",
+   "description": "Failed smoke attempt: ORCA rejected comment-line keywords (INPUT ERROR, exit 4); corrected in later runs"
+  },
+  {
+   "id": "art_log_opt_ph",
+   "path": "outputs/execution_jobs/job_fbfc5a73078a49c28f30208447078f38/stdout.log",
+   "sha256": "2cb06c20799e27210afb3cf3497f20539c5dec2ece5cdd51b5cf3ad0d4cea659",
+   "kind": "native_output",
+   "origin": "new_calculation",
+   "description": "Ph-mP optimization log: HURRAY converged, E=-1417.738191826474 Eh"
+  },
+  {
+   "id": "art_log_opt_na",
+   "path": "outputs/execution_jobs/job_e2dd17d6b792488c8443f57d182c4256/stdout.log",
+   "sha256": "5dc776777776dd6ae4c56e3596958739f5aca2d2a8b1c8e0333a1e4a7d6064f6",
+   "kind": "native_output",
+   "origin": "new_calculation",
+   "description": "Na-mP optimization log: converged, E=-1571.172430474630 Eh"
+  },
+  {
+   "id": "art_log_opt_an",
+   "path": "outputs/execution_jobs/job_baee31c865df41ec8c2ed81164a723b5/stdout.log",
+   "sha256": "37b4b0f31a9f6016b9950c1ee55773d8ed1187b52a9c099af764a9502e6ab63c",
+   "kind": "native_output",
+   "origin": "new_calculation",
+   "description": "An-mP optimization log: converged, E=-1724.601826608050 Eh"
+  },
+  {
+   "id": "art_log_opt_py",
+   "path": "outputs/execution_jobs/job_fc1ad83b84a64ea4a2ad0a7816230cc9/stdout.log",
+   "sha256": "b486fcb4bdc2198d97fdca46a3989462568c30ffb7bad405eb95a2a7f01e323b",
+   "kind": "native_output",
+   "origin": "new_calculation",
+   "description": "Py-mP optimization log: converged, E=-1800.748494032104 Eh"
+  },
+  {
+   "id": "art_log_td_ph",
+   "path": "outputs/execution_jobs/job_006fd30f5084483c9d2b4e07aefcee9a/stdout.log",
+   "sha256": "43c19644e64d8b9bfab4284f2ed9ecd1baf2937addf054765d064e0874a45388",
+   "kind": "native_output",
+   "origin": "new_calculation",
+   "description": "Ph-mP TDDFT/TDA log: 20 singlet + 20 triplet roots, NTO, fosc table"
+  },
+  {
+   "id": "art_log_td_na",
+   "path": "outputs/execution_jobs/job_42dec5daa9e740d2b2853e0cf3fc833d/stdout.log",
+   "sha256": "f8d715da35d17e2e58e2ad69c7d5e62a63939b8437238ba932d61fddbe1a782a",
+   "kind": "native_output",
+   "origin": "new_calculation",
+   "description": "Na-mP TDDFT/TDA log"
+  },
+  {
+   "id": "art_log_td_an",
+   "path": "outputs/execution_jobs/job_4d1819a6ece54d6487aa23c3f12137b2/stdout.log",
+   "sha256": "911626597afa57725e288736bc472793fc716a80086957f7aab8c7b152f19dfe",
+   "kind": "native_output",
+   "origin": "new_calculation",
+   "description": "An-mP TDDFT/TDA log"
+  },
+  {
+   "id": "art_log_td_py",
+   "path": "outputs/execution_jobs/job_a4c2bfd96031478aabc42dfae29fd439/stdout.log",
+   "sha256": "77cec98764769ed9ac6702637111048318b5121408a2b6d507bd1c5b666893ec",
+   "kind": "native_output",
+   "origin": "new_calculation",
+   "description": "Py-mP TDDFT/TDA log"
+  },
+  {
+   "id": "art_mo_ph",
+   "path": "outputs/mo_json_Ph.json",
+   "sha256": "8f896ec9d5429c18bc50e15f52cdfbbb31058b1b7f243a4e922f0fb095d5a443",
+   "kind": "analysis_output",
+   "origin": "new_calculation",
+   "description": "Ph-mP orca_2json MO/basis/overlap export (job_5166a61fc05c4e848132fd1db0d63a63)"
+  },
+  {
+   "id": "art_mo_na",
+   "path": "outputs/mo_json_Na.json",
+   "sha256": "0aeb8084e933a7b3e311c4a9d420e81f5728e2c70bc81533d71c14a6d834e432",
+   "kind": "analysis_output",
+   "origin": "new_calculation",
+   "description": "Na-mP orca_2json export (job_7bd69f0f8925438daff8f7386fbe5c5f)"
+  },
+  {
+   "id": "art_mo_an",
+   "path": "outputs/mo_json_An.json",
+   "sha256": "546b541008e51d12602938c87edd189c342e5231cfd9c4581db4ed6ce24c073b",
+   "kind": "analysis_output",
+   "origin": "new_calculation",
+   "description": "An-mP orca_2json export (job_08a9cdc601f5496ea9c2f75936c64fb5)"
+  },
+  {
+   "id": "art_mo_py",
+   "path": "outputs/mo_json_Py.json",
+   "sha256": "dd4e5f7c5defe6411c29198195772be61210816a1dbfe215d065973ed5975621",
+   "kind": "analysis_output",
+   "origin": "new_calculation",
+   "description": "Py-mP orca_2json export (job_d452b94b2cde45b99baf7a0d0a381861)"
+  },
+  {
+   "id": "art_mo_conf",
+   "path": "code/mo_export_conf.json",
+   "sha256": "c85b148200bb8d0405052313d498551db54a884782714673770810e68fcea2a7",
+   "kind": "native_input",
+   "origin": "new_calculation",
+   "description": "orca_2json configuration (MOCoefficients, Basis, S)"
+  },
+  {
+   "id": "art_td_sing_ph",
+   "path": "outputs/tddft_Ph_singlets.txt",
+   "sha256": "e631bd9dab41d38b357adfcd7508bbcdbb175d2014bf698e47c64fbbb5a8498d",
+   "kind": "analysis_output",
+   "origin": "derived_analysis",
+   "description": "Ph-mP singlet state table extract"
+  },
+  {
+   "id": "art_td_sing_na",
+   "path": "outputs/tddft_Na_singlets.txt",
+   "sha256": "5bbe33b5062e6e7fe4492d9a7bc1b444df8538a7c4c8c1b14768c59a9d231c9e",
+   "kind": "analysis_output",
+   "origin": "derived_analysis",
+   "description": "Na-mP singlet state table extract"
+  },
+  {
+   "id": "art_td_sing_an",
+   "path": "outputs/tddft_An_singlets.txt",
+   "sha256": "09b2fe6a62482fc1ece017c4cac45b2a964953ea4292dab3d121df2cfd6f8a49",
+   "kind": "analysis_output",
+   "origin": "derived_analysis",
+   "description": "An-mP singlet state table extract"
+  },
+  {
+   "id": "art_td_sing_py",
+   "path": "outputs/tddft_Py_singlets.txt",
+   "sha256": "47c5aa1dcee23cd2f74fae88bb669d2b32e1bdb137e6082a4f7d1c5e9ec16fb3",
+   "kind": "analysis_output",
+   "origin": "derived_analysis",
+   "description": "Py-mP singlet state table extract"
+  },
+  {
+   "id": "art_td_trip_ph",
+   "path": "outputs/tddft_Ph_triplets.txt",
+   "sha256": "ef8aab0d57f185276d1bb29f1bce30b7eb256b22a3c440389024a6e800538243",
+   "kind": "analysis_output",
+   "origin": "derived_analysis",
+   "description": "Ph-mP triplet state table extract"
+  },
+  {
+   "id": "art_td_trip_na",
+   "path": "outputs/tddft_Na_triplets.txt",
+   "sha256": "f6d743f38fe4bca600a420caacb9836bbc1518f3a3bf362cab52b9bc0aa85b56",
+   "kind": "analysis_output",
+   "origin": "derived_analysis",
+   "description": "Na-mP triplet state table extract"
+  },
+  {
+   "id": "art_td_trip_an",
+   "path": "outputs/tddft_An_triplets.txt",
+   "sha256": "6ac8f2eba4428cf91c4eef005e022ef4ec55d7cec4a6088f3432c2698b1e2a88",
+   "kind": "analysis_output",
+   "origin": "derived_analysis",
+   "description": "An-mP triplet state table extract"
+  },
+  {
+   "id": "art_td_trip_py",
+   "path": "outputs/tddft_Py_triplets.txt",
+   "sha256": "5fa2b6afee4d63448288e005fab230c80d860e3a8c107f44c5c44e9145ce47d9",
+   "kind": "analysis_output",
+   "origin": "derived_analysis",
+   "description": "Py-mP triplet state table extract"
+  },
+  {
+   "id": "art_td_nto_ph",
+   "path": "outputs/tddft_Ph_nto.txt",
+   "sha256": "c24ef16c9d4875e04389b25d45feba9fc3e9e1bf0cbf79d395cabdd81d658d80",
+   "kind": "analysis_output",
+   "origin": "derived_analysis",
+   "description": "Ph-mP NTO blocks extract (20 singlet states)"
+  },
+  {
+   "id": "art_td_nto_na",
+   "path": "outputs/tddft_Na_nto.txt",
+   "sha256": "b5e6faa48215fc7e92525993c001868cc91fe0187475b18dd91fe944991b2c15",
+   "kind": "analysis_output",
+   "origin": "derived_analysis",
+   "description": "Na-mP NTO blocks extract"
+  },
+  {
+   "id": "art_td_nto_an",
+   "path": "outputs/tddft_An_nto.txt",
+   "sha256": "a75f8e46822d95358ba9dfa0f4747c95e2705b5fd240640e34df34c15e319386",
+   "kind": "analysis_output",
+   "origin": "derived_analysis",
+   "description": "An-mP NTO blocks extract"
+  },
+  {
+   "id": "art_td_nto_py",
+   "path": "outputs/tddft_Py_nto.txt",
+   "sha256": "9f170b5b254a9b9645593c99b1dd13edd9c3855cc9c045e4987d08262e2fe7f2",
+   "kind": "analysis_output",
+   "origin": "derived_analysis",
+   "description": "Py-mP NTO blocks extract"
+  },
+  {
+   "id": "art_td_spec_ph",
+   "path": "outputs/tddft_Ph_spectrum.txt",
+   "sha256": "73f73fe73b3b05c5a874560231febf095d2ebee963c4ffe8b44586afb183312a",
+   "kind": "analysis_output",
+   "origin": "derived_analysis",
+   "description": "Ph-mP absorption/CD spectrum extract (fosc)"
+  },
+  {
+   "id": "art_td_spec_na",
+   "path": "outputs/tddft_Na_spectrum.txt",
+   "sha256": "f37d8aa42190403dd832ffef1d6177bccf779425bb7fc2e75cbd95e9bbc66cc8",
+   "kind": "analysis_output",
+   "origin": "derived_analysis",
+   "description": "Na-mP spectrum extract"
+  },
+  {
+   "id": "art_td_spec_an",
+   "path": "outputs/tddft_An_spectrum.txt",
+   "sha256": "63128c37aaef5112bcacf851f505774821695e18617e84622f3146b83a66fce0",
+   "kind": "analysis_output",
+   "origin": "derived_analysis",
+   "description": "An-mP spectrum extract"
+  },
+  {
+   "id": "art_td_spec_py",
+   "path": "outputs/tddft_Py_spectrum.txt",
+   "sha256": "b119586349436d78d98befe1244c090566f4b82691b8b8363e0acfa4e5db705d",
+   "kind": "analysis_output",
+   "origin": "derived_analysis",
+   "description": "Py-mP spectrum extract"
+  },
+  {
+   "id": "art_fosc",
+   "path": "outputs/singlet_fosc_summary.json",
+   "sha256": "d24381294c89eaaf373d23ac612a2d5e59b7ae1f3b63efa48a16cedbbe44bebb",
+   "kind": "analysis_output",
+   "origin": "derived_analysis",
+   "description": "Lowest 12 singlet energies, wavelengths, oscillator strengths per molecule"
+  },
+  {
+   "id": "art_frag",
+   "path": "outputs/frag_maps.json",
+   "sha256": "f35c3eb85a9a4ebfc0e99f6177e3d278de6b0b007fd755344ffe0a817f1564ff",
+   "kind": "analysis_output",
+   "origin": "derived_analysis",
+   "description": "Per-atom fragment labels: shared scaffold vs variable aromatic group (RDKit MCS)"
+  },
+  {
+   "id": "art_frag_sum",
+   "path": "outputs/fragment_map_summary.json",
+   "sha256": "7bae476df8c8ab2b99df7360b99a44473eb7bc20db3beef77ee22d3e365bef6a",
+   "kind": "analysis_output",
+   "origin": "derived_analysis",
+   "description": "MCS fragment summary (36 shared heavy atoms; variable group 0/4/8/10 atoms)"
+  },
+  {
+   "id": "art_dih",
+   "path": "outputs/linkage_dihedrals.json",
+   "sha256": "117c1414ec63ee05dc489140b82a08380c2fff1f8564ee8db7be6f35a26e95a2",
+   "kind": "analysis_output",
+   "origin": "derived_analysis",
+   "description": "Inter-ring dihedral angles at appended-group/scaffold linkages"
+  },
+  {
+   "id": "art_analysis",
+   "path": "outputs/state_spatial_analysis.json",
+   "sha256": "c0341ef3c8944d0e3e7e8622ca455cab642bbf2f901e76bd568bcdadebf0fc49",
+   "kind": "analysis_output",
+   "origin": "derived_analysis",
+   "description": "Master spatial/state analysis JSON (job_6429c10df1834838b34c02523e2fd2ad)"
+  },
+  {
+   "id": "art_table",
+   "path": "outputs/state_spatial_table.csv",
+   "sha256": "0038f413f4aad258ea8984d5026a27c697ac8a2793339c7d5b76d35dfe47ffc8",
+   "kind": "analysis_output",
+   "origin": "derived_analysis",
+   "description": "Concise state/spatial CSV table"
+  },
+  {
+   "id": "art_code_struct",
+   "path": "code/gen_structures.py",
+   "sha256": "fafd070c4394878f39c6c5c0bd87435470826fcbcd8e5a994de98eea73bcb962",
+   "kind": "analysis_code",
+   "origin": "derived_analysis",
+   "description": "RDKit ETKDG3+MMFF94 structure generation program"
+  },
+  {
+   "id": "art_code_xyz",
+   "path": "code/sdf_to_xyz.py",
+   "sha256": "a98035d5e72d8d094814952c75e2926518960c16a558806b751110b7c56de1e5",
+   "kind": "analysis_code",
+   "origin": "derived_analysis",
+   "description": "SDF->XYZ conversion program"
+  },
+  {
+   "id": "art_code_frag",
+   "path": "code/prototype_fragments.py",
+   "sha256": "4a6f3cafc7fe6b5ed938929a9abbabd6aaa6343ed60e558dad3bde123e4e0ed1",
+   "kind": "analysis_code",
+   "origin": "derived_analysis",
+   "description": "MCS fragment-labeling program"
+  },
+  {
+   "id": "art_code_main",
+   "path": "code/state_spatial_analysis.py",
+   "sha256": "84a1c0fd9daf18d28b30e5872edff6abfe45e6a8c5c9ff5ebfd5d746cf75b809",
+   "kind": "analysis_code",
+   "origin": "derived_analysis",
+   "description": "Mulliken/NTO state-character analysis program"
+  },
+  {
+   "id": "art_struct_sum",
+   "path": "outputs/structure_generation_summary.json",
+   "sha256": "a27cb5e216c52ff6849229597df39368fdd280140142d20ca44dcae2e4ce0247",
+   "kind": "analysis_output",
+   "origin": "derived_analysis",
+   "description": "Structure generation summary (formulas verified)"
+  },
+  {
+   "id": "art_xyz_sum",
+   "path": "outputs/xyz_conversion_summary.json",
+   "sha256": "7f3a35ebe895cd76c08aae664de7436d9f4ddf7b3994e1a015ba3abd0f71ad63",
+   "kind": "analysis_output",
+   "origin": "derived_analysis",
+   "description": "XYZ conversion summary"
+  }
+ ],
+ "conclusion": {
+  "answer": "At the level of molecular electronic evidence, triplet excitation can connect to S1 in all four molecules through a ladder of same-parentage states: the vertical T1 (2.77/2.77/2.02/2.27 eV for Ph/Na/An/Py) and a nearby T2 (2.87-3.21 eV, always 0.26-0.57 eV below the vertical S1 at 3.13-3.55 eV) are built from the same HOMO->LUMO orbital pair that forms S1 (S1 leading NTO occupation 0.96-1.00 on HOMO->LUMO; T1 leading configuration weight 0.47-0.83 on the identical pair, with an additional HOMO-1->LUMO component in An/Py). Aromatic substitution acts on this account in two traceable ways: growing the appended ring from phenyl to naphthyl to anthracenyl to pyrenyl transfers 0% -> 15.8% -> 57.8% -> 49.2% of the LUMO/S1-acceptor density onto the appended group while the core keeps the largest single acceptor share, and it lowers T1 by up to 0.75 eV; simultaneously, the torsion of the appended group at the linker (36/55/79-101/53 deg) modulates S1 brightness (f 0.97/0.78/0.066/0.69) and the S1-T1 gap (0.78/0.72/1.11/0.89 eV), so the structural relationship is governed by appended-group conjugation/planarity rather than a monotonic size rule. All numbers are vertical TDA/B3LYP/def2-SVP values at each molecule's own S0 minimum; they support electronic feasibility only and do not establish RISC/ISC rates.",
+  "assessment": "supported",
+  "claim_ids": [
+   "claim_state_account",
+   "claim_spatial_anchor",
+   "claim_substitution_effect",
+   "claim_not_monotonic",
+   "claim_scope_rates"
+  ],
+  "scope": "Isolated-molecule vertical electronic states at common S0 reference geometries of the four full molecules; TDA/TD-DFT (B3LYP/def2-SVP, RIJCOSX, gas phase) with NTO spatial analysis and Mulliken fragment populations. Relaxed excitation energies, solution/solid-state effects, spin-orbit coupling, and kinetics are outside the computed scope.",
+  "remaining_questions": "Full TDDFT (non-TDA) triplet energies and root-level NTOs for triplet roots; relaxed T1/S1 geometries and adiabatic gaps; solvent (THF) vertical shifts; explicit spin-orbit coupling matrix elements between the identified T2/S1 pair; conformational sampling of the twisted An pendant. These would refine, but are not required for, the electronic account given here."
+ },
+ "resources": {
+  "engine_starts": 26,
+  "wall_seconds": 25454.0,
+  "allocated_core_hours": 84.6,
+  "measurement_basis": "Sum over all 26 managed jobs of recorded duration_seconds x requested cpu_cores, from outputs/execution_jobs/<job_id>/status.json and request.json: 4 S0 optimizations (12 cores, 2389-8707 s each), 4 vertical TDDFT/TDA jobs (12 cores, 705-1264 s), 4 orca_2json exports, 6 smoke/validation native jobs, 8 managed analysis/structure jobs (2-4 cores); total wall time 25454 s (7.07 h) across jobs, 84.6 allocated core-hours."
+ },
+ "limitations": [
+  "Vertical TDA energies and oscillator strengths at B3LYP/def2-SVP carry method uncertainties of ~0.15-0.2 eV (energies) and semi-quantitative intensities; fine root orderings between molecules are not resolved beyond that level.",
+  "Triplet roots were computed with the Tamm-Dancoff approximation; no full-TDDFT cross-check of triplet energies was performed.",
+  "ORCA printed NTOs for the 20 singlet roots only; triplet spatial character is taken from the printed TDA excitation vectors (weights >= 0.01) rather than triplet NTOs.",
+  "No frequency/Hessian verification of the four S0 minima (cost tradeoff); optimization convergence is established by ORCA TightOpt criteria only.",
+  "Mulliken fragment populations depend on the partitioning scheme; shares are normalized and cross-checked but remain method-defined descriptors.",
+  "Gas phase only; the THF 1e-5 M measurement context in problem_context.json was deliberately not imposed as a computational solvent.",
+  "Conformational space: one minimum per molecule from MMFF-relaxed ETKDG start; the twisted An pendant may have alternative conformers not sampled.",
+  "Spin-orbit coupling, relaxed excited-state surfaces, and any kinetic quantities were not computed (out of scope)."
+ ],
+ "failure_report": {
+  "missing_inputs_or_failed_steps": "No missing inputs. Two failed attempts retained: (1) first ORCA smoke submission job_5781223fb3f24d098185b111b01884e6 failed with INPUT ERROR (comment-line text parsed as keywords, exit 4); (2) an early RDKit-based managed structure job failed on RDKit API signatures (EmbedMolecule/MMFFOptimizeMolecule argument mismatch) before the corrected program ran; both were diagnosed from logs and corrected without changing the scientific plan.",
+  "attempt_record_ids": [
+   "calc_failed_smoke"
+  ],
+  "evidence_ids": [
+   "art_fail_log"
+  ],
+  "release_condition": "All four required molecules have converged S0 geometries, converged vertical TDA singlet+triplet manifolds with NTO spatial analysis, and fragment-resolved character; no outstanding failed step blocks the conclusions."
+ }
+}

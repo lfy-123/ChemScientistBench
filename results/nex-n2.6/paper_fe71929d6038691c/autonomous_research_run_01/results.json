@@ -1,0 +1,373 @@
+{
+  "schema_version": "research-submission/v1-20261014",
+  "hypotheses": [
+    {
+      "hypothesis_id": "H1",
+      "statement": "The accessible ligand-handedness arrangements of the intact [{RuCl(BIPHEP)}2(mu-Cl)3]- anion (homochiral (R,R)/(S,S) and meso (R,S)) are thermodynamically equivalent (isoenergetic) at approximately 298 K.",
+      "status": "rejected"
+    },
+    {
+      "hypothesis_id": "H2",
+      "statement": "The homochiral C2-symmetric arrangement found in the experimental salt is the thermodynamically preferred arrangement of the isolated anion at 298 K.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H3",
+      "statement": "The preference has a steric molecular origin: opposite-handedness (meso) ligands are forced into phenyl-H contact across the Ru2(mu-Cl)3 core, while same-handedness ligands interleave without collision.",
+      "status": "supported"
+    },
+    {
+      "hypothesis_id": "H4",
+      "statement": "The supplied crystal contains a racemic collection of homochiral anions: each anion has two ligands of the same axial sense, and the centrosymmetric space group generates the enantiomeric anion.",
+      "status": "supported"
+    }
+  ],
+  "investigations": [
+    {
+      "investigation_id": "INV1",
+      "purpose": "Recover the complete intact anion, counterion and solvent content from structure_03.cif using the crystallographic symmetry, and assign the axial handedness of each BIPHEP ligand.",
+      "method": "Managed Python analysis (runtime core, numpy): hand-rolled CIF parser, application of the 8 C 2/c symmetry operations, deduplication, periodic connectivity analysis, connected-component molecular identification, biphenyl ring/topology perception, CIP-style axial-chirality assignment from the signed C2-C1-C1'-C2' projection angle, crystallographic C2-axis localization by rotational superposition, and N-H...Cl hydrogen-bond detection.",
+      "status": "completed",
+      "artifact_paths": [
+        "code/build_candidates.py",
+        "outputs/execution_jobs/job_4fd36c823c2b469d85904adab8de22b2/outputs/results/crystal_analysis.json",
+        "outputs/execution_jobs/job_4fd36c823c2b469d85904adab8de22b2/outputs/structures/anion_homo_crystal.xyz",
+        "outputs/execution_jobs/job_4fd36c823c2b469d85904adab8de22b2/outputs/structures/anion_meso.xyz",
+        "outputs/execution_jobs/job_4fd36c823c2b469d85904adab8de22b2/outputs/structures/anion_meso_flip.xyz",
+        "outputs/execution_jobs/job_4fd36c823c2b469d85904adab8de22b2/outputs/structures/cation_crystal.xyz"
+      ],
+      "outcome": "624 atoms expanded from 79 asymmetric-unit sites; 4 intact anions (Ru2Cl5P4C72H56, 139 atoms) + 4 diethylammonium cations; the listed 4 ether solvent molecules have no resolved coordinates and were not invented. Each anion is exactly C2-symmetric (superposition rmsd 0.000 A about the axis through bridging Cl1), so its two BIPHEP ligands have the same axial sense (both assigned S with the convention used here; biphenyl torsion +72.78 deg, inter-ring angle 67.5 deg). Diethylammonium forms N-H...Cl hydrogen bonds to terminal chlorides (H...Cl 2.418 A, 161.4 deg).",
+      "next_decision": "Use the recovered homochiral anion as the DFT starting geometry; construct the meso (R,S) alternative for comparison."
+    },
+    {
+      "investigation_id": "INV2",
+      "purpose": "Generate relaxed starting geometries for the stereochemical candidates before DFT.",
+      "method": "GFN2-xTB geometry optimizations (tight) through the managed optimize_geometry Action (backend xtb), charge -1, unpaired electrons 0, on the crystal-derived homochiral anion and on constructed meso candidates.",
+      "status": "completed",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_1d6d3838ecc444d392d58dbe15fe4517/outputs/optimize_geometry/xtb/722c11eceeee/xtbopt.xyz",
+        "outputs/execution_jobs/job_cb32d1f82cb34b2991cf9ea7d9921515/outputs/optimize_geometry/xtb/df42e0fbb9d0/xtbopt.xyz",
+        "outputs/execution_jobs/job_f786fb7ebc214c52b63d5b081e31a4ed/outputs/optimize_geometry/xtb/18568f9fdaa4/xtbopt.xyz"
+      ],
+      "outcome": "Homochiral and mirror-built meso candidates relaxed (xTB energies -222.5979 and -222.5761 Eh); the flip-built meso candidate from the crystal collapsed to a chemically broken structure (+224 kcal/mol) and was discarded.",
+      "next_decision": "Proceed to DFT optimization of the homochiral and mirror-meso candidates."
+    },
+    {
+      "investigation_id": "INV3",
+      "purpose": "Diagnose why the first meso relaxation produced an unphysical structure and build better meso starting geometries from the relaxed homochiral DFT structure.",
+      "method": "Managed Python analysis (runtime core, numpy): minimum nonbonded H...H distances, C-H bond integrity (H...C distances), Ru-P/Ru-Ru metrics, construction of two new meso candidates (RuP2-plane flip of one ligand; sigma-mirror of one half) with clash screening.",
+      "status": "completed",
+      "artifact_paths": [
+        "code/diagnose_build_meso.py",
+        "outputs/execution_jobs/job_1d91e52daedc4822ae65abf46ab6b943/outputs/results/meso_diagnosis.json",
+        "outputs/execution_jobs/job_1d91e52daedc4822ae65abf46ab6b943/outputs/structures/anion_meso_flipH.xyz",
+        "outputs/execution_jobs/job_1d91e52daedc4822ae65abf46ab6b943/outputs/structures/anion_meso_mirrorH.xyz"
+      ],
+      "outcome": "Confirmed the failed meso relaxations had broken two C-H bonds and formed an H-H unit (H39/H110 have no carbon within 2.65/2.74 A in the xTB structure and 3.66/2.95 A in the DFT structure); the relaxed homochiral structure is intact (min nonbonded H...H 2.336 A). New constructions from the relaxed homo structure still clash strongly (flip 0.607 A, mirror 0.170 A closest contact), but the xTB relaxation of the flip variant (xtb_flipH) succeeded and gave an intact, essentially clash-free meso (R,S) structure (min nonbonded H...H 2.182 A, ligand torsions +74.9/-72.2 deg).",
+      "next_decision": "Use the xTB-relaxed flip variant as the DFT starting geometry for the meso isomer; do not use the H2-forming structures."
+    },
+    {
+      "investigation_id": "INV4",
+      "purpose": "Optimize the homochiral anion and obtain its frequencies and 298 K thermochemistry with DFT.",
+      "method": "ORCA 6.1.1 native job: PBE0-D3BJ/def2-SVP, RIJCOSX, TightSCF, Opt + AnFreq, charge -1, singlet, 24 cores; the optimization converged but the in-job analytical Hessian exceeded the job memory limit and was killed, so the frequency stage was rerun separately (INV7).",
+      "status": "partial",
+      "artifact_paths": [
+        "code/orca_optfreq_homo.inp",
+        "outputs/execution_jobs/job_4359820bf2fb42d08a36650a62ff0259/input.xyz",
+        "outputs/execution_jobs/job_4359820bf2fb42d08a36650a62ff0259/stdout.log"
+      ],
+      "outcome": "Optimization converged (E = -6626.743882010180 Eh). The analytical Hessian stage of the same job was terminated by the 81920 MB process-group memory limit; the optimized geometry was preserved and the frequencies were recomputed as a separate job (INV7).",
+      "next_decision": "Run frequencies as a standalone lower-parallelism/high-memory job."
+    },
+    {
+      "investigation_id": "INV5",
+      "purpose": "Optimize the mirror-built meso candidate and obtain its thermochemistry (first meso route).",
+      "method": "ORCA 6.1.1 native job: PBE0-D3BJ/def2-SVP, RIJCOSX, TightSCF, Opt + AnFreq, charge -1, singlet, 24 cores, started from the GFN2-xTB-relaxed mirror-meso geometry.",
+      "status": "failed",
+      "artifact_paths": [
+        "code/orca_optfreq_meso_mirror.inp",
+        "outputs/execution_jobs/job_d1ad694042a7437abd05c6dcb9dbf0d5/input.xyz",
+        "outputs/execution_jobs/job_d1ad694042a7437abd05c6dcb9dbf0d5/stdout.log",
+        "outputs/execution_jobs/job_3b4716202cf74136b72151e730f38508/stdout.log"
+      ],
+      "outcome": "The optimization converged, but the resulting structure is chemically broken: two C-H bonds of the BIPHEP ligands ruptured and the hydrogens formed an H-H unit (H39/H110 are 3.66/2.95 A from the nearest carbon). The structure is therefore not the intended intact anion and its energies (E = -6626.712315 Eh at SVP; +19.8 kcal/mol vs homo) are not usable as the meso isomer energy. The subsequent analytical-Hessian stage was also killed by the memory limit. Preserved as a failed attempt.",
+      "next_decision": "Rebuild the meso candidate with a clash-free starting geometry (INV3/INV6)."
+    },
+    {
+      "investigation_id": "INV6",
+      "purpose": "Optimize the rebuilt meso (R,S) candidate (RuP2-flip construction, xTB-relaxed) with DFT.",
+      "method": "ORCA 6.1.1 native job: PBE0-D3BJ/def2-SVP, RIJCOSX, TightSCF, Opt, charge -1, singlet, 24 cores, started from the xTB-relaxed flip variant.",
+      "status": "completed",
+      "artifact_paths": [
+        "code/orca_opt_meso_flipH.inp",
+        "outputs/execution_jobs/job_813bbafa825e44a9b9091ff7d73ac8d2/input.xyz",
+        "outputs/execution_jobs/job_813bbafa825e44a9b9091ff7d73ac8d2/stdout.log",
+        "outputs/execution_jobs/job_8523fde469f946a48d29a49e25ede117/outputs/results/check_dft_meso_flipH.json"
+      ],
+      "outcome": "Converged (E = -6626.737672111451 Eh). Post-optimization verification confirms an intact intact anion: 3 bridging + 2 terminal chlorides, Ru-P 2.248-2.264 A, Ru-Ru 3.318 A, min nonbonded H...H 2.179 A, no broken C-H, ligand axial descriptors S (+69.8 deg) and R (-67.7 deg) - a genuine meso (R,S) minimum.",
+      "next_decision": "Compute frequencies and single-point energies for both isomers."
+    },
+    {
+      "investigation_id": "INV7",
+      "purpose": "Obtain harmonic frequencies and 298 K thermochemistry for the homochiral anion.",
+      "method": "ORCA 6.1.1 native job: PBE0-D3BJ/def2-SVP, RIJCOSX, TightSCF, AnFreq, charge -1, singlet, 6 cores with 112640 MB job memory (settings chosen after the 24-core Hessian exceeded its memory limit).",
+      "status": "completed",
+      "artifact_paths": [
+        "code/orca_freq_homo.inp",
+        "outputs/execution_jobs/job_6c393a8fb9e24e238b7b042fb8c84093/stdout.log",
+        "outputs/execution_jobs/job_6c393a8fb9e24e238b7b042fb8c84093/input.hess"
+      ],
+      "outcome": "Normal termination; 417 frequencies, 0 imaginary modes (true minimum); ZPE 1.07933664 Eh; G(298.15 K) = -6625.75983295 Eh.",
+      "next_decision": "Repeat for the meso isomer."
+    },
+    {
+      "investigation_id": "INV8",
+      "purpose": "Obtain harmonic frequencies and 298 K thermochemistry for the meso anion.",
+      "method": "ORCA 6.1.1 native job: PBE0-D3BJ/def2-SVP, RIJCOSX, TightSCF, AnFreq, charge -1, singlet, 6 cores, 112640 MB job memory, on the INV6 optimized geometry.",
+      "status": "completed",
+      "artifact_paths": [
+        "code/orca_freq_meso.inp",
+        "outputs/execution_jobs/job_e72bf32df42041b0b0d2c44e1857051a/stdout.log",
+        "outputs/execution_jobs/job_e72bf32df42041b0b0d2c44e1857051a/input.hess"
+      ],
+      "outcome": "Normal termination; 417 frequencies, 0 imaginary modes (true minimum); ZPE 1.07937112 Eh; G(298.15 K) = -6625.75337446 Eh.",
+      "next_decision": "Combine with single-point energies for the final comparison."
+    },
+    {
+      "investigation_id": "INV9",
+      "purpose": "Refine the electronic energy difference between the two isomers with a larger basis.",
+      "method": "ORCA 6.1.1 native single points: PBE0-D3BJ/def2-TZVPP, RIJCOSX, TightSCF, charge -1, singlet, 8 cores, on both def2-SVP-optimized geometries.",
+      "status": "completed",
+      "artifact_paths": [
+        "code/orca_sp_tz_homo.inp",
+        "code/orca_sp_tz_meso_flipH.inp",
+        "outputs/execution_jobs/job_80750238fcad448c9c5128efe2731d1e/stdout.log",
+        "outputs/execution_jobs/job_097fcb865e124620b5c242b0d6cd8703/stdout.log"
+      ],
+      "outcome": "Homo E = -6630.920488620592 Eh; meso E = -6630.914342923819 Eh; dE(electronic, TZVPP) = +16.14 kJ/mol (meso higher). D3 dispersion contribution to the difference: -7.96 kJ/mol (the strained meso gains more dispersion), i.e. the dispersion-free difference is ~24.1 kJ/mol.",
+      "next_decision": "Cross-check with a second functional."
+    },
+    {
+      "investigation_id": "INV10",
+      "purpose": "Check the functional dependence of the isomer energy difference.",
+      "method": "ORCA 6.1.1 native single points: B3LYP-D3BJ/def2-TZVPP, RIJCOSX, TightSCF, charge -1, singlet, 8 cores, on both def2-SVP-optimized geometries.",
+      "status": "completed",
+      "artifact_paths": [
+        "code/orca_sp_b3lyp_homo.inp",
+        "code/orca_sp_b3lyp_meso.inp",
+        "outputs/execution_jobs/job_c1a4d2fc612241f3a55fa292dd5edfce/stdout.log",
+        "outputs/execution_jobs/job_57a97eeb5128457a8641e1188cbf0e33/stdout.log"
+      ],
+      "outcome": "Homo E = -6633.478815498322 Eh; meso E = -6633.473179472913 Eh; dE(electronic, B3LYP-D3BJ/def2-TZVPP) = +14.80 kJ/mol - consistent with PBE0-D3BJ (+16.14 kJ/mol).",
+      "next_decision": "Combine all quantities into the final 298 K equilibrium comparison."
+    },
+    {
+      "investigation_id": "INV11",
+      "purpose": "Combine frequencies and single-point energies into the 298 K Gibbs-energy comparison and Boltzmann populations of the handedness arrangements.",
+      "method": "Managed Python analysis (runtime core): parses the six ORCA logs; dG(298) = [E_TZVPP(meso) - E_TZVPP(homo)] + [G_thermal,SVP(meso) - G_thermal,SVP(homo)]; Boltzmann weights with degeneracy 2 for the homochiral arrangement ((R,R) and (S,S) enantiomers) and 1 for the meso arrangement.",
+      "status": "completed",
+      "artifact_paths": [
+        "code/final_analysis.py",
+        "outputs/execution_jobs/job_aeb09ca66ada45448f6925969a119ab6/outputs/results/final_thermo.json"
+      ],
+      "outcome": "dG(298 K) = +16.88 kJ/mol (+4.03 kcal/mol) for meso relative to homochiral. Boltzmann populations at 298.15 K: homochiral arrangements 99.94% ((R,R)+(S,S) combined), meso 0.056%; homochiral:meso ratio ~1800:1. Thermal-correction difference is only +0.74 kJ/mol, so the preference is electronic (steric) in origin.",
+      "next_decision": "Write the report; relate to the crystal structure and salt environment."
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "E1",
+      "investigation_ids": ["INV1"],
+      "description": "Experimental salt structure (structure_03.cif, C 2/c, Z = 4, measured at 183.1 K): symmetry-expanded components and intramolecular descriptors of the intact anion.",
+      "artifact_paths": [
+        "data/inputs/crystal_structures/structure_03.cif",
+        "outputs/execution_jobs/job_4fd36c823c2b469d85904adab8de22b2/outputs/results/crystal_analysis.json"
+      ],
+      "quantities": [
+        {"name": "anion_C2_superposition_rmsd", "value": 0.0, "unit": "A", "conditions": "crystal structure, 183 K", "definition": "rmsd of the anion onto its 180-degree-rotation image about the axis through bridging Cl1 and the Ru-Ru midpoint; 0 means the anion is exactly C2-symmetric"},
+        {"name": "biphenyl_torsion_per_ligand", "value": 72.78, "unit": "deg", "conditions": "crystal structure, 183 K", "definition": "C2-C1-C1'-C2' dihedral magnitude of each BIPHEP backbone; both ligands have the same sign (same axial sense)"},
+        {"name": "Ru_Ru_distance", "value": 3.32, "unit": "A", "conditions": "crystal structure, 183 K", "definition": "distance between the two Ru(II) centers of the face-sharing core"},
+        {"name": "Ru_P_distance", "value": 2.273, "unit": "A", "conditions": "crystal structure, 183 K", "definition": "mean Ru-P bond length (four bonds: 2.270-2.276 A)"},
+        {"name": "Ru_Cl_bridging_range", "value": 2.406, "unit": "A", "conditions": "crystal structure, 183 K", "definition": "Ru-Cl bridging bond lengths span 2.406-2.534 A (Cl1 axial bridge 2.406 x2; Cl4 pair 2.470/2.534)"},
+        {"name": "Ru_Cl_terminal", "value": 2.414, "unit": "A", "conditions": "crystal structure, 183 K", "definition": "Ru-Cl terminal bond length (Cl3 on each Ru)"},
+        {"name": "NH_Cl_hydrogen_bond", "value": 2.418, "unit": "A", "conditions": "crystal structure, 183 K", "definition": "shortest diethylammonium N-H...Cl contact (H...Cl), angle N-H-Cl = 161.4 deg, to a terminal chloride"}
+      ]
+    },
+    {
+      "evidence_id": "E2",
+      "investigation_ids": ["INV3"],
+      "description": "Steric-clash screening of constructed meso arrangements and the integrity failure of naive meso relaxations.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_1d91e52daedc4822ae65abf46ab6b943/outputs/results/meso_diagnosis.json",
+        "outputs/execution_jobs/job_d1ad694042a7437abd05c6dcb9dbf0d5/input.xyz"
+      ],
+      "quantities": [
+        {"name": "min_nonbonded_HH_constructed_flip", "value": 0.607, "unit": "A", "conditions": "RuP2-flip meso construction from the relaxed homochiral structure (before relaxation)", "definition": "shortest interligand H...H distance in the constructed model"},
+        {"name": "min_nonbonded_HH_constructed_mirror", "value": 0.17, "unit": "A", "conditions": "sigma-mirror meso construction from the relaxed homochiral structure (before relaxation)", "definition": "shortest interligand H...H distance in the constructed model"},
+        {"name": "broken_CH_bonds_failed_meso_relaxation", "value": 2, "unit": "count", "conditions": "after DFT relaxation of the mirror-meso candidate (PBE0-D3BJ/def2-SVP)", "definition": "number of hydrogens with no carbon within 1.35 A (C-H bonds ruptured; the pair forms an H-H unit)"}
+      ]
+    },
+    {
+      "evidence_id": "E3",
+      "investigation_ids": ["INV4", "INV6", "INV7", "INV8"],
+      "description": "Both isomers are genuine minima at PBE0-D3BJ/def2-SVP (no imaginary frequencies) with intact coordination spheres; structural contrast between them.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_6c393a8fb9e24e238b7b042fb8c84093/stdout.log",
+        "outputs/execution_jobs/job_e72bf32df42041b0b0d2c44e1857051a/stdout.log",
+        "outputs/execution_jobs/job_8523fde469f946a48d29a49e25ede117/outputs/results/check_dft_meso_flipH.json",
+        "outputs/execution_jobs/job_e991b93d630444f6a66023500802ef02/outputs/results/dft_analysis.json"
+      ],
+      "quantities": [
+        {"name": "imaginary_frequencies_homo", "value": 0, "unit": "count", "conditions": "PBE0-D3BJ/def2-SVP analytical Hessian, 417 modes", "definition": "number of frequencies below -20 cm-1 for the homochiral isomer"},
+        {"name": "imaginary_frequencies_meso", "value": 0, "unit": "count", "conditions": "PBE0-D3BJ/def2-SVP analytical Hessian, 417 modes", "definition": "number of frequencies below -20 cm-1 for the meso isomer"},
+        {"name": "min_interligand_HH_homo", "value": 2.336, "unit": "A", "conditions": "PBE0-D3BJ/def2-SVP optimized homochiral structure", "definition": "shortest nonbonded H...H contact between the two BIPHEP ligands"},
+        {"name": "min_interligand_HH_meso", "value": 2.179, "unit": "A", "conditions": "PBE0-D3BJ/def2-SVP optimized meso structure", "definition": "shortest nonbonded H...H contact between the two BIPHEP ligands"},
+        {"name": "Ru_Ru_homo", "value": 3.271, "unit": "A", "conditions": "PBE0-D3BJ/def2-SVP optimized homochiral structure", "definition": "Ru...Ru distance"},
+        {"name": "Ru_Ru_meso", "value": 3.318, "unit": "A", "conditions": "PBE0-D3BJ/def2-SVP optimized meso structure", "definition": "Ru...Ru distance"},
+        {"name": "biphenyl_torsions_homo", "value": 63.1, "unit": "deg", "conditions": "PBE0-D3BJ/def2-SVP optimized homochiral structure", "definition": "C2-C1-C1'-C2' dihedral magnitudes: +63.12 and +63.09 deg (same sign, homochiral)"},
+        {"name": "biphenyl_torsions_meso", "value": 68.7, "unit": "deg", "conditions": "PBE0-D3BJ/def2-SVP optimized meso structure", "definition": "C2-C1-C1'-C2' dihedral magnitudes: +69.76 (S) and -67.66 (R) deg (opposite signs, meso)"}
+      ]
+    },
+    {
+      "evidence_id": "E4",
+      "investigation_ids": ["INV9", "INV10"],
+      "description": "Single-point electronic energy differences with two functionals and the triple-zeta basis, with the D3 dispersion decomposition.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_80750238fcad448c9c5128efe2731d1e/stdout.log",
+        "outputs/execution_jobs/job_097fcb865e124620b5c242b0d6cd8703/stdout.log",
+        "outputs/execution_jobs/job_c1a4d2fc612241f3a55fa292dd5edfce/stdout.log",
+        "outputs/execution_jobs/job_57a97eeb5128457a8641e1188cbf0e33/stdout.log",
+        "outputs/execution_jobs/job_aeb09ca66ada45448f6925969a119ab6/outputs/results/final_thermo.json"
+      ],
+      "quantities": [
+        {"name": "dE_elec_PBE0_D3BJ_def2TZVPP", "value": 16.14, "unit": "kJ/mol", "conditions": "single points on def2-SVP geometries, gas phase", "definition": "E(meso) - E(homochiral), electronic energy"},
+        {"name": "dE_elec_B3LYP_D3BJ_def2TZVPP", "value": 14.8, "unit": "kJ/mol", "conditions": "single points on def2-SVP geometries, gas phase", "definition": "E(meso) - E(homochiral), electronic energy"},
+        {"name": "dE_dispersion_PBE0_D3BJ_def2TZVPP", "value": -7.96, "unit": "kJ/mol", "conditions": "single points on def2-SVP geometries, gas phase", "definition": "D3 dispersion contribution to E(meso) - E(homochiral); negative means the meso isomer gains more dispersion stabilization"}
+      ]
+    },
+    {
+      "evidence_id": "E5",
+      "investigation_ids": ["INV7", "INV8", "INV11"],
+      "description": "298 K Gibbs-energy comparison and Boltzmann populations of the handedness arrangements for the isolated anion.",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_aeb09ca66ada45448f6925969a119ab6/outputs/results/final_thermo.json"
+      ],
+      "quantities": [
+        {"name": "dG_298K_meso_minus_homochiral", "value": 16.88, "unit": "kJ/mol", "conditions": "298.15 K, isolated gas-phase anion, 1 bar standard state; TZVPP electronic energies with SVP thermal corrections", "definition": "G(meso R,S) - G(homochiral); arithmetic: [E_TZVPP(meso) - E_TZVPP(homo)] + [G_corr,SVP(meso) - G_corr,SVP(homo)] = 16.14 + 0.74 kJ/mol"},
+        {"name": "dG_298K_meso_minus_homochiral", "value": 4.033, "unit": "kcal/mol", "conditions": "298.15 K, isolated gas-phase anion", "definition": "same quantity in kcal/mol"},
+        {"name": "population_homochiral_298K", "value": 99.945, "unit": "percent", "conditions": "298.15 K Boltzmann distribution over the three handedness arrangements", "definition": "combined equilibrium population of the (R,R) and (S,S) arrangements (degeneracy 2)"},
+        {"name": "population_meso_298K", "value": 0.055, "unit": "percent", "conditions": "298.15 K Boltzmann distribution over the three handedness arrangements", "definition": "equilibrium population of the (R,S) arrangement (degeneracy 1)"},
+        {"name": "ratio_homochiral_to_meso", "value": 1809, "unit": "ratio", "conditions": "298.15 K Boltzmann distribution", "definition": "combined homochiral population divided by meso population"},
+        {"name": "thermal_correction_difference", "value": 0.74, "unit": "kJ/mol", "conditions": "298.15 K, PBE0-D3BJ/def2-SVP frequencies", "definition": "G_thermal(meso) - G_thermal(homochiral); the two isomers have nearly identical thermal corrections"}
+      ]
+    },
+    {
+      "evidence_id": "E6",
+      "investigation_ids": ["INV2"],
+      "description": "xTB-level screening of the candidates (supporting evidence for the conformational search coverage).",
+      "artifact_paths": [
+        "outputs/execution_jobs/job_1d6d3838ecc444d392d58dbe15fe4517/outputs/optimize_geometry/xtb/722c11eceeee/xtbopt.xyz",
+        "outputs/execution_jobs/job_cb32d1f82cb34b2991cf9ea7d9921515/outputs/optimize_geometry/xtb/df42e0fbb9d0/xtbopt.xyz",
+        "outputs/execution_jobs/job_f786fb7ebc214c52b63d5b081e31a4ed/outputs/optimize_geometry/xtb/18568f9fdaa4/xtbopt.xyz",
+        "outputs/execution_jobs/job_bbb57b5c34c843cb91f8853306a7c912/outputs/results/check_xtb_flipH.json"
+      ],
+      "quantities": [
+        {"name": "xtb_energy_difference_mirror_meso_vs_homo", "value": 13.7, "unit": "kcal/mol", "conditions": "GFN2-xTB tight optimization", "definition": "E(mirror-meso) - E(homochiral); that relaxation broke two C-H bonds, so the value is not the intact-meso isomer energy"},
+        {"name": "xtb_energy_difference_flip_meso_vs_homo", "value": 1.0, "unit": "kcal/mol", "conditions": "GFN2-xTB tight optimization", "definition": "E(flip-meso) - E(homochiral) before DFT refinement; the flip variant was the only construction that relaxed to an intact, clash-free meso structure at the xTB level"}
+      ]
+    }
+  ],
+  "conclusions": [
+    {
+      "conclusion_id": "C1",
+      "statement": "The accessible ligand-handedness arrangements of the intact [{RuCl(BIPHEP)}2(mu-Cl)3]- anion are not thermodynamically equivalent at 298 K. The homochiral arrangement (both BIPHEP backbones with the same axial sense, C2 symmetry; (R,R) and (S,S) enantiomers) is preferred over the meso arrangement (opposite axial senses, one R and one S ligand) by dG(298 K) = +16.9 kJ/mol (+4.0 kcal/mol). At 298 K the Boltzmann-equilibrium population of the meso arrangement is only ~0.06%, i.e. the homochiral arrangements dominate by roughly 1800:1.",
+      "evidence_ids": ["E3", "E4", "E5"],
+      "scope_and_uncertainty": "Isolated gas-phase anion, 1 bar standard state, 298.15 K, harmonic RRHO thermochemistry at PBE0-D3BJ/def2-SVP with def2-TZVPP electronic energies. Two functionals agree within 1.4 kJ/mol (PBE0 +16.14, B3LYP +14.80 kJ/mol electronic). Estimated uncertainty of the computed dG is a few kJ/mol (basis-set effect 0.2 kJ/mol between SVP and TZVPP; thermal-correction difference 0.74 kJ/mol); the conclusion (homochiral strongly preferred, meso minor) is robust to these uncertainties. Interconversion rates and the possibility of additional higher conformers within each arrangement were not quantified."
+    },
+    {
+      "conclusion_id": "C2",
+      "statement": "Both homochiral enantiomers, (R,R) and (S,S), are exactly isoenergetic in the achiral environment of the model, so the sample-level enantiomeric composition is racemic (1:1) regardless of the diastereomeric preference. The experimental crystal is a racemic compound: each anion sits on a crystallographic 2-fold axis (homochiral ligands, superposition rmsd 0.000 A) and the inversion center of C 2/c generates the enantiomeric anion.",
+      "evidence_ids": ["E1", "E5"],
+      "scope_and_uncertainty": "Symmetry-based argument (exact within the crystallographic model and the achiral gas-phase/continuum assumption). A chiral external environment (enantiopure counterion, chiral solvent) would lift the enantiomer degeneracy; this is not present in the supplied salt."
+    },
+    {
+      "conclusion_id": "C3",
+      "statement": "The molecular origin of the preference is steric: with opposite axial senses the two BIPHEP ligands are mirror images positioned across the Ru2(mu-Cl)3 core and their phenyl substituents collide head-on (constructed models show 0.17-0.61 A H...H overlaps; the relaxed meso structure retains the shorter closest interligand H...H contact, 2.18 A vs 2.34 A for the homochiral isomer, together with a longer Ru...Ru distance, 3.318 A vs 3.271 A, and a more stretched bridging-chloride set). The homochiral C2 arrangement interleaves the two ligands diagonally and is clash-free. D3 dispersion partially compensates (-8.0 kJ/mol for the closer meso contacts) but the net preference remains ~16-17 kJ/mol. Early meso relaxations that started from the most clashing constructions collapsed by rupturing two C-H bonds and forming an H-H unit, underlining how severely strained the opposite-handedness arrangement is.",
+      "evidence_ids": ["E2", "E3", "E4"],
+      "scope_and_uncertainty": "The steric interpretation rests on the computed geometries, the contact analysis and the dispersion decomposition; a formal energy-decomposition (e.g. activation-strain) analysis was not performed. The constructed-model clash distances describe starting geometries, not stationary points."
+    },
+    {
+      "conclusion_id": "C4",
+      "statement": "Relation to the supplied salt: the observed anion is exactly the computed preferred arrangement (homochiral, C2-symmetric, both ligands with the same axial sense - assigned (S,S) with the convention used here), which supports the computational prediction. The distinction requested: (i) intramolecular relative handedness - both ligands of each anion have the SAME sense; (ii) enantiomeric composition of the sample - the crystal is racemic, containing equal amounts of the (S,S) and inversion-generated (R,R) anions; (iii) the salt environment - diethylammonium cations hydrogen-bond to terminal chlorides (N-H...H-Cl contact 2.418 A, 161.4 deg) and the crystal also lists four unlocated ether molecules. The thermodynamic comparison deliberately models the bare anion without the cation or packing.",
+      "evidence_ids": ["E1", "E5"],
+      "scope_and_uncertainty": "The isolated-ion model cannot capture packing or ion-pairing contributions; for a ~17 kJ/mol intramolecular steric preference these are unlikely to reverse the ranking, but quantitative transfer of the 99.9% population to the solid state or to solution is not claimed."
+    }
+  ],
+  "limitations": [
+    "The thermodynamic comparison models the bare, isolated anion in the gas phase at 298.15 K (1 bar standard state); the diethylammonium counterion, crystal packing and explicit solvent are excluded by design, so the computed populations describe the molecular (intramolecular) preference and not the bulk salt or a solution.",
+    "One relaxed conformation per arrangement was characterized (the homochiral conformer observed in the crystal and the lowest found meso conformer); P-phenyl rotations and other torsional substates were not exhaustively searched, so the meso energy is an upper bound within its basin and additional conformers could shift dG by a small amount.",
+    "Thermochemistry uses the harmonic rigid-rotor harmonic-oscillator approximation with def2-SVP frequencies; low-frequency modes of this large ion are approximate, although the isomer difference in thermal corrections is tiny (0.74 kJ/mol).",
+    "The first meso starting constructions were too strained and their DFT relaxations collapsed by rupturing two C-H bonds and forming an H-H unit; those structures are documented as failed attempts and are not used quantitatively. A valid meso minimum was only obtained after rebuilding the starting geometry from the relaxed homochiral structure.",
+    "The absolute R/S labels of the axial senses depend on the CIP convention implemented here (validated only by internal symmetry consistency); the homochiral-vs-meso classification and all energy differences are convention-independent.",
+    "Crystal solvent (4 ether molecules per formula unit) has no resolved coordinates in the CIF and was deliberately not modeled.",
+    "Ligand-exchange kinetics, interconversion barriers and catalytic performance are outside the scope of this task and were not computed."
+  ],
+  "reproducibility": {
+    "software": [
+      "ORCA 6.1.1 (PBE0-D3BJ and B3LYP-D3BJ, def2-SVP/def2-TZVPP with def2-ECP for Ru, RIJCOSX, TightSCF, analytic Hessians)",
+      "xTB 6.7.1 via the tblite backend (GFN2-xTB pre-optimizations)",
+      "Python 3 / numpy (managed analysis jobs): CIF symmetry expansion, molecular component perception, axial-chirality assignment, meso-candidate construction, ORCA log parsing, thermochemical comparison"
+    ],
+    "model_and_settings": "Target: intact [{RuCl(BIPHEP)}2(mu-Cl)3]- anion, charge -1, closed-shell singlet (low-spin d6 Ru(II)). Candidates: homochiral C2 arrangement (both BIPHEP axial senses equal; taken from the crystal) and meso R,S arrangement (built by RuP2-plane inversion of one ligand of the relaxed homochiral structure, then GFN2-xTB relaxed). Geometry optimization and frequencies: PBE0-D3BJ/def2-SVP (Ru: def2-ECP), RIJCOSX, TightSCF, analytic Hessian, 298.15 K RRHO thermochemistry. Refined electronic energies: PBE0-D3BJ and B3LYP-D3BJ single points at def2-TZVPP on the def2-SVP geometries. dG(298 K) = [E_TZVPP(meso) - E_TZVPP(homo)] + [G_corr,SVP(meso) - G_corr,SVP(homo)]. Boltzmann populations at 298.15 K use degeneracy 2 for the homochiral arrangement ((R,R)+(S,S)) and 1 for the meso arrangement.",
+    "artifact_index": [
+      "data/inputs/system.json",
+      "data/inputs/crystal_structures/structure_03.cif",
+      "data/inputs/crystal_structures/index.json",
+      "code/build_candidates.py",
+      "code/diagnose_build_meso.py",
+      "code/check_geometry.py",
+      "code/parse_and_analyze.py",
+      "code/final_analysis.py",
+      "code/orca_optfreq_homo.inp",
+      "code/orca_optfreq_meso_mirror.inp",
+      "code/orca_opt_meso_flipH.inp",
+      "code/orca_freq_homo.inp",
+      "code/orca_freq_meso.inp",
+      "code/orca_sp_tz_homo.inp",
+      "code/orca_sp_tz_meso_flipH.inp",
+      "code/orca_sp_b3lyp_homo.inp",
+      "code/orca_sp_b3lyp_meso.inp",
+      "outputs/execution_jobs/job_4fd36c823c2b469d85904adab8de22b2/outputs/results/crystal_analysis.json",
+      "outputs/execution_jobs/job_4fd36c823c2b469d85904adab8de22b2/outputs/structures/anion_homo_crystal.xyz",
+      "outputs/execution_jobs/job_4fd36c823c2b469d85904adab8de22b2/outputs/structures/anion_meso.xyz",
+      "outputs/execution_jobs/job_4fd36c823c2b469d85904adab8de22b2/outputs/structures/anion_meso_flip.xyz",
+      "outputs/execution_jobs/job_4fd36c823c2b469d85904adab8de22b2/outputs/structures/cation_crystal.xyz",
+      "outputs/execution_jobs/job_1d6d3838ecc444d392d58dbe15fe4517/outputs/optimize_geometry/xtb/722c11eceeee/xtbopt.xyz",
+      "outputs/execution_jobs/job_cb32d1f82cb34b2991cf9ea7d9921515/outputs/optimize_geometry/xtb/df42e0fbb9d0/xtbopt.xyz",
+      "outputs/execution_jobs/job_f786fb7ebc214c52b63d5b081e31a4ed/outputs/optimize_geometry/xtb/18568f9fdaa4/xtbopt.xyz",
+      "outputs/execution_jobs/job_bbb57b5c34c843cb91f8853306a7c912/outputs/results/check_xtb_flipH.json",
+      "outputs/execution_jobs/job_1d91e52daedc4822ae65abf46ab6b943/outputs/results/meso_diagnosis.json",
+      "outputs/execution_jobs/job_1d91e52daedc4822ae65abf46ab6b943/outputs/structures/anion_meso_flipH.xyz",
+      "outputs/execution_jobs/job_1d91e52daedc4822ae65abf46ab6b943/outputs/structures/anion_meso_mirrorH.xyz",
+      "outputs/execution_jobs/job_4359820bf2fb42d08a36650a62ff0259/stdout.log",
+      "outputs/execution_jobs/job_4359820bf2fb42d08a36650a62ff0259/input.xyz",
+      "outputs/execution_jobs/job_d1ad694042a7437abd05c6dcb9dbf0d5/stdout.log",
+      "outputs/execution_jobs/job_d1ad694042a7437abd05c6dcb9dbf0d5/input.xyz",
+      "outputs/execution_jobs/job_813bbafa825e44a9b9091ff7d73ac8d2/stdout.log",
+      "outputs/execution_jobs/job_813bbafa825e44a9b9091ff7d73ac8d2/input.xyz",
+      "outputs/execution_jobs/job_8523fde469f946a48d29a49e25ede117/outputs/results/check_dft_meso_flipH.json",
+      "outputs/execution_jobs/job_6c393a8fb9e24e238b7b042fb8c84093/stdout.log",
+      "outputs/execution_jobs/job_6c393a8fb9e24e238b7b042fb8c84093/input.hess",
+      "outputs/execution_jobs/job_e72bf32df42041b0b0d2c44e1857051a/stdout.log",
+      "outputs/execution_jobs/job_e72bf32df42041b0b0d2c44e1857051a/input.hess",
+      "outputs/execution_jobs/job_80750238fcad448c9c5128efe2731d1e/stdout.log",
+      "outputs/execution_jobs/job_097fcb865e124620b5c242b0d6cd8703/stdout.log",
+      "outputs/execution_jobs/job_c1a4d2fc612241f3a55fa292dd5edfce/stdout.log",
+      "outputs/execution_jobs/job_57a97eeb5128457a8641e1188cbf0e33/stdout.log",
+      "outputs/execution_jobs/job_e991b93d630444f6a66023500802ef02/outputs/results/dft_analysis.json",
+      "outputs/execution_jobs/job_e991b93d630444f6a66023500802ef02/outputs/structures/opt_homo_pbe0svp.xyz",
+      "outputs/execution_jobs/job_e991b93d630444f6a66023500802ef02/outputs/structures/opt_meso_pbe0svp.xyz",
+      "outputs/execution_jobs/job_aeb09ca66ada45448f6925969a119ab6/outputs/results/final_thermo.json"
+    ]
+  }
+}

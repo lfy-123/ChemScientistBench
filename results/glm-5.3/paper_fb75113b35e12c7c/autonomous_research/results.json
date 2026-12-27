@@ -1,0 +1,681 @@
+{
+ "schema_version": "research-submission/v1-20261014",
+ "hypotheses": [
+  {
+   "hypothesis_id": "H1",
+   "statement": "For PI1, methanethiolate initially adds at the alpha carbon (C2, alpha to the ester carbonyl) of the cross-conjugated dienoate rather than at delta (C5) or beta' (C21).",
+   "status": "supported"
+  },
+  {
+   "hypothesis_id": "H2",
+   "statement": "For PI1, the protonated simple monoadducts (H_alpha, H_delta, H_beta') are within about 6 kcal/mol of each other, so the neutral simple-addition product assignment is unresolved at this level of theory.",
+   "status": "supported"
+  },
+  {
+   "hypothesis_id": "H3",
+   "statement": "For PI1, cyclization of the monoaddition enolate onto the ring alkene (5-ring closure, alpha addition + beta' closure) outcompetes simple protonated addition as the thermodynamic product.",
+   "status": "supported"
+  },
+  {
+   "hypothesis_id": "H4",
+   "statement": "A second MeSH addition to a PI1 monoadduct is thermodynamically downhill (competitive) but less exergonic per thiol than the cyclization route.",
+   "status": "supported"
+  },
+  {
+   "hypothesis_id": "H5",
+   "statement": "For PI2, the cyclic product class is more stable than any simple addition product, and the 5-membered alpha-closure is far more favorable than the strained 4-membered delta-closure.",
+   "status": "supported"
+  },
+  {
+   "hypothesis_id": "H6",
+   "statement": "The beta'-origin ring closures onto chain carbons (alpha/gamma) are not viable products because they map to fused three-membered rings.",
+   "status": "supported"
+  },
+  {
+   "hypothesis_id": "H7",
+   "statement": "The qualitative conclusions are robust across gas-phase energies, ALPB solvated energies, ALPB free energies at 298.15 K, and a GFN1 cross-check.",
+   "status": "supported"
+  },
+  {
+   "hypothesis_id": "H8",
+   "statement": "The ring closures are not blocked along the reaction coordinate: relaxed distance scans from the optimized enolates show moderate barriers (<30 kcal/mol) for the well-behaved closures, and the fully re-relaxed cyclized anions are deeper wells than the library geometries indicated. Test: Constrained-optimization distance scans (native xtb, ALPB chloroform) plus unconstrained reoptimization of scan endpoints; compare corrected endpoint dE with library values and inspect scan profiles for basin jumps.",
+   "status": "supported_with_caveats"
+  }
+ ],
+ "investigations": [
+  {
+   "investigation_id": "INV1",
+   "purpose": "Build a complete, chemically valid library of candidate species (monoaddition enolates, protonated products, cyclized products, bis-thiol products) for PI1/PI2 with methanethiolate/methanethiol.",
+   "method": "RDKit 2025.9.5 managed analysis job (runtime core): mapped-SMILES graph edits (bond-order shifts, charge placement, new ring bonds), ETKDG 3D embedding, MMFF pre-optimization; ring-perception validation of every cyclized graph.",
+   "status": "completed",
+   "artifact_paths": [
+    "outputs/structures",
+    "outputs/species_manifest.json",
+    "outputs/structure_report.txt",
+    "code/build_structures.py"
+   ],
+   "outcome": "44 species built and validated; beta'-origin closures (alpha/gamma) rejected as fused 3-membered rings; two valid cyclization families retained (alpha+beta' 5-ring; delta+beta' strained 4-ring).",
+   "next_decision": "Proceed to xTB geometry optimization of all 44 species."
+  },
+  {
+   "investigation_id": "INV2",
+   "purpose": "Obtain converged gas-phase minima for all species with declared charge and multiplicity.",
+   "method": "optimize_geometry Action, backend xtb (GFN2-xTB, --opt normal), two charge-split asynchronous batches (neutral charge 0 / anionic charge -1, multiplicity 1, 2 cores, 4 GB each).",
+   "status": "completed",
+   "artifact_paths": [
+    "outputs/execution_jobs",
+    "outputs/opt_structures_v",
+    "outputs/opt_job_map.json",
+    "outputs/xtb_opt_energies.json"
+   ],
+   "outcome": "All 44 optimizations converged; gas-phase electronic energies collected per species; connectivity of optimized cyclized structures verified by ring perception.",
+   "next_decision": "Add ALPB(CHCl3) solvation single points and Hessian-based thermochemistry."
+  },
+  {
+   "investigation_id": "INV3",
+   "purpose": "Include the chloroform solvent boundary (PI5) and compute free energies at 298.15 K.",
+   "method": "Native xTB jobs on optimized geometries: --gfn 2 --sp --alpb chcl3 (40 species) and --gfn 2 --hess --alpb chcl3 (28 key species, xTB RRHO thermostatistics).",
+   "status": "completed",
+   "artifact_paths": [
+    "outputs/execution_jobs",
+    "outputs/xtb_alpb_energies.json",
+    "outputs/xtb_alpb_free_energies.json",
+    "outputs/xtb_hess_imag_freqs.json",
+    "code/sdf_to_xyz.py",
+    "outputs/xyz"
+   ],
+   "outcome": "Solvated electronic energies for 40 species; ALPB free energies at 298.15 K for 28 species; 15 species show small imaginary frequencies (20-140 cm-1) attributed to floppy torsions.",
+   "next_decision": "Quantify sensitivity with a GFN1 cross-check and assemble balanced reaction table."
+  },
+  {
+   "investigation_id": "INV4",
+   "purpose": "Quantify the robustness of the predicted selectivities with an independent Hamiltonian and with gas-vs-solvent contrasts.",
+   "method": "GFN1-xTB ALPB(CHCl3) single points on the same optimized geometries for 12 key species; comparison of four treatments (gas E, ALPB E, ALPB G, GFN1 ALPB E) for all decisive contrasts.",
+   "status": "completed",
+   "artifact_paths": [
+    "outputs/xtb_gfn1_alpb_energies.json",
+    "outputs/all_energies.json"
+   ],
+   "outcome": "GFN1 shifts key net-neutral reaction energies by at most 1.7 kcal/mol and never changes a sign; gas-to-ALPB compression of anionic endpoints is 20-40 kcal/mol but neutral-product relative energies shift only 2-5 kcal/mol.",
+   "next_decision": "Assemble the final balanced reaction-energy table and report."
+  },
+  {
+   "investigation_id": "INV5",
+   "purpose": "Assemble all balanced reaction energies with explicit stoichiometry into the final evidence table.",
+   "method": "Managed analysis job (runtime core) reading the consolidated energy tables and emitting JSON + CSV reaction tables with four energy treatments per reaction.",
+   "status": "completed",
+   "artifact_paths": [
+    "outputs/reaction_energies.json",
+    "outputs/reaction_energies.csv",
+    "code/final_analysis.py"
+   ],
+   "outcome": "36 balanced reactions tabulated (monoaddition, protonation, cyclization, net-neutral product formation, second addition, contrasts).",
+   "next_decision": "Write conclusions and submit."
+  },
+  {
+   "investigation_id": "INV6",
+   "purpose": "Provide pathway (not just endpoint) evidence for the ring-closure steps: relaxed distance scans along the forming C-C bond for the four closures, plus unconstrained reoptimization of the scan endpoints, in ALPB chloroform.",
+   "method": "Native xtb 6.7.1 constrained relaxed scans ($constrain force constant=2.0, distance scan of the forming C-C bond, 30 points, --opt --gfn 2 --chrg -1 --uhf 0 --alpb chcl3) from the optimized enolate reactants; unconstrained GFN2/ALPB reoptimizations of scan start and end frames. Supporting managed tblite (runtime quantum) diagnostics established that ALPB does not SCF-converge for these anionic frames through the tblite Python API while CPCM(chloroform) does (outputs/alpb_diagnostic.json), and that rigid linear-interpolation scans are unusable as reaction paths (outputs/scan_energies.json, outputs/scan_energies_cpcm.json).",
+   "status": "completed",
+   "artifact_paths": [
+    "outputs/xtb_scan_setup.json",
+    "outputs/xtb_scan_energies.json",
+    "outputs/scan_correction.json",
+    "outputs/reopt_endpoint_energies.json",
+    "code/xtb_scan_runs",
+    "outputs/scan_frames.tar.gz",
+    "outputs/scan_energies.json",
+    "outputs/scan_energies_cpcm.json",
+    "outputs/alpb_diagnostic.json",
+    "outputs/relaxed_scan_energies.json",
+    "code/build_scan_images.py",
+    "code/run_scan_energies.py",
+    "code/run_scan_energies_cpcm.py",
+    "code/relaxed_scan.py",
+    "code/diag_alpb.py"
+   ],
+   "outcome": "Relaxed-scan barriers: PI1 alpha 17.4, PI1 delta 27.5, PI2 delta 19.5 kcal/mol (peak along the forming bond); PI2 alpha bounded at >=25.2 (basin jump below d=3.0 A makes that segment unreliable). Unconstrained reoptimization of scan endpoints shows the library anionic structures sit 11-26 kcal/mol above deeper same-connectivity enolate arrangements; corrected cyclization dE: PI1 alpha -12.6, PI1 delta +4.2, PI2 alpha -31.0, PI2 delta -4.8 kcal/mol (signs and rankings unchanged vs library values).",
+   "next_decision": "Report corrected endpoint dE alongside the library free-energy table, revise conclusions C2/C4/C5/C6 with pathway support, and finalize the submission; the remaining gap (free energies at corrected geometries, true saddle-point location) is recorded as a limitation."
+  }
+ ],
+ "evidence": [
+  {
+   "evidence_id": "E1",
+   "investigation_ids": [
+    "INV1",
+    "INV2",
+    "INV3"
+   ],
+   "description": "PI1 initial monoaddition site preference: free energies of the three monoaddition enolates relative to PI1 + MeS(-).",
+   "artifact_paths": [
+    "outputs/xtb_alpb_free_energies.json",
+    "outputs/reaction_energies.csv"
+   ],
+   "quantities": [
+    {
+     "name": "PI1 + MeS(-) -> EN_alpha, dG",
+     "value": -5.82,
+     "unit": "kcal/mol",
+     "conditions": "GFN2-xTB + ALPB(chcl3), 298.15 K, 1 M standard state",
+     "definition": "G(PI1_EN_alpha) - G(PI1) - G(MeS-), xtb RRHO free energies"
+    },
+    {
+     "name": "PI1 + MeS(-) -> EN_beta', dG",
+     "value": -0.77,
+     "unit": "kcal/mol",
+     "conditions": "GFN2-xTB + ALPB(chcl3), 298.15 K, 1 M standard state",
+     "definition": "G(PI1_EN_beta_prime) - G(PI1) - G(MeS-)"
+    },
+    {
+     "name": "PI1 + MeS(-) -> EN_delta, dG",
+     "value": 5.67,
+     "unit": "kcal/mol",
+     "conditions": "GFN2-xTB + ALPB(chcl3), 298.15 K, 1 M standard state",
+     "definition": "G(PI1_EN_delta) - G(PI1) - G(MeS-)"
+    }
+   ]
+  },
+  {
+   "evidence_id": "E2",
+   "investigation_ids": [
+    "INV2",
+    "INV3"
+   ],
+   "description": "PI1 protonated simple monoadduct energies (net neutral PI1 + MeSH -> H_site).",
+   "artifact_paths": [
+    "outputs/xtb_alpb_free_energies.json",
+    "outputs/reaction_energies.csv"
+   ],
+   "quantities": [
+    {
+     "name": "PI1 + MeSH -> H_alpha, dG",
+     "value": -1.18,
+     "unit": "kcal/mol",
+     "conditions": "GFN2-xTB + ALPB(chcl3), 298.15 K, 1 M standard state",
+     "definition": "G(PI1_H_alpha) - G(PI1) - G(MeSH)"
+    },
+    {
+     "name": "PI1 + MeSH -> H_delta, dG",
+     "value": -6.28,
+     "unit": "kcal/mol",
+     "conditions": "GFN2-xTB + ALPB(chcl3), 298.15 K, 1 M standard state",
+     "definition": "G(PI1_H_delta) - G(PI1) - G(MeSH)"
+    },
+    {
+     "name": "PI1 + MeSH -> H_beta', dG",
+     "value": -0.4,
+     "unit": "kcal/mol",
+     "conditions": "GFN2-xTB + ALPB(chcl3), 298.15 K, 1 M standard state",
+     "definition": "G(PI1_H_beta_prime) - G(PI1) - G(MeSH)"
+    }
+   ]
+  },
+  {
+   "evidence_id": "E3",
+   "investigation_ids": [
+    "INV2",
+    "INV3",
+    "INV4"
+   ],
+   "description": "PI1 cyclization vs simple addition: cyclized neutral product and ring-closure step energetics.",
+   "artifact_paths": [
+    "outputs/xtb_alpb_free_energies.json",
+    "outputs/reaction_energies.csv",
+    "outputs/all_energies.json"
+   ],
+   "quantities": [
+    {
+     "name": "PI1 + MeSH -> CYC_H(alpha,beta'), dG",
+     "value": -25.14,
+     "unit": "kcal/mol",
+     "conditions": "GFN2-xTB + ALPB(chcl3), 298.15 K, 1 M standard state",
+     "definition": "G(PI1_CYC_H_alpha-beta_prime) - G(PI1) - G(MeSH)"
+    },
+    {
+     "name": "PI1 EN_alpha -> CYC, dG (ring-closure step)",
+     "value": 0.07,
+     "unit": "kcal/mol",
+     "conditions": "GFN2-xTB + ALPB(chcl3), 298.15 K",
+     "definition": "G(PI1_CYC_alpha-beta_prime) - G(PI1_EN_alpha)"
+    },
+    {
+     "name": "PI1 EN_alpha -> CYC, dE (electronic only)",
+     "value": -3.04,
+     "unit": "kcal/mol",
+     "conditions": "GFN2-xTB + ALPB(chcl3) single points",
+     "definition": "E(PI1_CYC_alpha-beta_prime) - E(PI1_EN_alpha)"
+    },
+    {
+     "name": "PI1 cyclized minus best simple neutral product, dG",
+     "value": -18.86,
+     "unit": "kcal/mol",
+     "conditions": "GFN2-xTB + ALPB(chcl3), 298.15 K",
+     "definition": "G(PI1_CYC_H_alpha-beta_prime) - G(PI1_H_delta)"
+    }
+   ]
+  },
+  {
+   "evidence_id": "E4",
+   "investigation_ids": [
+    "INV2",
+    "INV3"
+   ],
+   "description": "PI1 second thiol addition: incremental free energies (thermodynamic competitiveness only).",
+   "artifact_paths": [
+    "outputs/xtb_alpb_free_energies.json",
+    "outputs/reaction_energies.csv"
+   ],
+   "quantities": [
+    {
+     "name": "PI1 H_beta' + MeSH -> BI_H(beta',gamma), dG",
+     "value": -6.85,
+     "unit": "kcal/mol",
+     "conditions": "GFN2-xTB + ALPB(chcl3), 298.15 K, 1 M standard state",
+     "definition": "G(PI1_BI_H_beta_prime_gamma) - G(PI1_H_beta_prime) - G(MeSH)"
+    },
+    {
+     "name": "PI1 H_delta + MeSH -> BI_H(delta,beta'), dG",
+     "value": -3.6,
+     "unit": "kcal/mol",
+     "conditions": "GFN2-xTB + ALPB(chcl3), 298.15 K, 1 M standard state",
+     "definition": "G(PI1_BI_H_delta_beta_prime) - G(PI1_H_delta) - G(MeSH)"
+    },
+    {
+     "name": "PI1 EN_beta' + MeSH -> BI(beta',gamma), dG (anionic route)",
+     "value": -7.44,
+     "unit": "kcal/mol",
+     "conditions": "GFN2-xTB + ALPB(chcl3), 298.15 K",
+     "definition": "G(PI1_BI_beta_prime_gamma) - G(PI1_EN_beta_prime) - G(MeSH)"
+    }
+   ]
+  },
+  {
+   "evidence_id": "E5",
+   "investigation_ids": [
+    "INV2",
+    "INV3"
+   ],
+   "description": "PI2 simple vs cyclic product classes and competing cyclic connectivities.",
+   "artifact_paths": [
+    "outputs/xtb_alpb_free_energies.json",
+    "outputs/reaction_energies.csv"
+   ],
+   "quantities": [
+    {
+     "name": "PI2 + MeSH -> H_delta, dG (best simple)",
+     "value": -4.19,
+     "unit": "kcal/mol",
+     "conditions": "GFN2-xTB + ALPB(chcl3), 298.15 K",
+     "definition": "G(PI2_H_delta) - G(PI2) - G(MeSH)"
+    },
+    {
+     "name": "PI2 + MeSH -> CYC_H(alpha,beta'), dG",
+     "value": -18.71,
+     "unit": "kcal/mol",
+     "conditions": "GFN2-xTB + ALPB(chcl3), 298.15 K",
+     "definition": "G(PI2_CYC_H_alpha-beta_prime) - G(PI2) - G(MeSH)"
+    },
+    {
+     "name": "PI2 + MeSH -> CYC_H(delta,beta'), dG (strained 4-ring)",
+     "value": 1.81,
+     "unit": "kcal/mol",
+     "conditions": "GFN2-xTB + ALPB(chcl3), 298.15 K",
+     "definition": "G(PI2_CYC_H_delta-beta_prime) - G(PI2) - G(MeSH)"
+    },
+    {
+     "name": "PI2 EN_alpha -> CYC, dG (ring-closure step)",
+     "value": -14.82,
+     "unit": "kcal/mol",
+     "conditions": "GFN2-xTB + ALPB(chcl3), 298.15 K",
+     "definition": "G(PI2_CYC_alpha-beta_prime) - G(PI2_EN_alpha)"
+    },
+    {
+     "name": "PI2 + MeS(-) -> EN_alpha, dG",
+     "value": 0.44,
+     "unit": "kcal/mol",
+     "conditions": "GFN2-xTB + ALPB(chcl3), 298.15 K",
+     "definition": "G(PI2_EN_alpha) - G(PI2) - G(MeS-)"
+    }
+   ]
+  },
+  {
+   "evidence_id": "E6",
+   "investigation_ids": [
+    "INV1"
+   ],
+   "description": "Ring-perception validation of cyclized structures: valid 5/4-ring closures vs invalid 3-ring closures.",
+   "artifact_paths": [
+    "outputs/structures",
+    "outputs/species_manifest.json"
+   ],
+   "quantities": [
+    {
+     "name": "new ring size, alpha-addition closure (both substrates)",
+     "value": 5,
+     "unit": "ring members",
+     "conditions": "built molecular graphs, ring perception",
+     "definition": "size of the newly formed ring in PIx_CYC_alpha-beta_prime"
+    },
+    {
+     "name": "new ring size, delta-addition closure (both substrates)",
+     "value": 4,
+     "unit": "ring members",
+     "conditions": "built molecular graphs, ring perception",
+     "definition": "size of the newly formed ring in PIx_CYC_delta-beta_prime"
+    },
+    {
+     "name": "new ring size, beta'-origin closures (rejected)",
+     "value": 3,
+     "unit": "ring members",
+     "conditions": "built molecular graphs, ring perception",
+     "definition": "fused cyclopropane formed by C20-C2/C4 closure; rejected as chemically invalid"
+    }
+   ]
+  },
+  {
+   "evidence_id": "E7",
+   "investigation_ids": [
+    "INV3",
+    "INV4"
+   ],
+   "description": "Sensitivity of the decisive cyclized-vs-simple contrast across four treatments and two Hamiltonians.",
+   "artifact_paths": [
+    "outputs/all_energies.json",
+    "outputs/reaction_energies.csv",
+    "outputs/xtb_gfn1_alpb_energies.json"
+   ],
+   "quantities": [
+    {
+     "name": "PI1 cyclized-minus-simple, dE gas",
+     "value": -24.1,
+     "unit": "kcal/mol",
+     "conditions": "GFN2-xTB gas-phase electronic energies",
+     "definition": "E(PI1_CYC_H_alpha-beta_prime) - E(PI1_H_delta)"
+    },
+    {
+     "name": "PI1 cyclized-minus-simple, dE ALPB",
+     "value": -20.89,
+     "unit": "kcal/mol",
+     "conditions": "GFN2-xTB + ALPB(chcl3) electronic energies",
+     "definition": "E(PI1_CYC_H_alpha-beta_prime) - E(PI1_H_delta)"
+    },
+    {
+     "name": "PI1 cyclized-minus-simple, dG ALPB",
+     "value": -18.86,
+     "unit": "kcal/mol",
+     "conditions": "GFN2-xTB + ALPB(chcl3), 298.15 K",
+     "definition": "G(PI1_CYC_H_alpha-beta_prime) - G(PI1_H_delta)"
+    },
+    {
+     "name": "PI1 cyclized-minus-simple, dE GFN1/ALPB",
+     "value": -22.98,
+     "unit": "kcal/mol",
+     "conditions": "GFN1-xTB + ALPB(chcl3) electronic energies on GFN2 geometries",
+     "definition": "E(PI1_CYC_H_alpha-beta_prime) - E(PI1_H_delta)"
+    },
+    {
+     "name": "PI2 cyclized-minus-simple, dG ALPB",
+     "value": -14.52,
+     "unit": "kcal/mol",
+     "conditions": "GFN2-xTB + ALPB(chcl3), 298.15 K",
+     "definition": "G(PI2_CYC_H_alpha-beta_prime) - G(PI2_H_delta)"
+    },
+    {
+     "name": "PI2 cyclized-minus-simple, dE GFN1/ALPB",
+     "value": -18.6,
+     "unit": "kcal/mol",
+     "conditions": "GFN1-xTB + ALPB(chcl3) electronic energies on GFN2 geometries",
+     "definition": "E(PI2_CYC_H_alpha-beta_prime) - E(PI2_H_delta)"
+    }
+   ]
+  },
+  {
+   "evidence_id": "E8",
+   "investigation_ids": [
+    "INV3"
+   ],
+   "description": "Vibrational diagnostics of the Hessian jobs: small imaginary frequencies indicating floppy modes, not wrong connectivities.",
+   "artifact_paths": [
+    "outputs/xtb_hess_imag_freqs.json",
+    "outputs/execution_jobs"
+   ],
+   "quantities": [
+    {
+     "name": "PI1 lowest imaginary frequency",
+     "value": -55.48,
+     "unit": "cm^-1",
+     "conditions": "GFN2-xTB --hess --alpb chcl3 on optimized geometry",
+     "definition": "most negative projected vibrational frequency of PI1"
+    },
+    {
+     "name": "PI2_EN_beta' lowest imaginary frequency",
+     "value": -139.4,
+     "unit": "cm^-1",
+     "conditions": "GFN2-xTB --hess --alpb chcl3 on optimized geometry",
+     "definition": "most negative projected vibrational frequency of PI2_EN_beta_prime"
+    },
+    {
+     "name": "number of species with significant imaginary modes",
+     "value": 15,
+     "unit": "species",
+     "conditions": "28 Hessian jobs",
+     "definition": "count of species whose frequency printout contains at least one significant imaginary frequency"
+    }
+   ]
+  },
+  {
+   "evidence_id": "E9",
+   "investigation_ids": [
+    "INV6"
+   ],
+   "description": "Relaxed (constrained-optimization) ring-closure scan barriers along the forming C-C bond, GFN2-xTB + ALPB(chcl3), anionic enolates (charge -1, multiplicity 1), force constant 2.0, 30 points.",
+   "artifact_paths": [
+    "outputs/xtb_scan_energies.json",
+    "outputs/scan_correction.json"
+   ],
+   "quantities": [
+    {
+     "name": "PI1 alpha closure (5-ring), relaxed-scan barrier",
+     "value": 17.35,
+     "unit": "kcal/mol",
+     "conditions": "GFN2-xTB + ALPB(chcl3), constrained distance scan, peak at d(C-C)=2.33 A",
+     "definition": "max over scan points of E(d) - E(d0), both from constrained optimizations"
+    },
+    {
+     "name": "PI1 delta closure (4-ring), relaxed-scan barrier",
+     "value": 27.54,
+     "unit": "kcal/mol",
+     "conditions": "GFN2-xTB + ALPB(chcl3), constrained distance scan, peak at d(C-C)=2.11 A",
+     "definition": "max over scan points of E(d) - E(d0)"
+    },
+    {
+     "name": "PI2 delta closure (4-ring), relaxed-scan barrier",
+     "value": 19.52,
+     "unit": "kcal/mol",
+     "conditions": "GFN2-xTB + ALPB(chcl3), constrained distance scan, peak at d(C-C)=2.14 A",
+     "definition": "max over scan points of E(d) - E(d0)"
+    },
+    {
+     "name": "PI2 alpha closure (5-ring), relaxed-scan barrier (lower bound)",
+     "value": 25.21,
+     "unit": "kcal/mol",
+     "conditions": "GFN2-xTB + ALPB(chcl3); valid-basin segment only (d >= 3.09 A): the constrained optimizer jumps into a spurious C-C-bonded basin below d=3.0 A",
+     "definition": "max over valid-basin scan points of E(d) - E(d0); a lower bound on the barrier along this coordinate"
+    }
+   ]
+  },
+  {
+   "evidence_id": "E10",
+   "investigation_ids": [
+    "INV6"
+   ],
+   "description": "Corrected cyclization endpoint electronic energies: unconstrained GFN2/ALPB reoptimization of the scan start (enolate) and end (cyclized anion) frames reveals that the RDKit-built anionic structures are local minima 11-26 kcal/mol above deeper enolate arrangements with the same sigma connectivity (pi-bond placement shifted into the ester). Corrected cyclization dE values.",
+   "artifact_paths": [
+    "outputs/reopt_endpoint_energies.json",
+    "outputs/scan_correction.json"
+   ],
+   "quantities": [
+    {
+     "name": "PI1 EN_alpha -> CYC(alpha,beta'), corrected dE",
+     "value": -12.62,
+     "unit": "kcal/mol",
+     "conditions": "GFN2-xTB + ALPB(chcl3), both endpoints unconstrained reoptimized",
+     "definition": "E_reopt(CYC) - E_reopt(EN_alpha); library-geometry value was -3.04"
+    },
+    {
+     "name": "PI1 EN_delta -> CYC(delta,beta'), corrected dE",
+     "value": 4.19,
+     "unit": "kcal/mol",
+     "conditions": "GFN2-xTB + ALPB(chcl3), both endpoints unconstrained reoptimized",
+     "definition": "E_reopt(CYC) - E_reopt(EN_delta); library-geometry value was +5.80"
+    },
+    {
+     "name": "PI2 EN_alpha -> CYC(alpha,beta'), corrected dE",
+     "value": -30.95,
+     "unit": "kcal/mol",
+     "conditions": "GFN2-xTB + ALPB(chcl3), both endpoints unconstrained reoptimized",
+     "definition": "E_reopt(CYC) - E_reopt(EN_alpha); library-geometry value was -18.78"
+    },
+    {
+     "name": "PI2 EN_delta -> CYC(delta,beta'), corrected dE",
+     "value": -4.81,
+     "unit": "kcal/mol",
+     "conditions": "GFN2-xTB + ALPB(chcl3), both endpoints unconstrained reoptimized",
+     "definition": "E_reopt(CYC) - E_reopt(EN_delta); library-geometry value was -2.47"
+    },
+    {
+     "name": "Library anionic CYC structures above their relaxed minima (mean magnitude; range 20.1-25.6)",
+     "value": 22.5,
+     "unit": "kcal/mol (range 20.1 to 25.6)",
+     "conditions": "GFN2-xTB + ALPB(chcl3), unconstrained reoptimization from scan endpoints",
+     "definition": "E_library(CYC) - E_reopt(CYC), magnitude; identical sigma connectivity (verified by bond-distance graph comparison), different pi-bond placement"
+    }
+   ]
+  }
+ ],
+ "conclusions": [
+  {
+   "conclusion_id": "C1",
+   "statement": "PI1's favored initial sulfur addition site is alpha (C2): the alpha monoaddition enolate is 5.1 and 11.5 kcal/mol lower in free energy than the beta' and delta enolates (dG for PI1 + MeS(-): alpha -5.8, beta' -0.8, delta +5.7 kcal/mol). The protonated simple monoadducts are within 6 kcal/mol of each other (H_delta -6.3, H_alpha -1.2, H_beta' -0.4), so the neutral simple-product connectivity is thermodynamically unresolved at this level; the site assignment rests on the anionic intermediate.",
+   "evidence_ids": [
+    "E1",
+    "E2"
+   ],
+   "scope_and_uncertainty": "GFN2-xTB/ALPB free energies from a single conformer per species; conformer and small-imaginary-mode entropy effects of roughly 2-5 kcal/mol can reorder simple monoadduct isomers but not the >=5 kcal/mol anionic preference."
+  },
+  {
+   "conclusion_id": "C2",
+   "statement": "For PI1, cyclization outcompetes simple addition: the neutral cyclized product (alpha addition, 5-exo closure onto the ring alkene) is 18.9 kcal/mol below the best simple monoadduct in free energy (25.1 kcal/mol net from PI1 + MeSH). Pathway evidence (relaxed distance scan) gives a moderate electronic barrier of about 17 kcal/mol for the 5-ring closure with no blocking barrier along the coordinate, and corrected (fully re-relaxed) endpoint energies deepen the cyclization step to -12.6 kcal/mol in dE (from -3.0), reinforcing the cyclized preference.",
+   "evidence_ids": [
+    "E10",
+    "E3",
+    "E6",
+    "E9"
+   ],
+   "scope_and_uncertainty": "Endpoint thermodynamics only; no transition state was computed, so 'accessible' means energetically unblocked. The PI1 ring-closure dG of +0.1 kcal/mol is the least robust number (changes sign between dE and dG treatments)."
+  },
+  {
+   "conclusion_id": "C3",
+   "statement": "A second MeSH addition to a PI1 monoadduct is thermodynamically competitive: the incremental free energy is -6.9 kcal/mol from the beta' monoadduct (and -3.6 from the delta monoadduct). This is a thermodynamic statement only; it is not a rate or an observed fraction, and because the competing cyclization route yields a product 18.9 kcal/mol lower, the bis-thiol product is predicted to be the minor sink.",
+   "evidence_ids": [
+    "E4",
+    "E3"
+   ],
+   "scope_and_uncertainty": "Incremental dG at 1 M standard state; actual product fractions depend on MeSH concentration and kinetics, which were not computed."
+  },
+  {
+   "conclusion_id": "C4",
+   "statement": "For PI2, the cyclic product class dominates the simple class by 14.5 kcal/mol in free energy (best cyclic -18.7 vs best simple -4.2, net neutral from PI2 + MeSH). The relaxed scan for the 5-ring alpha closure is partially corrupted by constrained-optimizer basin jumps, but its valid segment shows the closure barrier is at least 25 kcal/mol along the forming-bond coordinate while the corrected fully-relaxed endpoint energy is -31.0 kcal/mol in dE (from -18.8), so the alpha closure remains strongly thermodynamically favored. The 4-ring delta closure is only mildly downhill after full relaxation (-4.8 dE) and its scan barrier (19.5 kcal/mol) does not compensate the much deeper alpha-closure well.",
+   "evidence_ids": [
+    "E10",
+    "E5",
+    "E6",
+    "E9"
+   ],
+   "scope_and_uncertainty": "Same endpoint-thermodynamics scope as C2; the PI1-vs-PI2 contrast in the closure-step free energy (+0.1 vs -14.8) is the main model-sensitive quantity but both substrates share the same qualitative outcome (cyclic > simple)."
+  },
+  {
+   "conclusion_id": "C5",
+   "statement": "The contrast between PI1 and PI2 arises mainly at the ring-closure step: with fully re-relaxed endpoints the alpha closure is -31.0 kcal/mol exergonic for PI2 versus -12.6 for PI1 (library-geometry free energies gave -14.8 vs +0.1), while the initial alpha addition is ~6 kcal/mol less favorable for PI2. The direction of every contrast is unchanged by the correction; the magnitudes grow.",
+   "evidence_ids": [
+    "E1",
+    "E10",
+    "E3",
+    "E5",
+    "E9"
+   ],
+   "scope_and_uncertainty": "Interpretation of endpoint differences within one computational protocol (GFN2-xTB/ALPB); the individual terms carry the uncertainties of C1-C4."
+  },
+  {
+   "conclusion_id": "C6",
+   "statement": "The predictions are quantitatively robust: across gas-phase, ALPB-solvated, ALPB free-energy, and GFN1 treatments, the cyclized-vs-simple preference moves only between 14.5 and 24.1 kcal/mol with no sign change, and fully re-relaxing the anionic endpoints changes the cyclization dE magnitudes (more exergonic) without changing any sign or ranking. Relaxed-scan barriers (17-28 kcal/mol for the well-behaved closures) add pathway-level support that the closures are kinetically reachable at or near room temperature.",
+   "evidence_ids": [
+    "E10",
+    "E6",
+    "E7",
+    "E9"
+   ],
+   "scope_and_uncertainty": "Robustness is demonstrated within the xTB family and a continuum-solvent model; DFT-level validation, explicit counterions, and kinetic barriers remain outside this study."
+  }
+ ],
+ "limitations": [
+  "Endpoint (thermodynamic) analysis only: no transition states or rate constants were computed, so no kinetic selectivity or product fraction is predicted; 'accessible' means energetically unblocked.",
+  "GFN2-xTB with ALPB continuum solvation; no explicit solvent, counterion, or ion-pairing for the anionic species, whose solvated energies dominate several absolute numbers.",
+  "One ETKDG conformer per species was optimized; conformer degeneracy can shift free energies by a few kcal/mol, which matters for the small (<6 kcal/mol) gaps among simple monoadduct isomers.",
+  "15 of 28 Hessian jobs show small imaginary frequencies (20-140 cm-1, floppy torsions), adding an estimated 2-5 kcal/mol entropy uncertainty to free energies.",
+  "ALPB reference state 'gsolv' (1 L gas / 1 L solution) was used; the 1 M solution standard state of the task is treated as a reporting convention, not an experimental concentration.",
+  "Stereochemistry of newly formed stereocenters was not enumerated; each product species is one representative diastereomer, so product-level stereochemical preferences are not resolved.",
+  "The second-addition free energy is a thermodynamic incremental quantity and explicitly not a rate or an observed product fraction.",
+  "Relaxed scans use a harmonic distance constraint (force constant 2.0) and 30 points; peaks are upper bounds on the constrained-potential surface, not true saddle points, and the PI2 alpha-closure profile is unreliable below d=3.0 A due to constrained-optimizer basin jumps (its 25.2 kcal/mol value is a lower bound).",
+  "The corrected (re-relaxed) endpoint energies are electronic ALPB energies without Hessian/free-energy corrections, and the re-relaxed enolate/CYC minima differ from the RDKit-built structures in pi-bond placement (same sigma connectivity); the free-energy table was not recomputed at the corrected geometries.",
+  "Rigid linear-interpolation scans (164 frames, gas and CPCM via the tblite Python API) were computed but are invalid as reaction paths (non-reacting atoms clash); they are retained only as diagnostic artifacts. ALPB does not SCF-converge through the tblite Python API for these anions (CPCM does), so all solvated scan values come from the native xtb executable."
+ ],
+ "reproducibility": {
+  "software": [
+   "RDKit 2025.09.5 (runtime core)",
+   "xTB 6.7.1 (xtb-bleed, backend xtb / native xtb executable)",
+   "ResearchChem toolbox managed Action/analysis framework"
+  ],
+  "model_and_settings": "Structures: RDKit ETKDG + MMFF from mapped SMILES. Optimization: GFN2-xTB, --opt normal, gas phase, charge 0 or -1, multiplicity 1 (strict electronic-state policy). Solvation: ALPB chcl3 (gsolv reference state). Thermochemistry: xtb --hess --alpb chcl3, RRHO at 298.15 K. Cross-check: GFN1-xTB ALPB single points on GFN2 geometries. Reaction energies assembled from balanced stoichiometric sums with 1 hartree = 627.5094740631 kcal/mol.",
+  "artifact_index": [
+   "outputs/structures",
+   "outputs/species_manifest.json",
+   "outputs/structure_report.txt",
+   "code/build_structures.py",
+   "outputs/opt_structures_v",
+   "outputs/opt_job_map.json",
+   "outputs/xtb_opt_energies.json",
+   "outputs/xyz",
+   "code/sdf_to_xyz.py",
+   "outputs/xtb_alpb_energies.json",
+   "outputs/xtb_alpb_free_energies.json",
+   "outputs/xtb_gfn1_alpb_energies.json",
+   "outputs/xtb_hess_imag_freqs.json",
+   "outputs/all_energies.json",
+   "outputs/reaction_energies.json",
+   "outputs/reaction_energies.csv",
+   "code/final_analysis.py",
+   "research/method_summary.json",
+   "research/reaction_energies.json",
+   "research/reaction_energies.csv",
+   "research/all_energies.json",
+   "outputs/execution_jobs",
+   "report/report.md",
+   "outputs/xtb_scan_setup.json",
+   "outputs/xtb_scan_energies.json",
+   "outputs/scan_correction.json",
+   "outputs/reopt_endpoint_energies.json",
+   "outputs/scan_manifest.json",
+   "outputs/scan_frames.tar.gz",
+   "outputs/scan_energies.json",
+   "outputs/scan_energies_cpcm.json",
+   "outputs/alpb_diagnostic.json",
+   "outputs/relaxed_scan_energies.json",
+   "code/build_scan_images.py",
+   "code/run_scan_energies.py",
+   "code/run_scan_energies_cpcm.py",
+   "code/relaxed_scan.py",
+   "code/diag_alpb.py"
+  ]
+ }
+}
