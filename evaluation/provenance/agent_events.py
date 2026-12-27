@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from chemistry_toolbox.src.recovery_io import log_dir
 
 EVENT_VERSION = "agent-events-1"
 
@@ -98,6 +99,8 @@ def _records(path):
 
 def load_agent_events(workspace):
     workspace = Path(workspace)
+    logs = log_dir(workspace)
+    ref = Path("workspace") / logs.relative_to(workspace)
     portable = workspace / "_agent_events.jsonl"
     if portable.is_file():
         return [record for _, record in _records(portable) if isinstance(record, dict)]
@@ -109,7 +112,7 @@ def load_agent_events(workspace):
     if isinstance(meta, dict) and meta.get("agent_kind") == "external":
         from ..agent_plugins.protocol import normalize_external_event
         values, seen = [], {}
-        for number, raw in _records(workspace / "_agent_output.jsonl"):
+        for number, raw in _records(logs / "_agent_output.jsonl"):
             event = normalize_external_event(raw, run_id=meta.get("run_id"))
             if event is None:
                 event = {"provider": "external", "kind": "unparsed", "raw": raw, "status": "unknown"}
@@ -119,12 +122,12 @@ def load_agent_events(workspace):
                     continue
                 # Preserve conflicting repeats for the usage validator and audit.
                 seen[identity] = raw
-            values.append({**event, "source": "agent_output", "source_ref": "workspace/_agent_output.jsonl",
+            values.append({**event, "source": "agent_output", "source_ref": str(ref / "_agent_output.jsonl"),
                            "line_number": number, "sequence": len(values) + 1,
                            "identity_confidence": "agent_reported"})
         return values
     candidates = []
-    for number, record in _records(workspace / "_model_io.jsonl"):
+    for number, record in _records(logs / "_model_io.jsonl"):
         if not isinstance(record, dict) or record.get("record_type") != "model_step":
             continue
         output = record.get("output") if isinstance(record.get("output"), dict) else {}
@@ -132,11 +135,11 @@ def load_agent_events(workspace):
         for part in parts:
             if isinstance(part, dict) and part.get("type") == "tool":
                 value = normalize_agent_event({"type": "tool_use", "part": part, "sessionID": record.get("session_id")})
-                candidates.append({**value, "source": "model_io", "source_ref": "workspace/_model_io.jsonl",
+                candidates.append({**value, "source": "model_io", "source_ref": str(ref / "_model_io.jsonl"),
                                    "line_number": number, "session_step_index": record.get("session_step_index")})
     session, invocation, turn = None, 0, 0
     provider = meta.get("agent_kind", meta.get("agent_key"))
-    for number, record in _records(workspace / "_agent_output.jsonl"):
+    for number, record in _records(logs / "_agent_output.jsonl"):
         if provider == "antigravity" and isinstance(record, dict) and record.get("event") == "result":
             result = record.get("result", {})
             if any(a.get("session_id") == result.get("conversation_id") and a.get("message") == result.get("error")
@@ -148,7 +151,7 @@ def load_agent_events(workspace):
             session, invocation, turn = value.get("session_id"), invocation + 1, 0
         if value["kind"] == "turn" and value["phase"] == "started":
             turn += 1
-        value.update(source="agent_output", source_ref="workspace/_agent_output.jsonl", line_number=number,
+        value.update(source="agent_output", source_ref=str(ref / "_agent_output.jsonl"), line_number=number,
                      session_id=value.get("session_id") or session, observed_attempt=invocation or None,
                      session_step_index=turn or None)
         candidates.append(value)

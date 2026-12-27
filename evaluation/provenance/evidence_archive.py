@@ -1,6 +1,6 @@
 """Read-only evidence indexing and portable scientific-review exports.
 
-Raw files are kept once. The audit directory lives outside the agent workspace.
+Raw files are kept once. The private audit directory is not mounted for the agent.
 An export is a review/scoring package, not an authenticated provider resume pack.
 """
 from __future__ import annotations
@@ -12,6 +12,7 @@ import json
 import os
 import re
 from pathlib import Path
+from chemistry_toolbox.src.recovery_io import log_dir
 import shutil
 import sqlite3
 import tempfile
@@ -35,6 +36,8 @@ def read_json(path, default=None):
 
 def audit_directory(workspace):
     workspace = Path(workspace).resolve()
+    if (workspace / ".runtime").is_dir():
+        return workspace / ".runtime/audit"
     return workspace.parent / "audit" / workspace.name
 
 
@@ -89,12 +92,18 @@ def build_run_index(workspace, *, output_dir=None):
     for name in ("report", "outputs", "code", "data", "research", "_tool_results", "_tool_artifacts"):
         for path in _files(workspace / name):
             add(path, role="agent_report" if name == "report" else "tool_record" if name.startswith("_tool_") else "scientific_artifact")
+    for path in _files(workspace / "scores"):
+        if path.suffix == ".json":
+            add(path, role="run_record")
+    logs = log_dir(workspace)
     for name in ("_meta.json", "_tool_trace.jsonl", "_tool_call_events.jsonl", "task.md", "submission_schema.json", "_score.json", "_score_history.jsonl", "_scoring_attempt.json"):
-        if (workspace / name).is_file():
-            add(workspace / name, role="run_record")
+        path = (logs if name.startswith("_tool") else workspace) / name
+        if path.is_file():
+            add(path, role="run_record")
     for name in ("INSTRUCTIONS.md", "_toolbox_catalog.json", "_agent_output.jsonl", "_model_io.jsonl", "_agent_events.jsonl"):
-        if (workspace / name).is_file():
-            add(workspace / name, role="process_record")
+        path = (logs if name in {"_model_io.jsonl", "_agent_output.jsonl"} else workspace) / name
+        if path.is_file():
+            add(path, role="process_record")
     if meta.get("agent_kind") == "external":
         for name in ("request.json", "tools.json"):
             add(workspace / "_agent_protocol" / name, role="process_record")

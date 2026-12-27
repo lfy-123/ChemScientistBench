@@ -125,6 +125,8 @@ class WorkspaceLifecycleMixin:
                 f"Task not found: {self.task_type}/{self.paper_id}"
             )
         self.workspace.mkdir(parents=True, exist_ok=False)
+        (self.workspace / ".runtime").mkdir(mode=0o700)
+        (self.workspace / "logs").mkdir()
         self.first_started_at = datetime.now(timezone.utc).isoformat()
         self.public_task_files = materialize_agent_files(
             paper_id=self.paper_id,

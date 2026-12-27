@@ -10,9 +10,9 @@ DEFAULT_POLICY = {"max_attempts": 12, "max_wait_seconds": 7200,
                   "max_idle_seconds": 300}
 
 
-def track_outage(store, error=None, *, started_at=None, recovered=False, recovered_at=None):
+def track_outage(store, error=None, *, started_at=None, recovered=False, recovered_at=None, key="state"):
     """Persist one continuous provider outage across CLI attempts and cooldowns."""
-    state = store.get_record('resume', 'state', {})
+    state = store.get_record('resume', key, {})
     updated = dict(state)
     if recovered or (recovered_at and updated.get('outage_started_at', float('inf')) < recovered_at):
         updated.pop('outage_started_at', None)
@@ -21,7 +21,7 @@ def track_outage(store, error=None, *, started_at=None, recovered=False, recover
         updated.setdefault('outage_started_at', started_at or error.get('outage_started_at') or time.time())
         updated['outage_error'] = error
     if updated != state:
-        store.put_record('resume', 'state', updated)
+        store.put_record('resume', key, updated)
     return updated
 
 

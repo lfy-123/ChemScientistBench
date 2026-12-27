@@ -24,7 +24,7 @@ from typing import Any
 
 from .workspace import relative_workspace_path, workspace_root
 from .call_provenance import CALL_PROVENANCE
-from chemistry_toolbox.src.recovery_io import file_hash
+from chemistry_toolbox.src.recovery_io import file_hash, log_dir, private_path
 from chemistry_toolbox.src.execution_states import TERMINAL_STATES
 
 
@@ -119,7 +119,7 @@ def _excluded(path: Path) -> bool:
         "outputs",
         "execution_jobs",
     )
-    return execution_job_file or first in {
+    return execution_job_file or private_path(first) or first in {
         ".codex",
         ".claude",
         "_opencode",
@@ -223,7 +223,7 @@ def _trace_operation(
     sequence = _next_sequence(root)
     result_dir = root / "_tool_results"
     result_dir.mkdir(parents=True, exist_ok=True)
-    trace_path = root / "_tool_trace.jsonl"
+    trace_path = log_dir(root) / "_tool_trace.jsonl"
     before = workspace_snapshot() if capture_artifacts else {}
     started_wall = datetime.now(timezone.utc).isoformat()
     started = time.monotonic()
@@ -327,7 +327,7 @@ def _trace_operation(
 
 def _append_call_event(root: Path, event: dict) -> None:
     with _LOCK:
-        with (root / "_tool_call_events.jsonl").open("a", encoding="utf-8") as handle:
+        with (log_dir(root) / "_tool_call_events.jsonl").open("a", encoding="utf-8") as handle:
             handle.write(json.dumps(event, ensure_ascii=False) + "\n")
 
 

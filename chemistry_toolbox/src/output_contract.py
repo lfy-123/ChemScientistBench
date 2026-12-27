@@ -8,6 +8,7 @@ from pathlib import Path, PurePosixPath
 
 import jsonschema
 from referencing.exceptions import Unresolvable
+from .recovery_io import private_path
 
 
 def _invalid_number(value):
@@ -25,7 +26,7 @@ def strict_json(payload):
 
 def public_path(workspace: Path, name: str) -> Path:
     path = PurePosixPath(name)
-    if not name or path.is_absolute() or ".." in path.parts:
+    if not path.parts or path.is_absolute() or ".." in path.parts or private_path(path.parts[0]):
         raise ValueError("Contract paths must be relative and remain inside the workspace")
     root = workspace.resolve()
     target = root

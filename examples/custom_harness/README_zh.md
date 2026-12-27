@@ -20,7 +20,7 @@ bash scripts/run_main40.sh --agent external --check-harness \
     --model '{model}' --mcp-config '{mcp_config}' --cwd '{workspace}'
 ```
 
-`--check-harness` 选取一题，在沙箱中检查可执行文件、输入文件和 MCP 连接。结果位于 `workspaces/harness_checks/`。此检查不启动第三方程序，也不验证模型 API。
+`--check-harness` 选取一题，在沙箱中检查可执行文件、输入文件和 MCP 连接。结果位于 `.cache/runtime/checks/`。此检查不启动第三方程序，也不验证模型 API。
 
 开始评估时，去掉 `--check-harness`，并按[运行指南](../guides/run_zh.md#配置科研智能体)配置模型和 API。将选题与评分选项放在 `--external-command` **之前**，其余参数直接传给智能体，不经过 shell。
 
@@ -66,7 +66,7 @@ uv pip install --python "$venv/bin/python" .cache/harness/sciagent-src mcp==1.30
 .cache/harness/sciagent-test/bin/python -B examples/custom_harness/smoke.py
 ```
 
-检查通过时输出 `PASS`，结果保存在 `workspaces/harness_checks/`。
+检查通过时输出 `PASS`，结果保存在 `.cache/runtime/checks/`。
 
 ### 运行钯催化任务
 

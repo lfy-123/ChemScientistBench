@@ -10,6 +10,7 @@ import threading
 import time
 from datetime import datetime, timezone
 from pathlib import Path
+from chemistry_toolbox.src.recovery_io import log_dir
 from typing import Any, TextIO
 
 from ..provenance.model_io import redact_trace_value
@@ -65,7 +66,7 @@ class LiveProgressReporter:
         self.console = bool(console)
         self.max_chars = max(MIN_PROGRESS_CHARS, int(max_chars))
         self.stream = stream if stream is not None else sys.stdout
-        self.path = self.workspace / DEFAULT_PROGRESS_FILENAME
+        self.path = log_dir(self.workspace) / DEFAULT_PROGRESS_FILENAME
         self._handle: TextIO | None = None
         self._lock = threading.Lock()
         self._file_failed = False

@@ -24,14 +24,16 @@ def refresh_batch(workspace, store):
     if not origin: return
     from evaluation.provenance.results import run_completion_status, write_batch_results
     directory = Path(origin['directory'])
-    with file_lock(store.directory.parent / 'batch_results.lock'):
+    if not directory.is_dir():
+        return
+    with file_lock(directory / 'batch_results.lock'):
         report_path = directory / 'eval_report.json'
         if report_path.is_file():
             report = json.loads(report_path.read_text())
             meta = json.loads((workspace / '_meta.json').read_text())
-            score = json.loads((workspace / '_score.json').read_text()) if (workspace / '_score.json').is_file() else {}
+            from evaluation.provenance.results import published_score, read_scoring_status
+            score = published_score(workspace)
             manifest = store.get_record('run', 'manifest', {})
-            from evaluation.provenance.results import read_scoring_status
             scoring = read_scoring_status(workspace)
             for row in report.get('runs', []):
                 if row.get('run_id') == store.run_id or row.get('workspace') == str(workspace):
@@ -47,7 +49,8 @@ def refresh_batch(workspace, store):
 def resume_scoring(workspace, config, *, resume_enabled=None, resume_policy=None, stop_event=None):
     """Resume the native Judge session independently of the research session."""
     from chemistry_toolbox.mcp.execution_store import ExecutionStore
-    from evaluation.scoring.service import can_resume, score_workspace, read_json
+    from evaluation.scoring.service import can_resume, score_workspace, read_json, session_directory
+    from ..settings import judge_model
     from .recovery_lifecycle import _cooldown
     from .progress import LiveProgressReporter
     store = ExecutionStore(workspace, run_id=Path(workspace).name)
@@ -76,39 +79,43 @@ def resume_scoring(workspace, config, *, resume_enabled=None, resume_policy=None
                                                 repository=TaskRepository([rules_root]))
                     current_hash = package.package_content_sha256
             policy = configure(store, resume_enabled, resume_policy)
-            state = track_outage(store, recovered=True)
             context = SimpleNamespace(workspace=Path(workspace), run_id=store.run_id,
                 _stop_requested=False, stop_event=stop_event, progress_interval=int(display.get("progress_interval", 5)))
             while True:
-                latest = read_json(Path(workspace) / "_scoring_attempt.json")
+                model = judge_model(config.get("judge") or {})
+                directory = session_directory(Path(workspace), model)
+                legacy = not directory
+                if legacy:
+                    directory = read_json(Path(workspace) / "_scoring_attempt.json").get("scoring_directory")
                 kwargs = {'rules_root': rules_root} if rules_root else {}
-                if latest:
-                    directory = latest.get("scoring_directory")
-                    saved = read_json(Path(directory) / "config.json") if directory else {}
-                    prepared = read_json(Path(directory) / 'prepared.json') if directory else {}
-                    if (saved.get("run_id") == store.run_id and saved.get("workspace") == str(Path(workspace).resolve())
+                if directory:
+                    saved = read_json(Path(directory) / "config.json")
+                    prepared = read_json(Path(directory) / 'prepared.json')
+                    if (saved.get("judge_model") == model and saved.get("run_id") == store.run_id
+                            and saved.get("workspace") == str(Path(workspace).resolve())
                             and (current_hash is None or prepared.get('task_package_content_sha256') == current_hash)
                             and can_resume(directory, read_json(Path(directory) / "verdict.json"))):
-                        kwargs.update(output_dir=directory, resume=True)
+                        kwargs.update(output_dir=directory if legacy else None, resume=True)
                 if stop_event is not None:
                     kwargs['stop_event'] = stop_event
                 result = score_workspace(workspace, judge=config.get("judge"), **kwargs)
                 store.put_record("evaluation", "current", result)
                 if result.get("evaluation_status") != "suspended_infrastructure":
                     return result
-                state = track_outage(store, result.get('provider_error'))
+                key = "judge:" + result["score_id"]
+                state = track_outage(store, result.get('provider_error'), key=key)
                 delay, reason = retry_delay(result.get("provider_error"), policy, state)
                 if delay is None:
                     state.update(next_retry_at=None, stop_reason=reason)
-                    store.put_record('resume', 'state', state)
+                    store.put_record('resume', key, state)
                     return result
                 state.update(stage="judge", next_retry_at=time.time() + delay,
                     wait_budget_used_seconds=state.get("wait_budget_used_seconds", 0) + delay, stop_reason=None)
-                store.put_record("resume", "state", state)
+                store.put_record("resume", key, state)
                 if not _cooldown(context, state, research=False):
                     return result
                 state.update(next_retry_at=None, automatic_attempts=state.get("automatic_attempts", 0) + 1)
-                store.put_record("resume", "state", state)
+                store.put_record("resume", key, state)
         finally:
             store.put_record("controller", "identity", {})
             reporter.emit("JUDGE_END", status=result.get("evaluation_status", "interrupted"),
@@ -174,7 +181,8 @@ def revalidate(workspace, *, apply=False):
         atomic_json(workspace / '_meta.json', updated)
         writer.put_record('run', 'manifest', updated_manifest)
         write_run_manifest(workspace, updated_manifest)
-        atomic_json(workspace / 'recovery/run.json', updated_manifest)
+        if (workspace / 'recovery/run.json').exists():
+            atomic_json(workspace / 'recovery/run.json', updated_manifest)
         write_workspace_results(workspace)
         refresh_batch(workspace, writer)
         return {'valid': True, 'applied': True, 'status': 'completed', 'submission_validation': updated['submission_validation']}

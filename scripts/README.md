@@ -54,7 +54,7 @@ bash scripts/run_main40.sh --mode method_guided
 将下方路径替换为原任务目录，单独使用 `--resume`。科研已完成但评分失败时，只需配置原裁判的 `JUDGE_API_KEY`，框架会在原批次中恢复评分，不重跑科研。科研也中断时，还需恢复原科研端环境和密钥。
 
 ```bash
-bash scripts/run_main40.sh --resume 'workspaces/main40/<编号>/cli_runs/<批次>/<任务目录>'
+bash scripts/run_main40.sh --resume 'workspaces/<harness>_<model>/<task>_<time>'
 ```
 
 ## 默认参数
@@ -81,4 +81,4 @@ bash scripts/run_main40.sh --resume 'workspaces/main40/<编号>/cli_runs/<批次
 | `--repeats` | 1 | 每种模式每题运行次数，每次独立建档 |
 | `--judge-effort` | high | 单轮轻评的裁判推理强度，独立于科研端 `--effort` |
 
-批次输出位于 `workspaces/main40/<UTC时间_随机编号>/`。其中 `config.json` 记录任务清单和配置；`cli_runs/<批次>/results.json`、`eval_report.md` 记录结果与进度。预检也有独立的批次目录。
+正式任务保存在 `workspaces/<harness>_<model>/<task>_<time>/`。`config.json` 保存配置，`results.json` 记录任务统计和成绩，`scores/` 保存各裁判分轮结果与均分。预检和批次摘要分别位于 `.cache/runtime/checks/`、`.cache/runtime/batches/`。

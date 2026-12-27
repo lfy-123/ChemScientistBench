@@ -8,6 +8,7 @@ import re
 import sqlite3
 from datetime import datetime, timezone
 from pathlib import Path
+from chemistry_toolbox.src.recovery_io import log_dir
 from typing import Any
 
 FORMAT_VERSION = "researchchembench.model_io.v1"
@@ -278,7 +279,7 @@ def _fallback_records(
             else [],
         }
     )
-    output = workspace / "_agent_output.jsonl"
+    output = log_dir(workspace) / "_agent_output.jsonl"
     context_refs = [input_ref]
     previous_input_length = 0
     current: list[dict[str, Any]] | None = None
@@ -341,7 +342,7 @@ def _fallback_records(
 def _model_errors(
     workspace: Path, context_refs: dict[str, list[str]]
 ) -> list[dict[str, Any]]:
-    output = workspace / "_agent_output.jsonl"
+    output = log_dir(workspace) / "_agent_output.jsonl"
     errors = []
     if not output.is_file():
         return errors
@@ -424,7 +425,7 @@ def export_model_io_trace(workspace: str | Path) -> dict[str, Any]:
             ),
             "artifact:opencode.json": _artifact_ref(workspace, "opencode.json"),
             "artifact:_agent_output.jsonl": _artifact_ref(
-                workspace, "_agent_output.jsonl"
+                workspace, str((log_dir(workspace) / "_agent_output.jsonl").relative_to(workspace))
             ),
             "artifact:_opencode/opencode.db": _artifact_ref(
                 workspace, "_opencode/opencode.db"
@@ -436,7 +437,7 @@ def export_model_io_trace(workspace: str | Path) -> dict[str, Any]:
         "context_record_count": stats["context_record_count"],
         "session_count": stats["session_count"],
     }
-    path = workspace / "_model_io.jsonl"
+    path = log_dir(workspace) / "_model_io.jsonl"
     with path.open("w", encoding="utf-8") as handle:
         for record in [manifest, *records, *errors]:
             handle.write(json.dumps(record, ensure_ascii=False) + "\n")

@@ -5,11 +5,15 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import tarfile
 import tempfile
 import zipfile
 
 from evaluation.provenance.evidence_archive import PROVIDER_DIRS
+from evaluation.settings import PROJECT_ROOT
+
+MATERIALS = PROJECT_ROOT / ".cache/runtime/.judge-materials"
 
 PRIVATE = {'_meta.json', '_score.json', '_score_history.jsonl', '_scoring_attempt.json',
            '_agent_output.jsonl', '_model_io.jsonl', '_agent_events.jsonl',
@@ -22,17 +26,32 @@ def public_file(ref):
     path = Path(ref)
     return (path.name not in PRIVATE and PROVIDER_DIRS.isdisjoint(path.parts) and not ref.startswith((
         'control/research_time/', 'control/antigravity_home/', 'workspace/_agent_protocol/',
+        'workspace/.runtime/', 'workspace/scores/', 'workspace/logs/', 'workspace/config.json', 'workspace/results.json',
     )))
 
 
 def area(directory):
     """Keep the physical cwd, HOME and real paths independent of caller-chosen names."""
-    directory = Path(directory).resolve()
-    parent = next((p for p in directory.parents if p.name in ('workspaces', 'outputs')), None)
-    parent = parent or Path(tempfile.gettempdir())
-    base = parent / '.judge-materials'
-    base.mkdir(exist_ok=True, mode=0o700)
-    return Path(tempfile.mkdtemp(dir=base))
+    MATERIALS.mkdir(parents=True, exist_ok=True, mode=0o700)
+    view = Path(tempfile.mkdtemp(dir=MATERIALS))
+    (view / "owner").write_text(str(Path(directory).resolve()))
+    return view
+
+
+def finish_view(directory):
+    """Keep the judge transcript and checkpoint, discard its temporary evidence copy."""
+    link = directory / "evidence"
+    view = link.resolve().parent
+    if not link.is_symlink() or view.parent != MATERIALS.resolve() or (view / "owner").read_text() != str(directory):
+        return
+    initial = directory / "initial"
+    if not initial.is_symlink() or initial.resolve() != view / "initial":
+        return
+    initial.unlink()
+    shutil.move(view / "initial", initial)
+    shutil.rmtree(directory / "initial/evidence")
+    link.unlink()
+    shutil.rmtree(view)
 
 
 def private_view(directory):
@@ -84,6 +103,8 @@ class Blind:
         # Reports can use a display name (Claude Opus 5.5) instead of the API ID.
         names |= {re.sub(r'(?<=\d)-(?=\d)', '.', n).replace('-', ' ') for n in names}
         names |= {re.sub('[^a-zA-Z0-9]+', '_', n) for n in names}
+        if meta.get('run_id'):
+            names.add(meta['run_id'])
         if model.lower() == 'gpt-6.1-sol':
             names.add('codex_gpt61_high')
         # Do not treat a CLI name or a scientific model field as the language model.

@@ -14,6 +14,7 @@ from urllib.error import URLError
 from chemistry_toolbox.src.sandbox import SOFTWARE_ROOT, Sandbox, agent_environment, child_environment, software_mounts
 from ..settings import PROJECT_ROOT
 from .recovery import runner_store
+from chemistry_toolbox.src.recovery_io import private_path
 
 
 def prepare(runner):
@@ -75,9 +76,8 @@ def launch(runner, argv, env, **kwargs):
     for name in ('outputs', 'code', 'report', 'research'):
         (runner.workspace / name).mkdir(exist_ok=True)
     (runner.workspace / 'outputs/execution_jobs').mkdir(exist_ok=True)
-    private = {'_meta.json', '_score.json', 'results.json', '_agent_output.jsonl', '_tool_trace.jsonl', '_tool_call_events.jsonl', '_live_progress.log'}
     for path in runner.workspace.iterdir():
-        if path.name not in private and not path.name.startswith(('_score', '_scoring')) and not path.is_symlink():
+        if not private_path(path.name) and not path.is_symlink():
             mounts.append((path, path.name in {'outputs', 'code', 'report', 'research'}))
     mounts.append((runner.workspace / 'outputs/execution_jobs', False))
     for key in ('CODEX_HOME', 'CLAUDE_CONFIG_DIR'):

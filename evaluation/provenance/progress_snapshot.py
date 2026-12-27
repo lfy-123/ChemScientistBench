@@ -5,6 +5,7 @@ from collections import Counter
 from datetime import datetime, timezone
 import json
 from pathlib import Path
+from chemistry_toolbox.src.recovery_io import log_dir
 import time
 
 from chemistry_toolbox.mcp.execution_store import ExecutionStore
@@ -61,7 +62,7 @@ _TRACE_CACHE = {}
 
 
 def _tool_counts(workspace):
-    path = workspace / "_tool_call_events.jsonl"
+    path = log_dir(workspace) / "_tool_call_events.jsonl"
     cursor, events, identity = _TRACE_CACHE.get(path, (JsonlCursor(), {}, None))
     lines = cursor.read(path)
     if identity != cursor.generation: events = {}
@@ -149,7 +150,7 @@ def build_progress_snapshot(workspace, *, controller_observed=False):
               "jobs": {"total": sum(counts.values()), "by_state": dict(counts)}, **tools,
               "tool_round_count": usage.get("tool_round_count"), "agent_completed_turns": usage.get("agent_completed_turns"),
               "model_request_count": usage.get("model_request_count"), "report_exists": (workspace / "report/report.md").is_file(),
-              "score_exists": (workspace / "_score.json").is_file(), "completion_percentage": None,
+              "score_exists": any((workspace / name).is_file() for name in ("scores/summary.json", "_score.json")), "completion_percentage": None,
               "archive": meta.get("archive"), "judge_usage": scoring["judge_usage"], "scoring": scoring}
     from chemistry_toolbox.src.research_time import snapshot as time_snapshot, TimingUnavailable
     try:

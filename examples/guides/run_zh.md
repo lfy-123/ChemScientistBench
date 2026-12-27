@@ -58,16 +58,15 @@ export JUDGE_API_KEY
 
 ### 独立评分
 
-将 `RUN` 替换为状态为 `completed` 的运行目录。以下命令对已提交的成果评分一次，单独保存判词，不覆盖原分数：
+设置裁判环境变量，把 `RUN` 替换为已完成的任务目录。以下命令新增一轮评分：
 
 ```bash
-RUN='workspaces/main40/<id>/cli_runs/<batch>/<run>'
-CHECK="workspaces/panels/$(basename "$RUN")/single"
+RUN='workspaces/<harness>_<model>/<task>_<time>'
 .cache/envs/general-modern-openmpi5/bin/python -m evaluation.scoring.cli \
-  --workspace "$RUN" --output-dir "$CHECK" --resume
+  --workspace "$RUN"
 ```
 
-在 `$CHECK/verdict.json` 中查看 `status` 和 `score`。`scored` 表示评分完成。重复执行会复用已完成的判词；更换裁判时请使用新目录。
+查看 `$RUN/scores/<裁判>/round_01.json` 中的分项和理由，汇总见 `$RUN/scores/summary.json`。再次执行会新增一轮；加 `--resume` 会恢复该裁判的最近一轮，已成功则复用。
 
 ### 启动完整评估
 
@@ -90,44 +89,46 @@ bash scripts/run_main40.sh
 ## 结果位置与恢复
 
 ```text
-workspaces/main40/<UTC>_<id>/
-├── config.json                       # 任务、预算与裁判配置
-├── .scoring/<run>/<score-id>/        # 自动评分记录与 verdict.json
-└── cli_runs/<batch>/
-    ├── results.json                  # 批次状态与分数
-    ├── eval_report.md                # 批次摘要
-    ├── .rcb_recovery/                # 私有快照与恢复状态
-    └── <run>/
-        ├── report/{report.md,results.json}
-        ├── outputs/execution_jobs/   # 计算输入、日志和输出
-        └── _score.json               # 成功发布的评分
+workspaces/<harness>_<model>/<task>_<time>/
+├── config.json
+├── task.md
+├── data/  code/  research/
+├── report/{report.md,results.json}
+├── outputs/execution_jobs/
+├── logs/
+├── scores/<judge>/round_01.json
+├── scores/summary.json
+├── results.json
+└── .runtime/
 ```
+任务标识由模式和论文 ID 前四位组成，例如 `AR-a389`（自主科研）或 `MG-a389`（方法引导）。时间为 UTC，精确到微秒。`results.json` 汇总用时、模型用量、工具及成绩。预检记录在 `.cache/runtime/checks/`，批次摘要在 `.cache/runtime/batches/`，任务并发由 `--max-concurrent-runs` 控制。
 
 恢复时指定**单次运行目录**，不要填批次目录。科研未结束时先恢复原来的 `RCB_AGENT`、`RCB_MODEL`、`RCB_API_BASE` 和 `RCB_API_KEY`。原配置启用了裁判时还要设置 `JUDGE_API_KEY`。
 
 单独传入 `--resume`：
 
 ```bash
-bash scripts/run_main40.sh --resume 'workspaces/main40/<id>/cli_runs/<batch>/<run>'
+bash scripts/run_main40.sh --resume 'workspaces/<harness>_<model>/<task>_<time>'
 ```
 
 如果只是评分失败，恢复时会复用已完成的科研成果。未出分的任务按缺失处理，不计零分。
 
-**保留恢复材料。** 除整个批次外，还需原地保留 `workspaces/.judge-materials/`。评分目录中的 `evidence` 和 `initial` 通过[绝对符号链接](../../evaluation/scoring/blind.py)指向其中的证据和会话。独立评分另存于 `workspaces/panels/`。恢复文件和客户端快照可能含有凭据，对外仅分享检查过的成果文件。
+**恢复材料。** 原地保留任务目录及 `.runtime/`。评分未完成时还要保留 `.cache/runtime/.judge-materials/` 下的匿名副本。评分成功后框架清理本轮匿名副本。客户端快照可能含有凭据，请只分享核对过的交付物。
 
 <details>
 <summary>从一个默认批次分别计算 AR、MG 的均分及配对增益</summary>
 
-`summary.mean_score` 会混合整个批次所有已评分的运行。以下示例适用于同一智能体、每题每种模式各发布一次成绩的完整批次。请替换实际路径。遇到缺分、重复或 ID 不配对会停止。独立评分的结果应另取[裁判组均值](grading_zh.md)，不要使用原先发布的单轮成绩。
+批次摘要是启动器结束时的快照。以下示例按批次清单读取各任务最新的 `results.json`，并检查重复、缺分和题目配对。多裁判实验请另行核对[评分轮次](grading_zh.md)。
 
 ```bash
-python3 - 'workspaces/main40/<id>/cli_runs/<batch>/results.json' <<'PY'
+python3 - '.cache/runtime/batches/<batch>/results.json' <<'PY'
 import json, statistics, sys
 from pathlib import Path
 batch = json.loads(Path(sys.argv[1]).read_text())
 ar, mg = {}, {}
 modes = {"autonomous_research": ar, "paper_reproduction": mg}
-for row in batch["runs"]:
+for entry in batch["runs"]:
+    row = json.loads((Path(entry["run"]["workspace"]) / "results.json").read_text())
     task, score = row["task"], row["score"]
     target, paper = modes[task["task_type"]], task["paper_id"]
     if paper in target or score["total"] is None or score["maximum"] != 100:

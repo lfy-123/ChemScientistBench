@@ -51,6 +51,7 @@ if __name__ == "__main__":
         server.calls = 0
         threading.Thread(target=server.serve_forever, daemon=True).start()
         env = dict(os.environ, RCB_API_BASE=f"http://127.0.0.1:{server.server_port}/v1",
+                   RESEARCHCHEMBENCH_WORKSPACES_DIR=str(ROOT / ".cache/runtime/checks"),
                    RCB_API_KEY="local-replay", RCB_EXTERNAL_ROOT="", RCB_EXTERNAL_PYTHON=sys.executable)
         result = subprocess.run(["bash", "scripts/run_main40.sh", "--agent", "external", "--no-score",
                                  "--mode", "autonomous_research", "--paper-id", PAPER,
@@ -60,17 +61,13 @@ if __name__ == "__main__":
         if result.returncode:
             print(result.stdout)
         result.check_returncode()
-        batch = Path(result.stdout.split("Batch directory: ")[-1].splitlines()[0])
-        run = next(batch.glob("autonomous_research-*"))
+        run = Path(result.stdout.split("Run directory: ")[-1].splitlines()[0])
+        assert run.parent == ROOT / ".cache/runtime/checks/external_gpt-4o-mini" and run.name.startswith("AR-8cd7_")
         meta = json.loads((run / "_meta.json").read_text())
         assert server.calls == 4 and meta["status"] == "completed"
         assert meta["external_protocol_validation"]["valid"] and meta["submission_validation"]["valid"]
         usage = json.loads((run / "results.json").read_text())["tokens"]["agent"]
         assert usage["model_step_count"] == 4 and usage["enforcement"] == "gateway"
-        trace = [json.loads(line) for line in (run / "_tool_trace.jsonl").read_text().splitlines()]
+        trace = [json.loads(line) for line in (run / "logs/_tool_trace.jsonl").read_text().splitlines()]
         assert any(t["tool"] == "list_action_domains" and t["status"] == "success" for t in trace)
-        output = batch.parents[1]
-        target = ROOT / "workspaces/harness_checks" / output.name
-        target.parent.mkdir(exist_ok=True)
-        output.rename(target)
-        print(f"PASS: SciAgent, MCP, 4 responses, final reminder and both deliverables. No score.\n{target}")
+        print(f"PASS: SciAgent, MCP, 4 responses, final reminder and both deliverables. No score.\n{run}")

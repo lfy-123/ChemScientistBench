@@ -6,6 +6,7 @@ import hashlib
 import json
 import re
 from pathlib import Path
+from chemistry_toolbox.src.recovery_io import log_dir
 from typing import Any
 
 from chemistry_toolbox.src.catalog import action_specs
@@ -46,7 +47,7 @@ def call_origin_metrics(events):
 
 
 def canonical_tool_trace_metadata(workspace: Path) -> dict[str, Any] | None:
-    path = workspace / "_tool_trace.jsonl"
+    path = log_dir(workspace) / "_tool_trace.jsonl"
     if not path.is_file():
         return None
     payload = path.read_bytes()
@@ -66,7 +67,7 @@ def canonical_tool_trace_metadata(workspace: Path) -> dict[str, Any] | None:
         else:
             invalid_line_count += 1
     return {
-        "path": "_tool_trace.jsonl",
+        "path": str(path.relative_to(workspace)),
         "sha256": hashlib.sha256(payload).hexdigest(),
         "size_bytes": len(payload),
         "line_count": len(lines),
@@ -77,7 +78,7 @@ def canonical_tool_trace_metadata(workspace: Path) -> dict[str, Any] | None:
 
 
 def load_tool_trace(workspace: Path, *, strict: bool = False) -> list[dict[str, Any]]:
-    path = workspace / "_tool_trace.jsonl"
+    path = log_dir(workspace) / "_tool_trace.jsonl"
     if not path.exists():
         return []
     events: list[dict[str, Any]] = []

@@ -58,16 +58,15 @@ export JUDGE_API_KEY
 
 ### Grade a saved submission
 
-Set `RUN` to a `completed` run directory. This command grades the submission once, saves a separate verdict and leaves the published score unchanged:
+Configure the judge and replace `RUN` with a completed run directory. This command adds one independent grade:
 
 ```bash
-RUN='workspaces/main40/<id>/cli_runs/<batch>/<run>'
-CHECK="workspaces/panels/$(basename "$RUN")/single"
+RUN='workspaces/<harness>_<model>/<task>_<time>'
 .cache/envs/general-modern-openmpi5/bin/python -m evaluation.scoring.cli \
-  --workspace "$RUN" --output-dir "$CHECK" --resume
+  --workspace "$RUN"
 ```
 
-Read `status` and `score` from `$CHECK/verdict.json`. A status of `scored` indicates success. Repeating the command reuses a completed verdict. Use a new directory for a different judge.
+Read the criteria and reasons in `$RUN/scores/<judge>/round_01.json` and the aggregate in `$RUN/scores/summary.json`. Repeat for a new round. Add `--resume` to continue the latest round for this judge or reuse its completed verdict.
 
 ### Run both modes
 
@@ -90,44 +89,46 @@ The default is local, foreground and sequential: AR first, then MG. CLI flags ov
 ## Outputs and recovery
 
 ```text
-workspaces/main40/<UTC>_<id>/
-├── config.json                       # task selection, budgets and judge
-├── .scoring/<run>/<score-id>/        # automatic grading records and verdict.json
-└── cli_runs/<batch>/
-    ├── results.json                  # batch status and scores
-    ├── eval_report.md                # human-readable summary
-    ├── .rcb_recovery/                # private snapshots and restart state
-    └── <run>/
-        ├── report/{report.md,results.json}
-        ├── outputs/execution_jobs/   # inputs, logs and calculation outputs
-        └── _score.json               # published after successful grading
+workspaces/<harness>_<model>/<task>_<time>/
+├── config.json
+├── task.md
+├── data/  code/  research/
+├── report/{report.md,results.json}
+├── outputs/execution_jobs/
+├── logs/
+├── scores/<judge>/round_01.json
+├── scores/summary.json
+├── results.json
+└── .runtime/
 ```
+Task labels combine the mode and the first four paper ID characters, e.g. `AR-a389` or `MG-a389`. Timestamps use UTC with microseconds. `results.json` summarizes time, model usage, tools and scores. Preflight checks live in `.cache/runtime/checks/` and batch summaries in `.cache/runtime/batches/`. Use `--max-concurrent-runs` to limit simultaneous tasks.
 
 Resume **one run** using its actual directory, not the batch. For unfinished research, restore the original `RCB_AGENT`, `RCB_MODEL`, `RCB_API_BASE` and `RCB_API_KEY`. Set `JUDGE_API_KEY` if the saved judge is enabled.
 
 Pass `--resume` alone:
 
 ```bash
-bash scripts/run_main40.sh --resume 'workspaces/main40/<id>/cli_runs/<batch>/<run>'
+bash scripts/run_main40.sh --resume 'workspaces/<harness>_<model>/<task>_<time>'
 ```
 
 If only grading failed, the completed research is reused. Missing scores are **unscored**, not zero.
 
-**Keep recovery data in place.** Preserve the entire batch and `workspaces/.judge-materials/`. The grading directories contain [absolute symlinks](../../evaluation/scoring/blind.py) named `evidence` and `initial` pointing to evidence and sessions there. The standalone examples also write to `workspaces/panels/`. Recovery files and CLI snapshots can contain credentials. Share only reviewed outputs.
+**Recovery data.** Keep the run and its private `.runtime/` in place. While grading is unfinished, also retain `.cache/runtime/.judge-materials/`. Successful grading removes that session’s anonymous copy. CLI snapshots may contain credentials. Share only reviewed deliverables.
 
 <details>
 <summary>Compute paired AR and MG means from one default batch</summary>
 
-`summary.mean_score` mixes all scored runs in a batch. For a single agent with one published grade per task and mode, replace the path below. The check rejects missing grades, repeated runs and unmatched IDs. For separately graded panels, use the [panel scores](grading.md) instead of the published single grades.
+Batch summaries are snapshots. The example follows the batch list to each current `results.json` and checks for duplicates, missing grades and unpaired tasks. For a panel, also check [round coverage](grading.md).
 
 ```bash
-python3 - 'workspaces/main40/<id>/cli_runs/<batch>/results.json' <<'PY'
+python3 - '.cache/runtime/batches/<batch>/results.json' <<'PY'
 import json, statistics, sys
 from pathlib import Path
 batch = json.loads(Path(sys.argv[1]).read_text())
 ar, mg = {}, {}
 modes = {"autonomous_research": ar, "paper_reproduction": mg}
-for row in batch["runs"]:
+for entry in batch["runs"]:
+    row = json.loads((Path(entry["run"]["workspace"]) / "results.json").read_text())
     task, score = row["task"], row["score"]
     target, paper = modes[task["task_type"]], task["paper_id"]
     if paper in target or score["total"] is None or score["maximum"] != 100:

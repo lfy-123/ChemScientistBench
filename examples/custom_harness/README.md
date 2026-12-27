@@ -20,7 +20,7 @@ bash scripts/run_main40.sh --agent external --check-harness \
     --model '{model}' --mcp-config '{mcp_config}' --cwd '{workspace}'
 ```
 
-`--check-harness` checks executable and input access, initializes MCP and lists tools in a sandbox for one task. Results go to `workspaces/harness_checks/`. It does not start your program or call the model.
+`--check-harness` checks executable and input access, initializes MCP and lists tools in a sandbox for one task. Results go to `.cache/runtime/checks/`. It does not start your program or call the model.
 
 For research, remove `--check-harness` and [configure the model and API](../guides/run.md#configure-the-research-agent). Put task and grading options **before** `--external-command`. The runner passes the remaining arguments directly to the program without shell evaluation.
 
@@ -66,7 +66,7 @@ The [integration check](smoke.py) uses fixed responses to verify sandbox access,
 .cache/harness/sciagent-test/bin/python -B examples/custom_harness/smoke.py
 ```
 
-Expect `PASS` and an output path under `workspaces/harness_checks/`.
+Expect `PASS` and an output path under `.cache/runtime/checks/`.
 
 ### Run the palladium catalysis task
 

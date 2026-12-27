@@ -17,7 +17,7 @@
 | [`data_pipeline/`](../../data_pipeline/README.md) | 可选的本地论文处理与配对任务构建流程，环境和模型缓存独立。 |
 | [`pyproject.toml`](../../pyproject.toml) · [`uv.lock`](../../uv.lock) | 框架打包和 Python 依赖解析。正式科研环境另有 Conda 与 pip 锁文件。 |
 | [`assets/`](../../assets/) | 项目标识和首页使用的论文原图。 |
-| `workspaces/` · `outputs/` | 运行记录和计算证据保存在 `workspaces/`。根目录的 `outputs/` 在评分时按需创建，用于协调裁判并发。两者均不随源码发布。 |
+| `workspaces/` | 每次评估单独保存科研成果、计算证据、日志和评分。预检与批次摘要位于 `.cache/runtime/`。 |
 
 评估材料中的 `archive_file` 等字段是原始文献和验证计算的来源标识，不是本地路径。评分无须额外下载这些档案。
 

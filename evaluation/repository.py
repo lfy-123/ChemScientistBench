@@ -228,7 +228,7 @@ def list_tasks_grouped() -> dict[str, list[dict[str, str]]]:
     return dict(sorted(groups.items()))
 
 
-RUN_PREFIXES = ("", "cli_runs/*/", "main40/*/cli_runs/*/")
+RUN_PREFIXES = ("*/", "", "cli_runs/*/", "main40/*/cli_runs/*/")
 
 
 def _run_metadata(pattern: str):
@@ -264,7 +264,8 @@ def safe_resolve(base: Path, user_path: str) -> Optional[Path]:
     try:
         base = base.resolve()
         resolved = (base / user_path).resolve()
-        resolved.relative_to(base)
+        if ".runtime" in resolved.relative_to(base).parts:
+            return None
         return resolved
     except (ValueError, OSError):
         return None
@@ -281,6 +282,8 @@ def build_file_tree(root: Path, prefix: str = "", max_per_dir: int = 0, max_dept
         if max_per_dir:
             entries = entries[:max_per_dir]
         for entry in entries:
+            if entry.name == ".runtime" or entry.is_symlink():
+                continue
             relative = f"{display_prefix}/{entry.name}" if display_prefix else entry.name
             if entry.is_dir():
                 tree.append({"name": entry.name, "path": relative, "type": "directory"})

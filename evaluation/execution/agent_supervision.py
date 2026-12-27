@@ -1,5 +1,6 @@
 """Observe execution liveness; never assess scientific completion."""
 import json
+from chemistry_toolbox.src.recovery_io import log_dir
 import time
 from datetime import datetime
 
@@ -32,7 +33,7 @@ class AgentSupervision:
         self.terminal = False
         self.cpu = None
         self.infrastructure_recovered_at = 0
-        self._follow(runner.workspace / '_tool_call_events.jsonl', skip_existing=True)
+        self._follow(log_dir(runner.workspace) / '_tool_call_events.jsonl', skip_existing=True)
         self._native_path()
         if self.native_path:
             self._follow(self.native_path, skip_existing=True)
@@ -150,7 +151,7 @@ class AgentSupervision:
         idle_limit = policy['max_idle_seconds']
         reason, phase = None, 'agent_running'
         try:
-            backlog = self._read(self.runner.workspace / '_tool_call_events.jsonl')
+            backlog = self._read(log_dir(self.runner.workspace) / '_tool_call_events.jsonl')
             self._native_path()
             if self.native_path:
                 backlog |= self._read(self.native_path, native=True)

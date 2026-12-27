@@ -13,14 +13,16 @@ def main(argv=None):
     source.add_argument("--workspace", type=Path)
     source.add_argument("--archive", type=Path)
     parser.add_argument("--rules", type=Path)
-    parser.add_argument("--output-dir", type=Path, required=True)
+    parser.add_argument("--output-dir", type=Path, help="Optional separate session directory; default: in the run")
     parser.add_argument("--resume", action="store_true")
     parser.add_argument("--publish", action="store_true", help="Publish this score to the original run")
     args = parser.parse_args(argv)
+    if args.archive and not args.output_dir:
+        parser.error("--archive requires --output-dir to keep the archive read-only")
     result = score_workspace(args.archive / "workspace" if args.archive else args.workspace,
         rules_root=args.rules or (args.archive / "task_snapshot" if args.archive else None),
         output_dir=args.output_dir, evidence_index=open_archive(args.archive) if args.archive else None,
-        publish=args.publish, resume=args.resume)
+        publish=args.publish or not args.output_dir, resume=args.resume)
     print(json.dumps(result, ensure_ascii=False, indent=2))
     return 0 if result["status"] == "scored" else 2
 

@@ -9,6 +9,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from chemistry_toolbox.src.recovery_io import atomic_json, control_directory, log_dir
 from .token_usage import workspace_token_usage
 from .trace import canonical_tool_trace_metadata, load_tool_trace, process_metrics
 
@@ -23,15 +24,6 @@ def _load_json(path: Path) -> dict[str, Any]:
     except (OSError, json.JSONDecodeError):
         return {}
     return value if isinstance(value, dict) else {}
-
-
-def _atomic_json(path: Path, value: dict[str, Any]) -> None:
-    temporary = path.with_suffix(path.suffix + ".tmp")
-    temporary.write_text(
-        json.dumps(value, indent=2, ensure_ascii=False) + "\n",
-        encoding="utf-8",
-    )
-    temporary.replace(path)
 
 
 def _agent_usage(workspace: Path) -> dict[str, Any]:
@@ -77,11 +69,23 @@ def _agent_usage(workspace: Path) -> dict[str, Any]:
     }
 
 
+def published_score(workspace):
+    summary = _load_json(workspace / "scores/summary.json")
+    if not summary.get("means"):
+        return _load_json(workspace / "_score.json")
+    if sum(map(len, summary["judges"].values())) == 1:
+        return _load_json(next((workspace / "scores").glob("*/round_*.json")))
+    return {**summary, "score_max": 100, "normalized_score": summary["score"] / 100,
+            "scientific_conclusion_score": summary["score"], "score_id": "summary",
+            "judge_model": ", ".join(summary["means"]), "status": "scored"}
+
+
 def read_scoring_status(workspace):
     """One read-only interpretation for reports, CLI and Web, including old runs."""
     workspace = Path(workspace)
-    published = _load_json(workspace / "_score.json")
-    latest = _load_json(workspace / "_scoring_attempt.json") or published
+    published = published_score(workspace)
+    latest = (_load_json(control_directory(workspace, workspace.name) / "scoring_attempt.json")
+              or _load_json(workspace / "_scoring_attempt.json") or published)
     if latest.get("evaluation_status") == "preparing" and latest.get("scoring_directory"):
         state = _load_json(Path(latest["scoring_directory"]) / "state.json")
         latest = {**latest, **state, "evaluation_status": state.get("status", "preparing")}
@@ -139,13 +143,13 @@ def build_workspace_results(workspace: str | Path) -> dict[str, Any]:
     if manifest:
         meta = {**meta, **manifest, "status": manifest.get("run_state", meta.get("status"))}
     meta.update(history)
-    score = _load_json(root / "_score.json")
+    score = published_score(root)
     scoring = read_scoring_status(root)
     events = load_tool_trace(root)
     process = process_metrics(events, workspace=root)
     agent_usage = _agent_usage(root)
     agent_tokens = dict(agent_usage.get("tokens") or {})
-    judge_usage = dict(scoring.get("judge_usage") or {})
+    judge_usage = dict(score.get("judge_usage") or scoring.get("judge_usage") or {})
     judge_tokens = {
         "input": judge_usage.get("prompt_tokens"),
         "output": judge_usage.get("completion_tokens"),
@@ -156,6 +160,11 @@ def build_workspace_results(workspace: str | Path) -> dict[str, Any]:
     }
     agent_total = agent_tokens.get("total")
     judge_total = judge_tokens["total"]
+    logs = log_dir(root)
+    def log_ref(name):
+        path = logs / name
+        return str(path.relative_to(root)) if path.is_file() else None
+
     score_summary = {
         "available": bool(score),
         "total": score.get("score"),
@@ -260,17 +269,15 @@ def build_workspace_results(workspace: str | Path) -> dict[str, Any]:
         },
         "artifacts": {
             "meta": "_meta.json",
-            "score": "_score.json" if score else None,
+            "score": "scores/summary.json" if (root / "scores/summary.json").is_file() else "_score.json" if score else None,
             "score_history": (
                 "_score_history.jsonl"
                 if (root / "_score_history.jsonl").is_file()
                 else None
             ),
-            "live_progress": (
-                "_live_progress.log" if (root / "_live_progress.log").is_file() else None
-            ),
-            "model_io": "_model_io.jsonl" if (root / "_model_io.jsonl").is_file() else None,
-            "tool_trace": "_tool_trace.jsonl" if (root / "_tool_trace.jsonl").is_file() else None,
+            "live_progress": log_ref("_live_progress.log"),
+            "model_io": log_ref("_model_io.jsonl"),
+            "tool_trace": log_ref("_tool_trace.jsonl"),
             "canonical_tool_trace": canonical_trace,
             "report": "report/report.md" if (root / "report/report.md").is_file() else None,
         },
@@ -280,7 +287,7 @@ def build_workspace_results(workspace: str | Path) -> dict[str, Any]:
 def write_workspace_results(workspace: str | Path) -> dict[str, Any]:
     root = Path(workspace).expanduser().resolve()
     result = build_workspace_results(root)
-    _atomic_json(root / "results.json", result)
+    atomic_json(root / "results.json", result)
     return result
 
 
@@ -292,10 +299,9 @@ def write_batch_results(
     """Aggregate every per-run results.json in one completed CLI batch."""
 
     root = Path(batch_dir).expanduser().resolve()
-    runs = []
-    for workspace in sorted(path for path in root.iterdir() if path.is_dir() and (path / "_meta.json").is_file()):
-        runs.append(write_workspace_results(workspace))
-    unstarted = [row for row in _load_json(root / "eval_report.json").get("runs", []) if not row.get("workspace")]
+    rows = _load_json(root / "eval_report.json").get("runs", [])
+    runs = [write_workspace_results(row["workspace"]) for row in rows if row.get("workspace")]
+    unstarted = [row for row in rows if not row.get("workspace")]
     total_runs = len(runs) + len(unstarted)
     maxima = {item["score"]["maximum"] for item in runs if item["score"]["total"] is not None}
     scores = [
@@ -347,7 +353,7 @@ def write_batch_results(
         },
         "runs": runs,
     }
-    _atomic_json(root / "results.json", result)
+    atomic_json(root / "results.json", result)
     return result
 
 

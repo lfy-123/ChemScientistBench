@@ -17,7 +17,7 @@
 | [`data_pipeline/`](../../data_pipeline/README.md) | Optional local paper processing and paired task construction. It has a separate environment and model cache. |
 | [`pyproject.toml`](../../pyproject.toml) · [`uv.lock`](../../uv.lock) | Framework packaging and Python resolution. The reference scientific environments use separate Conda and pip locks. |
 | [`assets/`](../../assets/) | Project wordmark and figures displayed on the project homepage. |
-| `workspaces/` · `outputs/` | Runs and evidence live under `workspaces/`. The root `outputs/` is created on demand for judge coordination. Neither ships with the source. |
+| `workspaces/` | One directory per run holds submissions, calculations, logs and grades. Checks and batch summaries live in `.cache/runtime/`. |
 
 Fields such as `archive_file` in the evaluation records identify source documents or verification artifacts, not local paths. Grading does not require the original archives.
 

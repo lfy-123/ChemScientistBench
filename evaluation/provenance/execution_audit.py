@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from chemistry_toolbox.src.recovery_io import log_dir
 
 from chemistry_toolbox.src.catalog import action_specs
 from chemistry_toolbox.src.execution_states import ACTIVE_STATES, TERMINAL_STATES
@@ -11,7 +12,7 @@ from .trace import _event_result, load_tool_trace
 
 def _client_requests(workspace):
     """Read structured provider tool requests only; never parse prose claims."""
-    path = workspace / "_agent_output.jsonl"
+    path = log_dir(workspace) / "_agent_output.jsonl"
     if not path.is_file():
         return
     seen = set()
@@ -62,7 +63,7 @@ def execution_submission_audit(workspace: Path, store) -> dict:
     jobs = {item["entity_id"]: item for item in store.list_jobs()}
     completed = {event.get("sequence"): event for event in load_tool_trace(workspace)}
     calls, malformed = {}, 0
-    path = workspace / "_tool_call_events.jsonl"
+    path = log_dir(workspace) / "_tool_call_events.jsonl"
     if path.is_file():
         for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
             try:

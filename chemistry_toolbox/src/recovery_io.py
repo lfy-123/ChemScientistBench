@@ -1,4 +1,4 @@
-"""Local-host recovery primitives. Control files live outside the Agent workspace."""
+"""Local-host recovery primitives. Control files are private to the evaluator."""
 from __future__ import annotations
 
 import fcntl
@@ -13,8 +13,25 @@ from contextlib import contextmanager
 from pathlib import Path
 
 
+PRIVATE_FILES = {".runtime", "logs", "scores", "config.json", "results.json", "_meta.json",
+                 "_agent_output.jsonl", "_model_io.jsonl", "_agent_events.jsonl",
+                 "_tool_trace.jsonl", "_tool_call_events.jsonl", "_live_progress.log"}
+
+
+def private_path(name: str) -> bool:
+    return name in PRIVATE_FILES or name.startswith(("_score", "_scoring"))
+
+
+def log_dir(workspace: Path) -> Path:
+    return workspace / "logs" if (workspace / "logs").is_dir() and (
+        (workspace / ".runtime").is_dir() or not (workspace / "_agent_output.jsonl").exists()
+    ) else workspace
+
+
 def control_directory(workspace: Path, run_id: str) -> Path:
     workspace = Path(workspace).resolve()
+    if workspace.name == run_id and (workspace / ".runtime").is_dir():
+        return workspace / ".runtime"
     suffix = "" if workspace.name == run_id else "-" + hashlib.sha256(str(workspace).encode()).hexdigest()[:12]
     return workspace.parent / ".rcb_recovery" / (run_id + suffix)
 

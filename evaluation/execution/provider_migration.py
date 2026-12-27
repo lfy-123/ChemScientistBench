@@ -90,7 +90,9 @@ def check_idle(case, workspace, store, *, from_host=None, resume_cancelled=False
         spent = datetime.fromisoformat(manifest["deadline_at"]) <= datetime.now(timezone.utc)
     if spent:
         raise RunRecoveryError("api_migration_requires_remaining_research_time")
-    if any((workspace / name).exists() for name in ("_score.json", "_scoring_attempt.json")):
+    if (store.directory / "scoring_attempt.json").exists() or any(
+        (workspace / name).exists() for name in ("scores/summary.json", "_score.json", "_scoring_attempt.json")
+    ):
         raise RunRecoveryError("api_migration_requires_scoring_not_started")
     if canonical_config_hash(manifest["config"]) != manifest.get("config_hash"):
         raise RunRecoveryError("configuration_hash_mismatch")
@@ -137,7 +139,8 @@ def build_plan(workspace, store, base, model):
     record("history_transport", "active", {**transport, "provider_sha256": provider_hash(base, model)})
     # These mirrors are diagnostic projections; the SQLite manifest is authority.
     file(store.directory / "run.json", updated)
-    file(workspace / "recovery/run.json", updated)
+    if (workspace / "recovery/run.json").exists():
+        file(workspace / "recovery/run.json", updated)
     return {"id": uuid.uuid4().hex, "status": "prepared", "at": datetime.now(timezone.utc).isoformat(),
             "workspace": str(workspace), "from_base_url": old_base, "to_base_url": base,
             "model": model, "records": records, "files": files}
@@ -189,7 +192,8 @@ def migrate(case, base, model, *, apply=False, from_host=None, resume_cancelled=
     pending = [(p, read_json(p)) for p in (store.directory / "api_migrations").glob("*.json")]
     pending = [(p, v) for p, v in pending if v.get("status") == "prepared"]
     if not pending:
-        score = read_json(workspace / "_score.json") or {}
+        from ..provenance.results import published_score
+        score = published_score(workspace)
         if manifest.get("run_state") == "completed" and score.get("status") == "scored":
             return {"status": "already_scored", "automatic_restart": False}
         if api_is_current(store, base):
@@ -197,8 +201,9 @@ def migrate(case, base, model, *, apply=False, from_host=None, resume_cancelled=
     with ExitStack() as stack:
         # An idle Codex manager may stay alive while suspended. It does not use
         # provider settings; keep its deadline/job authority and process untouched.
-        for path in [case / ".runtime/launch.lock", store.directory / "controller.lock",
-                     workspace / "recovery/controller.lock", store.directory / "manager_start.lock"]:
+        if (workspace / "recovery").is_dir():
+            stack.enter_context(file_lock(workspace / "recovery/controller.lock", blocking=False))
+        for path in [case / ".runtime/launch.lock", store.directory / "controller.lock", store.directory / "manager_start.lock"]:
             stack.enter_context(file_lock(path, blocking=False))
         if resume_cancelled:
             stack.enter_context(file_lock(store.directory / "manager.lock", blocking=False))

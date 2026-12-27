@@ -6,7 +6,7 @@ import os
 import math
 import subprocess
 import threading
-import uuid
+import re
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -15,6 +15,7 @@ from chemistry_toolbox.src.catalog import (
     resolve_tool_discovery_mode,
 )
 from chemistry_toolbox.src.distributed_pool import pool_snapshot
+from chemistry_toolbox.src.recovery_io import log_dir
 
 from ..repository import (
     TaskRepository,
@@ -317,20 +318,25 @@ class TaskRunner(
         self.live_progress = bool(live_progress)
         self.progress_console = bool(progress_console)
         self.progress_max_chars = max(80, int(progress_max_chars))
+        root = Path(workspace_root) if workspace_root else WORKSPACES_DIR
         if _saved_identity:
             self.run_id = _saved_identity["run_id"]
             self.timestamp = _saved_identity["timestamp"]
         else:
-            self.timestamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
-            self.run_id = f"{task_type}-{paper_id}-{agent_key}-{self.timestamp}-{uuid.uuid4().hex[:6]}"
-        root = Path(workspace_root) if workspace_root else WORKSPACES_DIR
+            self.timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
+            model = self.agent.get("model") or self.agent.get("options", {}).get("model") or "default"
+            mode = "AR" if task_type == "autonomous_research" else "MG"
+            task = paper_id.removeprefix("paper_")[:4]
+            group = re.sub(r"[^A-Za-z0-9._-]+", "-", f"{agent_key}_{model}").strip("._-")[:150]
+            root = root / group
+            self.run_id = f"{mode}-{task}_{self.timestamp}"
         self.workspace = root / self.run_id
         self.electronic_state_policy = (_saved_identity.get("electronic_state_policy", "legacy") if _saved_identity
                                         else os.environ.get("RESEARCHCHEMBENCH_ELECTRONIC_STATE_POLICY", "strict"))
         if self.electronic_state_policy not in {"strict", "legacy"}:
             raise ValueError("electronic_state_policy must be strict or legacy")
         self.meta_path = self.workspace / "_meta.json"
-        self.output_path = self.workspace / "_agent_output.jsonl"
+        self.output_path = (log_dir(self.workspace) if _saved_identity else self.workspace / "logs") / "_agent_output.jsonl"
         self.instructions_path = self.workspace / "INSTRUCTIONS.md"
         self.final_message_path = self.workspace / "_final_message.txt"
         self.process: subprocess.Popen[str] | None = None

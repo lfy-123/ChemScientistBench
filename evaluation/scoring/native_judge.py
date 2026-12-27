@@ -31,11 +31,11 @@ class JudgePaused(RuntimeError):
         self.provider_error = provider_error or normalize_error(TimeoutError(message), source='judge')
 
 
-def _events(process, gateway=None, store=None, stop_event=None):
+def _events(process, gateway=None, store=None, stop_event=None, *, key):
     """Bound failed reconnects and silent hangs without timing out active grading."""
     last_output, failed_since, pending = time.monotonic(), None, b''
     last_failure, last_gateway_event = None, None
-    outage = store.get_record('resume', 'state', {}) if store else {}
+    outage = store.get_record('resume', key, {}) if store else {}
     policy = store.get_record('resume', 'policy') if store else None
     if policy:
         policy = {**policy, 'limits': validate_policy(policy.get('limits'))}
@@ -50,14 +50,14 @@ def _events(process, gateway=None, store=None, stop_event=None):
                 last_gateway_event = event
                 if event.get('error'):
                     last_failure = normalize_error(event['error'], source='judge')
-                    if store: outage = track_outage(store, last_failure, started_at=event['started_at'], recovered_at=event.get('recovered_at'))
+                    if store: outage = track_outage(store, last_failure, key=key, started_at=event['started_at'], recovered_at=event.get('recovered_at'))
                     if failed_since is None or time.time() - (now - failed_since) < event.get('recovered_at', 0):
                         failed_since = now - max(0, time.time() - event['started_at'])
                 elif event.get('recovered'):
                     failed_since = None
                     last_failure = None
-                    if store: outage = track_outage(store, recovered=True)
-            if policy and outage_expired(outage, policy):
+                    if store: outage = track_outage(store, recovered=True, key=key)
+            if last_failure and policy and outage_expired(outage, policy):
                 raise JudgePaused('Judge continuous provider outage limit reached', outage['outage_error'])
             if last_failure and last_failure['category'] in {'quota', 'authentication', 'permission', 'configuration', 'context_length', 'output_limit'}:
                 raise JudgePaused(last_failure['message'], last_failure)
@@ -69,10 +69,10 @@ def _events(process, gateway=None, store=None, stop_event=None):
                 failure = normalize_error(TimeoutError('Judge output timeout'), source='judge')
                 raise JudgePaused('Judge paused after prolonged silence; resume this scoring session',
                                   {**failure, 'outage_started_at': time.time() - (now - last_output)})
-            for key, _ in selector.select(.1):
-                chunk = os.read(key.fd, 65536)
+            for stream, _ in selector.select(.1):
+                chunk = os.read(stream.fd, 65536)
                 if not chunk:
-                    selector.unregister(key.fd)
+                    selector.unregister(stream.fd)
                     continue
                 pending += chunk
                 while b'\n' in pending:
@@ -81,24 +81,18 @@ def _events(process, gateway=None, store=None, stop_event=None):
                     last_output = time.monotonic()
                     if event.get('type') in {'error', 'turn.failed'}:
                         last_failure = normalize_error(event, source='judge')
-                        if store: outage = track_outage(store, last_failure)
+                        if store: outage = track_outage(store, last_failure, key=key)
                         failed_since = failed_since or last_output
                     elif event.get('type') in {'item.started', 'item.updated', 'item.completed', 'turn.completed'}:
                         failed_since = None
                         last_failure = None
-                        if store: outage = track_outage(store, recovered=True)
+                        if store: outage = track_outage(store, recovered=True, key=key)
                     yield event
         if pending.strip():
             yield json.loads(pending)
 
 
 def run_agent(directory, config, prompt, *, stop_event=None):
-    from .admission import judge_slot
-    with judge_slot(stop_event):
-        return _run_agent(directory, config, prompt, stop_event=stop_event)
-
-
-def _run_agent(directory, config, prompt, *, stop_event=None):
     directory = Path(directory).resolve()
     key_env = config.get("api_key_env", "JUDGE_API_KEY")
     if not os.getenv(key_env, "").strip():
@@ -163,7 +157,7 @@ def _run_agent(directory, config, prompt, *, stop_event=None):
                                    start_new_session=True)
         completed = False
         try:
-            for event in _events(process, gateway, store, stop_event):
+            for event in _events(process, gateway, store, stop_event, key="judge:" + config["score_id"]):
                 events.write(json.dumps(event) + '\n'); events.flush()
                 if event.get("type") == "thread.started":
                     state["session_id"] = event["thread_id"]

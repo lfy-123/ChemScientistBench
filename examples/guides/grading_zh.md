@@ -27,31 +27,30 @@
 
 ```bash
 PY=.cache/envs/general-modern-openmpi5/bin/python
-RUN='workspaces/main40/<id>/cli_runs/<batch>/<run>'
-PANEL="workspaces/panels/$(basename "$RUN")"
+RUN='workspaces/<harness>_<model>/<task>_<time>'
 for judge in Qwen4-max DeepSeek-v4.1-flash GPT-6.1-sol; do
   for round in 1 2 3; do
     JUDGE_MODEL_NAME="$judge" "$PY" -m evaluation.scoring.cli \
-      --workspace "$RUN" --output-dir "$PANEL/$judge/$round" --resume || break 2
+      --workspace "$RUN" || break 2
   done
 done
 ```
 
-每个新目录对应一次独立评分。再次执行循环会复用已完成的判词、恢复中断的会话。更改裁判或配置时请使用新的 `PANEL` 路径。不加 `--publish` 会保留原分数。评分结果应保密，存放在 `RUN` 目录之外。
+每次调用都会新增一轮。中断后先用相同裁判执行 `--workspace "$RUN" --resume`，再补剩余轮次。不要直接重复整个循环。`scores/summary.json` 按裁判分别计算成功轮次均分，再将各裁判均分等权平均。
 
 ## 计算裁判组均值
 
 ```bash
-"$PY" - "$PANEL" "$RUN" <<'PY'
+"$PY" - "$RUN" <<'PY'
 import json, statistics, sys
 from pathlib import Path
-panel, run = map(Path, sys.argv[1:])
+run = Path(sys.argv[1])
 meta = json.loads((run / "_meta.json").read_text())
 means = []
 for judge in ("Qwen4-max", "DeepSeek-v4.1-flash", "GPT-6.1-sol"):
     scores = []
     for r in ("1", "2", "3"):
-        v = json.loads((panel / judge / r / "verdict.json").read_text())
+        v = json.loads((run / "scores" / judge / f"round_{int(r):02}.json").read_text())
         if (v["status"], v["run_id"], v["judge_model"]) != ("scored", meta["run_id"], judge):
             raise SystemExit(f"Check {judge} round {r}")
         scores.append(v["score"])

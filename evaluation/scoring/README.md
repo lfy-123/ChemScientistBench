@@ -17,6 +17,8 @@
 
 [评分与复算指南](../../examples/guides/grading_zh.md)提供单份报告的多裁判评分命令和均值计算示例。
 
-使用 `python -m evaluation.scoring.cli --workspace RUN_DIR --output-dir SCORE_DIR` 对已完成的科研结果独立评分。默认使用科研时冻结的任务包；`--rules` 可指定任务包目录。用 `--archive` 可替代 `--workspace` 读取归档。
+使用 `python -m evaluation.scoring.cli --workspace RUN_DIR` 评分。默认使用科研时冻结的任务包；`--rules` 可指定任务包目录。裁判由 `JUDGE_MODEL_NAME` 指定。
 
-评分目录保存匿名证据、裁判会话、分项判词和 `verdict.json`。中断后对同一目录使用 `--resume`，沿用已准备的证据和已完成的判词。需要独立重复评分时使用新目录。独立评分只有加上 `--publish` 才会写回科研工作区；失败不会覆盖已发布的成绩。
+每次评分新增一轮，成功后保存为 `scores/<裁判>/round_01.json` 等文件。`scores/summary.json` 先计算各裁判的成功轮次均分，再对裁判等权平均。中断时为同一裁判追加 `--resume`，恢复最近一轮或复用其判词。匿名证据在评分成功后清理。
+
+使用 `--output-dir SCORE_DIR` 可将会话另存到工作区外，只有追加 `--publish` 才会写回任务。用 `--archive` 读取归档时需指定独立评分目录。

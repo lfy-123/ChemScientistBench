@@ -3,6 +3,7 @@ from collections import Counter
 from datetime import datetime, timezone
 import json
 from pathlib import Path
+from chemistry_toolbox.src.recovery_io import log_dir
 import time
 
 from chemistry_toolbox.mcp.execution_store import ExecutionStore
@@ -58,7 +59,7 @@ def format_terminal_progress(workspace, *, judging=False):
     timestamp = datetime.fromtimestamp(now, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     lines = [f"[RCB][{timestamp}][PROGRESS] {meta.get('paper_id', workspace.name)} | {phases.get(phase, phase)} | 有效研究时间 {duration(elapsed)}",
              f"模型：{model_count} | 工具调用{count(snapshot.get('tool_call_count'))}次"]
-    output = workspace / "_agent_output.jsonl"
+    output = log_dir(workspace) / "_agent_output.jsonl"
     if output.is_file():
         lines[-1] += f" | 最近Agent输出 {duration(now - output.stat().st_mtime)}前"
 
@@ -99,7 +100,8 @@ def format_terminal_progress(workspace, *, judging=False):
     scoring = read_scoring_status(workspace)
     if judging or scoring["evaluation_status"] != "not_started":
         judge_usage = scoring.get("judge_usage") or {}
-        score = read_json(workspace / "_score.json").get("score")
+        from ..provenance.results import published_score
+        score = published_score(workspace).get("score")
         score_state = "preparing" if judging and scoring["evaluation_status"] == "not_started" else scoring["evaluation_status"]
         lines.append(f"评分记录：{score_state} | 已记录响应{count(judge_usage.get('request_count'))}次"
                      + (f" | 已发布分数{score:g}" if score is not None else ""))

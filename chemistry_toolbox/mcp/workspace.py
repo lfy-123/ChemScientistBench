@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
+from chemistry_toolbox.src.recovery_io import private_path
 
 
 WORKSPACE_ENV_NAMES = (
@@ -74,7 +75,7 @@ def resolve_workspace_path(
         relative = resolved.relative_to(root)
     except ValueError as exc:
         raise ValueError(f"Path escapes chemistry MCP workspace: {value}") from exc
-    if relative.parts and (relative.parts[0].startswith(("_score", "_scoring")) or relative.parts[0] == "_live_progress.log"):
+    if relative.parts and private_path(relative.parts[0]):
         raise ValueError(f"Private evaluation files are not tool inputs: {value}")
 
     if must_exist and not resolved.exists():

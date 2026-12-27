@@ -11,6 +11,7 @@ import threading
 import time
 from datetime import datetime, timezone
 from pathlib import Path
+from chemistry_toolbox.src.recovery_io import log_dir
 from typing import Any
 
 from ..provenance.model_io import export_model_io_trace
@@ -93,7 +94,7 @@ class RunLifecycleMixin:
                 "failure_tail_chars": self.job_failure_tail_chars,
                 "agent_controllable": False,
             },
-            "live_progress_path": "_live_progress.log",
+            "live_progress_path": str((log_dir(self.workspace) / "_live_progress.log").relative_to(self.workspace)),
         }
         if self.agent.get("kind") == "antigravity":
             meta["agent_kind"] = "antigravity"
@@ -431,7 +432,7 @@ class RunLifecycleMixin:
     ) -> None:
         """Follow completed MCP events without delaying the Agent stdout reader."""
 
-        path = self.workspace / "_tool_trace.jsonl"
+        path = log_dir(self.workspace) / "_tool_trace.jsonl"
         offset = 0
         while True:
             saw_new_line = False
@@ -463,7 +464,7 @@ class RunLifecycleMixin:
         from .sandbox import prepare as prepare_sandbox, launch as launch_sandbox
         prepare_sandbox(self)
         argv = self.build_agent_argv()
-        self._controller_lock = ControllerLock(self.workspace / "recovery" / "controller.lock")
+        self._controller_lock = ControllerLock(runner_store(self).directory / "controller.lock")
         self._controller_lock.acquire()
         self._write_meta(
             "running",

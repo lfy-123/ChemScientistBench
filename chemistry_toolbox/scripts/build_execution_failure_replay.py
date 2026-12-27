@@ -83,11 +83,15 @@ def submission_source_artifacts(
     return artifacts
 
 
+def trace_workspace(trace_path: Path) -> Path:
+    return trace_path.parent.parent if trace_path.parent.name == "logs" else trace_path.parent
+
+
 def read_tool_result(trace_path: Path, event: dict[str, Any]) -> tuple[dict[str, Any] | None, Path | None]:
     relative = event.get("result_path")
     if not relative:
         return None, None
-    path = trace_path.parent / str(relative)
+    path = trace_workspace(trace_path) / str(relative)
     if not path.is_file():
         return None, path
     try:
@@ -192,7 +196,7 @@ def build(workspaces_root: Path, *, run_revalidation: bool) -> dict[str, Any]:
                     event,
                     request,
                     str(job_id) if job_id else None,
-                    trace_path.parent,
+                    trace_workspace(trace_path),
                 )
                 record = {
                     "job_id": job_id,
@@ -258,7 +262,7 @@ def build(workspaces_root: Path, *, run_revalidation: bool) -> dict[str, Any]:
                 record["job_type"],
                 record["request"],
                 record["source_artifacts"],
-                PROJECT_ROOT / Path(record["trace_path"]).parent,
+                trace_workspace(PROJECT_ROOT / record["trace_path"]),
             )
 
     by_type = Counter(record["job_type"] for record in records)
@@ -327,7 +331,7 @@ def verify(manifest_path: Path) -> dict[str, Any]:
             path = PROJECT_ROOT / relative
             if not path.is_file() or file_hash(path) != expected:
                 errors.append(f"{prefix}: invalid terminal result {relative}")
-        workspace = PROJECT_ROOT / Path(record["trace_path"]).parent
+        workspace = trace_workspace(PROJECT_ROOT / record["trace_path"])
         for artifact in record.get("source_artifacts") or []:
             relative = artifact.get("snapshot_path")
             expected = artifact.get("sha256")

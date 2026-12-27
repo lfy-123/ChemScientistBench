@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Any, Iterable
 
 from .models import ArtifactRef
-from .recovery_io import atomic_json, file_hash, file_lock
+from .recovery_io import atomic_json, file_hash, file_lock, private_path
 
 
 _ARTIFACT_ID_PATTERN = re.compile(r"^art_[0-9a-f]{32}$")
@@ -51,7 +51,7 @@ def resolve_workspace_path(value: str | Path, *, must_exist: bool = False) -> Pa
         relative = resolved.relative_to(root)
     except ValueError as exc:
         raise ValueError(f"Path escapes chemistry workspace: {value}") from exc
-    if relative.parts and (relative.parts[0].startswith(("_score", "_scoring")) or relative.parts[0] == "_live_progress.log"):
+    if relative.parts and private_path(relative.parts[0]):
         raise ValueError(f"Private evaluation files are not tool inputs: {value}")
     if must_exist and not resolved.exists():
         raise FileNotFoundError(f"Workspace path does not exist: {resolved}")
@@ -80,9 +80,11 @@ class ArtifactStore:
         try:
             relative = candidate.relative_to(self.root)
             resolved = candidate.resolve()
-            resolved.relative_to(self.root)
+            actual = resolved.relative_to(self.root)
         except ValueError as exc:
             raise ValueError(f"Artifact path escapes workspace: {value}") from exc
+        if actual.parts and private_path(actual.parts[0]):
+            raise ValueError(f"Private evaluation file is not an artifact: {value}")
         cursor = self.root
         for part in relative.parts:
             cursor = cursor / part

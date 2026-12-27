@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+from chemistry_toolbox.src.recovery_io import log_dir
 import json
 import mimetypes
 import shutil
@@ -170,7 +171,7 @@ def api_run_output(run_id: str):
     workspace = get_run_workspace(run_id)
     if workspace is None:
         return jsonify({"error": "Run not found"}), 404
-    path = workspace / "_agent_output.jsonl"
+    path = log_dir(workspace) / "_agent_output.jsonl"
     if not path.exists():
         return jsonify([])
     lines = [line for line in path.read_text(encoding="utf-8", errors="replace").splitlines() if line]
@@ -202,8 +203,8 @@ def api_run_stream(run_id: str):
     workspace = get_run_workspace(run_id)
     if workspace is None:
         return jsonify({"error": "Run not found"}), 404
-    output_path = workspace / "_agent_output.jsonl"
-    trace_path = workspace / "_tool_trace.jsonl"
+    output_path = log_dir(workspace) / "_agent_output.jsonl"
+    trace_path = log_dir(workspace) / "_tool_trace.jsonl"
     meta_path = workspace / "_meta.json"
 
     def generate():

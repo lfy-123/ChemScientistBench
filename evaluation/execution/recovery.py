@@ -133,15 +133,15 @@ def persist_runner(runner, extra):
     from chemistry_toolbox.src.research_time import initialize
     initialize(store, record)
     write_run_manifest(runner.workspace, record)
-    # Read-only compatibility projection; never used as recovery authority.
-    atomic_json(runner.workspace / "recovery" / "run.json", record)
+    if store.directory.parent != runner.workspace:
+        atomic_json(runner.workspace / "recovery" / "run.json", record)
 
 
 def locate_workspace(root: Path, run_id: str) -> Path:
     from ..repository import RUN_PREFIXES
     ExecutionStore._validate_run_id(run_id)
     candidates = [root, root / "runs" / run_id]
-    for prefix in (*RUN_PREFIXES, "*/", "runs/*/", "runs/cli_runs/*/"):
+    for prefix in (*RUN_PREFIXES, "runs/*/", "runs/cli_runs/*/"):
         candidates.extend(root.glob(prefix + run_id))
     matches = {path.resolve() for path in candidates if path.name == run_id and
                _manifest_matches(path, run_id)}

@@ -27,31 +27,30 @@ For a new study, use `--no-score` during research to avoid an extra default grad
 
 ```bash
 PY=.cache/envs/general-modern-openmpi5/bin/python
-RUN='workspaces/main40/<id>/cli_runs/<batch>/<run>'
-PANEL="workspaces/panels/$(basename "$RUN")"
+RUN='workspaces/<harness>_<model>/<task>_<time>'
 for judge in Qwen4-max DeepSeek-v4.1-flash GPT-6.1-sol; do
   for round in 1 2 3; do
     JUDGE_MODEL_NAME="$judge" "$PY" -m evaluation.scoring.cli \
-      --workspace "$RUN" --output-dir "$PANEL/$judge/$round" --resume || break 2
+      --workspace "$RUN" || break 2
   done
 done
 ```
 
-Each new directory starts an independent grade. Rerunning the loop reuses completed grades and resumes interrupted sessions. Use a fresh `PANEL` path if the judges or configuration change. Without `--publish`, the original score is preserved. Keep the panel outputs private and outside `RUN`.
+Each invocation starts a new round. After an interruption use `--workspace "$RUN" --resume` for the same judge, then run only the remaining rounds. Do not repeat the entire loop. `scores/summary.json` averages successful rounds within each judge, then weights the judge means equally.
 
 ## Compute the panel score
 
 ```bash
-"$PY" - "$PANEL" "$RUN" <<'PY'
+"$PY" - "$RUN" <<'PY'
 import json, statistics, sys
 from pathlib import Path
-panel, run = map(Path, sys.argv[1:])
+run = Path(sys.argv[1])
 meta = json.loads((run / "_meta.json").read_text())
 means = []
 for judge in ("Qwen4-max", "DeepSeek-v4.1-flash", "GPT-6.1-sol"):
     scores = []
     for r in ("1", "2", "3"):
-        v = json.loads((panel / judge / r / "verdict.json").read_text())
+        v = json.loads((run / "scores" / judge / f"round_{int(r):02}.json").read_text())
         if (v["status"], v["run_id"], v["judge_model"]) != ("scored", meta["run_id"], judge):
             raise SystemExit(f"Check {judge} round {r}")
         scores.append(v["score"])

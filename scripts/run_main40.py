@@ -5,9 +5,8 @@ import json
 import os
 import shlex
 import sys
-from datetime import datetime, timezone
 from pathlib import Path
-from uuid import uuid4
+from tempfile import TemporaryDirectory
 
 ROOT = Path(__file__).resolve().parents[1]
 TASKS = ROOT / "tasks"
@@ -63,16 +62,21 @@ def main():
         parser.add_argument("--" + name.replace("_", "-"), help=name, **field)
     parser.set_defaults(**vars(parser.parse_args(defaults.split())))
     args = parser.parse_args()
+    out = Path(os.getenv("RESEARCHCHEMBENCH_WORKSPACES_DIR") or ROOT / "workspaces").resolve()
     if args.resume:
         if len(sys.argv) != 2 and not (len(sys.argv) == 3 and sys.argv[1] == "--resume"):
             parser.error("Use --resume RUN_DIR alone; the saved run supplies its settings")
         workspace = args.resume.expanduser().resolve()
-        if not workspace.is_dir() or workspace.parent.parent.name != "cli_runs":
-            parser.error("Expected the run directory: workspaces/main40/<id>/cli_runs/<batch>/<run>")
-        out = workspace.parents[2]
-        if out.parent != (ROOT / "workspaces/main40").resolve() or not (out / "config.json").is_file():
-            parser.error("Not a main40 run in this project")
-        judge = json.loads((out / "config.json").read_text())["judge"]
+        if workspace.parent.parent == out or workspace.parent == out:
+            path = workspace / "config.json"
+        elif workspace.parent.parent.name == "cli_runs" and workspace.parents[3] == out / "main40":
+            out = workspace.parents[2]
+            path = out / "config.json"
+        else:
+            parser.error("Expected the task directory under workspaces/")
+        if not path.is_file() or not (workspace / "_meta.json").is_file():
+            parser.error("Not a saved main40 run")
+        judge = json.loads(path.read_text())["judge"]
         if judge["enabled"] and not os.getenv("JUDGE_API_KEY", "").strip():
             parser.error("Set JUDGE_API_KEY to resume grading")
         set_run_root(out)
@@ -105,8 +109,6 @@ def main():
         if not args.no_score and not all((args.judge_model, args.judge_base, os.getenv("JUDGE_API_KEY"))):
             parser.error("Set --judge-model, --judge-base and JUDGE_API_KEY, or use --no-score")
 
-    out = ROOT / "workspaces" / ("harness_checks" if args.check_harness else "main40") / (datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ_") + uuid4().hex[:8])
-    out.mkdir(parents=True)
     set_run_root(out)
     config = {name: getattr(args, name) for name in settings}
     config.update(name="main40", tasks=tasks, agents=[args.agent or "mock"],
@@ -137,10 +139,13 @@ def main():
             config["judge"]["enabled"] = False
     os.chdir(ROOT)
     from evaluation.cli import run_eval
-    path = out / "config.json"
-    path.write_text(json.dumps(config, indent=2) + "\n")
-    print(f"{len(config['tasks'])} tasks | {args.mode} | {path}", flush=True)
-    return run_eval(path, dry_run=args.dry_run, no_score=args.no_score, check_harness=args.check_harness)
+    tmp = ROOT / ".cache/tmp"
+    tmp.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=tmp) as folder:
+        path = Path(folder) / "config.json"
+        path.write_text(json.dumps(config, indent=2) + "\n")
+        print(f"{len(config['tasks'])} tasks | {args.mode}", flush=True)
+        return run_eval(path, dry_run=args.dry_run, no_score=args.no_score, check_harness=args.check_harness)
 
 
 if __name__ == "__main__":

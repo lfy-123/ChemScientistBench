@@ -47,7 +47,7 @@ from .settings import (
     DEFAULT_MCP_TOOL_TIMEOUT_MS,
     DEFAULT_PROGRESS_CONSOLE,
     DEFAULT_PROGRESS_MAX_CHARS,
-    WORKSPACES_DIR,
+    PROJECT_ROOT, WORKSPACES_DIR,
 )
 
 
@@ -277,7 +277,8 @@ def run_eval(config_path: Path, *, dry_run: bool = False, no_score: bool = False
         + "_"
         + uuid.uuid4().hex[:6]
     )
-    batch_dir = WORKSPACES_DIR / "cli_runs" / batch_id
+    preflight = dry_run or check_harness
+    batch_dir = PROJECT_ROOT / ".cache/runtime" / ("checks" if preflight else "batches") / batch_id
     batch_dir.mkdir(parents=True, exist_ok=False)
     active: list[TaskRunner] = []
     stop_requested = threading.Event()
@@ -328,7 +329,7 @@ def run_eval(config_path: Path, *, dry_run: bool = False, no_score: bool = False
                 agent_key=spec.agent_key,
                 **({"agent_definition": registry[spec.agent_key]} if registry[spec.agent_key].get("kind") == "external" else {}),
                 task_repository=task_repository,
-                workspace_root=batch_dir,
+                workspace_root=batch_dir if preflight else WORKSPACES_DIR,
                 timeout_seconds=agent_timeout_seconds,
                 compute_action_timeout_seconds=compute_action_timeout_seconds,
                 fast_action_timeout_seconds=fast_action_timeout_seconds,
@@ -382,8 +383,12 @@ def run_eval(config_path: Path, *, dry_run: bool = False, no_score: bool = False
                 return {"paper_id": spec.paper_id, "task_type": spec.task_type, "agent_key": spec.agent_key,
                         "repeat": spec.repeat, "run_id": None, "workspace": None, "status": "preflight_ready",
                         "api_verified": False, "provider_diagnostics": runner._provider_diagnostics}
+            runner.setup_workspace()
+            atomic_json(runner.workspace / "config.json", {**config, "agents": [spec.agent_key],
+                        "model": runner.agent.get("model"),
+                        "tasks": [{"task_type": spec.task_type, "paper_id": spec.paper_id}], "repeats": 1})
+            _log(f"Run directory: {runner.workspace}")
             if runner.recovery_enabled:
-                runner.setup_workspace()
                 from .execution.recovery import runner_store
                 runner_store(runner).put_record("batch", "origin", {"directory": str(batch_dir), "config": config}, immutable=True)
             meta = runner.run()
@@ -450,7 +455,7 @@ def run_eval(config_path: Path, *, dry_run: bool = False, no_score: bool = False
                     f"status={row['status']} score={row.get('score')} run={row['run_id']}"
                 )
                 if workspace := row.get("workspace"):
-                    progress_log = f"{workspace}/_live_progress.log" if live_progress else "disabled"
+                    progress_log = f"{workspace}/logs/_live_progress.log" if live_progress else "disabled"
                     _log(f"workspace={workspace} progress_log={progress_log}")
                 submit_next()
             if stop_requested.is_set():
@@ -533,8 +538,9 @@ def main(argv: list[str] | None = None) -> int:
     elif args.paper_id and args.task_type and args.agent:
         if args.agent not in AGENT_PRESETS:
             parser.error("custom agents require a CONFIG containing agent_definitions")
-        WORKSPACES_DIR.mkdir(parents=True, exist_ok=True)
-        temporary = WORKSPACES_DIR / f".single_run_config_{uuid.uuid4().hex[:8]}.yaml"
+        tmp = PROJECT_ROOT / ".cache/tmp"
+        tmp.mkdir(parents=True, exist_ok=True)
+        temporary = tmp / f".single_run_config_{uuid.uuid4().hex[:8]}.yaml"
         temporary.write_text(
             yaml.safe_dump(
                 {
