@@ -2,6 +2,8 @@
 
 主实验包含 40 道研究题，每题提供自主科研和方法引导两个版本。另有 47 道候选题，独立存放，不计入主实验成绩。
 
+[论文题号与仓库标识对照表（T01–T40）](TASK_IDS.md)列出了每道题的 `paper_id`、自主科研题面、方法引导题面和参考研究方案。
+
 | 模式 | 主实验（40 篇） | 未入选（47 篇） | 框架内部类型 |
 |---|---|---|---|
 | 自主科研 | [autonomous_research](autonomous_research/) | [unchosen_tasks/autonomous_research](unchosen_tasks/autonomous_research/) | `autonomous_research` |

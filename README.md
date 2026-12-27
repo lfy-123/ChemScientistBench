@@ -15,6 +15,7 @@
 <p align="center">
   <b>English</b> · <a href="README_zh.md">简体中文</a> &nbsp; | &nbsp;
   <a href="#tasks">Try a question</a> ·
+  <a href="tasks/TASK_IDS.md">Task IDs</a> ·
   <a href="#get-started">Quick start</a> ·
   <a href="#paper-results">Results</a> ·
   <a href="#evaluation">Scoring</a> ·
@@ -58,6 +59,8 @@ The [submission guide][submission] describes what to report. A product label alo
 ### Task atlas
 
 The 40 questions span **18 journals** and **8 research themes**. Select a task to open its autonomous research prompt. No installation required.
+
+To run a task from the paper, look up its `--paper-id` in the [T01–T40 task ID table](tasks/TASK_IDS.md). The table links to both prompts and the reference research plan for each question.
 
 | Theme and example question | Autonomous tasks |
 | :--- | :--- |
