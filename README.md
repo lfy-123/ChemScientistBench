@@ -1,71 +1,73 @@
 <p align="center">
-  <img src="assets/wordmark.svg" width="760" alt="ChemScientistBench">
+  <img src="assets/wordmark.svg" width="680" alt="ChemScientistBench">
 </p>
 
 <h3 align="center">Can AI agents work as computational chemists?</h3>
 
 <p align="center">
-  <a href="tasks/TASK_IDS.md"><img alt="40 questions" src="https://img.shields.io/badge/Questions-40-117E79?style=flat-square&amp;labelColor=14344B"></a>
-  <a href="examples/guides/tasks.md"><img alt="8 research themes" src="https://img.shields.io/badge/Themes-8-117E79?style=flat-square&amp;labelColor=14344B"></a>
-  <a href="examples/guides/grading.md"><img alt="280 scoring criteria" src="https://img.shields.io/badge/Criteria-280-326D98?style=flat-square&amp;labelColor=14344B"></a>
-  <a href="examples/guides/results.md"><img alt="14 agents evaluated" src="https://img.shields.io/badge/Agents-14-326D98?style=flat-square&amp;labelColor=14344B"></a>
-  <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/License-MIT-A85428?style=flat-square&amp;labelColor=14344B"></a>
+  <a href="#quick-start"><b>Quick start</b></a> ·
+  <a href="docs/tasks.md">Tasks</a> ·
+  <a href="docs/results.md">Results</a> ·
+  <a href="https://huggingface.co/datasets/lfy-hg/ChemScientistBench-results">Reports</a> ·
+  <a href="docs/README.md">Docs</a> ·
+  <a href="README_zh.md">简体中文</a>
 </p>
+
+**ChemScientistBench** challenges your agent to answer **40 computational chemistry questions drawn from 18 journals**. The agent designs a study, runs calculations and submits a report. Each scientific claim earns credit for the evidence behind it.
+
+**How much does a research plan help?** Give the same agent the same question twice, once with a plan from the original paper and once without. Both runs use the same budget and scoring criteria.
 
 <p align="center">
-  <b>English</b> · <a href="README_zh.md">简体中文</a> &nbsp; | &nbsp;
-  <a href="#quick-start">🚀 Quick start</a> ·
-  <a href="tasks/TASK_IDS.md">🧪 Tasks</a> ·
-  <a href="examples/guides/results.md">📊 Results</a> ·
-  <a href="https://huggingface.co/datasets/lfy-hg/ChemScientistBench-results">🤗 Reports</a> ·
-  <a href="examples/custom_harness/README.md">🔌 Bring your agent</a>
+  <a href="assets/figure-1c.png"><img src="assets/figure-1c.png" width="720" alt="Two routes to the same goal: the agent chooses a path or follows a research plan."></a>
 </p>
 
-**ChemScientistBench** asks AI agents to plan a study, run chemistry software and support their conclusions with computational evidence. We turned 40 research questions from 18 journals into paired experiments. In **autonomous research**, the agent chooses the methods. In **method-guided research**, it receives a plan drawn from the source paper. The question, budget and scoring criteria stay the same.
+## T03: Which enantiomer forms preferentially?
 
-[![Two routes to the same summit: the agent chooses a path in autonomous research and receives a map in method-guided research.](assets/figure-1c.png)](assets/figure-1c.png)
+An iron-catalyzed reaction yields two mirror-image forms of an alcohol in an **86:14** ratio. **Is the major product R or S?**
+
+Start with [the question your agent sees](tasks/autonomous_research/paper_6d19b537a0030e5a/agent_input/task.md). In **autonomous research**, the agent decides which reaction pathways to compare. In **method-guided research**, it also gets [this plan](tasks/method_guided/paper_6d19b537a0030e5a/agent_input/computational_route.md). To earn full credit, it must connect the pathways to the products and explain why one is favored.
+
+[See the 100-point rubric](docs/tasks.md#how-t03-is-scored) · [Explore all 40 questions](docs/tasks.md#task-atlas)
 
 ## Key findings
 
-- **Autonomous research.** Across 40 questions, the 14 agents averaged **13.54 to 64.67 out of 100**. Computational jobs succeeded 82.45% of the time on average, but job success correlated only weakly with scientific scores (Spearman ρ = 0.22).
-- **Method guidance.** Six agents, selected mainly from those with lower autonomous scores, improved from **40.21 to 49.42** on average. Most of the **9.21-point gain** came from strengthening answers that had already earned partial credit.
+- **How far can agents get on their own?** The best of 14 agents averaged **64.67/100** across all 40 questions.
+- **Do successful calculations mean good science?** Job success correlated only weakly with scientific scores (Spearman **ρ = 0.22**). On [T22](docs/results.md#t22), one agent completed 307 of 318 jobs but scored **29.20/100**. It computed reaction energies but never compared the barriers that determine which pathway is faster.
+- **What changes with a plan?** Six agents, selected mainly for lower autonomous scores, gained **9.21 points** on average with method guidance.
 
-[Full results and figures](examples/guides/results.md) · [960 reports and computational evidence](https://huggingface.co/datasets/lfy-hg/ChemScientistBench-results) · [Study protocol and release defaults](examples/guides/grading.md#study-protocol-and-release-defaults)
+[Compare all agents](docs/results.md) · [Download 960 reports and their evidence](https://huggingface.co/datasets/lfy-hg/ChemScientistBench-results)
+
+The study used a larger toolkit and more grading rounds than the public defaults. [Check the differences before comparing scores](docs/grading.md#study-protocol-and-release-defaults).
 
 ## Quick start
 
-### Check all 80 task packages
+**No installation:** [Open T03](tasks/autonomous_research/paper_6d19b537a0030e5a/agent_input/task.md) and [read its scoring criteria](docs/tasks.md#how-t03-is-scored) right here on GitHub.
 
-On Linux with [uv](https://docs.astral.sh/uv/getting-started/installation/), check both versions of all 40 questions without API keys or scientific software.
+**Check all 80 task packages** on Linux with Git, Bash and [uv](https://docs.astral.sh/uv/getting-started/installation/). The first run downloads Python and dependencies as needed. No API key or chemistry software is required.
 
 ```bash
-git clone https://github.com/lfy-123/ChemScientistBench.git
+git clone --depth 1 https://github.com/lfy-123/ChemScientistBench.git
 cd ChemScientistBench
-uv venv --seed --python 3.11 .cache/preflight
-PIP_CONFIG_FILE=/dev/null .cache/preflight/bin/python -m pip install -e . rdkit
-RCB_PYTHON="$PWD/.cache/preflight/bin/python" bash scripts/run_main40.sh --dry-run
+uv run --no-project --python 3.11 --with . --with rdkit bash scripts/run_main40.sh --dry-run
 ```
 
-Expect **80** entries with `status=preflight_ready`. This checks task loading only. For a full evaluation, skip the preflight environment and follow the steps below.
+Look for `80 tasks | both` and **80** lines with `status=preflight_ready`. This checks that both versions of every question load. It makes no model calls and produces no scores.
 
-### Evaluate an agent
+**Run your agent on T03:**
 
-1. [Prepare the host and install the environment](examples/guides/setup.md#prepare-the-host), then [set up scientific software and weights](examples/guides/software.md).
-2. [Configure a model and run one task](examples/guides/run.md) or [connect a custom harness](examples/custom_harness/README.md).
-3. [Grade a submission](examples/guides/grading.md) or [resume an interrupted run](examples/guides/run.md#outputs-and-recovery).
+1. [Check the Linux host](docs/setup.md#prepare-the-host) and [install the scientific software](docs/software.md#choose-a-software-profile).
+2. [Configure a model and run T03](docs/run.md#configure-the-research-agent) or [connect your own agent](examples/custom_harness/README.md). A live run uses model credits.
+3. Open `report/report.md` in the run directory, then [grade the submission](docs/run.md#grade-a-saved-submission).
 
-## Repository map
+## Documentation
 
-| Directory | Where to start |
-| :--- | :--- |
-| 🧪 [`tasks/`](tasks/) | [Task design and scoring examples](examples/guides/tasks.md) · [T01–T40 and both prompts](tasks/TASK_IDS.md) |
-| 🚀 [`scripts/`](scripts/) | [Installation](scripts/setup.sh) · [Evaluation launcher](scripts/run_main40.sh) · [Options](scripts/README.md) |
-| ⚙️ [`evaluation/`](evaluation/) | [Agent execution](evaluation/README.md) · [Evidence grading](evaluation/scoring/README.md) |
-| 🧰 [`chemistry_toolbox/`](chemistry_toolbox/) | [Scientific tools](chemistry_toolbox/mcp/TOOL_CATALOG.md) · [Software management](chemistry_toolbox/software_management/README.md) |
-| 🔌 [`examples/`](examples/) | [Guides](examples/guides/) · [Custom harness and SciAgent example](examples/custom_harness/README.md) |
-| 📚 [`data_pipeline/`](data_pipeline/) | [Build new task pairs from papers](data_pipeline/README.md) |
+| I want to… | Start here |
+| --- | --- |
+| Find a question from the paper | [Task IDs, prompts and plans](tasks/TASK_IDS.md) |
+| Compare the two research modes | [Run both modes](docs/run.md#run-both-modes) · [Scoring protocol](docs/grading.md) |
+| Extend the benchmark | [Build tasks from papers](data_pipeline/README.md) · [Repository map](docs/architecture.md) |
 
-[How the components work together →](examples/guides/architecture.md)
+[All guides](docs/README.md) · [Agent examples](examples/README.md)
 
 ## License
 

@@ -1,14 +1,14 @@
 # Run evaluations
 
-[ChemScientistBench](../../README.md) · [简体中文](run_zh.md)
+[ChemScientistBench](../README.md) · [All guides](README.md) · [简体中文](zh/run.md)
 
 [Environment](setup.md) · [Software and weights](software.md) · **Run evaluations** · [Grading and replication](grading.md) · [Repository map](architecture.md)
 
-For your own agent, see [Custom harnesses](../custom_harness/README.md). Research session recovery on this page applies to built-in clients.
+For your own agent, see [Custom harnesses](../examples/custom_harness/README.md). Research session recovery on this page applies to built-in clients.
 
 ## Configure the research agent
 
-Use [one launcher](../../scripts/run_main40.sh) for both modes. Edit its header or export the same variables. Replace the sample IDs and URLs; keep keys in the shell. The commands below use the Codex adapter with a **Responses-compatible** provider. Supply the base URL, not a URL ending in `/responses`. [Other client protocols](software.md#external-agent-clis) differ.
+Use [one launcher](../scripts/run_main40.sh) for both modes. Edit its header or export the same variables. Replace the sample IDs and URLs; keep keys in the shell. The commands below use the Codex adapter with a **Responses-compatible** provider. Supply the base URL, not a URL ending in `/responses`. [Other client protocols](software.md#external-agent-clis) differ.
 
 ```bash
 export RCB_AGENT=codex
@@ -20,7 +20,7 @@ export RCB_API_KEY
 
 ## Run one task
 
-Run [T03 · iron-catalyzed asymmetric hydrogenation](../../tasks/autonomous_research/paper_6d19b537a0030e5a/agent_input/task.md) with the default research budget and no automatic grading:
+Run [T03 · iron-catalyzed asymmetric hydrogenation](../tasks/autonomous_research/paper_6d19b537a0030e5a/agent_input/task.md) with the default research budget and no automatic grading:
 
 ```bash
 bash scripts/run_main40.sh --mode autonomous_research \
@@ -84,7 +84,7 @@ bash scripts/run_main40.sh
 | Three independent **research** runs per entry | `--repeats 3` |
 | Inspect options without launching | `--help` |
 
-The default is local, foreground and sequential: AR first, then MG. CLI flags override script settings. An invocation creates a new batch unless you use `--resume`. See the [parameter guide](../../scripts/README.md).
+The default is local, foreground and sequential: AR first, then MG. CLI flags override script settings. An invocation creates a new batch unless you use `--resume`. See the [parameter guide](../scripts/README.md).
 
 ## Outputs and recovery
 
@@ -155,4 +155,4 @@ PY
 | Long-running job | Review after 24 h of execution. If continued, the next interval starts when the agent returns to waiting. |
 | Wait heartbeat | 48 h without an earlier update |
 
-The 24 h review wakes the agent without killing the job. Queue time does not count toward this check. The separate job and research budgets still apply. A grading session can make multiple requests. See [launcher defaults](../../scripts/run_main40.sh).
+The 24 h review wakes the agent without killing the job. Queue time does not count toward this check. The separate job and research budgets still apply. A grading session can make multiple requests. See [launcher defaults](../scripts/run_main40.sh).

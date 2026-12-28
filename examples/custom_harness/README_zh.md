@@ -2,7 +2,7 @@
 
 [项目首页](../../README_zh.md) · [English](README.md) · [直接运行 SciAgent 示例](#sciagent)
 
-先完成[环境准备](../guides/setup_zh.md)和[本机软件安装](../guides/software_zh.md)，在仓库根目录执行命令。接入时无需改评估代码。
+先完成[环境准备](../../docs/zh/setup.md)和[本机软件安装](../../docs/zh/software.md)，在仓库根目录执行命令。接入时无需改评估代码。
 
 | 已有智能体 | 需要做什么 |
 |---|---|
@@ -22,9 +22,9 @@ bash scripts/run_main40.sh --agent external --check-harness \
 
 `--check-harness` 选取一题，在沙箱中检查可执行文件、输入文件和 MCP 连接。结果位于 `.cache/runtime/checks/`。此检查不启动第三方程序，也不验证模型 API。
 
-开始评估时，去掉 `--check-harness`，并按[运行指南](../guides/run_zh.md#配置科研智能体)配置模型和 API。将选题与评分选项放在 `--external-command` **之前**，其余参数直接传给智能体，不经过 shell。
+开始评估时，去掉 `--check-harness`，并按[运行指南](../../docs/zh/run.md#配置科研智能体)配置模型和 API。将选题与评分选项放在 `--external-command` **之前**，其余参数直接传给智能体，不经过 shell。
 
-经常使用同一个智能体时，也可在 [run_main40.sh](../../scripts/run_main40.sh) 顶部替换对应的变量和数组，之后只需使用[通用评估命令](../guides/run_zh.md)：
+经常使用同一个智能体时，也可在 [run_main40.sh](../../scripts/run_main40.sh) 顶部替换对应的变量和数组，之后只需使用[通用评估命令](../../docs/zh/run.md)：
 
 ```bash
 export RCB_AGENT=external
@@ -83,7 +83,7 @@ bash scripts/run_main40.sh --agent external --no-score \
   --external-command examples/custom_harness/sciagent_adapter.py
 ```
 
-此命令使用科研模型额度。要在提交后自动评分，请先[配置裁判](../guides/run_zh.md#配置裁判并运行配对评估)，再去掉 `--no-score`。
+此命令使用科研模型额度。要在提交后自动评分，请先[配置裁判](../../docs/zh/run.md#配置裁判并运行配对评估)，再去掉 `--no-score`。
 
 ## 适配器协议
 

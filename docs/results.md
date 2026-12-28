@@ -1,6 +1,6 @@
 # Paper results and agent reports
 
-[ChemScientistBench](../../README.md) · [简体中文](results_zh.md) · [Task design](tasks.md) · [Grading and replication](grading.md)
+[ChemScientistBench](../README.md) · [All guides](README.md) · [简体中文](zh/results.md) · [Task design](tasks.md) · [Grading and replication](grading.md)
 
 [**Download the 960 reports and linked computational evidence**](https://huggingface.co/datasets/lfy-hg/ChemScientistBench-results/resolve/main/ChemScientistBench-results.zip?download=true) (ZIP, 2.72 GB) · [Hugging Face dataset](https://huggingface.co/datasets/lfy-hg/ChemScientistBench-results) · [SHA-256](https://huggingface.co/datasets/lfy-hg/ChemScientistBench-results/resolve/main/ChemScientistBench-results.zip.sha256?download=true)
 
@@ -8,13 +8,13 @@ Extract the archive and open `results/browse.md` to browse reports by model, exp
 
 ## Scores by research mode
 
-[![Figure 5a. Scientific score in blue, model responses in green and effective research hours in orange, averaged over 40 questions per agent.](../../assets/figure-5a.svg)](../../assets/autonomous-research.png)
+[![Figure 5a. Scientific score in blue, model responses in green and effective research hours in orange, averaged over 40 questions per agent.](../assets/figure-5a.svg)](../assets/autonomous-research.png)
 
 *Figure 5a. Error bars show variation among judges’ scores. Select the chart to view the full figure.*
 
-[**Autonomous research**](../../assets/autonomous-research.png) · Fourteen agents each tackled 40 questions, yielding 560 reports. Their mean scientific scores ranged from **13.54 to 64.67** out of 100. Across the 560 runs, the computational job success rate averaged **82.45%** and showed a weak positive correlation with scientific score (Spearman ρ = 0.22).
+[**Autonomous research**](../assets/autonomous-research.png) · Fourteen agents each tackled 40 questions, yielding 560 reports. Their mean scientific scores ranged from **13.54 to 64.67** out of 100. Across the 560 runs, the computational job success rate averaged **82.45%** and showed a weak positive correlation with scientific score (Spearman ρ = 0.22).
 
-[**Method guidance**](../../assets/method-guidance.png) · Six agents, selected primarily from those with lower autonomous scores, also ran the same 40 questions with a research plan. Their mean rose from **40.21 to 49.42** (**+9.21**). Only **1.59 points** came from criteria that had scored zero without guidance. Most gains came from improving answers that had already earned partial credit.
+[**Method guidance**](../assets/method-guidance.png) · Six agents, selected primarily from those with lower autonomous scores, also ran the same 40 questions with a research plan. Their mean rose from **40.21 to 49.42** (**+9.21**). Only **1.59 points** came from criteria that had scored zero without guidance. Most gains came from improving answers that had already earned partial credit.
 
 Each score averages 40 questions. All 14 agents completed autonomous research (AR). A dash indicates that the agent did not participate in the method-guided (MG) study.
 
@@ -36,7 +36,7 @@ Each score averages 40 questions. All 14 agents completed autonomous research (A
 | DeepSeek-v4-pro | 13.54 | – | – |
 
 > [!IMPORTANT]
-> **Comparing scores.** The [public toolkit](../../chemistry_toolbox/config/public_toolbox_manifest_v2.json) contains **81 actions across 53 software and tool families** (Fig. 4c). The results above come from the main study, which used a larger tool inventory and three independent grades from each of three judges. The public release defaults to a single grade from one judge. See the [study protocol and release defaults](grading.md#study-protocol-and-release-defaults) before comparing scores.
+> **Comparing scores.** The [public toolkit](../chemistry_toolbox/config/public_toolbox_manifest_v2.json) contains **81 actions across 53 software and tool families** (Fig. 4c). The results above come from the main study, which used a larger tool inventory and three independent grades from each of three judges. The public release defaults to a single grade from one judge. See the [study protocol and release defaults](grading.md#study-protocol-and-release-defaults) before comparing scores.
 
 ## How rankings change across questions
 
@@ -49,13 +49,14 @@ DeepSeek-v4.1-flash and Qwen4-max averaged 51.82 and 51.70 in AR. Their mean abs
 
 On T28, DeepSeek obtained different stability orderings with different methods and could not resolve the disagreement. On T30, Qwen calculated responses for four models, but three had the wrong carbon skeleton.
 
-> [!NOTE]
-> **Can a calculation succeed while the scientific question remains open?** On [T22][T22], MiniMax-M3 ran 318 jobs. Of those, 307 finished successfully, yet the agent scored **29.20/100**. It calculated reaction energies for benzoate capture but did not compare activation barriers. The energy difference between reactants and products alone cannot tell us which pathway is faster.
+### T22
+
+**Can a calculation succeed while the scientific question remains open?** On [T22][T22], MiniMax-M3 ran 318 jobs. Of those, 307 finished successfully, yet the agent scored **29.20/100**. It calculated reaction energies for benzoate capture but did not compare activation barriers. The energy difference between reactants and products alone cannot tell us which pathway is faster.
 
 ## Agreement with expert judgments
 
 Experts and six model judges independently evaluated five reports on one question from each theme. For this comparison each judge graded once. The equally weighted mean of GPT-6.1-sol, DeepSeek-v4.1-flash and Qwen4-max had a Spearman correlation of **0.901** with expert scores. The panel ranked **74 of 80 pairs (92.5%)** in the same order as experts on the same question. This measures agreement on relative order, not equality of scores.
 
-[T22]: ../../tasks/autonomous_research/paper_ea6fdc38b4a7f8c7/agent_input/task.md
-[T28]: ../../tasks/autonomous_research/paper_fe71929d6038691c/agent_input/task.md
-[T30]: ../../tasks/autonomous_research/paper_746e066c163800d8/agent_input/task.md
+[T22]: ../tasks/autonomous_research/paper_ea6fdc38b4a7f8c7/agent_input/task.md
+[T28]: ../tasks/autonomous_research/paper_fe71929d6038691c/agent_input/task.md
+[T30]: ../tasks/autonomous_research/paper_746e066c163800d8/agent_input/task.md

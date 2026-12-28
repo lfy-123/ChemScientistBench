@@ -1,8 +1,8 @@
 # 软件与权重
 
-[ChemScientistBench](../../README_zh.md) · [English](software.md)
+[ChemScientistBench](../../README_zh.md) · [全部指南](README.md) · [English](../software.md)
 
-[环境准备](setup_zh.md) · **软件与权重** · [运行评估](run_zh.md) · [评分与复算](grading_zh.md) · [项目结构](architecture_zh.md)
+[环境准备](setup.md) · **软件与权重** · [运行评估](run.md) · [评分与复算](grading.md) · [项目结构](architecture.md)
 
 ## 选择安装范围
 
@@ -30,7 +30,7 @@ ORCA 需同时保留整个安装目录和原始安装包。Gaussian 需包含 `g
 bash scripts/setup.sh --full
 ```
 
-可以直接执行 `--full`，也可以先安装公开组件再补充材料。通过校验的环境会复用。[安装脚本](../../scripts/setup.sh)依次创建三个锁定环境、安装 gVisor 和三个智能体客户端、构建化学软件、下载 MiniLM 并生成检索索引，最后验证安装。详见[组件来源](#组件来源)和[手动复现](setup_zh.md#复现三个环境)。
+可以直接执行 `--full`，也可以先安装公开组件再补充材料。通过校验的环境会复用。[安装脚本](../../scripts/setup.sh)依次创建三个锁定环境、安装 gVisor 和三个智能体客户端、构建化学软件、下载 MiniLM 并生成检索索引，最后验证安装。详见[组件来源](#组件来源)和[手动复现](setup.md#复现三个环境)。
 
 ## 验证安装
 

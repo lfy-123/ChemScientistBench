@@ -1,6 +1,6 @@
 # 任务设计与评分示例
 
-[ChemScientistBench](../../README_zh.md) · [English](tasks.md) · [评估流程](grading_zh.md) · [论文结果](results_zh.md)
+[ChemScientistBench](../../README_zh.md) · [全部指南](README.md) · [English](../tasks.md) · [评估流程](grading.md) · [论文结果](results.md)
 
 ## 任务索引
 

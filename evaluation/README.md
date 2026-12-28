@@ -19,7 +19,7 @@ The evaluation engine prepares isolated workspaces, runs agents and scores their
 
 ## Entry points
 
-For the 40 paired questions, follow the [evaluation guide](../examples/guides/run.md). Use the [grading guide](../examples/guides/grading.md) to score saved reports. The following commands start the web application and check one task from the command line, respectively:
+For the 40 paired questions, follow the [evaluation guide](../docs/run.md). Use the [grading guide](../docs/grading.md) to score saved reports. The following commands start the web application and check one task from the command line, respectively:
 
 ```bash
 python -m evaluation

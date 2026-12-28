@@ -1,6 +1,6 @@
 # Native software and scientific data
 
-[Installation](../../examples/guides/software.md) · [Environment locks](README.md) · [Resource registry](../../chemistry_toolbox/config/toolbox_resources.json)
+[Installation](../../docs/software.md) · [Environment locks](README.md) · [Resource registry](../../chemistry_toolbox/config/toolbox_resources.json)
 
 Run commands at the checkout root. **Do not copy an old software cache.** The
 setup script builds the public components and installs only the operator inputs

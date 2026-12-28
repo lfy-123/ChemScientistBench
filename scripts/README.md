@@ -2,7 +2,7 @@
 
 [run_main40.sh](run_main40.sh) 是统一入口，参数集中在该文件中，由 [run_main40.py](run_main40.py) 调用评估框架。默认在当前机器上按顺序执行 [自主科研](../tasks/autonomous_research/) 40 题，再执行 [方法引导](../tasks/method_guided/) 40 题。两种模式使用相同的论文 ID，各自拥有独立的工作区。框架日志中的 `paper_reproduction` 对应方法引导。
 
-在仓库根目录执行 `bash scripts/setup.sh` 安装公开组件。按[本地软件说明](environment/NATIVE.md)准备授权软件后，执行 `bash scripts/setup.sh --full` 安装并严格核验全部组件。所有安装和缓存默认放在 `.cache/`，任务结果单独放在 `workspaces/`。安装依赖统一放在 [scripts/environment](environment/README.md)，三个环境的手动步骤见[环境指南](../examples/guides/setup_zh.md#复现三个环境)。
+在仓库根目录执行 `bash scripts/setup.sh` 安装公开组件。按[本地软件说明](environment/NATIVE.md)准备授权软件后，执行 `bash scripts/setup.sh --full` 安装并严格核验全部组件。所有安装和缓存默认放在 `.cache/`，任务结果单独放在 `workspaces/`。安装依赖统一放在 [scripts/environment](environment/README.md)，三个环境的手动步骤见[环境指南](../docs/zh/setup.md#复现三个环境)。
 
 ## 离线预检
 

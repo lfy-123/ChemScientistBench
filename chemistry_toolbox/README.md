@@ -45,7 +45,7 @@ chemistry runtimes, add `--smoke` to exercise local calculations and file collec
 ## Local installation
 
 Run
-[`bash scripts/setup.sh`](../examples/guides/software.md) from the repository root. The installer uses these paths relative to that root:
+[`bash scripts/setup.sh`](../docs/software.md) from the repository root. The installer uses these paths relative to that root:
 
 - `.cache/software`: installed scientific programs and local documentation
 - `.cache/models`: MiniLM tool retrieval weights and tokenizer

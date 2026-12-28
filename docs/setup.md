@@ -1,6 +1,6 @@
 # Environment
 
-[ChemScientistBench](../../README.md) · [简体中文](setup_zh.md)
+[ChemScientistBench](../README.md) · [All guides](README.md) · [简体中文](zh/setup.md)
 
 **Environment** · [Software and weights](software.md) · [Run evaluations](run.md) · [Grading and replication](grading.md) · [Repository map](architecture.md)
 
@@ -12,17 +12,15 @@ cd ChemScientistBench
 git rev-parse HEAD
 ```
 
-## Offline preflight
+## Check task packages
 
-On Linux with [uv](https://docs.astral.sh/uv/getting-started/installation/), use this optional, lightweight environment. The first two commands need package access. The last uses a mock agent; it makes no model calls and runs no scientific jobs. **Skip this environment if you plan to install the full stack.**
+On Linux, install [uv](https://docs.astral.sh/uv/getting-started/installation/) and run this from the repository root. The first run downloads Python and dependencies as needed. You can skip this check if you are ready for a full installation.
 
 ```bash
-uv venv --seed --python 3.11 .cache/preflight
-PIP_CONFIG_FILE=/dev/null .cache/preflight/bin/python -m pip install -e . rdkit
-RCB_PYTHON="$PWD/.cache/preflight/bin/python" bash scripts/run_main40.sh --dry-run
+uv run --no-project --python 3.11 --with . --with rdkit bash scripts/run_main40.sh --dry-run
 ```
 
-Expect `80 tasks | both` and 80 entries with `status=preflight_ready`. This checks task loading, not software availability, API access or provider quota. The last lines give the batch report and JSON paths.
+Expect `80 tasks | both` and 80 lines with `status=preflight_ready`. The last lines give the paths to `eval_report.md` and `results.json`. The mock agent checks task loading only. No model calls or scientific calculations run. To check just one pair, see the [T03 command](../tasks/TASK_IDS.md).
 
 ## Prepare the host
 
@@ -34,7 +32,7 @@ Expect `80 tasks | both` and 80 entries with `status=preflight_ready`. This chec
 <details>
 <summary>Ubuntu 22.04: install host utilities</summary>
 
-Use the [system package list](../../scripts/environment/system-requirements.txt) with an administrator, or run:
+Use the [system package list](../scripts/environment/system-requirements.txt) with an administrator, or run:
 
 ```bash
 sudo apt-get update
@@ -64,13 +62,13 @@ df -h .
 
 ## Reproducing the three environments
 
-Run the commands below **from the repository root** in Bash. Use Linux x86-64, Git and Mamba 2.1.0 or Conda (25.7.0). You need access to conda-forge, PyPI and GitHub, or equivalent cached packages. The exact kinetics lock includes x86-64-v4 builds. Use a compatible CPU for the reference installation. See the [host library list](../../scripts/environment/system-requirements.txt) for optional native/GUI tools.
+Run the commands below **from the repository root** in Bash. Use Linux x86-64, Git and Mamba 2.1.0 or Conda (25.7.0). You need access to conda-forge, PyPI and GitHub, or equivalent cached packages. The exact kinetics lock includes x86-64-v4 builds. Use a compatible CPU for the reference installation. See the [host library list](../scripts/environment/system-requirements.txt) for optional native/GUI tools.
 
 | Installed prefix under `.cache/envs/` | Python | Contents | Pip requirements |
 |---|---:|---|---|
-| `general-modern-openmpi5` | 3.11 | Editable benchmark, MCP, RDKit, quantum chemistry, NumPy 2 and OpenMPI 5 | [requirements.txt](../../scripts/environment/general-modern-openmpi5/requirements.txt) |
-| `molecular-simulation-openff` | 3.12 | OpenFF, ACPYPE, AmberTools 24.8, OpenMM, GROMACS, PLUMED and MDAnalysis | [requirements.txt](../../scripts/environment/molecular-simulation-openff/requirements.txt) |
-| `kinetics-legacy` | 3.11 | MPICH 4, xTB, CREST, CENSO, Pysisyphus, Sella and KinBot | [requirements.txt](../../scripts/environment/reaction-kinetics/requirements.txt) |
+| `general-modern-openmpi5` | 3.11 | Editable benchmark, MCP, RDKit, quantum chemistry, NumPy 2 and OpenMPI 5 | [requirements.txt](../scripts/environment/general-modern-openmpi5/requirements.txt) |
+| `molecular-simulation-openff` | 3.12 | OpenFF, ACPYPE, AmberTools 24.8, OpenMM, GROMACS, PLUMED and MDAnalysis | [requirements.txt](../scripts/environment/molecular-simulation-openff/requirements.txt) |
+| `kinetics-legacy` | 3.11 | MPICH 4, xTB, CREST, CENSO, Pysisyphus, Sella and KinBot | [requirements.txt](../scripts/environment/reaction-kinetics/requirements.txt) |
 
 ### One-command installation
 
@@ -80,7 +78,7 @@ The full installer already runs this step. For **environments only**, run this c
 bash chemistry_toolbox/scripts/build_environments.sh --from-lock all
 ```
 
-The installer creates all three environments, applies the runtime patches, checks dependencies and compares each installed Conda build and Python package version with the [reference inventories](../../scripts/environment/DEPENDENCIES.md). Success ends with `Built 3 environment(s)`. Existing prefixes are reused only if both inventories match. To deliberately replace one, for example, run `bash chemistry_toolbox/scripts/build_environments.sh --from-lock --recreate reaction-kinetics`; this deletes and rebuilds **only** `.cache/envs/kinetics-legacy`.
+The installer creates all three environments, applies the runtime patches, checks dependencies and compares each installed Conda build and Python package version with the [reference inventories](../scripts/environment/DEPENDENCIES.md). Success ends with `Built 3 environment(s)`. Existing prefixes are reused only if both inventories match. To deliberately replace one, for example, run `bash chemistry_toolbox/scripts/build_environments.sh --from-lock --recreate reaction-kinetics`; this deletes and rebuilds **only** `.cache/envs/kinetics-legacy`.
 
 <details>
 <summary><strong>Manual installation with three requirements.txt files</strong></summary>
@@ -128,7 +126,7 @@ PATH="$md/bin:$PATH" "$md/bin/acpype" -h >/dev/null
 
 For the molecular environment, `"$md/bin/python" -m pip check` reports that ACPYPE 2023.10.27 requires `openbabel-wheel`. Conda supplies Open Babel instead. The installer accepts only that message after testing the binding and CLI above. Do not install a second binding.
 
-To resolve unpinned builds separately, use `bash chemistry_toolbox/scripts/build_environments.sh all` with fresh prefixes. This uses each `environment.yml` and `requirements.in`; versions may differ. Standard `setup.sh` requires exact lock matches and rejects different builds. See [environment details](../../scripts/environment/README.md).
+To resolve unpinned builds separately, use `bash chemistry_toolbox/scripts/build_environments.sh all` with fresh prefixes. This uses each `environment.yml` and `requirements.in`; versions may differ. Standard `setup.sh` requires exact lock matches and rejects different builds. See [environment details](../scripts/environment/README.md).
 
 </details>
 
@@ -144,7 +142,7 @@ Git ignores `.cache/`. It holds installed environments, software, model weights 
 |---|---|
 | `envs/` | Three installed Conda prefixes. Keep in place; rebuild from the locks if the project moves. |
 | `harness/` | Three installed clients. Restore with `bash scripts/_support/install_harnesses.sh`. |
-| `software/` | [Managed software tree](../../chemistry_toolbox/software_management/README.md): `installations/`, `shared/` (gVisor, MPI, scientific data), `state/`, `receipts/` and internal archives. Preserve it. |
+| `software/` | [Managed software tree](../chemistry_toolbox/software_management/README.md): `installations/`, `shared/` (gVisor, MPI, scientific data), `state/`, `receipts/` and internal archives. Preserve it. |
 | `packages/` | The six private installation inputs. Back them up separately. **Do not** put them in `software/packages/`. |
 | `models/` | `all-MiniLM-L6-v2/{model.onnx,tokenizer.json}`. Restore with the [model command](software.md). |
 | `runtime/` | Semantic indexes, CLI state, `build-*.log` and `verification.json`. Preserve verification records with the run. |
@@ -152,15 +150,15 @@ Git ignores `.cache/`. It holds installed environments, software, model weights 
 | `tmp/` | Recreated for installs, jobs and checks. May contain MPI sessions, locks and `.rcb_recovery/` data. Clean only after processes exit and recovery is no longer needed. |
 | `*.sock` | Process communication sockets, not installation inputs. Never remove a live socket. |
 
-The optional pipeline separately uses `data_pipeline/.envs/`, `third_party/` and `.model_cache/` **under that directory**. The lightweight preflight above creates only an optional `.cache/preflight/` environment and run state. [Custom environment and software roots](../../scripts/environment/README.md) must be consistent at install and run time.
+The optional pipeline separately uses `data_pipeline/.envs/`, `third_party/` and `.model_cache/` **under that directory**. The task check uses a uv-managed environment and writes summaries to `.cache/runtime/checks/`. [Custom environment and software roots](../scripts/environment/README.md) must be consistent at install and run time.
 
 ## Troubleshooting
 
 | Symptom | Check |
 |---|---|
 | Build failed or slow | Inspect `.cache/runtime/build-<name>.log`. OpenMolcas downloads Libxc from GitLab. Correct the prerequisite and retry setup. For prefix mismatches use the [targeted rebuild](#reproducing-the-three-environments). |
-| Sandbox fails | Check `unshare`, `ip`, `taskset` and host support for gVisor. An offline preflight does not start the sandbox. |
-| Missing chemistry program | Inspect `verification.json` and [required bundles](../../scripts/environment/NATIVE.md); query `list_software` with `available_only=true`. |
+| Sandbox fails | Check `unshare`, `ip`, `taskset` and host support for gVisor. The task check does not start the sandbox. |
+| Missing chemistry program | Inspect `verification.json` and [required bundles](../scripts/environment/NATIVE.md); query `list_software` with `available_only=true`. |
 | API errors | Verify base URL, model ID, client protocol and quota independently for research and grading. Preserve the run for recovery. |
 
 <details>

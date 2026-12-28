@@ -1,6 +1,6 @@
 # Grading and replication
 
-[ChemScientistBench](../../README.md) · [简体中文](grading_zh.md)
+[ChemScientistBench](../README.md) · [All guides](README.md) · [简体中文](zh/grading.md)
 
 [Environment](setup.md) · [Software and weights](software.md) · [Run evaluations](run.md) · **Grading and replication** · [Repository map](architecture.md)
 
@@ -9,9 +9,9 @@
 Each run starts in an isolated workspace with **48 logical CPUs, 200 GiB RAM, 96 effective research hours and 2,000 model responses** by default. Overlapping inference and computation count once.
 
 1. **Design the study.** The agent sees only the task's `agent_input/` files. It chooses the structures, states or competing paths to compare. It cannot search the web for the paper.
-2. **Generate evidence.** The [MCP toolbox](../../chemistry_toolbox/mcp/TOOL_CATALOG.md) provides 81 predefined actions across 53 software and tool families. The agent can inspect intermediate results and revise its plan.
+2. **Generate evidence.** The [MCP toolbox](../chemistry_toolbox/mcp/TOOL_CATALOG.md) provides 81 predefined actions across 53 software and tool families. The agent can inspect intermediate results and revise its plan.
 3. **Submit the evidence.** The agent writes `report/report.md` and `report/results.json` and links its claims to the underlying calculation files.
-4. **Score the claims.** The [judge](../../evaluation/scoring/lightweight.py) reads the anonymized report first and checks the structured results and original files when evidence is unclear, missing or contradictory. It does not rerun calculations.
+4. **Score the claims.** The [judge](../evaluation/scoring/lightweight.py) reads the anonymized report first and checks the structured results and original files when evidence is unclear, missing or contradictory. It does not rerun calculations.
 
 The 40 questions have **280 criteria** in total. Each question has 3–13 criteria worth 100 points together. Each criterion contributes its maximum points times the awarded fraction, subject to the task’s partial-credit rules and numerical tolerances. Job counts earn no points. See the [worked scoring example](tasks.md#how-t03-is-scored).
 
@@ -21,8 +21,8 @@ Figure 4c describes the public toolkit. The paper scores were obtained with the 
 
 | Setting | Main study | Public release |
 |---|---|---|
-| Tool inventory | 94 actions across 80 software and tool families | [81 actions across 53 software and tool families](../../chemistry_toolbox/config/public_toolbox_manifest_v2.json) |
-| Reporting | 1 h reserved; overruns only for finishing the report and submission | [Reminder at 2 h remaining](../../chemistry_toolbox/src/research_time.py), capped at half of short budgets. [Time and response limits still apply](../../evaluation/execution/network.py). |
+| Tool inventory | 94 actions across 80 software and tool families | [81 actions across 53 software and tool families](../chemistry_toolbox/config/public_toolbox_manifest_v2.json) |
+| Reporting | 1 h reserved; overruns only for finishing the report and submission | [Reminder at 2 h remaining](../chemistry_toolbox/src/research_time.py), capped at half of short budgets. [Time and response limits still apply](../evaluation/execution/network.py). |
 | Grading | Three judges × three independent grades | One lightweight judge pass by default |
 | Main-run effort | Medium for GPT-6-astra, GPT-6.1-sol and Claude Opus-5.5 | `medium` where supported; judge `high` |
 
@@ -71,4 +71,4 @@ print("Panel score:", statistics.mean(means))
 PY
 ```
 
-Do not average missing or failed grades. For a full benchmark, select one report per paper and mode before grading. See the [grading CLI](../../evaluation/scoring/README.md).
+Do not average missing or failed grades. For a full benchmark, select one report per paper and mode before grading. See the [grading CLI](../evaluation/scoring/README.md).

@@ -1,6 +1,6 @@
 # Installation dependencies
 
-See the [one-command and manual instructions](../../examples/guides/setup.md#reproducing-the-three-environments)
+See the [one-command and manual instructions](../../docs/setup.md#reproducing-the-three-environments)
 and the [dependency index](DEPENDENCIES.md). Both installation paths use the
 same three Linux x86-64 environments. The framework and MCP server are installed
 in `general-modern-openmpi5`. The `reaction-kinetics` specification creates

@@ -1,8 +1,8 @@
 # 环境准备
 
-[ChemScientistBench](../../README_zh.md) · [English](setup.md)
+[ChemScientistBench](../../README_zh.md) · [全部指南](README.md) · [English](../setup.md)
 
-**环境准备** · [软件与权重](software_zh.md) · [运行评估](run_zh.md) · [评分与复算](grading_zh.md) · [项目结构](architecture_zh.md)
+**环境准备** · [软件与权重](software.md) · [运行评估](run.md) · [评分与复算](grading.md) · [项目结构](architecture.md)
 
 在 Bash 中克隆仓库并记录提交版本，方便复现。如果已经位于仓库根目录，只需运行最后一条命令。
 
@@ -12,17 +12,15 @@ cd ChemScientistBench
 git rev-parse HEAD
 ```
 
-## 离线预检
+## 检查任务包
 
-只检查任务包时，在 Linux 上使用 [uv](https://docs.astral.sh/uv/getting-started/installation/) 创建轻量环境。前两条命令需要下载依赖，最后一条使用模拟智能体，不调用模型、不执行科学计算。**准备正式评估时可跳过这个环境，直接安装。**
+在 Linux 上安装 [uv](https://docs.astral.sh/uv/getting-started/installation/)，在仓库根目录运行下面的命令。首次运行会按需下载 Python 和依赖。准备直接安装完整环境时可跳过这一步。
 
 ```bash
-uv venv --seed --python 3.11 .cache/preflight
-PIP_CONFIG_FILE=/dev/null .cache/preflight/bin/python -m pip install -e . rdkit
-RCB_PYTHON="$PWD/.cache/preflight/bin/python" bash scripts/run_main40.sh --dry-run
+uv run --no-project --python 3.11 --with . --with rdkit bash scripts/run_main40.sh --dry-run
 ```
 
-应看到 `80 tasks | both` 和 80 条 `status=preflight_ready`，末尾会打印报告和 JSON 路径。预检能确认任务可以加载，不能证明计算软件可用或模型 API 有额度。
+应看到 `80 tasks | both` 和 80 条 `status=preflight_ready`，末尾会打印 `eval_report.md` 和 `results.json` 的路径。预检用模拟智能体检查任务能否加载，不调用模型或科学计算软件。只想检查一对任务时，可用 [T03 示例命令](../../tasks/TASK_IDS.md)。
 
 ## 准备主机
 
@@ -60,7 +58,7 @@ unshare --user --map-root-user --mount --net --fork sh -ec '
 df -h .
 ```
 
-**完整安装**：先按[软件准备](software_zh.md)选择公开或完整安装。下文用于单独构建、核对或修复三个环境。
+**完整安装**：先按[软件准备](software.md)选择公开或完整安装。下文用于单独构建、核对或修复三个环境。
 
 ## 复现三个环境
 
@@ -143,20 +141,20 @@ PATH="$md/bin:$PATH" "$md/bin/acpype" -h >/dev/null
 | `harness/` | 三个已安装的客户端，可用 `bash scripts/_support/install_harnesses.sh` 恢复。 |
 | `software/` | [受管理的软件目录](../../chemistry_toolbox/software_management/README.md)，包括 `installations/`、`shared/`（gVisor、MPI、科学数据）、`state/`、`receipts/` 和内部归档。请保留。 |
 | `packages/` | 六项私有安装材料，应另行备份。**不要**放入 `software/packages/`。 |
-| `models/` | `all-MiniLM-L6-v2/{model.onnx,tokenizer.json}`，可用[权重命令](software_zh.md)恢复。 |
+| `models/` | `all-MiniLM-L6-v2/{model.onnx,tokenizer.json}`，可用[权重命令](software.md)恢复。 |
 | `runtime/` | 语义索引、客户端状态、`build-*.log` 和 `verification.json`。建议随实验保存验证记录。 |
 | `downloads/` | Conda、pip、npm 及源码下载缓存，可供重建复用。空闲时通过相应包管理器清理不再使用的包。 |
 | `tmp/` | 安装、作业及检查的临时目录，脚本会自动创建。可能含 MPI 会话、锁和 `.rcb_recovery/` 恢复材料。仅在相关进程退出且无需恢复后清理。 |
 | `*.sock` | 进程通信套接字，不是安装材料。不要删除活动套接字。 |
 
-可选数据管线在 `data_pipeline/` 下单独使用 `.envs/`、`third_party/` 和 `.model_cache/`。前述轻量预检另建可选环境 `.cache/preflight/` 和运行记录。[自定义环境和软件路径](../../scripts/environment/README.md)在安装与运行时要保持一致。
+可选数据管线在 `data_pipeline/` 下单独使用 `.envs/`、`third_party/` 和 `.model_cache/`。预检使用 uv 管理的环境，检查结果保存在 `.cache/runtime/checks/`。[自定义环境和软件路径](../../scripts/environment/README.md)在安装与运行时要保持一致。
 
 ## 常见问题
 
 | 现象 | 检查方法 |
 |---|---|
 | 编译失败或耗时很长 | 查看 `.cache/runtime/build-<name>.log`。OpenMolcas 还需从 GitLab 下载 Libxc。修复后重试安装；环境不匹配时参考[定向重建](#复现三个环境)。 |
-| 沙箱无法启动 | 检查 `unshare`、`ip`、`taskset` 和主机对 gVisor 的支持。离线预检不会启动沙箱。 |
+| 沙箱无法启动 | 检查 `unshare`、`ip`、`taskset` 和主机对 gVisor 的支持。任务预检不会启动沙箱。 |
 | 找不到计算软件 | 检查 `verification.json` 和[所需材料](../../scripts/environment/NATIVE.md)，调用 `list_software` 时指定 `available_only=true`。 |
 | API 报错 | 分别核对科研端和裁判端的基础地址、模型 ID、客户端协议与额度，保留运行目录以便恢复。 |
 

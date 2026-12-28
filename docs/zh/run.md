@@ -1,14 +1,14 @@
 # 运行评估
 
-[ChemScientistBench](../../README_zh.md) · [English](run.md)
+[ChemScientistBench](../../README_zh.md) · [全部指南](README.md) · [English](../run.md)
 
-[环境准备](setup_zh.md) · [软件与权重](software_zh.md) · **运行评估** · [评分与复算](grading_zh.md) · [项目结构](architecture_zh.md)
+[环境准备](setup.md) · [软件与权重](software.md) · **运行评估** · [评分与复算](grading.md) · [项目结构](architecture.md)
 
-使用自建智能体请先看[第三方 Harness 接入](../custom_harness/README_zh.md)。本页的科研会话恢复命令适用于内置客户端。
+使用自建智能体请先看[第三方 Harness 接入](../../examples/custom_harness/README_zh.md)。本页的科研会话恢复命令适用于内置客户端。
 
 ## 配置科研智能体
 
-两种模式使用[同一个启动脚本](../../scripts/run_main40.sh)。可以编辑脚本顶部的参数，也可以导出同名环境变量。请替换示例模型 ID 和地址，真实密钥仅在终端输入。以下以 Codex 和支持 **Responses** 的服务为例。填写基础地址，不要在末尾加 `/responses`。[其他客户端](software_zh.md#智能体客户端)使用的协议不同。
+两种模式使用[同一个启动脚本](../../scripts/run_main40.sh)。可以编辑脚本顶部的参数，也可以导出同名环境变量。请替换示例模型 ID 和地址，真实密钥仅在终端输入。以下以 Codex 和支持 **Responses** 的服务为例。填写基础地址，不要在末尾加 `/responses`。[其他客户端](software.md#智能体客户端)使用的协议不同。
 
 ```bash
 export RCB_AGENT=codex
@@ -118,7 +118,7 @@ bash scripts/run_main40.sh --resume 'workspaces/<harness>_<model>/<task>_<time>'
 <details>
 <summary>从一个默认批次分别计算 AR、MG 的均分及配对增益</summary>
 
-批次摘要是启动器结束时的快照。以下示例按批次清单读取各任务最新的 `results.json`，并检查重复、缺分和题目配对。多裁判实验请另行核对[评分轮次](grading_zh.md)。
+批次摘要是启动器结束时的快照。以下示例按批次清单读取各任务最新的 `results.json`，并检查重复、缺分和题目配对。多裁判实验请另行核对[评分轮次](grading.md)。
 
 ```bash
 python3 - '.cache/runtime/batches/<batch>/results.json' <<'PY'

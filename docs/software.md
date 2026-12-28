@@ -1,6 +1,6 @@
 # Software and weights
 
-[ChemScientistBench](../../README.md) · [简体中文](software_zh.md)
+[ChemScientistBench](../README.md) · [All guides](README.md) · [简体中文](zh/software.md)
 
 [Environment](setup.md) · **Software and weights** · [Run evaluations](run.md) · [Grading and replication](grading.md) · [Repository map](architecture.md)
 
@@ -12,7 +12,7 @@
 bash scripts/setup.sh
 ```
 
-**Complete inventory** — first obtain ORCA 6.1.1, Gaussian 16 C.01, VASP 6.3.2 and potentials, and the Multiwfn 2026.7.15 Linux noGUI ZIP. Follow the [vendor links, build instructions and copy commands](../../scripts/environment/NATIVE.md#full-setup-prepare-six-inputs). Keep all six inputs private:
+**Complete inventory** — first obtain ORCA 6.1.1, Gaussian 16 C.01, VASP 6.3.2 and potentials, and the Multiwfn 2026.7.15 Linux noGUI ZIP. Follow the [vendor links, build instructions and copy commands](../scripts/environment/NATIVE.md#full-setup-prepare-six-inputs). Keep all six inputs private:
 
 ```text
 .cache/packages/
@@ -30,7 +30,7 @@ Use the whole ORCA installation **and** the original installer. Gaussian needs `
 bash scripts/setup.sh --full
 ```
 
-You can start with `--full` or add the inputs after a public installation. Matching environments are reused. The [installer](../../scripts/setup.sh) replays three environment locks, installs gVisor and three agent CLIs, builds native software, downloads MiniLM, builds search indexes and tests the installation. See [component sources](#component-sources) and [manual setup](setup.md#reproducing-the-three-environments).
+You can start with `--full` or add the inputs after a public installation. Matching environments are reused. The [installer](../scripts/setup.sh) replays three environment locks, installs gVisor and three agent CLIs, builds native software, downloads MiniLM, builds search indexes and tests the installation. See [component sources](#component-sources) and [manual setup](setup.md#reproducing-the-three-environments).
 
 ## Verify the installation
 
@@ -47,7 +47,7 @@ Check **both** the installer and the task preflight:
 | `--full` | **48/48** backend probes and **8/8** registered resources. |
 | Task preflight | **80** ready entries. No model or judge calls. |
 
-Automated grading also requires [Linux Landlock](../../evaluation/scoring/sandbox.py). Check it in a disposable Python process; expect `Landlock OK`. A blocked syscall requires a compatible host or a research-only run (`--no-score`).
+Automated grading also requires [Linux Landlock](../evaluation/scoring/sandbox.py). Check it in a disposable Python process; expect `Landlock OK`. A blocked syscall requires a compatible host or a research-only run (`--no-score`).
 
 ```bash
 .cache/envs/general-modern-openmpi5/bin/python -c \
@@ -60,14 +60,14 @@ These probes do not cover every method. Record the actual software availability 
 
 | Component | How it is obtained | Used for |
 |---|---|---|
-| [Public builds and scientific data](../../scripts/environment/NATIVE.md#automatic-components) | `setup.sh` builds or installs AutoMeKin, BAGEL, Critic2, OpenMolcas, Open MPI 4.1.8, patched KinBot and PyFrag. GPAW setups and NWChem basis data come from the environments. | Native calculations and data |
-| [Operator inputs](../../scripts/environment/NATIVE.md#full-setup-prepare-six-inputs) | Obtain authorized copies, stage them in `.cache/packages/` and use `--full`. | ORCA, Gaussian, VASP and potentials, Multiwfn |
-| [MiniLM-L6-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2/tree/1110a243fdf4706b3f48f1d95db1a4f5529b4d41) | [Installer](../../chemistry_toolbox/scripts/cache_minilm_model.py) fetches the quantized AVX2 ONNX model and tokenizer, checks SHA-256, then indexes actions and manuals. | CPU semantic retrieval |
-| OpenFF NAGL | `openff-nagl-models` 2025.9.0 is in the [molecular lock](../../scripts/environment/molecular-simulation-openff/linux-64.explicit.txt). | Molecular charge assignment |
+| [Public builds and scientific data](../scripts/environment/NATIVE.md#automatic-components) | `setup.sh` builds or installs AutoMeKin, BAGEL, Critic2, OpenMolcas, Open MPI 4.1.8, patched KinBot and PyFrag. GPAW setups and NWChem basis data come from the environments. | Native calculations and data |
+| [Operator inputs](../scripts/environment/NATIVE.md#full-setup-prepare-six-inputs) | Obtain authorized copies, stage them in `.cache/packages/` and use `--full`. | ORCA, Gaussian, VASP and potentials, Multiwfn |
+| [MiniLM-L6-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2/tree/1110a243fdf4706b3f48f1d95db1a4f5529b4d41) | [Installer](../chemistry_toolbox/scripts/cache_minilm_model.py) fetches the quantized AVX2 ONNX model and tokenizer, checks SHA-256, then indexes actions and manuals. | CPU semantic retrieval |
+| OpenFF NAGL | `openff-nagl-models` 2025.9.0 is in the [molecular lock](../scripts/environment/molecular-simulation-openff/linux-64.explicit.txt). | Molecular charge assignment |
 | Research and judge models | Supply model IDs, API endpoints and credentials. The installer does not download LLM weights. | Inference and grading |
-| MinerU | [Pipeline setup](../../data_pipeline/README.md) downloads parser weights only when building tasks. | Optional document parsing |
+| MinerU | [Pipeline setup](../data_pipeline/README.md) downloads parser weights only when building tasks. | Optional document parsing |
 
-**Counting tools.** The 53 families include native programs and analysis tools. The 48 backend probes and [8 registered resources](../../chemistry_toolbox/config/toolbox_resources.json) count different things. No CSD database is bundled; use authorized local CIFs where applicable. PubChem requires network access. The sandbox does not give the agent general web search.
+**Counting tools.** The 53 families include native programs and analysis tools. The 48 backend probes and [8 registered resources](../chemistry_toolbox/config/toolbox_resources.json) count different things. No CSD database is bundled; use authorized local CIFs where applicable. PubChem requires network access. The sandbox does not give the agent general web search.
 
 To restore just MiniLM and rebuild its indexes after installing the general environment:
 
@@ -77,7 +77,7 @@ To restore just MiniLM and rebuild its indexes after installing the general envi
 
 ## External agent CLIs
 
-The installer uses [npm locks](../../scripts/environment/harnesses/) for the first two clients and verifies the Antigravity archive by SHA-256. No client binaries are distributed. Grading uses Codex CLI 0.165.0. `--effort` controls Codex, Claude Code and Antigravity.
+The installer uses [npm locks](../scripts/environment/harnesses/) for the first two clients and verifies the Antigravity archive by SHA-256. No client binaries are distributed. Grading uses Codex CLI 0.165.0. `--effort` controls Codex, Claude Code and Antigravity.
 
 | `RCB_AGENT` | Harness | Version | Research endpoint |
 |---|---|---|---|

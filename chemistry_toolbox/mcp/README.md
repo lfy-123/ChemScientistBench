@@ -1,6 +1,6 @@
 # Chemistry toolbox MCP server
 
-The [MCP catalog](TOOL_CATALOG.md) lists the tools available to an agent. Every task has access to the same catalog. Installed backends depend on the [software profile](../../examples/guides/software.md).
+The [MCP catalog](TOOL_CATALOG.md) lists the tools available to an agent. Every task has access to the same catalog. Installed backends depend on the [software profile](../../docs/software.md).
 
 ## Execution options
 

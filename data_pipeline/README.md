@@ -4,7 +4,7 @@
 
 将论文 PDF 和补充材料（SI）转换为**自主科研**与**方法引导**两版任务。两版共享科学问题、基础输入、参考结论和评分规则；方法引导版额外提供作者的方法与路线。两版都通过盲审后才成对发布。
 
-运行现有的 40 道题请看[评估指南](../examples/guides/run_zh.md)。构建新任务需要完整仓库，Stage05 会读取同级的[化学工具箱](../chemistry_toolbox/)。先从仓库根目录进入数据管线目录：
+运行现有的 40 道题请看[评估指南](../docs/zh/run.md)。构建新任务需要完整仓库，Stage05 会读取同级的[化学工具箱](../chemistry_toolbox/)。先从仓库根目录进入数据管线目录：
 
 ```bash
 cd data_pipeline
@@ -128,7 +128,7 @@ bash scripts/run_pipeline.sh run --stop-after stage05
 
 ## 合成与审核
 
-Stage06/07 需要 Node.js 24.14.0、可从 `PATH` 调用的 Codex CLI 和支持私有 procfs 的 Linux 命名空间。使用主项目的 [CLI 安装说明](../examples/guides/software_zh.md#智能体客户端) 或只安装仓库锁定的 Codex CLI：
+Stage06/07 需要 Node.js 24.14.0、可从 `PATH` 调用的 Codex CLI 和支持私有 procfs 的 Linux 命名空间。使用主项目的 [CLI 安装说明](../docs/zh/software.md#智能体客户端) 或只安装仓库锁定的 Codex CLI：
 
 ```bash
 npm ci --prefix ../scripts/environment/harnesses/codex-0.165.0
@@ -211,7 +211,7 @@ Stage05 直接读取主项目的[公开工具清单](../chemistry_toolbox/config
 - 公开范围为 **81 个 Action、53 个软件与工具家族**。其中 46 个家族提供 142 条 Action 绑定，其余 7 个通过原生软件或分析接口使用。某个家族没有预定义 Action，不代表它不可用。
 - 复核模型按论文中的计算逐项判断方法、体系和必要输入是否匹配。程序核对 `backend_ids` 是否都是公开家族 ID。未公开软件、独立 Python 依赖不能单独作为通过依据。
 - `toolbox_catalog_hash` 标识筛选时使用的工具清单。清单与实现不符时停止加载。更改清单后请核对 Stage05 缓存和模型池检查点。
-- 此处检查声明的科学能力。运行任务前仍需按[主项目安装说明](../examples/guides/software_zh.md)确认本机软件、数据与授权是否就绪。
+- 此处检查声明的科学能力。运行任务前仍需按[主项目安装说明](../docs/zh/software.md)确认本机软件、数据与授权是否就绪。
 
 ### 各阶段职责
 

@@ -15,7 +15,7 @@
 
 ## 独立评分与恢复
 
-[评分与复算指南](../../examples/guides/grading_zh.md)提供单份报告的多裁判评分命令和均值计算示例。
+[评分与复算指南](../../docs/zh/grading.md)提供单份报告的多裁判评分命令和均值计算示例。
 
 使用 `python -m evaluation.scoring.cli --workspace RUN_DIR` 评分。默认使用科研时冻结的任务包；`--rules` 可指定任务包目录。裁判由 `JUDGE_MODEL_NAME` 指定。
 

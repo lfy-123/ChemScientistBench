@@ -1,6 +1,6 @@
 # Chemistry software management
 
-Use [the project installer](../../examples/guides/software.md) for a new checkout.
+Use [the project installer](../../docs/software.md) for a new checkout.
 See [native software and scientific data](../../scripts/environment/NATIVE.md)
 for exact input names, licence requirements and build recipes.
 

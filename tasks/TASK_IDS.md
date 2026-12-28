@@ -4,12 +4,12 @@ The paper, Supplementary Table S3 and Supplementary Data 1 use **T01–T40**. Th
 
 正文、补充表 S3 和补充数据 1 使用 **T01–T40**。仓库以 `paper_id` 命名任务目录，运行时将该值传给 `--paper-id`。同一道题的两种模式共用一个标识，未入选主实验的 47 道候选题不在此表中。
 
-**T03** — After [setting up the preflight environment](../README.md#check-all-80-task-packages), check both modes from the repository root.
+**T03** · [Meet the task](../docs/tasks.md#how-t03-is-scored) or check both modes from the repository root with [uv](../README.md#quick-start) on Linux.
 
-按[预检说明](../README_zh.md#检查全部-80-个任务包)配置环境后，在仓库根目录检查 **T03** 的两种任务包：
+先看 [T03 评分示例](../docs/zh/tasks.md#t03-如何评分)，或在 Linux 上用 [uv](../README_zh.md#快速开始) 从仓库根目录检查这道题的两个版本：
 
 ```bash
-RCB_PYTHON="$PWD/.cache/preflight/bin/python" bash scripts/run_main40.sh \
+uv run --no-project --python 3.11 --with . --with rdkit bash scripts/run_main40.sh \
   --paper-id paper_6d19b537a0030e5a --dry-run
 ```
 
