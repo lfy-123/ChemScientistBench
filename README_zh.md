@@ -20,11 +20,13 @@
 
 ---
 
-论文 **Can AI agents work as computational chemists?** 的代码与数据。
+论文 **Can AI agents work as computational chemists?** 的代码与评估任务。
+
+论文主实验使用了 [40 个评估任务（T01–T40）](tasks/TASK_IDS.md)。我们还公开了[另外 47 个未用于主实验的评估任务](tasks/unchosen_tasks/)。
 
 ## 📰 最新动态
 
-- **[2026 年 12 月 28 日]** 已在 Hugging Face 公开 [960 份智能体研究报告及相关计算文件](https://huggingface.co/datasets/lfy-hg/ChemScientistBench-results)。
+- **[2026 年 12 月 28 日]** 已在 Hugging Face 公开被评估智能体提交的 [960 份研究报告及计算证据](https://huggingface.co/datasets/lfy-hg/ChemScientistBench-results)。
 - **[2026 年 12 月 26 日]** 发布 [40 对研究任务](docs/zh/tasks.md)与[评测框架](docs/zh/run.md)，支持[接入自己的智能体](examples/custom_harness/README_zh.md)。
 
 ## 👋 项目简介
@@ -85,10 +87,9 @@ bash scripts/run_main40.sh --mode autonomous_research \
 - [接入自己的智能体](examples/custom_harness/README_zh.md)，或[试用 SciAgent](examples/custom_harness/README_zh.md#sciagent)。
 - [从论文构建新任务](data_pipeline/README.md)。
 
-## ⬇️ 数据下载
+## ⬇️ 下载研究报告与计算证据
 
-- [任务索引](tasks/TASK_IDS.md)：查看全部 40 道题的两种题面和研究方案。
-- [研究报告与计算文件](docs/zh/results.md#论文结果与研究报告)：下载 2.72 GB 的压缩包，解压后打开 `results/browse.md`，按智能体、实验或题号浏览。
+[从 Hugging Face 下载](https://huggingface.co/datasets/lfy-hg/ChemScientistBench-results/resolve/main/ChemScientistBench-results.zip?download=true)（ZIP，2.72 GB）。压缩包包含被评估智能体在实验中提交的 960 份研究报告及相应的计算证据。
 
 ## 💫 参与贡献
 

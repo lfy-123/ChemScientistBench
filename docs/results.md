@@ -2,9 +2,9 @@
 
 [ChemScientistBench](../README.md) · [All guides](README.md) · [简体中文](zh/results.md) · [Task design](tasks.md) · [Grading and replication](grading.md)
 
-[**Download the 960 reports and linked computational evidence**](https://huggingface.co/datasets/lfy-hg/ChemScientistBench-results/resolve/main/ChemScientistBench-results.zip?download=true) (ZIP, 2.72 GB) · [Hugging Face dataset](https://huggingface.co/datasets/lfy-hg/ChemScientistBench-results) · [SHA-256](https://huggingface.co/datasets/lfy-hg/ChemScientistBench-results/resolve/main/ChemScientistBench-results.zip.sha256?download=true)
+The agents evaluated in the study submitted 960 research reports along with supporting computational evidence.
 
-Extract the archive and open `results/browse.md` to browse reports by model, experiment and task. The archive includes the original submissions, structured results and linked calculation files.
+[**Download from Hugging Face**](https://huggingface.co/datasets/lfy-hg/ChemScientistBench-results/resolve/main/ChemScientistBench-results.zip?download=true) (ZIP, 2.72 GB) · [SHA-256](https://huggingface.co/datasets/lfy-hg/ChemScientistBench-results/resolve/main/ChemScientistBench-results.zip.sha256?download=true)
 
 ## Scores by research mode
 

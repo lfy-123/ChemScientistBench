@@ -20,11 +20,13 @@
 
 ---
 
-Code and data for **Can AI agents work as computational chemists?**
+Code and evaluation tasks for **Can AI agents work as computational chemists?**
+
+The main study used [40 evaluation tasks (T01–T40)](tasks/TASK_IDS.md). We also release [47 additional tasks](tasks/unchosen_tasks/) that were not used in the main study.
 
 ## 📰 News
 
-- **[Dec. 28, 2026]** Browse [960 agent reports and their calculation files](https://huggingface.co/datasets/lfy-hg/ChemScientistBench-results) on Hugging Face.
+- **[Dec. 28, 2026]** We released [960 research reports and supporting computational evidence](https://huggingface.co/datasets/lfy-hg/ChemScientistBench-results) submitted by the agents we evaluated.
 - **[Dec. 26, 2026]** We released [40 paired research tasks](docs/tasks.md), the [evaluation harness](docs/run.md) and [support for custom agents](examples/custom_harness/README.md).
 
 ## 👋 Overview
@@ -87,8 +89,7 @@ Open `report/report.md` in the run directory printed by the launcher. You can th
 
 ## ⬇️ Downloads
 
-- [Task index](tasks/TASK_IDS.md): both prompts and the research plan for each of the 40 questions.
-- [Reports and calculation files](docs/results.md#paper-results-and-agent-reports): download the 2.72 GB archive and open `results/browse.md` to browse by agent, experiment or task.
+[Download from Hugging Face](https://huggingface.co/datasets/lfy-hg/ChemScientistBench-results/resolve/main/ChemScientistBench-results.zip?download=true) (ZIP, 2.72 GB). The archive contains 960 research reports and the computational evidence submitted by the evaluated agents.
 
 ## 💫 Contributing
 

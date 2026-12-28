@@ -2,9 +2,9 @@
 
 [ChemScientistBench](../../README_zh.md) · [全部指南](README.md) · [English](../results.md) · [任务设计](tasks.md) · [评分与复算](grading.md)
 
-[**下载 960 份研究报告及其计算证据**](https://huggingface.co/datasets/lfy-hg/ChemScientistBench-results/resolve/main/ChemScientistBench-results.zip?download=true)（ZIP，2.72 GB） · [Hugging Face 数据集](https://huggingface.co/datasets/lfy-hg/ChemScientistBench-results) · [SHA-256 校验文件](https://huggingface.co/datasets/lfy-hg/ChemScientistBench-results/resolve/main/ChemScientistBench-results.zip.sha256?download=true)
+这里收录了被评估智能体在实验中提交的 960 份研究报告及相应的计算证据。
 
-解压后打开 `results/browse.md`，即可按模型、实验条件和题号查阅报告。压缩包包含智能体提交的原始报告、结构化结果和报告引用的计算文件。
+[**从 Hugging Face 下载**](https://huggingface.co/datasets/lfy-hg/ChemScientistBench-results/resolve/main/ChemScientistBench-results.zip?download=true)（ZIP，2.72 GB） · [SHA-256 校验文件](https://huggingface.co/datasets/lfy-hg/ChemScientistBench-results/resolve/main/ChemScientistBench-results.zip.sha256?download=true)
 
 ## 两种模式的成绩
 
