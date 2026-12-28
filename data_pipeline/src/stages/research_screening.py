@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import json
 from src.contracts import (PIPELINE_MODE, TASK_ARCHETYPE, TASK_TYPE, assert_pipeline_contract,
-    decision_counts, record_header, write_json, write_jsonl)
+    decision_counts, record_header, stage_run_status, write_json, write_jsonl)
 from src.core.concurrency import ordered_parallel_map
 from src.core.toolbox_scope import research_inventory
 from src.stages.paper_screening import (VERSION, STAGE03_VERSION, EXTRACTION_PROMPT,
@@ -51,7 +51,7 @@ def _save(root, records, run_id, stage):
                "task_type": TASK_TYPE, "task_archetype": TASK_ARCHETYPE,
                "implementation_version": VERSION, "papers": len(records),
                "passed": sum(r.get("passed") is True for r in records),
-               "decisions": decision_counts(records),
+               "decisions": decision_counts(records), "run_status": stage_run_status(records),
                "processing_errors": sum(r.get("processing_status") == "failed" for r in records)}
     summary["failure_categories"] = {k: sum(r.get("failure_category") == k for r in records)
                                      for k in sorted({r["failure_category"] for r in records if r.get("failure_category")})}

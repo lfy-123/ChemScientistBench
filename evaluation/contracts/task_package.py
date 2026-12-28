@@ -19,7 +19,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 from .scoring_rubric import validate_rubric
 
 
-TaskType = Literal["autonomous_research", "method_guided", "experiment_validation"]
+TaskType = Literal["autonomous_research", "method_guided"]
 TASK_TYPES = get_args(TaskType)
 EVALUATION_FILES = (
     "reference_key_points.json",
@@ -447,16 +447,7 @@ def validate_task_package(root: str | Path) -> TaskPackageValidation:
     if task_info:
         if root.name != task_info.paper_id:
             findings.append("task_directory_paper_id_mismatch")
-        # Final and held snapshots preserve the canonical task_type contract.
-        # These are storage aliases for structural validation only: accepting
-        # a held package here does not register it in TaskRepository discovery
-        # or certify its scientific validity/release eligibility.
-        valid_parent_names = {
-            task_info.task_type,
-            f"final_verified_{task_info.task_type}",
-            f"hold_verified_{task_info.task_type}",
-        }
-        if root.parent.name not in valid_parent_names:
+        if root.parent.name != task_info.task_type:
             findings.append("task_directory_type_mismatch")
         declared = {item.path for item in task_info.required_deliverables}
         if declared != required_set:
@@ -469,16 +460,11 @@ def validate_task_package(root: str | Path) -> TaskPackageValidation:
         )
         findings.extend(eval_findings)
         diagnostics.extend(eval_diagnostics)
-        if task_info.task_type in {"autonomous_research", "method_guided"}:
-            for path in (root / "agent_input").rglob("*"):
-                if path.is_file() and path.suffix.casefold() == ".pdf":
-                    findings.append(
-                        f"paper_pdf_exposed_to_agent:{path.relative_to(root).as_posix()}"
-                    )
+        for path in (root / "agent_input").rglob("*"):
+            if path.is_file() and path.suffix.casefold() == ".pdf":
+                findings.append(f"paper_pdf_exposed_to_agent:{path.relative_to(root).as_posix()}")
 
     molecules_path = root / "agent_input" / "data" / "molecules.json"
-    if not molecules_path.is_file():
-        molecules_path = root / "agent_input" / "molecules.json"
     if molecules_path.is_file():
         try:
             molecular_input = read_json_object(molecules_path)

@@ -108,7 +108,7 @@ class JobManager:
         job_id = job["entity_id"]
         spec = self.store.spec(job_id)
         if spec is None:
-            self.store.record_job_state(job_id, "needs_reconciliation", state_payload={"reason": "legacy_submission_has_no_durable_spec"})
+            self.store.record_job_state(job_id, "needs_reconciliation", state_payload={"reason": "missing_job_spec"})
             return
         if spec["job_type"] == "batch":
             self._batch(job, spec)
@@ -165,13 +165,8 @@ class JobManager:
         if job["state"] == "queued":
             self.store.record_job_state(batch_id, "running")
         from .result_transport import compact_action_result
-        rows, events = [], []
-        history = self.store.get_record("batch_feedback_events", batch_id)
-        if history is None:
-            # Preserve existing event sequence numbers on upgrade.
-            old_path = self.workspace / "outputs" / "action_batches" / batch_id / "status.json"
-            try: history = json.loads(old_path.read_text()).get("events", [])
-            except (OSError, ValueError): history = []
+        rows = []
+        history = self.store.get_record("batch_feedback_events", batch_id, [])
         for index, (item_id, job_id) in enumerate(mapping.items()):
             row = self.store.get_job(job_id)
             result = self.store.get_record("result", job_id)
@@ -193,9 +188,6 @@ class JobManager:
                     history.append({"sequence": len(history) + 1, "type": "result_updated" if prior else "item_finished",
                                     "item_id": item_id, "job_id": job_id, "status": row["state"], "result": public,
                                     "execution_feedback": feedback, "result_receipt_id": receipt})
-                event = self.store.put_record("batch_event", batch_id + ":" + item_id, {
-                    "item_id": item_id, "job_id": job_id, "status": row["state"], "result": public}, immutable=True)
-                events.append(event)
         state = "running"
         if all(r["status"] in TERMINAL_STATES for r in rows):
             state = job["state"] if job["state"] in TERMINAL_STATES else aggregate_outcomes(r["status"] for r in rows)
@@ -203,16 +195,10 @@ class JobManager:
                 state = "timeout" if json.loads(job["state_json"]).get("cancel_reason") == "research_time" else "cancelled"
             self.store.record_job_state(batch_id, state)
         directory = self.workspace / "outputs" / "action_batches" / batch_id
-        # Sequence is assigned once on completion; restarts never renumber events.
-        sequence_map = self.store.get_record("batch_sequences", batch_id, [])
-        for event in events:
-            if event["job_id"] not in sequence_map: sequence_map.append(event["job_id"])
-        self.store.put_record("batch_sequences", batch_id, sequence_map)
         self.store.put_record("batch_feedback_events", batch_id, history)
-        numbered = history
-        atomic_json(directory / "status.json", {"batch_id": batch_id, "status": state, "items": rows, "events": numbered, "last_sequence": len(numbered), "execution_mode": "local", "recovery_managed": True})
+        atomic_json(directory / "status.json", {"batch_id": batch_id, "status": state, "items": rows, "events": history, "last_sequence": len(history), "execution_mode": "local", "recovery_managed": True})
         temporary = directory / "events.jsonl.tmp"
-        temporary.write_text("".join(json.dumps(event) + "\n" for event in numbered))
+        temporary.write_text("".join(json.dumps(event) + "\n" for event in history))
         os.replace(temporary, directory / "events.jsonl")
 
     def _index_result(self, job_id, *, retry=False):
@@ -222,12 +208,12 @@ class JobManager:
         old = self.store.get_record("result", job_id) or {}
         spec = self.store.spec(job_id) or {}
         action_job = spec.get("job_type") == "predefined_action"
-        if old.get("result_state") in {"indexed", "ready"} and (not action_job or old.get("action_result")):
+        if old.get("result_state") == "ready" and (not action_job or old.get("action_result")):
             return old
         try:
             with file_lock(self.store.directory / "result_locks" / (job_id + ".lock"), blocking=False):
                 old = self.store.get_record("result", job_id) or {}
-                if old.get("result_state") in {"indexed", "ready"} and (not action_job or old.get("action_result")):
+                if old.get("result_state") == "ready" and (not action_job or old.get("action_result")):
                     return old
                 action, problem = read_action_result(self.store, job_id) if action_job else (None, None)
                 signature = hashlib.sha256(canonical_json({"action": action, "problem": problem}).encode()).hexdigest()
@@ -278,7 +264,7 @@ class JobManager:
         state, payload = job["state"], None
         blocked_state = "cancel_requested" if state == "cancel_requested" else "needs_reconciliation"
         if self.store.spec(job_id) is None:
-            payload = {"reason": "legacy_submission_has_no_durable_spec"}
+            payload = {"reason": "missing_job_spec"}
             state = blocked_state
         elif job["entity_type"] != "batch" and state in {"launching", "running", "needs_reconciliation", "cancel_requested"}:
             token = facts.get("launch_token")

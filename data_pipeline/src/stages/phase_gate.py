@@ -206,14 +206,6 @@ def public_input_findings(directory: Path) -> list[str]:
     return findings
 
 
-def _public_input_findings(root: Path, directory: Path) -> list[str]:
-    return public_input_findings(directory)
-
-
-def _public_json_answer_findings(directory: Path) -> list[str]:
-    return [f for f in public_input_findings(directory) if "field:" in f]
-
-
 def _instruction_task_findings(directory: Path, *, contract_root: Path, paper_id: str, mode: str = TASK_TYPE) -> list[str]:
     findings = public_input_findings(directory)
     evaluation = contract_root / "evaluation" if (contract_root / "agent_input").is_dir() else directory.parent / "evaluation"
@@ -381,16 +373,11 @@ def _source_evidence_findings(task_root: Path, evidence_index_path: Path | None,
         else:
             frozen_document = _obj(frozen_path)
             frozen = frozen_document.get("candidates") or []
-            if frozen_document.get("schema_version") == SOURCE_ONLY_VERSION:
-                # Stage06 authors the task contract against immutable original evidence.
-                # No Stage05 question/reference equality constraint exists in this schema.
-                if (frozen_document.get("task_design_origin") != "stage06_original_sources"
-                        or len(frozen) != 1 or frozen[0].get("paper_id") != frozen_document.get("paper_id")
-                        or any(k in frozen[0] for k in ("research_contract", "scientific_question", "public_inputs"))):
-                    findings.append("source_only_handoff_invalid")
-            elif len(frozen) != 1 or frozen[0].get("research_contract") != contract:
-                # Historical published snapshots retain their original integrity rules.
-                findings.append("author_reference_changed_from_stage05")
+            if (frozen_document.get("schema_version") != SOURCE_ONLY_VERSION
+                    or frozen_document.get("task_design_origin") != "stage06_original_sources"
+                    or len(frozen) != 1 or frozen[0].get("paper_id") != frozen_document.get("paper_id")
+                    or any(k in frozen[0] for k in ("research_contract", "scientific_question", "public_inputs"))):
+                findings.append("source_only_handoff_invalid")
     try:
         conclusion_document = _obj(evaluation / "reference_conclusions.json")
         conclusions = conclusion_document["items"]
@@ -509,13 +496,11 @@ def validate(
     phase: str = "synthesis",
     require_self_check: bool = False,
     require_receipt: bool = False,
-    allow_pending_validator: bool = False,
     source_evidence_index_path: str | Path | None = None,
     inspect_receipt: bool = True,
 ) -> dict[str, Any]:
     """Check a task instruction tree without evaluating a future submission."""
 
-    del allow_pending_validator
     root = Path(root).expanduser().resolve()
     findings: list[str] = []
     diagnostics: list[str] = []
@@ -657,7 +642,6 @@ def run(
     mode: str | None = None,
     require_self_check: bool = False,
     require_receipt: bool = False,
-    allow_pending_validator: bool = False,
     source_evidence_index_path: str | Path | None = None,
     inspect_receipt: bool = True,
 ) -> dict[str, Any]:
@@ -667,7 +651,6 @@ def run(
         phase=phase,
         require_self_check=require_self_check,
         require_receipt=require_receipt,
-        allow_pending_validator=allow_pending_validator,
         source_evidence_index_path=source_evidence_index_path,
         inspect_receipt=inspect_receipt,
     )

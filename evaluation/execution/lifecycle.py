@@ -52,12 +52,12 @@ class RunLifecycleMixin:
                 else str(self.agent.get("model", ""))
             ),
             "configured_judge_model": previous.get("configured_judge_model", self.configured_judge_model),
-            "tool_discovery_mode": self.tool_discovery_mode,
+            "tool_discovery_mode": "progressive",
             "model_wait_strategy": self.model_wait_strategy,
-            "feedback_schema_version": self.feedback_schema_version,
-            "tool_response_profile": self.tool_response_profile,
-            "native_input_validation_policy": self.native_input_validation_policy,
-            "archive_policy": self.archive_policy,
+            "feedback_schema_version": 2,
+            "tool_response_profile": "compact_v1",
+            "native_input_validation_policy": "advisory",
+            "archive_policy": "indexed",
             "query": self.task_text,
             "category": self.task_info.get("category", ""),
             "task_type": self.task_package.task_type,
@@ -123,14 +123,13 @@ class RunLifecycleMixin:
         """Audit failure never changes the actual execution outcome."""
         from ..provenance.evidence_archive import build_run_index, audit_directory
         from ..provenance.progress_snapshot import write_progress_snapshot
-        if self.archive_policy == "indexed":
-            try:
-                index = build_run_index(self.workspace, output_dir=audit_directory(self.workspace))
-                metadata["archive"] = index["verification"]
-            except Exception as exc:
-                metadata["archive"] = {"state": "archive_incomplete", "error": str(exc)}
-            self._write_meta(status, metadata)
-            self._persist_run_manifest(run_state=status, **metadata)
+        try:
+            index = build_run_index(self.workspace, output_dir=audit_directory(self.workspace))
+            metadata["archive"] = index["verification"]
+        except Exception as exc:
+            metadata["archive"] = {"state": "archive_incomplete", "error": str(exc)}
+        self._write_meta(status, metadata)
+        self._persist_run_manifest(run_state=status, **metadata)
         write_progress_snapshot(self, force=True)
 
     def _detect_model(self) -> str:
@@ -491,7 +490,6 @@ class RunLifecycleMixin:
         opencode_database_sync: dict[str, Any] | None = None
         reporter = LiveProgressReporter(
             self.workspace,
-            self.run_id,
             enabled=self.live_progress,
             console=self.progress_console,
             max_chars=self.progress_max_chars,

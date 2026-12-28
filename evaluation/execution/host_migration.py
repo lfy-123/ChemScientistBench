@@ -37,15 +37,12 @@ def _destination_adapter(workspace, store, manifest, provider):
     current = runner._mcp_server_specs()
     new_hash = canonical_config_hash(current)
     if new_hash != old["mcp_hash"]:
-        if "mcp_servers" in old:
-            if canonical_config_hash(old["mcp_servers"]) != old["mcp_hash"]:
-                raise RunRecoveryError("frozen_mcp_configuration_hash_mismatch")
-            saved = {spec["name"]: {"env": spec["environment"]} for spec in old["mcp_servers"]}
-        else:
-            saved = json.loads((workspace / ".mcp.json").read_text())["mcpServers"]
+        if canonical_config_hash(old["mcp_servers"]) != old["mcp_hash"]:
+            raise RunRecoveryError("frozen_mcp_configuration_hash_mismatch")
+        saved = {spec["name"]: spec["environment"] for spec in old["mcp_servers"]}
         reconstructed = copy.deepcopy(current)
         for server in reconstructed:
-            environment = saved[server["name"]]["env"]
+            environment = saved[server["name"]]
             pool_key = "RESEARCHCHEMBENCH_GLOBAL_RESOURCE_ALLOCATION_ROOT"
             if environment.get(pool_key) != server["environment"].get(pool_key):
                 source_host = store.get_record("agent", "identity")["host"]

@@ -1,10 +1,8 @@
 """Resolve declared molecular state without inferring a scientific charge/spin."""
 from __future__ import annotations
 
-import os
 import re
 
-POLICY_ENV = "RESEARCHCHEMBENCH_ELECTRONIC_STATE_POLICY"
 STRUCTURE_ROLES = frozenset({"structure", "molecule", "initial_structure", "initial_guess", "transition_state", "reactant", "product"})
 
 
@@ -21,7 +19,7 @@ def integer(value, field):
     return int(value)
 
 
-def resolve_state(structure, method, *, field="inputs.structure", policy="legacy"):
+def declared_state(structure, method, *, field="inputs.structure"):
     values, sources, warnings = {}, {}, []
     prior = structure.get("electronic_state_sources") or {}
     supplied = dict(method)
@@ -30,30 +28,33 @@ def resolve_state(structure, method, *, field="inputs.structure", policy="legacy
         if len({v for _, v in spin_values}) > 1 or ("multiplicity" in method and integer(method["multiplicity"], "method_spec.multiplicity") != spin_values[0][1]):
             raise ElectronicStateError("electronic_state_invalid", "Conflicting explicit spin and multiplicity", [{"field": "method_spec", "received": method}])
         supplied["multiplicity"] = spin_values[0][1]
-    for name, default in (("charge", 0), ("multiplicity", 1)):
+    for name in ("charge", "multiplicity"):
         if name in supplied:
             values[name] = integer(supplied[name], "method_spec." + name)
             sources[name] = "method_spec." + (spin_values[0][0] if name == "multiplicity" and spin_values else name)
-            if name in structure and prior.get(name) != "legacy_default" and structure[name] != values[name]:
+            if name in structure and prior.get(name) != "unspecified" and structure[name] != values[name]:
                 warnings.append(f"Explicit {sources[name]}={values[name]} overrides {field}.{name}={structure[name]}")
-        elif name in structure and prior.get(name) != "legacy_default":
+        elif name in structure and prior.get(name) != "unspecified":
             values[name] = integer(structure[name], field + "." + name)
             sources[name] = prior.get(name, "structured_input")
-        elif policy == "strict":
+    if "multiplicity" in values and values["multiplicity"] < 1:
+        raise ElectronicStateError("electronic_state_invalid", "multiplicity must be positive", [{"field": "method_spec.multiplicity"}])
+    return values, sources, warnings
+
+
+def resolve_state(structure, method, *, field="inputs.structure"):
+    values, sources, warnings = declared_state(structure, method, field=field)
+    for name in ("charge", "multiplicity"):
+        if name not in values:
             raise ElectronicStateError("missing_electronic_state", f"No declared {name} for {field}; supply method_spec.{name} or structured electronic state.",
                                        [{"field": "method_spec." + name, "input": field, "constraint": "explicit electronic state required"}])
-        else:
-            values[name], sources[name] = default, "legacy_default"
-            warnings.append(f"{field}.{name} uses legacy default {default}; no explicit state was parsed")
-    if values["multiplicity"] < 1:
-        raise ElectronicStateError("electronic_state_invalid", "multiplicity must be positive", [{"field": "method_spec.multiplicity"}])
-    coverage, reason = "not_checked", "legacy policy"
+    coverage, reason = "not_checked", "No atomic composition supplied"
     pbc = structure.get("pbc", False)
     periodic = any(pbc) if isinstance(pbc, (list, tuple)) else bool(pbc)
     special = any(method.get(k) is not None for k in ("ecp", "pseudopotential", "pseudopotentials", "occupations", "fractional_occupations", "effective_electrons"))
     if periodic or special:
         reason = "Periodic, effective-electron or noninteger-occupation conventions require the backend-specific check"
-    elif policy == "strict" and (structure.get("atoms") or structure.get("symbols")):
+    elif structure.get("atoms") or structure.get("symbols"):
         from .backends.common import ELEMENTS, atoms_and_coordinates
         symbols, _ = atoms_and_coordinates(structure)
         # A fixed periodic table avoids requiring a particular quantum runtime.
@@ -68,13 +69,10 @@ def resolve_state(structure, method, *, field="inputs.structure", policy="legacy
         else:
             reason = "Unknown/ghost element convention"
     resolved = {**structure, **values, "electronic_state_sources": sources}
-    return resolved, {**values, "sources": sources, "warnings": warnings, "validation": coverage, "validation_reason": reason, "policy": policy}
+    return resolved, {**values, "sources": sources, "warnings": warnings, "validation": coverage, "validation_reason": reason, "policy": "strict"}
 
 
-def preflight_inputs(backend, specification, inputs, method, *, policy=None):
-    policy = policy or os.environ.get(POLICY_ENV, "legacy")
-    if policy not in {"legacy", "strict"}:
-        raise ElectronicStateError("electronic_state_invalid", f"Unknown electronic state policy: {policy}", [])
+def preflight_inputs(backend, specification, inputs, method):
     if backend.electronic_state_model != "finite_molecular":
         return inputs, {"electronic_state": {"validation": "not_applicable", "reason": "Backend does not declare the finite molecular state contract"}}
     from .backends.common import structure_dict
@@ -86,11 +84,12 @@ def preflight_inputs(backend, specification, inputs, method, *, policy=None):
         roles = roles - {"molecule"}
     for role in sorted(roles & inputs.keys()):
         structure = structure_dict(inputs[role])
-        resolved[role], effective[role] = resolve_state(structure, method, field="inputs." + role, policy=policy)
+        resolved[role], effective[role] = resolve_state(structure, method, field="inputs." + role)
     return resolved, {"electronic_state": effective or {"validation": "not_checked", "reason": "This Action uses a native file or no declared structural input"}}
 
 
 def inherit_state(output_structure, input_structure, method):
     """For an adapter's state-preserving geometry output (XYZ has no state)."""
-    resolved, _ = resolve_state(input_structure, method)
-    return {**output_structure, **{k: resolved[k] for k in ("charge", "multiplicity", "electronic_state_sources")}}
+    values, sources, _ = declared_state(input_structure, method)
+    return {**output_structure, **values,
+            "electronic_state_sources": {**output_structure.get("electronic_state_sources", {}), **sources}}

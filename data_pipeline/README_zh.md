@@ -149,21 +149,7 @@ export RCB_BUILDER_API_KEY
 read -rsp "Builder API key: " RCB_BUILDER_API_KEY
 ```
 
-```bash
-mkdir -p .local
-```
-
-**首次合成前**，创建 `.local/stage0607_exclusions.md`，列出已用于合成的论文 ID。以下是新项目的格式示例，只有一个虚构 ID；已有项目须改成真实名单，更新去重总数与连续编号。清单必须非空，缺失、重复或计数不符会停止提交。该清单由使用者维护，不是并发锁。
-
-```markdown
-去重后共 **1 个 paper_id**。
-
-| 编号 | paper_id |
-| ---: | --- |
-| 1 | paper_0000000000000000 |
-```
-
-保存清单后，以下三种合成方式任选其一。单篇合成只需把命令中 `--paper` 的值换成通过 Stage05 的候选 ID，候选 ID 不得出现在排除名单中。
+以下三种合成方式任选其一。单篇合成时，将 `--paper` 的值换成通过 Stage05 的候选 ID。
 
 ```bash
 # 从本地论文运行到 STOP_AFTER（默认 Stage07）

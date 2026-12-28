@@ -6,14 +6,8 @@ STAGE07_AUDIT_PROMPT_VERSION = "author-computation-stage07/v18-paired-evidence"
 
 
 def final_task_audit_instructions(*, paper_id: str, source_snapshot_hash: str,
-                                  max_tool_calls: int = 120, task_mode: str = "autonomous_research", paired_task: bool = False, **_: object) -> str:
-    mode = task_mode
-    from src.stages.submission_contract import TASK_MODES
-    if mode not in TASK_MODES:
-        raise ValueError("unsupported task mode")
-    mode_rules = ("Autonomous mode: do not expose author pathways, intermediates, methods, descriptors or computed answers; the solver chooses its research."
-                  if mode == "autonomous_research" else
-                  "Method-guided mode: verify evaluation/method_guided_protocol.json against original source blocks. Its guidance_markdown must match the public plan, every protocol statement must have source evidence, and every protocol:<protocol_id> needs a source_verification audit row. Allow hypotheses to test, not established answers. Require independent calculations and interpretation, explaining necessary changes to the plan and their impact.")
+                                  max_tool_calls: int = 120) -> str:
+    mode = "autonomous_research"
     paired_rules = """
 PAIRED AUDIT: this is one shared scientific task with TWO public views. Audit both before approval.
 inputs/paired_method_guided_preview.md shows the initial guided view. Its only difference is the
@@ -32,10 +26,10 @@ shared_evaluation_valid:true,finding:"your actual review of BOTH final views and
 only when both views are scientifically valid. The orchestrator independently blind-reviews both
 final public trees. Either view failing triggers only bounded Stage07 shared repairs or rejection
 of the pair; never approve one view while rejecting the other. Do not call Stage05/06.
-""" if paired_task else ""
+"""
     return f"""You independently audit source-grounded task `{paper_id}`.
 Mode {mode}; archetype author_computation_grounded_research.
-{mode_rules}
+Autonomous mode: do not expose author pathways, intermediates, methods, descriptors or computed answers; the solver chooses its research.
 {paired_rules}
 Source hash: {source_snapshot_hash}. Tool budget: {max_tool_calls}.
 The public-only blind review in inputs/blind_review.json was produced in a separate workspace

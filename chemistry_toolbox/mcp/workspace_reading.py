@@ -6,7 +6,7 @@ import hashlib
 import json
 import re
 
-from .response_policy import DEFAULT_TEXT_CHARS, MAX_RESPONSE_BYTES, compact_enabled, response_bytes
+from .response_policy import MAX_RESPONSE_BYTES, response_bytes
 from .response_pages import pointer_part
 from .workspace import resolve_workspace_path, relative_workspace_path
 
@@ -48,9 +48,7 @@ def read_selected(request):
     if request.json_pointer is not None and before.st_size > MAX_JSON_BYTES:
         return _error("json_input_too_large", "Use text windows or a managed analysis program for this file.",
                       path=relative_workspace_path(path), size_bytes=before.st_size)
-    limit = request.max_chars
-    if compact_enabled():
-        limit = min(limit if "max_chars" in request.model_fields_set else DEFAULT_TEXT_CHARS, MAX_RESPONSE_BYTES)
+    limit = min(request.max_chars, MAX_RESPONSE_BYTES)
     hasher = hashlib.sha256()
     if request.json_pointer is not None:
         # One bounded buffer supplies both the digest and the selected values.
@@ -124,7 +122,7 @@ def read_selected(request):
                 "max_chars": limit, "expected_sha256": digest}}}]
         return value
     value = output(selection)
-    if compact_enabled() and response_bytes(value) > MAX_RESPONSE_BYTES:
+    if response_bytes(value) > MAX_RESPONSE_BYTES:
         lo, hi = 0, len(selection)
         while lo < hi:
             mid = (lo + hi + 1) // 2

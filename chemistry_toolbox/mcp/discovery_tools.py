@@ -218,8 +218,7 @@ def execute_action(request: ProgressiveActionRequest) -> dict[str, Any]:
         "entrypoint": "progressive_execute_action",
         "request": value,
     }
-    # Trace under the real scientific Action id so scoring and provenance stay
-    # identical to the historical one-tool-per-Action surface.
+    # Preserve the scientific Action ID for scoring and provenance.
     return execute_traced(
         action_id,
         arguments,

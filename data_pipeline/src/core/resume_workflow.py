@@ -88,7 +88,6 @@ def prepare_resume(
         "stage_range": [start_stage, stop_stage],
         "resume_contract": {
             "schema_version": "proposed-mechanism-native-resume/v1",
-            "historical_artifact_import": False,
         },
         "work": store.work_counts(start_stage=start_stage, stop_stage=stop_stage),
     }

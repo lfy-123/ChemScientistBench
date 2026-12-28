@@ -23,17 +23,12 @@ from src.contracts import (
     read_json,
 )
 from src.core.io import sha256_file
-from src.stages.author_computation import VERSION as RESEARCH_CONTRACT_VERSION
 from src.stages.paper_screening import VERSION as SCREENING_VERSION, BINDING_FIELDS
 
 STAGE05_HANDOFF_VERSION = "author-computation-stage05-handoff/v1-20261013"
 STAGE05_ADAPTER_ALGORITHM = "author-computation-decision-binding-v1"
-LEGACY_TASK_ARCHETYPE = "proposed_mechanism_validation"
 
 ELIGIBLE_DECISIONS = frozenset({"pass_to_stage06"})
-FAILED_PROCESSING_STATES = frozenset(
-    {"failed", "processing_failed", "error", "technical_blocked", "running"}
-)
 
 # These are Stage06-authored task artifacts. A Stage05 candidate containing any
 # of them is invalid; Stage01-05 only screen and prepare evidence.
@@ -188,27 +183,13 @@ def _validated_decision_rows(
         raise Stage05HandoffError(f"Stage05 summary is unreadable: {summary_path}") from exc
     if not isinstance(summary, dict):
         raise Stage05HandoffError(f"Stage05 summary must be an object: {summary_path}")
-    legacy_summary = (
-        not summary.get("pipeline_mode")
-        and not summary.get("task_type")
-        and not summary.get("task_archetype")
-        and str(summary.get("stage") or "") == "stage05"
-        and str(summary.get("run_status") or summary.get("state") or "").casefold()
-        in {"completed", "complete"}
-    )
-    if (
-        not legacy_summary
-        and (
-            summary.get("pipeline_mode") != PIPELINE_MODE
+    if (summary.get("pipeline_mode") != PIPELINE_MODE
             or summary.get("task_type") != TASK_TYPE
-            or summary.get("task_archetype") != TASK_ARCHETYPE
-        )
-    ):
+            or summary.get("task_archetype") != TASK_ARCHETYPE):
         raise Stage05HandoffError(f"Stage05 summary has a non-mechanism contract: {summary_path}")
     if int(summary.get("processing_errors") or 0) != 0:
         raise Stage05HandoffError(f"Stage05 source has processing errors: {summary_path}")
-    summary_state = str(summary.get("state") or summary.get("status") or "").casefold()
-    if summary_state in {"running", "pending", "failed", "processing_failed"}:
+    if summary.get("run_status") != "completed":
         raise Stage05HandoffError(f"Stage05 source is not in a completed state: {summary_path}")
     errors_path = decision_path.parent / "processing_errors.jsonl"
     if errors_path.is_file() and errors_path.read_text(encoding="utf-8").strip():
@@ -248,8 +229,6 @@ def _standalone_candidates(source_root: Path) -> dict[str, Any]:
     for path in _stage05_paths(source_root, "candidates.jsonl"):
         file_hash = sha256_file(path)
         for line_number, row, raw_hash in _read_jsonl_with_hashes(path):
-            if row.get("task_archetype") == LEGACY_TASK_ARCHETYPE:
-                row = _normalize_legacy_candidate(row)
             records.append(
                 {
                     "row": row,
@@ -291,8 +270,7 @@ def _latest_decision(
 
 
 def _is_completed(row: dict[str, Any]) -> bool:
-    state = str(row.get("processing_status") or "completed").strip().casefold()
-    return state not in FAILED_PROCESSING_STATES
+    return row.get("processing_status") == "completed"
 
 
 def _is_eligible(row: dict[str, Any]) -> bool:
@@ -303,8 +281,7 @@ def _is_eligible(row: dict[str, Any]) -> bool:
         and row.get("pipeline_mode") == PIPELINE_MODE
         and row.get("task_type") == TASK_TYPE
         and row.get("task_archetype") == TASK_ARCHETYPE
-        and (row.get("stage05_contract_version") == SCREENING_VERSION
-             or str(row.get("stage05_contract_version") or "").startswith("author-computation-research/"))
+        and row.get("stage05_contract_version") == SCREENING_VERSION
     )
 
 
@@ -325,10 +302,6 @@ def _embedded_candidate(
             f"found {len(unique)}"
         )
     candidate_hash, candidate = next(iter(unique.items()))
-    source_archetype = candidate.get("task_archetype")
-    if source_archetype == LEGACY_TASK_ARCHETYPE:
-        candidate = _normalize_legacy_candidate(candidate)
-        candidate_hash = canonical_hash(candidate)
     embedded_paper_id = str(candidate.get("paper_id") or "").strip()
     if not embedded_paper_id:
         raise Stage05HandoffError(
@@ -351,27 +324,10 @@ def _embedded_candidate(
         raise Stage05HandoffError(
             f"eligible Stage05 candidate for {paper_id} has wrong mode/task type"
         )
-    source_only = candidate.get("handoff_kind") == "paper_sources_only"
-    if source_only:
-        if candidate.get("screening_contract_version") != SCREENING_VERSION:
-            raise Stage05HandoffError("unknown paper screening schema")
-        if any(k in candidate for k in ("research_contract", "scientific_question", "public_inputs", "toolbox_routes")):
-            raise Stage05HandoffError("paper-only handoff contains task design")
-    else:
-        contract = candidate.get("research_contract")
-        if (
-            not isinstance(contract, dict)
-            or contract.get("task_archetype") != TASK_ARCHETYPE
-            or contract.get("schema_version") != RESEARCH_CONTRACT_VERSION
-        ):
-            raise Stage05HandoffError(
-                f"eligible Stage05 candidate for {paper_id} lacks current research contract; rerun Stage05"
-            )
-        contract_hash = str(candidate.get("contract_hash") or "")
-        if not contract_hash or contract_hash != canonical_hash(contract):
-            raise Stage05HandoffError(
-                f"eligible Stage05 candidate for {paper_id} has an invalid contract_hash"
-            )
+    if candidate.get("handoff_kind") != "paper_sources_only" or candidate.get("screening_contract_version") != SCREENING_VERSION:
+        raise Stage05HandoffError("Expected a current paper screening handoff")
+    if any(k in candidate for k in ("research_contract", "scientific_question", "public_inputs", "toolbox_routes")):
+        raise Stage05HandoffError("paper-only handoff contains task design")
     stage03_binding = candidate.get("stage03_binding")
     stage03_binding_hash = str(candidate.get("stage03_binding_hash") or "")
     upstream_stage03_version = str(
@@ -389,7 +345,7 @@ def _embedded_candidate(
         raise Stage05HandoffError(
             f"eligible Stage05 candidate for {paper_id} has an invalid stage03 binding"
         )
-    if source_only and set(stage03_binding) != set(BINDING_FIELDS):
+    if set(stage03_binding) != set(BINDING_FIELDS):
         raise Stage05HandoffError("paper-only Stage03 binding contains non-provenance fields")
     packet = candidate.get("mechanism_asset_packet")
     if not isinstance(packet, dict):
@@ -442,30 +398,6 @@ def _embedded_candidate(
             f"eligible Stage05 candidate for {paper_id} lacks evidence packet binding"
         )
     return copy.deepcopy(candidate), candidate_hash
-
-
-def _normalize_legacy_candidate(candidate: dict[str, Any]) -> dict[str, Any]:
-    """Migrate a frozen Stage05 v5 record into the sole Stage06 archetype.
-
-    This adapter is intentionally narrow and hash-aware.  It changes only the
-    archetype marker and the two nested lineage bindings, then recomputes their
-    declared hashes. No task instruction or scientific field is
-    synthesized; the resulting Stage06 task must still pass the new Gate.
-    """
-
-    value = copy.deepcopy(candidate)
-    if value.get("task_archetype") != LEGACY_TASK_ARCHETYPE:
-        return value
-    value["task_archetype"] = TASK_ARCHETYPE
-    contract = value.get("mechanism_validation_contract")
-    if isinstance(contract, dict) and contract.get("task_archetype") == LEGACY_TASK_ARCHETYPE:
-        contract["task_archetype"] = TASK_ARCHETYPE
-        value["contract_hash"] = canonical_hash(contract)
-    binding = value.get("stage03_binding")
-    if isinstance(binding, dict) and binding.get("task_archetype") == LEGACY_TASK_ARCHETYPE:
-        binding["task_archetype"] = TASK_ARCHETYPE
-        value["stage03_binding_hash"] = canonical_hash(binding)
-    return value
 
 
 def _cross_check_standalone_candidate(
@@ -577,7 +509,7 @@ def _canonical_candidate(
             "task_type": TASK_TYPE,
             "task_archetype": TASK_ARCHETYPE,
             "numeric_resource_estimate_status": "unknown",
-                "canonical_stage05_handoff": {
+            "canonical_stage05_handoff": {
                 "schema_version": STAGE05_HANDOFF_VERSION,
                 "algorithm": STAGE05_ADAPTER_ALGORITHM,
                 "source_run": str(source_root),
@@ -594,18 +526,8 @@ def _canonical_candidate(
                     {key: item for key, item in value.items() if key != "canonical_stage05_handoff"}
                 ),
                 "standalone_candidate_binding": binding,
-                    "numeric_resource_estimate_status": "unknown",
-                    "source_task_archetype": (
-                        LEGACY_TASK_ARCHETYPE
-                        if str(candidate.get("task_archetype") or "") == LEGACY_TASK_ARCHETYPE
-                        else TASK_ARCHETYPE
-                    ),
-                    "migration": (
-                        "legacy_archetype_normalized"
-                        if str(decision.get("task_archetype") or "") == LEGACY_TASK_ARCHETYPE
-                        else "none"
-                    ),
-                },
+                "numeric_resource_estimate_status": "unknown",
+            },
         }
     )
     return value
@@ -613,7 +535,6 @@ def _canonical_candidate(
 
 __all__ = [
     "ELIGIBLE_DECISIONS",
-    "LEGACY_TASK_ARCHETYPE",
     "PIPELINE_MODE",
     "STAGE05_ADAPTER_ALGORITHM",
     "STAGE05_HANDOFF_VERSION",

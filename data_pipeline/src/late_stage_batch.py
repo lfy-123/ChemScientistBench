@@ -18,9 +18,6 @@ from typing import Any
 
 from src.config import load_config
 from src.core.io import write_json
-from src.core.stage0607_exclusions import (
-    filter_paper_ids, load_exclusions, require_unused, PreviouslyUsedPaperError,
-)
 
 from src.stages.stage06_task_builder.handoff import (
     PIPELINE_MODE,
@@ -233,21 +230,6 @@ def discover_papers(source_root: Path) -> list[str]:
     ]
 
 
-def _exclude_previously_used(discovered, *, requested, output_root, fixed_ids=None):
-    eligible, receipt = filter_paper_ids(
-        discovered, workspace=output_root, entrypoint="batch_before_sampling",
-    )
-    excluded = set(receipt["excluded_paper_ids"])
-    if fixed_ids and excluded.intersection(fixed_ids):
-        raise SystemExit("formal immutable cohort contains previously used papers; rebuild the bundle; "
-                         + receipt["receipt_path"])
-    blocked = sorted(set(requested or []) & excluded)
-    if blocked:
-        raise SystemExit(f"explicit --paper contains previously used paper IDs: {blocked}; "
-                         f"--force cannot bypass exclusion; {receipt['receipt_path']}")
-    return eligible, receipt
-
-
 def _selection_manifest_payload(
     *,
     source_run: Path,
@@ -356,14 +338,6 @@ def _run_one(
     environment: dict[str, str],
 ) -> dict[str, Any]:
     paper_root = output_root / "papers" / paper
-    # Refresh after queueing, including forced retries. Preserve old artifacts
-    # and statuses when a newly listed paper is skipped.
-    try:
-        require_unused([paper], workspace=paper_root, entrypoint="batch_worker_resume")
-    except PreviouslyUsedPaperError as exc:
-        return {"paper_id": paper, "state": "EXCLUDED", "skipped": True,
-                "exit_code": 0, "terminal_state": "previously_used",
-                "reason": str(exc), "metrics": {}}
     status_path = paper_root / "run_status.json"
     log_path = paper_root / "runner.log"
     paper_root.mkdir(parents=True, exist_ok=True)
@@ -623,7 +597,6 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
-    load_exclusions()  # Fail closed before preflight, profiles or dispatch.
     from src.stages.stage07_task_judge.package import preflight_release_validator
     preflight_release_validator()
     args.pipeline_root = Path(__file__).resolve().parents[1]
@@ -688,10 +661,6 @@ def main(argv: list[str] | None = None) -> int:
     unknown = sorted(set(args.paper or []) - set(discovered))
     if unknown:
         raise SystemExit(f"selected papers have no Stage05 candidate: {unknown}")
-    discovered, exclusion = _exclude_previously_used(
-        discovered, requested=args.paper, output_root=args.output_root,
-        fixed_ids=(bundle_manifest or {}).get("paper_ids"),
-    )
     selected = sorted(set(args.paper or discovered))
     sampling_frame = list(selected)
     if args.limit is not None:
@@ -701,7 +670,7 @@ def main(argv: list[str] | None = None) -> int:
             selected = selected[: args.limit]
         else:
             if args.limit > len(selected):
-                raise SystemExit("--limit cannot exceed the eligible paper count after previously-used exclusion")
+                raise SystemExit("--limit cannot exceed the number of selected candidates")
             selected = random.Random(args.random_seed).sample(selected, args.limit)
     if not selected:
         raise SystemExit("no papers selected")
@@ -718,7 +687,6 @@ def main(argv: list[str] | None = None) -> int:
             seed=args.random_seed,
             requested_count=args.limit,
         )
-        selection_manifest["previously_used_exclusion"] = exclusion
         selection_path = args.output_root / "selection_manifest.json"
         if selection_path.is_file() and not args.force:
             try:
@@ -775,7 +743,6 @@ def main(argv: list[str] | None = None) -> int:
         "paper_timeout_seconds": args.paper_timeout_seconds,
         "bundle_manifest_sha256": args.expected_bundle_manifest_sha256,
         "papers": report_papers,
-        "previously_used_exclusion": exclusion,
     }
     write_json(args.output_root / "batch_status.json", batch)
     results: list[dict[str, Any]] = []
@@ -865,8 +832,7 @@ def main(argv: list[str] | None = None) -> int:
                 "state": "COMPLETED_WITH_FAILURES",
                 "finished_at": _now(),
                 "completed_count": len(results),
-                "failed_count": sum(row.get("state") not in {"COMPLETED", "EXCLUDED"} for row in results),
-                "excluded_count": sum(row.get("state") == "EXCLUDED" for row in results),
+                "failed_count": sum(row.get("state") != "COMPLETED" for row in results),
                 "results": results,
                 "interrupted": True,
                 "pending_papers": pending,
@@ -880,7 +846,7 @@ def main(argv: list[str] | None = None) -> int:
         executor.shutdown(wait=True)
     results = _merge_ordered_results(report_papers, prior_rows, results)
     batch["completed_count"] = len(results)
-    failed = [row for row in results if row["state"] not in {"COMPLETED", "EXCLUDED"}]
+    failed = [row for row in results if row["state"] != "COMPLETED"]
     batch.update(
         {
             "state": ("PAUSED_API_QUOTA" if pause_reason == "api_quota_exhausted"
@@ -892,7 +858,6 @@ def main(argv: list[str] | None = None) -> int:
             "finished_at": _now(),
             "results": results,
             "failed_count": len(failed),
-            "excluded_count": sum(row.get("state") == "EXCLUDED" for row in results),
             "terminal_state_counts": {
                 state: sum(1 for row in results if row.get("terminal_state") == state)
                 for state in sorted(

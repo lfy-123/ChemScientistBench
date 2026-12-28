@@ -5,24 +5,20 @@ import sys
 from pathlib import Path
 
 from chemistry_toolbox.src.recovery_io import file_hash
-from chemistry_toolbox.src.artifacts import ArtifactStore, collect_artifact_refs
+from chemistry_toolbox.src.artifacts import ArtifactStore
 from .execution_store import ExecutionStore
 
 
 def restore_input_artifacts(spec: dict, workspace: Path) -> None:
     """Verify frozen files and register only the declared input references."""
     from .workspace import resolve_workspace_path
-    for path in spec.get("input_directories", []):
+    for path in spec["input_directories"]:
         resolve_workspace_path(path).mkdir(parents=True, exist_ok=True)
-    for item in spec.get("frozen_inputs", []):
+    for item in spec["frozen_inputs"]:
         if file_hash(workspace / item["target_path"]) != item["sha256"]:
             raise ValueError("Action input snapshot mismatch")
-    # Historical specs have full refs in the request but no explicit manifest.
-    references = spec.get("input_artifacts")
-    if references is None:
-        references = collect_artifact_refs(spec.get("action_request", {}).get("inputs", {}))
     artifacts = ArtifactStore(workspace)
-    for reference in artifacts.dependency_closure(references):
+    for reference in artifacts.dependency_closure(spec["input_artifacts"]):
         artifacts.import_reference(reference)
 
 
@@ -53,7 +49,6 @@ def _execute(store, launch, spec, workspace):
                             action_version=active.version if active else "unknown",
                             requested_backend=backend, backend=None, selection_source="agent",
                             error=error).model_dump(mode="json")
-    os.environ["RESEARCHCHEMBENCH_ELECTRONIC_STATE_POLICY"] = spec.get("electronic_state_policy", "legacy")
     os.environ["RESEARCHCHEMBENCH_WORKSPACE"] = str(workspace)
     os.environ["RESEARCHCHEM_MCP_WORKSPACE"] = str(workspace)
     restore_input_artifacts(spec, workspace)
@@ -61,7 +56,7 @@ def _execute(store, launch, spec, workspace):
     result = execute_action(spec["action_id"], spec["action_request"], _managed_allocation=launch["resource_allocation"])
     local_artifacts = ArtifactStore(workspace)
     input_references = {ref.artifact_id: ref.model_dump(mode="json")
-                        for ref in local_artifacts.dependency_closure(collect_artifact_refs(spec["action_request"]["inputs"]))}
+                        for ref in local_artifacts.dependency_closure(spec["input_artifacts"])}
     prefix = str(workspace.relative_to(store.root))
     def relocate(value):
         if isinstance(value, dict):

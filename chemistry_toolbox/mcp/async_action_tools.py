@@ -519,10 +519,6 @@ def _event_wait_steps(
         batch["batch_id"] for batch in batch_summaries if not batch["terminal"] or batch.get("has_more_events")
     ]
     finished = monotonic_fn()
-    from .result_transport import bound_terminal_items
-    from .response_policy import compact_enabled
-    if not compact_enabled():
-        terminal_items = bound_terminal_items(terminal_items)
     aggregation_duration = (
         finished - aggregation_started if aggregation_started is not None else 0
     )
@@ -556,7 +552,6 @@ def _event_wait_steps(
         },
         "resource_snapshot": latest_resource,
         "internal_check_count": internal_checks,
-        "deprecated_request_timeout_seconds_ignored": request.timeout_seconds,
         "recommended_action": (
             "prepare_final_report_within_remaining_budget"
             if return_reason == "reporting_required"

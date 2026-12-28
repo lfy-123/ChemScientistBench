@@ -25,8 +25,7 @@ BASE_ENV = ('PATH', 'LANG', 'LC_ALL', 'LC_CTYPE', 'TZ', 'SSL_CERT_FILE', 'SSL_CE
 def child_environment(overrides):
     """Omitted frozen settings mean toolbox defaults, not shell overrides."""
     env = os.environ.copy()
-    for key in ("TOOL_RESPONSE_PROFILE", "FEEDBACK_SCHEMA_VERSION", "NATIVE_INPUT_VALIDATION_POLICY",
-                "JOB_WAIT_MODE", "ELECTRONIC_STATE_POLICY", "RECOVERY_ENABLED"):
+    for key in ("JOB_WAIT_MODE", "RECOVERY_ENABLED"):
         env.pop("RESEARCHCHEMBENCH_" + key, None)
     env.pop("JUDGE_API_KEY", None)
     env.update(overrides)

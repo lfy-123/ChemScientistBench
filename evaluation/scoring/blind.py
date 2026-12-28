@@ -25,7 +25,7 @@ IDENTITY = {'configured_agent_model', 'configured_judge_model', 'agent_model', '
 def public_file(ref):
     path = Path(ref)
     return (path.name not in PRIVATE and PROVIDER_DIRS.isdisjoint(path.parts) and not ref.startswith((
-        'control/research_time/', 'control/antigravity_home/', 'workspace/_agent_protocol/',
+        'control/execution.sqlite3', 'control/research_time/', 'control/antigravity_home/', 'workspace/_agent_protocol/',
         'workspace/.runtime/', 'workspace/scores/', 'workspace/logs/', 'workspace/config.json', 'workspace/results.json',
     )))
 

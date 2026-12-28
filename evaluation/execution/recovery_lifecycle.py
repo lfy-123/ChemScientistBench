@@ -170,7 +170,7 @@ def _run_attempt(runner):
         prepare_sandbox(runner)
         argv = runner.build_agent_argv()
         runner._write_meta("running", {"recovery_enabled": True, "agent_command": runner.command_preview()})
-        reporter = LiveProgressReporter(runner.workspace, runner.run_id, enabled=runner.live_progress, console=runner.progress_console, max_chars=runner.progress_max_chars)
+        reporter = LiveProgressReporter(runner.workspace, enabled=runner.live_progress, console=runner.progress_console, max_chars=runner.progress_max_chars)
         reporter.emit("ATTEMPT_START", attempt_id=runner.attempt_id, resumed=runner._restored)
         reporting = store.get_record('reporting', 'active')
         notice_start_turns = totals['turns']

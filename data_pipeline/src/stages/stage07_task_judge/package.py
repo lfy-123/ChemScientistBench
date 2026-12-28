@@ -1,4 +1,4 @@
-"""Assemble either audited task mode into the canonical release layout."""
+"""Assemble both audited task modes into the canonical release layout."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ import os
 from pathlib import Path
 from typing import Any
 
-from src.agents.workspace import atomic_commit_tree, make_writable, prepare_clean_directory
+from src.agents.workspace import make_writable, prepare_clean_directory
 from src.contracts import TASK_MODES, TASK_ARCHETYPE, read_json, write_json
 from src.stages.evaluation_contract import CONCLUSION_SCORING_VERSION
 from src.stages.phase_gate import run as run_phase_gate
@@ -59,6 +59,7 @@ def _export_scoring_rubric(evaluation: Path) -> None:
     rubric = []
     for rule in scoring["rules"]:
         item = by_id[rule["reference_id"]]
+        rule.setdefault("required_conditions", [{"id": rule["rule_id"], "description": rule["expected"]}])
         rubric.append({
             "id": item["conclusion_id"],
             "kind": "conclusion",
@@ -68,9 +69,10 @@ def _export_scoring_rubric(evaluation: Path) -> None:
             "evidence_ids": item["evidence_ids"],
             "required_for_success": item["claim_role"] == "final",
         })
-        rule.setdefault("partial_credit", {
-            "mode": "judged", "description": rule["partial_credit_criteria"],
-        })
+        if rule["type"] != "numeric":
+            rule.setdefault("partial_credit", {
+                "mode": "judged", "description": rule["partial_credit_criteria"],
+            })
     if "scientific_rubric" in scoring and scoring["scientific_rubric"] != rubric:
         raise ValueError("Existing scoring rubric conflicts with the audited conclusions")
     scoring["scientific_rubric"] = rubric
@@ -201,87 +203,6 @@ def _write_paper_reference(*, pair_root: Path, destination: Path, paper_id: str)
     return paper_info
 
 
-def assemble_release_pair(
-    *,
-    pair_root: Path,
-    release_root: Path,
-    paper_id: str,
-    release_modes: list[str] | None = None,
-) -> dict[str, Any]:
-    """Validate and publish one already-audited task mode."""
-
-    if release_modes is None:
-        release_modes = [read_json(pair_root / "workflow_review.json").get("task_type")]
-    if len(release_modes) != 1 or release_modes[0] not in TASK_TYPES:
-        return {
-            "status": "failed",
-            "findings": ["invalid_task_mode"],
-            "tasks": {},
-            "release_modes": [],
-        }
-    mode = release_modes[0]
-    pair_root = pair_root.resolve()
-    release_root = release_root.resolve()
-    staging = prepare_clean_directory(
-        release_root.parent / f".{release_root.name}-{paper_id}-{uuid.uuid4().hex[:8]}"
-    )
-    try:
-        paper_destination = staging / "papers" / paper_id
-        paper_info = _write_paper_reference(
-            pair_root=pair_root, destination=paper_destination, paper_id=paper_id
-        )
-        report = _assemble_task(
-            pair_root=pair_root,
-            staging_root=staging,
-            paper_id=paper_id,
-            paper_info=paper_info,
-            mode=mode,
-        )
-        if report["status"] != "passed":
-            return {
-                "status": "failed",
-                "findings": report["findings"],
-                "tasks": {mode: report},
-                "release_modes": [],
-            }
-
-        task_destination = release_root / "tasks" / mode / paper_id
-        atomic_commit_tree(paper_destination, release_root / "papers" / paper_id)
-        atomic_commit_tree(
-            staging / "tasks" / mode / paper_id,
-            task_destination,
-        )
-        report["path"] = str(task_destination)
-        validation_path = release_root / "validation" / mode / f"{paper_id}.json"
-        write_json(
-            validation_path,
-            {
-                "schema_version": "source-grounded-task-canonical-validator/v3",
-                "pipeline_mode": TASK_TYPE,
-                "task_type": mode,
-                "paper_id": paper_id,
-                "status": report["status"],
-                "findings": report["findings"],
-                "diagnostics": report["diagnostics"],
-                "validators": report["validator_reports"],
-                "package_sha256": report["package_sha256"],
-                "task_path": f"tasks/{mode}/{paper_id}",
-            },
-        )
-        return {
-            "status": "passed",
-            "findings": [],
-            "paper_path": str(release_root / "papers" / paper_id),
-            "tasks": {mode: report},
-            "release_modes": [mode],
-            "canonical_validator_report": str(validation_path),
-        }
-    finally:
-        if staging.exists():
-            make_writable(staging)
-            shutil.rmtree(staging, ignore_errors=True)
-
-
 def assemble_paired_release(*, pair_roots: dict[str, Path], release_root: Path, paper_id: str) -> dict[str, Any]:
     """Validate both modes before committing either, rolling back any I/O failure."""
     if (release_root.resolve().parent / "release_withdrawal.json").is_file():
@@ -368,11 +289,11 @@ def write_release_manifest(
     published = [row for row in records if row.get("publish_ready")]
     modes_by_paper = {}
     for row in published:
-        modes_by_paper.setdefault(row["paper_id"], set()).update(row.get("release_modes", [row.get("task_type")]))
+        modes_by_paper.setdefault(row["paper_id"], set()).update(row["release_modes"])
     published = [row for row in published if modes_by_paper[row["paper_id"]] == set(TASK_TYPES)]
     tasks = []
     for row in published:
-        for mode in row.get("release_modes", [row.get("task_type", TASK_TYPE)]):
+        for mode in row["release_modes"]:
             report = (row.get("release_report") or {}).get("tasks", {}).get(mode, {})
             if mode not in TASK_TYPES or report.get("status") != "passed":
                 continue
@@ -398,4 +319,4 @@ def write_release_manifest(
     )
 
 
-__all__ = ["TASK_TYPES", "assemble_release_pair", "write_release_manifest"]
+__all__ = ["TASK_TYPES", "assemble_paired_release", "write_release_manifest"]

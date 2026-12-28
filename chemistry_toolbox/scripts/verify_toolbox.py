@@ -283,7 +283,6 @@ def markdown(payload: dict[str, Any]) -> str:
         f"- Available backends: {len(available)}",
         f"- Unavailable backends: {len(unavailable)}",
         "- Exposure: complete task-independent catalog through progressive discovery",
-        "- Compatibility: full one-tool-per-Action mode remains available",
         "- Backend selection: Agent required",
         "- Automatic fallback: disabled",
         "- Layers: predefined Actions, native software, programmable analysis",

@@ -1,13 +1,6 @@
-"""Stage05 model-pool compatibility API and scientific checkpoint identity."""
-from src.core.paper_model_pool import PaperModelPool, validate_model_pool as validate_model_pool
+"""Scientific checkpoint identity for Stage05 screening."""
 from src.contracts import canonical_hash
 from src.core.toolbox_scope import research_inventory
-
-ROLES = ("stage05_boundary_reviewer", "stage05_feasibility_judge")
-
-
-class Stage05ModelPool(PaperModelPool):
-    pass
 
 
 def checkpoint_policy(config, upstream_hash):

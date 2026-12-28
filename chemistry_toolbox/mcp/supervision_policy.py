@@ -16,7 +16,7 @@ ENVIRONMENT_NAMES = {
 DEFAULTS = {
     "settle_seconds": 60,
     "max_batch_seconds": 300,
-    "heartbeat_seconds": 3600,
+    "heartbeat_seconds": 172800,
     "review_seconds": 86400,
     "poll_interval_seconds": 2,
     "failure_tail_chars": 2000,

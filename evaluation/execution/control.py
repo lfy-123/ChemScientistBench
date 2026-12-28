@@ -60,7 +60,7 @@ def resume_scoring(workspace, config, *, resume_enabled=None, resume_policy=None
             raise RunRecoveryError("agent_not_completed")
         store.put_record("controller", "identity", process_identity(os.getpid()))
         display = {**manifest.get("config", {}), **config}
-        reporter = LiveProgressReporter(Path(workspace), Path(workspace).name,
+        reporter = LiveProgressReporter(Path(workspace),
             enabled=normalize_bool(display.get("live_progress", DEFAULT_LIVE_PROGRESS), name="live_progress"),
             console=normalize_bool(display.get("progress_console", DEFAULT_PROGRESS_CONSOLE), name="progress_console"),
             max_chars=display.get("progress_max_chars", DEFAULT_PROGRESS_MAX_CHARS))
@@ -84,9 +84,6 @@ def resume_scoring(workspace, config, *, resume_enabled=None, resume_policy=None
             while True:
                 model = judge_model(config.get("judge") or {})
                 directory = session_directory(Path(workspace), model)
-                legacy = not directory
-                if legacy:
-                    directory = read_json(Path(workspace) / "_scoring_attempt.json").get("scoring_directory")
                 kwargs = {'rules_root': rules_root} if rules_root else {}
                 if directory:
                     saved = read_json(Path(directory) / "config.json")
@@ -95,7 +92,7 @@ def resume_scoring(workspace, config, *, resume_enabled=None, resume_policy=None
                             and saved.get("workspace") == str(Path(workspace).resolve())
                             and (current_hash is None or prepared.get('task_package_content_sha256') == current_hash)
                             and can_resume(directory, read_json(Path(directory) / "verdict.json"))):
-                        kwargs.update(output_dir=directory if legacy else None, resume=True)
+                        kwargs["resume"] = True
                 if stop_event is not None:
                     kwargs['stop_event'] = stop_event
                 result = score_workspace(workspace, judge=config.get("judge"), **kwargs)
@@ -160,9 +157,8 @@ def revalidate(workspace, *, apply=False):
             task = store.directory / 'task_snapshot' / meta['task_type'] / meta['paper_id']
             if not task.is_dir():
                 raise RunRecoveryError('original_task_snapshot_unavailable')
-            validation = validate_saved_submission(workspace, task)
-            # The legacy global report rule is a saved finalization fact. Do not
-            # manufacture evidence of compliance if its old observation is absent.
+            validation = validate_saved_submission(workspace)
+            # The report must already have existed when the agent finished.
             valid = validation['valid'] and meta.get('report_exists') is True
             result = {'valid': valid, 'applied': False, 'submission_validation': validation,
                       'previous_status': meta['status'], 'proposed_status': 'completed' if valid else 'failed'}
@@ -181,8 +177,6 @@ def revalidate(workspace, *, apply=False):
         atomic_json(workspace / '_meta.json', updated)
         writer.put_record('run', 'manifest', updated_manifest)
         write_run_manifest(workspace, updated_manifest)
-        if (workspace / 'recovery/run.json').exists():
-            atomic_json(workspace / 'recovery/run.json', updated_manifest)
         write_workspace_results(workspace)
         refresh_batch(workspace, writer)
         return {'valid': True, 'applied': True, 'status': 'completed', 'submission_validation': updated['submission_validation']}
@@ -194,7 +188,7 @@ def main(argv=None):
     parser.add_argument('--apply', action='store_true', help='Apply a verified revalidation/finalization; otherwise preview.')
     parser.add_argument('--stop-completed-processes', action='store_true', help='With finalize --apply, retire verified controller/CLI/dispatcher remnants after native completion, then cancel remaining jobs.')
     parser.add_argument('--run-id', required=True)
-    parser.add_argument('--run-root', '--recovery-root', dest='run_root', type=Path, required=True)
+    parser.add_argument('--run-root', type=Path, required=True)
     parser.add_argument('--no-score', action='store_true')
     parser.add_argument('--human', action='store_true', help='Read-only compact progress for status; default remains JSON')
     parser.add_argument('--json', action='store_true', help='Explicit JSON output (default)')

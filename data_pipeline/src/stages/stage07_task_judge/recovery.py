@@ -18,9 +18,8 @@ import jsonschema
 from src.agents.schemas import STAGE07_SINGLE_MODE_AUDIT_SCHEMA
 from src.agents.workspace import copytree_exact, make_writable, write_manifest
 from src.contracts import now_utc, read_json, write_json, write_jsonl
-from src.core.stage0607_exclusions import filter_paper_ids, require_unused
 from src.stages.phase_gate import snapshot_sha256
-from src.stages.stage07_task_judge.package import assemble_release_pair, assemble_paired_release, preflight_release_validator, write_release_manifest
+from src.stages.stage07_task_judge.package import assemble_paired_release, preflight_release_validator, write_release_manifest
 from src.stages.paired_tasks import derive_method_guided
 from src.stages.task_pair import AR, MG, MODES
 from src.stages.stage07_task_judge.stage import _sanitize_agent_candidate, _validate_stage06_handoff
@@ -39,10 +38,9 @@ def saved_workspace(result_path: Path, record: dict) -> Path:
     return max(matches, key=lambda p: p.stat().st_mtime)
 
 
-def recover_one(result_path: Path, output: Path, *, publish: bool = True) -> dict:
+def recover_one(result_path: Path, output: Path) -> dict:
     previous = json.loads(result_path.read_text().splitlines()[-1])
     paper = previous["paper_id"]
-    require_unused([paper], workspace=output, entrypoint="stage07_publication_recovery")
     mode = result_path.parents[1].name
     if previous["decision"] not in {"technical_blocked", "approved", "approved_with_repairs"}:
         raise ValueError("Recovery cannot promote a scientific rejection")
@@ -83,16 +81,11 @@ def recover_one(result_path: Path, output: Path, *, publish: bool = True) -> dic
         shutil.copy2(candidate / name, audited / name)
     write_json(audited / "stage07_audit.json", receipt)
     write_json(audited / "external_phase_gate_report.json", gate)
-    if (workspace / "final_paired_blind_review.json").is_file():
-        write_json(audited / "paired_blind_reviews.json", {
-            AR: read_json(workspace / "final_blind_review.json"),
-            MG: read_json(workspace / "final_paired_blind_review.json"),
-        })
+    write_json(audited / "paired_blind_reviews.json", {
+        AR: read_json(workspace / "final_blind_review.json"),
+        MG: read_json(workspace / "final_paired_blind_review.json"),
+    })
     write_manifest(audited, audited / "audit_manifest.json")
-    release = (assemble_release_pair(pair_root=audited, release_root=output / "release", paper_id=paper, release_modes=[mode])
-               if publish else {"status": "not_published", "tasks": {}})
-    if publish and release["status"] != "passed":
-        raise ValueError("Formal release validation failed: " + str(release["findings"]))
     # Keep the original receipt and model trace as provenance. No new model
     # approval is claimed by this deterministic recovery.
     trace = workspace / "_bridge_trace.jsonl"
@@ -100,7 +93,6 @@ def recover_one(result_path: Path, output: Path, *, publish: bool = True) -> dic
     models = sorted({row["model_returned"] for row in calls if row.get("model_returned")})
     efforts = sorted({row["request"]["reasoning_effort"] for row in calls if (row.get("request") or {}).get("reasoning_effort")})
     return {"paper_id": paper, "task_type": mode, "decision": receipt["audit_decision"],
-            "publish_ready": publish, "release_modes": [mode] if publish else [], "release_report": release,
             "audited_task_path": str(audited),
             "recovered_from": str(result_path), "original_error": previous.get("error"),
             "original_workspace": str(workspace), "original_audit_decision": receipt["audit_decision"],
@@ -123,11 +115,7 @@ def recover_batch(source: Path, output: Path) -> dict:
     for path in sorted((source / "papers").glob("*/task_modes/*/stage_07_task_audit/audit_results.jsonl")):
         previous = json.loads(path.read_text().splitlines()[-1])
         papers.setdefault(previous["paper_id"], {})[path.parents[1].name] = (path, previous)
-    eligible, exclusion = filter_paper_ids(
-        papers, workspace=output, entrypoint="stage07_recovery_batch",
-    )
-    for paper in eligible:
-        modes = papers[paper]
+    for paper, modes in sorted(papers.items()):
         if not any(row.get("decision") == "technical_blocked" for _, row in modes.values()):
             continue
         rejected_partner = any(row.get("decision") in {"scientific_rejection", "rejected_scientific_unrepairable"}
@@ -137,7 +125,7 @@ def recover_batch(source: Path, output: Path) -> dict:
                 raise ValueError("Cannot recover an incomplete pair")
             if any(row.get("decision") not in {"technical_blocked", "approved", "approved_with_repairs"} for _, row in modes.values()):
                 raise ValueError("A scientifically rejected partner cannot be recovered as a lone task")
-            row = recover_one(modes[AR][0], output, publish=False)
+            row = recover_one(modes[AR][0], output)
             core = Path(row["audited_task_path"])
             peer = derive_method_guided(core, output / "audited_tasks" / MG / paper)
             release = assemble_paired_release(pair_roots={AR: core, MG: peer}, release_root=output / "release", paper_id=paper)
@@ -154,7 +142,6 @@ def recover_batch(source: Path, output: Path) -> dict:
         print(paper, "paired publication", all(r["publish_ready"] for r in recovered), flush=True)
     write_release_manifest(release_root=output / "release", run_id=output.name, records=records)
     summary = {"checked_at": now_utc(), "source_run": str(source), "tasks": len(records),
-               "previously_used_exclusion": exclusion,
                "published": sum(row["publish_ready"] for row in records),
                "decisions": dict(Counter(row["decision"] for row in records)),
                "new_model_calls": 0, "original_results_preserved": True}

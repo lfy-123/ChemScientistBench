@@ -120,23 +120,6 @@ BACKEND_PARAMETER_SPECS: dict[
                     "surface comparisons should verify convergence with at least one finer value."
                 ),
             },
-            "action_settings.grid_spacing_angstrom": {
-                "description": (
-                    "Deprecated compatibility alias for grid_spacing_bohr. Despite its historical "
-                    "name, its numeric value is interpreted in bohr so existing calls preserve "
-                    "their original numerical behavior. Omit it in new requests."
-                ),
-                "default": None,
-                "type": "number | null",
-                "minimum": 0.02,
-                "maximum": 1.0,
-                "deprecated": True,
-                "replacement": "action_settings.grid_spacing_bohr",
-                "impact": (
-                    "When supplied alone, it selects exactly the same bohr spacing as the canonical "
-                    "field and emits a deprecation warning. Supplying both fields is rejected."
-                ),
-            },
         },
     },
 }

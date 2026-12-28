@@ -8,12 +8,7 @@ from typing import Any
 
 import yaml
 
-from chemistry_toolbox.src.catalog import (
-    TOOL_DISCOVERY_MODE_ENV,
-    action_specs,
-    backend_specs,
-    resolve_tool_discovery_mode,
-)
+from chemistry_toolbox.src.catalog import backend_specs
 from chemistry_toolbox.src.environment_layout import resolve_configured_path, resolve_runtime_path
 from chemistry_toolbox.src.paths import CONFIG_ROOT, PROJECT_ROOT
 from chemistry_toolbox.src.runtime import build_runtime_environment
@@ -75,14 +70,7 @@ def load_profile_config() -> dict[str, Any]:
     missing = sorted(set(expected) - set(assigned))
     if missing:
         raise ValueError(f"Backend runtimes do not cover BackendSpec entries: {missing}")
-    defaults = value.get("default_profiles", [])
-    if not isinstance(defaults, list) or any(item not in profiles for item in defaults):
-        raise ValueError("default_profiles must reference configured profiles")
     return value
-
-
-def profile_names() -> list[str]:
-    return sorted(load_profile_config()["profiles"])
 
 
 def get_profile(name: str) -> dict[str, Any]:
@@ -93,18 +81,6 @@ def get_profile(name: str) -> dict[str, Any]:
     value["name"] = name
     value["group"] = "profiles"
     return value
-
-
-def selected_profile_names(value: str | None = None) -> list[str]:
-    """Select runtimes for installation/probing only; this never changes MCP tools."""
-
-    config = load_profile_config()
-    raw = value if value is not None else os.environ.get("RESEARCHCHEMBENCH_MCP_PROFILES", "")
-    names = [item.strip() for item in raw.split(",") if item.strip()] if raw else list(config["default_profiles"])
-    unknown = sorted(set(names) - set(config["profiles"]))
-    if unknown:
-        raise KeyError(f"Unknown backend runtime profiles: {unknown}")
-    return names
 
 
 def profile_environment_path(profile: dict[str, Any]) -> Path:
@@ -135,35 +111,19 @@ def apply_profile(name: str) -> dict[str, Any]:
     return profile
 
 
-def runtime_for_backend(backend_id: str) -> str:
-    if backend_id not in backend_specs():
-        raise KeyError(f"Unknown backend: {backend_id}")
-    return backend_specs()[backend_id].runtime
-
-
-def public_server_spec(discovery_mode: str | None = None) -> dict[str, Any]:
+def public_server_spec() -> dict[str, Any]:
     config = load_profile_config()
     public = dict(config["public_server"])
     runtime = str(public["runtime"])
     python = profile_python(runtime)
-    mode = resolve_tool_discovery_mode(discovery_mode)
     from .discovery_tools import PROGRESSIVE_DISCOVERY_TOOL_NAMES
     from .open_tools import OPEN_EXECUTION_TOOL_NAMES
     from .async_action_tools import ASYNC_ACTION_TOOL_NAMES
 
-    tools = (
-        sorted(action_specs()) + list(OPEN_EXECUTION_TOOL_NAMES) + list(ASYNC_ACTION_TOOL_NAMES) + ["validate_action"]
-        if mode == "full"
-        else list(PROGRESSIVE_DISCOVERY_TOOL_NAMES)
-        + list(OPEN_EXECUTION_TOOL_NAMES)
-        + list(ASYNC_ACTION_TOOL_NAMES)
-    )
-    environment = profile_runtime_environment(runtime)
-    environment[TOOL_DISCOVERY_MODE_ENV] = mode
+    tools = [*PROGRESSIVE_DISCOVERY_TOOL_NAMES, *OPEN_EXECUTION_TOOL_NAMES, *ASYNC_ACTION_TOOL_NAMES]
     return {
-        "profile": None,
         "runtime": runtime,
-        "discovery_mode": mode,
+        "discovery_mode": "progressive",
         "name": str(public.get("server_name") or "researchchem_toolbox"),
         "description": str(
             public.get("description")
@@ -176,16 +136,7 @@ def public_server_spec(discovery_mode: str | None = None) -> dict[str, Any]:
             "chemistry_toolbox.mcp.server",
             "--transport",
             "stdio",
-            "--discovery-mode",
-            mode,
         ],
-        "environment": environment,
+        "environment": profile_runtime_environment(runtime),
         "tools": tools,
     }
-
-
-def profile_server_spec(name: str) -> dict[str, Any]:
-    """Deprecated compatibility alias; every name resolves to the one public server."""
-
-    get_profile(name)
-    return public_server_spec()

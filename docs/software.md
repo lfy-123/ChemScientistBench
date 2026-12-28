@@ -42,7 +42,7 @@ Check **both** the installer and the task preflight:
 
 | Check | Expected result |
 |---|---|
-| `scripts/setup.sh` | `Setup passed`, both MCP discovery modes and seven sample calculations. Inspect `.cache/runtime/verification.json`. |
+| `scripts/setup.sh` | `Setup passed`, progressive MCP tool discovery and seven sample calculations. Inspect `.cache/runtime/verification.json`. |
 | Public installation | Check which backends are available locally. Operations that require Gaussian, Multiwfn, ORCA or VASP need the corresponding private inputs. |
 | `--full` | **48/48** backend probes and **8/8** registered resources. |
 | Task preflight | **80** ready entries. No model or judge calls. |

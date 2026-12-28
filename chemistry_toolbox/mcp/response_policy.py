@@ -2,10 +2,7 @@
 from __future__ import annotations
 
 import json
-import os
 
-PROFILE_ENV = "RESEARCHCHEMBENCH_TOOL_RESPONSE_PROFILE"
-PROFILES = {"legacy", "compact_v1"}
 TARGET_RESPONSE_BYTES = 16 * 1024
 MAX_RESPONSE_BYTES = 32 * 1024
 DEFAULT_TEXT_CHARS = 4000
@@ -71,17 +68,6 @@ and readers for the evidence you need. Do not increase display limits just to du
 def context_reading_instructions() -> str:
     """One public text for all tasks; runtime-specific examples are conditional."""
     return COMPACT_READING_INSTRUCTIONS.rstrip() + "\n\n" + CODE_MODE_READING_INSTRUCTIONS.strip()
-
-
-def response_profile() -> str:
-    value = os.environ.get(PROFILE_ENV, "legacy")
-    if value not in PROFILES:
-        raise ValueError("unsupported tool_response_profile")
-    return value
-
-
-def compact_enabled() -> bool:
-    return response_profile() == "compact_v1"
 
 
 def json_text(value) -> str:

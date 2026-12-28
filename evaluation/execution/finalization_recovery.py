@@ -104,7 +104,7 @@ def _prepare(workspace, store, *, require_terminal=True):
     task = store.directory / "task_snapshot" / meta["task_type"] / meta["paper_id"]
     if not task.is_dir():
         raise RunRecoveryError("original_task_snapshot_unavailable")
-    validation = validate_saved_submission(workspace, task)
+    validation = validate_saved_submission(workspace)
     result = {"status": "completed" if validation["valid"] else "failed", "applied": False,
               "submission_validation": validation, "remaining_processes": live, "pending_jobs": pending,
               "automatic_restart": False,

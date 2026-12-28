@@ -326,26 +326,8 @@ def write_workspace_text(request: WorkspaceTextWriteRequest) -> dict[str, Any]:
 
 
 def read_workspace_text(request: WorkspaceTextReadRequest) -> dict[str, Any]:
-    from .response_policy import compact_enabled
-    advanced = (request.offset != 0 or request.end_offset is not None or request.start_line is not None
-                or request.end_line is not None or request.json_pointer is not None or request.expected_sha256 is not None)
-    if compact_enabled() or advanced:
-        from .workspace_reading import read_selected
-        return read_selected(request)
-    path = resolve_workspace_path(request.path, must_exist=True)
-    if path.is_symlink() or not path.is_file():
-        raise ValueError(f"Workspace text source is not a regular file: {request.path}")
-    text = path.read_text(encoding="utf-8")
-    truncated = len(text) > request.max_chars
-    return {
-        "status": "success",
-        "path": relative_workspace_path(path),
-        "size_bytes": path.stat().st_size,
-        "sha256": _sha256(path),
-        "encoding": "utf-8",
-        "truncated": truncated,
-        "content": text[: request.max_chars],
-    }
+    from .workspace_reading import read_selected
+    return read_selected(request)
 
 
 def _validate_pysisyphus_input_deck(
@@ -599,11 +581,8 @@ def _validate_gaussian_input_deck(request: NativeJobRequest) -> dict[str, Any]:
         raise ValueError("gaussian_stdin: g16 requires stdin_target")
     sources = _staged_sources(request)
     text = _read_staged_text(sources, request.stdin_target, software_id="gaussian")
-    advisory = os.environ.get("RESEARCHCHEMBENCH_NATIVE_INPUT_VALIDATION_POLICY", "legacy") == "advisory"
     observations = []
     if not text.endswith("\n"):
-        if not advisory:
-            raise ValueError("gaussian_final_newline: Gaussian input must end with a newline")
         observations.append("gaussian_final_newline: input does not end with a newline")
     segments = re.split(r"^[ \t]*--Link1--[ \t]*$", text, flags=re.MULTILINE)
     parsed = []
@@ -611,8 +590,6 @@ def _validate_gaussian_input_deck(request: NativeJobRequest) -> dict[str, Any]:
         try:
             parsed.append(_gaussian_segment_sections(segment, index))
         except ValueError as exc:
-            if not advisory:
-                raise
             observations.append(str(exc))
             parsed.append({"calculation_intent": "unknown", "coverage": "unsupported"})
     nproc = re.findall(r"^\s*%NProcShared\s*=\s*(\d+)", text, flags=re.I | re.M)
@@ -643,7 +620,7 @@ def _validate_gaussian_input_deck(request: NativeJobRequest) -> dict[str, Any]:
     else:
         calculation_intent = "single_point"
     return {
-        "lint_profile": "gaussian_advisory_v2" if advisory else "gaussian_high_frequency_v1",
+        "lint_profile": "gaussian_advisory_v2",
         "observations": observations,
         "checks_performed": ["cpu_mapping", "memory_mapping", "limited_route_and_first_structure"],
         "checks_not_performed": ["full_gaussian_grammar", "multi_structure_completeness", "scientific_suitability"],
@@ -924,22 +901,7 @@ def validate_native_job(request: NativeJobRequest) -> dict[str, Any]:
         if input_deck_validation and input_deck_validation.get("calculation_intent")
         else None
     )
-    if (
-        os.environ.get("RESEARCHCHEMBENCH_NATIVE_INPUT_VALIDATION_POLICY", "legacy") != "advisory"
-        and request.calculation_intent
-        and inferred_intent
-        and not _intent_is_compatible(
-            request.software_id, request.calculation_intent, inferred_intent
-        )
-    ):
-        raise ValueError(
-            "calculation_intent_mismatch: declared calculation_intent "
-            f"{request.calculation_intent!r} conflicts with inferred intent {inferred_intent!r}. "
-            f"Use calculation_intent={inferred_intent!r}, omit calculation_intent to accept "
-            "the validated inference, or correct the input deck if the inference is wrong."
-        )
-    advisory = os.environ.get("RESEARCHCHEMBENCH_NATIVE_INPUT_VALIDATION_POLICY", "legacy") == "advisory"
-    calculation_intent = (request.calculation_intent or inferred_intent or "unknown") if advisory else (inferred_intent or request.calculation_intent or "unknown")
+    calculation_intent = request.calculation_intent or inferred_intent or "unknown"
     try:
         resources = _compute_resource_limits(
             request.resource_limits, native_software_id=request.software_id
@@ -2869,19 +2831,12 @@ def _native_scientific_axes(
         intent_observation = ("optimization_converged" if calculation_intent in {
             "transition_state", "geometry_optimization", "optimization_frequency"} else "scf_converged")
         converged = observation.get(intent_observation)
-        from chemistry_toolbox.src.execution_feedback import feedback_schema_version
-        if feedback_schema_version() == 1:
-            frequency = observation.get("final_frequency_block") is not None or "reported_imaginary_frequency_count" in (observation.get("segments") or [{}])[-1]
-            if calculation_intent in {"frequency", "optimization_frequency"}:
-                converged = converged and frequency
         convergence = {"status": "converged" if converged else "not_reported",
                        "evidence": [intent_observation] if converged else [], "calculation_intent": calculation_intent}
         final_index = observation.get("final_frequency_block")
         if final_index is not None:
             block = observation["frequency_blocks"][final_index]
             convergence["evidence"].append(f"imaginary_frequency_count={len(block['negative_frequencies_cm_1'])}")
-        if not converged and feedback_schema_version() == 1:
-            convergence["status"] = "failed"
         artifacts = {"status": "valid" if stdout_path.is_file() and stdout_path.stat().st_size else "missing", "evidence": ["stdout.log"]}
     elif software_id == "crest":
         normal = "CREST terminated normally" in stdout
@@ -2947,7 +2902,6 @@ def _native_scientific_axes(
         required = ["OUTCAR", "vasprun.xml"]
         valid = all((directory / item).is_file() and (directory / item).stat().st_size for item in required)
         artifacts = {"status": "valid" if valid else "invalid", "evidence": required}
-    from chemistry_toolbox.src.execution_feedback import feedback_schema_version
     orca_input_error = False
     if software_id == "orca":
         from chemistry_toolbox.src.native_diagnostics import ORCA_INPUT_ERROR
@@ -2956,7 +2910,7 @@ def _native_scientific_axes(
         if orca_input_error:
             software["status"] = "failed"
             software["evidence"].append("stderr.log")
-    if feedback_schema_version() == 2 and software["status"] != "normal_termination":
+    if software["status"] != "normal_termination":
         state = status.get("status")
         if state not in TERMINAL_JOB_STATES:
             software["status"] = "running"
@@ -2982,8 +2936,7 @@ def _execution_status_axes(
     if status.get("job_type") == "native_software":
         software, convergence, artifacts = _native_scientific_axes(directory, status)
     else:
-        from chemistry_toolbox.src.execution_feedback import feedback_schema_version
-        software = {"status": "unknown" if status.get("job_type") == "predefined_action" and feedback_schema_version() == 2 else "not_applicable", "evidence": []}
+        software = {"status": "unknown" if status.get("job_type") == "predefined_action" else "not_applicable", "evidence": []}
         convergence = {"status": "not_declared", "evidence": []}
         artifact_value = analysis_artifact_status
         if artifact_value is None:
@@ -2993,23 +2946,6 @@ def _execution_status_axes(
                 else "pending_execution"
             )
         artifacts = {"status": artifact_value, "evidence": ["artifact_manifest.json"] if analysis_artifact_status else []}
-    if process_status != "completed":
-        scientific = "not_reached"
-    elif (
-        software["status"] == "failed"
-        or convergence["status"] == "failed"
-        or artifacts["status"] == "invalid"
-    ):
-        scientific = "mechanically_invalid"
-    elif convergence["status"] == "converged" and artifacts["status"] == "valid":
-        scientific = "mechanically_valid"
-    elif status.get("job_type") == "programmable_analysis" and artifacts["status"] == "valid":
-        scientific = "mechanically_valid"
-    else:
-        scientific = "not_checked"
-    from chemistry_toolbox.src.execution_feedback import feedback_schema_version
-    if feedback_schema_version() == 2:
-        scientific = "not_assessed"
     return {
         "observations": software.get("observations"),
         "request_status": request_status,
@@ -3017,7 +2953,7 @@ def _execution_status_axes(
         "software_status": software["status"],
         "convergence_status": convergence["status"],
         "artifact_status": artifacts["status"],
-        "scientific_validation_status": scientific,
+        "scientific_validation_status": "not_assessed",
         "details": {
             "software": software,
             "convergence": convergence,
@@ -3466,10 +3402,6 @@ def _job_wait_steps(
         for job_id in request.job_ids
         if job_id in terminal_ids
     ]
-    from .result_transport import bound_terminal_items
-    from .response_policy import compact_enabled
-    if not compact_enabled():
-        newly_terminal = bound_terminal_items(newly_terminal)
     running = [
         _compact_running_job(job, now_unix=now_unix)
         for job in jobs.values()
@@ -4053,21 +3985,9 @@ def _collect_execution_job(request: JobCollectRequest) -> dict[str, Any]:
 
 
 def list_execution_jobs(request=None) -> dict[str, Any]:
-    from .response_policy import compact_enabled
     from .execution_models import ExecutionJobListRequest
-    if compact_enabled() or isinstance(request, ExecutionJobListRequest) and request.cursor:
-        from .response_projection import list_job_page
-        return list_job_page(request or ExecutionJobListRequest())
-    store = execution_store()
-    jobs = store.list_jobs()
-    for row in jobs:
-        result = store.get_record("result", row["entity_id"], {})
-        row["result_state"] = result.get("result_state", "pending" if row["state"] not in TERMINAL_JOB_STATES else "unavailable")
-        row["result_receipt_id"] = result.get("result_receipt_id")
-    return {"status": "success", "run_id": store.run_id, "jobs": jobs,
-            "summary": {"computation_jobs": sum(j["entity_type"] == "job" for j in jobs),
-                        "batches": sum(j["entity_type"] == "batch" for j in jobs),
-                        "failed_computation_jobs": sum(j["entity_type"] == "job" and j["state"] in TERMINAL_JOB_STATES - {"success", "partial_success", "cancelled"} for j in jobs)}}
+    from .response_projection import list_job_page
+    return list_job_page(request or ExecutionJobListRequest())
 
 
 def collect_execution_job(request: JobCollectRequest) -> dict[str, Any]:
@@ -4088,8 +4008,8 @@ def collect_execution_job(request: JobCollectRequest) -> dict[str, Any]:
     with file_lock(store.directory / "collections" / (request.job_id + ".lock")):
         # One terminal revision is parsed once, irrespective of page size.
         result = JobManager(store.root, run_id=store.run_id)._index_result(request.job_id, retry=True)
-        if result.get("result_state") not in {"ready", "indexed"}:
-            # Do not immediately re-scan the same unavailable files through the legacy collector.
+        if result.get("result_state") != "ready":
+            # Do not immediately re-scan the same unavailable files through the unmanaged collector.
             from chemistry_toolbox.src.execution_feedback import execution_feedback
             from .execution_feedback import page_collection
             status = {**(json.loads(row["state_json"]).get("status") or {}),
@@ -4101,7 +4021,7 @@ def collect_execution_job(request: JobCollectRequest) -> dict[str, Any]:
         cached = store.get_record("collection", request.job_id)
         if cached is None or cached.get("result_receipt_id") != result["result_receipt_id"]:
             if store.spec(request.job_id)["job_type"] == "predefined_action" or not (store.root / "outputs" / "execution_jobs" / request.job_id / "request.json").is_file():
-                cached = {"status": "success", "ready": result.get("result_state") in {"ready", "indexed"}, **result, "job_status": row["state"]}
+                cached = {"status": "success", "ready": result.get("result_state") == "ready", **result, "job_status": row["state"]}
             else:
                 cached = {**_collect_execution_job(request.model_copy(update={"max_files": 1000000, "include_inputs": True})),
                           "terminal_revision": result["terminal_revision"], "result_receipt_id": result["result_receipt_id"], "result_artifact_manifest": result["artifact_manifest"]}
@@ -4114,21 +4034,19 @@ def collect_execution_job(request: JobCollectRequest) -> dict[str, Any]:
         store.put_record("delivery", request.job_id, {"state": "delivery_intent", "result_receipt_id": cached["result_receipt_id"]}, immutable=True)
         # Returning a value is not evidence that the Agent observed it.
         output = dict(cached)
-        from chemistry_toolbox.src.execution_feedback import feedback_schema_version
-        if feedback_schema_version() == 2:
-            from chemistry_toolbox.src.native_observations import PARSER_VERSION
-            from .execution_feedback import job_feedback
-            directory, status = _read_status(request.job_id)
-            axes = _execution_status_axes(directory, status)
-            output.update(axes)
-            output["parser_version"] = PARSER_VERSION
-            output["execution_feedback"] = job_feedback(directory, status, record=result, axes=axes,
-                                                        program_diagnostic=_program_failure_diagnostic(directory, status))
-            # Interpretations are versioned separately; the old receipt and
-            # original terminal record remain unchanged.
-            interpretation_key = result["result_receipt_id"] + ":" + PARSER_VERSION + ":feedback2"
-            if not store.get_record("interpretation", interpretation_key):
-                store.put_record("interpretation", interpretation_key, {"axes": axes, "execution_feedback": output["execution_feedback"]}, immutable=True)
+        from chemistry_toolbox.src.native_observations import PARSER_VERSION
+        from .execution_feedback import job_feedback
+        directory, status = _read_status(request.job_id)
+        axes = _execution_status_axes(directory, status)
+        output.update(axes)
+        output["parser_version"] = PARSER_VERSION
+        output["execution_feedback"] = job_feedback(directory, status, record=result, axes=axes,
+                                                    program_diagnostic=_program_failure_diagnostic(directory, status))
+        # Interpretations are versioned separately; the old receipt and
+        # original terminal record remain unchanged.
+        interpretation_key = result["result_receipt_id"] + ":" + PARSER_VERSION + ":feedback2"
+        if not store.get_record("interpretation", interpretation_key):
+            store.put_record("interpretation", interpretation_key, {"axes": axes, "execution_feedback": output["execution_feedback"]}, immutable=True)
         if cached.get("action_result"):
             from .result_transport import compact_action_result
             output["action_result"] = compact_action_result(cached["action_result"], full_result_ref=result.get("full_result_ref"))

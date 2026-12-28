@@ -74,9 +74,6 @@ def execution_submission_audit(workspace: Path, store) -> dict:
                     calls[event["sequence"]] = event
             except (ValueError, KeyError, TypeError):
                 malformed += 1
-    # Older runs have completed-call records but no start journal.
-    for sequence, event in completed.items():
-        calls.setdefault(sequence, {**event, "at": event.get("started_at")})
     tools = set(action_specs()) | {
         "submit_native_job", "submit_analysis_program", "submit_action_batch_async",
         "execute_action", "submit_action_batch",

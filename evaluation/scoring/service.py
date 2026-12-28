@@ -16,7 +16,7 @@ from evaluation.execution.output_contract import validate_saved_submission
 from evaluation.execution.provider_errors import normalize_error
 from evaluation.provenance.evidence_archive import build_run_index, read_json, resolve_reference
 from evaluation.provenance.results import write_workspace_results
-from evaluation.repository import TaskRepository, get_run_workspace, load_task_package
+from evaluation.repository import TaskRepository, get_run_workspace
 from evaluation.settings import judge_model
 from .adapters import EvaluatorAdapterError, load_runtime_evaluation
 from . import lightweight
@@ -96,7 +96,7 @@ def _prepare(workspace, directory, rules_root, index):
         if store is None or any(j["state"] not in TERMINAL_STATES for j in store.list_jobs()):
             raise ValueError("Budget-ended research must have a terminal execution ledger before grading")
     frozen = control_directory(workspace, meta["run_id"]) / "task_snapshot"
-    rules = Path(rules_root) if rules_root else frozen if frozen.is_dir() else workspace.parent / "task_snapshot"
+    rules = Path(rules_root) if rules_root else frozen
     if (rules / meta['paper_id'] / 'task_info.json').is_file():
         staged = directory / 'rules'
         shutil.copytree(rules / meta['paper_id'], staged / meta['task_type'] / meta['paper_id'], dirs_exist_ok=True)
@@ -104,7 +104,7 @@ def _prepare(workspace, directory, rules_root, index):
     else:
         repository = TaskRepository([str(rules)])
     identity = dict(paper_id=meta["paper_id"], task_type=meta["task_type"], repository=repository)
-    package, runtime = load_task_package(**identity), load_runtime_evaluation(**identity)
+    runtime = load_runtime_evaluation(**identity)
     truth = runtime.ground_truth
     blind = Blind(workspace, meta)
     evidence = private_view(directory) / "evidence"
@@ -137,7 +137,7 @@ def _prepare(workspace, directory, rules_root, index):
     atomic_json(evidence / "files.json", files)
     prepared = {"blind_version": 1, "truth": truth, "files": files, "task_package_content_sha256": runtime.package_content_sha256,
                 "rules_root": str(rules.resolve()),
-                "submission_validation": validate_saved_submission(workspace, package.directory)}
+                "submission_validation": validate_saved_submission(workspace)}
     atomic_json(directory / "prepared.json", prepared)
     return prepared
 
@@ -177,9 +177,7 @@ def score_workspace(workspace, *, output_dir=None, rules_root=None, evidence_ind
             "judge_base": judge.get("base_url") or os.getenv("JUDGE_API_BASE", ""),
             "reasoning_effort": judge.get("reasoning_effort") or os.getenv("JUDGE_REASONING_EFFORT", "high"),
             "context_window_tokens": 500000, "auto_compact_token_limit": 400000}
-        config = {key: config.get(key, value) for key, value in defaults.items()} | {
-            key: config[key] for key in ("repeat_round", "repeat_of_score_id", "publish") if key in config
-        }
+        config = {key: config.get(key, value) for key, value in defaults.items()}
         atomic_json(directory / "config.json", config)
         config["api_key_env"] = judge.get("api_key_env") or "JUDGE_API_KEY"
         result = {"score_id": config["score_id"], "run_id": meta["run_id"], "paper_id": meta["paper_id"],
@@ -193,7 +191,7 @@ def score_workspace(workspace, *, output_dir=None, rules_root=None, evidence_ind
         try:
             prepared = read_json(directory / "prepared.json") if resume else {}
             if prepared and prepared.get('blind_version') != 1:
-                raise ValueError("Legacy non-blind review; prepare a new scoring directory")
+                raise ValueError("Blind review required; prepare a new scoring directory")
             prepared = prepared or _prepare(workspace, directory, rules_root, evidence_index)
             view = private_view(directory)
             evidence = view / "evidence"

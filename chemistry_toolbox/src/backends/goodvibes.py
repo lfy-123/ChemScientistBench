@@ -551,7 +551,7 @@ def _check_xtb_input(path: Path, structure: Any = None) -> dict[str, Any] | None
             ):
                 raise ValueError("inputs.structure differs from the geometry recorded in the xTB log")
         for field in ("charge", "multiplicity"):
-            if (field in geometry and geometry.get("electronic_state_sources", {}).get(field) != "legacy_default"
+            if (field in geometry and geometry.get("electronic_state_sources", {}).get(field) != "unspecified"
                     and (field == "charge" or "unpaired electrons" in text)
                     and getattr(data, field) is not None and geometry[field] != getattr(data, field)):
                 raise ValueError(f"xTB log and inputs.structure have conflicting {field}")

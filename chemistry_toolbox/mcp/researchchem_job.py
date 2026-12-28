@@ -33,10 +33,8 @@ class JobContext:
         return cls(root=root.resolve(), contract=contract)
 
     def _declared_path(self, group: str, name: str) -> Path:
-        records = {item["name"]: item for item in self.contract.get(group, [])}
-        if name not in records:
-            raise KeyError(f"Undeclared {group[:-1]} name: {name!r}")
-        relative = records[name].get("target_path") or records[name].get("path")
+        item = self._declaration(group, name)
+        relative = item.get("target_path") or item.get("path")
         path = (self.root / relative).resolve()
         path.relative_to(self.root)
         return path
@@ -162,16 +160,6 @@ class JobContext:
     @property
     def outputs_dir(self) -> Path:
         return self.root / "outputs"
-
-    def input_dir(self) -> Path:
-        """Compatibility helper returning the isolated inputs directory."""
-
-        return self.inputs_dir
-
-    def output_dir(self) -> Path:
-        """Compatibility helper returning the isolated outputs directory."""
-
-        return self.outputs_dir
 
     @property
     def report_dir(self) -> Path:

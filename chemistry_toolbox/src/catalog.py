@@ -8,18 +8,16 @@ import os
 from collections import defaultdict
 from dataclasses import fields, replace
 from pathlib import Path
-from typing import Any, Literal, Mapping
+from typing import Any, Mapping
 
 from .models import ActionSpec, BackendSpec
 from .execution_contract import action_execution_description
 from .runtime import probe_all_backends
-from .resources import resource_snapshot, resources_for_backends
+from .resources import resource_snapshot
 from .actions import ACTION_SPECS
 from .backend_specs import BACKEND_SPECS
-from .parameter_specs import RESOURCE_LIMIT_PARAMETER_SPECS, common_fixed_parameter_specs
 from .resource_budget import resource_budget_record
 from .distributed_pool import distributed_enabled, pool_snapshot
-from .timeout_policy import timeout_policy_record
 from .visibility import hidden_ids, public_hidden_ids
 
 
@@ -32,10 +30,6 @@ CATEGORY_LABELS = {
     "molecular_dynamics": "Molecular dynamics propagation and trajectory analysis",
     "data_sources": "External chemistry data sources",
 }
-
-
-TOOL_DISCOVERY_MODE_ENV = "RESEARCHCHEM_TOOL_DISCOVERY_MODE"
-ToolDiscoveryMode = Literal["progressive", "full"]
 
 
 def _agent_resource_contract(budget: dict[str, Any]) -> str:
@@ -60,33 +54,6 @@ def _agent_resource_contract(budget: dict[str, Any]) -> str:
         "accepted queued jobs wait for capacity without reserving resources. "
         "Requests are never automatically reduced."
     )
-
-
-def resolve_tool_discovery_mode(value: str | None = None) -> ToolDiscoveryMode:
-    """Resolve the public MCP surface without changing catalog membership.
-
-    ``progressive`` exposes neutral catalog-discovery tools plus one explicit
-    Action dispatcher. ``full`` retains the historical one-MCP-tool-per-Action
-    surface for regression comparisons. Both modes make the same immutable
-    task-independent catalog available and neither performs task retrieval.
-    """
-
-    raw = value
-    if raw is None:
-        raw = os.environ.get(TOOL_DISCOVERY_MODE_ENV, "progressive")
-    normalized = str(raw).strip().lower().replace("-", "_")
-    aliases = {
-        "progressive": "progressive",
-        "progressive_discovery": "progressive",
-        "full": "full",
-        "atomic_all": "full",
-    }
-    try:
-        return aliases[normalized]  # type: ignore[return-value]
-    except KeyError as exc:
-        raise ValueError(
-            f"Unsupported tool discovery mode {raw!r}; choose progressive or full"
-        ) from exc
 
 
 def _resource_coverage(resource: dict[str, Any]) -> str:
@@ -193,12 +160,10 @@ def validate_catalog() -> None:
 def catalog_snapshot(
     *,
     include_health: bool = True,
-    discovery_mode: str | None = None,
     resource_budget: dict[str, Any] | None = None,
     visibility: dict | None = None,
 ) -> dict[str, Any]:
     validate_catalog()
-    mode = resolve_tool_discovery_mode(discovery_mode)
     marker = {"visibility": visibility} if visibility else {}
     actions = visible_action_specs(marker)
     backends = visible_backend_specs(marker)
@@ -223,10 +188,7 @@ def catalog_snapshot(
                 "mandatory": False,
             },
         ],
-        "discovery_mode": mode,
-        "exposure_policy": (
-            "progressive_discovery" if mode == "progressive" else "atomic_all"
-        ),
+        "discovery_mode": "progressive",
         "catalog_visibility_policy": visibility["policy_id"] if visibility else "complete_task_independent",
         "task_specific_tool_filtering": False,
         "backend_selection_policy": "per_action_explicit",
@@ -268,238 +230,6 @@ def active_catalog_snapshot() -> dict[str, Any]:
 
 def active_catalog_hash() -> str:
     return str(active_catalog_snapshot()["catalog_hash"])
-
-
-def mcp_action_description(specification: ActionSpec) -> str:
-    backend_text = ", ".join(specification.backend_ids)
-    backends = backend_specs()
-    requirement_parts = []
-    backend_notes = []
-    for backend_id in specification.backend_ids:
-        backend = backends[backend_id]
-        input_fields = backend.required_input_fields.get(specification.id, ())
-        method_fields = backend.required_method_fields.get(specification.id, ())
-        setting_fields = backend.required_setting_fields.get(specification.id, ())
-        method_choices = backend.allowed_method_values.get(specification.id, {})
-        setting_choices = backend.allowed_setting_values.get(specification.id, {})
-        component_roles = backend.required_component_roles.get(specification.id, ())
-        component_options = backend.component_backend_options.get(specification.id, {})
-        details = []
-        if input_fields:
-            details.append("inputs=" + ",".join(input_fields))
-        if method_fields:
-            details.append("method_spec=" + ",".join(method_fields))
-        if setting_fields:
-            details.append("action_settings=" + ",".join(setting_fields))
-        for field_name, choices in method_choices.items():
-            details.append(
-                f"method_spec.{field_name}=[{'|'.join(str(choice) for choice in choices)}]"
-            )
-        for field_name, choices in setting_choices.items():
-            details.append(
-                f"action_settings.{field_name}=[{'|'.join(str(choice) for choice in choices)}]"
-            )
-        if component_roles:
-            details.append(
-                "component_backends="
-                + ",".join(
-                    f"{role}:[{'|'.join(component_options.get(role, ()))}]"
-                    for role in component_roles
-                )
-            )
-        requirement_parts.append(
-            backend_id + (" [" + "; ".join(details) + "]" if details else "")
-        )
-        note = f"{backend_id}: {backend.description}"
-        if backend.method_schema:
-            note += " Explicit parameter schema: " + "; ".join(
-                f"{name}={description}"
-                for name, description in backend.method_schema.items()
-            )
-        if backend.required_data_resources:
-            note += " External data: " + "; ".join(backend.required_data_resources)
-        registered_resources = resources_for_backends((backend_id,))
-        if registered_resources:
-            resource_text = ", ".join(
-                f"{item['id']} ({item.get('selection_syntax', 'runtime-managed')})"
-                for item in registered_resources
-            )
-            note += " Registered resources: " + resource_text
-        parameter_specs = backend.parameter_specs.get(specification.id, {})
-        if parameter_specs:
-            required_parameter_paths = {
-                *(f"inputs.{name}" for name in (*specification.required_inputs, *input_fields)),
-                *(f"method_spec.{name}" for name in method_fields),
-                *(f"action_settings.{name}" for name in setting_fields),
-            }
-            note += " Agent-controllable parameter metadata: " + "; ".join(
-                (
-                    f"{field_path} "
-                    + (
-                        "required"
-                        if field_path in required_parameter_paths
-                        else f"optional default={metadata.get('default')!r}"
-                    )
-                    + ": "
-                    f"{metadata.get('description')} Impact: {metadata.get('impact', 'documented by the backend contract')}"
-                )
-                for field_path, metadata in parameter_specs.items()
-            )
-        fixed_specs = common_fixed_parameter_specs(
-            runtime=backend.runtime,
-            executables=backend.executables,
-            python_modules=backend.python_modules,
-            resource_constraints=backend.resource_constraints,
-            validation_level=backend.validation_levels.get(specification.id),
-        )
-        fixed_specs.update(backend.fixed_parameter_specs.get(specification.id, {}))
-        if fixed_specs:
-            note += " Backend-fixed parameters: " + "; ".join(
-                f"{field_path}: {metadata.get('description')} Reason: {metadata.get('reason', 'backend implementation constraint')}"
-                for field_path, metadata in fixed_specs.items()
-            )
-        backend_notes.append(note)
-    policy = specification.selection_policy
-    if policy == "fixed_source":
-        requirement = f"The fixed data source is {backend_text}; backend_id/source_id are not required."
-    elif policy == "internal_deterministic":
-        requirement = f"The deterministic internal provider is {backend_text}; backend_id is not required."
-    elif policy == "agent_source_required":
-        requirement = f"source_id is required; choose exactly one of: {backend_text}."
-    elif policy == "agent_components_required":
-        requirement = (
-            f"backend_id is required; choose exactly one primary backend from: {backend_text}. "
-            "Also supply every component_backends role required by that backend."
-        )
-    else:
-        requirement = f"backend_id is required; choose exactly one of: {backend_text}."
-    required = ", ".join(specification.required_inputs) or "none"
-    optional = ", ".join(specification.optional_inputs) or "none"
-    input_contract = specification.input_description or "structured inputs described by the action"
-    timeout_policy = timeout_policy_record(specification.execution_class)
-    budget = resource_budget_record()
-    batch_note = (
-        "For two or more independent inputs using this same Action and Backend, use "
-        "submit_action_batch; use the declared synchronous or persistent Action execution contract. "
-        if specification.batch_safe
-        else ""
-    )
-    return (
-        f"{specification.description} Primary output: {specification.primary_output}. "
-        f"Input contract: {input_contract}. "
-        f"Required inputs keys: {required}. Optional inputs keys: {optional}. "
-        f"{requirement} Backend-specific required fields: {' | '.join(requirement_parts)}. "
-        f"Backend notes: {' | '.join(backend_notes)}. "
-        "Global optional resource_limits and defaults: "
-        + "; ".join(
-            f"{name}={metadata.get('default')!r} ({metadata.get('impact')})"
-            for name, metadata in RESOURCE_LIMIT_PARAMETER_SPECS.items()
-        )
-        + ". "
-        f"Execution class: {specification.execution_class}; timeout is evaluator-controlled "
-        f"at {timeout_policy['timeout_seconds']} seconds and cannot be supplied by the Agent. "
-        f"{_agent_resource_contract(budget)} "
-        f"{batch_note}"
-        f"Provider selection policy: {policy}. The system validates and executes the exact "
-        "declared provider choices; it never falls back to another backend or source."
-    )
-
-
-def agent_toolbox_overview(
-    *,
-    include_health: bool = True,
-    snapshot: dict[str, Any] | None = None,
-) -> str:
-    """Neutral system-prompt summary; it contains no workflow recipe or ranking."""
-
-    if snapshot is not None:
-        health = {
-            backend["id"]: backend.get("health") or {}
-            for backend in snapshot.get("backends", [])
-        }
-    else:
-        health = probe_all_backends(tuple(backend_specs().values())) if include_health else {}
-    budget = (
-        dict(snapshot.get("evaluation_resource_budget") or {})
-        if snapshot is not None
-        else resource_budget_record()
-    )
-    if not budget:
-        budget = resource_budget_record()
-    grouped: dict[str, list[ActionSpec]] = defaultdict(list)
-    for specification in visible_action_specs(snapshot).values():
-        grouped[specification.category].append(specification)
-    lines = [
-        "Layer 1 exposes the predefined Action catalog frozen for this run. These "
-        "Actions are validated conveniences for common operations, not a required workflow or "
-        "the boundary of the toolbox. You decide which tools "
-        "to call, their order, and every scientifically meaningful backend, component, source, "
-        "and method choice. There is no "
-        "hidden workflow, task-specific tool retrieval, automatic backend selection, or fallback.",
-        "",
-        _agent_resource_contract(budget),
-        "",
-        "Every predefined Action accepts one ActionRequest object with: backend_id, component_backends, "
-        "source_id, inputs, method_spec, action_settings, and optional resource_limits. Read each "
-        "tool description before calling it: numerical computations require an Agent-selected "
-        "backend; composite computations also require every component role; fixed-source data and "
-        "deterministic internal Actions do not require a fake backend choice.",
-        "",
-        "A minimal AtomicStructure is {'atoms': [{'element': 'H', "
-        "'position_angstrom': [0, 0, 0]}], 'charge': 0, 'multiplicity': 1}. "
-        "Periodic structures additionally contain a 3x3 cell_angstrom and pbc=[true,true,true]. "
-        "Outputs can be passed onward as structured result objects or registered ArtifactRef objects.",
-        "Scientific files use explicit registered ResourceRef values. Use either "
-        "resource://<resource_id>/<Variant> for exact variant collections such as VASP POTCARs, or "
-        "resource://<resource_id> for a registered single file. "
-        "You must choose the resource family/variant, element mapping, device, cutoffs, "
-        "and compatible method; the dispatcher never chooses them.",
-    ]
-    for category in CATEGORY_LABELS:
-        if not grouped.get(category):
-            continue
-        lines.extend(["", f"### {CATEGORY_LABELS[category]}"])
-        for specification in grouped.get(category, []):
-            backend_parts = []
-            for backend_id in specification.backend_ids:
-                state = health.get(backend_id, {}).get("status")
-                backend_parts.append(f"{backend_id} ({state})" if state else backend_id)
-            lines.append(
-                f"- `{specification.id}` — {specification.description} "
-                f"Providers: {', '.join(backend_parts)}. Selection policy: "
-                f"{specification.selection_policy}."
-            )
-    lines.extend(
-        [
-            "",
-            "### Registered read-only scientific resources",
-        ]
-    )
-    resource_values = snapshot.get("resources", []) if snapshot is not None else visible_resources(resource_snapshot())
-    for resource in resource_values:
-        backends_text = ", ".join(resource.get("compatible_backends") or [])
-        state = "available" if resource.get("available") else "unavailable"
-        if resource.get("selectable", True):
-            coverage = _resource_coverage(resource)
-            lines.append(
-                f"- `{resource['id']}` — {resource.get('display_name', resource['id'])}; "
-                f"backend: {backends_text}; format: {resource.get('format', '-')}; "
-                f"coverage: {coverage}; status: {state}; syntax: `{resource.get('selection_syntax')}`."
-            )
-        else:
-            lines.append(
-                f"- `{resource['id']}` — runtime-managed resource for {backends_text}; status: {state}."
-            )
-    lines.extend(
-        [
-            "",
-            "An unavailable backend remains visible so that the choice set is not hidden. "
-            "If a call fails, inspect that exact result and independently decide whether to "
-            "change parameters, call another Action, use the native-software layer, or write an "
-            "analysis program. The system never makes that decision for you.",
-        ]
-    )
-    return "\n".join(lines)
 
 
 def progressive_toolbox_overview(
@@ -607,20 +337,9 @@ def progressive_toolbox_overview(
 def toolbox_overview(
     *,
     persistent: bool | None = None,
-    discovery_mode: str | None = None,
-    include_health: bool = True,
     snapshot: dict[str, Any] | None = None,
 ) -> str:
-    """Return the prompt index corresponding to the selected public surface."""
-
-    mode = resolve_tool_discovery_mode(discovery_mode)
-    if mode == "full":
-        overview = agent_toolbox_overview(
-            include_health=include_health,
-            snapshot=snapshot,
-        ) + "\n" + action_execution_description(persistent)
-    else:
-        overview = progressive_toolbox_overview(snapshot=snapshot, persistent=persistent)
+    overview = progressive_toolbox_overview(snapshot=snapshot, persistent=persistent)
     return (
         'Chemistry MCP tools take one top-level `request` object, including parameterless calls: '
         '`{"request": {}}`. Fill-in request templates describe the fields inside `request`; '

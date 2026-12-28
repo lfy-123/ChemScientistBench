@@ -106,17 +106,12 @@ def _rdkit_molecule(value: Any, *, add_hydrogens: bool = False):
 def _rdkit_state(molecule, source=None, method=None) -> dict[str, Any]:
     """Carry declared state; a molecular graph does not determine total spin."""
     from rdkit import Chem
-    from ..electronic_state import resolve_state
+    from ..electronic_state import declared_state
 
     declared = structure_dict(source) if source is not None else {}
-    resolved, _ = resolve_state(declared, method or {}, policy="legacy")
-    state = {"charge": int(Chem.GetFormalCharge(molecule))}
-    sources = {"charge": "rdkit_graph"}
-    for name in ("charge", "multiplicity"):
-        origin = resolved["electronic_state_sources"][name]
-        if origin != "legacy_default":
-            state[name], sources[name] = resolved[name], origin
-    return {**state, "electronic_state_sources": sources}
+    values, sources, _ = declared_state(declared, method or {})
+    return {"charge": int(Chem.GetFormalCharge(molecule)), **values,
+            "electronic_state_sources": {"charge": "rdkit_graph", **sources}}
 
 
 def _rdkit_structure(molecule, conformer_id: int = -1, *, source=None, method=None) -> dict[str, Any]:

@@ -209,15 +209,6 @@ class ExecutionEventWaitRequest(BaseModel):
     batch_ids: list[str] = Field(default_factory=list, max_length=64)
     response_cursor: str | None = Field(default=None, max_length=16000)
     after_sequences: dict[str, int] = Field(default_factory=dict)
-    timeout_seconds: float = Field(
-        default=0.0,
-        ge=0.0,
-        le=600.0,
-        description=(
-            "Deprecated compatibility field. Evaluator-controlled settle, maximum batch, "
-            "heartbeat, and polling settings determine when the wait returns."
-        ),
-    )
 
     @model_validator(mode="after")
     def validate_page_or_batches(self):

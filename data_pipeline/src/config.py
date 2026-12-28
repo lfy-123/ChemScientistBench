@@ -63,41 +63,6 @@ RETIRED_CONFIG_KEYS = frozenset(
 )
 
 
-def _normalize_late_stage_budget_fields(stage_name: str, section: dict[str, Any]) -> None:
-    """Normalize historical Stage06/07 budget names once at config load.
-
-    Older local templates used ``synthesis_*`` for Stage06 and generic budget
-    names for Stage07.  Keeping the alias handling here makes the stage
-    implementations consume one canonical contract and lets us reject a
-    conflicting pair instead of silently choosing one value.
-    """
-
-    aliases = (
-        {
-            "synthesis_timeout_seconds": "timeout_seconds",
-            "synthesis_max_tool_calls": "max_tool_calls",
-            "synthesis_finalization_reserve": "finalization_reserve",
-            "synthesis_recovery_max_tool_calls": "recovery_max_tool_calls",
-        }
-        if stage_name == "stage06"
-        else {
-            "max_tool_calls": "audit_repair_max_tool_calls",
-            "finalization_reserve": "audit_repair_finalization_reserve",
-            "recovery_max_tool_calls": "audit_repair_recovery_max_tool_calls",
-        }
-    )
-    for old, canonical in aliases.items():
-        if old not in section:
-            continue
-        if canonical in section and section[canonical] != section[old]:
-            raise ValueError(
-                f"{stage_name}.{old} conflicts with {stage_name}.{canonical}; "
-                "keep only the canonical field"
-            )
-        section.setdefault(canonical, section[old])
-        del section[old]
-
-
 def _reject_retired_config_fields(value: Any, *, path: str = "$") -> None:
     """Fail closed on retired scientific fields at any nesting depth.
 
@@ -291,8 +256,6 @@ def load_config(path: str | Path | None = None) -> dict[str, Any]:
         stage05.pop(key, None)
     stage06 = config.setdefault("stage06", {})
     stage07 = config.setdefault("stage07", {})
-    _normalize_late_stage_budget_fields("stage06", stage06)
-    _normalize_late_stage_budget_fields("stage07", stage07)
     stage06.setdefault("max_tool_calls", 120)
     stage06.setdefault("finalization_reserve", 12)
     stage06.setdefault("recovery_max_tool_calls", 8)

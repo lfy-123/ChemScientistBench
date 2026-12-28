@@ -96,7 +96,7 @@ def build_run_index(workspace, *, output_dir=None):
         if path.suffix == ".json":
             add(path, role="run_record")
     logs = log_dir(workspace)
-    for name in ("_meta.json", "_tool_trace.jsonl", "_tool_call_events.jsonl", "task.md", "submission_schema.json", "_score.json", "_score_history.jsonl", "_scoring_attempt.json"):
+    for name in ("_meta.json", "_tool_trace.jsonl", "_tool_call_events.jsonl", "task.md", "submission_schema.json"):
         path = (logs if name.startswith("_tool") else workspace) / name
         if path.is_file():
             add(path, role="run_record")
@@ -204,10 +204,8 @@ def build_run_index(workspace, *, output_dir=None):
                                    sha256=reference.get("sha256"), provenance="durable_result")
                         job["result_ref"] = item["ref"] if item else None
                     else:
-                        candidates = [control / "action_results" / (job["job_id"] + suffix)
-                                      for suffix in (".envelope.json", ".json")]
-                        original = next((path for path in candidates if path.is_file()), None)
-                        if original:
+                        original = control / "action_results" / (job["job_id"] + ".envelope.json")
+                        if original.is_file():
                             item = add(original, "control", "action_result", producer=job["job_id"], provenance="durable_action_result")
                             job["result_ref"] = item["ref"] if item else None
                         elif result.get("action_result"):
@@ -461,7 +459,9 @@ def export_run_archive(workspace, destination, *, compress_logs=False, link_larg
                 # exclude authentication/session/control records from review.
                 tables = {row[0] for row in dst.execute("SELECT name FROM sqlite_master WHERE type='table'")}
                 if "records" in tables:
-                    dst.execute("DELETE FROM records WHERE namespace NOT IN ('result', 'collection', 'collection_revision', 'usage', 'usage_stream')")
+                    # Retain the public submission contract for scoring the exported run.
+                    dst.execute("DELETE FROM records WHERE namespace NOT IN ('result', 'collection', 'collection_revision', 'usage', 'usage_stream') "
+                                "AND NOT (namespace='frozen' AND key='output_contract')")
                 for table, keys, fields in (("records", "namespace, key", ("payload",)),
                         ("submissions", "run_id, submission_key", ("request_json", "input_manifest_json")),
                         ("job_specs", "entity_id", ("spec_json",)),

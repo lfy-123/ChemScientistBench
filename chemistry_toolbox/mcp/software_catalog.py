@@ -1337,14 +1337,7 @@ def list_analysis_runtimes(request: AnalysisRuntimeListRequest) -> dict[str, Any
     }
 
 
-def open_execution_prompt(*, include_command_index: bool = True) -> str:
-    """Return a neutral description of layers two and three.
-
-    Progressive discovery omits the eager command synopsis index because the
-    same exact information is available on demand through ``list_software`` and
-    ``inspect_software``.
-    """
-
+def open_execution_prompt() -> str:
     lines = [
         "",
         "### Layer 2: software-native execution",
@@ -1359,23 +1352,10 @@ def open_execution_prompt(*, include_command_index: bool = True) -> str:
         "when the automatic compact collection is insufficient.",
         "",
     ]
-    if include_command_index:
-        hidden_software = hidden_ids("software_catalog")
-        lines.append("Reviewed native command ids and invocation synopses:")
-        for software_id, item in load_native_guides()["software"].items():
-            if software_id in hidden_software:
-                continue
-            commands = []
-            for executable, command in (item.get("commands") or {}).items():
-                if command.get("enabled", True) is True:
-                    commands.append(f"{executable}: {command.get('synopsis')}")
-            if commands:
-                lines.append(f"- `{software_id}` - " + " | ".join(commands))
-    else:
-        lines.append(
-            "The visible software inventory and reviewed command synopses are available "
-            "on demand through `list_software` and `inspect_software`; no program is selected automatically."
-        )
+    lines.append(
+        "The visible software inventory and reviewed command synopses are available "
+        "on demand through `list_software` and `inspect_software`; no program is selected automatically."
+    )
     lines.extend(
         [
             "",

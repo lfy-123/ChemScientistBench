@@ -67,8 +67,6 @@ if [[ ${BASH_SOURCE[0]} == "$0" ]]; then
     --job-event-max-batch-seconds 300
     --job-internal-poll-interval-seconds 2
     --job-failure-tail-chars 2000
-    --tool-discovery-mode progressive
-    --tool-response-profile compact_v1
     --no-completion-check-enabled
     --live-progress
     --progress-console

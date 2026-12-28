@@ -7,7 +7,7 @@ import json
 
 from .execution_store import execution_store
 from .response_pages import create_page, read_page
-from .response_policy import compact_enabled, MAX_RESPONSE_BYTES, TARGET_RESPONSE_BYTES, response_bytes
+from .response_policy import MAX_RESPONSE_BYTES, TARGET_RESPONSE_BYTES, response_bytes
 
 JOB_FIELDS = ("entity_id", "run_id", "submission_key", "entity_type", "state", "updated_at",
               "result_state", "result_receipt_id")
@@ -209,7 +209,7 @@ def bounded_projection(value, tool, *, root=None, scope=None):
 
 
 def project_response(value, tool, arguments=None):
-    if not compact_enabled() or not isinstance(value,dict): return value
+    if not isinstance(value,dict): return value
     if value.get("response_snapshot"):
         return value
     if tool == "list_execution_jobs" and isinstance(value.get("jobs"), list):

@@ -33,7 +33,7 @@ def require_same_structure(source: Any, supplied: Any, *, label: str) -> None:
     if source_symbols != symbols:
         raise ValueError(f"{label}: atom counts, elements or atom ordering differ; use matching calculation outputs")
     for field in ("charge", "multiplicity"):
-        known = all(field in item and item.get("electronic_state_sources", {}).get(field) != "legacy_default"
+        known = all(field in item and item.get("electronic_state_sources", {}).get(field) != "unspecified"
                     for item in (source, supplied))
         if known and source[field] != supplied[field]:
             raise ValueError(f"{label}: conflicting {field} ({source[field]} versus {supplied[field]})")

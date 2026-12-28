@@ -23,9 +23,7 @@ def private_path(name: str) -> bool:
 
 
 def log_dir(workspace: Path) -> Path:
-    return workspace / "logs" if (workspace / "logs").is_dir() and (
-        (workspace / ".runtime").is_dir() or not (workspace / "_agent_output.jsonl").exists()
-    ) else workspace
+    return workspace / "logs" if (workspace / "logs").is_dir() else workspace
 
 
 def control_directory(workspace: Path, run_id: str) -> Path:

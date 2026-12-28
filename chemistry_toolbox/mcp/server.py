@@ -1,4 +1,4 @@
-"""Unified FastMCP server with progressive or full chemistry-tool discovery."""
+"""Unified FastMCP server with progressive chemistry-tool discovery."""
 
 from __future__ import annotations
 
@@ -9,20 +9,14 @@ import sys
 
 from .feedback_server import FeedbackFastMCP as FastMCP
 
-from chemistry_toolbox.src.catalog import resolve_tool_discovery_mode, toolbox_overview
+from chemistry_toolbox.src.catalog import toolbox_overview
 
 from .registry import load_tool_config, register_catalog_resources, register_public_tools
 from .software_catalog import open_execution_prompt
 from .workspace import workspace_root
 
 
-def create_server(
-    *,
-    discovery_mode: str | None = None,
-    wait_only: bool = False,
-) -> FastMCP:
-    """Create one server over the complete catalog using the selected surface."""
-
+def create_server(*, wait_only: bool = False) -> FastMCP:
     if wait_only:
         from .open_tools import wait_execution_jobs, TOOL_DESCRIPTIONS
         from .async_action_tools import wait_execution_events
@@ -31,19 +25,12 @@ def create_server(
         server.tool(name="wait_execution_events")(wait_execution_events)
         return server
     config = load_tool_config()
-    mode = resolve_tool_discovery_mode(discovery_mode)
     server = FastMCP(
         name=str(config.get("server_name", "ResearchChem Atomic Chemistry Toolbox")),
-        instructions=(
-            toolbox_overview(
-                discovery_mode=mode,
-                include_health=mode == "full",
-            )
-            + open_execution_prompt(include_command_index=mode == "full")
-        ),
+        instructions=toolbox_overview() + open_execution_prompt(),
     )
-    register_public_tools(server, mode)
-    register_catalog_resources(server, mode)
+    register_public_tools(server)
+    register_catalog_resources(server)
     return server
 
 
@@ -73,22 +60,13 @@ def main() -> int:
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=9010)
     parser.add_argument("--listen-fd", type=int)
-    parser.add_argument(
-        "--discovery-mode",
-        choices=["progressive", "full"],
-        default=None,
-        help=(
-            "MCP surface: progressive discovery (default) or the historical full "
-            "one-tool-per-Action compatibility mode."
-        ),
-    )
     args = parser.parse_args()
 
     logging.basicConfig(stream=sys.stderr, level=logging.INFO)
     root = workspace_root()
     os.environ.setdefault("RESEARCHCHEM_TOOL_LOG_DIR", str(root / "tool_logs"))
     os.chdir(root)
-    server = create_server(discovery_mode=args.discovery_mode, wait_only=args.wait_only)
+    server = create_server(wait_only=args.wait_only)
     if args.transport == "streamable_http":
         import uvicorn
 

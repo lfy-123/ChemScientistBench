@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any, Iterable
 
 from src.contracts import canonical_hash
-from src.core.failure_classification import WorkDisposition, classify_stage_record
+from src.core.failure_classification import classify_stage_record
 from src.core.io import sha256_file, write_json, write_jsonl
 from src.integrations.mineru import mineru_config_hash
 
@@ -300,98 +300,13 @@ class ResumeStateStore:
         row: dict[str, Any],
         artifacts: Iterable[str | Path] = (),
         runtime_fingerprint: str = "",
-        imported: bool = False,
     ) -> str:
         disposition = classify_stage_record(stage, row)
-        return self._record_attempt(
-            generation=generation,
-            outer_batch_id=outer_batch_id,
-            stage=stage,
-            paper_id=paper_id,
-            document_id=document_id,
-            config_fingerprint=config_fingerprint,
-            input_fingerprint=input_fingerprint,
-            disposition=disposition,
-            row=row,
-            artifacts=artifacts,
-            runtime_fingerprint=runtime_fingerprint,
-            imported=imported,
-        )
-
-    def record_retryable_failure(
-        self,
-        *,
-        generation: int,
-        outer_batch_id: str,
-        stage: str,
-        paper_id: str,
-        document_id: str | None,
-        config_fingerprint: str,
-        input_fingerprint: str,
-        failure_class: str,
-        error: dict[str, Any],
-    ) -> str:
-        row = {
-            "paper_id": paper_id,
-            "document_id": document_id,
-            "processing_status": "failed",
-            "decision": "processing_failed",
-            "passed": False,
-            "error": error,
-        }
-        disposition = (
-            WorkDisposition("terminal_reject", "stage01_execution_failed")
-            if stage in {"stage01", "stage01_package"}
-            else WorkDisposition("retryable_failed", failure_class)
-        )
-        return self._record_attempt(
-            generation=generation,
-            outer_batch_id=outer_batch_id,
-            stage=stage,
-            paper_id=paper_id,
-            document_id=document_id,
-            config_fingerprint=config_fingerprint,
-            input_fingerprint=input_fingerprint,
-            disposition=disposition,
-            row=row,
-            artifacts=(),
-            runtime_fingerprint="",
-            imported=False,
-        )
-
-    def _record_attempt(
-        self,
-        *,
-        generation: int,
-        outer_batch_id: str,
-        stage: str,
-        paper_id: str,
-        document_id: str | None,
-        config_fingerprint: str,
-        input_fingerprint: str,
-        disposition: WorkDisposition,
-        row: dict[str, Any],
-        artifacts: Iterable[str | Path],
-        runtime_fingerprint: str,
-        imported: bool,
-    ) -> str:
         if disposition.status not in VALID_STATUSES:
             raise ValueError(f"invalid work status: {disposition.status}")
         document_key = document_id or ""
         artifact_rows = [_artifact(path) for path in artifacts if Path(path).is_file()]
-        result_hash = canonical_hash(row)
-        deterministic = canonical_hash(
-            {
-                "batch": outer_batch_id,
-                "stage": stage,
-                "paper": paper_id,
-                "document": document_key,
-                "config": config_fingerprint,
-                "result": result_hash,
-                "imported": bool(imported),
-            }
-        )
-        attempt_id = f"attempt_{deterministic[:24]}" if imported else f"attempt_{uuid.uuid4().hex}"
+        attempt_id = f"attempt_{uuid.uuid4().hex}"
         now = _now()
         with self.transaction() as connection:
             current = connection.execute(
@@ -455,11 +370,11 @@ class ResumeStateStore:
                 )
             connection.execute(
                 """
-                INSERT OR IGNORE INTO stage_attempts(
+                INSERT INTO stage_attempts(
                     attempt_id, work_item_id, resume_generation, stage, paper_id,
                     document_id, status, failure_class, started_at, finished_at,
-                    runtime_fingerprint, result_json, error_json, imported
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    runtime_fingerprint, result_json, error_json
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     attempt_id,
@@ -475,7 +390,6 @@ class ResumeStateStore:
                     runtime_fingerprint,
                     _json(row),
                     _json(row.get("error") or {}),
-                    int(imported),
                 ),
             )
             for artifact in artifact_rows:
@@ -671,25 +585,6 @@ class ResumeStateStore:
             ).fetchall()
         return [dict(row) for row in rows]
 
-    def current_work_item(
-        self,
-        *,
-        outer_batch_id: str,
-        stage: str,
-        paper_id: str,
-        document_id: str | None = None,
-    ) -> dict[str, Any] | None:
-        with self.connect() as connection:
-            row = connection.execute(
-                """
-                SELECT * FROM stage_work_items
-                WHERE outer_batch_id=? AND stage=? AND paper_id=? AND document_id=?
-                  AND is_current=1 ORDER BY updated_at DESC LIMIT 1
-                """,
-                (outer_batch_id, stage, paper_id, document_id or ""),
-            ).fetchone()
-        return dict(row) if row else None
-
     def plan_summary(self) -> dict[str, Any]:
         with self.connect() as connection:
             rows = connection.execute(
@@ -865,7 +760,6 @@ class ResumeStateStore:
                     runtime_fingerprint TEXT NOT NULL,
                     result_json TEXT,
                     error_json TEXT NOT NULL,
-                    imported INTEGER NOT NULL DEFAULT 0,
                     FOREIGN KEY(work_item_id) REFERENCES stage_work_items(work_item_id)
                 );
                 CREATE TABLE IF NOT EXISTS artifact_manifests(
@@ -902,12 +796,6 @@ class ResumeStateStore:
                     status TEXT NOT NULL,
                     created_at TEXT NOT NULL,
                     updated_at TEXT NOT NULL
-                );
-                CREATE TABLE IF NOT EXISTS import_events(
-                    import_key TEXT PRIMARY KEY,
-                    source_path TEXT NOT NULL,
-                    source_sha256 TEXT NOT NULL,
-                    imported_at TEXT NOT NULL
                 );
                 """
             )

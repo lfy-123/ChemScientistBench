@@ -11,9 +11,7 @@ from typing import Any, Iterable
 from src.config import load_config
 from src.contracts import TASK_MODES, canonical_hash, safe_component, write_json
 from src.core.io import sha256_file
-from src.core.stage0607_exclusions import require_unused
 from src.stages.stage06_task_builder.handoff import (
-    LEGACY_TASK_ARCHETYPE,
     PIPELINE_MODE,
     TASK_ARCHETYPE,
     TASK_TYPE,
@@ -101,40 +99,11 @@ def run_stage06_07_from_history(
             f"late-stage runner requires root pipeline_mode={PIPELINE_MODE}; "
             f"got {pipeline_mode or 'missing'}"
         )
-    # Use the resolved canonical ID, so DOI selectors cannot bypass the gate.
-    require_unused([inputs["paper_id"]], workspace=output_root, entrypoint="history_resume")
     for section in ("stage06", "stage07"):
         if not isinstance(config.get(section), dict):
             raise ValueError(f"config.{section} must be an object")
         if config[section].get("task_mode") or set(config[section].get("output_modes", TASK_MODES)) != set(TASK_MODES):
             raise ValueError("Production Stage06/07 requires both task modes with shared evaluation")
-    stage06_config = {
-        **config["stage06"],
-        "pipeline_mode": PIPELINE_MODE,
-        "task_type": TASK_TYPE,
-        "task_archetype": TASK_ARCHETYPE,
-        "require_canonical_stage05_handoff": True,
-        "required_model": str(
-            (config.get("models", {}).get("builder") or {}).get("model")
-            or config["stage06"].get("required_model")
-            or ""
-        ),
-        "required_harness": harness,
-        "harness": harness,
-    }
-    stage07_config = {
-        **config["stage07"],
-        "pipeline_mode": PIPELINE_MODE,
-        "task_type": TASK_TYPE,
-        "task_archetype": TASK_ARCHETYPE,
-        "required_model": str(
-            (config.get("models", {}).get("judge") or {}).get("model")
-            or config["stage07"].get("required_model")
-            or ""
-        ),
-        "required_harness": harness,
-        "harness": harness,
-    }
     output_root.mkdir(parents=True, exist_ok=True)
     # Include a monotonic nanosecond nonce and output identity so parallel
     # model runs cannot share the same history/run registry key.
@@ -203,14 +172,12 @@ def run_stage06_07_from_history(
         stage03_records=inputs["stage03"],
         stage04_records=inputs["stage04"],
         documents=inputs["documents"],
-        config={
-            **stage06_config,
-        },
+        config=config["stage06"],
         model=builder_model,
         workspace=output_root,
         run_id=run_id,
     )
-    _assert_single_experiment_mode_records(stage06["records"], stage="stage06")
+    _assert_task_modes(stage06["records"], stage="stage06")
     _assert_requested_model_contract(
         stage06["records"], config["models"].get("builder") or {}, stage="stage06"
     )
@@ -221,15 +188,12 @@ def run_stage06_07_from_history(
         judge_model = SimpleNamespace(config=dict(config["models"]["judge"]))
         stage07 = run_stage07(
             build_records=stage07_handoffs,
-            documents=inputs["documents"],
-            config={
-                **stage07_config,
-            },
+            config=config["stage07"],
             model=judge_model,
             workspace=output_root,
             run_id=run_id,
         )
-        _assert_single_experiment_mode_records(stage07["records"], stage="stage07")
+        _assert_task_modes(stage07["records"], stage="stage07")
         _assert_requested_model_contract(
             stage07["records"], config["models"].get("judge") or {}, stage="stage07"
         )
@@ -265,38 +229,11 @@ def _stage07_ready_handoffs(records: Iterable[dict[str, Any]]) -> list[dict[str,
     ]
 
 
-def _assert_single_experiment_mode_records(
+def _assert_task_modes(
     records: Iterable[dict[str, Any]],
     *,
     stage: str,
 ) -> None:
-    def _find_legacy_mode(value: Any, path: str = "$") -> str | None:
-        """Find a legacy task mode anywhere in a record.
-
-        Stage06/07 receipts are file-first, so a stale nested payload must not
-        be able to smuggle a second task mode past the root-level contract.
-        This intentionally inspects only task/mode identity keys and does not
-        reject ordinary scientific text that happens to mention a mode.
-        """
-
-        legacy = {"experiment_validation", "computational"}
-        if isinstance(value, dict):
-            for key, item in value.items():
-                key_text = str(key)
-                if key_text in {"task_type", "pipeline_mode", "mode"}:
-                    normalized = str(item or "").strip().casefold()
-                    if normalized in legacy:
-                        return f"{path}.{key_text}={normalized}"
-                found = _find_legacy_mode(item, f"{path}.{key_text}")
-                if found:
-                    return found
-        elif isinstance(value, list):
-            for index, item in enumerate(value):
-                found = _find_legacy_mode(item, f"{path}[{index}]")
-                if found:
-                    return found
-        return None
-
     for index, row in enumerate(records):
         if not isinstance(row, dict):
             raise ValueError(f"{stage} emitted a non-object record at index {index}")
@@ -306,9 +243,9 @@ def _assert_single_experiment_mode_records(
             )
         if row.get("task_type") != TASK_TYPE:
             raise ValueError(f"{stage} emitted a record outside task_type={TASK_TYPE}: {index}")
-        legacy = _find_legacy_mode(row)
-        if legacy:
-            raise ValueError(f"{stage} emitted forbidden legacy task mode: {legacy}")
+        for mode, result in (row.get("mode_results") or {}).items():
+            if mode not in TASK_MODES or result.get("task_type") != mode:
+                raise ValueError(f"{stage} emitted an invalid task mode: {mode}")
         release_modes = row.get("release_modes")
         if release_modes is not None:
             decision = str(row.get("decision") or "")
@@ -541,21 +478,12 @@ def _assert_candidate_upstream_bindings(
         raise ValueError(f"candidate/Stage03 contract version mismatch for {paper_id}")
     if candidate.get("upstream_stage04_contract_version") != stage04_version:
         raise ValueError(f"candidate/Stage04 contract version mismatch for {paper_id}")
-    from src.stages.author_computation import STAGE03_BINDING_FIELDS
     from src.stages.paper_screening import BINDING_FIELDS
-    fields = BINDING_FIELDS if candidate.get("handoff_kind") == "paper_sources_only" else STAGE03_BINDING_FIELDS
-    stage03_binding = {key: upstream_stage03.get(key) for key in fields}
-    # Stage01–05 runs produced before the archetype rename are accepted only
-    # through this explicit migration projection.  The source files remain
-    # immutable; the candidate handed to Stage06 carries the new marker and
-    # its recomputed binding hash.
-    if stage03_binding.get("task_archetype") == LEGACY_TASK_ARCHETYPE:
-        stage03_binding["task_archetype"] = TASK_ARCHETYPE
+    stage03_binding = {key: upstream_stage03.get(key) for key in BINDING_FIELDS}
     if candidate.get("stage03_binding") != stage03_binding:
         raise ValueError(f"candidate/Stage03 binding content mismatch for {paper_id}")
-    from src.contracts import canonical_hash as _canonical_hash
 
-    if candidate.get("stage03_binding_hash") != _canonical_hash(stage03_binding):
+    if candidate.get("stage03_binding_hash") != canonical_hash(stage03_binding):
         raise ValueError(f"candidate/Stage03 binding hash mismatch for {paper_id}")
     packet = upstream_stage04.get("mechanism_asset_packet")
     if not isinstance(packet, dict):
@@ -563,7 +491,7 @@ def _assert_candidate_upstream_bindings(
     if candidate.get("stage04_packet_hash") != packet.get("packet_hash"):
         raise ValueError(f"candidate/Stage04 packet hash mismatch for {paper_id}")
     packet_assets = packet.get("machine_readable_structure_assets") or []
-    packet_asset_hash = _canonical_hash(packet_assets)
+    packet_asset_hash = canonical_hash(packet_assets)
     if candidate.get("stage04_asset_manifest_hash") != packet_asset_hash:
         raise ValueError(f"candidate/Stage04 asset manifest hash mismatch for {paper_id}")
     completeness = upstream_stage04.get("stage04_completeness") or {}

@@ -38,7 +38,10 @@ def build_paired_tasks(kwargs):
     if selected_modes(kwargs["config"]) != list(MODES):
         raise ValueError("Production synthesis requires both task modes")
     workspace = Path(kwargs["workspace"])
-    core = _run_stage06_mode(**{**kwargs, "config": {**kwargs["config"], "task_mode": AR, "paired_task": True},
+    if not kwargs["candidates"]:
+        return aggregate_modes({m: {"records": [], "summary": {}} for m in MODES},
+                               stage="stage06", directory=STAGE06_DIRECTORY, workspace=workspace, run_id=kwargs["run_id"])
+    core = _run_stage06_mode(**{**kwargs, "config": {**kwargs["config"], "task_mode": AR},
                                "workspace": workspace / "task_modes" / AR})
     guided = []
     for record in core["records"]:
@@ -76,8 +79,11 @@ def audit_paired_tasks(kwargs):
             records.append(record["mode_results"][AR])
         elif record.get("handoff_ready"):
             raise ValueError("Stage07 requires a complete shared-core pair")
+    if not records:
+        return aggregate_modes({m: {"records": [], "summary": {}} for m in MODES},
+                               stage="stage07", directory=STAGE07_DIRECTORY, workspace=workspace, run_id=kwargs["run_id"])
     core = _run_stage07_mode(**{**kwargs, "build_records": records,
-        "config": {**kwargs["config"], "task_mode": AR, "paired_task": True, "defer_publication": True},
+        "config": {**kwargs["config"], "task_mode": AR},
         "workspace": workspace / "task_modes" / AR,
         "resume_workspace_by_paper": resume_workspaces_for_mode(kwargs.get("resume_workspace_by_paper"), AR)})
     guided = []

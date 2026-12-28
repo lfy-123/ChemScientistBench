@@ -195,6 +195,17 @@ def _agent_usage_summary(bridge: ResponsesBridge | None, stdout_path: Path) -> d
     return _codex_stdout_usage(stdout_path) or bridge_usage
 
 
+def agent_model_fields(agent_run: dict[str, Any] | None) -> dict[str, Any]:
+    """Expose only model and fallback metadata for the construction and audit records."""
+    usage = agent_run.get("usage") if isinstance(agent_run, dict) else None
+    usage = usage if isinstance(usage, dict) else {}
+    return {
+        "model_returned": usage.get("model_returned"),
+        "models_returned": usage.get("models_returned") or [],
+        "fallback_used": bool(usage.get("fallback_used")),
+    }
+
+
 class AgentHarness(ABC):
     def __init__(
         self,
@@ -226,11 +237,9 @@ def _progress_signature(
     *,
     artifact_root: Path | None,
     activity_path: Path,
-    first_milestone_files: list[str],
 ) -> tuple[tuple[str, int, int], ...]:
     """Read cheap mtime/size signals used by the process watchdog."""
 
-    del first_milestone_files
     paths = [
         activity_path,
         workspace / "_bridge_trace.jsonl",
@@ -581,7 +590,6 @@ class CliAgentHarness(AgentHarness):
                 request.workspace,
                 artifact_root=artifact_root,
                 activity_path=activity_path,
-                first_milestone_files=first_milestone_files,
             )
             if signature != previous_signature:
                 last_activity_at = now

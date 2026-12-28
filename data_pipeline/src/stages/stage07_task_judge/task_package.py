@@ -16,15 +16,8 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from src.stages.evaluation_contract import CONCLUSION_SCORING_VERSION, EVALUATION_FILES, RULE_TYPES
 
-EVALUATION_FILES = (
-    "reference_key_points.json",
-    "reference_conclusions.json",
-    "scoring_rules.json",
-    "evidence_map.json",
-    "critical_failures.json",
-)
-RULE_TYPES = {"numeric", "ordering", "condition", "semantic"}
 _PAPER_ID = re.compile(r"paper_[A-Za-z0-9]+\Z")
 _PLACEHOLDERS = {"todo", "tbd", "placeholder", "fill me", "fill_me", "fill-me"}
 
@@ -350,10 +343,8 @@ def validate_evaluation(
     covered: set[str] = set()
     rule_ids: set[str] = set()
     scoring_document = documents.get("scoring_rules.json", {})
-    conclusion_only = scoring_document.get("schema_version") == "paper-final-conclusions/v1-20261101"
-    # Legacy releases retain their original validation contract. New releases
-    # may score only final conclusions, never the unscored supporting notes.
-    valid_references = conclusion_ids if conclusion_only else key_ids | conclusion_ids
+    if scoring_document.get("schema_version") != CONCLUSION_SCORING_VERSION:
+        findings.append("final_conclusion_scoring_version_required")
     for row in rules:
         if not isinstance(row, dict):
             findings.append("scoring_rule_not_object")
@@ -361,20 +352,19 @@ def validate_evaluation(
         rule_id = str(row.get("rule_id") or "").strip()
         reference_id = str(row.get("reference_id") or "").strip()
         rule_type = str(row.get("type") or "").strip()
-        if conclusion_only:
-            if rule_type == "numeric":
-                if (row.get("comparison_mode") != "quantitative"
-                        or (scoring_document.get("credit_policy") or {}).get("numeric_tolerances_scored") is not True):
-                    findings.append(f"numeric_conclusion_policy_required:{rule_id or 'missing'}")
-            elif ("target" in row or "tolerance" in row
-                    or row.get("comparison_mode") != "qualitative"):
-                findings.append(f"qualitative_conclusion_rule_required:{rule_id or 'missing'}")
-            if row.get("credit_category") != "final_conclusion":
-                findings.append(f"final_conclusion_credit_category_required:{rule_id or 'missing'}")
+        if rule_type == "numeric":
+            if (row.get("comparison_mode") != "quantitative"
+                    or (scoring_document.get("credit_policy") or {}).get("numeric_tolerances_scored") is not True):
+                findings.append(f"numeric_conclusion_policy_required:{rule_id or 'missing'}")
+        elif ("target" in row or "tolerance" in row
+                or row.get("comparison_mode") != "qualitative"):
+            findings.append(f"qualitative_conclusion_rule_required:{rule_id or 'missing'}")
+        if row.get("credit_category") != "final_conclusion":
+            findings.append(f"final_conclusion_credit_category_required:{rule_id or 'missing'}")
         if not rule_id or rule_id in rule_ids:
             findings.append("scoring_rule_id_invalid")
         rule_ids.add(rule_id)
-        if reference_id not in valid_references:
+        if reference_id not in conclusion_ids:
             findings.append(f"scoring_rule_reference_invalid:{rule_id or 'missing'}")
         else:
             covered.add(reference_id)
@@ -404,7 +394,7 @@ def validate_evaluation(
                 )
         if any(not field.startswith("$") for field in fields):
             findings.append(f"scoring_rule_binding_field_invalid:{rule_id or 'missing'}")
-    for reference_id in sorted(valid_references - covered):
+    for reference_id in sorted(conclusion_ids - covered):
         findings.append(f"reference_without_scoring_rule:{reference_id}")
     return sorted(set(findings)), sorted(set(diagnostics))
 

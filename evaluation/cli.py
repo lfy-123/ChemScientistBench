@@ -17,7 +17,6 @@ from typing import Any
 
 import yaml
 
-from chemistry_toolbox.src.catalog import resolve_tool_discovery_mode
 
 from .execution.progress import progress_timestamp
 from .execution.runner import TaskRunner
@@ -159,7 +158,6 @@ def run_eval(config_path: Path, *, dry_run: bool = False, no_score: bool = False
     judge["enabled"] = not no_score and normalize_bool(judge.get("enabled", True), name="judge.enabled")
     if judge["enabled"] and judge.get("wire_api", "responses") != "responses":
         raise EvalConfigError("judge.wire_api only supports responses")
-    discovery_mode = resolve_tool_discovery_mode(config.get("tool_discovery_mode"))
     from .agent_plugins.registry import AgentConfigError, resolve_agent_definitions
     from .repository import TaskRepositoryError
     try:
@@ -349,7 +347,6 @@ def run_eval(config_path: Path, *, dry_run: bool = False, no_score: bool = False
                 report_reserve=config.get("report_reserve", DEFAULT_REPORT_RESERVE),
                 completion_check_enabled=config.get("completion_check_enabled", False),
                 completion_check_threshold_hours=config.get("completion_check_threshold_hours", 5),
-                tool_discovery_mode=discovery_mode,
                 live_progress=live_progress,
                 progress_console=progress_console,
                 progress_max_chars=progress_max_chars,
@@ -367,10 +364,6 @@ def run_eval(config_path: Path, *, dry_run: bool = False, no_score: bool = False
                 auto_compact_token_limit=config.get("auto_compact_token_limit"),
                 max_tokens=config.get("max_tokens"),
                 model_wait_strategy=config.get("model_wait_strategy", "provider_default"),
-                feedback_schema_version=int(config.get("feedback_schema_version", 2)),
-                tool_response_profile=config.get("tool_response_profile", "compact_v1"),
-                native_input_validation_policy=config.get("native_input_validation_policy", "advisory"),
-                archive_policy=config.get("archive_policy", "indexed"),
                 agent_allow_internet=normalize_bool(config['agent_allow_internet'], name='agent_allow_internet') if 'agent_allow_internet' in config else None,
                 progress_interval=int(config.get("progress_interval", 5)),
             )

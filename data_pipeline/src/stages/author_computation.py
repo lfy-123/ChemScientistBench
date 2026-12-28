@@ -18,10 +18,6 @@ AUDIT_DIMENSIONS = (
     "question_quality", "source_and_identity", "public_information_boundary",
     "research_autonomy", "executability", "evaluation_alignment", "release_integrity",
 )
-STAGE03_BINDING_FIELDS = (
-    "paper_id", "task_archetype", "scientific_question", "research_screening",
-    "evidence_ids", "stage03_contract_version",
-)
 
 
 def meaningful(value: Any) -> bool:
@@ -79,20 +75,6 @@ def bind_citations(item: dict, index: dict[str, dict]) -> dict:
         item["evidence_ids"] = list(dict.fromkeys(ids))
         item["source_quotes"] = [{"evidence_id": i, "quote": index[i]["text"]} for i in item["evidence_ids"]]
     return item
-
-
-def bind_reference_sources(contract: dict, index: dict[str, dict]) -> dict:
-    contract = copy.deepcopy(contract)
-    for key in ("domain", "author_computation"):
-        if isinstance(contract.get(key), dict):
-            contract[key] = bind_citations(contract[key], index)
-    for key in ("computational_references", "public_inputs"):
-        if isinstance(contract.get(key), list):
-            contract[key] = [bind_citations(r, index) if isinstance(r, dict) else r for r in contract[key]]
-    for item in contract.get("public_inputs") or []:
-        if isinstance(item, dict) and isinstance(item.get("identity_resolution"), dict):
-            item["identity_resolution"] = bind_citations(item["identity_resolution"], index)
-    return contract
 
 
 def citation_findings(item: dict, index: dict[str, dict], label: str) -> list[str]:

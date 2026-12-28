@@ -1,5 +1,5 @@
 """Read the same durable facts for get, wait, collect and batch projections."""
-from chemistry_toolbox.src.execution_feedback import execution_feedback, feedback_schema_version
+from chemistry_toolbox.src.execution_feedback import execution_feedback
 from .execution_store import execution_store
 
 
@@ -11,10 +11,8 @@ def conditional_result(value, known_version=None, *, view_scope=None):
     feedback = value.get("execution_feedback") or {}
     identity = {k: feedback.get(k) for k in ("job_id", "job_status", "result_state", "result_revision",
                                            "result_receipt_id", "diagnostic", "artifact_count")}
-    identity.update(parser_version=PARSER_VERSION, feedback_version=feedback_schema_version())
-    from .response_policy import compact_enabled, response_profile
-    if compact_enabled():
-        identity.update(response_profile=response_profile(), view_scope=view_scope or {"tool":"get_execution_job"})
+    identity.update(parser_version=PARSER_VERSION, feedback_version=2, response_profile="compact_v1",
+                    view_scope=view_scope or {"tool":"get_execution_job"})
     version = hashlib.sha256(json.dumps(identity, sort_keys=True, default=str).encode()).hexdigest()
     value["result_version"] = version
     if known_version == version and feedback.get("terminal"):
@@ -71,12 +69,6 @@ def job_feedback(directory, status, *, axes=None, program_diagnostic=None, recor
         view["activity"] = activity
     except (OSError, ValueError, KeyError, TypeError):
         view["activity"] = {"status": "unknown"}
-    if feedback_schema_version() == 1 and not action and status.get("job_type") == "native_software" and view.get("diagnostic"):
-        from .open_execution import _tail
-        from chemistry_toolbox.src.execution_feedback import bounded
-        view["diagnostic"]["evidence"] = bounded({"native_checks": (axes or {}).get("details", {}),
-            "stdout_tail": _tail(directory / "stdout.log", 2000), "stderr_tail": _tail(directory / "stderr.log", 2000),
-            "log_paths": [str((directory / name).relative_to(store.root)) for name in ("stdout.log", "stderr.log")]}, budget=6000)
     if spec.get("job_type") == "predefined_action":
         view.update(job_type="predefined_action", action=spec.get("action_id"))
     return view

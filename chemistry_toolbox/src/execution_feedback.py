@@ -3,18 +3,10 @@ from __future__ import annotations
 
 import json
 import hashlib
-import os
 from pathlib import Path
 from typing import Any
 
 from .execution_states import TERMINAL_STATES, process_status
-
-
-def feedback_schema_version() -> int:
-    value = int(os.environ.get("RESEARCHCHEMBENCH_FEEDBACK_SCHEMA_VERSION", "1"))
-    if value not in {1, 2}:
-        raise ValueError("unsupported feedback_schema_version")
-    return value
 
 
 def preserve_result(result: dict, root: Path) -> dict:
@@ -153,7 +145,7 @@ def execution_feedback(*, status: dict, action_result: dict | None = None,
     except ValueError:
         process = "unknown"
     provenance = action.get("provenance") or {}
-    result_state = record.get("result_state") or ("ready" if action else "pending" if state not in TERMINAL_STATES else "legacy_unavailable")
+    result_state = record.get("result_state") or ("ready" if action else "pending" if state not in TERMINAL_STATES else "unavailable")
     value = {
         "schema_version": 1, "job_id": status.get("job_id"), "job_type": status.get("job_type", "predefined_action" if action else None),
         "action": action.get("action"), "backend": action.get("backend"),
@@ -162,12 +154,10 @@ def execution_feedback(*, status: dict, action_result: dict | None = None,
         "process_exit_code": status.get("return_code"),
         "software_status": axes.get("software_status", "not_checked"),
         "convergence_status": axes.get("convergence_status", "not_checked"),
-        "scientific_validation_status": axes.get("scientific_validation_status", "not_checked"),
-        "result_state": "ready" if result_state == "indexed" else result_state,
+        "scientific_validation_status": "not_assessed",
+        "result_state": result_state,
         "result_revision": record.get("terminal_revision"), "result_receipt_id": record.get("result_receipt_id"),
         "diagnostic": error,
-        "process_error": bounded(status.get("error"), budget=1500),
-        "action_error": bounded(action.get("error"), budget=5000),
         "result_diagnostic": record.get("result_diagnostic"),
         "warnings": bounded(action.get("warnings") or [], budget=2500),
         "primary_artifacts": bounded(primary, budget=3500),
@@ -176,7 +166,7 @@ def execution_feedback(*, status: dict, action_result: dict | None = None,
         "effective_inputs": bounded(provenance.get("effective_inputs") or {}, budget=2000),
         "full_result_ref": record.get("full_result_ref"),
         "next_tool_calls": ([{"tool": "collect_execution_job", "arguments": {"job_id": status["job_id"]}}]
-                            if status.get("job_id") and result_state in {"missing", "corrupt", "pending_index", "legacy_unavailable"} else []),
+                            if status.get("job_id") and result_state in {"missing", "corrupt", "pending_index", "unavailable"} else []),
     }
     # No assumption that a normal process validated scientific conclusions.
     if action and error and error["category"] == "numerical_nonconvergence":
@@ -186,21 +176,17 @@ def execution_feedback(*, status: dict, action_result: dict | None = None,
         value["convergence_status"] = "converged" if payload["converged"] else "failed"
         value["convergence_source"] = "action_result.result.converged"
     value["truncation"] = {"full_result_preserved": bool(value["full_result_ref"]), "bounded_agent_view": True}
-    if feedback_schema_version() == 2:
-        value["schema_version"] = 2
-        for key in ("action_error", "process_error"):
-            value.pop(key, None)
-        value["request"] = {"status": "accepted" if status.get("job_id") else "invalid" if state == "invalid_request" else "processed"}
-        value["process"] = {"started": status.get("process_started", True if status.get("child_pid") or status.get("return_code") is not None else None),
-                            "exit_code": status.get("return_code"), "status": value["process_status"]}
-        value["observations"] = (axes or {}).get("observations")
-        value["scientific_validation_status"] = "not_assessed"
+    value["schema_version"] = 2
+    value["request"] = {"status": "accepted" if status.get("job_id") else "invalid" if state == "invalid_request" else "processed"}
+    value["process"] = {"started": status.get("process_started", True if status.get("child_pid") or status.get("return_code") is not None else None),
+                        "exit_code": status.get("return_code"), "status": value["process_status"]}
+    value["observations"] = (axes or {}).get("observations")
     return value
 
 
 def normalize_tool_feedback(value, *, tool: str):
     """A compact shared boundary contract; non-job tools do not invent job axes."""
-    if feedback_schema_version() != 2 or not isinstance(value, dict):
+    if not isinstance(value, dict):
         return value
     value = dict(value)
     for field in ("newly_terminal_jobs", "newly_terminal_items", "items"):

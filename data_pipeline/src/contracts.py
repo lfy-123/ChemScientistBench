@@ -75,6 +75,17 @@ def read_jsonl(path: str | Path) -> list[dict[str, Any]]:
     return _read_jsonl(path) if Path(path).is_file() else []
 
 
+def stage_run_status(records):
+    if not records:
+        return "not_applicable"
+    failures = sum(row.get("processing_status") == "failed" for row in records)
+    if failures == len(records):
+        return "infrastructure_failed"
+    if failures:
+        return "completed_with_errors"
+    return "completed"
+
+
 def decision_counts(rows: list[dict[str, Any]], key: str = "decision") -> dict[str, int]:
     counts: dict[str, int] = {}
     for row in rows:

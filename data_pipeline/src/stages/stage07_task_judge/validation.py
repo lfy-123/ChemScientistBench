@@ -123,15 +123,13 @@ def validate_audit_receipt(response: dict[str, Any], *, paper_id: str, workspace
             blind_path = workspace / "inputs" / "blind_review.json"
         blind = json.loads(blind_path.read_text())
         from src.stages.stage07_task_judge.blind import public_tree_hash
-        if blind.get("status") != "passed" or blind.get("task_mode", "autonomous_research") != mode or blind.get("public_tree_hash") != public_tree_hash(artifact / mode):
+        if blind.get("status") != "passed" or blind.get("task_mode") != mode or blind.get("public_tree_hash") != public_tree_hash(artifact / mode):
             raise ValueError("approved task lacks a passing blind review of this exact public tree")
-        payload = source_root / "builder_payload.json"
-        if payload.is_file() and len(json.loads(payload.read_text()).get("task_modes", [])) == 2:
-            from src.stages.task_pair import method_guided_public_hash
-            peer = json.loads((workspace / "final_paired_blind_review.json").read_text())
-            if (peer.get("status") != "passed" or peer.get("task_mode") != "method_guided"
-                    or peer.get("public_tree_hash") != method_guided_public_hash(artifact)):
-                raise ValueError("paired approval lacks passing review of the final method-guided task")
+        from src.stages.task_pair import method_guided_public_hash
+        peer = json.loads((workspace / "final_paired_blind_review.json").read_text())
+        if (peer.get("status") != "passed" or peer.get("task_mode") != "method_guided"
+                or peer.get("public_tree_hash") != method_guided_public_hash(artifact)):
+            raise ValueError("paired approval lacks passing review of the final method-guided task")
     return artifact
 
 
@@ -194,18 +192,19 @@ def _validate_source_checks(response: dict[str, Any], artifact: Path, source_roo
             raise ValueError("duplicate supplemental-reference audit subject")
         subjects[key] = row
     payload = source_root / "builder_payload.json"
-    payload_data = json.loads(payload.read_text()) if payload.is_file() else {}
+    payload_data = json.loads(payload.read_text())
+    if payload_data.get("task_modes") != list(TASK_MODES):
+        raise ValueError("Stage07 requires both task modes")
     if "task_scope_policy" in payload_data:
         _validate_chemistry_scope_review(
             response, policy=payload_data["task_scope_policy"], source_ids=source_ids,
             reference_ids={row["reference_id"] for row in contract["computational_references"]} | set(supplemental),
             conclusion_ids={row["conclusion_id"] for row in conclusions["items"]},
         )
-    if len(payload_data.get("task_modes", [])) == 2:
-        paired = [row for row in response["audit_evidence"] if row.get("type") == "paired_mode_review"]
-        if (len(paired) != 1 or paired[0].get("status") != "verified"
-                or not paired[0].get("finding") or paired[0].get("shared_evaluation_valid") is not True):
-            raise ValueError("paired tasks require explicit source-aware approval of both public views and shared evaluation")
+    paired = [row for row in response["audit_evidence"] if row.get("type") == "paired_mode_review"]
+    if (len(paired) != 1 or paired[0].get("status") != "verified"
+            or not paired[0].get("finding") or paired[0].get("shared_evaluation_valid") is not True):
+        raise ValueError("paired tasks require explicit source-aware approval of both public views and shared evaluation")
     scoring = json.loads((artifact / "evaluation/scoring_rules.json").read_text())
     numeric_subjects = {"conclusion:" + rule["reference_id"] for rule in scoring["rules"]
                         if rule.get("type") == "numeric"}
@@ -301,23 +300,6 @@ def _validate_chemistry_scope_review(
             if (not isinstance(ids, list) or not ids or not all(isinstance(i, str) for i in ids)
                     or not set(ids) <= source_ids):
                 raise ValueError(f"{prefix}: invalid {field} evidence")
-
-
-def _validate_comparison_check(check: Any, subject: str, source_ids: set[str]) -> None:
-    if not isinstance(check, dict) or check.get("scope") not in {
-        "within_condition", "across_conditions", "author_design_hypothesis"
-    } or not str(check.get("conclusion") or "").strip():
-        raise ValueError(f"Stage07 comparison scope check missing: {subject}")
-    contexts = check.get("contexts")
-    minimum = 2 if check["scope"] == "across_conditions" else 1
-    if not isinstance(contexts, list) or len(contexts) < minimum:
-        raise ValueError(f"Stage07 comparison contexts missing: {subject}")
-    for row in contexts:
-        if not isinstance(row, dict) or not row.get("condition") or not row.get("observation_summary"):
-            raise ValueError(f"Stage07 comparison context invalid: {subject}")
-        ids = row.get("evidence_ids")
-        if not isinstance(ids, list) or not ids or not all(isinstance(i, str) and i in source_ids for i in ids):
-            raise ValueError(f"Stage07 comparison context evidence invalid: {subject}")
 
 
 def _validate_repair_record(response: dict[str, Any], candidate: Path, artifact: Path) -> None:

@@ -370,16 +370,6 @@ class WorkerNode:
             enabled=bool(value.get("enabled", True)),
         )
 
-    def public_record(self) -> dict[str, Any]:
-        return {
-            "worker_id": self.worker_id,
-            "transport": self.transport,
-            "available_cpu_cores": self.available_cpu_cores,
-            "available_memory_mb": self.available_memory_mb,
-            "gpu_count": self.gpu_count,
-            "cpu_core_semantics": self.cpu_core_semantics,
-        }
-
 
 def _resolve_inventory_path() -> Path | None:
     raw = (

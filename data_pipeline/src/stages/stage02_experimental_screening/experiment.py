@@ -74,10 +74,6 @@ _COMPUTATION_ACTION_RE = re.compile(
     r"carried\s+out|used|applied|designed|developed|implemented|fit(?:ted|ting)?)\b",
     re.IGNORECASE,
 )
-_AUTHOR_ATTRIBUTION_RE = re.compile(
-    r"\b(?:we|our|authors?|in\s+this\s+(?:work|study)|the\s+authors?)\b",
-    re.IGNORECASE,
-)
 _BACKGROUND_COMPUTATION_RE = re.compile(
     r"\b(?:previous(?:ly)?|prior|earlier|reported|literature|according\s+to|"
     r"ref(?:erence)?s?\.?\s*\d|stud(?:y|ies)\s+by|has\s+been\s+reported)\b",

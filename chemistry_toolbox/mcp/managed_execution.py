@@ -188,8 +188,7 @@ def action_spec(action_id: str, request: dict) -> tuple[dict, list, list]:
     resources = normalize_resource_limits(request.get("resource_limits") or {})
     validate_resource_limits(resources)
     resources["walltime_seconds"] = timeout_seconds_for(action_specs()[action_id].execution_class)
-    return {"job_type": "predefined_action", "runtime": "core", "action_id": action_id, "result_contract_version": 1,
-            "electronic_state_policy": os.environ.get("RESEARCHCHEMBENCH_ELECTRONIC_STATE_POLICY", "legacy"),
+    return {"job_type": "predefined_action", "runtime": "core", "action_id": action_id,
             "action_request": {**request, "inputs": inputs}, "resource_limits": resources,
             "input_artifacts": [ref.model_dump(mode="json") for ref in collect_artifact_refs(inputs)],
             "input_directories": [item["target_path"] for item in manifest if item.get("kind") == "directory"],

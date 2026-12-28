@@ -10,6 +10,7 @@ from typing import Any
 import jsonschema
 
 from src.agents import AgentExecutionError, AgentRunRequest, create_agent_harness
+from src.agents.harness import agent_model_fields
 from src.agents.schemas import STAGE06_SYNTHESIS_SCHEMA, exact_receipt_replay_schema
 from src.agents.workspace import (
     agent_recovery_context,
@@ -63,20 +64,6 @@ STAGE06_DIRECTORY = "stage_06_task_construction"
 
 
 def run_stage06(**kwargs):
-    from src.stages.task_modes import selected_modes
-    config = kwargs["config"]
-    if not config.get("task_mode") and selected_modes(config) != list(TASK_MODES):
-        raise ValueError("Production synthesis requires both task modes")
-    from src.core.stage0607_exclusions import filter_stage_rows, excluded_stage_result
-    candidates, exclusion = filter_stage_rows(
-        kwargs["candidates"], workspace=kwargs["workspace"], stage="stage06_entry",
-    )
-    if not candidates:
-        return excluded_stage_result(exclusion)
-    kwargs = {**kwargs, "candidates": candidates}
-    # A single-mode invocation is also used by regression fixtures and recovery.
-    if config.get("task_mode"):
-        return _run_stage06_mode(**kwargs)
     from src.stages.paired_tasks import build_paired_tasks
     return build_paired_tasks(kwargs)
 
@@ -124,7 +111,6 @@ def _run_stage06_mode(
         if candidate.get("task_archetype") != TASK_ARCHETYPE:
             raise ValueError("Stage06 candidate has wrong task_archetype")
         from src.stages.stage06_task_builder.handoff import _embedded_candidate
-        # Validate provenance even for direct callers. Legacy designs remain control-plane only.
         _embedded_candidate({"candidate": candidate}, paper_id=str(candidate["paper_id"]))
         candidates_by_paper.setdefault(str(candidate["paper_id"]), []).append(candidate)
 
@@ -294,7 +280,6 @@ def _run_stage06_mode(
                     outputs=outputs,
                     snapshot=snapshot,
                     audit=audit,
-                    paper_info=paper_info,
                     receipt=receipt,
                 )
 
@@ -359,7 +344,7 @@ def _run_stage06_mode(
                 "gate_diagnostics": gate_report["diagnostics"],
                 "agent_harness": harness.name,
                 "agent_model": harness.model,
-                **_agent_model_fields(audit),
+                **agent_model_fields(audit),
                 "mode_generation_strategy": mode + "_with_private_references",
                 "release_modes": review_modes,
             }
@@ -538,8 +523,6 @@ receipt.
             if receipt_replay
             else final_task_synthesis_instructions(
                 paper_id=paper_id,
-                task_mode=mode,
-                paired_task=bool(config.get("paired_task")),
                 snapshot_hash=snapshot["snapshot_hash"],
                 max_tool_calls=tool_budget,
             )
@@ -882,7 +865,6 @@ def _prepare_input_snapshot(
         "paper_id": paper_id,
         "candidates": candidates,
         "task_mode": mode,
-        "paired_task": bool(config.get("paired_task")),
         "submission_template_hash": canonical_hash({"schema": submission_contract(), "guide": SUBMISSION_GUIDE}),
         "stage02": stage02 or {},
         "stage03": stage03 or {},
@@ -938,9 +920,6 @@ def _prepare_input_snapshot(
     frozen_contract = _canonical_frozen_contract(
         paper_id=paper_id,
         candidates=candidates,
-        stage02=stage02,
-        stage03=stage03,
-        stage04=stage04,
         documents=documents,
     )
     write_json(root / "frozen_upstream_contract.json", frozen_contract)
@@ -952,7 +931,7 @@ def _prepare_input_snapshot(
             "paper": canonical_paper_metadata(paper_id=paper_id, documents=documents),
             "pipeline_mode": "autonomous_research",
             "task_type": mode,
-            "task_modes": list(TASK_MODES) if config.get("paired_task") else [mode],
+            "task_modes": list(TASK_MODES),
             "task_scope_policy": COMPUTATIONAL_CHEMISTRY_SCOPE_VERSION,
             "frozen_contract_path": "frozen_upstream_contract.json",
             "resource_policy": {},
@@ -1158,8 +1137,6 @@ def _prepare_input_snapshot(
         root / "mechanism_evidence_digest.json",
         _build_mechanism_evidence_digest(
             paper_id=paper_id,
-            candidates=candidates,
-            stage04=stage04,
             evidence_index=evidence_index,
             max_blocks=int(config.get("digest_max_evidence_blocks", 96)),
             max_characters=int(config.get("digest_max_evidence_characters", 50000)),
@@ -1183,17 +1160,12 @@ def _canonical_frozen_contract(
     *,
     paper_id: str,
     candidates: list[dict[str, Any]],
-    stage02: dict[str, Any] | None,
-    stage03: dict[str, Any] | None,
-    stage04: dict[str, Any],
     documents: list[dict[str, Any]],
 ) -> dict[str, Any]:
     """Expose only paper identity and source integrity; never upstream model judgments.
 
-    This allowlist also applies to historical candidates. No recursive copying of
-    Stage02–05 rows, evidence selections, task proposals or toolbox plans is allowed.
+    Do not copy upstream model judgments into the task design.
     """
-    del stage02, stage03, stage04
     fields = ("candidate_id", "paper_id", "stage04_packet_hash", "stage04_asset_manifest_hash",
               "evidence_packet_hash", "upstream_stage03_contract_version", "upstream_stage04_contract_version")
     return {
@@ -1209,30 +1181,9 @@ def _canonical_frozen_contract(
     }
 
 
-def _collect_evidence_ids(value: Any, output: set[str] | None = None) -> set[str]:
-    """Collect source evidence IDs from nested Stage05 projections."""
-
-    output = output if output is not None else set()
-    if isinstance(value, dict):
-        for key, child in value.items():
-            if str(key).casefold() in {"evidence_id", "evidence_ids", "text_evidence_ids"}:
-                if isinstance(child, list):
-                    output.update(str(item) for item in child if str(item).strip())
-                elif isinstance(child, str) and child.strip():
-                    output.add(child)
-            _collect_evidence_ids(child, output)
-    elif isinstance(value, list):
-        for child in value:
-            _collect_evidence_ids(child, output)
-    return output
-
-
-
 def _build_mechanism_evidence_digest(
     *,
     paper_id: str,
-    candidates: list[dict[str, Any]],
-    stage04: dict[str, Any],
     evidence_index: list[dict[str, Any]],
     max_blocks: int,
     max_characters: int,
@@ -1243,18 +1194,16 @@ def _build_mechanism_evidence_digest(
     navigation only; all original evidence remains available in the full index.
     The limit applies to the entire serialized digest, including metadata.
     """
-    del stage04, candidates
     budget = max(1500, max_characters)
-    hints = set()
     indexed = {str(row.get("evidence_id")): row for row in evidence_index if row.get("evidence_id")}
     cue = re.compile(r"(?:comput|DFT|barrier|energy|selectiv|mechanism|molecular dynamics|free energy|band structure|phonon|docking|polymer|simulation|excited state|machine learning)", re.I)
     ranked = sorted(indexed.values(), key=lambda row: (
         0 if row.get("source_asset") else
         1 if cue.search(str(row.get("text") or "")) and row.get("document_role") == "main_paper" else
-        2 if row["evidence_id"] in hints else 3,
+        2,
         str(row["evidence_id"]),
     ))
-    selected = [row for row in ranked if row["evidence_id"] in hints or cue.search(str(row.get("text") or ""))]
+    selected = [row for row in ranked if cue.search(str(row.get("text") or ""))]
     result = {
         "schema_version": "experiment-validation-mechanism-evidence-digest/v2-direct-sources",
         "paper_id": paper_id,
@@ -1264,8 +1213,7 @@ def _build_mechanism_evidence_digest(
         "availability_rule": "Omitted/truncated here does not mean unreported in the paper. Query the full index and layout. Referenced source_asset pages preserve diagram evidence; text-only readers must not claim to have visually verified them.",
         "evidence": [],
         "evidence_selection": {
-            "indexed_count": len(indexed), "hint_count": len(hints),
-            "missing_hint_count": len(hints - indexed.keys()),
+            "indexed_count": len(indexed),
             "eligible_count": len(selected), "included_count": 0,
             "omitted_count": len(selected), "text_truncated_count": 0,
             "max_blocks": max_blocks, "max_characters": budget,
@@ -1413,7 +1361,6 @@ def _publish_scientific_rejection(
     outputs: Path,
     snapshot: dict[str, Any],
     audit: dict[str, Any],
-    paper_info: dict[str, Any],
     receipt: dict[str, Any],
 ) -> dict[str, Any]:
     staging = prepare_clean_directory(
@@ -1450,7 +1397,7 @@ def _publish_scientific_rejection(
         "source_snapshot_hash": snapshot["snapshot_hash"],
         "source_snapshot_tree_hash": snapshot_sha256(snapshot["root"]),
         "agent_run": audit,
-        **_agent_model_fields(audit),
+        **agent_model_fields(audit),
         "gate_status": "passed",
     }
 
@@ -1487,18 +1434,6 @@ def _technical_block(
         "failure_class": failure_class,
         "error": {"error_type": failure_class, "message": message[:4000]},
         "agent_run": agent_run,
-        **_agent_model_fields(agent_run),
+        **agent_model_fields(agent_run),
         "gate_report": gate_report or {},
-    }
-
-
-def _agent_model_fields(agent_run: dict[str, Any] | None) -> dict[str, Any]:
-    """Expose only model/fallback metadata needed for the run audit."""
-
-    usage = agent_run.get("usage") if isinstance(agent_run, dict) else None
-    usage = usage if isinstance(usage, dict) else {}
-    return {
-        "model_returned": usage.get("model_returned"),
-        "models_returned": usage.get("models_returned") or [],
-        "fallback_used": bool(usage.get("fallback_used")),
     }

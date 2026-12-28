@@ -9,6 +9,7 @@ from typing import Any
 import jsonschema
 
 from src.agents import AgentExecutionError, AgentRunRequest, create_agent_harness
+from src.agents.harness import agent_model_fields
 from src.agents.schemas import (
     STAGE07_SINGLE_MODE_AUDIT_SCHEMA,
 )
@@ -39,11 +40,7 @@ from src.contracts import (
 from src.core.concurrency import ordered_parallel_map
 from src.stages.pdf_layout import install_document_query_tool
 from src.stages.phase_gate import install_phase_gate_tool, snapshot_sha256
-from src.stages.stage07_task_judge.package import (
-    assemble_release_pair,
-    preflight_release_validator,
-    write_release_manifest,
-)
+from src.stages.stage07_task_judge.package import preflight_release_validator
 from src.stages.stage07_task_judge.prompts import (
     STAGE07_AUDIT_PROMPT_VERSION,
     final_task_audit_instructions,
@@ -60,26 +57,15 @@ ELIGIBLE_STAGE06_DECISIONS = {"provisional_constructed"}
 
 
 def run_stage07(**kwargs):
-    from src.core.stage0607_exclusions import filter_stage_rows, excluded_stage_result
-    records, exclusion = filter_stage_rows(
-        kwargs["build_records"], workspace=kwargs["workspace"], stage="stage07_entry",
-    )
-    if not records:
-        return excluded_stage_result(exclusion)
-    kwargs = {**kwargs, "build_records": records}
     preflight_release_validator()
-    config = kwargs["config"]
-    if config.get("task_mode"):
-        return _run_stage07_mode(**kwargs)
     from src.stages.paired_tasks import audit_paired_tasks
     return audit_paired_tasks(kwargs)
 
 
-def _run_stage07_mode(*, build_records, documents, config, model, workspace: Path, run_id: str,
+def _run_stage07_mode(*, build_records, config, model, workspace: Path, run_id: str,
                 resume_workspace_by_paper=None):
     """Audit complete Stage06 pairs; never rebuild a missing or failed task."""
 
-    del documents  # The immutable Stage06 source snapshot is the audit authority.
     config = dict(config)
     mode = config.get("task_mode", TASK_TYPE)
     if mode not in TASK_MODES:
@@ -90,8 +76,6 @@ def _run_stage07_mode(*, build_records, documents, config, model, workspace: Pat
     config["harness"] = "codex"
     stage_root = workspace / STAGE07_DIRECTORY
     stage_root.mkdir(parents=True, exist_ok=True)
-    release_root = Path(config.get("_release_root") or (workspace / "release"))
-    release_root.mkdir(parents=True, exist_ok=True)
     eligible = [
         row
         for row in build_records
@@ -259,7 +243,7 @@ def _run_stage07_mode(*, build_records, documents, config, model, workspace: Pat
                     "agent_run": agent_audit,
                     "source_snapshot_hash": record.get("source_snapshot_hash"),
                     "source_snapshot_tree_hash": actual_source_tree_hash,
-                    **_agent_model_fields(agent_audit),
+                    **agent_model_fields(agent_audit),
                 }
 
             assert artifact is not None
@@ -277,64 +261,23 @@ def _run_stage07_mode(*, build_records, documents, config, model, workspace: Pat
             shutil.copy2(candidate / "stage06_handoff.json", audited_staging / "stage06_handoff.json")
             write_json(audited_staging / "stage07_audit.json", response)
             write_json(audited_staging / "external_phase_gate_report.json", gate)
-            if config.get("paired_task"):
-                write_json(audited_staging / "paired_blind_reviews.json", {
-                    "autonomous_research": read_json(agent_workspace / "final_blind_review.json"),
-                    "method_guided": read_json(agent_workspace / "final_paired_blind_review.json"),
-                })
+            write_json(audited_staging / "paired_blind_reviews.json", {
+                "autonomous_research": read_json(agent_workspace / "final_blind_review.json"),
+                "method_guided": read_json(agent_workspace / "final_paired_blind_review.json"),
+            })
             write_manifest(audited_staging, audited_staging / "audit_manifest.json")
             audited = stage_root / "audited_tasks" / safe_component(paper_id)
             atomic_commit_tree(audited_staging, audited)
-            if config.get("defer_publication"):
-                return {
-                    **record_header(run_id=run_id, stage="stage07", paper_id=paper_id),
-                    "paper_id": paper_id, "task_type": mode, "pipeline_mode": TASK_TYPE,
-                    "task_archetype": TASK_ARCHETYPE, "decision": decision,
-                    "scientific_audit_decision": decision, "processing_status": "completed",
-                    "audit_ready": True, "publish_ready": False, "passed": False, "release_modes": [],
-                    "audited_task_path": str(audited), "agent_run": agent_audit,
-                    "source_snapshot_hash": record.get("source_snapshot_hash"),
-                    "source_snapshot_tree_hash": actual_source_tree_hash,
-                    **_agent_model_fields(agent_audit),
-                }
-            release = assemble_release_pair(
-                pair_root=audited,
-                release_root=release_root,
-                paper_id=paper_id,
-                release_modes=[mode],
-            )
-            publish_ready = release["status"] == "passed"
             return {
                 **record_header(run_id=run_id, stage="stage07", paper_id=paper_id),
-                "paper_id": paper_id,
-                "pipeline_mode": "autonomous_research",
-                "task_type": mode,
-                "task_archetype": TASK_ARCHETYPE,
-                "release_modes": [mode],
-                "processing_status": "completed" if publish_ready else "failed",
-                "decision": decision if publish_ready else "technical_blocked",
-                "scientific_audit_decision": decision,
-                "passed": publish_ready,
-                "publish_ready": publish_ready,
-                "publication_state": "approved_ready" if publish_ready else "technical_blocked",
-                "failure_class": "" if publish_ready else "release_assembly_failed",
-                "gate_status": gate["status"],
-                "gate_findings": gate["findings"],
-                "gate_diagnostics": gate["diagnostics"],
-                "repair_count": len(response.get("repairs") or []),
-                "audited_task_path": str(audited),
+                "paper_id": paper_id, "task_type": mode, "pipeline_mode": TASK_TYPE,
+                "task_archetype": TASK_ARCHETYPE, "decision": decision,
+                "scientific_audit_decision": decision, "processing_status": "completed",
+                "audit_ready": True, "publish_ready": False, "passed": False, "release_modes": [],
+                "audited_task_path": str(audited), "agent_run": agent_audit,
                 "source_snapshot_hash": record.get("source_snapshot_hash"),
                 "source_snapshot_tree_hash": actual_source_tree_hash,
-                "release_report": release,
-                "final_task_paths": {
-                    mode: report["path"]
-                    for mode, report in release.get("tasks", {}).items()
-                    if report.get("status") == "passed"
-                },
-                "agent_run": agent_audit,
-                **_agent_model_fields(agent_audit),
-                "agent_harness": harness.name,
-                "agent_model": harness.model,
+                **agent_model_fields(agent_audit),
             }
         except AgentExecutionError as exc:
             blocked = _technical_block(
@@ -366,7 +309,6 @@ def _run_stage07_mode(*, build_records, documents, config, model, workspace: Pat
     for record in records:
         record["task_type"] = mode
     write_jsonl(stage_root / "audit_results.jsonl", records)
-    write_release_manifest(release_root=release_root, run_id=run_id, records=records)
     summary = {
         **record_header(run_id=run_id, stage="stage07"),
         "implementation_version": STAGE07_IMPLEMENTATION_VERSION,
@@ -388,7 +330,6 @@ def _run_stage07_mode(*, build_records, documents, config, model, workspace: Pat
         ),
         "publish_ready": sum(bool(row.get("publish_ready")) for row in records),
         "decisions": decision_counts(records),
-        "release_path": str(release_root),
         "agent_harness": harness.name,
         "agent_model": harness.model,
         "models_returned": sorted(
@@ -451,9 +392,8 @@ def _run_audit_agent(
     (workspace / "inputs" / "tools").mkdir(parents=True)
     install_phase_gate_tool(workspace / "inputs" / "tools")
     install_document_query_tool(workspace / "inputs" / "tools")
-    if config.get("paired_task"):
-        from src.stages.task_pair import method_guided_text
-        (workspace / "inputs" / "paired_method_guided_preview.md").write_text(method_guided_text(blind_target))
+    from src.stages.task_pair import method_guided_text
+    (workspace / "inputs" / "paired_method_guided_preview.md").write_text(method_guided_text(blind_target))
     (workspace / "outputs").mkdir()
     # Seed the writable audit tree before the Agent starts.  The Agent edits
     # this copy in place; it never needs broad deletion permissions or a
@@ -530,8 +470,6 @@ def _run_audit_agent(
         instructions=(
             final_task_audit_instructions(
                 paper_id=paper_id,
-                task_mode=mode,
-                paired_task=bool(config.get("paired_task")),
                 source_snapshot_hash=source_snapshot_hash,
                 max_tool_calls=tool_budget,
             )
@@ -704,18 +642,17 @@ def _run_audit_agent(
                             "message": "; ".join(final_blind.get("findings") or ["Public review failed"])}
             raise AgentExecutionError("Repaired public task still fails independent review",
                                       failure_class=result.failure_class, retryable=True, result=result)
-        if config.get("paired_task"):
-            from src.stages.paired_tasks import derive_method_guided
-            peer = derive_method_guided(artifact, workspace / "paired_projection")
-            paired_blind = run_blind_review(harness=harness, candidate=peer,
-                stage_root=stage_root, paper_id=paper_id, config={**config, "task_mode": "method_guided"})
-            write_json(workspace / "final_paired_blind_review.json", paired_blind)
-            if paired_blind.get("status") != "passed":
-                result.failure_class = "public_review_failed_after_repair"
-                result.error = {"error_type": result.failure_class,
-                                "message": "Paired method-guided task: " + "; ".join(paired_blind.get("findings") or [])}
-                raise AgentExecutionError("Paired task requires a shared-core Stage07 repair",
-                                          failure_class=result.failure_class, retryable=True, result=result)
+        from src.stages.paired_tasks import derive_method_guided
+        peer = derive_method_guided(artifact, workspace / "paired_projection")
+        paired_blind = run_blind_review(harness=harness, candidate=peer,
+            stage_root=stage_root, paper_id=paper_id, config={**config, "task_mode": "method_guided"})
+        write_json(workspace / "final_paired_blind_review.json", paired_blind)
+        if paired_blind.get("status") != "passed":
+            result.failure_class = "public_review_failed_after_repair"
+            result.error = {"error_type": result.failure_class,
+                            "message": "Paired method-guided task: " + "; ".join(paired_blind.get("findings") or [])}
+            raise AgentExecutionError("Paired task requires a shared-core Stage07 repair",
+                                      failure_class=result.failure_class, retryable=True, result=result)
     try:
         validate_audit_receipt(response, paper_id=paper_id, workspace=workspace, mode=mode)
     except (
@@ -823,20 +760,8 @@ def _technical_block(
         "failure_class": failure_class,
         "error": {"error_type": failure_class, "message": message[:4000]},
         "agent_run": agent_run,
-        **_agent_model_fields(agent_run),
+        **agent_model_fields(agent_run),
         "gate_report": gate_report or {},
-    }
-
-
-def _agent_model_fields(agent_run: dict[str, Any] | None) -> dict[str, Any]:
-    """Expose provider-returned model and fallback status without secrets."""
-
-    usage = agent_run.get("usage") if isinstance(agent_run, dict) else None
-    usage = usage if isinstance(usage, dict) else {}
-    return {
-        "model_returned": usage.get("model_returned"),
-        "models_returned": usage.get("models_returned") or [],
-        "fallback_used": bool(usage.get("fallback_used")),
     }
 
 

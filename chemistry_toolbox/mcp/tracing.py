@@ -332,13 +332,11 @@ def _append_call_event(root: Path, event: dict) -> None:
 
 
 def execute_traced(tool_name, arguments, function, *, capture_artifacts=True):
-    from chemistry_toolbox.src.execution_feedback import exception_feedback, feedback_schema_version
+    from chemistry_toolbox.src.execution_feedback import exception_feedback
     with _trace_operation(tool_name, arguments, capture_artifacts=capture_artifacts) as outcome:
         try:
             outcome["result"] = function()
         except Exception as exc:
-            if feedback_schema_version() != 2:
-                raise
             outcome["result"] = exception_feedback(exc, tool=tool_name)
             import traceback
             outcome["original_exception"] = {"type": type(exc).__name__, "message": str(exc), "traceback": traceback.format_exc()}
@@ -346,13 +344,11 @@ def execute_traced(tool_name, arguments, function, *, capture_artifacts=True):
 
 
 async def execute_traced_async(tool_name, arguments, function, *, capture_artifacts=False):
-    from chemistry_toolbox.src.execution_feedback import exception_feedback, feedback_schema_version
+    from chemistry_toolbox.src.execution_feedback import exception_feedback
     with _trace_operation(tool_name, arguments, capture_artifacts=capture_artifacts) as outcome:
         try:
             outcome["result"] = await function()
         except Exception as exc:
-            if feedback_schema_version() != 2:
-                raise
             outcome["result"] = exception_feedback(exc, tool=tool_name)
             import traceback
             outcome["original_exception"] = {"type": type(exc).__name__, "message": str(exc), "traceback": traceback.format_exc()}
@@ -360,11 +356,11 @@ async def execute_traced_async(tool_name, arguments, function, *, capture_artifa
 
 
 def _project_traced(outcome, tool_name, arguments=None):
-    from chemistry_toolbox.src.execution_feedback import normalize_tool_feedback, feedback_schema_version
+    from chemistry_toolbox.src.execution_feedback import normalize_tool_feedback
     view = normalize_tool_feedback(outcome["result"], tool=tool_name)
     from .response_projection import project_response
-    from .response_policy import response_profile, response_bytes
+    from .response_policy import response_bytes
     view = project_response(view, tool_name, arguments)
-    outcome["display_projection"] = {"function": "normalize_tool_feedback" if response_profile() == "legacy" else "normalize_tool_feedback+project_response", "schema_version": feedback_schema_version(),
-        "tool": tool_name, "response_profile": response_profile(), "response_bytes": response_bytes(view), "sha256": hashlib.sha256(json.dumps(_jsonable(view), sort_keys=True, ensure_ascii=False).encode()).hexdigest()}
+    outcome["display_projection"] = {"function": "normalize_tool_feedback+project_response", "schema_version": 2,
+        "tool": tool_name, "response_profile": "compact_v1", "response_bytes": response_bytes(view), "sha256": hashlib.sha256(json.dumps(_jsonable(view), sort_keys=True, ensure_ascii=False).encode()).hexdigest()}
     return view

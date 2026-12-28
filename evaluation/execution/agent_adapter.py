@@ -11,7 +11,6 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-from chemistry_toolbox.src.catalog import TOOL_DISCOVERY_MODE_ENV
 from chemistry_toolbox.src.sandbox import child_environment
 
 from ..settings import (
@@ -94,7 +93,6 @@ class AgentAdapterMixin:
             "RESEARCHCHEMBENCH_WORKSPACE": str(self.workspace.resolve()),
             "RESEARCHCHEM_MCP_WORKSPACE": str(self.workspace.resolve()),
             "RESEARCHCHEMBENCH_RUN_ID": self.run_id,
-            TOOL_DISCOVERY_MODE_ENV: self.tool_discovery_mode,
             "PYTHONPATH": self._runtime_pythonpath(),
             "RESEARCHCHEM_TOOL_LOG_DIR": str(
                 (self.workspace / "tool_logs").resolve()
@@ -133,11 +131,6 @@ class AgentAdapterMixin:
         }
         if self.recovery_enabled or self.agent.get("kind") == "external":
             values["RESEARCHCHEMBENCH_RECOVERY_ENABLED"] = "1"
-        # Omit the new variable for restored legacy manifests to preserve their
-        # frozen MCP configuration hash; legacy is the toolbox's default.
-        if self.electronic_state_policy != "legacy":
-            values["RESEARCHCHEMBENCH_ELECTRONIC_STATE_POLICY"] = self.electronic_state_policy
-        if self.recovery_enabled or self.agent.get("kind") == "external":
             values["RCB_AGENT_RUN_TOKEN"] = hashlib.sha256((str(self.workspace.resolve()) + self.run_id).encode()).hexdigest()
             from chemistry_toolbox.src.recovery_io import control_directory
             import socket
@@ -159,28 +152,16 @@ class AgentAdapterMixin:
                     values[name] = os.environ[name]
         if extra:
             values.update(extra)
-        if self._frozen_config is None or 'agent_allow_internet' in self._frozen_config:
-            values['RCB_AGENT_ALLOW_INTERNET'] = '1' if self.agent_allow_internet else '0'
-        if self._frozen_config is None or 'job_review_seconds' in self._frozen_config:
-            values['RESEARCHCHEMBENCH_JOB_REVIEW_SECONDS'] = str(self.job_review_seconds)
-        if self.tool_response_profile != "legacy":
-            values["RESEARCHCHEMBENCH_TOOL_RESPONSE_PROFILE"] = self.tool_response_profile
-        else:
-            values.pop("RESEARCHCHEMBENCH_TOOL_RESPONSE_PROFILE", None)
-        if self.feedback_schema_version != 1:
-            values["RESEARCHCHEMBENCH_FEEDBACK_SCHEMA_VERSION"] = str(self.feedback_schema_version)
-        if self.native_input_validation_policy != "legacy":
-            values["RESEARCHCHEMBENCH_NATIVE_INPUT_VALIDATION_POLICY"] = self.native_input_validation_policy
+        values['RCB_AGENT_ALLOW_INTERNET'] = '1' if self.agent_allow_internet else '0'
+        values['RESEARCHCHEMBENCH_JOB_REVIEW_SECONDS'] = str(self.job_review_seconds)
         if self.model_wait_strategy == "host_event_wait":
             values["RESEARCHCHEMBENCH_JOB_WAIT_MODE"] = "event"
         return values
 
     def _mcp_server_specs(self) -> list[dict[str, Any]]:
         values = []
-        for spec in chemistry_server_specs(self.tool_discovery_mode):
+        for spec in chemistry_server_specs():
             item = dict(spec)
-            if self._legacy_mcp_listing and item["discovery_mode"] == "full":
-                item["tools"] = [name for name in item["tools"] if name != "validate_action"]
             item["environment"] = self._mcp_environment(
                 dict(spec.get("environment") or {})
             )
@@ -196,8 +177,7 @@ class AgentAdapterMixin:
             wait_tools = ["wait_execution_jobs", "wait_execution_events"]
             wait_spec = {**original, "name": "chemistry_wait", "command": [*original["command"], "--wait-only"]}
             original["disabled_tools"] = wait_tools
-            if not self._legacy_mcp_listing:
-                wait_spec["tools"] = wait_tools
+            wait_spec["tools"] = wait_tools
             values.append(wait_spec)
         return values
 
@@ -222,8 +202,7 @@ class AgentAdapterMixin:
             return prepare(self, env)
         if self.agent.get("kind") == "claude":
             from chemistry_toolbox.src.network_gateway import MODEL_RESPONSE_TIMEOUT_SECONDS
-            if self.claude_effort is not None:
-                env["CLAUDE_CODE_EFFORT_LEVEL"] = self.claude_effort
+            env["CLAUDE_CODE_EFFORT_LEVEL"] = self.claude_effort
             env['MCP_TOOL_TIMEOUT'] = str(self.mcp_tool_timeout_ms)
             # The gateway enforces shorter header/idle limits; CLI watchdogs
             # must allow its response/error to arrive before abandoning it.

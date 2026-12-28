@@ -311,11 +311,7 @@ class PaperModelPool:
             return None
         saved = read_json(p)
         result = saved.get("result") or {}
-        from src.core.screening_history import accepts_history
-        policy_matches = saved.get("policy") == policy or accepts_history(
-            self.checkpoint_root, receipt_name=p.stem + ".history.json",
-            expected={"policy": policy, "input_fingerprint": input_fingerprint}, required_files=[p.name])
-        if (policy_matches and saved.get("input_fingerprint") == input_fingerprint
+        if (saved.get("policy") == policy and saved.get("input_fingerprint") == input_fingerprint
                 and result.get("paper_id") == paper_id and saved.get("result_hash") == canonical_hash(result)
                 and result.get("processing_status") == "completed"
                 and result.get("decision") in self.completed_decisions):

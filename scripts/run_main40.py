@@ -14,7 +14,7 @@ MODES = ("autonomous_research", "method_guided")
 
 
 def set_run_root(out):
-    os.environ.update(RESEARCHCHEMBENCH_RESULTS_ROOT=str(out), RESEARCHCHEMBENCH_WORKSPACES_DIR=str(out),
+    os.environ.update(RESEARCHCHEMBENCH_WORKSPACES_DIR=str(out),
                       RESEARCHCHEMBENCH_TASK_ROOTS=str(TASKS))
     sys.path.insert(0, str(ROOT))
 
@@ -53,7 +53,7 @@ def main():
         "max_concurrent_runs", "repeats",
     )
     switches = ("completion_check_enabled", "live_progress", "progress_console")
-    settings = (*numbers, *switches, "tool_discovery_mode", "tool_response_profile")
+    settings = numbers + switches
     for name in settings:
         if name in switches:
             field = {"action": argparse.BooleanOptionalAction}
@@ -67,13 +67,9 @@ def main():
         if len(sys.argv) != 2 and not (len(sys.argv) == 3 and sys.argv[1] == "--resume"):
             parser.error("Use --resume RUN_DIR alone; the saved run supplies its settings")
         workspace = args.resume.expanduser().resolve()
-        if workspace.parent.parent == out or workspace.parent == out:
-            path = workspace / "config.json"
-        elif workspace.parent.parent.name == "cli_runs" and workspace.parents[3] == out / "main40":
-            out = workspace.parents[2]
-            path = out / "config.json"
-        else:
-            parser.error("Expected the task directory under workspaces/")
+        if workspace.parent.parent != out:
+            parser.error("Expected workspaces/<harness>_<model>/<task>_<time>")
+        path = workspace / "config.json"
         if not path.is_file() or not (workspace / "_meta.json").is_file():
             parser.error("Not a saved main40 run")
         judge = json.loads(path.read_text())["judge"]

@@ -10,6 +10,7 @@ from packaging.specifiers import InvalidSpecifier, SpecifierSet
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from chemistry_toolbox.src.models import ResourceLimits
+from .response_policy import DEFAULT_TEXT_CHARS
 
 
 _SOFTWARE_ID = re.compile(r"^[a-z][a-z0-9_]*$")
@@ -145,19 +146,14 @@ class WorkspaceTextWriteRequest(BaseModel):
     overwrite: bool = False
 
 
-def _workspace_read_default() -> int:
-    from .response_policy import compact_enabled, DEFAULT_TEXT_CHARS
-    return DEFAULT_TEXT_CHARS if compact_enabled() else 100_000
-
-
 class WorkspaceTextReadRequest(BaseModel):
     """Read an existing UTF-8 workspace file with an explicit output limit."""
 
     model_config = ConfigDict(extra="forbid")
 
     path: str = Field(min_length=1, max_length=1000)
-    max_chars: int = Field(default_factory=_workspace_read_default, ge=1, le=2_000_000,
-        description="Defaults to 4000 characters in compact mode, 100000 in legacy; final response budget still applies.")
+    max_chars: int = Field(default=DEFAULT_TEXT_CHARS, ge=1, le=2_000_000,
+        description="Character limit; the response byte budget still applies.")
     offset: int = Field(default=0, ge=0, description="Zero-based Unicode character offset.")
     end_offset: int | None = Field(default=None, ge=0, description="Exclusive character end; used for exact range continuation.")
     start_line: int | None = Field(default=None, ge=1)

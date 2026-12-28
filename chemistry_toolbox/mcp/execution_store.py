@@ -110,7 +110,7 @@ class ExecutionStore:
 
     @classmethod
     def for_workspace(cls, *, run_id: str | None = None) -> "ExecutionStore":
-        value = run_id or os.environ.get("RESEARCHCHEMBENCH_RUN_ID") or "legacy"
+        value = run_id or os.environ.get("RESEARCHCHEMBENCH_RUN_ID") or "standalone"
         return cls(workspace_root(), run_id=value)
 
     @classmethod
@@ -174,9 +174,11 @@ class ExecutionStore:
         connection.execute(f"PRAGMA busy_timeout = {int(timeout * 1000)}")
         # Rollback journal avoids WAL mmap on the shared HDD. This is a
         # single-host store and still requires working POSIX locks/fsync.
-        if not self.read_only:
-            connection.execute("PRAGMA synchronous = FULL")
         try:
+            if self.read_only:
+                self._check_version(connection)
+            else:
+                connection.execute("PRAGMA synchronous = FULL")
             yield connection
             if connection.in_transaction:
                 connection.commit()
@@ -187,16 +189,19 @@ class ExecutionStore:
         finally:
             connection.close()
 
+    def _check_version(self, connection):
+        version = connection.execute("SELECT value FROM store_meta WHERE key = 'schema_version'").fetchone()
+        if not version or int(version[0]) != self.schema_version:
+            raise ValueError("Unsupported execution store schema")
+
     def _initialize(self) -> None:
         with self._connect() as connection:
-            connection.execute("CREATE TABLE IF NOT EXISTS store_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)")
-            version = connection.execute("SELECT value FROM store_meta WHERE key = 'schema_version'").fetchone()
-            if version and int(version[0]) > self.schema_version:
-                raise ValueError("execution store schema is newer than this installation")
-            if version and int(version[0]) == self.schema_version:
+            if connection.execute("SELECT 1 FROM sqlite_master WHERE type='table'").fetchone():
+                self._check_version(connection)
                 return
             connection.executescript(
-                """
+                f"""
+                BEGIN IMMEDIATE;
                 CREATE TABLE IF NOT EXISTS store_meta (
                     key TEXT PRIMARY KEY,
                     value TEXT NOT NULL
@@ -245,11 +250,9 @@ class ExecutionStore:
                     ON jobs(run_id, state);
                 CREATE INDEX IF NOT EXISTS events_run_idx
                     ON execution_events(run_id, sequence);
+                INSERT OR IGNORE INTO store_meta(key, value) VALUES('schema_version', '{self.schema_version}');
+                COMMIT;
                 """
-            )
-            connection.execute(
-                "INSERT OR REPLACE INTO store_meta(key, value) VALUES('schema_version', ?)",
-                (str(self.schema_version),),
             )
 
     @staticmethod

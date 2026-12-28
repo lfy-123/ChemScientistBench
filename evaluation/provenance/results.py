@@ -72,7 +72,7 @@ def _agent_usage(workspace: Path) -> dict[str, Any]:
 def published_score(workspace):
     summary = _load_json(workspace / "scores/summary.json")
     if not summary.get("means"):
-        return _load_json(workspace / "_score.json")
+        return {}
     if sum(map(len, summary["judges"].values())) == 1:
         return _load_json(next((workspace / "scores").glob("*/round_*.json")))
     return {**summary, "score_max": 100, "normalized_score": summary["score"] / 100,
@@ -81,16 +81,11 @@ def published_score(workspace):
 
 
 def read_scoring_status(workspace):
-    """One read-only interpretation for reports, CLI and Web, including old runs."""
+    """Shared scoring status for reports, CLI and Web."""
     workspace = Path(workspace)
     published = published_score(workspace)
-    latest = (_load_json(control_directory(workspace, workspace.name) / "scoring_attempt.json")
-              or _load_json(workspace / "_scoring_attempt.json") or published)
-    if latest.get("evaluation_status") == "preparing" and latest.get("scoring_directory"):
-        state = _load_json(Path(latest["scoring_directory"]) / "state.json")
-        latest = {**latest, **state, "evaluation_status": state.get("status", "preparing")}
-    status = latest.get("evaluation_status") or latest.get("status") or (
-        "judge_error" if latest.get("error") or latest.get("parse_error") else "scored" if latest else "not_started")
+    latest = _load_json(control_directory(workspace, workspace.name) / "scoring_attempt.json") or published
+    status = latest.get("evaluation_status") or latest.get("status", "not_started")
     return {"evaluation_status": status, "evaluation_reason": latest.get("evaluation_reason") or latest.get("error"),
             "provider_error": latest.get("provider_error"),
             "latest_attempt": latest.get("score_id"), "published_score": published.get("score_id"),
@@ -99,7 +94,7 @@ def read_scoring_status(workspace):
             "evaluated_outcome": latest.get("evaluated_outcome", "undetermined"),
             "whole_case_verdict": latest.get("whole_case_verdict"),
             "judge_usage": latest.get("judge_usage"), "evidence_coverage": latest.get("evidence_coverage"),
-            "validation": "current" if latest.get("score_id") else "legacy_unvalidated" if latest else "unavailable"}
+            "validation": "current" if latest.get("score_id") else "unavailable"}
 
 
 def _known_sum(values):
@@ -118,7 +113,7 @@ def run_completion_status(meta):
     if termination:
         return "incomplete"
     if state == "completed":
-        return "complete"  # Legacy summaries may not record a termination event.
+        return "complete"
     if state in {"failed", "cancelled", "budget_exhausted", "timeout", "stopped",
                  "suspended_infrastructure", "recovery_blocked", "preflight_failed"}:
         return "incomplete"
@@ -174,7 +169,7 @@ def build_workspace_results(workspace: str | Path) -> dict[str, Any]:
         "criteria": score.get("criteria", []),
         "scientific_conclusions": score.get("scientific_conclusions", []),
         "rationale": score.get("rationale"),
-        "error": score.get("error") or score.get("parse_error"),
+        "error": score.get("error"),
         "score_id": score.get("score_id"),
         "whole_case_verdict": score.get("whole_case_verdict"),
     }
@@ -270,12 +265,7 @@ def build_workspace_results(workspace: str | Path) -> dict[str, Any]:
         },
         "artifacts": {
             "meta": "_meta.json",
-            "score": "scores/summary.json" if (root / "scores/summary.json").is_file() else "_score.json" if score else None,
-            "score_history": (
-                "_score_history.jsonl"
-                if (root / "_score_history.jsonl").is_file()
-                else None
-            ),
+            "score": "scores/summary.json" if score else None,
             "live_progress": log_ref("_live_progress.log"),
             "model_io": log_ref("_model_io.jsonl"),
             "tool_trace": log_ref("_tool_trace.jsonl"),

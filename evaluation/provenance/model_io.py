@@ -41,9 +41,7 @@ def _tool_catalog_delivery(workspace: Path) -> str:
             meta = {}
         if meta.get("tool_discovery_mode") == "progressive":
             return "progressive_mcp_discovery"
-        if meta.get("tool_discovery_mode") == "full":
-            return "eager_full_mcp_tools"
-    return "legacy_or_unspecified"
+    return "unspecified"
 
 
 def _redact_text(value: str) -> str:

@@ -1334,6 +1334,20 @@ def _multiwfn_wavefunction_analysis(action_id: str, request: dict[str, Any]) -> 
     )
 
 
+def validate_surface_settings(settings: dict[str, Any]) -> tuple[list[float], float]:
+    cutoffs = settings["cutoffs_au"]
+    if not isinstance(cutoffs, list) or not 1 <= len(cutoffs) <= 100:
+        raise ValueError("cutoffs_au must be a JSON array of 1 to 100 numbers")
+    if any(type(value) not in (int, float) or not 0 < value < 0.1 for value in cutoffs):
+        raise ValueError("Every density cutoff must be finite and between 0 and 0.1 a.u.")
+    if len(set(cutoffs)) != len(cutoffs):
+        raise ValueError("cutoffs_au must not contain duplicate values")
+    spacing = settings["grid_spacing_bohr"]
+    if type(spacing) not in (int, float) or not 0.02 <= spacing <= 1.0:
+        raise ValueError("grid_spacing_bohr must be between 0.02 and 1.0")
+    return cutoffs, float(spacing)
+
+
 def _multiwfn_isodensity_surface(request: dict[str, Any]) -> dict[str, Any]:
     inputs, _method, settings = request_parts(request)
     source = resolve_input_file(inputs["density_file"])
@@ -1355,50 +1369,7 @@ def _multiwfn_isodensity_surface(request: dict[str, Any]) -> dict[str, Any]:
             "Molden/47 wavefunctions or a cube density grid"
         )
 
-    raw_cutoffs = settings["cutoffs_au"]
-    normalized_cutoff_string = isinstance(raw_cutoffs, str)
-    if normalized_cutoff_string:
-        raw_cutoffs = [
-            item for item in re.split(r"[,\s]+", raw_cutoffs.strip()) if item
-        ]
-    if not isinstance(raw_cutoffs, (list, tuple)) or not raw_cutoffs:
-        raise ValueError(
-            "cutoffs_au must be a non-empty JSON array of numbers; a comma-separated "
-            "numeric string is accepted only as a compatibility input"
-        )
-    if len(raw_cutoffs) > 100:
-        raise ValueError("cutoffs_au accepts at most 100 explicit values per Action")
-    cutoffs: list[float] = []
-    for value in raw_cutoffs:
-        cutoff = float(value)
-        if not math.isfinite(cutoff) or cutoff <= 0 or cutoff >= 0.1:
-            raise ValueError("Every density cutoff must be finite and between 0 and 0.1 a.u.")
-        if cutoff in cutoffs:
-            raise ValueError("cutoffs_au must not contain duplicate values")
-        cutoffs.append(cutoff)
-    canonical_spacing_supplied = "grid_spacing_bohr" in settings
-    legacy_spacing_supplied = "grid_spacing_angstrom" in settings
-    if canonical_spacing_supplied and legacy_spacing_supplied:
-        raise ValueError(
-            "Supply exactly one of grid_spacing_bohr or the deprecated "
-            "grid_spacing_angstrom compatibility alias"
-        )
-    if canonical_spacing_supplied:
-        spacing_bohr = float(settings["grid_spacing_bohr"])
-        spacing_input_field = "grid_spacing_bohr"
-    elif legacy_spacing_supplied:
-        # Compatibility promise: old requests already used this numeric value as
-        # bohr.  Preserve that behavior while reporting the physical unit honestly.
-        spacing_bohr = float(settings["grid_spacing_angstrom"])
-        spacing_input_field = "grid_spacing_angstrom"
-    else:
-        raise ValueError(
-            "calculate_electron_isodensity_surface requires grid_spacing_bohr; "
-            "legacy calls may instead supply deprecated grid_spacing_angstrom"
-        )
-    if not math.isfinite(spacing_bohr) or spacing_bohr < 0.02 or spacing_bohr > 1.0:
-        raise ValueError("grid_spacing_bohr must be between 0.02 and 1.0")
-
+    cutoffs, spacing_bohr = validate_surface_settings(settings)
     directory = output_directory("calculate_electron_isodensity_surface", "multiwfn")
     staged = directory / source.name
     shutil.copy2(source, staged)
@@ -1480,7 +1451,7 @@ def _multiwfn_isodensity_surface(request: dict[str, Any]) -> dict[str, Any]:
         "volume_unit": "angstrom^3",
         "grid_spacing_bohr": spacing_bohr,
         "grid_spacing_angstrom": spacing_bohr * BOHR_TO_ANGSTROM,
-        "grid_spacing_input_field": spacing_input_field,
+        "grid_spacing_input_field": "grid_spacing_bohr",
         "surfaces": rows,
         "failures": failures,
     }
@@ -1494,29 +1465,7 @@ def _multiwfn_isodensity_surface(request: dict[str, Any]) -> dict[str, Any]:
     common = {
         "artifact_files": artifacts,
         "backend_version": "2026.7.15",
-        "warnings": (
-            (
-                [f"{len(failures)} of {len(cutoffs)} requested cutoffs failed"]
-                if failures
-                else []
-            )
-            + (
-                [
-                    "action_settings.cutoffs_au was normalized from a numeric string; "
-                    "send a JSON array of numbers in new requests"
-                ]
-                if normalized_cutoff_string
-                else []
-            )
-            + (
-                [
-                    "action_settings.grid_spacing_angstrom is deprecated and its numeric "
-                    "value was interpreted in bohr for compatibility; use grid_spacing_bohr"
-                ]
-                if legacy_spacing_supplied
-                else []
-            )
-        ),
+        "warnings": [f"{len(failures)} of {len(cutoffs)} requested cutoffs failed"] if failures else [],
         "provenance": {
             "commands": commands,
             "menu_template": [
@@ -1525,12 +1474,8 @@ def _multiwfn_isodensity_surface(request: dict[str, Any]) -> dict[str, Any]:
             ],
             "grid_spacing_bohr": spacing_bohr,
             "grid_spacing_angstrom": spacing_bohr * BOHR_TO_ANGSTROM,
-            "grid_spacing_input_field": spacing_input_field,
-            "cutoffs_input_form": (
-                "normalized_numeric_string"
-                if normalized_cutoff_string
-                else "json_number_array"
-            ),
+            "grid_spacing_input_field": "grid_spacing_bohr",
+            "cutoffs_input_form": "json_number_array",
             "parallel_threads": cores,
             "source_density_file": relative_workspace_path(source),
             "required_citations": [
@@ -3508,7 +3453,7 @@ def _vibrations(request: dict[str, Any]) -> dict[str, Any]:
                          "the geometry recorded with the native Hessian. Do not label it with an unrelated structure.")
     source = structure_dict(source)
     for field in ("charge", "multiplicity"):
-        if field not in source or source.get("electronic_state_sources", {}).get(field) == "legacy_default":
+        if field not in source or source.get("electronic_state_sources", {}).get(field) == "unspecified":
             raise ValueError(f"Hessian source lacks a recorded {field}; supply the actual calculation state")
     require_same_structure(source, inputs["structure"], label="Hessian/structure")
     # The matrix and normal modes stay in the source Cartesian frame.

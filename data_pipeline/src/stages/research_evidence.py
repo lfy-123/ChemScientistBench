@@ -18,35 +18,6 @@ def source_aliases(blocks):
     return {f"E{i:04d}": b["evidence_id"] for i, b in enumerate(blocks, 1)}
 
 
-def cited_evidence_ids(contract):
-    """Include domain/author claims and identity reconciliation, not only results."""
-    cited = set()
-    def collect(value):
-        if isinstance(value, dict):
-            for key, item in value.items():
-                if key.endswith("evidence_ids") and isinstance(item, list):
-                    cited.update(item)
-                else:
-                    collect(item)
-        elif isinstance(value, list):
-            for item in value:
-                collect(item)
-    collect(contract)
-    return cited
-
-
-def review_evidence(blocks, contract, images):
-    """Give the verifier every cited source and neighboring context, without long unrelated SI."""
-    cited = cited_evidence_ids(contract) | {item["evidence_id"] for item in images}
-    selected = {i for i, block in enumerate(blocks) if block["evidence_id"] in cited}
-    for i in list(selected):
-        for neighbor in (i - 1, i + 1):
-            if (0 <= neighbor < len(blocks) and
-                blocks[neighbor].get("document_id") == blocks[i].get("document_id")):
-                selected.add(neighbor)
-    return [block for i, block in enumerate(blocks) if i in selected]
-
-
 def translate_source_ids(value, mapping):
     """Only translate source-reference fields, never chemical labels or prose."""
     if isinstance(value, list):

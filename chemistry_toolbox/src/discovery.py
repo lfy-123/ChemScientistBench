@@ -172,7 +172,7 @@ def _provider_contract(
         ),
         "validation_level": backend.validation_levels.get(action_id),
         "electronic_state_contract": {"model": backend.electronic_state_model,
-            "policy": os.environ.get("RESEARCHCHEMBENCH_ELECTRONIC_STATE_POLICY", "legacy"),
+            "policy": "strict",
             "explicit_fields": ["method_spec.charge", "method_spec.multiplicity"],
             "note": "A strict finite-molecular calculation requires declared state in method_spec or its structure. Overrides are reported; unknown state is not guessed."},
         "resource_constraints": dict(backend.resource_constraints),
@@ -485,10 +485,6 @@ def _field_type(field_name: str, *, section: str) -> dict[str, Any]:
             "maximum_items": 100,
             "value_range": {"exclusive_minimum": 0.0, "exclusive_maximum": 0.1},
             "example": [0.001, 0.0015, 0.002],
-            "compatibility_input": (
-                "A comma-separated numeric string is normalized for compatibility, but new "
-                "requests should always send a JSON array of numbers."
-            ),
         }
     if field_name == "vibrations":
         return {"type": "FrequencyResult | ArtifactRef"}
@@ -797,16 +793,6 @@ def _action_request_contract(
                     reference=backend.method_schema,
                     metadata=registered_by_section["method_spec"],
                 ),
-                # Compatibility alias retained for clients written against the
-                # original discovery schema name.
-                "optional_with_enumerated_values": _field_contracts(
-                    optional_methods,
-                    section="method_spec",
-                    required=False,
-                    choices=method_choices,
-                    reference=backend.method_schema,
-                    metadata=registered_by_section["method_spec"],
-                ),
             },
             "action_settings": {
                 "required": _field_contracts(
@@ -818,14 +804,6 @@ def _action_request_contract(
                     metadata=registered_by_section["action_settings"],
                 ),
                 "optional_documented": _field_contracts(
-                    optional_settings,
-                    section="action_settings",
-                    required=False,
-                    choices=setting_choices,
-                    reference=backend.method_schema,
-                    metadata=registered_by_section["action_settings"],
-                ),
-                "optional_with_enumerated_values": _field_contracts(
                     optional_settings,
                     section="action_settings",
                     required=False,

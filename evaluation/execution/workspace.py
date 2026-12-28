@@ -86,14 +86,10 @@ class WorkspaceLifecycleMixin:
                 "Use the supplied research plan as your primary approach. Explain any necessary "
                 "changes and their impact, and support your conclusions with newly generated evidence."
             )
-        elif task_type == "autonomous_research":
+        else:
             default_mode_description = (
                 "The scientific objective and public boundaries are fixed; choose and justify "
                 "a valid workflow without access to the private reference."
-            )
-        else:
-            default_mode_description = (
-                "The objective is fixed, while scientific planning and execution remain autonomous."
             )
         return INSTRUCTIONS_TEMPLATE.format(
             agent_network_policy=("Autonomous Internet access is enabled for this run." if self.agent_allow_internet else
@@ -110,8 +106,6 @@ class WorkspaceLifecycleMixin:
             required_deliverables="\n".join(deliverable_lines),
             toolbox_overview=toolbox_overview(
                 persistent=self.recovery_enabled or self.agent.get("kind") == "external",
-                discovery_mode=self.tool_discovery_mode,
-                include_health=True,
                 snapshot=(
                     json.loads((self.workspace / "_toolbox_catalog.json").read_text(encoding="utf-8"))
                     if (self.workspace / "_toolbox_catalog.json").is_file()
@@ -157,7 +151,6 @@ class WorkspaceLifecycleMixin:
 
         catalog = catalog_snapshot(
             include_health=True,
-            discovery_mode=self.tool_discovery_mode,
             resource_budget=self.resource_budget_record(),
             visibility=visibility_for_task(self.paper_id),
         )
@@ -174,10 +167,9 @@ class WorkspaceLifecycleMixin:
             self._build_instructions() + f"\nResearch time budget: {self.timeout_seconds} seconds of computation and inference (overlaps counted once). API failures and pauses do not count.\n",
             encoding="utf-8",
         )
-        if self.tool_response_profile == "compact_v1":
-            from chemistry_toolbox.mcp.response_policy import context_reading_instructions
-            with self.instructions_path.open("a", encoding="utf-8") as handle:
-                handle.write("\n" + context_reading_instructions() + "\n")
+        from chemistry_toolbox.mcp.response_policy import context_reading_instructions
+        with self.instructions_path.open("a", encoding="utf-8") as handle:
+            handle.write("\n" + context_reading_instructions() + "\n")
         if self.recovery_enabled:
             with self.instructions_path.open("a", encoding="utf-8") as handle:
                 handle.write("\n## Persistent execution\nUse a stable submission_key for each intended computation (native, analysis, or Action). Reuse that key only for a communication retry; changed inputs or a new scientific attempt require a new key. Actions return an asynchronous job_id. Use lookup_execution_submission and list_execution_jobs after disconnection, then wait/collect the original job. Batch item identities are retained. Never resubmit solely because a response was lost. collect_execution_job returns a stable result_receipt_id; acknowledge_execution_result records that you have observed it. Consumed effective research time and model response usage are preserved across recovery; API failures and pauses do not consume research time.\n")
@@ -185,7 +177,7 @@ class WorkspaceLifecycleMixin:
             with self.instructions_path.open("a", encoding="utf-8") as handle:
                 handle.write("\n## Managed execution\nAll roles share one run, deadline and computation budget. Use a stable submission_key for each intended native, analysis or Action computation; prefix keys with a role identifier to avoid collisions. Reuse a key only for a communication retry with identical inputs. Actions return asynchronous job IDs; wait/collect their results before finishing. Lookup existing submissions after a tool connection failure instead of duplicating work. Agent session resume is not supported. Returning with active jobs fails final validation and cancels those jobs.\n")
         with self.instructions_path.open("a", encoding="utf-8") as handle:
-            handle.write("\nElectronic state policy: " + self.electronic_state_policy + ". Molecular quantum calculations require a declared charge and spin in strict mode. Supply method_spec.charge and method_spec.multiplicity (or the backend's declared spin field), or a structure with explicit state. Unrecognized free-form XYZ comments do not establish electronic state. Inspect execution_feedback for effective values and their sources.\n")
+            handle.write("\nElectronic state policy: strict. Molecular quantum calculations require a declared charge and spin in strict mode. Supply method_spec.charge and method_spec.multiplicity (or the backend's declared spin field), or a structure with explicit state. Unrecognized free-form XYZ comments do not establish electronic state. Inspect execution_feedback for effective values and their sources.\n")
         if self.agent.get("kind") == "antigravity":
             self._agent_environment()
         catalog_path = self.workspace / "_toolbox_catalog.json"
@@ -203,7 +195,7 @@ class WorkspaceLifecycleMixin:
         if self.recovery_enabled:
             from .recovery import freeze_runner
             freeze_runner(self)
-        elif self.archive_policy == "indexed" or self.agent.get("kind") == "external" or self._task_source is not None:
+        else:
             from .recovery import freeze_task_snapshot
             freeze_task_snapshot(self)
         if self.agent.get("kind") == "external":

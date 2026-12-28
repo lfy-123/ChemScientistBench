@@ -8,7 +8,6 @@ ITEM_FIELDS = {
     "id", "kind", "max_score", "description", "rule_ids", "evidence_ids",
     "required_for_success",
 }
-LEGACY_ITEM_FIELDS = ITEM_FIELDS | {"allow_need_review", "review_triggers"}
 
 
 def finite_number(value):
@@ -22,11 +21,6 @@ def nonblank(value):
 def string_list(value):
     return (isinstance(value, list) and bool(value)
             and all(nonblank(v) for v in value) and len(set(value)) == len(value))
-
-
-def required_conditions(rule):
-    """An unsplit authored criterion remains one condition, never a weaker summary."""
-    return rule.get("required_conditions", [{"id": rule["rule_id"], "description": rule["expected"]}])
 
 
 def validate_rubric(document):
@@ -44,7 +38,7 @@ def validate_rubric(document):
             raise ValueError("Unknown rule type")
         if not nonblank(rule.get("expected")):
             raise ValueError("Each rule requires an explicit outcome criterion")
-        conditions = required_conditions(rule)
+        conditions = rule.get("required_conditions")
         if (not isinstance(conditions, list) or not conditions
             or any(not isinstance(c, dict) or set(c) != {"id", "description"}
                    or not nonblank(c["id"]) or not nonblank(c["description"]) for c in conditions)
@@ -61,13 +55,8 @@ def validate_rubric(document):
         raise ValueError("Expected a nonempty final-outcome rubric")
     ids, used, total = set(), set(), Decimal(0)
     for item in items:
-        if not isinstance(item, dict) or set(item) not in (ITEM_FIELDS, LEGACY_ITEM_FIELDS):
+        if not isinstance(item, dict) or set(item) != ITEM_FIELDS:
             raise ValueError("Unexpected or missing rubric fields")
-        # Preserve the paired review annotations in archived rubrics without changing points.
-        if "review_triggers" in item:
-            triggers = item["review_triggers"]
-            if item["allow_need_review"] is not bool(triggers) or (triggers != [] and not string_list(triggers)):
-                raise ValueError("Invalid archived review annotations")
         if not nonblank(item["id"]) or item["id"] in ids:
             raise ValueError("Outcome IDs must be nonempty and unique")
         if item["kind"] != "conclusion":
@@ -88,7 +77,7 @@ def validate_rubric(document):
                 raise ValueError('Judged partial credit needs an explicit scientific basis on a nonnumeric rule')
             if 'components' in partial:
                 components = partial['components']
-                condition_ids = {c['id'] for c in required_conditions(rule)}
+                condition_ids = {c['id'] for c in rule["required_conditions"]}
                 if (not isinstance(components, list) or not components
                     or any(not isinstance(c, dict) or set(c) != {'id', 'max_score', 'description'}
                            or not nonblank(c['id']) or not nonblank(c['description'])
@@ -105,7 +94,7 @@ def validate_rubric(document):
             or not 0 < partial["score"] < item["max_score"]
             or not nonblank(partial.get("description"))
             or not string_list(partial.get("required_conditions"))
-            or set(partial["required_conditions"]) - {c["id"] for c in required_conditions(rule)}
+            or set(partial["required_conditions"]) - {c["id"] for c in rule["required_conditions"]}
         ):
             raise ValueError("Partial credit needs an authored score below full credit, known conditions and a scientific criterion")
         if type(item["required_for_success"]) is not bool:

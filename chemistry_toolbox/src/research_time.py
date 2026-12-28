@@ -1,10 +1,8 @@
 """Union of confirmed computation and inference, checkpointed every 60 seconds.
 
-Each process owns one atomic JSON file. SQLite is used only to import old timing
-once, before starting a new producer; it is never used by checkpoint workers.
+Each process owns one atomic JSON file.
 """
 import atexit
-import hashlib
 import json
 import os
 import sys
@@ -35,11 +33,7 @@ def union_seconds(intervals):
 
 
 def initialize(store, manifest=None):
-    """Import old intervals once at startup; never reset consumed time.
-
-    An old run must have no producers using the old SQLite writer when migrated.
-    Completed historical stores remain readable without migration via snapshot().
-    """
+    """Set or extend the budget without changing recorded activity."""
     directory = store.directory / 'research_time'
     path = directory / 'budget.json'
     if path.exists() and manifest is None:
@@ -48,26 +42,9 @@ def initialize(store, manifest=None):
         manifest = manifest if manifest is not None else store.get_record('run', 'manifest', {})
         if manifest and manifest.get('time_accounting') != POLICY:
             raise ValueError('Run has no effective-time ledger; use its saved runtime, not a reset budget')
-        if not path.exists():
-            rows = store.records('research_time')
-            if rows:
-                from chemistry_toolbox.src.recovery_io import process_identity
-                from chemistry_toolbox.src.execution_states import TERMINAL_STATES
-                if any(j['state'] not in TERMINAL_STATES | {'queued'} for j in store.list_jobs()):
-                    raise TimingUnavailable('Timing migration requires previous computation producers to stop')
-                for role in ('agent', 'manager'):
-                    owner = store.get_record(role, 'identity', {})
-                    if owner and process_identity(owner.get('pid'), owner).get('verified'):
-                        raise TimingUnavailable(f'Timing migration requires the previous {role} to stop')
-            encoded = json.dumps(rows, sort_keys=True).encode()
-            atomic_json(directory / 'producers' / 'imported.json', rows)
-            atomic_json(directory / 'migration.json', {'source': str(store.path),
-                'interval_count': len(rows), 'sha256': hashlib.sha256(encoded).hexdigest()})
         saved = json.loads(path.read_text()) if path.exists() else None
-        value = {'policy': POLICY, 'limit_seconds': manifest.get('config', {}).get('timeout_seconds')}
-        # Old ledgers used an absolute reminder even after a budget extension.
-        if saved is None or 'reporting_reserve_seconds' in saved:
-            value['reporting_reserve_seconds'] = REPORTING_RESERVE_SECONDS
+        value = {'policy': POLICY, 'limit_seconds': manifest.get('config', {}).get('timeout_seconds'),
+                 'reporting_reserve_seconds': REPORTING_RESERVE_SECONDS}
         if saved != value:
             atomic_json(path, value)
             current = _LEDGERS.get((os.getpid(), str(store.directory)))
@@ -99,7 +76,7 @@ def _read(directory, until=None):
     rows = [row for path in (directory / 'producers').glob('*.json')
             for row in json.loads(path.read_text()).values()]
     summary = _summary(rows, budget['limit_seconds'], until)
-    summary['reporting_reserve_seconds'] = budget.get('reporting_reserve_seconds')
+    summary['reporting_reserve_seconds'] = budget['reporting_reserve_seconds']
     return summary
 
 
@@ -207,14 +184,7 @@ def snapshot(store, *, until=None, cached=False):
     if cached:
         return ledger(store).status()
     flush(store)
-    directory = store.directory / 'research_time'
-    if (directory / 'budget.json').exists():
-        return _read(directory, until)
-    # Read-only historical reporting. All new writes use the file ledger.
-    manifest = store.get_record('run', 'manifest', {})
-    if manifest and manifest.get('time_accounting') != POLICY:
-        raise ValueError('Run has no effective-time ledger; use its saved runtime, not a reset budget')
-    return _summary(store.records('research_time').values(), manifest.get('config', {}).get('timeout_seconds'), until)
+    return _read(store.directory / 'research_time', until)
 
 
 def exhausted(store):
@@ -227,8 +197,6 @@ def reporting_due(timing):
     if remaining is None or remaining <= 0:
         return False
     reserve = timing.get('reporting_reserve_seconds', REPORTING_RESERVE_SECONDS)
-    if reserve is None:
-        return timing['used_seconds'] >= 94 * 3600
     return remaining <= min(reserve, timing['limit_seconds'] / 2)
 
 

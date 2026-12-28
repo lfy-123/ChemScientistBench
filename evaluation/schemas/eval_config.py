@@ -57,7 +57,6 @@ def load_yaml(path: Path) -> dict[str, Any]:
         raise EvalConfigError("Evaluation config must be a YAML mapping")
     if "agent_definitions" in value:
         # SafeLoader otherwise silently overwrites duplicate registrations.
-        # Keep legacy YAML semantics for configs without external definitions.
         root = yaml.compose(content)
         definitions = [node for key, node in root.value if key.value == "agent_definitions"]
         if len(definitions) != 1:
@@ -79,25 +78,12 @@ def _normalize_list(value: Any, *, name: str) -> list[str]:
 
 
 def resolve_task_repository(config: dict[str, Any], *, config_dir: Path) -> TaskRepository:
-    """Explicit final-package selection without changing canonical discovery."""
     source = config.get("task_source")
     if source is None:
         return TaskRepository()
-    if isinstance(source, dict) and source.get("kind") == "main40" and set(source) == {"kind", "root"}:
-        return TaskRepository([config_dir / source["root"]])
-    if not isinstance(source, dict) or source.get("kind") != "final_verified" or set(source) != {"kind", "root"}:
-        raise EvalConfigError("task_source requires kind=final_verified and root")
-    root = source["root"]
-    tasks = config.get("tasks")
-    if not isinstance(root, str) or not root.strip():
-        raise EvalConfigError("task_source.root must be a path")
-    if not isinstance(tasks, list) or not tasks or any(
-        not isinstance(t, dict) or not isinstance(t.get("paper_id"), str) or not isinstance(t.get("task_type"), str)
-        for t in tasks
-    ):
-        raise EvalConfigError("final_verified requires an explicit nonempty tasks list; tasks: all is not allowed")
-    return TaskRepository.from_final(config_dir / Path(root).expanduser(),
-                                     approved_tasks=[(t["task_type"], t["paper_id"]) for t in tasks])
+    if not isinstance(source, dict) or source.get("kind") != "main40" or set(source) != {"kind", "root"}:
+        raise EvalConfigError("task_source requires kind=main40 and root")
+    return TaskRepository([config_dir / source["root"]])
 
 
 def resolve_specs(config: dict[str, Any], *, agent_registry=None, task_repository=None) -> list[RunSpec]:

@@ -24,7 +24,7 @@ DEFAULT_QUERIES = TOOLBOX_ROOT / "config" / "action_search_evaluation.json"
 
 def evaluate(query_path: Path, *, retrieval_mode: str = "hybrid", cutoff: int = 5):
     cases = json.loads(query_path.read_text(encoding="utf-8"))
-    snapshot = catalog_snapshot(include_health=False, discovery_mode="progressive")
+    snapshot = catalog_snapshot(include_health=False)
     rows = []
     for case in cases:
         relevant = set(case["relevant"])

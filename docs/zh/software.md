@@ -42,7 +42,7 @@ bash scripts/run_main40.sh --dry-run
 
 | 检查 | 预期结果 |
 |---|---|
-| `scripts/setup.sh` | 输出 `Setup passed`，验证两种 MCP 工具发现模式和 7 项示例计算。明细在 `.cache/runtime/verification.json`。 |
+| `scripts/setup.sh` | 输出 `Setup passed`，验证 MCP 渐进式工具发现和 7 项示例计算。明细在 `.cache/runtime/verification.json`。 |
 | 仅公开组件 | 查看本机可用后端。若未提供 Gaussian、Multiwfn、ORCA 或 VASP，依赖相应软件的操作将不可用。 |
 | `--full` | **48/48** 个后端、**8/8** 项注册资源通过检查。 |
 | 任务预检 | **80** 条就绪记录，不调用科研模型和裁判。 |

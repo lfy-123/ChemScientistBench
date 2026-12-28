@@ -11,11 +11,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from chemistry_toolbox.src.catalog import (
-    resolve_tool_discovery_mode,
-)
 from chemistry_toolbox.src.distributed_pool import pool_snapshot
-from chemistry_toolbox.src.recovery_io import log_dir
 
 from ..repository import (
     TaskRepository,
@@ -89,7 +85,6 @@ class TaskRunner(
         report_reserve: int = DEFAULT_REPORT_RESERVE,
         completion_check_enabled: bool = False,
         completion_check_threshold_hours: float = 5,
-        tool_discovery_mode: str | None = None,
         live_progress: bool = DEFAULT_LIVE_PROGRESS,
         progress_console: bool = DEFAULT_PROGRESS_CONSOLE,
         progress_max_chars: int = DEFAULT_PROGRESS_MAX_CHARS,
@@ -110,10 +105,6 @@ class TaskRunner(
         auto_compact_token_limit: int | None = None,
         max_tokens: int | None = None,
         model_wait_strategy: str = "provider_default",
-        feedback_schema_version: int = 2,
-        tool_response_profile: str = "compact_v1",
-        native_input_validation_policy: str = "advisory",
-        archive_policy: str = "indexed",
         agent_allow_internet: bool | None = None,
         progress_interval: int = 5,
         _saved_identity: dict | None = None,
@@ -177,27 +168,16 @@ class TaskRunner(
         if completion_check_enabled and (not self.recovery_enabled or self.agent.get('kind') not in {'codex', 'claude', 'antigravity'}):
             raise ValueError('completion_check requires a recoverable native CLI agent')
         self._frozen_config = (_saved_identity or {}).get("config")
-        # Tool listings contribute to the frozen MCP hash, even for wait-only servers.
-        self._legacy_mcp_listing = _saved_identity is not None and "mcp_listing_version" not in _saved_identity
-        saved_config = (_saved_identity or {}).get("config", {})
-        self.agent_allow_internet = (saved_config.get('agent_allow_internet', False) if _saved_identity else
-            agent_allow_internet if agent_allow_internet is not None else os.environ.get('RCB_AGENT_ALLOW_INTERNET', '0') == '1')
+        self.agent_allow_internet = (agent_allow_internet if agent_allow_internet is not None
+                                     else os.environ.get('RCB_AGENT_ALLOW_INTERNET', '0') == '1')
         if type(self.agent_allow_internet) is not bool:
             raise ValueError('agent_allow_internet must be a boolean')
         self.model_wait_strategy = model_wait_strategy
-        self.feedback_schema_version = feedback_schema_version if not _saved_identity else saved_config.get("feedback_schema_version", 1)
-        self.tool_response_profile = tool_response_profile if not _saved_identity else saved_config.get("tool_response_profile", "legacy")
-        if self.tool_response_profile not in {"legacy", "compact_v1"}:
-            raise ValueError("unsupported tool_response_profile")
-        self.native_input_validation_policy = native_input_validation_policy if not _saved_identity else saved_config.get("native_input_validation_policy", "legacy")
-        self.archive_policy = archive_policy if not _saved_identity else saved_config.get("archive_policy", "legacy")
         self.progress_interval = int(progress_interval)
         if model_wait_strategy not in {"provider_default", "host_event_wait", "host_heartbeat_wait"}:
             raise ValueError("unsupported model_wait_strategy")
-        if self.feedback_schema_version not in {1, 2} or self.native_input_validation_policy not in {"legacy", "advisory"}:
-            raise ValueError("unsupported feedback or native input policy")
-        if self.archive_policy not in {"legacy", "indexed"} or self.progress_interval < 1:
-            raise ValueError("invalid archive_policy or progress_interval")
+        if self.progress_interval < 1:
+            raise ValueError("progress_interval must be positive")
         self._wait_capability = None
         self._provider_diagnostics = None
         self.max_tokens = max_tokens
@@ -216,19 +196,20 @@ class TaskRunner(
                 raise ValueError("Codex base URL must be an HTTP(S) URL without embedded credentials")
             if not parsed.path:
                 self.codex_base_url = self.codex_base_url.rstrip("/") + "/v1"
-            self.codex_reasoning_effort = codex_reasoning_effort or os.environ.get("RCB_CODEX_REASONING_EFFORT", "high")
+            self.codex_reasoning_effort = codex_reasoning_effort or os.environ.get("RCB_CODEX_REASONING_EFFORT", "medium")
             self.agent["model"] = self.codex_model
             from .wait_policy import probe_cli
             self._provider_diagnostics = probe_cli(self.agent["executable"])
             self.agent["executable"] = self._provider_diagnostics["resolved_executable"]
         if self.agent.get("kind") == "claude":
-            if claude_effort not in {None, "medium", "high"}:
+            claude_effort = claude_effort or os.getenv("CLAUDE_CODE_EFFORT_LEVEL") or "medium"
+            if claude_effort not in {"medium", "high"}:
                 raise ValueError("claude_effort must be high or medium")
             self.claude_effort = claude_effort
             self.agent["model"] = provider.get("ANTHROPIC_MODEL") or os.getenv("ANTHROPIC_MODEL", "")
         if self.agent.get("kind") == "antigravity":
             self.antigravity_model = antigravity_model or provider.get("RCB_ANTIGRAVITY_MODEL") or os.getenv("RCB_ANTIGRAVITY_MODEL", "gemini-3.8-flash-tiered")
-            self.antigravity_effort = (antigravity_effort or "high").lower()
+            self.antigravity_effort = (antigravity_effort or "medium").lower()
             if self.antigravity_effort not in {"high", "medium"}:
                 raise ValueError("antigravity_effort must be high or medium")
             self.agent["model"] = self.antigravity_model
@@ -238,13 +219,12 @@ class TaskRunner(
             if self._provider_diagnostics["stdout"] != VERSION:
                 raise ProviderPreflightError("Antigravity requires CLI " + VERSION, self._provider_diagnostics)
             self.agent["executable"] = self._provider_diagnostics["resolved_executable"]
-        # Resume uses the saved policy, including legacy runs with no overrides.
         for name, value, variable in (
             ("context_window_tokens", context_window_tokens, "RCB_CONTEXT_WINDOW_TOKENS"),
             ("auto_compact_token_limit", auto_compact_token_limit, "RCB_AUTO_COMPACT_TOKEN_LIMIT"),
         ):
-            value = saved_config.get(name) if _saved_identity else (
-                value if value is not None else os.environ.get(variable))
+            if not _saved_identity and value is None:
+                value = os.environ.get(variable)
             setattr(self, name, int(value) if value is not None else None)
         window, threshold = self.context_window_tokens, self.auto_compact_token_limit
         if (window is None) != (threshold is None):
@@ -308,13 +288,12 @@ class TaskRunner(
         if int(timeout_seconds) < 1 or int(max_turns) < 1 or (max_tokens is not None and int(max_tokens) < 1):
             raise ValueError("run timeout, turn budget and token budget must be positive")
         self.max_turns = int(max_turns)
-        self.report_reserve = saved_config.get('report_reserve', 0) if _saved_identity else report_reserve
+        self.report_reserve = report_reserve
         if type(self.report_reserve) is not int or self.report_reserve < 0:
             raise ValueError('report_reserve must be a nonnegative integer')
-        if (not _saved_identity and self.report_reserve >= self.max_turns
+        if (self.report_reserve >= self.max_turns
                 and self.agent["kind"] in {"codex", "claude", "antigravity"}):
             raise ValueError('report_reserve must be smaller than max_turns; use 0 to disable the response reserve')
-        self.tool_discovery_mode = resolve_tool_discovery_mode(tool_discovery_mode)
         self.live_progress = bool(live_progress)
         self.progress_console = bool(progress_console)
         self.progress_max_chars = max(80, int(progress_max_chars))
@@ -331,12 +310,8 @@ class TaskRunner(
             root = root / group
             self.run_id = f"{mode}-{task}_{self.timestamp}"
         self.workspace = root / self.run_id
-        self.electronic_state_policy = (_saved_identity.get("electronic_state_policy", "legacy") if _saved_identity
-                                        else os.environ.get("RESEARCHCHEMBENCH_ELECTRONIC_STATE_POLICY", "strict"))
-        if self.electronic_state_policy not in {"strict", "legacy"}:
-            raise ValueError("electronic_state_policy must be strict or legacy")
         self.meta_path = self.workspace / "_meta.json"
-        self.output_path = (log_dir(self.workspace) if _saved_identity else self.workspace / "logs") / "_agent_output.jsonl"
+        self.output_path = self.workspace / "logs" / "_agent_output.jsonl"
         self.instructions_path = self.workspace / "INSTRUCTIONS.md"
         self.final_message_path = self.workspace / "_final_message.txt"
         self.process: subprocess.Popen[str] | None = None
@@ -377,15 +352,10 @@ class TaskRunner(
             "report_reserve": self.report_reserve,
             "completion_check_enabled": self.completion_check_enabled,
             "completion_check_threshold_hours": self.completion_check_threshold_hours,
-            "tool_discovery_mode": self.tool_discovery_mode,
             "execution_mode": self.execution_mode,
             "recovery_enabled": self.recovery_enabled,
             "max_tokens": self.max_tokens,
             "model_wait_strategy": self.model_wait_strategy,
-            "feedback_schema_version": self.feedback_schema_version,
-            "tool_response_profile": self.tool_response_profile,
-            "native_input_validation_policy": self.native_input_validation_policy,
-            "archive_policy": self.archive_policy,
             "agent_allow_internet": self.agent_allow_internet,
             "progress_interval": self.progress_interval,
             "job_event_settle_seconds": self.job_event_settle_seconds,
@@ -401,7 +371,7 @@ class TaskRunner(
         if self.agent.get("kind") == "codex":
             config.update(codex_model=self.codex_model, codex_base_url=self.codex_base_url,
                           codex_reasoning_effort=self.codex_reasoning_effort)
-        if self.agent.get("kind") == "claude" and self.claude_effort is not None:
+        if self.agent.get("kind") == "claude":
             config["claude_effort"] = self.claude_effort
         if self.agent.get("kind") == "external":
             config["agent_definition"] = self.agent
@@ -416,9 +386,10 @@ class TaskRunner(
     def _run_manifest(self) -> dict[str, Any]:
         config = self._run_config()
         manifest = {
-            "schema_version": 1,
+            "schema_version": 2,
+            "mcp_listing_version": 2,
             "run_id": self.run_id,
-            "electronic_state_policy": self.electronic_state_policy,
+            "electronic_state_policy": "strict",
             "paper_id": self.paper_id,
             "task_type": self.task_type,
             "workspace": str(self.workspace.resolve()),
@@ -441,8 +412,6 @@ class TaskRunner(
                             model_budget_enforcement=self.agent["model_budget_enforcement"])
         if self._task_source is not None:
             manifest["task_source"] = self._task_source
-        if not self._legacy_mcp_listing:
-            manifest["mcp_listing_version"] = 2
         return manifest
 
     def _persist_run_manifest(self, **extra: Any) -> None:

@@ -25,12 +25,13 @@ from chemistry_toolbox.mcp.software_catalog import list_software
 from chemistry_toolbox.src.paths import CONFIG_ROOT
 
 
-def _require_success(name: str, result) -> None:
+def _require_success(name: str, result) -> dict:
     if getattr(result, "is_error", False):
         raise RuntimeError(f"MCP smoke call failed: {name}: {result}")
-    data = getattr(result, "data", None)
-    if isinstance(data, dict) and data.get("status") not in {"success", "partial_success"}:
+    data = json.loads(result.content[0].text)
+    if data.get("status") not in {"success", "partial_success"}:
         raise RuntimeError(f"MCP smoke call returned {data.get('status')}: {name}: {data}")
+    return data
 
 
 async def run(*, smoke: bool = False) -> None:
@@ -53,13 +54,12 @@ async def run(*, smoke: bool = False) -> None:
         waits = {tool.name for tool in await create_server(wait_only=True).list_tools()}
         if waits != {"wait_execution_jobs", "wait_execution_events"}:
             raise RuntimeError(f"Unexpected wait tools: {sorted(waits)}")
-        for mode in ("progressive", "full"):
-            server = create_server(discovery_mode=mode)
-            expected = set(public_server_spec(mode)["tools"])
-            tools = {tool.name for tool in await server.list_tools()}
-            if tools != expected:
-                raise RuntimeError(f"{mode}: missing={sorted(expected - tools)}, extra={sorted(tools - expected)}")
-            print(f"{mode}: {len(tools)} MCP tools, {len(action_specs())} Actions, {len(software)} software families")
+        server = create_server()
+        expected = set(public_server_spec()["tools"])
+        tools = {tool.name for tool in await server.list_tools()}
+        if tools != expected:
+            raise RuntimeError(f"missing={sorted(expected - tools)}, extra={sorted(tools - expected)}")
+        print(f"{len(tools)} MCP tools, {len(action_specs())} Actions, {len(software)} software families")
         if not smoke:
             return
         from fastmcp import Client
@@ -131,14 +131,16 @@ async def run(*, smoke: bool = False) -> None:
                 ),
             ]
             for name, arguments in calls:
-                _require_success(name, await client.call_tool(name, arguments))
+                _require_success(name, await client.call_tool(
+                    "execute_action", {"request": {"action_id": name, **arguments["request"]}}
+                ))
 
             open_trace = []
             result = await client.call_tool(
                 "inspect_software", {"request": {"software_id": "xtb"}}
             )
-            _require_success("inspect_software", result)
-            if not result.data["native_invocation_guides"]:
+            software = _require_success("inspect_software", result)
+            if not software["native_invocation_guides"]:
                 raise RuntimeError("xTB native invocation guide was not returned")
             open_trace.append("inspect_software")
 
@@ -172,18 +174,17 @@ async def run(*, smoke: bool = False) -> None:
                     }
                 },
             )
-            _require_success("submit_analysis_program", result)
+            submission = _require_success("submit_analysis_program", result)
             open_trace.append("submit_analysis_program")
-            job_id = result.data["job_id"]
+            job_id = submission["job_id"]
             job = None
             for _attempt in range(100):
                 result = await client.call_tool(
                     "get_execution_job",
                     {"request": {"job_id": job_id, "tail_chars": 1000}},
                 )
-                _require_success("get_execution_job", result)
+                job = _require_success("get_execution_job", result)
                 open_trace.append("get_execution_job")
-                job = result.data
                 if job["terminal"]:
                     break
                 await asyncio.sleep(0.05)
@@ -194,11 +195,11 @@ async def run(*, smoke: bool = False) -> None:
                 "collect_execution_job",
                 {"request": {"job_id": job_id, "tail_chars": 0}},
             )
-            _require_success("collect_execution_job", result)
+            collection = _require_success("collect_execution_job", result)
             open_trace.append("collect_execution_job")
             output = next(
                 item
-                for item in result.data["outputs"]
+                for item in collection["outputs"]
                 if item["job_relative_path"] == "open_result.json"
             )
             result = await client.call_tool(

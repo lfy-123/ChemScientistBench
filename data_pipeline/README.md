@@ -79,21 +79,7 @@ export RCB_BUILDER_API_KEY
 read -rsp "Builder API key: " RCB_BUILDER_API_KEY
 ```
 
-```bash
-mkdir -p .local
-```
-
-Create `.local/stage0607_exclusions.md` before building. The parser requires a nonempty list, consecutive numbering and a matching unique count. For a new project the template below uses a dummy ID. For an existing project list the actual papers already used.
-
-```markdown
-去重后共 **1 个 paper_id**。
-
-| 编号 | paper_id |
-| ---: | --- |
-| 1 | paper_0000000000000000 |
-```
-
-Replace only the `--paper` value in the command below with a Stage 05 candidate ID. Do not add that candidate to the exclusion list; IDs on that list are rejected.
+Replace the `--paper` value below with a Stage 05 candidate ID.
 
 ```bash
 bash scripts/run_pipeline.sh run-stage06-07 --source-run runs/current \

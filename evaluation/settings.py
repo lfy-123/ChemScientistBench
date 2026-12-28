@@ -38,9 +38,8 @@ def _configured_task_roots() -> tuple[Path, ...]:
 
 
 TASK_ROOTS = _configured_task_roots()
-RESULTS_ROOT = Path(os.environ.get("RESEARCHCHEMBENCH_RESULTS_ROOT") or PROJECT_ROOT / "workspaces").resolve()
 WORKSPACES_DIR = Path(
-    os.environ.get("RESEARCHCHEMBENCH_WORKSPACES_DIR", RESULTS_ROOT)
+    os.environ.get("RESEARCHCHEMBENCH_WORKSPACES_DIR") or PROJECT_ROOT / "workspaces"
 ).resolve()
 
 
@@ -49,13 +48,13 @@ def judge_model(judge: dict) -> str:
 
 
 DEFAULT_AGENT_TIMEOUT_SECONDS = int(
-    os.environ.get("RESEARCHCHEMBENCH_AGENT_TIMEOUT_SECONDS", "90000")
+    os.environ.get("RESEARCHCHEMBENCH_AGENT_TIMEOUT_SECONDS", "345600")
 )
 DEFAULT_MCP_TOOL_TIMEOUT_MS = int(
-    # Keep the client deadline five minutes beyond the toolbox's 96-hour
+    # Keep the client deadline one minute beyond the toolbox's 96-hour
     # walltime so a valid synchronous result is not misreported as a client
     # timeout.  Asynchronous native jobs return from submission immediately.
-    os.environ.get("RESEARCHCHEMBENCH_MCP_TOOL_TIMEOUT_MS", "345900000")
+    os.environ.get("RESEARCHCHEMBENCH_MCP_TOOL_TIMEOUT_MS", "345660000")
 )
 DEFAULT_COMPUTE_ACTION_TIMEOUT_SECONDS = int(
     os.environ.get("RESEARCHCHEMBENCH_COMPUTE_ACTION_TIMEOUT_SECONDS", "345600")
@@ -83,7 +82,7 @@ DEFAULT_JOB_EVENT_MAX_BATCH_SECONDS = int(
 )
 DEFAULT_JOB_REVIEW_SECONDS = int(os.environ.get("RESEARCHCHEMBENCH_JOB_REVIEW_SECONDS", "86400"))
 DEFAULT_JOB_WAIT_HEARTBEAT_SECONDS = int(
-    os.environ.get("RESEARCHCHEMBENCH_JOB_WAIT_HEARTBEAT_SECONDS", "3600")
+    os.environ.get("RESEARCHCHEMBENCH_JOB_WAIT_HEARTBEAT_SECONDS", "172800")
 )
 DEFAULT_JOB_INTERNAL_POLL_INTERVAL_SECONDS = int(
     os.environ.get("RESEARCHCHEMBENCH_JOB_INTERNAL_POLL_INTERVAL_SECONDS", "2")
@@ -120,16 +119,7 @@ except (FileNotFoundError, json.JSONDecodeError) as exc:
 
 
 
-def chemistry_server_specs(discovery_mode: str | None = None) -> list[dict]:
-    """Return one server over the complete catalog; only its discovery surface varies."""
+def chemistry_server_specs() -> list[dict]:
+    from chemistry_toolbox.mcp.profiles import public_server_spec
 
-    from chemistry_toolbox.mcp.profiles import (
-        public_server_spec,
-        selected_profile_names,
-    )
-
-    configured = os.environ.get("RESEARCHCHEMBENCH_MCP_PROFILES", "").strip()
-    if configured:
-        # Retained only as an installation/probe selection compatibility check.
-        selected_profile_names(configured)
-    return [public_server_spec(discovery_mode)]
+    return [public_server_spec()]

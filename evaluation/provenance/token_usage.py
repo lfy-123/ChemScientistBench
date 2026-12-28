@@ -120,7 +120,7 @@ def workspace_token_usage(workspace: str | Path) -> dict[str, Any]:
         "task_type": meta.get("task_type"),
         "run_id": meta.get("run_id"),
         "model": meta.get("model"),
-        "tool_discovery_mode": meta.get("tool_discovery_mode", "legacy_full"),
+        "tool_discovery_mode": meta.get("tool_discovery_mode"),
         "model_step_count": len(steps),
         "session_count": len(by_session),
         "cost": cost,

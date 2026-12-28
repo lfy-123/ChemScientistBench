@@ -49,7 +49,6 @@ class LiveProgressReporter:
     def __init__(
         self,
         workspace: Path,
-        run_id: str,
         *,
         enabled: bool = True,
         console: bool = False,
@@ -57,11 +56,6 @@ class LiveProgressReporter:
         stream: TextIO | None = None,
     ):
         self.workspace = Path(workspace)
-        # Retain the constructor argument for API compatibility and potential
-        # structured metadata use.  The log already lives inside this run's
-        # workspace, so repeating a long run id on every human-readable line
-        # adds noise without disambiguating the file.
-        self.run_id = run_id
         self.enabled = bool(enabled)
         self.console = bool(console)
         self.max_chars = max(MIN_PROGRESS_CHARS, int(max_chars))

@@ -47,8 +47,6 @@ def load_run_manifest(workspace: Path) -> dict[str, Any]:
             return manifest
     path = run_manifest_path(workspace)
     if not path.is_file():
-        path = Path(workspace) / "recovery" / "run.json"
-    if not path.is_file():
         raise RunRecoveryError(f"run manifest does not exist: {path}")
     try:
         value = json.loads(path.read_text(encoding="utf-8"))
@@ -112,7 +110,6 @@ def persist_runner(runner, extra):
     previous = store.get_record("run", "manifest", {})
     attempt = extra.pop("_attempt_record", None)
     record = {**previous, **runner._run_manifest(), **extra}
-    record["schema_version"] = 2
     record["recovery_enabled"] = runner.recovery_enabled
     if runner.agent.get("kind") == "antigravity":
         from .antigravity_adapter import session_home as antigravity_home
@@ -133,16 +130,11 @@ def persist_runner(runner, extra):
     from chemistry_toolbox.src.research_time import initialize
     initialize(store, record)
     write_run_manifest(runner.workspace, record)
-    if store.directory.parent != runner.workspace:
-        atomic_json(runner.workspace / "recovery" / "run.json", record)
 
 
 def locate_workspace(root: Path, run_id: str) -> Path:
-    from ..repository import RUN_PREFIXES
     ExecutionStore._validate_run_id(run_id)
-    candidates = [root, root / "runs" / run_id]
-    for prefix in (*RUN_PREFIXES, "runs/*/", "runs/cli_runs/*/"):
-        candidates.extend(root.glob(prefix + run_id))
+    candidates = [root, *root.glob(f"*/{run_id}")]
     matches = {path.resolve() for path in candidates if path.name == run_id and
                _manifest_matches(path, run_id)}
     if len(matches) > 1:
@@ -258,7 +250,7 @@ def restore_runner(cls, run_id, recovery_root, *, timeout_seconds=None, repair_h
                 raise RunRecoveryError("cancelled_resume_requires_idle_manager; retry after it stops") from exc
         manifest = store.get_record("run", "manifest")
         if not manifest or manifest.get("schema_version") != 2 or not manifest.get("recovery_enabled"):
-            raise RunRecoveryError("legacy_run_not_resumable")
+            raise RunRecoveryError("run_not_resumable")
         control = store.get_record("control", "current", {})
         if resume_cancelled and not _cancelled_resume_allowed(manifest, control):
             raise RunRecoveryError("resume_cancelled_requires_cancelled_run; usage budgets cannot be reopened")
@@ -286,7 +278,7 @@ def restore_runner(cls, run_id, recovery_root, *, timeout_seconds=None, repair_h
         if (repair_history or resume_cancelled) and agent.get("pid") and identity.get("alive"):
             raise RunRecoveryError("original_agent_not_proven_stopped")
         from chemistry_toolbox.src.research_time import snapshot
-        snapshot(store)  # Require the same recorded timing policy; never reset old runs.
+        snapshot(store)  # Require the recorded time budget before resuming.
         config = manifest["config"]
         if canonical_config_hash(config) != manifest["config_hash"]:
             raise RunRecoveryError("configuration_hash_mismatch")
@@ -307,7 +299,7 @@ def restore_runner(cls, run_id, recovery_root, *, timeout_seconds=None, repair_h
             runner.remaining_run_timeout_seconds()
         verify_frozen_runner(runner, store=store, manifest=manifest, refresh_probe=False)
         runner._resume_session_id = manifest.get("provider_session_id")
-        runner.attempt_id = manifest.get("attempt_id", "attempt_0001")
+        runner.attempt_id = manifest["attempt_id"]
         validate_session(runner)
         reconcile_usage(runner)
         history_record = None

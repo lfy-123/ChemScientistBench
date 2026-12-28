@@ -33,14 +33,8 @@ STAGE06_SYNTHESIS_PROMPT_VERSION = "author-computation-stage06/v17-paired-eviden
 
 
 def final_task_synthesis_instructions(*, paper_id: str, snapshot_hash: str,
-                                      max_tool_calls: int = 180, task_mode: str = "autonomous_research", paired_task: bool = False, **_: object) -> str:
-    mode = task_mode
-    from src.stages.submission_contract import TASK_MODES
-    if mode not in TASK_MODES:
-        raise ValueError("unsupported task mode")
-    mode_rules = ("Autonomous mode: expose only the problem and necessary neutral starting facts. Hide author mechanisms, intermediates, descriptors, computed answers and methods. The solver chooses hypotheses and research."
-                  if mode == "autonomous_research" else
-                  "Method-guided mode (method_guided): provide a source-supported primary plan in 'Author-provided scientific guidance'. Include candidate approaches and limitations but never source identifiers, target results, validated structures, reference conclusions or grading criteria. Require independent calculation, verification and interpretation. Explain necessary deviations and their impact. Write evaluation/method_guided_protocol.json with guidance_markdown (the complete public block) and statements [{protocol_id, statement, evidence_ids}]. Each statement must appear verbatim and have private source evidence.")
+                                      max_tool_calls: int = 180) -> str:
+    mode = "autonomous_research"
     paired_rules = """
 PAIRED TASK CONTRACT: construct ONE autonomous scientific core, not independent mode variants.
 The program derives the method-guided task by inserting the private guidance block before the
@@ -60,10 +54,10 @@ The guided solver uses this as the primary plan and explains necessary deviation
 impact. Never score protocol fidelity or require undisclosed methods.
 Do not add a scientific goal, input, reference, rubric, tolerance or deliverable only to method_guided.
 When either view is scientifically impossible, reject the paper; do not emit a lone task.
-""" if paired_task else ""
+"""
     return f"""You are the Stage06 source-grounded task Builder for `{paper_id}`.
 Requested mode `{mode}`, archetype `author_computation_grounded_research` is supported for this invocation.
-{mode_rules}
+Autonomous mode: expose only the problem and necessary neutral starting facts. Hide author mechanisms, intermediates, descriptors, computed answers and methods. The solver chooses hypotheses and research.
 {paired_rules}
 Immutable input snapshot: {snapshot_hash}. Tool budget: {max_tool_calls}.
 

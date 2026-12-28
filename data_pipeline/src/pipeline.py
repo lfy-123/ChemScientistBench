@@ -15,6 +15,7 @@ from src.contracts import (
     decision_counts,
     read_json,
     read_jsonl,
+    stage_run_status,
     write_json,
     write_jsonl,
 )
@@ -172,7 +173,6 @@ def _run_loaded_pipeline(
             state=state,
             config=config,
             clients=clients,
-            workspace=workspace,
             run_id=run_id,
             registry=registry,
             resume=resume,
@@ -183,7 +183,6 @@ def _run_loaded_pipeline(
             state=state,
             config=config,
             clients=clients,
-            workspace=workspace,
             run_id=run_id,
             registry=registry,
             resume=resume,
@@ -209,7 +208,6 @@ def _run_loaded_pipeline(
                 state=state,
                 config=config,
                 clients=clients,
-                workspace=workspace,
                 run_id=run_id,
                 registry=registry,
                 resume=resume,
@@ -273,7 +271,6 @@ def _run_loaded_pipeline(
         return _finish(result, config, workspace, registry)
     judge = run_stage07(
         build_records=builder["records"],
-        documents=aggregated["stage04"]["documents"],
         config={
             **config["stage07"],
             "pipeline_mode": str(config.get("pipeline_mode") or ""),
@@ -361,7 +358,7 @@ def _run_phase1_stage01(
                   if str(row.get("document_id")) not in retry_ids],
                 *stage01["attempts"],
             ]
-            _write_stage01_output(root, stage01, run_id)
+            _write_stage01_output(root, stage01)
             _write_microbatch_stage_cache(root, "stage01", hashes["stage01"], run_id,
                                          cacheable=True)
             # The existing hashes describe package inputs, not newly recovered
@@ -479,7 +476,7 @@ def _run_phase1_stage01(
             fresh.get("attempts") or [],
             run_id,
         )
-        _write_stage01_output(root, stage01, run_id)
+        _write_stage01_output(root, stage01)
         _write_microbatch_stage_cache(
             root,
             "stage01",
@@ -518,7 +515,7 @@ def _run_phase1_stage01(
     return output
 
 
-def _run_phase1_stage02(*, state, config, clients, workspace, run_id, registry=None, resume=None):
+def _run_phase1_stage02(*, state, config, clients, run_id, registry=None, resume=None):
     started_epoch = time.time()
     started = time.perf_counter()
     root = state["_phase1_root"]
@@ -616,7 +613,6 @@ def _run_phase1_stage03(
     state,
     config,
     clients,
-    workspace,
     run_id,
     registry=None,
     resume=None,
@@ -921,7 +917,7 @@ def _run_phase2_stage04(
     return output
 
 
-def _run_phase2_stage05(*, state, config, clients, workspace, run_id, registry=None, resume=None):
+def _run_phase2_stage05(*, state, config, clients, run_id, registry=None, resume=None):
     started_epoch = time.time()
     started = time.perf_counter()
     root = state["_phase2_root"]
@@ -1138,21 +1134,13 @@ def _aggregate_phase1(batch_results, package, workspace, run_id, stop_index):
         records = [row for batch in batch_results for row in batch[key]["records"]]
         stage_root = workspace / STAGE_DIRS[key]
         write_jsonl(stage_root / "decisions.jsonl", records)
-        stage_summary = {
-            "run_id": run_id,
-            "stage": key,
-            "papers": len(records),
-            "decisions": decision_counts(records),
-            "passed": sum(bool(row.get("passed")) for row in records),
-            "processing_errors": sum(row.get("processing_status") == "failed" for row in records),
-            "run_status": _stage_run_status(records),
-            "microbatches": len(batch_results),
-            "performance": _aggregate_stage_timings(batch_results, key),
-        }
+        stage_output = _stage_output(key, records, run_id)
+        stage_summary = stage_output["summary"]
+        stage_summary.update(microbatches=len(batch_results), performance=_aggregate_stage_timings(batch_results, key))
         if key == "stage03":
             stage_summary["stage03_scope"] = "author_computation_grounded_scientific_question"
         write_json(stage_root / "stage_summary.json", stage_summary)
-        output[key] = {"records": records, "summary": stage_summary}
+        output[key] = stage_output
     return output
 
 
@@ -1164,17 +1152,9 @@ def _aggregate_phase2(batch_results, workspace, run_id, stop_index):
         records = [row for batch in batch_results for row in batch[key]["records"]]
         root = workspace / STAGE_DIRS[key]
         write_jsonl(root / "decisions.jsonl", records)
-        summary = {
-            "run_id": run_id,
-            "stage": key,
-            "papers": len(records),
-            "decisions": decision_counts(records),
-            "passed": sum(bool(row.get("passed")) for row in records),
-            "processing_errors": sum(row.get("processing_status") == "failed" for row in records),
-            "run_status": _stage_run_status(records),
-            "microbatches": len(batch_results),
-            "performance": _aggregate_stage_timings(batch_results, key),
-        }
+        stage_output = _stage_output(key, records, run_id)
+        summary = stage_output["summary"]
+        summary.update(microbatches=len(batch_results), performance=_aggregate_stage_timings(batch_results, key))
         source_summaries = [batch[key].get("summary") or {} for batch in batch_results]
         if key == "stage04":
             summary["asset_view_packet_v2"] = True
@@ -1200,7 +1180,6 @@ def _aggregate_phase2(batch_results, workspace, run_id, stop_index):
                     }),
                 }
             )
-        stage_output = {"records": records, "summary": summary}
         if key == "stage04":
             documents = [row for batch in batch_results for row in batch[key].get("documents", [])]
             attempts = [
@@ -1521,8 +1500,10 @@ def _stage_output(stage, records, run_id, *, candidates=None):
         "decisions": decision_counts(records),
         "passed": sum(bool(row.get("passed")) for row in records),
         "processing_errors": sum(row.get("processing_status") == "failed" for row in records),
-        "run_status": _stage_run_status(records),
+        "run_status": stage_run_status(records),
     }
+    if stage == "stage05":
+        summary.update(pipeline_mode=PIPELINE_MODE, task_type=TASK_TYPE, task_archetype=TASK_ARCHETYPE)
     output = {"records": records, "summary": summary}
     if candidates is not None:
         output["candidates"] = candidates
@@ -1552,7 +1533,7 @@ def _stage01_projection(papers, documents, attempts, run_id):
     }
 
 
-def _write_stage01_output(root, output, run_id):
+def _write_stage01_output(root, output):
     stage_root = root / STAGE_DIRS["stage01"]
     write_jsonl(stage_root / "documents.jsonl", output.get("documents") or [])
     write_jsonl(stage_root / "paper_bundles.jsonl", output.get("papers") or [])
@@ -1694,13 +1675,7 @@ def _load_cached_microbatch_stage(root, stage, expected_hash):
     if cache.get("status") != "completed":
         return None
     if cache.get("stage_hash") != expected_hash:
-        from src.core.screening_history import accepts_history
-        required = ["stage_cache.json", "stage_summary.json", "decisions.jsonl"]
-        if stage == "stage04": required += ["deep_normalization/documents.jsonl", "deep_normalization/parser_attempts.jsonl"]
-        if stage == "stage05": required += ["candidates.jsonl"]
-        if stage not in {"stage03", "stage04", "stage05"} or not accepts_history(
-                stage_root, expected={"stage_hash": expected_hash}, required_files=required):
-            return None
+        return None
     try:
         if stage == "stage01":
             return {
@@ -1803,17 +1778,6 @@ def _raise_on_model_infrastructure_error(output, stage):
         )
 
 
-def _stage_run_status(records):
-    if not records:
-        return "not_applicable"
-    failures = sum(row.get("processing_status") == "failed" for row in records)
-    if failures == len(records):
-        return "infrastructure_failed"
-    if failures:
-        return "completed_with_errors"
-    return "completed"
-
-
 def _clients(config, workspace, callers, stop_index, *, include_early_models=True):
     values = config["models"]
     required = set()
@@ -1845,8 +1809,8 @@ def _clients(config, workspace, callers, stop_index, *, include_early_models=Tru
                                 workspace=workspace, callers=callers, shared_capacity=shared_capacity)
         clients.update(pool.views)
     if stop_index >= 5 and (config.get("stage05") or {}).get("model_pool"):
-        from src.core.stage05_model_pool import Stage05ModelPool
-        pool = Stage05ModelPool(members=config["stage05"]["model_pool"], role_configs=values,
+        from src.core.paper_model_pool import PaperModelPool
+        pool = PaperModelPool(members=config["stage05"]["model_pool"], role_configs=values,
                                 workspace=workspace, callers=callers, shared_capacity=shared_capacity)
         clients.update(pool.views)
     for pool in {getattr(c, "paper_model_pool", None) for c in clients.values()} - {None}:

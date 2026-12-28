@@ -219,8 +219,8 @@ def _parse_xyz(path: Path) -> dict[str, Any]:
         "atoms": atoms,
         "charge": int(charge_match.group(1)) if charge_match else 0,
         "multiplicity": int(multiplicity_match.group(1)) if multiplicity_match else 1,
-        "electronic_state_sources": {"charge": "xyz_metadata" if charge_match else "legacy_default",
-                                     "multiplicity": "xyz_metadata" if multiplicity_match else "legacy_default"},
+        "electronic_state_sources": {"charge": "xyz_metadata" if charge_match else "unspecified",
+                                     "multiplicity": "xyz_metadata" if multiplicity_match else "unspecified"},
         "pbc": [False, False, False],
         "source_path": relative_workspace_path(path),
     }
@@ -250,7 +250,7 @@ def _parse_pdb(path: Path) -> dict[str, Any]:
         "atoms": atoms,
         "charge": 0,
         "multiplicity": 1,
-        "electronic_state_sources": {"charge": "legacy_default", "multiplicity": "legacy_default"},
+        "electronic_state_sources": {"charge": "unspecified", "multiplicity": "unspecified"},
         "pbc": [False, False, False],
         "source_path": relative_workspace_path(path),
     }
@@ -276,7 +276,7 @@ def _parse_sdf(path: Path) -> dict[str, Any]:
         "atoms": atoms,
         "charge": 0,
         "multiplicity": 1,
-        "electronic_state_sources": {"charge": "legacy_default", "multiplicity": "legacy_default"},
+        "electronic_state_sources": {"charge": "unspecified", "multiplicity": "unspecified"},
         "pbc": [False, False, False],
         "source_path": relative_workspace_path(path),
     }
@@ -306,7 +306,7 @@ def _parse_vasp_structure(path: Path) -> dict[str, Any]:
         ],
         "charge": 0,
         "multiplicity": 1,
-        "electronic_state_sources": {"charge": "legacy_default", "multiplicity": "legacy_default"},
+        "electronic_state_sources": {"charge": "unspecified", "multiplicity": "unspecified"},
         "pbc": [True, True, True],
         "source_path": relative_workspace_path(path),
     }
@@ -453,7 +453,7 @@ def ase_atoms(value: Any):
     atoms.set_pbc(pbc)
     atoms.info["charge"] = int(structure.get("charge", 0))
     atoms.info["multiplicity"] = int(structure.get("multiplicity", 1))
-    atoms.info["electronic_state_sources"] = structure.get("electronic_state_sources", {k: "structured_input" if k in structure else "legacy_default" for k in ("charge", "multiplicity")})
+    atoms.info["electronic_state_sources"] = structure.get("electronic_state_sources", {k: "structured_input" if k in structure else "unspecified" for k in ("charge", "multiplicity")})
     return atoms
 
 
@@ -468,7 +468,7 @@ def structure_from_atoms(atoms) -> dict[str, Any]:
         ],
         "cell_angstrom": [[float(value) for value in row] for row in atoms.cell.array],
         "pbc": [bool(value) for value in atoms.pbc],
-        "electronic_state_sources": atoms.info.get("electronic_state_sources", {k: "structure_metadata" if k in atoms.info else "legacy_default" for k in ("charge", "multiplicity")}),
+        "electronic_state_sources": atoms.info.get("electronic_state_sources", {k: "structure_metadata" if k in atoms.info else "unspecified" for k in ("charge", "multiplicity")}),
         "charge": int(atoms.info.get("charge", 0)),
         "multiplicity": int(atoms.info.get("multiplicity", 1)),
     }
