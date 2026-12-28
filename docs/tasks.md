@@ -27,7 +27,7 @@ Screening 12,514 papers yielded 87 candidate questions. We selected 40 and prepa
 
 A verification agent used the original methods and results to repeat key calculations in the evaluation environment. We retained conclusions supported by those checks. Chemistry PhD students reviewed the inputs and scoring criteria against the sources. The final selection balanced research area, difficulty and computational cost.
 
-The [construction pipeline](../data_pipeline/README.md) implements stages 1–7. Computational verification and human review complete the nine stages. The [other 47 pairs](../tasks/unchosen_tasks/) are outside the main benchmark.
+The [construction pipeline](../data_pipeline/README.md) implements stages 1–7. Computational verification and human review complete the nine stages. The [other 47 pairs](../tasks/unchosen_tasks/README.md) are outside the main benchmark.
 
 ## T03 · An 86:14 ratio. Is the major enantiomer R or S?
 
@@ -44,12 +44,14 @@ Both versions ask what limits catalytic turnover and which enantiomer forms pref
 
 | Scientific claim | Evidence the judges look for | Points |
 | :--- | :--- | ---: |
-| Catalytic cycle | Connect H₂ activation, carbonyl reduction, product release and catalyst regeneration. | 10 + 10 + 10 = **30** |
+| Catalytic cycle | Show hydrogen transfer to the carbonyl, product release with catalyst regeneration, and how precatalyst activation and H₂ fit into this cycle. | 10 + 10 + 10 = **30** |
 | Turnover | Compare the barriers to H₂ activation and hydrogen transfer on a common energy scale, then account for precatalyst activation. | 10 + 15 = **25** |
 | Major enantiomer | Map the competing pathways to product structures and assign the absolute configurations using the CIP rules. | **20** |
 | Origin of selectivity | Identify differences in the competing structures and show how they account for the energy gap. | 10 + 15 = **25** |
 
 The [submission guide][submission] describes what to report. A product label alone cannot establish the mechanism or explain selectivity.
+
+[Inspect all eight scoring rules](../tasks/autonomous_research/paper_6d19b537a0030e5a/evaluation/scoring_rules.json) · [Read a submitted report](../examples/sample_report/report.md)
 
 ## T08 · One hypothesis, three kinds of evidence
 

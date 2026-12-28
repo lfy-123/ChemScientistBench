@@ -10,27 +10,17 @@ For your own agent, see [Custom harnesses](../examples/custom_harness/README.md)
 
 Use [one launcher](../scripts/run_main40.sh) for both modes. Edit its header or export the same variables. Replace the sample IDs and URLs; keep keys in the shell. The commands below use the Codex adapter with a **Responses-compatible** provider. Supply the base URL, not a URL ending in `/responses`. [Other client protocols](software.md#external-agent-clis) differ.
 
+Codex defaults to a 500,000-token context and a 400,000-token compaction threshold. For a shorter context, adjust both on every run, including the short test. For example, append `--context-window-tokens 128000 --auto-compact-token-limit 96000` for a 128k model. Keep the threshold below the context limit.
+
 ```bash
 export RCB_AGENT=codex
 export RCB_MODEL='<research-model-id>'
 export RCB_API_BASE='https://your-provider.example/v1'
-read -rsp 'Research API key: ' RCB_API_KEY
 export RCB_API_KEY
+read -rsp 'Research API key: ' RCB_API_KEY
 ```
 
 ## Run one task
-
-Run [T03 · iron-catalyzed asymmetric hydrogenation](../tasks/autonomous_research/paper_6d19b537a0030e5a/agent_input/task.md) with the default research budget and no automatic grading:
-
-```bash
-bash scripts/run_main40.sh --mode autonomous_research \
-  --paper-id paper_6d19b537a0030e5a --no-score
-```
-
-The batch summary lists the run directory. Open `report/report.md` for the report, `report/results.json` for structured results and `outputs/execution_jobs/` for the calculation files.
-
-<details>
-<summary>Optional: check the API and job submission on a small budget</summary>
 
 This command uses model credits. It allows 360 effective seconds, 22 responses (including 8 for reporting), 4 CPUs and 8 GiB RAM. Do not compare this short run with study scores.
 
@@ -41,9 +31,18 @@ bash scripts/run_main40.sh --mode autonomous_research \
   --available-cpu-cores 4 --available-memory-mb 8192
 ```
 
-If the status is `budget_exhausted`, start a new run with the default budget. `--resume` does not extend the budget.
+If `status=budget_exhausted` accompanies exit code 1, check the logs at `workspace=`. This can simply mean the short budget ran out. `--resume` does not extend it.
 
-</details>
+### Full T03 run (up to 96 hours and 2,000 responses)
+
+Run [T03 · iron-catalyzed asymmetric hydrogenation](../tasks/autonomous_research/paper_6d19b537a0030e5a/agent_input/task.md) with the default research budget and no automatic grading:
+
+```bash
+bash scripts/run_main40.sh --mode autonomous_research \
+  --paper-id paper_6d19b537a0030e5a --no-score
+```
+
+The batch summary lists the run directory. Open `report/report.md` for the report, `report/results.json` for structured results and `outputs/execution_jobs/` for the calculation files.
 
 ## Configure a judge and run the paired benchmark
 
@@ -52,8 +51,8 @@ Automatic grading uses a separate **Responses** configuration, even if the same 
 ```bash
 export JUDGE_MODEL_NAME='<judge-model-id>'
 export JUDGE_API_BASE='https://your-judge.example/v1'
-read -rsp 'Judge API key: ' JUDGE_API_KEY
 export JUDGE_API_KEY
+read -rsp 'Judge API key: ' JUDGE_API_KEY
 ```
 
 ### Grade a saved submission

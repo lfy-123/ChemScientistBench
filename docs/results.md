@@ -6,6 +6,18 @@ The agents evaluated in the study submitted 960 research reports along with supp
 
 [**Download from Hugging Face**](https://huggingface.co/datasets/lfy-hg/ChemScientistBench-results/resolve/main/ChemScientistBench-results.zip?download=true) (ZIP, 2.72 GB) · [SHA-256](https://huggingface.co/datasets/lfy-hg/ChemScientistBench-results/resolve/main/ChemScientistBench-results.zip.sha256?download=true)
 
+[Read the full T03 report online](../examples/sample_report/README.md). The full archive expands to about 22.5 GB. Reports and evidence are for inspection; [grading](run.md#grade-a-saved-submission) needs the complete run workspace.
+
+| Experiment | Reports |
+| --- | ---: |
+| Autonomous research: 14 agents × 40 tasks | 560 |
+| Method guidance: 6 agents × 40 tasks | 240 |
+| Two additional autonomous repeats per task for Nex-N2.6 | 80 |
+| High reasoning effort for GPT-6-astra and GPT-6.1-sol | 80 |
+| Total | 960 |
+
+Only the first two rows feed the leaderboard. The expert comparison reuses 40 reports and adds no new submissions.
+
 ## Scores by research mode
 
 Each score averages 40 questions. All 14 agents completed autonomous research (AR). A dash indicates that the agent did not participate in the method-guided (MG) study.
@@ -57,7 +69,7 @@ On T28, DeepSeek obtained different stability orderings with different methods a
 
 ## Agreement with expert judgments
 
-Experts and six model judges independently evaluated five reports on one question from each theme. For this comparison each judge graded once. The equally weighted mean of GPT-6.1-sol, DeepSeek-v4.1-flash and Qwen4-max had a Spearman correlation of **0.901** with expert scores. The panel ranked **74 of 80 pairs (92.5%)** in the same order as experts on the same question. This measures agreement on relative order, not equality of scores.
+Experts and six model judges independently evaluated 40 reports: eight questions (one per theme) with five reports each. Each question yields ten report pairs, for 80 comparisons. For this comparison each judge graded once. The equally weighted mean of GPT-6.1-sol, DeepSeek-v4.1-flash and Qwen4-max had a Spearman correlation of **0.901** with expert scores. The panel ranked **74 of 80 pairs (92.5%)** in the same order as experts on the same question. This measures agreement on relative order, not equality of scores.
 
 [T22]: ../tasks/autonomous_research/paper_ea6fdc38b4a7f8c7/agent_input/task.md
 [T28]: ../tasks/autonomous_research/paper_fe71929d6038691c/agent_input/task.md

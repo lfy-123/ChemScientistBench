@@ -13,25 +13,59 @@ Complete the [environment](../../docs/setup.md) and [software](../../docs/softwa
 
 Replace these example flags with the ones your program accepts. For a binary, omit `--external-python` and start the command with the executable.
 
+### 1. Check the integration
+
+Replace both local paths and the example flags in every command. Place all benchmark options before `--external-command`: the remaining arguments go to your program.
+
 ```bash
 bash scripts/run_main40.sh --agent external --check-harness \
+  --mode autonomous_research --paper-id paper_6d19b537a0030e5a --no-score \
   --external-root /opt/my-agent --external-python /opt/my-agent/.venv/bin/python \
   --external-command main.py --prompt-file '{instructions}' \
     --model '{model}' --mcp-config '{mcp_config}' --cwd '{workspace}'
 ```
 
-`--check-harness` checks executable and input access, initializes MCP and lists tools in a sandbox for one task. Results go to `.cache/runtime/checks/`. It does not start your program or call the model.
+This checks executable access, task inputs, sandbox startup and MCP tool discovery for T03. It does not start your agent or call a model. Check `.cache/runtime/checks/` for the result.
 
-For research, remove `--check-harness` and [configure the model and API](../../docs/run.md#configure-the-research-agent). Put task and grading options **before** `--external-command`. The runner passes the remaining arguments directly to the program without shell evaluation.
+### 2. Run T03 only
 
-To reuse a mapping, set these values at the top of [run_main40.sh](../../scripts/run_main40.sh), then use the [standard run commands](../../docs/run.md):
+Your CLI must read `OPENAI_BASE_URL` and `OPENAI_API_KEY` in the sandbox. Use `{api_base}` for an explicit endpoint flag. If your client expects different variable names, map them in the adapter. The integration check does not test these settings.
+
+Use a provider supported by your agent. Set these in one Bash session. This live run uses model credits and the [default budget](../../scripts/README.md#options), with no automatic grading.
 
 ```bash
-export RCB_AGENT=external
-export RCB_EXTERNAL_ROOT=/opt/my-agent
-export RCB_EXTERNAL_PYTHON=/opt/my-agent/.venv/bin/python
-RCB_EXTERNAL_COMMAND=(main.py --prompt-file '{instructions}' --model '{model}'
-                      --mcp-config '{mcp_config}' --cwd '{workspace}')
+export RCB_MODEL='<your-model-id>'
+export RCB_API_BASE='https://your-provider.example/v1'
+export RCB_API_KEY
+read -rsp 'Research API key: ' RCB_API_KEY
+```
+
+```bash
+bash scripts/run_main40.sh --agent external \
+  --mode autonomous_research --paper-id paper_6d19b537a0030e5a --no-score \
+  --external-root /opt/my-agent --external-python /opt/my-agent/.venv/bin/python \
+  --external-command main.py --prompt-file '{instructions}' \
+    --model '{model}' --mcp-config '{mcp_config}' --cwd '{workspace}'
+```
+
+### 3. Inspect the submission
+
+Find the run directory in the batch summary. For a completed task, open `report/report.md`, check `report/results.json` and follow the evidence into `outputs/execution_jobs/`. Interrupted external research sessions cannot be resumed.
+
+### 4. Grade the submission
+
+[Configure the judge](../../docs/run.md#configure-a-judge-and-run-the-paired-benchmark), then [grade the completed workspace](../../docs/run.md#grade-a-saved-submission). Inspect `scores/summary.json` and the criterion decisions in `scores/<judge>/round_01.json`.
+
+### 5. Run all 40 pairs
+
+Only after testing one task, keep the same research and judge settings and use the following for **80 research runs with automatic grading**. Both modes run for each paper. Omitting the task filters also selects all 80 by default.
+
+```bash
+bash scripts/run_main40.sh --agent external \
+  --mode both \
+  --external-root /opt/my-agent --external-python /opt/my-agent/.venv/bin/python \
+  --external-command main.py --prompt-file '{instructions}' \
+    --model '{model}' --mcp-config '{mcp_config}' --cwd '{workspace}'
 ```
 
 ### Command placeholders
@@ -75,15 +109,18 @@ For [this task](../../tasks/autonomous_research/paper_8cd7be72ae518048/agent_inp
 ```bash
 export RCB_API_BASE='https://your-provider.example/v1'
 export RCB_MODEL='your-model-id'
-read -rs -p 'Research API key: ' RCB_API_KEY
 export RCB_API_KEY
+read -rs -p 'Research API key: ' RCB_API_KEY
+```
+
+```bash
 bash scripts/run_main40.sh --agent external --no-score \
   --mode autonomous_research --paper-id paper_8cd7be72ae518048 \
   --external-python .cache/harness/sciagent-test/bin/python \
   --external-command examples/custom_harness/sciagent_adapter.py
 ```
 
-This command uses your research API credits. To grade automatically after submission, [configure a judge](../../docs/run.md#configure-a-judge-and-run-the-paired-benchmark) and remove `--no-score`.
+This command uses your research API credits. For a completed run, [grade the saved workspace](../../docs/run.md#grade-a-saved-submission) without rerunning research. For automatic grading on a **new run**, [configure a judge](../../docs/run.md#configure-a-judge-and-run-the-paired-benchmark) and remove `--no-score`.
 
 ## Adapter contract
 

@@ -13,7 +13,7 @@ Each run starts in an isolated workspace with **48 logical CPUs, 200 GiB RAM, 96
 3. **Submit the evidence.** The agent writes `report/report.md` and `report/results.json` and links its claims to the underlying calculation files.
 4. **Score the claims.** The [judge](../evaluation/scoring/lightweight.py) reads the anonymized report first and checks the structured results and original files when evidence is unclear, missing or contradictory. It does not rerun calculations.
 
-The 40 questions have **280 criteria** in total. Each question has 3–13 criteria worth 100 points together. Each criterion contributes its maximum points times the awarded fraction, subject to the task’s partial-credit rules and numerical tolerances. Job counts earn no points. See the [worked scoring example](tasks.md#how-t03-is-scored).
+The 40 questions have **280 criteria** in total. Each question has 3–13 criteria worth 100 points together. Each criterion contributes its maximum points times the awarded fraction, subject to the task’s partial-credit rules. All 280 criteria in each main-study mode are `semantic`: the judge assesses the evidence. Only explicitly `numeric` rules trigger automated tolerance checks. Job counts earn no points. See the [worked scoring example](tasks.md#how-t03-is-scored).
 
 ## Study protocol and release defaults
 
@@ -57,14 +57,18 @@ import json, statistics, sys
 from pathlib import Path
 run = Path(sys.argv[1])
 meta = json.loads((run / "_meta.json").read_text())
+summary = json.loads((run / "scores" / "summary.json").read_text())
+if summary["run_id"] != meta["run_id"]:
+    raise SystemExit("Check run ID")
+judges = ("Qwen4-max", "DeepSeek-v4.1-flash", "GPT-6.1-sol")
+if len(set(judges)) != 3:
+    raise SystemExit("Expected three distinct judge IDs")
 means = []
-for judge in ("Qwen4-max", "DeepSeek-v4.1-flash", "GPT-6.1-sol"):
-    scores = []
-    for r in ("1", "2", "3"):
-        v = json.loads((run / "scores" / judge / f"round_{int(r):02}.json").read_text())
-        if (v["status"], v["run_id"], v["judge_model"]) != ("scored", meta["run_id"], judge):
-            raise SystemExit(f"Check {judge} round {r}")
-        scores.append(v["score"])
+for judge in judges:
+    rounds = summary["judges"].get(judge, {})
+    if set(rounds) != {"1", "2", "3"}:
+        raise SystemExit(f"Check {judge}: expected rounds 1, 2, 3")
+    scores = [rounds[r] for r in ("1", "2", "3")]
     means.append(statistics.mean(scores))
     print(judge, scores, means[-1])
 print("Panel score:", statistics.mean(means))

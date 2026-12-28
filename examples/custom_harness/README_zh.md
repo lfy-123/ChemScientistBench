@@ -13,25 +13,59 @@
 
 假设你的脚本叫 `main.py`。把示例中的参数名换成它实际接受的名称。原生可执行程序不填 `--external-python`，直接把程序名放在 `--external-command` 后面。
 
+### 1. 检查接入
+
+每条命令中的程序路径、Python 路径和示例参数名都需要按实际情况替换。选题和评分参数必须放在 `--external-command` 前面，后面的参数全部交给你的程序。
+
 ```bash
 bash scripts/run_main40.sh --agent external --check-harness \
+  --mode autonomous_research --paper-id paper_6d19b537a0030e5a --no-score \
   --external-root /opt/my-agent --external-python /opt/my-agent/.venv/bin/python \
   --external-command main.py --prompt-file '{instructions}' \
     --model '{model}' --mcp-config '{mcp_config}' --cwd '{workspace}'
 ```
 
-`--check-harness` 选取一题，在沙箱中检查可执行文件、输入文件和 MCP 连接。结果位于 `.cache/runtime/checks/`。此检查不启动第三方程序，也不验证模型 API。
+这一步只检查 T03 的可执行文件、任务输入、沙箱和 MCP 工具发现，不启动你的程序，也不调用模型。检查结果保存在 `.cache/runtime/checks/`。
 
-开始评估时，去掉 `--check-harness`，并按[运行指南](../../docs/zh/run.md#配置科研智能体)配置模型和 API。将选题与评分选项放在 `--external-command` **之前**，其余参数直接传给智能体，不经过 shell。
+### 2. 只运行 T03
 
-经常使用同一个智能体时，也可在 [run_main40.sh](../../scripts/run_main40.sh) 顶部替换对应的变量和数组，之后只需使用[通用评估命令](../../docs/zh/run.md)：
+请确认沙箱内的程序读取 `OPENAI_BASE_URL` 和 `OPENAI_API_KEY`。如需显式传入服务地址，使用 `{api_base}`；如程序使用其他变量名，在适配器内做映射。接入检查不验证这些设置。
+
+在同一 Bash 终端配置智能体支持的模型服务。这一步会消耗模型额度，使用[默认预算](../../scripts/README_zh.md#默认参数)，暂不自动评分。
 
 ```bash
-export RCB_AGENT=external
-export RCB_EXTERNAL_ROOT=/opt/my-agent
-export RCB_EXTERNAL_PYTHON=/opt/my-agent/.venv/bin/python
-RCB_EXTERNAL_COMMAND=(main.py --prompt-file '{instructions}' --model '{model}'
-                      --mcp-config '{mcp_config}' --cwd '{workspace}')
+export RCB_MODEL='<your-model-id>'
+export RCB_API_BASE='https://your-provider.example/v1'
+export RCB_API_KEY
+read -rsp 'Research API key: ' RCB_API_KEY
+```
+
+```bash
+bash scripts/run_main40.sh --agent external \
+  --mode autonomous_research --paper-id paper_6d19b537a0030e5a --no-score \
+  --external-root /opt/my-agent --external-python /opt/my-agent/.venv/bin/python \
+  --external-command main.py --prompt-file '{instructions}' \
+    --model '{model}' --mcp-config '{mcp_config}' --cwd '{workspace}'
+```
+
+### 3. 检查提交
+
+在批次摘要中找到运行目录。任务完成后阅读 `report/report.md`，核对 `report/results.json` 和 `outputs/execution_jobs/` 中的计算证据。第三方科研会话中断后不能续跑。
+
+### 4. 为报告评分
+
+[配置裁判](../../docs/zh/run.md#配置裁判并运行配对评估)，再[为已完成的任务评分](../../docs/zh/run.md#独立评分)。查看 `scores/summary.json` 的总分和 `scores/<judge>/round_01.json` 的逐项判定。
+
+### 5. 运行完整评估
+
+确认单题流程正常后，保留模型和裁判配置，运行下面的命令将**启动 80 次科研并自动评分**。每道题运行两个版本。不指定题号和模式时，默认也会运行全部 80 个任务。
+
+```bash
+bash scripts/run_main40.sh --agent external \
+  --mode both \
+  --external-root /opt/my-agent --external-python /opt/my-agent/.venv/bin/python \
+  --external-command main.py --prompt-file '{instructions}' \
+    --model '{model}' --mcp-config '{mcp_config}' --cwd '{workspace}'
 ```
 
 ### 命令占位符
@@ -75,15 +109,18 @@ uv pip install --python "$venv/bin/python" .cache/harness/sciagent-src mcp==1.30
 ```bash
 export RCB_API_BASE='https://your-provider.example/v1'
 export RCB_MODEL='your-model-id'
-read -rs -p 'Research API key: ' RCB_API_KEY
 export RCB_API_KEY
+read -rs -p 'Research API key: ' RCB_API_KEY
+```
+
+```bash
 bash scripts/run_main40.sh --agent external --no-score \
   --mode autonomous_research --paper-id paper_8cd7be72ae518048 \
   --external-python .cache/harness/sciagent-test/bin/python \
   --external-command examples/custom_harness/sciagent_adapter.py
 ```
 
-此命令使用科研模型额度。要在提交后自动评分，请先[配置裁判](../../docs/zh/run.md#配置裁判并运行配对评估)，再去掉 `--no-score`。
+此命令使用科研模型额度。已完成的任务可以[独立评分](../../docs/zh/run.md#独立评分)，无需重跑科研。仅在**新开任务**并希望自动评分时，先[配置裁判](../../docs/zh/run.md#配置裁判并运行配对评估)，再去掉 `--no-score`。
 
 ## 适配器协议
 

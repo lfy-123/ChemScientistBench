@@ -6,6 +6,18 @@
 
 [**从 Hugging Face 下载**](https://huggingface.co/datasets/lfy-hg/ChemScientistBench-results/resolve/main/ChemScientistBench-results.zip?download=true)（ZIP，2.72 GB） · [SHA-256 校验文件](https://huggingface.co/datasets/lfy-hg/ChemScientistBench-results/resolve/main/ChemScientistBench-results.zip.sha256?download=true)
 
+[在线阅读 T03 的一份完整报告](../../examples/sample_report/README.md) · 完整压缩包解压后约占 22.5 GB。报告和证据供查阅，不能代替评分所需的[完整工作区](run.md#独立评分)。
+
+| 实验 | 报告数 |
+| --- | ---: |
+| 自主科研：14 个智能体 × 40 题 | 560 |
+| 方法引导：6 个智能体 × 40 题 | 240 |
+| Nex-N2.6 自主科研额外重复两轮 | 80 |
+| GPT-6-astra 与 GPT-6.1-sol 高推理强度实验 | 80 |
+| 合计 | 960 |
+
+排行榜使用前两组。专家对照复用其中 40 份报告，不重复计数。
+
 ## 两种模式的成绩
 
 下表列出自主科研（AR）和方法引导（MG）的平均分，每项均覆盖 40 题。空缺表示该智能体未参加方法引导实验。
@@ -57,7 +69,7 @@ T28 中，DeepSeek 使用不同方法得到的稳定性排序不一致，未能�
 
 ## 裁判与专家的一致性
 
-每个主题选 1 题，每题选 5 份成果，由专家和 6 位模型裁判分别评分。主实验选用的三位裁判（GPT-6.1-sol、DeepSeek-v4.1-flash、Qwen4-max）在专家对照实验中各评一轮，等权均分与专家分数的 Spearman 秩相关系数为 **0.901**。同题两两比较时，**74/80（92.5%）** 的排序与专家一致。这衡量的是相对排序，不能解释为绝对分数一致率。
+8 个主题各选 1 题，每题选 5 份报告，共 40 份，由专家和 6 位模型裁判分别评分。每题形成 10 对报告，共 80 对。主实验选用的三位裁判（GPT-6.1-sol、DeepSeek-v4.1-flash、Qwen4-max）在专家对照实验中各评一轮，等权均分与专家分数的 Spearman 秩相关系数为 **0.901**。同题两两比较时，**74/80（92.5%）** 的排序与专家一致。这衡量的是相对排序，不能解释为绝对分数一致率。
 
 [T22]: ../../tasks/autonomous_research/paper_ea6fdc38b4a7f8c7/agent_input/task.md
 [T28]: ../../tasks/autonomous_research/paper_fe71929d6038691c/agent_input/task.md

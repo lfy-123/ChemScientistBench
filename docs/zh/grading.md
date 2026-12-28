@@ -13,7 +13,7 @@
 3. **提交成果。** 智能体提交研究报告 `report/report.md` 和结构化结果 `report/results.json`，并标明各项结论所依据的原始计算文件。
 4. **逐项评分。** [裁判](../../evaluation/scoring/lightweight.py)先读匿名报告，遇到证据不清、缺失或矛盾的结论，再核查结构化结果与原始计算文件，不重新运行计算。
 
-40 道题共有 **280 个评分项**。每题有 3–13 项，权重合计 100 分。每项得分为该项满分乘以给分比例，部分分和数值容差由题目规则决定。作业数量本身不计分。参见[评分示例](tasks.md#t03-如何评分)。
+40 道题共有 **280 个评分项**。每题有 3–13 项，权重合计 100 分。每项得分为该项满分乘以给分比例，部分分由题目规则决定。主实验两种模式各自的 280 项均为 `semantic`，由裁判按证据判断。仅显式标记为 `numeric` 的规则才会触发程序的数值容差检查。作业数量本身不计分。参见[评分示例](tasks.md#t03-如何评分)。
 
 ## 论文评估与发布版默认设置
 
@@ -57,18 +57,22 @@ import json, statistics, sys
 from pathlib import Path
 run = Path(sys.argv[1])
 meta = json.loads((run / "_meta.json").read_text())
+summary = json.loads((run / "scores" / "summary.json").read_text())
+if summary["run_id"] != meta["run_id"]:
+    raise SystemExit("Check run ID")
+judges = ("Qwen4-max", "DeepSeek-v4.1-flash", "GPT-6.1-sol")
+if len(set(judges)) != 3:
+    raise SystemExit("Expected three distinct judge IDs")
 means = []
-for judge in ("Qwen4-max", "DeepSeek-v4.1-flash", "GPT-6.1-sol"):
-    scores = []
-    for r in ("1", "2", "3"):
-        v = json.loads((run / "scores" / judge / f"round_{int(r):02}.json").read_text())
-        if (v["status"], v["run_id"], v["judge_model"]) != ("scored", meta["run_id"], judge):
-            raise SystemExit(f"Check {judge} round {r}")
-        scores.append(v["score"])
+for judge in judges:
+    rounds = summary["judges"].get(judge, {})
+    if set(rounds) != {"1", "2", "3"}:
+        raise SystemExit(f"Check {judge}: expected rounds 1, 2, 3")
+    scores = [rounds[r] for r in ("1", "2", "3")]
     means.append(statistics.mean(scores))
     print(judge, scores, means[-1])
 print("Panel score:", statistics.mean(means))
 PY
 ```
 
-不要把缺失或失败的评分纳入均值。复现实验时，在评分前为每题、每种模式选定一份报告。详见[独立评分入口](../../evaluation/scoring/README.md)。
+不要把缺失或失败的评分纳入均值。复现实验时，在评分前为每题、每种模式选定一份报告。详见[独立评分入口](../../evaluation/scoring/README_zh.md)。

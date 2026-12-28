@@ -1,24 +1,26 @@
-# 科研结果评分
+# Grading a submission
 
-每次调用执行一轮盲评。裁判先读任务、评分要求和最终报告，关键主张不清楚、相互矛盾或缺少支持时，再核对结构化结果和相应的原始计算文件。裁判不运行新计算，不给工作量或过程单独计分。
+[简体中文](README_zh.md) · [Grade one saved run](../../docs/run.md#grade-a-saved-submission) · [Reproduce the paper’s grading protocol](../../docs/grading.md#grade-one-report-with-three-judges)
 
-## 任务与计分
+One invocation grades one anonymized submission. The judge reads the question, rubric and report first. When a claim is unclear or unsupported, the judge checks the structured results and original files. It does not rerun jobs or award points for effort.
 
-每个任务包的 `evaluation/` 包含四份文件：
+## Scoring inputs
 
-- `scoring_rules.json`：最终结论、评分条件、权重、部分分和数值容差。
-- `reference_conclusions.json`：规则对应的参考结论。
-- `reference_key_points.json`：支持参考结论的关键事实，不单独计分。
-- `evidence_map.json`：参考证据及其来源，供核查。
+Each task’s `evaluation/` directory is for the judge only.
 
-各结论的满分合计为 100。裁判返回每项的得分比例和理由，拆分项按各自的固定权重计分。没有部分分规则的项目只能得零分或满分；固定部分分只能取规定分值。数值项得分时，程序用原单位核对观测值与目标值的差是否在容差内。程序汇总各项得分，另按核心结论给出整题判定。无效判词或接口故障不计作科学零分。
+| File | Role |
+| --- | --- |
+| `scoring_rules.json` | Criterion weights, partial credit and numerical tolerances |
+| `reference_conclusions.json` | Reference conclusions corresponding to the criteria |
+| `reference_key_points.json` | Supporting facts without separate points |
+| `evidence_map.json` | Reference sources and evidence |
 
-## 独立评分与恢复
+The criteria total 100 points. Each earns its weight times the awarded fraction. All 280 criteria in each main-study mode are `semantic`: judges assess evidence and the evaluator enforces partial-credit rules. Only `numeric` rules trigger automatic tolerance checks in the original units. An invalid verdict or API failure leaves the submission unscored.
 
-[评分与复算指南](../../docs/zh/grading.md)提供单份报告的多裁判评分命令和均值计算示例。
+## Saved runs
 
-使用 `python -m evaluation.scoring.cli --workspace RUN_DIR` 评分。默认使用科研时冻结的任务包；`--rules` 可指定任务包目录。裁判由 `JUDGE_MODEL_NAME` 指定。
+Configure the judge and use the [saved submission command](../../docs/run.md#grade-a-saved-submission) with a complete run directory. By default the judge uses the frozen task snapshot. Use `--rules` to specify a task package explicitly.
 
-每次评分新增一轮，成功后保存为 `scores/<裁判>/round_01.json` 等文件。`scores/summary.json` 先计算各裁判的成功轮次均分，再对裁判等权平均。中断时为同一裁判追加 `--resume`，恢复最近一轮或复用其判词。匿名证据在评分成功后清理。
-
-使用 `--output-dir SCORE_DIR` 可将会话另存到工作区外，只有追加 `--publish` 才会写回任务。用 `--archive` 读取归档时需指定独立评分目录。
+- A new invocation adds a round under `scores/<judge>/`. Use `--resume` with the same judge to continue or reuse the latest verdict.
+- `scores/summary.json` averages successful rounds per judge, then gives each judge equal weight.
+- Use `--output-dir` for separate output. With this flag, only `--publish` writes back to the run. The `--archive` mode requires separate output and is not for the public collection of reports.

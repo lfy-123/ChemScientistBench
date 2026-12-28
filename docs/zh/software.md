@@ -65,7 +65,7 @@ bash scripts/run_main40.sh --dry-run
 | [MiniLM-L6-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2/tree/1110a243fdf4706b3f48f1d95db1a4f5529b4d41) | [脚本](../../chemistry_toolbox/scripts/cache_minilm_model.py)下载 AVX2 量化 ONNX 权重和分词器，校验 SHA-256，然后为 Action 与软件手册建立索引。 | CPU 语义检索 |
 | OpenFF NAGL | `openff-nagl-models` 2025.9.0 随[分子模拟环境](../../scripts/environment/molecular-simulation-openff/linux-64.explicit.txt)安装。 | 分配分子部分电荷 |
 | 科研与裁判模型 | 填写模型 ID、API 地址和凭据。安装器不下载大语言模型权重。 | 推理与评分 |
-| MinerU | 仅在构建任务时通过[数据管线安装](../../data_pipeline/README.md)下载解析权重。 | 可选的文档解析 |
+| MinerU | 仅在构建任务时通过[数据管线安装](../../data_pipeline/README_zh.md)下载解析权重。 | 可选的文档解析 |
 
 **工具数量的区别。** 53 个家族包含原生软件和分析工具，48 个后端探测项与 [8 项注册资源](../../chemistry_toolbox/config/toolbox_resources.json)是另外两种统计口径。仓库不包含 CSD 数据库；需要时提供有权使用的本地 CIF。PubChem 需要联网，沙箱不提供通用网页搜索。
 

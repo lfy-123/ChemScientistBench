@@ -10,27 +10,17 @@
 
 两种模式使用[同一个启动脚本](../../scripts/run_main40.sh)。可以编辑脚本顶部的参数，也可以导出同名环境变量。请替换示例模型 ID 和地址，真实密钥仅在终端输入。以下以 Codex 和支持 **Responses** 的服务为例。填写基础地址，不要在末尾加 `/responses`。[其他客户端](software.md#智能体客户端)使用的协议不同。
 
+Codex 默认上下文为 500,000 tokens，自动压缩阈值为 400,000。若模型上下文较短，短测和正式运行均需调整这两个参数。例如 128k 模型可在启动命令中追加 `--context-window-tokens 128000 --auto-compact-token-limit 96000`，压缩阈值须低于窗口上限。
+
 ```bash
 export RCB_AGENT=codex
 export RCB_MODEL='<research-model-id>'
 export RCB_API_BASE='https://your-provider.example/v1'
-read -rsp 'Research API key: ' RCB_API_KEY
 export RCB_API_KEY
+read -rsp 'Research API key: ' RCB_API_KEY
 ```
 
 ## 先跑一题
-
-以 [T03 · 铁催化不对称氢化](../../tasks/autonomous_research/paper_6d19b537a0030e5a/agent_input/task.md) 为例，使用默认科研预算，暂不评分：
-
-```bash
-bash scripts/run_main40.sh --mode autonomous_research \
-  --paper-id paper_6d19b537a0030e5a --no-score
-```
-
-批次摘要会列出结果目录。查看 `report/report.md`、`report/results.json` 和 `outputs/execution_jobs/`，分别获取报告、结构化结果和计算文件。
-
-<details>
-<summary>可选：用较小预算检查 API 和作业提交</summary>
 
 以下命令使用模型额度，最多分配 360 秒有效科研时间、22 次响应（含 8 次收尾响应）、4 核 CPU 和 8 GiB 内存。短时检查不计入论文成绩。
 
@@ -41,9 +31,18 @@ bash scripts/run_main40.sh --mode autonomous_research \
   --available-cpu-cores 4 --available-memory-mb 8192
 ```
 
-若状态为 `budget_exhausted`，可用默认预算重新启动。`--resume` 不会增加预算。
+如果状态为 `budget_exhausted` 且退出码为 1，请检查 `workspace=` 指向的目录和日志。这可能只是预算耗尽。`--resume` 不会追加预算。
 
-</details>
+### 正式运行 T03（96 小时、2,000 次响应上限）
+
+以 [T03 · 铁催化不对称氢化](../../tasks/autonomous_research/paper_6d19b537a0030e5a/agent_input/task.md) 为例，使用默认科研预算，暂不评分：
+
+```bash
+bash scripts/run_main40.sh --mode autonomous_research \
+  --paper-id paper_6d19b537a0030e5a --no-score
+```
+
+批次摘要会列出结果目录。查看 `report/report.md`、`report/results.json` 和 `outputs/execution_jobs/`，分别获取报告、结构化结果和计算文件。
 
 ## 配置裁判并运行配对评估
 
@@ -52,8 +51,8 @@ bash scripts/run_main40.sh --mode autonomous_research \
 ```bash
 export JUDGE_MODEL_NAME='<judge-model-id>'
 export JUDGE_API_BASE='https://your-judge.example/v1'
-read -rsp 'Judge API key: ' JUDGE_API_KEY
 export JUDGE_API_KEY
+read -rsp 'Judge API key: ' JUDGE_API_KEY
 ```
 
 ### 独立评分
@@ -84,7 +83,7 @@ bash scripts/run_main40.sh
 | 每个任务独立**研究**三次 | `--repeats 3` |
 | 只查看参数 | `--help` |
 
-默认在本机前台串行执行，先自主科研，再方法引导。命令行参数优先于脚本设置。除 `--resume` 外，每次调用都会创建新批次。详见[参数说明](../../scripts/README.md)。
+默认在本机前台串行执行，先自主科研，再方法引导。命令行参数优先于脚本设置。除 `--resume` 外，每次调用都会创建新批次。详见[参数说明](../../scripts/README_zh.md)。
 
 ## 结果位置与恢复
 

@@ -8,13 +8,13 @@
 
 | 路径 | 职责 |
 |---|---|
-| [`tasks/`](../../tasks/README.md) | 87 个论文 ID × 两种模式，共 174 个任务包。`autonomous_research/` 与 `method_guided/` 提供主实验 40 对任务。日志中后者称为 `paper_reproduction`。 |
-| [`scripts/`](../../scripts/README.md) | `setup.sh` 负责安装，`run_main40.sh` 设置默认值，`run_main40.py` 检查配对并启动评估。还包含[环境锁文件](../../scripts/environment/)与内部安装脚本。 |
+| [`tasks/`](../../tasks/README_zh.md) | 87 个论文 ID × 两种模式，共 174 个任务包。`autonomous_research/` 与 `method_guided/` 提供主实验 40 对任务。日志中后者称为 `paper_reproduction`。 |
+| [`scripts/`](../../scripts/README_zh.md) | `setup.sh` 负责安装，`run_main40.sh` 设置默认值，`run_main40.py` 检查配对并启动评估。还包含[环境锁文件](../../scripts/environment/)与内部安装脚本。 |
 | [`docs/`](./) | 环境、软件、评估命令和评分指南。 |
 | [`examples/custom_harness/`](../../examples/custom_harness/README_zh.md) | 第三方 Harness 接入协议、SciAgent 适配器与接口检查。 |
 | [`evaluation/`](../../evaluation/README.md) | 加载任务、调度智能体客户端与隔离工作区、记录轨迹、核查证据、评分，并提供可选 Web 界面。 |
 | [`chemistry_toolbox/`](../../chemistry_toolbox/README.md) | [MCP 工具](../../chemistry_toolbox/mcp/TOOL_CATALOG.md)、Action 实现、原生软件管理、作业监管、可检索手册和科学数据。 |
-| [`data_pipeline/`](../../data_pipeline/README.md) | 可选的本地论文处理与配对任务构建流程，环境和模型缓存独立。 |
+| [`data_pipeline/`](../../data_pipeline/README_zh.md) | 可选的本地论文处理与配对任务构建流程，环境和模型缓存独立。 |
 | [`pyproject.toml`](../../pyproject.toml) · [`uv.lock`](../../uv.lock) | 框架打包和 Python 依赖解析。正式科研环境另有 Conda 与 pip 锁文件。 |
 | [`assets/`](../../assets/) | 项目标识和首页使用的论文原图。 |
 | `workspaces/` | 每次评估单独保存科研成果、计算证据、日志和评分。预检与批次摘要位于 `.cache/runtime/`。 |
@@ -36,4 +36,4 @@ RESEARCHCHEMBENCH_TASK_ROOTS="$PWD/tasks/unchosen_tasks" \
 
 ## 从论文构建新任务
 
-运行已有题目时直接跳过。[数据管线指南](../../data_pipeline/README.md)介绍如何准备论文与补充材料，在本机运行 GROBID、MinerU，配置模型服务，完成筛选、合成和审核。Stage05 读取当前仓库的公开工具清单，不代表这些软件已经在本机安装。请先 `cd data_pipeline`，再按管线自己的说明安装。
+运行已有题目时直接跳过。[数据管线指南](../../data_pipeline/README_zh.md)介绍如何准备论文与补充材料，在本机运行 GROBID、MinerU，配置模型服务，完成筛选、合成和审核。Stage05 读取当前仓库的公开工具清单，不代表这些软件已经在本机安装。请先 `cd data_pipeline`，再按管线自己的说明安装。
