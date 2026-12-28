@@ -8,14 +8,6 @@ Extract the archive and open `results/browse.md` to browse reports by model, exp
 
 ## Scores by research mode
 
-[![Figure 5a. Scientific score in blue, model responses in green and effective research hours in orange, averaged over 40 questions per agent.](../assets/figure-5a.svg)](../assets/autonomous-research.png)
-
-*Figure 5a. Error bars show variation among judges’ scores. Select the chart to view the full figure.*
-
-[**Autonomous research**](../assets/autonomous-research.png) · Fourteen agents each tackled 40 questions, yielding 560 reports. Their mean scientific scores ranged from **13.54 to 64.67** out of 100. Across the 560 runs, the computational job success rate averaged **82.45%** and showed a weak positive correlation with scientific score (Spearman ρ = 0.22).
-
-[**Method guidance**](../assets/method-guidance.png) · Six agents, selected primarily from those with lower autonomous scores, also ran the same 40 questions with a research plan. Their mean rose from **40.21 to 49.42** (**+9.21**). Only **1.59 points** came from criteria that had scored zero without guidance. Most gains came from improving answers that had already earned partial credit.
-
 Each score averages 40 questions. All 14 agents completed autonomous research (AR). A dash indicates that the agent did not participate in the method-guided (MG) study.
 
 | Agent | AR | MG | MG − AR |
@@ -37,6 +29,16 @@ Each score averages 40 questions. All 14 agents completed autonomous research (A
 
 > [!IMPORTANT]
 > **Comparing scores.** The [public toolkit](../chemistry_toolbox/config/public_toolbox_manifest_v2.json) contains **81 actions across 53 software and tool families** (Fig. 4c). The results above come from the main study, which used a larger tool inventory and three independent grades from each of three judges. The public release defaults to a single grade from one judge. See the [study protocol and release defaults](grading.md#study-protocol-and-release-defaults) before comparing scores.
+
+## Study figures and analysis
+
+[![Figure 5a. Scientific score in blue, model responses in green and effective research hours in orange, averaged over 40 questions per agent.](../assets/figure-5a.svg)](../assets/autonomous-research.png)
+
+*Figure 5a. Error bars show variation among judges’ scores. Select the chart to view the full figure.*
+
+[**Autonomous research**](../assets/autonomous-research.png) · Fourteen agents each tackled 40 questions, yielding 560 reports. Their mean scientific scores ranged from **13.54 to 64.67** out of 100. Across the 560 runs, the computational job success rate averaged **82.45%** and showed a weak positive correlation with scientific score (Spearman ρ = 0.22).
+
+[**Method guidance**](../assets/method-guidance.png) · Six agents, selected primarily from those with lower autonomous scores, also ran the same 40 questions with a research plan. Their mean rose from **40.21 to 49.42** (**+9.21**). Only **1.59 points** came from criteria that had scored zero without guidance. Most gains came from improving answers that had already earned partial credit.
 
 ## How rankings change across questions
 

@@ -4,16 +4,16 @@
 
 **New to the benchmark?** [Read T03](../tasks/autonomous_research/paper_6d19b537a0030e5a/agent_input/task.md), then [see how the judges award credit](tasks.md#how-t03-is-scored). You can do both in your browser.
 
-## Explore the research
+## 🔬 Explore the research
 
 | Goal | Guide |
 | --- | --- |
 | Pick a question | [Eight research themes](tasks.md#task-atlas) · [All prompts and research plans](../tasks/TASK_IDS.md) |
-| Compare agents | [Study results](results.md) · [Why rankings change across questions](results.md#how-rankings-change-across-questions) |
+| Compare agents | [Leaderboard](results.md#scores-by-research-mode) · [Why rankings change across questions](results.md#how-rankings-change-across-questions) |
 | Inspect the evidence | [Three approaches to T08](tasks.md#t08--one-hypothesis-three-kinds-of-evidence) · [Download the reports](results.md#paper-results-and-agent-reports) |
 | Reproduce the study protocol | [Study vs. public defaults](grading.md#study-protocol-and-release-defaults) · [Grade with three judges](grading.md#grade-one-report-with-three-judges) |
 
-## Evaluate an agent
+## 🚀 Evaluate an agent
 
 [Check all 80 packages](../README.md#quick-start) without a model key, or go straight to a live run:
 
@@ -22,6 +22,6 @@
 3. [Grade a saved submission](run.md#grade-a-saved-submission) and [read the scoring rules](grading.md#from-research-to-a-score).
 4. [Run all 40 pairs](run.md#run-both-modes) or [resume a run](run.md#outputs-and-recovery).
 
-## Extend the benchmark
+## 🛠️ Extend the benchmark
 
 [Repository map](architecture.md) · [Launcher options](../scripts/README.md) · [Tool catalog](../chemistry_toolbox/mcp/TOOL_CATALOG.md) · [Build tasks from papers](../data_pipeline/README.md)
