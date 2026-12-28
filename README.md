@@ -2,6 +2,8 @@
   <a href="docs/README.md"><img src="assets/wordmark.svg" width="540" alt="ChemScientistBench"></a>
 </p>
 
+<h1 align="center">Can AI agents work as computational chemists?</h1>
+
 <p align="center">
   <strong>[&nbsp;<a href="docs/README.md">Read the Docs</a>&nbsp;]</strong>
   <strong>[&nbsp;<a href="#-leaderboard">Leaderboard</a>&nbsp;]</strong>
@@ -20,8 +22,6 @@
 
 ---
 
-Code and evaluation tasks for **Can AI agents work as computational chemists?**
-
 The main study used [40 evaluation tasks (T01–T40)](tasks/TASK_IDS.md). We also release [47 additional tasks](tasks/unchosen_tasks/README.md) that were not used in the main study.
 
 ## 📰 News
@@ -33,7 +33,6 @@ The main study used [40 evaluation tasks (T01–T40)](tasks/TASK_IDS.md). We als
 
 **ChemScientistBench** evaluates AI agents on 40 computational chemistry questions drawn from 18 journals. Given a question and experimental data, an agent designs a study, runs chemistry software and submits a report with evidence for each conclusion.
 
-
 <p align="center">
   <a href="docs/tasks.md"><img src="assets/figure-1c.png" width="740" alt="Two routes to the same question: choose a research strategy or start from a supplied plan."></a>
 </p>
@@ -42,9 +41,27 @@ The main study used [40 evaluation tasks (T01–T40)](tasks/TASK_IDS.md). We als
 
 ## ✨ Features
 
-- **End-to-end research.** Design a study, run [chemistry tools](chemistry_toolbox/mcp/TOOL_CATALOG.md) and submit a [research report](examples/sample_report/README.md).
-- **Paired tasks.** The agent chooses methods in autonomous research (AR). Method guidance (MG) adds a plan from the paper, with the same budget and rubric.
-- **Evidence-based grading.** [Judges](docs/grading.md) check each claim against its computational evidence. The criteria total 100 points.
+### 🧰 Chemistry Toolbox
+
+The [public toolbox](chemistry_toolbox/README.md) gives agents **81 predefined actions across 53 software and tool families** through MCP. Agents choose the method and software for each calculation. They can also write native input files or run their own Python analysis.
+
+| What can an agent do? | Example tools |
+| --- | --- |
+| Generate 3D structures and search for conformers | RDKit, Open Babel, CREST |
+| Calculate molecular energies | xTB, PySCF, Psi4 |
+| Calculate vertical electronic excitations | PySCF, ORCA, Gaussian |
+| Locate transition states and trace reaction paths | Sella, pysisyphus |
+| Compare free energies and predict selectivity | GoodVibes |
+| Run molecular dynamics and analyze trajectories | OpenMM, GROMACS, MDAnalysis, MDTraj |
+
+[Explore the full catalog](chemistry_toolbox/mcp/TOOL_CATALOG.md) · Available tools depend on [local installation and licenses](docs/software.md#choose-a-software-profile).
+
+### 🔬 Research and Evaluation
+
+- **Paired experiments.** Give the same agent the same question twice. In autonomous research (AR), it chooses the methods. In method-guided research (MG), it receives a plan from the paper. Both use the same budget and rubric.
+- **Traceable evidence.** Follow a claim from the [agent’s report](examples/sample_report/README.md) to the [calculation files](docs/results.md) behind it. Each run has its own workspace, job logs and resource records.
+- **Evidence-based grading.** Across 40 questions, judges assess **280 criteria**. Each question is worth 100 points. [See how T03 is scored](docs/tasks.md#how-t03-is-scored).
+- **Custom agents and tasks.** [Connect your own agent](examples/custom_harness/README.md) or [build a new task pair from a paper](data_pipeline/README.md).
 
 <a id="paper-results"></a>
 

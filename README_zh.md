@@ -2,6 +2,8 @@
   <a href="docs/zh/README.md"><img src="assets/wordmark.svg" width="540" alt="ChemScientistBench"></a>
 </p>
 
+<h1 align="center">Can AI agents work as computational chemists?</h1>
+
 <p align="center">
   <strong>[&nbsp;<a href="docs/zh/README.md">阅读文档</a>&nbsp;]</strong>
   <strong>[&nbsp;<a href="#-排行榜">排行榜</a>&nbsp;]</strong>
@@ -20,8 +22,6 @@
 
 ---
 
-论文 **Can AI agents work as computational chemists?** 的代码与评估任务。
-
 论文主实验使用了 [40 个评估任务（T01–T40）](tasks/TASK_IDS.md)。我们还公开了[另外 47 个未用于主实验的评估任务](tasks/unchosen_tasks/README.md)。
 
 ## 📰 最新动态
@@ -33,7 +33,6 @@
 
 **ChemScientistBench** 用来自 18 种期刊的 40 道计算化学研究题评估 AI 智能体。拿到研究问题和实验数据后，智能体需要设计研究方案、运行化学软件，提交报告并为每项结论提供计算证据。
 
-
 <p align="center">
   <a href="docs/zh/tasks.md"><img src="assets/figure-1c.png" width="740" alt="面对同一个研究问题，智能体可以自行选路，也可以参考给定的研究方案。"></a>
 </p>
@@ -42,9 +41,27 @@
 
 ## ✨ 评测特点
 
-- **完整科研流程**：从设计方案、运行[计算工具](chemistry_toolbox/mcp/TOOL_CATALOG.md)到提交[研究报告](examples/sample_report/README.md)。
-- **同题对照**：自主科研（AR）由智能体选方法，方法引导（MG）额外提供论文方案。预算与评分标准一致。
-- **按证据评分**：逐项核对科学结论和计算证据，[评分项](docs/zh/grading.md)合计 100 分。
+### 🧰 计算化学工具箱
+
+[公开工具箱](chemistry_toolbox/README.md)通过 MCP 提供 **81 项预设操作，覆盖 53 个软件与工具家族**。智能体自行选择计算方法和软件，也可以编写原生软件输入文件，或运行自己的 Python 分析程序。
+
+| 智能体可以做什么？ | 工具示例 |
+| --- | --- |
+| 生成三维结构、搜索分子构象 | RDKit、Open Babel、CREST |
+| 计算分子能量 | xTB、PySCF、Psi4 |
+| 计算垂直电子激发能 | PySCF、ORCA、Gaussian |
+| 定位过渡态、追踪反应路径 | Sella、pysisyphus |
+| 比较自由能、预测反应选择性 | GoodVibes |
+| 运行分子动力学模拟、分析轨迹 | OpenMM、GROMACS、MDAnalysis、MDTraj |
+
+[完整工具目录](chemistry_toolbox/mcp/TOOL_CATALOG.md) · 实际可用的软件取决于[本机安装和授权](docs/zh/software.md#选择安装范围)。
+
+### 🔬 科研与评估
+
+- **同题对照。** 让同一个智能体做两次同一道题。自主科研（AR）由它自行选方法，方法引导（MG）额外提供原论文的研究方案。两次的预算与评分标准相同。
+- **追溯证据。** 从[智能体报告](examples/sample_report/README.md)中的一项结论出发，查看支撑它的[计算文件](docs/zh/results.md)。每次运行都有独立的工作区、作业日志和资源使用记录。
+- **逐项评分。** 40 道题共设 **280 个评分项**，每题满分 100 分。裁判逐项核对科学结论与计算证据。[查看 T03 如何评分](docs/zh/tasks.md#t03-如何评分)。
+- **扩展评测。** [接入自己的智能体](examples/custom_harness/README_zh.md)，或[从论文构建新的配对任务](data_pipeline/README_zh.md)。
 
 <a id="paper-results"></a>
 
