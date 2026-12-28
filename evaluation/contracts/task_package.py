@@ -12,31 +12,15 @@ import json
 import re
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
-from typing import Annotated, Any, Literal
+from typing import Any, Literal, get_args
 
-from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from .scoring_rubric import validate_rubric
 
 
-TASK_TYPES = ("autonomous_research", "method_guided", "experiment_validation")
-# Read frozen runs without rewriting their signed-off task files.
-LEGACY_GUIDED = "paper_reproduction"
-
-
-def canonical_task_type(value):
-    return "method_guided" if value == LEGACY_GUIDED else value
-
-
-def task_mode_directory(root: Path, mode: str) -> Path:
-    directory = root / mode
-    if mode == "method_guided" and not directory.exists() and (root / LEGACY_GUIDED).is_dir():
-        return root / LEGACY_GUIDED
-    return directory
-
-
-TaskType = Annotated[Literal["autonomous_research", "method_guided", "experiment_validation"],
-                     BeforeValidator(canonical_task_type)]
+TaskType = Literal["autonomous_research", "method_guided", "experiment_validation"]
+TASK_TYPES = get_args(TaskType)
 EVALUATION_FILES = (
     "reference_key_points.json",
     "reference_conclusions.json",
@@ -472,7 +456,7 @@ def validate_task_package(root: str | Path) -> TaskPackageValidation:
             f"final_verified_{task_info.task_type}",
             f"hold_verified_{task_info.task_type}",
         }
-        if canonical_task_type(root.parent.name) not in valid_parent_names:
+        if root.parent.name not in valid_parent_names:
             findings.append("task_directory_type_mismatch")
         declared = {item.path for item in task_info.required_deliverables}
         if declared != required_set:

@@ -16,7 +16,6 @@ from chemistry_toolbox.src.recovery_io import atomic_json, file_hash, process_id
 from .codex_history import session_home, session_rollout
 from .output_contract import validate_saved_submission
 from .recovery import ControllerLock, RunRecoveryError, write_run_manifest
-from ..contracts.task_package import task_mode_directory
 
 
 def _prepare(workspace, store, *, require_terminal=True):
@@ -102,7 +101,7 @@ def _prepare(workspace, store, *, require_terminal=True):
         ended = datetime.fromisoformat(completion["timestamp"].replace("Z", "+00:00")).timestamp()
     if ended < attempt["start_at"] or ended > datetime.now(timezone.utc).timestamp():
         raise RunRecoveryError("completion_outside_recorded_attempt_budget")
-    task = task_mode_directory(store.directory / "task_snapshot", meta["task_type"]) / meta["paper_id"]
+    task = store.directory / "task_snapshot" / meta["task_type"] / meta["paper_id"]
     if not task.is_dir():
         raise RunRecoveryError("original_task_snapshot_unavailable")
     validation = validate_saved_submission(workspace, task)

@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any, Iterable, Optional
 
 from .contracts import TASK_TYPES, TaskInfo, read_evaluation, validate_task_package
-from .contracts.task_package import canonical_task_type, read_json_object, task_mode_directory
+from .contracts.task_package import read_json_object
 from .settings import TASK_ROOTS, WORKSPACES_DIR
 
 
@@ -95,7 +95,7 @@ class TaskRepository:
             if root.is_symlink():
                 raise InvalidTaskPackageError(f"task_root_is_symlink:{root}")
             for task_type in TASK_TYPES:
-                mode_root = task_mode_directory(root, task_type)
+                mode_root = root / task_type
                 if not mode_root.is_dir():
                     continue
                 candidates.extend(
@@ -143,7 +143,7 @@ class TaskRepository:
 
     def get(self, *, paper_id: str, task_type: str) -> TaskPackage:
         try:
-            return self._index[(canonical_task_type(task_type), paper_id)]
+            return self._index[(task_type, paper_id)]
         except KeyError as exc:
             raise FileNotFoundError(f"task not found: {task_type}/{paper_id}") from exc
 
@@ -245,8 +245,7 @@ def list_runs(*, paper_id: str | None = None, task_type: str | None = None) -> l
             continue
         if paper_id and meta.get("paper_id") != paper_id:
             continue
-        meta["task_type"] = canonical_task_type(meta.get("task_type"))
-        if task_type and meta["task_type"] != task_type:
+        if task_type and meta.get("task_type") != task_type:
             continue
         runs.append({**meta, "workspace": str(workspace)})
     return runs

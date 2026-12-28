@@ -13,7 +13,6 @@ from chemistry_toolbox.src.recovery_io import atomic_json, control_directory, fi
 from chemistry_toolbox.mcp.execution_store import ExecutionStore
 from chemistry_toolbox.src.execution_states import TERMINAL_STATES
 from evaluation.execution.output_contract import validate_saved_submission
-from evaluation.contracts.task_package import canonical_task_type
 from evaluation.execution.provider_errors import normalize_error
 from evaluation.provenance.evidence_archive import build_run_index, read_json, resolve_reference
 from evaluation.provenance.results import write_workspace_results
@@ -100,11 +99,11 @@ def _prepare(workspace, directory, rules_root, index):
     rules = Path(rules_root) if rules_root else frozen if frozen.is_dir() else workspace.parent / "task_snapshot"
     if (rules / meta['paper_id'] / 'task_info.json').is_file():
         staged = directory / 'rules'
-        shutil.copytree(rules / meta['paper_id'], staged / canonical_task_type(meta['task_type']) / meta['paper_id'], dirs_exist_ok=True)
+        shutil.copytree(rules / meta['paper_id'], staged / meta['task_type'] / meta['paper_id'], dirs_exist_ok=True)
         repository = TaskRepository([str(staged)])
     else:
         repository = TaskRepository([str(rules)])
-    identity = dict(paper_id=meta["paper_id"], task_type=canonical_task_type(meta["task_type"]), repository=repository)
+    identity = dict(paper_id=meta["paper_id"], task_type=meta["task_type"], repository=repository)
     package, runtime = load_task_package(**identity), load_runtime_evaluation(**identity)
     truth = runtime.ground_truth
     blind = Blind(workspace, meta)
@@ -184,7 +183,7 @@ def score_workspace(workspace, *, output_dir=None, rules_root=None, evidence_ind
         atomic_json(directory / "config.json", config)
         config["api_key_env"] = judge.get("api_key_env") or "JUDGE_API_KEY"
         result = {"score_id": config["score_id"], "run_id": meta["run_id"], "paper_id": meta["paper_id"],
-            "task_type": canonical_task_type(meta["task_type"]), "score": None, "normalized_score": None, "execution_status": meta["status"],
+            "task_type": meta["task_type"], "score": None, "normalized_score": None, "execution_status": meta["status"],
             "scoring_directory": str(directory), "judge_model": config["judge_model"]}
         if not output_dir:
             result["round"] = int(directory.name[6:])
