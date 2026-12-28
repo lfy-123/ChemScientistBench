@@ -2,7 +2,7 @@
 
 [ChemScientistBench](../README.md) · [All guides](README.md) · [简体中文](zh/run.md)
 
-[Environment](setup.md) · [Software and weights](software.md) · **Run evaluations** · [Grading and replication](grading.md) · [Repository map](architecture.md)
+[Environment](setup.md) · [Software and weights](software.md) · **Run evaluations** · [Grading](grading.md) · [Repository map](architecture.md)
 
 For your own agent, see [Custom harnesses](../examples/custom_harness/README.md). Research session recovery on this page applies to built-in clients.
 
@@ -22,7 +22,7 @@ read -rsp 'Research API key: ' RCB_API_KEY
 
 ## Run one task
 
-This command uses model credits. It allows 360 effective seconds, 22 responses (including 8 for reporting), 4 CPUs and 8 GiB RAM. Do not compare this short run with study scores.
+This command uses model credits. It allows 360 effective seconds, 22 responses (including 8 for reporting), 4 CPUs and 8 GiB RAM.
 
 ```bash
 bash scripts/run_main40.sh --mode autonomous_research \
@@ -117,7 +117,7 @@ If only grading failed, the completed research is reused. Missing scores are **u
 <details>
 <summary>Compute paired AR and MG means from one default batch</summary>
 
-Batch summaries are snapshots. The example follows the batch list to each current `results.json` and checks for duplicates, missing grades and unpaired tasks. For a panel, also check [round coverage](grading.md).
+Batch summaries are snapshots. The example follows the batch list to each current `results.json` and checks for duplicates, missing grades and unpaired tasks.
 
 ```bash
 python3 - '.cache/runtime/batches/<batch>/results.json' <<'PY'
@@ -143,7 +143,7 @@ PY
 
 </details>
 
-## Evaluation protocol
+## Run limits
 
 | Per-run default | Value |
 |---|---|
@@ -154,4 +154,4 @@ PY
 | Long-running job | Review after 24 h of execution. If continued, the next interval starts when the agent returns to waiting. |
 | Wait heartbeat | 48 h without an earlier update |
 
-The 24 h review wakes the agent without killing the job. Queue time does not count toward this check. The separate job and research budgets still apply. A grading session can make multiple requests. See [launcher defaults](../scripts/run_main40.sh).
+The 24 h review wakes the agent without killing the job. Queue time does not count toward this check. The separate job and research budgets still apply. See [launcher defaults](../scripts/run_main40.sh).

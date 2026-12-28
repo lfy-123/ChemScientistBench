@@ -4,7 +4,7 @@
 
 **New to the benchmark?** [Read T03](../tasks/autonomous_research/paper_6d19b537a0030e5a/agent_input/task.md), then [see how the judges award credit](tasks.md#how-t03-is-scored). You can do both in your browser.
 
-[Read an agent report](../examples/sample_report/README.md) · [Explore 47 additional tasks](../tasks/unchosen_tasks/README.md)
+[Read an agent report](../examples/sample_report/report.md) · [Explore 47 additional tasks](../tasks/unchosen_tasks/README.md)
 
 ## 🔬 Explore the research
 
@@ -13,11 +13,10 @@
 | Pick a question | [Eight research themes](tasks.md#task-atlas) · [All prompts and research plans](../tasks/TASK_IDS.md) |
 | Compare agents | [Leaderboard](results.md#scores-by-research-mode) · [Why rankings change across questions](results.md#how-rankings-change-across-questions) |
 | Inspect the evidence | [Three approaches to T08](tasks.md#t08--one-hypothesis-three-kinds-of-evidence) · [Download the reports](results.md#paper-results-and-agent-reports) |
-| Reproduce the study protocol | [Study vs. public defaults](grading.md#study-protocol-and-release-defaults) · [Grade with three judges](grading.md#grade-one-report-with-three-judges) |
 
 ## 🚀 Evaluate an agent
 
-[Check all 80 packages](../README.md#quick-start) without a model key, or go straight to a live run:
+[Check both versions of the 40 main tasks](../README.md#quick-start) without a model key, or go straight to a live run:
 
 1. [Prepare the host](setup.md#prepare-the-host) and [choose a software profile](software.md). [Verify the installation](software.md#verify-the-installation) before using model credits.
 2. [Run one task](run.md#configure-the-research-agent) with a built-in client or [connect your own CLI](../examples/custom_harness/README.md).

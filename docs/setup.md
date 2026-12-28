@@ -2,14 +2,13 @@
 
 [ChemScientistBench](../README.md) · [All guides](README.md) · [简体中文](zh/setup.md)
 
-**Environment** · [Software and weights](software.md) · [Run evaluations](run.md) · [Grading and replication](grading.md) · [Repository map](architecture.md)
+**Environment** · [Software and weights](software.md) · [Run evaluations](run.md) · [Grading](grading.md) · [Repository map](architecture.md)
 
-Clone the repository in Bash and record the commit for reproducibility. If you’re already in the repository root, run only the last command.
+Run the following commands in Bash. If you already have a checkout, start in its root directory and skip this step.
 
 ```bash
 git clone https://github.com/lfy-123/ChemScientistBench.git
 cd ChemScientistBench
-git rev-parse HEAD
 ```
 
 ## Check task packages
@@ -145,7 +144,7 @@ Git ignores `.cache/`. It holds installed environments, software, model weights 
 | `software/` | [Managed software tree](../chemistry_toolbox/software_management/README.md): `installations/`, `shared/` (gVisor, MPI, scientific data), `state/`, `receipts/` and internal archives. Preserve it. |
 | `packages/` | The six private installation inputs. Back them up separately. **Do not** put them in `software/packages/`. |
 | `models/` | `all-MiniLM-L6-v2/{model.onnx,tokenizer.json}`. Restore with the [model command](software.md). |
-| `runtime/` | Semantic indexes, CLI state, `build-*.log` and `verification.json`. Preserve verification records with the run. |
+| `runtime/` | Semantic indexes, CLI state, `build-*.log` and `verification.json`. |
 | `downloads/` | Conda, pip, npm and source downloads. Reusable for rebuilds. Clean only unused packages with the relevant package manager when idle. |
 | `tmp/` | Recreated for installs, jobs and checks. May contain MPI sessions, locks and `.rcb_recovery/` data. Clean only after processes exit and recovery is no longer needed. |
 | `*.sock` | Process communication sockets, not installation inputs. Never remove a live socket. |

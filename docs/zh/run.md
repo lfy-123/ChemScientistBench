@@ -2,7 +2,7 @@
 
 [ChemScientistBench](../../README_zh.md) · [全部指南](README.md) · [English](../run.md)
 
-[环境准备](setup.md) · [软件与权重](software.md) · **运行评估** · [评分与复算](grading.md) · [项目结构](architecture.md)
+[环境准备](setup.md) · [软件与权重](software.md) · **运行评估** · [评分方法](grading.md) · [项目结构](architecture.md)
 
 使用自建智能体请先看[第三方 Harness 接入](../../examples/custom_harness/README_zh.md)。本页的科研会话恢复命令适用于内置客户端。
 
@@ -22,7 +22,7 @@ read -rsp 'Research API key: ' RCB_API_KEY
 
 ## 先跑一题
 
-以下命令使用模型额度，最多分配 360 秒有效科研时间、22 次响应（含 8 次收尾响应）、4 核 CPU 和 8 GiB 内存。短时检查不计入论文成绩。
+以下命令使用模型额度，最多分配 360 秒有效科研时间、22 次响应（含 8 次收尾响应）、4 核 CPU 和 8 GiB 内存。
 
 ```bash
 bash scripts/run_main40.sh --mode autonomous_research \
@@ -117,7 +117,7 @@ bash scripts/run_main40.sh --resume 'workspaces/<harness>_<model>/<task>_<time>'
 <details>
 <summary>从一个默认批次分别计算 AR、MG 的均分及配对增益</summary>
 
-批次摘要是启动器结束时的快照。以下示例按批次清单读取各任务最新的 `results.json`，并检查重复、缺分和题目配对。多裁判实验请另行核对[评分轮次](grading.md)。
+批次摘要是启动器结束时的快照。以下示例按批次清单读取各任务最新的 `results.json`，并检查重复、缺分和题目配对。
 
 ```bash
 python3 - '.cache/runtime/batches/<batch>/results.json' <<'PY'
@@ -143,7 +143,7 @@ PY
 
 </details>
 
-## 评估协议
+## 运行上限
 
 | 每次运行的默认设置 | 数值 |
 |---|---|
@@ -154,4 +154,4 @@ PY
 | 长作业检查 | 单项作业实际计算满 24 小时唤醒智能体。若继续计算，从智能体重新进入等待时再计时。 |
 | 等待心跳 | 没有更早更新时为 48 小时 |
 
-24 小时检查不会终止作业，队列等待不计入这段时间。单项作业预算和研究总预算仍有效。一次评分会话可能包含多次请求。详见[启动脚本默认值](../../scripts/run_main40.sh)。
+24 小时检查不会终止作业，队列等待不计入这段时间。单项作业预算和研究总预算仍有效。详见[启动脚本默认值](../../scripts/run_main40.sh)。

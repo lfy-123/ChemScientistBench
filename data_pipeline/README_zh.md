@@ -214,38 +214,18 @@ bash scripts/run_pipeline.sh resume --run-root runs/batch --total 10 --batch-siz
 只将 `agent_input/` 交给求解模型。保留私有的原始论文、SI、来源库和评审记录供复核。
 
 <details>
-<summary>Stage01–07 流程、工具范围与证据边界</summary>
+<summary>各阶段的作用与筛选结果</summary>
 
-### Stage05 的工具范围
-
-Stage05 直接读取主项目的[公开工具清单](../chemistry_toolbox/config/public_toolbox_manifest_v2.json)、[Action 定义](../chemistry_toolbox/src/actions/)、[后端约束](../chemistry_toolbox/src/backend_specs.py)和[原生软件说明](../chemistry_toolbox/config/native_software_guides.yaml)。无需另行维护工具快照。
-
-- 公开范围为 **81 个 Action、53 个软件与工具家族**。其中 46 个家族提供 142 条 Action 绑定，其余 7 个通过原生软件或分析接口使用。某个家族没有预定义 Action，不代表它不可用。
-- 复核模型按论文中的计算逐项判断方法、体系和必要输入是否匹配。程序核对 `backend_ids` 是否都是公开家族 ID。未公开软件、独立 Python 依赖不能单独作为通过依据。
-- `toolbox_catalog_hash` 标识筛选时使用的工具清单。清单与实现不符时停止加载。更改清单后请核对 Stage05 缓存和模型池检查点。
-- 此处检查声明的科学能力。运行任务前仍需按[主项目安装说明](../docs/zh/software.md)确认本机软件、数据与授权是否就绪。
-
-### 各阶段职责
-
-| 阶段 | 主要职责 |
+| 阶段 | 作用 |
 |---|---|
-| 01 | 正文可用时继续；记录 SI 不可获得、解析失败或未确认状态。来源身份冲突仍阻断。 |
-| 02 | 识别原始研究，区分作者的计算与背景引用或常规处理。纯计算研究和实验结合计算的研究均可进入下一阶段。 |
-| 03 | 根据轻量原文筛选作者是否实际做了计算化学，记录计算内容和来源；不设计问题、不检查工具箱，证据不清楚时进入深解析。 |
-| 04 | 保留正文/SI、图表/结构及来源哈希；缺少非必要 SI 不直接阻断。资料都属于私有证据。 |
-| 05 | 纯论文筛选：核对原始研究、作者计算及结果、必要证据和工具箱初步适配；不设计题目、输入、路线或评分，不设求解资源/难度限制。 |
-| 06 | 从原始论文和 SI 构建科学问题、公开输入、私有参考和评分规则，生成 `research_contract`，并派生方法引导版。 |
-| 07 | 审核并修复共同核心，修复同步到两版；两份最终公开文件分别盲审。任一不成立则整对拒绝，不回传 Stage05/06。两版全部校验成功后一起发布，写入失败回滚整对。 |
+| 01 | 解析论文正文并检查补充材料是否可用。 |
+| 02–03 | 识别原始研究，区分作者实际完成的计算与背景引用。 |
+| 04 | 提取正文、补充材料、图表和分子结构。 |
+| 05 | 核查计算结果和必要证据，判断[工具箱](../chemistry_toolbox/config/public_toolbox_manifest_v2.json)能否支持相关方法。实际运行前请另行[检查本机软件和授权](../docs/zh/software.md)。 |
+| 06 | 根据论文与补充材料构建两种模式的任务、参考结论和评分规则。 |
+| 07 | 核查两版共有的科学内容，再分别盲审题面。两版都通过才会成对发布。 |
 
-Stage05 处置包括 `pass_to_stage06`、`defer_missing_evidence`、`scientific_rejection`、`technical_blocked`。缺少关键分子身份或计算结果必须补资料，不得合成为“仅报告无法研究”即可完成的题目。
-
-`paper_screening` 和 `paper_screening_review` 保存 Stage05 的筛选依据。Stage06 仅接收候选论文标识和资料校验信息，独立阅读原文与 SI，依据原始证据设计任务。
-
-分子名称出现在论文中不等于身份正确。Stage05 只判断必要体系身份是否可确定；精确公开输入、来源冲突修正、任务边界、可评价结论及公开信息隔离由 Stage06/07 完成。`evaluation/research_contract.json` 由 Stage06 生成并绑定原文；后续公开措辞修正仍可记录于私有 `evaluation/task_definition.json`，由 Stage07 独立审查。真正矛盾的关键原始记录不能靠改写题面消除。
-
-如需复用已有筛选结果，请提供可逐文件校验哈希的 `screening_history.json` 或 `*.history.json`。复用结果保留其筛选规则版本。批次摘要中的 `decision_contract_versions` 标识适用版本。未提供明确迁移凭据时，与规则版本不符的缓存会失效。
-
-合成与来源审计工作区保留私有原始 PDF/SI，并为每页建立证据定位记录。`document_query.py --document DOC --render-page N --output scratch/page.png` 可按需渲染任意原文页；Stage07 需额外指定 `--root inputs/source`。隔离环境只读挂载 PyMuPDF 包，不暴露主机目录或凭据，也不为每次审计复制依赖库。模型须实际查看结构、普通结果图及扫描页；访问/渲染失败记为 `technical_blocked`，不能当成论文没有相应证据。原图和 PDF 均不能进入求解器公开输入。
+Stage05 只将 `pass_to_stage06` 的论文交给下一阶段。遇到 `defer_missing_evidence` 时，请补齐缺失的结构或计算证据；遇到 `technical_blocked` 时，请检查解析器、文件访问和服务日志。`scientific_rejection` 表示论文未通过科学筛选。
 
 </details>
 
@@ -273,34 +253,15 @@ release/tasks/<autonomous_research 或 paper_reproduction>/<paper_id>/
   package_manifest.json
 ```
 
-求解器只能获得 `agent_input/`，提交 `report/results.json`、`report/report.md` 和 `research/`。统一 schema 要求结构化的研究、证据、结论和制品路径；空研究不能声明完成或已解决问题。Stage07 的盲审上下文只获得公开任务、输入、提交 schema 和指南；它没有论文、来源索引或评价文件。公开资料变化后，Stage07 对新文件哈希重新执行隔离盲审。
+在 `package_manifest.json` 中查找 `visibility` 为 `agent` 的条目，确认 `agent_input/` 中包含必要的分子结构和实验条件。方法引导版还应包含研究方案。
 
-盲审按必需分子身份 ID 列表核对输入。缺失或重复的必需 ID 会触发有限次数的重试，其他解释对象仅作诊断。若歧义涉及分子身份，Stage07 须核查来源；建模选择和待研究的未知量由求解智能体判断。最终发布须通过来源审计，并确保盲审文件与发布文件的哈希一致。
+### 评分规则
 
-私有文件 `papers/<paper_id>/paper_info.json` 通过哈希引用来源库。请保留原始 PDF 和解析证据以便复核；原始 PDF 不可用时，仍须保留已核验的解析证据。
+- 两种模式共用同一套评分规则。100 分全部分配给最终科学结论，计算路线和中间结果作为证据，不单独计分。
+- 接受有证据支持的等价表述和替代方法。定量结论需明确物理量、单位、参照态、比较条件和容差。
+- `scoring_rules.json` 中的 `reference_id` 对应 `reference_conclusions.json` 中的 `conclusion_id`。导出的 `scientific_rubric` 列出各项权重，`rules` 保留部分分规则。若已有评分表与结论或权重冲突，导出会停止。
 
-`solver_input_manifest.json` 列出求解智能体可见的文件和哈希。来源审计以该清单为准，区分私有 `task_info.json` 中的标题、DOI 和实际进入公开 `data/` 的内容。
-
-### 评分与发布
-
-评分项对应论文中的最终科学结论。中间计算作为证据，不单独计分；结论与参考相反时该项为零分。
-
-评分版本：`paper-final-conclusions/v1-20261101`。
-
-- 全部 100 分分配给最终科学结论，每条结论对应一条评分规则；部分分数只针对已正确解决的科学内容。
-- 假设、工具/软件、计算路线、中间描述符和执行工作量不单独计分。
-- 允许独立计算方法和等价表述。相反或未解决的结论不得对应分数；诚实异议本身不视为伪造。
-- 真实执行、化学身份、证据链接和比较条件作为不计分的有效性要求。只有复述参考结论不构成有效求解。
-- 定性结论按语义、相对排序或科学条件评价，不设隐含数值门槛。题目要求定量结论时，须明确物理量、单位、参照态、计算条件、容差及其依据。只有可比且满足该题容差的数值证据才能支持相应得分，单独命中参考值不计分。
-- `reference_key_points.json` 保留不计分的 `source_support` 注记（`scored=false`），供最终结论引用；`conditional_references` 保存不计分的作者数值及中间分析。
-- Stage07 必须为每条最终结论提供 `conclusion:<id>` 来源核查，覆盖其全部证据，确认与论文结论一致。定量结论还须核查数值比较条件和容差。科学判断由审查者对照原文作出，代码检查结构、证据关联和评分约束。
-- 两种模式使用相同的证据要求和评分规则。自主科研由智能体选择研究路线。方法引导提供参考方案，智能体以此为主要方案，说明必要调整的理由和影响。两种模式均不披露来源论文、参考结论或评分细则，也不按路线一致性给分。
-
-### 与主项目评分接口的对应关系
-
-Stage07 只在导出副本中生成 `scientific_rubric`，然后计算任务包哈希。以 `rules[].reference_id` 关联 `reference_conclusions.json` 的 `conclusion_id`，逐项保留结论陈述、证据 ID、规则 ID 和原始分值（`max_points` → `max_score`）。只有最终结论进入评分表，均为完整成功所需的结论。条件性参考和中间量不加入评分表。
-
-若规则没有结构化的 `partial_credit`，原文 `partial_credit_criteria` 会作为 `judged` 的给分依据，避免主项目将这类规则解释为只能给零分或满分。若已有的 `scientific_rubric` 与审核结论或权重冲突，停止导出该任务，不覆盖原始评分表。
+[查看评分示例](../docs/zh/tasks.md#t03-如何评分) · [评估端如何计分](../evaluation/scoring/README_zh.md)
 
 </details>
 
@@ -312,7 +273,7 @@ Stage07 只在导出副本中生成 `scientific_rubric`，然后计算任务包�
 | [pyproject.toml](pyproject.toml) | Python 依赖、命令入口和可选的 Ruff 代码检查配置。 |
 | [uv.lock](uv.lock) | 锁定核心 Python 包及其间接依赖。普通安装不启用 `dev`。 |
 
-安装脚本固定 [GROBID 0.9.0](https://github.com/grobidOrg/grobid/tree/0.9.0)、[MinerU 源码版本](https://github.com/opendatalab/MinerU/tree/79d6d8d79fb8f3ddba5cc34c07a16f0ec36f56c7)、PyTorch 2.6.0 和 torchvision 0.21.0（CUDA 12.4）。`uv.lock` 不锁定 Conda 构建、解析器的全部间接依赖、模型权重或远程服务。复现实验时还应保存论文与 SI 哈希、运行快照、解析器权重版本和实际返回的模型 ID。
+安装脚本固定 [GROBID 0.9.0](https://github.com/grobidOrg/grobid/tree/0.9.0)、[MinerU 源码版本](https://github.com/opendatalab/MinerU/tree/79d6d8d79fb8f3ddba5cc34c07a16f0ec36f56c7)、PyTorch 2.6.0 和 torchvision 0.21.0（CUDA 12.4）。`uv.lock` 不锁定 Conda 构建、解析器的全部间接依赖、模型权重或远程服务。
 
 ## 常见问题
 

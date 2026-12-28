@@ -1,25 +1,18 @@
 # 评估任务
 
-[English](README.md) · [中文指南](../docs/zh/README.md)
+[English](README.md) · [按主题选题](../docs/zh/tasks.md) · [快速开始](../docs/zh/quickstart.md)
 
-[按主题选题](../docs/zh/tasks.md) · [快速开始](../README_zh.md#快速开始)
+| 任务集 | 题目数 | 任务包数 | 用途 |
+| --- | ---: | ---: | --- |
+| [主评估任务](TASK_IDS.md) | 40 | 80 | 论文主实验与排行榜 |
+| [附加任务](unchosen_tasks/README.md) | 47 | 94 | 未用于主实验 |
+| 合计 | 87 | 174 | 每题两个版本 |
 
-主实验包含 40 道研究题，每题提供自主科研和方法引导两个版本。另有 [47 道候选题](unchosen_tasks/README.md)，独立存放，不计入主实验成绩。
-
-[论文题号与仓库标识对照表（T01–T40）](TASK_IDS.md)列出了每道题的 `paper_id`、自主科研题面、方法引导题面和参考研究方案。
-
-| 模式 | 主实验（40 篇） | 未入选（47 篇） | 框架内部类型 |
-|---|---|---|---|
-| 自主科研 | [autonomous_research](autonomous_research/) | [unchosen_tasks/autonomous_research](unchosen_tasks/autonomous_research/) | `autonomous_research` |
-| 方法引导 | [method_guided](method_guided/) | [unchosen_tasks/method_guided](unchosen_tasks/method_guided/) | `paper_reproduction` |
+[自主科研（AR）](autonomous_research/)由智能体自行选择方法，[方法引导（MG）](method_guided/)额外提供研究方案。两个版本共用 `paper_id`。启动脚本用 `method_guided` 表示方法引导，日志中对应 `paper_reproduction`。
 
 ## 检查任务包
 
-在已安装 [uv](https://docs.astral.sh/uv/getting-started/installation/) 的 Linux 主机上，从仓库根目录检查全部 80 个主实验任务包。运行参数见[启动脚本说明](../scripts/README_zh.md)。
-
-```bash
-uv run --no-project --python 3.11 --with . --with rdkit bash scripts/run_main40.sh --dry-run
-```
+在 [T01–T40 对照表](TASK_IDS.md)中查找题面、研究方案和 `paper_id`。[检查主评估 40 道题的两个版本](../docs/zh/quickstart.md)或[运行 T03](../docs/zh/run.md#配置科研智能体)。
 
 ## 附加任务
 
@@ -33,6 +26,4 @@ RESEARCHCHEMBENCH_TASK_ROOTS="$PWD/tasks/unchosen_tasks" \
 
 ## 公开输入与评分材料
 
-请勿将完整任务包挂载给被评估的智能体。评估框架只向智能体提供 `agent_input/` 下的公开内容，`evaluation/` 中的参考证据和评分规则仅供裁判使用。
-
-**来源记录。** `evaluation/` 中的 `archive_file`、`archive_files` 等字段标识论文、补充材料或验证计算的来源，不是本地文件路径。同名文件用 `›` 前的标签区分。评分使用包内的参考结论、评分规则和智能体实际提交的证据，无须下载这些原始档案。`package_manifest.json` 校验当前包的全部内容，来源记录变化也会更新包哈希。
+只向智能体提供 `agent_input/`。`evaluation/` 下的[参考证据和评分规则](../evaluation/scoring/README_zh.md)仅供裁判使用。`archive_file` 等字段标识来源，无须另行下载。任务包中的文件均受清单校验，修改题面也会改变任务包哈希。

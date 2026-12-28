@@ -26,17 +26,13 @@ Use a [compatible endpoint](software.md#external-agent-clis) with a built-in cli
 
 AR lets the agent choose methods. MG adds a plan from the paper. The question, budget and rubric are shared. [Compare T03](tasks.md#how-t03-is-scored).
 
-### Why are only 40 of 87 questions ranked?
+### Where can I find the 47 additional tasks?
 
-The paper evaluates 40 selected questions in two modes. The [other 47](../tasks/unchosen_tasks/README.md) are outside the main study.
+The [additional task index](../tasks/unchosen_tasks/README.md) links both versions of each question and its research plan. Use the [generic CLI](../tasks/README.md#additional-tasks) to check these tasks.
 
-### Why 960 reports?
+### Where can I read an agent’s report?
 
-There are 560 autonomous, 240 guided, 80 repeat and 80 higher-effort submissions. [See the breakdown](results.md).
-
-### Can I compare my score directly with the leaderboard?
-
-Not under default settings. Report the task set, tools, budgets and judges alongside any comparison. [Study protocol](grading.md#study-protocol-and-release-defaults).
+[Read a T03 report online](../examples/sample_report/report.md) or [find all 960 reports and their computational evidence](results.md).
 
 ### Can I resume a run?
 

@@ -39,7 +39,7 @@ bash scripts/run_main40.sh --mode autonomous_research \
   --available-cpu-cores 4 --available-memory-mb 8192
 ```
 
-在批次摘要中找到运行目录。如果状态为 `budget_exhausted` 且退出码为 1，请检查 `workspace=` 指向的目录和日志。这可能只是预算耗尽。`--resume` 不会追加预算。短测用于检查工作流程，结果不能与排行榜比较。遇到沙箱或 API 错误时请看[故障排查](setup.md#常见问题)。
+在批次摘要中找到运行目录。如果状态为 `budget_exhausted` 且退出码为 1，请检查 `workspace=` 指向的目录和日志。这可能只是预算耗尽。`--resume` 不会追加预算。遇到沙箱或 API 错误时请看[故障排查](setup.md#常见问题)。
 
 ## 4. 完成 T03 并评分
 
@@ -52,4 +52,4 @@ bash scripts/run_main40.sh --mode autonomous_research \
 
 任务完成后，在运行目录查看 `report/report.md` 和 `report/results.json`。随后[配置裁判](run.md#配置裁判并运行配对评估)，[给这次运行评分](run.md#独立评分)，打开 `scores/summary.json` 查看分数。未评分不等于零分。
 
-准备[运行全部 40 对任务](run.md#启动完整评估)前，请核对[论文实验与公开版的差异](grading.md#论文评估与发布版默认设置)。
+[运行全部 40 对任务](run.md#启动完整评估) · [了解评分方法](grading.md)

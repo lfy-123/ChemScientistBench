@@ -1,10 +1,10 @@
-# ResearchChem Atomic Tool Catalog
+# ChemScientistBench tool catalog
 
-Catalog hash: `9af9e896645d66457da67d2fbff1ff3b41bd73a00697759321ca8f2f0c2dc271`
+[Chemistry toolbox](../README.md) · [Check installed tools](README.md#check-the-installation) · [Software requirements](../../docs/software.md)
 
-81 predefined Actions and 53 software/tool families. The backend table lists execution providers, not software families.
+## Predefined actions
 
-These predefined Actions are the validated common-operation layer. They are exposed to every task but are not mandatory; the MCP server also exposes native-software and programmable-analysis layers. Provider selection follows each Action's policy.
+Choose an action by its input and output. The **Providers** column lists the backends that implement it. For actions marked `agent_backend_required`, specify the provider with `backend_id`.
 
 | Action | Category | Primary output | Selection policy | Providers | Required inputs | Description |
 |---|---|---|---|---|---|---|
@@ -96,66 +96,66 @@ These predefined Actions are the validated common-operation layer. They are expo
 
 ## Registered scientific resources
 
-| Resource | Kind | Backends | Version | Format | Status | Explicit selection syntax | Coverage |
-|---|---|---|---|---|---|---|---|
-| orca_6_1_1_linux_x86_64_shared_openmpi418_avx2 | backend_executable | orca | 6.1.1 | Linux x86-64 AVX2 executable bundle | not_probed | runtime-managed | runtime-managed executable |
-| openmpi_4_1_8_orca_runtime | backend_executable | orca | 4.1.8 | Linux x86-64 shared MPI runtime | not_probed | runtime-managed | runtime-managed executable |
-| vasp_uspp_lda_legacy | variant_file_collection | vasp | potpaw54 archive label; exact upstream revision unverified | VASP POTCAR / ultrasoft pseudopotential | not_probed | resource://vasp_uspp_lda_legacy/<Variant> | 102 exact variants/66 elements |
-| vasp_uspp_gga_legacy | variant_file_collection | vasp | potpaw54 archive label; exact upstream revision unverified | VASP POTCAR / ultrasoft pseudopotential | not_probed | resource://vasp_uspp_gga_legacy/<Variant> | 8 exact variants/8 elements |
-| vasp_paw_lda_54 | variant_file_collection | vasp | potpaw54 archive label; exact upstream revision unverified | VASP POTCAR / PAW | not_probed | resource://vasp_paw_lda_54/<Variant> | 316 exact variants/81 elements |
-| vasp_paw_pw91_54 | variant_file_collection | vasp | potpaw54 archive label; exact upstream revision unverified | VASP POTCAR / PAW | not_probed | resource://vasp_paw_pw91_54/<Variant> | 5 exact variants/5 elements |
-| vasp_paw_pbe_54 | variant_file_collection | vasp | potpaw54 archive label; exact upstream revision unverified | VASP POTCAR / PAW | not_probed | resource://vasp_paw_pbe_54/<Variant> | 304 exact variants/96 elements |
-| vasp_6_3_2_testsuite_si_potcar | single_file_resource | vasp | VASP 6.3.2 testsuite | VASP POTCAR | not_probed | resource://vasp_6_3_2_testsuite_si_potcar | one exact registered file |
+| Resource | Kind | Backends | Version | Format | Explicit selection syntax | Coverage |
+|---|---|---|---|---|---|---|
+| orca_6_1_1_linux_x86_64_shared_openmpi418_avx2 | backend_executable | orca | 6.1.1 | Linux x86-64 AVX2 executable bundle | runtime-managed | runtime-managed executable |
+| openmpi_4_1_8_orca_runtime | backend_executable | orca | 4.1.8 | Linux x86-64 shared MPI runtime | runtime-managed | runtime-managed executable |
+| vasp_uspp_lda_legacy | variant_file_collection | vasp | potpaw54 archive label; exact upstream revision unverified | VASP POTCAR / ultrasoft pseudopotential | resource://vasp_uspp_lda_legacy/<Variant> | 102 exact variants/66 elements |
+| vasp_uspp_gga_legacy | variant_file_collection | vasp | potpaw54 archive label; exact upstream revision unverified | VASP POTCAR / ultrasoft pseudopotential | resource://vasp_uspp_gga_legacy/<Variant> | 8 exact variants/8 elements |
+| vasp_paw_lda_54 | variant_file_collection | vasp | potpaw54 archive label; exact upstream revision unverified | VASP POTCAR / PAW | resource://vasp_paw_lda_54/<Variant> | 316 exact variants/81 elements |
+| vasp_paw_pw91_54 | variant_file_collection | vasp | potpaw54 archive label; exact upstream revision unverified | VASP POTCAR / PAW | resource://vasp_paw_pw91_54/<Variant> | 5 exact variants/5 elements |
+| vasp_paw_pbe_54 | variant_file_collection | vasp | potpaw54 archive label; exact upstream revision unverified | VASP POTCAR / PAW | resource://vasp_paw_pbe_54/<Variant> | 304 exact variants/96 elements |
+| vasp_6_3_2_testsuite_si_potcar | single_file_resource | vasp | VASP 6.3.2 testsuite | VASP POTCAR | resource://vasp_6_3_2_testsuite_si_potcar | one exact registered file |
 
-## Backend installation and health
+## Backend requirements
 
-| Backend | Runtime | Status | Conda packages | Pip packages | Executables | External scientific data | License |
-|---|---|---|---|---|---|---|---|
-| qcelemental | workflows | not_probed | qcelemental=0.50.4 |  |  |  | open_source |
-| cclib | workflows | not_probed | cclib=1.8.1 |  |  |  | open_source |
-| rdkit | core | not_probed | rdkit |  |  |  | open_source |
-| openbabel | quantum | not_probed | openbabel |  | obabel |  | open_source |
-| acpype | acpype | not_probed | acpype=2023.10.27, openbabel=3.1.1, ambertools=24.8 |  | acpype |  | open_source |
-| rdkit_etkdg | core | not_probed | rdkit |  |  |  | open_source |
-| crest | reaction | not_probed | crest, xtb |  | crest |  | open_source |
-| internal_statistics | core | not_probed |  |  |  |  | open_source |
-| internal_reaction_analysis | core | not_probed |  |  |  |  | open_source |
-| pdbfixer | md | not_probed | pdbfixer, openmm |  |  |  | open_source |
-| pdb_tools | core | not_probed |  | pdb-tools==2.7.0 | pdb_selchain, pdb_reres, pdb_tidy |  | open_source |
-| rdkit_gasteiger | core | not_probed | rdkit |  |  |  | open_source |
-| openff_am1bcc | openff | not_probed | openff-toolkit, ambertools |  | antechamber, sqm |  | open_source |
-| openff | openff | not_probed | openff-toolkit, openff-interchange |  |  |  | open_source |
-| openmm_builder | md | not_probed | openmm |  |  |  | open_source |
-| packmol | md | not_probed | packmol |  | packmol |  | open_source |
-| pymatgen | workflows | not_probed | pymatgen, numpy |  |  |  | open_source |
-| xtb | reaction | not_probed | xtb |  | xtb |  | open_source |
-| pyscf | quantum | not_probed |  | pyscf |  |  | open_source |
-| gpaw | gpaw | not_probed | gpaw=25.7.0, ase, numpy |  | gpaw | GPAW PAW setup datasets under .cache/software/shared/scientific-data/gpaw-setups | open_source |
-| nwchem | nwchem | not_probed | nwchem=7.3.1, qcengine=0.50.0, qcelemental=0.50.4, cclib |  | nwchem | NWChem basis libraries under .cache/envs/general-modern-openmpi5/share/nwchem/libraries | open_source |
-| openmolcas | openmolcas | not_probed |  |  | pymolcas | OpenMolcas v25.10 basis_library managed under .cache/software/installations/openmolcas/25.10 | open_source |
-| multiwfn | multiwfn | not_probed |  |  | Multiwfn_noGUI | Agent-supplied fch/fchk/wfn/wfx/mwfn/Molden/47 wavefunction file; both required Multiwfn citations are returned in provenance | custom_open_source_citation_required |
-| critic2 | critic2 | not_probed |  |  | critic2 | Agent-supplied electron-density grid or compatible wavefunction file; an explicit separate structure file is required when the density file does not contain geometry | open_source |
-| psi4 | psi4 | not_probed | psi4 |  | psi4 |  | open_source |
-| tblite | quantum | not_probed |  | tblite==0.4.0 |  |  | open_source |
-| orca | quantum | not_probed |  |  | orca, orca_2json |  | manual_license |
-| gaussian | gaussian | not_probed |  |  | g16, formchk |  | commercial_license |
-| ase_emt | core | not_probed |  | ase |  |  | open_source |
-| internal_vibrations | core | not_probed |  | ase, numpy |  |  | open_source |
-| internal_spectroscopy | core | not_probed |  | numpy |  |  | open_source |
-| goodvibes | goodvibes | not_probed |  | goodvibes[full]==4.3.0 | goodvibes |  | open_source |
-| geometric | nwchem | not_probed |  | geometric==1.1.1 |  |  | open_source |
-| sella | sella | not_probed |  | sella==2.5.0 |  |  | open_source |
-| pysisyphus | reaction | not_probed |  | pysisyphus==1.0.0 | pysis |  | open_source |
-| cantera | reaction | not_probed | cantera |  |  |  | open_source |
-| scipy | reaction | not_probed |  | scipy |  |  | open_source |
-| pyfrag | reaction | not_probed |  |  | pyfrag-orca |  | open_source |
-| bagel | bagel | not_probed |  |  | BAGEL |  | open_source |
-| openmm | md | not_probed | openmm |  |  |  | open_source |
-| gromacs | md | not_probed | gromacs |  | gmx |  | open_source |
-| mdanalysis | md | not_probed |  | MDAnalysis |  |  | open_source |
-| mdtraj | workflows | not_probed | mdtraj, numpy |  |  |  | open_source |
-| plumed | md | not_probed | plumed |  | plumed |  | open_source |
-| kinbot | kinbot | not_probed |  | kinbot=2.2.2, sella=2.5.0 | pes |  | open_source |
-| vasp | vasp | not_probed |  |  | vasp_std | One explicit POTCAR ResourceRef or workspace ArtifactRef per element; five operator-supplied production families expose exact directory-name variants and no family or variant is selected automatically | commercial_license |
-| pubchem | services | not_probed |  | pubchempy==1.0.5 |  |  | open_source |
-| ccdc | workflows | not_probed |  |  |  | Local CIF export | commercial_license |
+| Backend | Runtime | Conda packages | Pip packages | Executables | External scientific data | License |
+|---|---|---|---|---|---|---|
+| qcelemental | workflows | qcelemental=0.50.4 |  |  |  | open_source |
+| cclib | workflows | cclib=1.8.1 |  |  |  | open_source |
+| rdkit | core | rdkit |  |  |  | open_source |
+| openbabel | quantum | openbabel |  | obabel |  | open_source |
+| acpype | acpype | acpype=2023.10.27, openbabel=3.1.1, ambertools=24.8 |  | acpype |  | open_source |
+| rdkit_etkdg | core | rdkit |  |  |  | open_source |
+| crest | reaction | crest, xtb |  | crest |  | open_source |
+| internal_statistics | core |  |  |  |  | open_source |
+| internal_reaction_analysis | core |  |  |  |  | open_source |
+| pdbfixer | md | pdbfixer, openmm |  |  |  | open_source |
+| pdb_tools | core |  | pdb-tools==2.7.0 | pdb_selchain, pdb_reres, pdb_tidy |  | open_source |
+| rdkit_gasteiger | core | rdkit |  |  |  | open_source |
+| openff_am1bcc | openff | openff-toolkit, ambertools |  | antechamber, sqm |  | open_source |
+| openff | openff | openff-toolkit, openff-interchange |  |  |  | open_source |
+| openmm_builder | md | openmm |  |  |  | open_source |
+| packmol | md | packmol |  | packmol |  | open_source |
+| pymatgen | workflows | pymatgen, numpy |  |  |  | open_source |
+| xtb | reaction | xtb |  | xtb |  | open_source |
+| pyscf | quantum |  | pyscf |  |  | open_source |
+| gpaw | gpaw | gpaw=25.7.0, ase, numpy |  | gpaw | GPAW PAW setup datasets under .cache/software/shared/scientific-data/gpaw-setups | open_source |
+| nwchem | nwchem | nwchem=7.3.1, qcengine=0.50.0, qcelemental=0.50.4, cclib |  | nwchem | NWChem basis libraries under .cache/envs/general-modern-openmpi5/share/nwchem/libraries | open_source |
+| openmolcas | openmolcas |  |  | pymolcas | OpenMolcas v25.10 basis_library managed under .cache/software/installations/openmolcas/25.10 | open_source |
+| multiwfn | multiwfn |  |  | Multiwfn_noGUI | Agent-supplied fch/fchk/wfn/wfx/mwfn/Molden/47 wavefunction file; both required Multiwfn citations are returned in provenance | custom_open_source_citation_required |
+| critic2 | critic2 |  |  | critic2 | Agent-supplied electron-density grid or compatible wavefunction file; an explicit separate structure file is required when the density file does not contain geometry | open_source |
+| psi4 | psi4 | psi4 |  | psi4 |  | open_source |
+| tblite | quantum |  | tblite==0.4.0 |  |  | open_source |
+| orca | quantum |  |  | orca, orca_2json |  | manual_license |
+| gaussian | gaussian |  |  | g16, formchk |  | commercial_license |
+| ase_emt | core |  | ase |  |  | open_source |
+| internal_vibrations | core |  | ase, numpy |  |  | open_source |
+| internal_spectroscopy | core |  | numpy |  |  | open_source |
+| goodvibes | goodvibes |  | goodvibes[full]==4.3.0 | goodvibes |  | open_source |
+| geometric | nwchem |  | geometric==1.1.1 |  |  | open_source |
+| sella | sella |  | sella==2.5.0 |  |  | open_source |
+| pysisyphus | reaction |  | pysisyphus==1.0.0 | pysis |  | open_source |
+| cantera | reaction | cantera |  |  |  | open_source |
+| scipy | reaction |  | scipy |  |  | open_source |
+| pyfrag | reaction |  |  | pyfrag-orca |  | open_source |
+| bagel | bagel |  |  | BAGEL |  | open_source |
+| openmm | md | openmm |  |  |  | open_source |
+| gromacs | md | gromacs |  | gmx |  | open_source |
+| mdanalysis | md |  | MDAnalysis |  |  | open_source |
+| mdtraj | workflows | mdtraj, numpy |  |  |  | open_source |
+| plumed | md | plumed |  | plumed |  | open_source |
+| kinbot | kinbot |  | kinbot=2.2.2, sella=2.5.0 | pes |  | open_source |
+| vasp | vasp |  |  | vasp_std | One explicit POTCAR ResourceRef or workspace ArtifactRef per element; five operator-supplied production families expose exact directory-name variants and no family or variant is selected automatically | commercial_license |
+| pubchem | services |  | pubchempy==1.0.5 |  |  | open_source |
+| ccdc | workflows |  |  |  | Local CIF export | commercial_license |

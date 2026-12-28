@@ -2,7 +2,7 @@
 
 [ChemScientistBench](../../README_zh.md) · [全部指南](README.md) · [English](../software.md)
 
-[环境准备](setup.md) · **软件与权重** · [运行评估](run.md) · [评分与复算](grading.md) · [项目结构](architecture.md)
+[环境准备](setup.md) · **软件与权重** · [运行评估](run.md) · [评分方法](grading.md) · [项目结构](architecture.md)
 
 ## 选择安装范围
 
@@ -54,8 +54,6 @@ bash scripts/run_main40.sh --dry-run
   'from evaluation.scoring.sandbox import restrict; restrict([], []); print("Landlock OK")'
 ```
 
-安装检查没有覆盖所有科学方法。比较实验时请记录实际可用的软件，工具出现在目录中不代表相应后端已经安装。
-
 ## 组件来源
 
 | 组件 | 获取方式 | 用途 |
@@ -67,7 +65,7 @@ bash scripts/run_main40.sh --dry-run
 | 科研与裁判模型 | 填写模型 ID、API 地址和凭据。安装器不下载大语言模型权重。 | 推理与评分 |
 | MinerU | 仅在构建任务时通过[数据管线安装](../../data_pipeline/README_zh.md)下载解析权重。 | 可选的文档解析 |
 
-**工具数量的区别。** 53 个家族包含原生软件和分析工具，48 个后端探测项与 [8 项注册资源](../../chemistry_toolbox/config/toolbox_resources.json)是另外两种统计口径。仓库不包含 CSD 数据库；需要时提供有权使用的本地 CIF。PubChem 需要联网，沙箱不提供通用网页搜索。
+仓库不包含 CSD 数据库；需要时提供有权使用的本地 CIF。PubChem 需要联网，沙箱不提供通用网页搜索。
 
 装好通用环境后，若只需恢复 MiniLM 和重建索引：
 
@@ -84,8 +82,6 @@ bash scripts/run_main40.sh --dry-run
 | `codex` | Codex CLI | 0.165.0 | Responses API |
 | `claude` | Claude Code | 2.1.312 | Anthropic Messages |
 | `antigravity` | Antigravity CLI (`agy`) | 1.5.0 | Gemini 兼容接口 |
-
-论文中的所有 Gemini 模型均使用 Antigravity CLI 1.5.0（`RCB_AGENT=antigravity`）运行。
 
 请填写服务基础地址，末尾不要加 `/messages` 或 `:generateContent` 等具体操作。启动器保留 Codex 的基础路径，对 Claude Code 和 Antigravity 则自动去掉末尾的 `/v1`。
 

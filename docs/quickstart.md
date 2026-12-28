@@ -39,7 +39,7 @@ bash scripts/run_main40.sh --mode autonomous_research \
   --available-cpu-cores 4 --available-memory-mb 8192
 ```
 
-Inspect the batch summary and the run directory. If `status=budget_exhausted` accompanies exit code 1, check the logs at `workspace=`. This can simply mean the short budget ran out. `--resume` does not extend it. It tests the workflow; it is not a leaderboard result. If the sandbox or API fails, see [troubleshooting](setup.md#troubleshooting).
+Inspect the batch summary and the run directory. If `status=budget_exhausted` accompanies exit code 1, check the logs at `workspace=`. This can simply mean the short budget ran out. `--resume` does not extend it. If the sandbox or API fails, see [troubleshooting](setup.md#troubleshooting).
 
 ## 4. Evaluate and score T03
 
@@ -52,4 +52,4 @@ bash scripts/run_main40.sh --mode autonomous_research \
 
 After completion, read `report/report.md` and `report/results.json` in the run directory. [Configure the judge](run.md#configure-a-judge-and-run-the-paired-benchmark) and [grade that workspace](run.md#grade-a-saved-submission). Open `scores/summary.json` for the score. An ungraded run has no score, not a zero.
 
-Before [running all 40 pairs](run.md#run-both-modes), review [how public defaults differ from the study](grading.md#study-protocol-and-release-defaults).
+[Run all 40 pairs](run.md#run-both-modes) · [How scoring works](grading.md)

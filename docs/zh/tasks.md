@@ -1,6 +1,6 @@
 # 任务设计与评分示例
 
-[ChemScientistBench](../../README_zh.md) · [全部指南](README.md) · [English](../tasks.md) · [评估流程](grading.md) · [论文结果](results.md)
+[ChemScientistBench](../../README_zh.md) · [全部指南](README.md) · [English](../tasks.md) · [评分方法](grading.md) · [论文结果](results.md)
 
 ## 任务索引
 
@@ -21,13 +21,11 @@
 
 ## 从文献到评估任务
 
-从 12,514 篇文献中筛选出 87 道候选题，最终选出 40 道题，每道题均有自主科研和方法引导两种版本。
+仓库收录 87 个来自文献的研究问题，每题有自主科研和方法引导两个版本。论文主实验使用其中 40 题。
 
 [![图 2：文献筛选、计算验证、人工审查及 T03 的两种题面。](../../assets/task-design.png)](../../assets/task-design.png)
 
-验证智能体依据原文的方法和结果，在评估环境中复核关键计算。我们保留复核结果支持的结论，再由化学专业博士生对照原文审查输入文件和评分标准。最终综合研究方向、难度和计算成本选出 40 题。
-
-[任务构建管线](../../data_pipeline/README_zh.md)实现了九个阶段中的前七个阶段，最后两步为计算验证和人工审查。[其余 47 对候选任务](../../tasks/unchosen_tasks/README.md)不计入主实验。
+[查看其余 47 个任务](../../tasks/unchosen_tasks/README.md) · [从论文构建新任务](../../data_pipeline/README_zh.md)
 
 ## T03 · 对映体比例为 86:14，主要产物是 R 还是 S？
 

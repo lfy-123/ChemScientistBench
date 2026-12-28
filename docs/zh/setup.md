@@ -2,14 +2,13 @@
 
 [ChemScientistBench](../../README_zh.md) · [全部指南](README.md) · [English](../setup.md)
 
-**环境准备** · [软件与权重](software.md) · [运行评估](run.md) · [评分与复算](grading.md) · [项目结构](architecture.md)
+**环境准备** · [软件与权重](software.md) · [运行评估](run.md) · [评分方法](grading.md) · [项目结构](architecture.md)
 
-在 Bash 中克隆仓库并记录提交版本，方便复现。如果已经位于仓库根目录，只需运行最后一条命令。
+在 Bash 中克隆仓库。已有本地副本时，进入仓库根目录即可跳过这一步。
 
 ```bash
 git clone https://github.com/lfy-123/ChemScientistBench.git
 cd ChemScientistBench
-git rev-parse HEAD
 ```
 
 ## 检查任务包
@@ -142,7 +141,7 @@ PATH="$md/bin:$PATH" "$md/bin/acpype" -h >/dev/null
 | `software/` | [受管理的软件目录](../../chemistry_toolbox/software_management/README.md)，包括 `installations/`、`shared/`（gVisor、MPI、科学数据）、`state/`、`receipts/` 和内部归档。请保留。 |
 | `packages/` | 六项私有安装材料，应另行备份。**不要**放入 `software/packages/`。 |
 | `models/` | `all-MiniLM-L6-v2/{model.onnx,tokenizer.json}`，可用[权重命令](software.md)恢复。 |
-| `runtime/` | 语义索引、客户端状态、`build-*.log` 和 `verification.json`。建议随实验保存验证记录。 |
+| `runtime/` | 语义索引、客户端状态、`build-*.log` 和 `verification.json`。 |
 | `downloads/` | Conda、pip、npm 及源码下载缓存，可供重建复用。空闲时通过相应包管理器清理不再使用的包。 |
 | `tmp/` | 安装、作业及检查的临时目录，脚本会自动创建。可能含 MPI 会话、锁和 `.rcb_recovery/` 恢复材料。仅在相关进程退出且无需恢复后清理。 |
 | `*.sock` | 进程通信套接字，不是安装材料。不要删除活动套接字。 |

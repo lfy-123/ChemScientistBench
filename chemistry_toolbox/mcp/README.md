@@ -4,7 +4,7 @@ The [MCP catalog](TOOL_CATALOG.md) lists the tools available to an agent. Every 
 
 ## Execution options
 
-- **Predefined actions.** The agent selects a `backend_id` for each scientific action. The dispatcher does not choose a fallback.
+- **Predefined actions.** Follow the [catalog’s selection policy](TOOL_CATALOG.md#predefined-actions). Specify `backend_id` for `agent_backend_required`. Actions marked `fixed_source` or `internal_deterministic` use a fixed provider.
 - **Native commands.** The agent supplies arguments and input files for a supported executable. Commands run without a shell.
 - **Python programs.** The agent writes a script and chooses a chemistry runtime.
 
@@ -22,10 +22,15 @@ Run from the repository root:
 
 ```bash
 .cache/envs/general-modern-openmpi5/bin/python -m chemistry_toolbox.mcp.tool_manager validate
-.cache/envs/general-modern-openmpi5/bin/python -m chemistry_toolbox.mcp.tool_manager catalog --no-health
 .cache/envs/general-modern-openmpi5/bin/python -m chemistry_toolbox.mcp.tool_manager missing
 .cache/envs/general-modern-openmpi5/bin/python chemistry_toolbox/scripts/check_mcp_tools.py --smoke
 .cache/envs/general-modern-openmpi5/bin/python chemistry_toolbox/scripts/verify_toolbox.py --smoke
+```
+
+To export a local catalog including availability, run:
+
+```bash
+.cache/envs/general-modern-openmpi5/bin/python -m chemistry_toolbox.mcp.tool_manager catalog --output .cache/local-tool-catalog.md
 ```
 
 ## Extend the toolbox

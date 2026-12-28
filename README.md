@@ -22,8 +22,6 @@
 
 ---
 
-The main study used [40 evaluation tasks (T01–T40)](tasks/TASK_IDS.md). We also release [47 additional tasks](tasks/unchosen_tasks/README.md) that were not used in the main study.
-
 ## 📰 News
 
 - **[Dec. 28, 2026]** We released [960 research reports and supporting computational evidence](https://huggingface.co/datasets/lfy-hg/ChemScientistBench-results) submitted by the agents we evaluated.
@@ -31,7 +29,7 @@ The main study used [40 evaluation tasks (T01–T40)](tasks/TASK_IDS.md). We als
 
 ## 👋 Overview
 
-**ChemScientistBench** evaluates AI agents on 40 computational chemistry questions drawn from 18 journals. Given a question and experimental data, an agent designs a study, runs chemistry software and submits a report with evidence for each conclusion.
+**ChemScientistBench** tests whether AI agents can design a computational study, run chemistry software and support their conclusions with evidence. The paper evaluates agents on [40 research questions (T01–T40)](tasks/TASK_IDS.md) drawn from 18 journals. We also release [47 additional tasks](tasks/unchosen_tasks/README.md) outside the main study.
 
 <p align="center">
   <a href="docs/tasks.md"><img src="assets/figure-1c.png" width="740" alt="Two routes to the same question: choose a research strategy or start from a supplied plan."></a>
@@ -43,7 +41,7 @@ The main study used [40 evaluation tasks (T01–T40)](tasks/TASK_IDS.md). We als
 
 ### 🧰 Chemistry Toolbox
 
-The [public toolbox](chemistry_toolbox/README.md) gives agents **81 predefined actions across 53 software and tool families** through MCP. Agents choose the method and software for each calculation. They can also write native input files or run their own Python analysis.
+With the [chemistry toolbox](chemistry_toolbox/README.md), agents can run predefined calculations, write input files for chemistry software and analyze results in Python. All three options are available through MCP.
 
 | What can an agent do? | Example tools |
 | --- | --- |
@@ -58,8 +56,8 @@ The [public toolbox](chemistry_toolbox/README.md) gives agents **81 predefined a
 
 ### 🔬 Research and Evaluation
 
-- **Paired experiments.** Give the same agent the same question twice. In autonomous research (AR), it chooses the methods. In method-guided research (MG), it receives a plan from the paper. Both use the same budget and rubric.
-- **Traceable evidence.** Follow a claim from the [agent’s report](examples/sample_report/README.md) to the [calculation files](docs/results.md) behind it. Each run has its own workspace, job logs and resource records.
+- **Two ways to tackle each question.** In autonomous research (AR), the agent chooses its methods. In method-guided research (MG), it also receives a research plan from the paper. Both modes use the same budget and rubric.
+- **Traceable evidence.** Compare the conclusions in a [submitted report](examples/sample_report/report.md) with the [computational evidence on Hugging Face](https://huggingface.co/datasets/lfy-hg/ChemScientistBench-results).
 - **Evidence-based grading.** Across 40 questions, judges assess **280 criteria**. Each question is worth 100 points. [See how T03 is scored](docs/tasks.md#how-t03-is-scored).
 - **Custom agents and tasks.** [Connect your own agent](examples/custom_harness/README.md) or [build a new task pair from a paper](data_pipeline/README.md).
 
@@ -67,7 +65,7 @@ The [public toolbox](chemistry_toolbox/README.md) gives agents **81 predefined a
 
 ## 🏆 Leaderboard
 
-Agents are ranked by mean **AR score** across 40 questions, out of 100. Six agents, selected mainly for lower AR scores, also ran with guidance. Gain is MG − AR in points. A dash means the agent did not participate in MG.
+The leaderboard ranks agents by their mean **autonomous research (AR)** score across 40 questions. Each question is worth 100 points. Gain is the change with method guidance (MG − AR). A dash indicates no MG score.
 
 <p align="center">
 <a href="docs/results.md#scores-by-research-mode">
@@ -78,10 +76,7 @@ Agents are ranked by mean **AR score** across 40 questions, out of 100. Six agen
 </a>
 </p>
 
-[Full results](docs/results.md) · [Study protocol vs. public defaults](docs/grading.md#study-protocol-and-release-defaults) · [Agent reports](https://huggingface.co/datasets/lfy-hg/ChemScientistBench-results)
-
-> [!NOTE]
-> These are paper results. The public release uses fewer tools and one grade by default. The study used three grades from each of three judges. [Check the protocol before comparing scores](docs/grading.md#study-protocol-and-release-defaults).
+[Full results](docs/results.md) · [How scoring works](docs/grading.md) · [Agent reports](https://huggingface.co/datasets/lfy-hg/ChemScientistBench-results)
 
 ## 🤖 Supported Agents
 
@@ -99,7 +94,7 @@ Agents are ranked by mean **AR score** across 40 questions, out of 100. Six agen
 
 [Quick start](docs/quickstart.md) · [Examples](examples/README.md) · [FAQ](docs/faq.md)
 
-On Linux with Git, Bash and [uv](https://docs.astral.sh/uv/getting-started/installation/), run the following to check all 80 task packages. No API key or chemistry software is required.
+On Linux with Git, Bash and [uv](https://docs.astral.sh/uv/getting-started/installation/), run the following to check both versions of the 40 main tasks (80 packages). No API key or chemistry software is required.
 
 ```bash
 git clone --depth 1 https://github.com/lfy-123/ChemScientistBench.git
@@ -113,9 +108,7 @@ To run an agent, [check the host requirements](docs/setup.md#prepare-the-host), 
 
 ## 💽 Usage
 
-Default limits per run are 48 logical CPUs, 200 GiB, 96 effective hours and 2,000 model responses. Start with a [360-second test](docs/quickstart.md) to check your setup.
-
-[Configure your model](docs/run.md#configure-the-research-agent), then test T03 in autonomous mode from the repository root. This uses model credits and skips automatic grading.
+[Configure your model](docs/run.md#configure-the-research-agent), then run a **360-second test** on T03 from the repository root. This uses model credits and skips grading.
 
 ```bash
 bash scripts/run_main40.sh --mode autonomous_research \
@@ -124,17 +117,17 @@ bash scripts/run_main40.sh --mode autonomous_research \
   --available-cpu-cores 4 --available-memory-mb 8192
 ```
 
-Check the run logs. If the short budget runs out, [start a full T03 run](docs/quickstart.md). Once the report is complete, you can:
+Check the run logs, then [run T03 with the full budget](docs/quickstart.md#4-evaluate-and-score-t03).
 
 - [Grade the report](docs/run.md#grade-a-saved-submission) or [run both modes](docs/run.md#run-both-modes).
 - [Connect your own agent](examples/custom_harness/README.md) or [try SciAgent](examples/custom_harness/README.md#sciagent).
 - [Build new tasks from papers](data_pipeline/README.md).
 
-## ⬇️ Downloads
+## ⬇️ Agent Reports and Computational Evidence
 
-[Read T03 online](examples/sample_report/README.md) · [What’s in the archive](docs/results.md) · About 22.5 GB extracted.
+[**Download all 960 reports and their supporting files**](https://huggingface.co/datasets/lfy-hg/ChemScientistBench-results/resolve/main/ChemScientistBench-results.zip?download=true) from Hugging Face (ZIP, 2.72 GB; about 22.5 GB extracted).
 
-[Download from Hugging Face](https://huggingface.co/datasets/lfy-hg/ChemScientistBench-results/resolve/main/ChemScientistBench-results.zip?download=true) (ZIP, 2.72 GB). The archive contains 960 research reports and the computational evidence submitted by the evaluated agents.
+[Read the T03 report online](examples/sample_report/report.md) · [Archive contents and checksum](docs/results.md)
 
 ## 💫 Contributing
 

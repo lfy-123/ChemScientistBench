@@ -1,6 +1,6 @@
 # Task design and scoring examples
 
-[ChemScientistBench](../README.md) · [All guides](README.md) · [简体中文](zh/tasks.md) · [Evaluation protocol](grading.md) · [Paper results](results.md)
+[ChemScientistBench](../README.md) · [All guides](README.md) · [简体中文](zh/tasks.md) · [Grading](grading.md) · [Paper results](results.md)
 
 ## Task atlas
 
@@ -21,13 +21,11 @@ To run a task from the paper, look up its `--paper-id` in the [T01–T40 task ID
 
 ## From papers to tasks
 
-Screening 12,514 papers yielded 87 candidate questions. We selected 40 and prepared both an autonomous and a method-guided version of each.
+The repository contains 87 questions from the literature, each with an autonomous and a method-guided version. The paper evaluates agents on 40 of them.
 
 [![Figure 2. Screening, verification, review and the two versions of T03.](../assets/task-design.png)](../assets/task-design.png)
 
-A verification agent used the original methods and results to repeat key calculations in the evaluation environment. We retained conclusions supported by those checks. Chemistry PhD students reviewed the inputs and scoring criteria against the sources. The final selection balanced research area, difficulty and computational cost.
-
-The [construction pipeline](../data_pipeline/README.md) implements stages 1–7. Computational verification and human review complete the nine stages. The [other 47 pairs](../tasks/unchosen_tasks/README.md) are outside the main benchmark.
+[Browse the other 47 tasks](../tasks/unchosen_tasks/README.md) · [Build tasks from papers](../data_pipeline/README.md)
 
 ## T03 · An 86:14 ratio. Is the major enantiomer R or S?
 

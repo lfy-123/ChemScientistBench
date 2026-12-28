@@ -1,11 +1,6 @@
 # ChemScientistBench environment dependencies
 
-The release uses three physical Conda environments. The summaries below highlight
-the main dependencies. The exact package inventories used by the
-reference build are stored in the `linux-64.explicit.txt` and
-`linux-64.pip-freeze.txt` files in each environment directory.
-
-`general-modern-openmpi5` is also the framework and MCP server environment.
+The benchmark uses three Conda environments on Linux x86-64. The framework and MCP server run in `general-modern-openmpi5`. See [installation instructions](../../docs/setup.md#reproducing-the-three-environments) and [how to verify the installation](../../docs/software.md#verify-the-installation).
 
 ## `general-modern-openmpi5`
 
@@ -57,9 +52,4 @@ Specifications and inventories:
 - [`linux-64.pip-freeze.txt`](reaction-kinetics/linux-64.pip-freeze.txt)
 - [`requirements.in`](reaction-kinetics/requirements.in)
 
-## Exact reference inventories
-
-The three explicit Conda locks, three pip-freeze inventories, and three pinned
-`requirements.txt` files are the complete reference dependency lists for Linux x86-64. `lock-manifest.json` stores their
-SHA-256 hashes and line counts. A fresh replay should use the exact lock command
-in the project README, then run the verification commands shown there.
+[Environment file guide](README.md) · [Package checksums](lock-manifest.json)

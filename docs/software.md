@@ -2,7 +2,7 @@
 
 [ChemScientistBench](../README.md) · [All guides](README.md) · [简体中文](zh/software.md)
 
-[Environment](setup.md) · **Software and weights** · [Run evaluations](run.md) · [Grading and replication](grading.md) · [Repository map](architecture.md)
+[Environment](setup.md) · **Software and weights** · [Run evaluations](run.md) · [Grading](grading.md) · [Repository map](architecture.md)
 
 ## Choose a software profile
 
@@ -54,8 +54,6 @@ Automated grading also requires [Linux Landlock](../evaluation/scoring/sandbox.p
   'from evaluation.scoring.sandbox import restrict; restrict([], []); print("Landlock OK")'
 ```
 
-These probes do not cover every method. Record the actual software availability when comparing runs; the catalog alone does not guarantee a backend is installed.
-
 ## Component sources
 
 | Component | How it is obtained | Used for |
@@ -67,7 +65,7 @@ These probes do not cover every method. Record the actual software availability 
 | Research and judge models | Supply model IDs, API endpoints and credentials. The installer does not download LLM weights. | Inference and grading |
 | MinerU | [Pipeline setup](../data_pipeline/README.md) downloads parser weights only when building tasks. | Optional document parsing |
 
-**Counting tools.** The 53 families include native programs and analysis tools. The 48 backend probes and [8 registered resources](../chemistry_toolbox/config/toolbox_resources.json) count different things. No CSD database is bundled; use authorized local CIFs where applicable. PubChem requires network access. The sandbox does not give the agent general web search.
+No CSD database is bundled; use authorized local CIFs where applicable. PubChem requires network access. The sandbox does not give the agent general web search.
 
 To restore just MiniLM and rebuild its indexes after installing the general environment:
 
@@ -84,8 +82,6 @@ The installer uses [npm locks](../scripts/environment/harnesses/) for the first 
 | `codex` | Codex CLI | 0.165.0 | Responses API |
 | `claude` | Claude Code | 2.1.312 | Anthropic Messages |
 | `antigravity` | Antigravity CLI (`agy`) | 1.5.0 | Gemini-compatible endpoint |
-
-All Gemini models in the paper ran through Antigravity CLI 1.5.0 (`RCB_AGENT=antigravity`).
 
 Use a base URL, not a method such as `/messages` or `:generateContent`. The launcher keeps the Codex base path and strips a trailing `/v1` for Claude Code and Antigravity.
 

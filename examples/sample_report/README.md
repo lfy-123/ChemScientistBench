@@ -4,7 +4,7 @@
 
 Claude Opus-5.5 tackled the iron-catalyzed hydrogenation problem in **autonomous research** mode. Start with *Answers in brief*. Compare the proposed mechanism and stereochemical assignment with the evidence in sections 3–6, then read *Limitations*.
 
-This is an [original study submission](https://github.com/lfy-123/ChemScientistBench/blob/4a74be870bd89d5d907154b85a071aa7d9e24ce1/results/claude-opus-5-5/paper_6d19b537a0030e5a/autonomous_research/report.md), not a reference answer. Paths in the report belong to the agent’s original workspace. The [report archive](../../docs/results.md) includes linked computational evidence. Grading requires a complete [evaluation workspace](../../docs/run.md#grade-a-saved-submission).
+This submission is not a reference answer. File paths in the report refer to the agent’s workspace. [Download the supporting evidence](../../docs/results.md).
 
 ## 中文导读
 
@@ -12,4 +12,4 @@ This is an [original study submission](https://github.com/lfy-123/ChemScientistB
 
 这是 Claude Opus-5.5 在自主科研模式下提交的英文原文，不是标准答案。先读 *Answers in brief*，再对照第 3 至 6 节的证据，判断它是否解释了反应机理与立体选择性。最后查看 *Limitations*。
 
-报告中的路径属于当时的工作区。[报告压缩包](../../docs/zh/results.md)包含相关计算证据；重新评分需要[完整运行目录](../../docs/zh/run.md#独立评分)。
+报告中的文件路径指向智能体的工作区。[下载相关计算证据](../../docs/zh/results.md)。

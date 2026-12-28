@@ -2,7 +2,7 @@
 
 [ChemScientistBench](../README.md) · [Documentation](../docs/README.md) · [中文接入指南](custom_harness/README_zh.md)
 
-[Read a real T03 report](sample_report/README.md) without installing anything. For live runs, choose an example after [setting up the benchmark](../docs/setup.md#prepare-the-host).
+[Read the T03 report](sample_report/report.md) or [open the reading guide](sample_report/README.md) without installing anything. For live runs, choose an example after [setting up the benchmark](../docs/setup.md#prepare-the-host).
 
 | Example | What you can do |
 | --- | --- |

@@ -12,7 +12,7 @@ In [autonomous research](autonomous_research/) (AR) the agent chooses its method
 
 ## Main benchmark
 
-Use the [T01–T40 lookup](TASK_IDS.md) to match a paper ID to a prompt. [Check all 80 packages](../docs/quickstart.md) or [run T03](../docs/run.md#configure-the-research-agent).
+Use the [T01–T40 lookup](TASK_IDS.md) to match a paper ID to a prompt. [Check both versions of the 40 main tasks](../docs/quickstart.md) or [run T03](../docs/run.md#configure-the-research-agent).
 
 ## Additional tasks
 
