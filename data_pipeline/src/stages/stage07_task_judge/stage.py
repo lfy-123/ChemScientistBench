@@ -280,7 +280,7 @@ def _run_stage07_mode(*, build_records, documents, config, model, workspace: Pat
             if config.get("paired_task"):
                 write_json(audited_staging / "paired_blind_reviews.json", {
                     "autonomous_research": read_json(agent_workspace / "final_blind_review.json"),
-                    "paper_reproduction": read_json(agent_workspace / "final_paired_blind_review.json"),
+                    "method_guided": read_json(agent_workspace / "final_paired_blind_review.json"),
                 })
             write_manifest(audited_staging, audited_staging / "audit_manifest.json")
             audited = stage_root / "audited_tasks" / safe_component(paper_id)
@@ -452,8 +452,8 @@ def _run_audit_agent(
     install_phase_gate_tool(workspace / "inputs" / "tools")
     install_document_query_tool(workspace / "inputs" / "tools")
     if config.get("paired_task"):
-        from src.stages.task_pair import reproduction_text
-        (workspace / "inputs" / "paired_reproduction_preview.md").write_text(reproduction_text(blind_target))
+        from src.stages.task_pair import method_guided_text
+        (workspace / "inputs" / "paired_method_guided_preview.md").write_text(method_guided_text(blind_target))
     (workspace / "outputs").mkdir()
     # Seed the writable audit tree before the Agent starts.  The Agent edits
     # this copy in place; it never needs broad deletion permissions or a
@@ -705,15 +705,15 @@ def _run_audit_agent(
             raise AgentExecutionError("Repaired public task still fails independent review",
                                       failure_class=result.failure_class, retryable=True, result=result)
         if config.get("paired_task"):
-            from src.stages.paired_tasks import derive_reproduction
-            peer = derive_reproduction(artifact, workspace / "paired_projection")
+            from src.stages.paired_tasks import derive_method_guided
+            peer = derive_method_guided(artifact, workspace / "paired_projection")
             paired_blind = run_blind_review(harness=harness, candidate=peer,
-                stage_root=stage_root, paper_id=paper_id, config={**config, "task_mode": "paper_reproduction"})
+                stage_root=stage_root, paper_id=paper_id, config={**config, "task_mode": "method_guided"})
             write_json(workspace / "final_paired_blind_review.json", paired_blind)
             if paired_blind.get("status") != "passed":
                 result.failure_class = "public_review_failed_after_repair"
                 result.error = {"error_type": result.failure_class,
-                                "message": "Paired reproduction task: " + "; ".join(paired_blind.get("findings") or [])}
+                                "message": "Paired method-guided task: " + "; ".join(paired_blind.get("findings") or [])}
                 raise AgentExecutionError("Paired task requires a shared-core Stage07 repair",
                                           failure_class=result.failure_class, retryable=True, result=result)
     try:

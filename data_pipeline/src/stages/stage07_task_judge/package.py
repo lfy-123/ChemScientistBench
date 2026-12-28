@@ -287,12 +287,12 @@ def assemble_paired_release(*, pair_roots: dict[str, Path], release_root: Path, 
     if (release_root.resolve().parent / "release_withdrawal.json").is_file():
         return {"status": "failed", "findings": ["publication_withdrawn_requires_new_synthesis"],
                 "tasks": {}, "release_modes": []}
-    from src.stages.task_pair import AR, PR, MODES, PAIR_VERSION, pair_findings
+    from src.stages.task_pair import AR, MG, MODES, PAIR_VERSION, pair_findings
     from src.stages.stage07_task_judge.blind import public_tree_hash
     if set(pair_roots) != set(MODES):
         return {"status": "failed", "findings": ["incomplete_task_pair"], "tasks": {}}
     roots = {m: Path(p).resolve() for m, p in pair_roots.items()}
-    findings = pair_findings(roots[AR], roots[PR])
+    findings = pair_findings(roots[AR], roots[MG])
     try:
         receipt = read_json(roots[AR] / "stage07_audit.json")
         checks = [r for r in receipt.get("audit_evidence", []) if r.get("type") == "paired_mode_review"]

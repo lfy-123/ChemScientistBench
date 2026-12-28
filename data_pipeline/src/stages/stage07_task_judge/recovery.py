@@ -21,8 +21,8 @@ from src.contracts import now_utc, read_json, write_json, write_jsonl
 from src.core.stage0607_exclusions import filter_paper_ids, require_unused
 from src.stages.phase_gate import snapshot_sha256
 from src.stages.stage07_task_judge.package import assemble_release_pair, assemble_paired_release, preflight_release_validator, write_release_manifest
-from src.stages.paired_tasks import derive_reproduction
-from src.stages.task_pair import AR, PR, MODES
+from src.stages.paired_tasks import derive_method_guided
+from src.stages.task_pair import AR, MG, MODES
 from src.stages.stage07_task_judge.stage import _sanitize_agent_candidate, _validate_stage06_handoff
 from src.stages.stage07_task_judge.validation import APPROVED_AUDIT_DECISIONS, external_audit_gate, validate_audit_receipt
 
@@ -86,7 +86,7 @@ def recover_one(result_path: Path, output: Path, *, publish: bool = True) -> dic
     if (workspace / "final_paired_blind_review.json").is_file():
         write_json(audited / "paired_blind_reviews.json", {
             AR: read_json(workspace / "final_blind_review.json"),
-            PR: read_json(workspace / "final_paired_blind_review.json"),
+            MG: read_json(workspace / "final_paired_blind_review.json"),
         })
     write_manifest(audited, audited / "audit_manifest.json")
     release = (assemble_release_pair(pair_root=audited, release_root=output / "release", paper_id=paper, release_modes=[mode])
@@ -139,8 +139,8 @@ def recover_batch(source: Path, output: Path) -> dict:
                 raise ValueError("A scientifically rejected partner cannot be recovered as a lone task")
             row = recover_one(modes[AR][0], output, publish=False)
             core = Path(row["audited_task_path"])
-            peer = derive_reproduction(core, output / "audited_tasks" / PR / paper)
-            release = assemble_paired_release(pair_roots={AR: core, PR: peer}, release_root=output / "release", paper_id=paper)
+            peer = derive_method_guided(core, output / "audited_tasks" / MG / paper)
+            release = assemble_paired_release(pair_roots={AR: core, MG: peer}, release_root=output / "release", paper_id=paper)
             if release["status"] != "passed":
                 raise ValueError("Paired re-audit required: " + "; ".join(release["findings"]))
             recovered = [{**row, "task_type": mode, "publish_ready": True, "release_modes": [mode],

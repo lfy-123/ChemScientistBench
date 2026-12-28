@@ -10,7 +10,7 @@ from tempfile import TemporaryDirectory
 
 ROOT = Path(__file__).resolve().parents[1]
 TASKS = ROOT / "tasks"
-MODES = {"autonomous_research": "autonomous_research", "method_guided": "paper_reproduction"}
+MODES = ("autonomous_research", "method_guided")
 
 
 def set_run_root(out):
@@ -98,8 +98,8 @@ def main():
     ids = {mode: sorted(p.name for p in (TASKS / mode).glob("paper_*") if p.is_dir()) for mode in MODES}
     if len(ids["autonomous_research"]) != 40 or ids["autonomous_research"] != ids["method_guided"]:
         parser.error("Expected 40 matching paper IDs in tasks/autonomous_research and tasks/method_guided")
-    tasks = [{"paper_id": p, "task_type": mode} for directory, mode in MODES.items()
-             if args.mode in ("both", directory) for p in ids[directory] if not args.paper_id or args.paper_id == p]
+    tasks = [{"paper_id": p, "task_type": mode} for mode in MODES
+             if args.mode in ("both", mode) for p in ids[mode] if not args.paper_id or args.paper_id == p]
     if not tasks:
         parser.error(f"Unknown main-set paper: {args.paper_id}")
     key = os.getenv("RCB_API_KEY", "")

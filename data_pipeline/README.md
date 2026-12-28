@@ -104,6 +104,6 @@ Stage 06 builds both versions. Stage 07 reviews their shared content and checks 
 
 ## Outputs
 
-Under the output directory, inspect `release/release_manifest.json` and the two packages in `release/tasks/autonomous_research/` and `release/tasks/paper_reproduction/`. The latter corresponds to `method_guided` in the benchmark.
+Under the output directory, inspect `release/release_manifest.json` and the two packages in `release/tasks/autonomous_research/` and `release/tasks/method_guided/`.
 
 Expose only `agent_input/` to the solver. Keep source papers, SI, audit records and reference evidence separate. Compare the prompts and scoring criteria with the [T03 example](../docs/tasks.md#how-t03-is-scored).

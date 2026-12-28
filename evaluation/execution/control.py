@@ -14,6 +14,7 @@ from chemistry_toolbox.mcp.job_manager import JobManager, ensure_manager
 from chemistry_toolbox.src.recovery_io import file_lock, process_identity
 from evaluation.execution.recovery import ControllerLock, RunRecoveryError, load_run_manifest, locate_workspace
 from evaluation.execution.runner import TaskRunner
+from ..contracts.task_package import task_mode_directory
 from ..schemas.eval_config import normalize_bool
 from ..settings import DEFAULT_LIVE_PROGRESS, DEFAULT_PROGRESS_CONSOLE, DEFAULT_PROGRESS_MAX_CHARS
 from .resume_policy import add_resume_arguments, add_repair_arguments, configure, retry_delay, execution_exit_code, policy_overrides, track_outage
@@ -157,7 +158,7 @@ def revalidate(workspace, *, apply=False):
             summary = facts.get('summary', {})
             if facts.get('status') != 'success' or summary.get('active') != 0 or summary.get('needs_reconciliation') != 0:
                 raise RunRecoveryError('finalization_was_not_reconciled')
-            task = store.directory / 'task_snapshot' / meta['task_type'] / meta['paper_id']
+            task = task_mode_directory(store.directory / 'task_snapshot', meta['task_type']) / meta['paper_id']
             if not task.is_dir():
                 raise RunRecoveryError('original_task_snapshot_unavailable')
             validation = validate_saved_submission(workspace, task)

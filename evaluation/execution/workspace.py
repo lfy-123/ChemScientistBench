@@ -81,9 +81,10 @@ class WorkspaceLifecycleMixin:
             description = item["description"].strip()
             deliverable_lines.append(f"- `{item['path']}`" + (f": {description}" if description else ""))
         task_type = self.task_type
-        if task_type == "paper_reproduction":
+        if task_type == "method_guided":
             default_mode_description = (
-                "Reproduce the declared scientific workflow and report newly generated evidence."
+                "Use the supplied research plan as your primary approach. Explain any necessary "
+                "changes and their impact, and support your conclusions with newly generated evidence."
             )
         elif task_type == "autonomous_research":
             default_mode_description = (

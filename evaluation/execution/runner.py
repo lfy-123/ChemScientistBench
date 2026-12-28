@@ -126,13 +126,13 @@ class TaskRunner(
         if task_repository is not None and task_roots is not None:
             raise ValueError("task_repository and task_roots cannot both be supplied")
         self.paper_id = paper_id
-        self.task_type = task_type
         self.task_repository = task_repository if task_repository is not None else TaskRepository(task_roots)
         self.task_package = load_task_package(
             paper_id=paper_id,
             task_type=task_type,
             repository=self.task_repository,
         )
+        self.task_type = self.task_package.task_type
         self._task_source = None
         if task_repository is not None and task_repository.source_kind:
             self._task_source = {

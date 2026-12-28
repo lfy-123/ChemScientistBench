@@ -92,7 +92,7 @@ class PaperSummary(StrictModel):
 class TaskInfo(StrictModel):
     paper_id: str
     task_type: Literal[
-        "autonomous_research", "paper_reproduction"
+        "autonomous_research", "method_guided"
     ]
     title: str
     category: str
@@ -157,7 +157,7 @@ class ManifestEntry(StrictModel):
 class PackageManifest(StrictModel):
     paper_id: str
     task_type: Literal[
-        "autonomous_research", "paper_reproduction"
+        "autonomous_research", "method_guided"
     ]
     package_format: Literal[1] = 1
     agent_input_root: Literal["agent_input"] = "agent_input"
@@ -465,7 +465,7 @@ def validate_task_package(root: str | Path) -> TaskPackageValidation:
         )
         findings.extend(eval_findings)
         diagnostics.extend(eval_diagnostics)
-        if task_info.task_type in {"autonomous_research", "paper_reproduction"}:
+        if task_info.task_type in {"autonomous_research", "method_guided"}:
             for path in (root / "agent_input").rglob("*"):
                 if path.is_file() and path.suffix.casefold() == ".pdf":
                     findings.append(

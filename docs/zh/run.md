@@ -125,7 +125,7 @@ import json, statistics, sys
 from pathlib import Path
 batch = json.loads(Path(sys.argv[1]).read_text())
 ar, mg = {}, {}
-modes = {"autonomous_research": ar, "paper_reproduction": mg}
+modes = {"autonomous_research": ar, "method_guided": mg}
 for entry in batch["runs"]:
     row = json.loads((Path(entry["run"]["workspace"]) / "results.json").read_text())
     task, score = row["task"], row["score"]

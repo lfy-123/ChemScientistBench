@@ -62,7 +62,7 @@ class RunLifecycleMixin:
             "category": self.task_info.get("category", ""),
             "task_type": self.task_package.task_type,
             "task_package_content_sha256": self.task_package.package_content_sha256,
-            "scientific_mode": self.task_info.get("scientific_mode", ""),
+            "scientific_mode": self.task_type,
             "scientific_mode_description": self.task_info.get(
                 "scientific_mode_description", ""
             ),

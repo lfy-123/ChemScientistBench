@@ -8,7 +8,7 @@
 | [附加任务](unchosen_tasks/README.md) | 47 | 94 | 未用于主实验 |
 | 合计 | 87 | 174 | 每题两个版本 |
 
-[自主科研（AR）](autonomous_research/)由智能体自行选择方法，[方法引导（MG）](method_guided/)额外提供研究方案。两个版本共用 `paper_id`。启动脚本用 `method_guided` 表示方法引导，日志中对应 `paper_reproduction`。
+[自主科研（AR）](autonomous_research/)由智能体自行选择方法，[方法引导（MG）](method_guided/)额外提供研究方案。两个版本共用 `paper_id`。
 
 ## 检查任务包
 

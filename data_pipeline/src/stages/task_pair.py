@@ -11,13 +11,13 @@ from pathlib import Path
 
 PAIR_VERSION = "shared-core-task-pair/v1-20261015"
 AR = "autonomous_research"
-PR = "paper_reproduction"
-MODES = (AR, PR)
+MG = "method_guided"
+MODES = (AR, MG)
 
 
-def reproduction_text(core: Path) -> str:
+def method_guided_text(core: Path) -> str:
     task = (core / AR / "task.md").read_text()
-    protocol = json.loads((core / "evaluation/reproduction_protocol.json").read_text())
+    protocol = json.loads((core / "evaluation/method_guided_protocol.json").read_text())
     guidance = protocol.get("guidance_markdown", "").strip()
     if not guidance or not protocol.get("statements"):
         raise ValueError("paired tasks require source-bound author guidance")
@@ -32,29 +32,29 @@ def file_hashes(root: Path, *, exclude: tuple[str, ...] = ()) -> dict[str, str]:
             for p in sorted(root.rglob("*")) if p.is_file() and p.relative_to(root).as_posix() not in exclude}
 
 
-def reproduction_public_hash(core: Path) -> str:
+def method_guided_public_hash(core: Path) -> str:
     rows = file_hashes(core / AR, exclude=("task_info.json",))
-    rows["task.md"] = hashlib.sha256(reproduction_text(core).encode()).hexdigest()
+    rows["task.md"] = hashlib.sha256(method_guided_text(core).encode()).hexdigest()
     return hashlib.sha256(json.dumps(sorted(rows.items()), separators=(",", ":")).encode()).hexdigest()
 
 
-def pair_findings(autonomous: Path, reproduction: Path) -> list[str]:
+def pair_findings(autonomous: Path, guided_root: Path) -> list[str]:
     findings = []
     for name in ("evaluation",):
-        left, right = file_hashes(autonomous / name), file_hashes(reproduction / name)
+        left, right = file_hashes(autonomous / name), file_hashes(guided_root / name)
         if not left or left != right:
             findings.append("paired_evaluation_mismatch")
     if file_hashes(autonomous / AR, exclude=("task.md", "task_info.json")) != file_hashes(
-            reproduction / PR, exclude=("task.md", "task_info.json")):
+            guided_root / MG, exclude=("task.md", "task_info.json")):
         findings.append("paired_public_inputs_or_submission_mismatch")
     try:
-        if (reproduction / PR / "task.md").read_text() != reproduction_text(autonomous):
+        if (guided_root / MG / "task.md").read_text() != method_guided_text(autonomous):
             findings.append("paired_task_difference_exceeds_author_guidance")
         a = json.loads((autonomous / AR / "task_info.json").read_text())
-        b = json.loads((reproduction / PR / "task_info.json").read_text())
-        if a.pop("task_type") != AR or b.pop("task_type") != PR or a != b:
+        b = json.loads((guided_root / MG / "task_info.json").read_text())
+        if a.pop("task_type") != AR or b.pop("task_type") != MG or a != b:
             findings.append("paired_metadata_mismatch")
-        if (autonomous / "paper_route.md").read_bytes() != (reproduction / "paper_route.md").read_bytes():
+        if (autonomous / "paper_route.md").read_bytes() != (guided_root / "paper_route.md").read_bytes():
             findings.append("paired_private_route_mismatch")
     except (OSError, ValueError, KeyError) as exc:
         findings.append("paired_artifact_invalid:" + str(exc))
@@ -67,4 +67,4 @@ if __name__ == "__main__":
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(reproduction_text(args.candidate))
+    args.output.write_text(method_guided_text(args.candidate))

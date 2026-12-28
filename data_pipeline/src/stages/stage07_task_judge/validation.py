@@ -127,11 +127,11 @@ def validate_audit_receipt(response: dict[str, Any], *, paper_id: str, workspace
             raise ValueError("approved task lacks a passing blind review of this exact public tree")
         payload = source_root / "builder_payload.json"
         if payload.is_file() and len(json.loads(payload.read_text()).get("task_modes", [])) == 2:
-            from src.stages.task_pair import reproduction_public_hash
+            from src.stages.task_pair import method_guided_public_hash
             peer = json.loads((workspace / "final_paired_blind_review.json").read_text())
-            if (peer.get("status") != "passed" or peer.get("task_mode") != "paper_reproduction"
-                    or peer.get("public_tree_hash") != reproduction_public_hash(artifact)):
-                raise ValueError("paired approval lacks passing review of the final reproduction task")
+            if (peer.get("status") != "passed" or peer.get("task_mode") != "method_guided"
+                    or peer.get("public_tree_hash") != method_guided_public_hash(artifact)):
+                raise ValueError("paired approval lacks passing review of the final method-guided task")
     return artifact
 
 
@@ -161,12 +161,12 @@ def _validate_source_checks(response: dict[str, Any], artifact: Path, source_roo
             if key in subjects:
                 raise ValueError("duplicate task-definition audit subject")
             subjects[key] = row
-    if response.get("task_type") == "paper_reproduction" or (artifact / "evaluation/reproduction_protocol.json").is_file():
-        protocol = json.loads((artifact / "evaluation/reproduction_protocol.json").read_text())
+    if response.get("task_type") == "method_guided" or (artifact / "evaluation/method_guided_protocol.json").is_file():
+        protocol = json.loads((artifact / "evaluation/method_guided_protocol.json").read_text())
         for row in protocol["statements"]:
             key = "protocol:" + str(row["protocol_id"])
             if key in subjects:
-                raise ValueError("duplicate reproduction protocol subject")
+                raise ValueError("duplicate method-guided protocol subject")
             subjects[key] = row
     source_path = source_root / "evidence_index.json"
     if not source_path.is_file():
@@ -279,7 +279,7 @@ def _validate_chemistry_scope_review(
     for flag in ("all_targets_within_scope", "complete_connected_chemistry", "no_ancillary_reproduction_required"):
         if review.get(flag) is not True:
             raise ValueError(f"{prefix}: {flag} must be verified")
-    targets = {"scientific_question", "public_objectives", "deliverables", "scored_conclusions", "reproduction_baseline"}
+    targets = {"scientific_question", "public_objectives", "deliverables", "scored_conclusions", "method_guided_baseline"}
     checked = review.get("reviewed_targets")
     if not isinstance(checked, dict) or set(checked) != targets or any(v is not True for v in checked.values()):
         raise ValueError(f"{prefix}: all public and private targets must be reviewed")

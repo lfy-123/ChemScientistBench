@@ -4,7 +4,7 @@ Also installed beside the standalone phase gate in isolated Agent workspaces.
 """
 from __future__ import annotations
 
-TASK_MODES = ("autonomous_research", "paper_reproduction")
+TASK_MODES = ("autonomous_research", "method_guided")
 SUBMISSION_VERSION = "research-submission/v1-20261014"
 SAFE_PATH_PATTERN = r"^(?!/)(?![A-Za-z]:)(?!.*\\)(?!.*\x00)(?!.*(?:^|/)\.{1,2}(?:/|$))[^/]+(?:/[^/]+)*$"
 
@@ -103,7 +103,7 @@ Apply task-specific tolerances when specified. A numerical match alone is not ev
 Account for numerical uncertainty and method sensitivity before ranking close results.
 Schema acceptance checks structure and does not certify scientific completion.
 
-In paper_reproduction (method-guided research), use the supplied route as the primary plan.
+In method_guided, use the supplied route as the primary plan.
 Document necessary departures, reasons and their impact in the report and method/outcome
 records. In autonomous_research, choose your own research approach. Neither mode may
 retrieve the source paper or search the Internet.

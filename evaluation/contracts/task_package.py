@@ -12,18 +12,31 @@ import json
 import re
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, field_validator, model_validator
 
 from .scoring_rubric import validate_rubric
 
 
-TASK_TYPES = (
-    "autonomous_research",
-    "paper_reproduction",
-    "experiment_validation",
-)
+TASK_TYPES = ("autonomous_research", "method_guided", "experiment_validation")
+# Read frozen runs without rewriting their signed-off task files.
+LEGACY_GUIDED = "paper_reproduction"
+
+
+def canonical_task_type(value):
+    return "method_guided" if value == LEGACY_GUIDED else value
+
+
+def task_mode_directory(root: Path, mode: str) -> Path:
+    directory = root / mode
+    if mode == "method_guided" and not directory.exists() and (root / LEGACY_GUIDED).is_dir():
+        return root / LEGACY_GUIDED
+    return directory
+
+
+TaskType = Annotated[Literal["autonomous_research", "method_guided", "experiment_validation"],
+                     BeforeValidator(canonical_task_type)]
 EVALUATION_FILES = (
     "reference_key_points.json",
     "reference_conclusions.json",
@@ -97,9 +110,7 @@ class PaperSummary(StrictModel):
 
 class TaskInfo(StrictModel):
     paper_id: str
-    task_type: Literal[
-        "autonomous_research", "paper_reproduction", "experiment_validation"
-    ]
+    task_type: TaskType
     title: str
     category: str
     difficulty: Literal["easy", "medium", "hard"]
@@ -162,9 +173,7 @@ class ManifestEntry(StrictModel):
 
 class PackageManifest(StrictModel):
     paper_id: str
-    task_type: Literal[
-        "autonomous_research", "paper_reproduction", "experiment_validation"
-    ]
+    task_type: TaskType
     package_format: Literal[1] = 1
     agent_input_root: Literal["agent_input"] = "agent_input"
     package_content_sha256: str
@@ -463,9 +472,7 @@ def validate_task_package(root: str | Path) -> TaskPackageValidation:
             f"final_verified_{task_info.task_type}",
             f"hold_verified_{task_info.task_type}",
         }
-        if task_info.task_type == "paper_reproduction":
-            valid_parent_names.add("method_guided")
-        if root.parent.name not in valid_parent_names:
+        if canonical_task_type(root.parent.name) not in valid_parent_names:
             findings.append("task_directory_type_mismatch")
         declared = {item.path for item in task_info.required_deliverables}
         if declared != required_set:
@@ -478,7 +485,7 @@ def validate_task_package(root: str | Path) -> TaskPackageValidation:
         )
         findings.extend(eval_findings)
         diagnostics.extend(eval_diagnostics)
-        if task_info.task_type in {"autonomous_research", "paper_reproduction"}:
+        if task_info.task_type in {"autonomous_research", "method_guided"}:
             for path in (root / "agent_input").rglob("*"):
                 if path.is_file() and path.suffix.casefold() == ".pdf":
                     findings.append(

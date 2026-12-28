@@ -8,7 +8,7 @@
 | [Additional tasks](unchosen_tasks/README.md) | 47 | 94 | Outside the main study |
 | Total | 87 | 174 | Two versions per question |
 
-In [autonomous research](autonomous_research/) (AR) the agent chooses its methods. In [method-guided research](method_guided/) (MG) it also receives a plan. Both versions share a `paper_id`. The launcher calls MG `method_guided`; logs use `paper_reproduction`.
+In [autonomous research](autonomous_research/) (AR) the agent chooses its methods. In [method-guided research](method_guided/) (MG) it also receives a plan. Both versions share a `paper_id`.
 
 ## Main benchmark
 

@@ -23,7 +23,7 @@ SCHEMA = {
         "question": {"type": "string", "minLength": 1},
         "startable": {"type": "boolean"}, "autonomous": {"type": "boolean"},
         "requires_execution": {"type": "boolean"},
-        "reproduction_ready": {"type": "boolean"},
+        "method_guided_ready": {"type": "boolean"},
         "identity_interpretations": {"type": "array", "items": {
             "type": "object", "required": ["input_id", "literal_connectivity", "stereochemistry", "ambiguities"],
             "properties": {"input_id": {"type": "string"}, "literal_connectivity": {"type": "string", "minLength": 1},
@@ -72,7 +72,7 @@ def run_blind_review(*, harness, candidate, stage_root, paper_id, config):
     mode_instructions = (
         "Mode autonomous_research. Require independent hypotheses, models and tests; flag author-route or answer leakage. autonomous must be true to pass."
         if mode == "autonomous_research" else
-        "Mode paper_reproduction. Allow a reference plan, including hypotheses to test, but not the answers. Require independent computations and interpretation using the plan as primary, explaining any necessary departures and their impact. Do not demand blind rediscovery. Set reproduction_ready=true only when these requirements hold; autonomous may be false."
+        "Mode method_guided. Allow a reference plan, including hypotheses to test, but not the answers. Require independent computations and interpretation using the plan as primary, explaining any necessary departures and their impact. Do not demand blind rediscovery. Set method_guided_ready=true only when these requirements hold; autonomous may be false."
     )
     instructions = mode_instructions + "\n" + """Review the task using ONLY inputs/task.md, inputs/submission_schema.json, inputs/submission_guide.md and
 inputs/data. This is a fresh public-only review: no private paper, private references or scoring keys
@@ -148,7 +148,7 @@ startable and requires_execution are true, the mode-specific boolean is true, an
             if blocking:
                 response.update(status="failed", startable=False,
                                 findings=list(dict.fromkeys(response["findings"] + blocking)))
-            flags = ("startable", "requires_execution", "autonomous" if mode == "autonomous_research" else "reproduction_ready")
+            flags = ("startable", "requires_execution", "autonomous" if mode == "autonomous_research" else "method_guided_ready")
             if response["status"] == "passed" and (response["findings"] or any(response.get(k) is not True for k in flags)):
                 raise ValueError("inconsistent passed status: supply findings and failed status for unmet scientific criteria")
             if public_tree_hash(public) != digest:

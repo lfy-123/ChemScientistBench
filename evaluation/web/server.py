@@ -137,7 +137,7 @@ def api_start_run():
         {
             "run_id": run_id,
             "paper_id": paper_id,
-            "task_type": task_type,
+            "task_type": runner.task_type,
             "agent": agent_key,
             "status": "running",
             "workspace": str(runner.workspace),

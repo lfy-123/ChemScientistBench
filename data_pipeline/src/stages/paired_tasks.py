@@ -7,24 +7,24 @@ from collections import Counter
 from src.agents.workspace import copytree_exact, make_writable, write_manifest
 from src.contracts import read_json, write_json, write_jsonl
 from src.stages.phase_gate import finalize_control_receipt
-from src.stages.task_pair import AR, PR, MODES, PAIR_VERSION, pair_findings, reproduction_text
+from src.stages.task_pair import AR, MG, MODES, PAIR_VERSION, pair_findings, method_guided_text
 
 
-def derive_reproduction(core: Path, destination: Path) -> Path:
+def derive_method_guided(core: Path, destination: Path) -> Path:
     """Only the task's author-guidance block and mode metadata may change."""
-    text = reproduction_text(core)
+    text = method_guided_text(core)
     copytree_exact(core, destination)
     make_writable(destination)
-    (destination / AR).rename(destination / PR)
-    (destination / PR / "task.md").write_text(text)
-    for relative in (f"{PR}/task_info.json", "workflow_review.json", "construction_receipt.json", "stage06_handoff.json"):
+    (destination / AR).rename(destination / MG)
+    (destination / MG / "task.md").write_text(text)
+    for relative in (f"{MG}/task_info.json", "workflow_review.json", "construction_receipt.json", "stage06_handoff.json"):
         path = destination / relative
         if path.is_file():
             value = read_json(path)
-            value["task_type"] = PR
+            value["task_type"] = MG
             for key in ("release_modes", "allowed_outputs"):
                 if key in value:
-                    value[key] = [PR]
+                    value[key] = [MG]
             write_json(path, value)
     findings = pair_findings(core, destination)
     if findings:
@@ -42,25 +42,25 @@ def build_paired_tasks(kwargs):
                                "workspace": workspace / "task_modes" / AR})
     guided = []
     for record in core["records"]:
-        row = {**record, "task_type": PR, "release_modes": []}
+        row = {**record, "task_type": MG, "release_modes": []}
         if record.get("handoff_ready"):
             try:
-                target = workspace / "task_modes" / PR / STAGE06_DIRECTORY / "provisional_tasks" / record["paper_id"]
-                derive_reproduction(Path(record["handoff_path"]), target)
+                target = workspace / "task_modes" / MG / STAGE06_DIRECTORY / "provisional_tasks" / record["paper_id"]
+                derive_method_guided(Path(record["handoff_path"]), target)
                 gate = finalize_control_receipt("synthesis", target, target / "construction_receipt.json",
                                                 Path(record["source_snapshot_path"]) / "evidence_index.json")
                 if gate["status"] != "passed":
                     raise ValueError("; ".join(gate["findings"]))
                 write_manifest(target, target / "candidate_manifest.json")
-                row.update(constructed_path=str(target), handoff_path=str(target), release_modes=[PR],
+                row.update(constructed_path=str(target), handoff_path=str(target), release_modes=[MG],
                            mode_generation_strategy=PAIR_VERSION, derived_from=record["handoff_path"])
             except (OSError, ValueError, KeyError) as exc:
                 row.update(decision="technical_blocked", handoff_ready=False, processing_status="failed",
                            failure_class="paired_projection_invalid", error={"message": str(exc)})
         guided.append(row)
-    directory = workspace / "task_modes" / PR / STAGE06_DIRECTORY
+    directory = workspace / "task_modes" / MG / STAGE06_DIRECTORY
     write_jsonl(directory / "build_results.jsonl", guided)
-    result = aggregate_modes({AR: core, PR: {"records": guided, "summary": {"mode_generation_strategy": PAIR_VERSION}}},
+    result = aggregate_modes({AR: core, MG: {"records": guided, "summary": {"mode_generation_strategy": PAIR_VERSION}}},
                              stage="stage06", directory=STAGE06_DIRECTORY, workspace=workspace, run_id=kwargs["run_id"])
     return result
 
@@ -82,21 +82,21 @@ def audit_paired_tasks(kwargs):
         "resume_workspace_by_paper": resume_workspaces_for_mode(kwargs.get("resume_workspace_by_paper"), AR)})
     guided = []
     for row in core["records"]:
-        peer = {**row, "task_type": PR, "release_modes": [], "publish_ready": False}
+        peer = {**row, "task_type": MG, "release_modes": [], "publish_ready": False}
         if row.get("audit_ready"):
             try:
                 autonomous = Path(row["audited_task_path"])
-                reproduction = workspace / "task_modes" / PR / STAGE07_DIRECTORY / "audited_tasks" / row["paper_id"]
-                derive_reproduction(autonomous, reproduction)
-                result = assemble_paired_release(pair_roots={AR: autonomous, PR: reproduction},
+                guided_root = workspace / "task_modes" / MG / STAGE07_DIRECTORY / "audited_tasks" / row["paper_id"]
+                derive_method_guided(autonomous, guided_root)
+                result = assemble_paired_release(pair_roots={AR: autonomous, MG: guided_root},
                                                  release_root=workspace / "release", paper_id=row["paper_id"])
                 if result["status"] != "passed":
                     raise ValueError("; ".join(result["findings"]))
-                for mode, target in ((AR, row), (PR, peer)):
+                for mode, target in ((AR, row), (MG, peer)):
                     target.update(publish_ready=True, passed=True, release_modes=[mode],
                                   publication_state="approved_ready", release_report={**result, "tasks": {mode: result["tasks"][mode]}},
                                   final_task_paths={mode: result["tasks"][mode]["path"]}, paired_core_audit=True)
-                peer["audited_task_path"] = str(reproduction)
+                peer["audited_task_path"] = str(guided_root)
             except (OSError, ValueError, KeyError) as exc:
                 for target in (row, peer):
                     target.update(decision="technical_blocked", publish_ready=False, passed=False,
@@ -104,8 +104,8 @@ def audit_paired_tasks(kwargs):
         guided.append(peer)
     # Keep per-mode accounting consistent with the all-or-nothing publication.
     write_jsonl(workspace / "task_modes" / AR / STAGE07_DIRECTORY / "audit_results.jsonl", core["records"])
-    write_jsonl(workspace / "task_modes" / PR / STAGE07_DIRECTORY / "audit_results.jsonl", guided)
-    mode_results = {AR: core, PR: {"records": guided, "summary": {}}}
+    write_jsonl(workspace / "task_modes" / MG / STAGE07_DIRECTORY / "audit_results.jsonl", guided)
+    mode_results = {AR: core, MG: {"records": guided, "summary": {}}}
     for mode, outcome in mode_results.items():
         counts = Counter(r["decision"] for r in outcome["records"])
         outcome["summary"].update(papers=len(outcome["records"]), decisions=dict(counts),

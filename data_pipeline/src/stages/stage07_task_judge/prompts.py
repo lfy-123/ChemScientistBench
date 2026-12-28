@@ -13,16 +13,16 @@ def final_task_audit_instructions(*, paper_id: str, source_snapshot_hash: str,
         raise ValueError("unsupported task mode")
     mode_rules = ("Autonomous mode: do not expose author pathways, intermediates, methods, descriptors or computed answers; the solver chooses its research."
                   if mode == "autonomous_research" else
-                  "Method-guided mode: verify evaluation/reproduction_protocol.json against original source blocks. Its guidance_markdown must match the public plan, every protocol statement must have source evidence, and every protocol:<protocol_id> needs a source_verification audit row. Allow hypotheses to test, not established answers. Require independent calculations and interpretation, explaining necessary changes to the plan and their impact.")
+                  "Method-guided mode: verify evaluation/method_guided_protocol.json against original source blocks. Its guidance_markdown must match the public plan, every protocol statement must have source evidence, and every protocol:<protocol_id> needs a source_verification audit row. Allow hypotheses to test, not established answers. Require independent calculations and interpretation, explaining necessary changes to the plan and their impact.")
     paired_rules = """
 PAIRED AUDIT: this is one shared scientific task with TWO public views. Audit both before approval.
-inputs/paired_reproduction_preview.md shows the initial guided view. Its only difference is the
-private evaluation/reproduction_protocol.json guidance inserted before Public inputs. All other
+inputs/paired_method_guided_preview.md shows the initial guided view. Its only difference is the
+private evaluation/method_guided_protocol.json guidance inserted before Public inputs. All other
 public inputs, identities, questions, submission files and evaluation/scoring are identical.
 Independently verify EVERY protocol:<protocol_id> statement against sources, even in this
 autonomous-core invocation. Preserve the same necessary non-target observations in both views.
 Repair the ONE shared core, including evaluation/protocol wording, as needed. Changes propagate
-to both views; do not create a separate reproduction rubric, target, identity or tolerance.
+to both views; do not create a separate method-guided rubric, target, identity or tolerance.
 After your final repairs, generate and READ the exact final guided task:
 python inputs/tools/task_pair.py --candidate outputs/audited_task --output scratch/paired_task.md
 Confirm both views are startable, require genuine execution and support the same fair evaluation.
@@ -139,7 +139,7 @@ Missing critical input must not be rebranded a task whose only outcome is inform
 Do not insist that every experimental compound be studied. A representative computed system is
 legitimate only if it preserves the connected computational chemistry investigation's scientific questions
 and reference coverage. In autonomous mode do not require a preselected explanation
-or search method. In paper_reproduction, the solver uses the plan as primary, explains necessary
+or search method. In method_guided, the solver uses the plan as primary, explains necessary
 deviations and their impact, and evaluates the evidence independently. In either view reject
 source identifiers, target results, solved structures, reference conclusions or scoring keys.
 Judge observations relative to the requested unknown: an essential context observation is not an
@@ -225,11 +225,11 @@ task_scope_policy, status="verified", and a source-specific finding. Include:
   computational reference ID, exactly once; covered_conclusion_ids: every final conclusion ID,
   exactly once;
 - reviewed_targets: {{scientific_question: true, public_objectives: true, deliverables: true,
-  scored_conclusions: true, reproduction_baseline: true}};
+  scored_conclusions: true, method_guided_baseline: true}};
 - all_targets_within_scope=true, complete_connected_chemistry=true,
   no_ancillary_reproduction_required=true, only after actually checking these claims.
-Review both modes when paired. For a single autonomous task without reproduction guidance,
-reviewed_targets.reproduction_baseline=true means verifying no hidden baseline was imposed.
+Review both modes when paired. For a single autonomous task without a supplied research plan,
+reviewed_targets.method_guided_baseline=true means verifying no hidden baseline was imposed.
 Do not manufacture a passing scope row to repair a failed scientific boundary; repair the task
 within allowed source-contract boundaries or reject it. Missing/invalid scope review blocks release.
 All paths in changed_files/repairs are relative to outputs/audited_task

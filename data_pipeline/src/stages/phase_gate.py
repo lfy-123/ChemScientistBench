@@ -259,8 +259,8 @@ def _instruction_task_findings(directory: Path, *, contract_root: Path, paper_id
         findings.append("submission_guide_missing_or_changed")
     if "Resource limits:" in task:
         findings.append("fixed_scientific_resource_quota_forbidden")
-    if mode == "paper_reproduction" and "Author-provided scientific guidance" not in task:
-        findings.append("reproduction_guidance_missing")
+    if mode == "method_guided" and "Author-provided scientific guidance" not in task:
+        findings.append("method_guided_plan_missing")
     declared = set()
     for row in info.get("data") or []:
         path = _safe(row.get("path")) if isinstance(row, dict) else None
@@ -368,7 +368,7 @@ def _source_evidence_findings(task_root: Path, evidence_index_path: Path | None,
             payload = _obj(payload_path)
             if mode not in payload.get("task_modes", [payload.get("task_type")]):
                 findings.append("source_task_mode_mismatch")
-            if len(payload.get("task_modes", [])) == 2 and not (evaluation / "reproduction_protocol.json").is_file():
+            if len(payload.get("task_modes", [])) == 2 and not (evaluation / "method_guided_protocol.json").is_file():
                 findings.append("paired_author_guidance_missing")
         source_documents = evidence_index_path.parent / "documents"
         source_hashes = {_hash(p) for p in source_documents.rglob("*") if p.is_file() and p.suffix.lower() in {".md", ".txt", ".pdf", ".jsonl"}}
@@ -423,23 +423,23 @@ def _source_evidence_findings(task_root: Path, evidence_index_path: Path | None,
             if not row.get("evidence_ids") or not set(row["evidence_ids"]) <= (set(index) & set(embedded)):
                 findings.append("conditional_reference_evidence_invalid")
             covered.update(refs)
-        if mode == "paper_reproduction" or (evaluation / "reproduction_protocol.json").is_file():
-            protocol = _obj(evaluation / "reproduction_protocol.json")
+        if mode == "method_guided" or (evaluation / "method_guided_protocol.json").is_file():
+            protocol = _obj(evaluation / "method_guided_protocol.json")
             guidance = protocol.get("guidance_markdown") or ""
             statements = protocol.get("statements") or []
             task = (task_root / "task.md").read_text()
-            if not guidance.strip() or not statements or (mode == "paper_reproduction" and guidance not in task):
-                findings.append("reproduction_protocol_public_binding_missing")
+            if not guidance.strip() or not statements or (mode == "method_guided" and guidance not in task):
+                findings.append("method_guided_protocol_public_binding_missing")
             if mode == "autonomous_research" and guidance.strip() and guidance in task:
                 findings.append("paired_author_guidance_exposed_to_autonomous_mode")
             seen = set()
             for row in statements:
                 key, statement = row.get("protocol_id"), row.get("statement")
                 if not key or key in seen or not statement or statement not in guidance:
-                    findings.append("reproduction_protocol_statement_invalid")
+                    findings.append("method_guided_protocol_statement_invalid")
                 seen.add(key)
                 if not row.get("evidence_ids") or not set(row["evidence_ids"]) <= (set(index) & set(embedded)):
-                    findings.append("reproduction_protocol_source_missing")
+                    findings.append("method_guided_protocol_source_missing")
         if covered & ids != ids:
             findings.append("author_reference_evaluation_coverage_missing")
         if set(supplemental) - covered:

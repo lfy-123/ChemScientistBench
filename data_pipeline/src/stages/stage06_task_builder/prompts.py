@@ -40,13 +40,13 @@ def final_task_synthesis_instructions(*, paper_id: str, snapshot_hash: str,
         raise ValueError("unsupported task mode")
     mode_rules = ("Autonomous mode: expose only the problem and necessary neutral starting facts. Hide author mechanisms, intermediates, descriptors, computed answers and methods. The solver chooses hypotheses and research."
                   if mode == "autonomous_research" else
-                  "Method-guided mode (paper_reproduction): provide a source-supported primary plan in 'Author-provided scientific guidance'. Include candidate approaches and limitations but never source identifiers, target results, validated structures, reference conclusions or grading criteria. Require independent calculation, verification and interpretation. Explain necessary deviations and their impact. Write evaluation/reproduction_protocol.json with guidance_markdown (the complete public block) and statements [{protocol_id, statement, evidence_ids}]. Each statement must appear verbatim and have private source evidence.")
+                  "Method-guided mode (method_guided): provide a source-supported primary plan in 'Author-provided scientific guidance'. Include candidate approaches and limitations but never source identifiers, target results, validated structures, reference conclusions or grading criteria. Require independent calculation, verification and interpretation. Explain necessary deviations and their impact. Write evaluation/method_guided_protocol.json with guidance_markdown (the complete public block) and statements [{protocol_id, statement, evidence_ids}]. Each statement must appear verbatim and have private source evidence.")
     paired_rules = """
 PAIRED TASK CONTRACT: construct ONE autonomous scientific core, not independent mode variants.
-The program derives the reproduction task by inserting the private guidance block before the
+The program derives the method-guided task by inserting the private guidance block before the
 Public inputs section. Everything else is shared byte-for-byte: question, identities, observations,
 data, submission contract, private reference/evaluation files, tolerances and scoring rules.
-Write evaluation/reproduction_protocol.json even though the current public view is autonomous:
+Write evaluation/method_guided_protocol.json even though the current public view is autonomous:
 {guidance_markdown: str, statements: [{protocol_id, statement, evidence_ids}]}.
 guidance_markdown is the complete block headed '## Author-provided scientific guidance'. Disclose
 only the source-supported research plan, candidate hypotheses, methods, analysis steps and
@@ -58,7 +58,7 @@ Include those sources in evidence_map. Keep the entire block PRIVATE in the auto
 The shared instructions/rubric require actual evidence and scientific judgment in both views.
 The guided solver uses this as the primary plan and explains necessary deviations and their
 impact. Never score protocol fidelity or require undisclosed methods.
-No extra reproduction-only scientific goal, input, reference, rubric, tolerance or deliverable.
+Do not add a scientific goal, input, reference, rubric, tolerance or deliverable only to method_guided.
 When either view is scientifically impossible, reject the paper; do not emit a lone task.
 """ if paired_task else ""
     return f"""You are the Stage06 source-grounded task Builder for `{paper_id}`.
@@ -191,7 +191,7 @@ above specify this private file, not your final response. Use original full evid
 system.json contains ONLY scientific_question and inputs, exactly matching the validated public
 projection (task_definition if present, otherwise research_contract.public_inputs projected to
 input_id,kind,content). Put that exact final scientific_question in task.md.
-No evidence IDs, quotations, source identifiers, titles or DOI in public files. Author guidance is permitted ONLY for paper_reproduction and must match its private source-bound protocol ledger.
+No evidence IDs, quotations, source identifiers, titles or DOI in public files. Author guidance is permitted ONLY for method_guided and must match its private source-bound protocol ledger.
 Do not use document_query --export-target; it exports source/answer context, not neutral inputs.
 Extra input assets require private per-file provenance and scientific inspection (see below).
 Do not publish source PDFs, raw source pages, answer-containing images or scripts.
@@ -217,14 +217,14 @@ unresolved final conclusion. Score only the source-grounded final conclusion com
 Evidence requirements follow actual claims. Mention specialized checks only when relevant to
 this task; do not paste transition-state or kinetic boilerplate into unrelated structural tasks.
 Never require a hidden exact number or an unannounced experiment for credit. In autonomous mode
-do not require an author method; reproduction requirements must match the disclosed baseline.
+do not require an author method; method-guided requirements must match the disclosed baseline.
 
 Copy inputs/submission_schema.template.json EXACTLY to {mode}/submission_schema.json and
 inputs/submission_guide.template.md EXACTLY to {mode}/submission_guide.md. These are shared
 across modes. Require report/results.json, report/report.md and research/. Do not invent a
 per-paper schema, change status enums or include filled answers. The guide defines ID and artifact
 links, completed/partial/failed execution and evidence requirements. Task.md must distinguish
-research completion from question resolution and refer to the guide. In reproduction mode,
+research completion from question resolution and refer to the guide. In method_guided mode,
 document the methods used, ambiguities, and any deviations and their impact in the report.
 
 task_info has ONLY paper_id, task_type, title (neutral), category, difficulty (easy|medium|hard),

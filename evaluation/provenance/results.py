@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from chemistry_toolbox.src.recovery_io import atomic_json, control_directory, log_dir
+from ..contracts.task_package import canonical_task_type
 from .token_usage import workspace_token_usage
 from .trace import canonical_tool_trace_metadata, load_tool_trace, process_metrics
 
@@ -196,22 +197,23 @@ def build_workspace_results(workspace: str | Path) -> dict[str, Any]:
         )},
     }.items()}
     canonical_trace = canonical_tool_trace_metadata(root)
+    task_type = canonical_task_type(meta.get("task_type") or score.get("task_type", ""))
     return {
         "schema_version": RESULTS_SCHEMA_VERSION,
         "result_type": "researchchembench_run",
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "task": {
             "paper_id": meta.get("paper_id", score.get("paper_id", "")),
-            "task_type": meta.get("task_type", score.get("task_type", "")),
+            "task_type": task_type,
             "category": meta.get("category", ""),
-            "type": score.get("task_type") or meta.get("task_type", ""),
+            "type": task_type,
             "package_format": score.get("task_package_format")
             or meta.get("task_package_format", ""),
             "package_content_sha256": score.get("task_package_content_sha256")
             or meta.get("task_package_content_sha256", ""),
             "reference_schema": score.get("reference_schema")
             or meta.get("reference_schema", ""),
-            "scientific_mode": meta.get("scientific_mode", ""),
+            "scientific_mode": canonical_task_type(meta.get("scientific_mode") or task_type),
         },
         "run": {
             "id": meta.get("run_id", root.name),

@@ -209,7 +209,7 @@ bash scripts/run_pipeline.sh resume --run-root runs/batch --total 10 --batch-siz
 | `stage_05_mechanism_feasibility/candidates.jsonl` | 可进入合成的候选论文 |
 | `release/release_manifest.json` | 发布清单 |
 | `release/tasks/autonomous_research/<paper_id>/` | 自主科研版 |
-| `release/tasks/paper_reproduction/<paper_id>/` | 方法引导版，对应主项目的 `method_guided` |
+| `release/tasks/method_guided/<paper_id>/` | 方法引导版 |
 
 只将 `agent_input/` 交给求解模型。保留私有的原始论文、SI、来源库和评审记录供复核。
 
@@ -233,7 +233,7 @@ Stage05 只将 `pass_to_stage06` 的论文交给下一阶段。遇到 `defer_mis
 <summary>任务包结构与评分标准</summary>
 
 ```text
-release/tasks/<autonomous_research 或 paper_reproduction>/<paper_id>/
+release/tasks/<autonomous_research 或 method_guided>/<paper_id>/
   agent_input/
     task.md
     submission_schema.json
@@ -247,7 +247,7 @@ release/tasks/<autonomous_research 或 paper_reproduction>/<paper_id>/
     scoring_rules.json
     evidence_map.json
     critical_failures.json
-    reproduction_protocol.json  # 方法引导方案的来源记录
+    method_guided_protocol.json  # 方法引导方案的来源记录
   task_info.json
   paper_route.md
   package_manifest.json

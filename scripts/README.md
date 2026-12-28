@@ -21,7 +21,7 @@ bash scripts/run_main40.sh --mode autonomous_research \
 | `--mode autonomous_research` or `--mode method_guided` | 40 |
 | No filters | 80 |
 
-Live runs require [judge settings](../docs/run.md#configure-a-judge-and-run-the-paired-benchmark) unless you pass `--no-score`. AR runs before MG; MG appears as `paper_reproduction` in logs. Each invocation creates a new batch unless you [resume a built-in client](../docs/run.md#outputs-and-recovery).
+Live runs require [judge settings](../docs/run.md#configure-a-judge-and-run-the-paired-benchmark) unless you pass `--no-score`. AR runs before MG. Each invocation creates a new batch unless you [resume a built-in client](../docs/run.md#outputs-and-recovery).
 
 ## Options
 

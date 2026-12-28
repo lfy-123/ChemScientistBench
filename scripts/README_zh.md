@@ -21,7 +21,7 @@ bash scripts/run_main40.sh --mode autonomous_research \
 | `--mode autonomous_research` 或 `--mode method_guided` | 40 |
 | 不加筛选参数 | 80 |
 
-正式运行前请[配置裁判](../docs/zh/run.md#配置裁判并运行配对评估)，使用 `--no-score` 时可跳过。默认先运行自主科研，再运行方法引导（日志中为 `paper_reproduction`）。除[恢复内置客户端任务](../docs/zh/run.md#结果位置与恢复)外，每次调用都会创建新批次。
+正式运行前请[配置裁判](../docs/zh/run.md#配置裁判并运行配对评估)，使用 `--no-score` 时可跳过。默认先运行自主科研，再运行方法引导。除[恢复内置客户端任务](../docs/zh/run.md#结果位置与恢复)外，每次调用都会创建新批次。
 
 ## 默认参数
 
