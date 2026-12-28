@@ -362,7 +362,11 @@ def validate_evaluation(
         reference_id = str(row.get("reference_id") or "").strip()
         rule_type = str(row.get("type") or "").strip()
         if conclusion_only:
-            if (rule_type == "numeric" or "target" in row or "tolerance" in row
+            if rule_type == "numeric":
+                if (row.get("comparison_mode") != "quantitative"
+                        or (scoring_document.get("credit_policy") or {}).get("numeric_tolerances_scored") is not True):
+                    findings.append(f"numeric_conclusion_policy_required:{rule_id or 'missing'}")
+            elif ("target" in row or "tolerance" in row
                     or row.get("comparison_mode") != "qualitative"):
                 findings.append(f"qualitative_conclusion_rule_required:{rule_id or 'missing'}")
             if row.get("credit_category") != "final_conclusion":

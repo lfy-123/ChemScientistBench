@@ -31,7 +31,7 @@ component used within a molecular electronic-structure/solvation model is not by
 reason to exclude that chemistry calculation.
 Inventory included chemistry and excluded ancillary work with source evidence and reasons.
 Exclude ancillary outcomes from public objectives, required deliverables, scored conclusions,
-and the mandatory reproduction baseline. Ancillary observations may supply necessary context
+and the reference plan for method-guided research. Ancillary observations may supply necessary context
 but are not extra targets. Their absent datasets alone must not block a chemistry task.
 If chemistry genuinely depends on an ancillary result to define a necessary chemical system
 or condition, require only the source-supported neutral input needed to start the chemistry,

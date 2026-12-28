@@ -883,7 +883,7 @@ def run_experimental_stage02(
     return {"records": records, "summary": summary}
 
 
-_SYSTEM_PROMPT = """You are the first-pass study-mode classifier for an experiment-validation benchmark.
+_SYSTEM_PROMPT = """You classify study modes for a computational chemistry benchmark.
 Return JSON only with decision, article_role, author_performed_computation, physical_experiment_is_central,
 computational_evidence_ids, experimental_evidence_ids, confidence, and rationale. decision must be exactly one
 of experimental_only, experiment_led_hybrid, non_experimental_article, uncertain; article_role must be
@@ -893,20 +893,19 @@ and (2) no author-performed computational-chemistry result contributes to that c
 datasets, benchmarks machine-learning/statistical methods, presents an informatics workflow, or contains no
 author-performed physical experiment is non_experimental_article even when the underlying datasets came from
 experiments. A review, perspective, editorial, correction, or commentary is also non_experimental_article.
-Any author-performed molecular, electronic-structure, atomistic, kinetic, or reaction-diffusion chemistry model
-used materially for mechanism, structure, energy, selectivity, or performance makes the paper
-experiment_led_hybrid. Examples such as electronic-structure calculations or molecular dynamics are illustrative,
+Use experiment_led_hybrid only when the authors performed both physical experiments and
+substantive chemical computations that support the study. Without author-run physical experiments,
+use non_experimental_article even when author_performed_computation=true. Examples such as electronic-structure calculations or molecular dynamics are illustrative,
 not trigger words. Mentions of calculations only in prior-work discussion or references do not. Ordinary
 statistics, peak fitting, image processing, bioinformatics measurement processing, RMSD/sequence comparisons,
 IUPred/TANGO aggregation scores, EXAFS/XANES curve fitting, cryo-EM particle/map processing, crystallographic
 structure solution/refinement, d-band-center extraction from XPS, PyMOL/ImageJ/Fiji/GraphPad/Origin/Olex2 use,
 and simple continuum/effective-medium fits are not computational chemistry. Cite only supplied evidence IDs.
-If both you and the independent evidence record state author_performed_computation=false, do not emit
-experiment_led_hybrid unless the supplied evidence contains a named author-run chemistry method or an explicitly
-developed predictive reaction/mechanism/energy/network model; with a central physical experiment, use
-experimental_only. Conversely, a named DFT/MD/QM/MM/force-field/microkinetic/reaction-network workflow or an
-explicit SCEPTTr/Rosetta/AlphaFold computational design with author action must be reported as
-experiment_led_hybrid even if a proposed label says experimental_only. When evidence is insufficient, choose
+Never emit experiment_led_hybrid when author_performed_computation=false. With a central physical
+experiment and no substantive computation, use experimental_only.
+A named DFT/MD/QM/MM/force-field/microkinetic/reaction-network workflow or an
+explicit SCEPTTr/Rosetta/AlphaFold computational design materially used by the authors supports
+author_performed_computation=true, not a physical-experiment label. When evidence is insufficient, choose
 uncertain rather than guessing. Classify the actual study mode, not the
 presence of a software name or a familiar topic keyword. Separate author-performed computation from background
 citations and routine data processing. Do not infer a computational workflow from an isolated descriptor; require
@@ -928,7 +927,8 @@ when the supplied evidence cannot support an exact label.
 Use non_experimental_article when the paper is original research but the authors did not perform a physical
 experiment, including a purely computational, data-driven, or informatics study. Do not use uncertain merely
 because the proposed label was hybrid if the supplied evidence establishes that no author physical experiment
-supports the claim.
+supports the claim. Purely computational original research can have author_performed_computation=true.
+Reserve experiment_led_hybrid for papers with both physical experiments and substantive computation.
 Check the supplied evidence rather than trusting the proposed classification. Confirm whether the work is an
 original research article, whether the authors themselves performed a physical experiment, and whether any
 author-performed computational-chemistry workflow materially supports the central claim. Routine statistics,

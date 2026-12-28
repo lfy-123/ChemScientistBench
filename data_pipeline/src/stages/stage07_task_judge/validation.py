@@ -206,6 +206,9 @@ def _validate_source_checks(response: dict[str, Any], artifact: Path, source_roo
         if (len(paired) != 1 or paired[0].get("status") != "verified"
                 or not paired[0].get("finding") or paired[0].get("shared_evaluation_valid") is not True):
             raise ValueError("paired tasks require explicit source-aware approval of both public views and shared evaluation")
+    scoring = json.loads((artifact / "evaluation/scoring_rules.json").read_text())
+    numeric_subjects = {"conclusion:" + rule["reference_id"] for rule in scoring["rules"]
+                        if rule.get("type") == "numeric"}
     seen = set()
     for check in response["audit_evidence"]:
         if not isinstance(check, dict) or check.get("type") != "source_verification":
@@ -230,7 +233,10 @@ def _validate_source_checks(response: dict[str, Any], artifact: Path, source_roo
         if subject.startswith("conclusion:"):
             if not set(subjects[subject]["evidence_ids"]) <= set(ids):
                 raise ValueError(f"Stage07 final-conclusion evidence coverage missing: {subject}")
-            if any(check.get(key) is not True for key in ("paper_conclusion_consistent", "qualitative_only")):
+            numeric = subject in numeric_subjects
+            if (check.get("paper_conclusion_consistent") is not True
+                    or check.get("qualitative_only") is not (not numeric)
+                    or (numeric and check.get("numerical_comparison_verified") is not True)):
                 raise ValueError(f"Stage07 final-conclusion scientific review missing: {subject}")
         if subject.startswith("supplemental:"):
             if not set(subjects[subject]["evidence_ids"]) <= set(ids):

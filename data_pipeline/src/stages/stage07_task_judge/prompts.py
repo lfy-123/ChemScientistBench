@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from src.stages.task_definition import COMPUTATIONAL_CHEMISTRY_SCOPE_INSTRUCTIONS, DEFINITION_INSTRUCTIONS
 
-STAGE07_AUDIT_PROMPT_VERSION = "author-computation-stage07/v17-chemistry-scope-audit-20261103"
+STAGE07_AUDIT_PROMPT_VERSION = "author-computation-stage07/v18-paired-evidence"
 
 
 def final_task_audit_instructions(*, paper_id: str, source_snapshot_hash: str,
@@ -13,21 +13,20 @@ def final_task_audit_instructions(*, paper_id: str, source_snapshot_hash: str,
         raise ValueError("unsupported task mode")
     mode_rules = ("Autonomous mode: do not expose author pathways, intermediates, methods, descriptors or computed answers; the solver chooses its research."
                   if mode == "autonomous_research" else
-                  "Paper reproduction mode: author guidance is intentionally public. Verify evaluation/reproduction_protocol.json against original source blocks. Its guidance_markdown must match the public task, every protocol statement must have source evidence, and every protocol:<protocol_id> needs a source_verification audit row. Require actual reproduction/assessment of the disclosed baseline, explain ambiguity and allow justified substitutions. Do not reject disclosed protocols as autonomy leakage or require blind mechanism discovery.")
+                  "Method-guided mode: verify evaluation/reproduction_protocol.json against original source blocks. Its guidance_markdown must match the public plan, every protocol statement must have source evidence, and every protocol:<protocol_id> needs a source_verification audit row. Allow hypotheses to test, not established answers. Require independent calculations and interpretation, explaining necessary changes to the plan and their impact.")
     paired_rules = """
 PAIRED AUDIT: this is one shared scientific task with TWO public views. Audit both before approval.
 inputs/paired_reproduction_preview.md shows the initial guided view. Its only difference is the
 private evaluation/reproduction_protocol.json guidance inserted before Public inputs. All other
 public inputs, identities, questions, submission files and evaluation/scoring are identical.
 Independently verify EVERY protocol:<protocol_id> statement against sources, even in this
-autonomous-core invocation. A disclosed author result is guidance, never evidence of execution.
+autonomous-core invocation. Preserve the same necessary non-target observations in both views.
 Repair the ONE shared core, including evaluation/protocol wording, as needed. Changes propagate
 to both views; do not create a separate reproduction rubric, target, identity or tolerance.
 After your final repairs, generate and READ the exact final guided task:
 python inputs/tools/task_pair.py --candidate outputs/audited_task --output scratch/paired_task.md
 Confirm both views are startable, require genuine execution and support the same fair evaluation.
-Conditional fidelity to publicly supplied author guidance is valid in the shared rubric; hidden
-author-route compliance, additional reproduction-only questions or score rules are invalid.
+Do not score route fidelity, add guided-only questions or impose an undisclosed author method.
 Add exactly one audit_evidence row {type:"paired_mode_review",status:"verified",
 shared_evaluation_valid:true,finding:"your actual review of BOTH final views and common scoring"}
 only when both views are scientifically valid. The orchestrator independently blind-reviews both
@@ -85,7 +84,7 @@ Check that it has been organized into ONE scientific question, covering the enti
 investigation's scientific purposes and relationships within the authors' actual computed scope.
 Record the calculation inventory, source evidence, question-to-results mapping and any justified
 exclusions in question_quality and evaluation_alignment. Explicitly check both views, private scored
-conclusions and the disclosed reproduction baseline for ancillary non-chemistry objectives.
+conclusions and the reference plan for ancillary non-chemistry objectives.
 Do not demand omitted RNA-seq, PPI/enrichment or continuum/device work as a completeness repair,
 or fail input sufficiency solely for their missing datasets. Reject unsupported chemical starting
 facts when they are genuinely necessary; explain the dependency on the chemical question.
@@ -140,9 +139,9 @@ Missing critical input must not be rebranded a task whose only outcome is inform
 Do not insist that every experimental compound be studied. A representative computed system is
 legitimate only if it preserves the connected computational chemistry investigation's scientific questions
 and reference coverage. In autonomous mode do not require a preselected explanation
-or search method. In paper_reproduction, assess execution and critical evaluation of the disclosed
-baseline, with honest uncertainties and justified substitutions; research_autonomy means this
-mode-appropriate scientific judgment, not blind rediscovery.
+or search method. In paper_reproduction, the solver uses the plan as primary, explains necessary
+deviations and their impact, and evaluates the evidence independently. In either view reject
+source identifiers, target results, solved structures, reference conclusions or scoring keys.
 Judge observations relative to the requested unknown: an essential context observation is not an
 answer leak merely because it reports an outcome outside that unknown. State a concrete leakage
 mechanism when rejecting it; remove unnecessary outcome-bearing context using the task_definition
@@ -157,7 +156,7 @@ Every private evaluation requirement must match the public question/submission. 
 schema MUST be paper-final-conclusions/v1-20261101: 100 points exclusively for the paper's final
 scientific conclusions, with research_quality_points=0 and final_conclusion_points=100.
 Audit each scored conclusion against the original paper/SI, not only against an earlier
-Builder summary. It must give a concrete source-backed qualitative answer to a public question
+Builder summary. It must give a concrete source-backed answer to a public question
 component, not "determine/explain/establish X", an open question, a generic research-quality
 criterion or a restatement of the task. Check that the set covers the requested final outcomes.
 The paper's final mechanistic explanation is a scored private reference when it answers the
@@ -165,26 +164,30 @@ question; do not push it into unscored conditional_references merely to permit a
 Preserve the paper's qualifiers, model/state scope and strength of evidence. No unsupported
 causal strengthening; reaction free energies are not automatically kinetic activation barriers.
 Each conclusion has exactly one positive-weight rule, credit_category=final_conclusion,
-comparison_mode=qualitative and type semantic|ordering|condition. All weights sum to 100.
+with weights summing to 100. Qualitative rules use comparison_mode=qualitative and type
+semantic|ordering|condition. A requested quantitative conclusion may use type=numeric and
+comparison_mode=quantitative. Never hide thresholds in qualitative rules.
 reference_key_points items are source_support notes with scored=false; they have no scoring
 rules. Intermediate calculations, hypothesis quality, workflow, software, descriptors and
 execution effort receive no separate points. Execution, chemical identity, traceability and
 valid comparisons remain unscored validity checks for claims, not a process score.
-Reject numeric rules or hidden numeric tolerance/error/range requirements in semantic prose.
-Keep exact author numbers and optional descriptors as unscored context; do not require them
-as a backdoor to conclusion credit. Scientific identity, conditions and discrete structural
-classes may contain numbers, and numerical supporting evidence is allowed.
+For each numeric rule verify the target against source evidence, quantity, unit, reference_state,
+conditions, comparison_scope, positive absolute tolerance in that unit, tolerance_rationale
+and method_difference_policy. Check bindings to report/results.json, $.conclusions and
+$.evidence[*].quantities[*].value. Require comparable evidence within tolerance for that
+component. A numerical match alone earns nothing. Never force rankings of close or
+method-sensitive states without sufficient evidence. Do not count the same result twice.
 Strict reference policy: equivalent explanations and independent computational routes can earn
 credit for supporting the paper's final conclusion. Opposite conclusions receive zero for the
 affected component even when supported by actual research; disagreement alone is not fabrication.
 Unresolved components receive no automatic credit. Partial credit reflects supported correct
 parts of a final answer, never effort or process completion. Verify the false credit-policy
-flags for process, numerical tolerances, contradictory conclusions, conditional references,
+flags for process, contradictory conclusions, conditional references,
 agreement alone, unresolved-as-resolved and hidden author-method requirements.
 All author references must be accounted for in final items or unscored conditional_references.
 The latter remain optional; do not deduct for omitting an intermediate descriptor or analysis.
-Both public modes must use the same final-conclusion allocation. Only reproduction requires
-execution and assessment of the disclosed baseline; that carries no separate fidelity points.
+Both modes must use the same evidence requirements, rules, weights and partial credit.
+Set numeric_tolerances_scored=true exactly when at least one numeric rule is present.
 Check the public task/guide for obsolete promises of process credit or full credit for contrary
 conclusions. Repair them. Keep public instructions concise and source-neutral; never reveal the
 private expected final conclusions or prescribe the author's method in autonomous research.
@@ -235,9 +238,10 @@ from changed_files. Include source_verification rows for ALL
 private research_contract subjects: domain, author_computation, each reference_id, each input_id,
 and EVERY final reference_conclusions.items entry as subject_id="conclusion:<conclusion_id>":
 {{type:"source_verification",subject_id:str,evidence_ids:[str],status:"verified"|"qualified"|"repaired",finding:str}}.
-For each conclusion row also set paper_conclusion_consistent=true and qualitative_only=true
-only after comparing the scored statement/expected and rule against all bound source evidence.
-Explain the actual final finding, its scientific scope and qualitative grading in finding.
+For each conclusion row set paper_conclusion_consistent=true only after comparing the scored
+statement/expected and rule against all bound source evidence. Set qualitative_only=true for
+qualitative rules. For numeric rules set qualitative_only=false and numerical_comparison_verified=true
+only after verifying the comparison and tolerance. Explain scope and grading in finding.
 Conclusion rows must include ALL evidence_ids bound by that conclusion.
 For every supplemental_computational_references entry, add a source_verification row with
 subject_id="supplemental:<reference_id>", ALL its evidence_ids, same_scientific_system=true and

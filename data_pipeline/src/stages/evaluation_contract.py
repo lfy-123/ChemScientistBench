@@ -23,7 +23,7 @@ def _conclusion_scoring_findings(documents: dict[str, dict[str, Any]]) -> list[s
     for key in (
         "agreement_alone_sufficient", "unresolved_counts_as_resolved",
         "conditional_references_scored", "research_process_scored",
-        "numeric_tolerances_scored", "contradictory_conclusions_receive_credit",
+        "contradictory_conclusions_receive_credit",
         "author_method_required_in_autonomous",
     ):
         if policy.get(key) is not False:
@@ -62,6 +62,8 @@ def _conclusion_scoring_findings(documents: dict[str, dict[str, Any]]) -> list[s
         return isinstance(value, list) and any(numeric_target_fields(v) for v in value)
 
     rules = rows("scoring_rules.json", "rules")
+    if policy.get("numeric_tolerances_scored") is not any(r.get("type") == "numeric" for r in rules):
+        findings.append("numeric_policy_must_match_conclusion_rules")
     seen: set[str] = set()
     for row in rules:
         identifier = row.get("rule_id")
@@ -71,7 +73,17 @@ def _conclusion_scoring_findings(documents: dict[str, dict[str, Any]]) -> list[s
         if reference in seen:
             findings.append(f"duplicate_final_conclusion_rule:{reference}")
         seen.add(reference)
-        if (row.get("type") not in {"semantic", "ordering", "condition"}
+        if row.get("type") == "numeric":
+            target = row.get("target")
+            if (row.get("comparison_mode") != "quantitative" or isinstance(target, bool)
+                    or not isinstance(target, (int, float)) or not math.isfinite(target)
+                    or not points(row.get("tolerance"))):
+                findings.append(f"invalid_quantitative_conclusion:{identifier}")
+            for key in ("quantity", "unit", "reference_state", "conditions", "comparison_scope",
+                        "tolerance_rationale", "method_difference_policy"):
+                if not isinstance(row.get(key), str) or not row[key].strip():
+                    findings.append(f"numeric_comparison_missing:{identifier}:{key}")
+        elif (row.get("type") not in {"semantic", "ordering", "condition"}
                 or row.get("comparison_mode") != "qualitative" or numeric_target_fields(row)):
             findings.append(f"qualitative_conclusion_rule_required:{identifier}")
         if row.get("credit_category") != "final_conclusion":
@@ -84,6 +96,11 @@ def _conclusion_scoring_findings(documents: dict[str, dict[str, Any]]) -> list[s
             findings.append(f"final_conclusion_partial_credit_required:{identifier}")
         binding = row.get("binding")
         fields = binding.get("fields") if isinstance(binding, dict) else []
+        if row.get("type") == "numeric":
+            paths = binding.get("artifact_paths") if isinstance(binding, dict) else []
+            if (not isinstance(paths, list) or "report/results.json" not in paths
+                    or not isinstance(fields, list) or "$.evidence[*].quantities[*].value" not in fields):
+                findings.append(f"numeric_evidence_binding_required:{identifier}")
         if not isinstance(fields, list) or not any(
             isinstance(f, str) and (f == "$.conclusions" or f.startswith("$.conclusions[")
                                    or f.startswith("$.conclusions.")) for f in fields

@@ -86,8 +86,8 @@ resolved, partially_resolved or unresolved. These describe different things:
 careful research can leave a question unresolved. Complete or resolved claims
 require completed investigations, evidence and linked conclusions; a status label
 alone establishes nothing. Failed work must include attempted inputs, error logs
-and an explanation; do not invent missing results. No fixed scientific compute
-quota is imposed. Report actual resource use in the readable report.
+and an explanation; do not invent missing results. Follow the evaluation environment's
+resource limits. Report actual resource use in the readable report.
 
 Scientific scoring is divided into final conclusion components addressing the question.
 Only supported conclusions consistent with the source reference earn points, including
@@ -98,10 +98,13 @@ credit. Partial credit is for supported correct parts of the final answer, not e
 Hypotheses, intermediate results, workflow and software choices have no separate points.
 Actual execution, chemical identity, traceable evidence and valid comparisons are unscored
 validity requirements: copying an answer without supporting work is insufficient. Numerical
-evidence is allowed, with definitions and units; no fixed author-number tolerance is scored.
+evidence must use the specified quantity, units, reference state and comparable conditions.
+Apply task-specific tolerances when specified. A numerical match alone is not evidence.
+Account for numerical uncertainty and method sensitivity before ranking close results.
 Schema acceptance checks structure and does not certify scientific completion.
 
-In paper_reproduction, also document fidelity to the disclosed author baseline,
-protocol ambiguities and justified substitutions in the method/outcome records
-and readable report. In autonomous_research, choose your own research approach.
+In paper_reproduction (method-guided research), use the supplied route as the primary plan.
+Document necessary departures, reasons and their impact in the report and method/outcome
+records. In autonomous_research, choose your own research approach. Neither mode may
+retrieve the source paper or search the Internet.
 """

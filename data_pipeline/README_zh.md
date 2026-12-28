@@ -267,7 +267,7 @@ release/tasks/<autonomous_research 或 paper_reproduction>/<paper_id>/
     scoring_rules.json
     evidence_map.json
     critical_failures.json
-    reproduction_protocol.json  # 仅论文复现版
+    reproduction_protocol.json  # 方法引导方案的来源记录
   task_info.json
   paper_route.md
   package_manifest.json
@@ -291,10 +291,10 @@ release/tasks/<autonomous_research 或 paper_reproduction>/<paper_id>/
 - 假设、工具/软件、计算路线、中间描述符和执行工作量不单独计分。
 - 允许独立计算方法和等价表述。相反或未解决的结论不得对应分数；诚实异议本身不视为伪造。
 - 真实执行、化学身份、证据链接和比较条件作为不计分的有效性要求。只有复述参考结论不构成有效求解。
-- 评分比较采用定性语义、相对排序或科学条件，不采用固定数值误差/容差；科学输入、结构计量和支持证据中的数值仍可存在。
+- 定性结论按语义、相对排序或科学条件评价，不设隐含数值门槛。题目要求定量结论时，须明确物理量、单位、参照态、计算条件、容差及其依据。只有可比且满足该题容差的数值证据才能支持相应得分，单独命中参考值不计分。
 - `reference_key_points.json` 保留不计分的 `source_support` 注记（`scored=false`），供最终结论引用；`conditional_references` 保存不计分的作者数值及中间分析。
-- Stage07 必须为每条最终结论提供 `conclusion:<id>` 来源核查，覆盖其全部证据，确认与论文结论一致且采用定性评分。真假和科学覆盖仍需模型对照原文核查，代码只保证结构、绑定和政策约束。
-- 两种公开模式共享同一评分。自主科研不强制作者路线，作者指导模式仍需执行和评估公开基线，不另设过程分。
+- Stage07 必须为每条最终结论提供 `conclusion:<id>` 来源核查，覆盖其全部证据，确认与论文结论一致。定量结论还须核查数值比较条件和容差。科学判断由审查者对照原文作出，代码检查结构、证据关联和评分约束。
+- 两种模式使用相同的证据要求和评分规则。自主科研由智能体选择研究路线。方法引导提供参考方案，智能体以此为主要方案，说明必要调整的理由和影响。两种模式均不披露来源论文、参考结论或评分细则，也不按路线一致性给分。
 
 ### 与主项目评分接口的对应关系
 

@@ -22,14 +22,14 @@ Every evidence ID must have an exact source quote, read from evidence_index.json
 in evidence_map. Do not generate or alter quoted formulas. Use reported numbers only for
 private value fields, with original units; derived numbers are not reported author values.
 Use value:null for qualitative references and state qualitative/unreported unit/uncertainty
-context honestly. Numerical private references do not create numerical scoring rules.
+context honestly. A private number alone does not justify a scoring target or tolerance.
 For an independently verified source identity correction, add identity_resolution to the
 relevant input: {discrepancy: str, derivation: str, evidence_ids: [str], source_quotes: [...]}.
 Its citations must also occur in the input citations. Every input must be neutral, precise,
 self-contained and source supported; at least one must establish chemical identity.
 """
 
-STAGE06_SYNTHESIS_PROMPT_VERSION = "author-computation-stage06/v16-chemistry-scope-audit-20261103"
+STAGE06_SYNTHESIS_PROMPT_VERSION = "author-computation-stage06/v17-paired-evidence"
 
 
 def final_task_synthesis_instructions(*, paper_id: str, snapshot_hash: str,
@@ -40,7 +40,7 @@ def final_task_synthesis_instructions(*, paper_id: str, snapshot_hash: str,
         raise ValueError("unsupported task mode")
     mode_rules = ("Autonomous mode: expose only the problem and necessary neutral starting facts. Hide author mechanisms, intermediates, descriptors, computed answers and methods. The solver chooses hypotheses and research."
                   if mode == "autonomous_research" else
-                  "Paper reproduction mode: disclose the actual author computational baseline in a section 'Author-provided scientific guidance'. Require real reproduction and assessment, acknowledge source ambiguities and allow justified substitutions. Do not turn author intermediate thermodynamics into unreported barriers or invent protocol details. Use the same scientific system and author-computed problem. Write evaluation/reproduction_protocol.json with guidance_markdown (the exact complete public guidance block) and statements [{protocol_id, statement, evidence_ids}]. Each material protocol claim needs original evidence. The guidance must contain each statement verbatim; disclose uncertainties and limitations. Do not demand blind hypothesis discovery in this mode.")
+                  "Method-guided mode (paper_reproduction): provide a source-supported primary plan in 'Author-provided scientific guidance'. Include candidate approaches and limitations but never source identifiers, target results, validated structures, reference conclusions or grading criteria. Require independent calculation, verification and interpretation. Explain necessary deviations and their impact. Write evaluation/reproduction_protocol.json with guidance_markdown (the complete public block) and statements [{protocol_id, statement, evidence_ids}]. Each statement must appear verbatim and have private source evidence.")
     paired_rules = """
 PAIRED TASK CONTRACT: construct ONE autonomous scientific core, not independent mode variants.
 The program derives the reproduction task by inserting the private guidance block before the
@@ -49,12 +49,15 @@ data, submission contract, private reference/evaluation files, tolerances and sc
 Write evaluation/reproduction_protocol.json even though the current public view is autonomous:
 {guidance_markdown: str, statements: [{protocol_id, statement, evidence_ids}]}.
 guidance_markdown is the complete block headed '## Author-provided scientific guidance'. Disclose
-the author's ACTUALLY performed chemistry hypotheses/mechanism/models/computational route, results where
-needed, and reported limitations. Include every material statement verbatim and bind its source.
+only the source-supported research plan, candidate hypotheses, methods, analysis steps and
+limitations needed to start. Frame hypotheses as tests, not established findings. Never include
+target values, preferred answers, solved structures, validation outcomes, source identifiers
+or scoring rules. Keep necessary experimental observations identical in both views.
+Include every material statement verbatim and bind its source privately.
 Include those sources in evidence_map. Keep the entire block PRIVATE in the autonomous view.
 The shared instructions/rubric require actual evidence and scientific judgment in both views.
-They may condition protocol-fidelity assessment on author guidance being publicly supplied;
-the autonomous solver is never penalized for not following undisclosed author methods.
+The guided solver uses this as the primary plan and explains necessary deviations and their
+impact. Never score protocol fidelity or require undisclosed methods.
 No extra reproduction-only scientific goal, input, reference, rubric, tolerance or deliverable.
 When either view is scientifically impossible, reject the paper; do not emit a lone task.
 """ if paired_task else ""
@@ -201,8 +204,9 @@ Task.md has four headings in order:
 Keep task.md concise: question, necessary neutral inputs, scientific boundaries and deliverables.
 Put shared provenance/file-format requirements in submission_guide rather than repeating them.
 Name the specific question and usable inputs. In autonomous mode require testable explanations
-and agent-chosen investigation; in reproduction mode require execution and assessment of the
-disclosed author baseline. Require actual inputs/outputs/logs, evidence-based decisions and justified
+and agent-chosen investigation; in method-guided mode require independent work using the plan
+as the primary approach and an explanation of necessary deviations and their impact.
+Require actual inputs/outputs/logs, evidence-based decisions and justified
 uncertainty. Impose NO fixed CPU, GPU, memory, walltime or job-count quota. Scope the task
 by the scientific question and available evidence. Stop when evidence supports the claimed
 conclusions and uncertainty is stated; honest partial work or execution failure is acceptable.
@@ -221,7 +225,7 @@ across modes. Require report/results.json, report/report.md and research/. Do no
 per-paper schema, change status enums or include filled answers. The guide defines ID and artifact
 links, completed/partial/failed execution and evidence requirements. Task.md must distinguish
 research completion from question resolution and refer to the guide. In reproduction mode,
-record protocol fidelity, ambiguities and substitutions in investigations and the report.
+document the methods used, ambiguities, and any deviations and their impact in the report.
 
 task_info has ONLY paper_id, task_type, title (neutral), category, difficulty (easy|medium|hard),
 difficulty_reasons, paper (title,doi,journal,publication_date from builder_payload.paper),
@@ -238,7 +242,7 @@ Private evaluation files have paper_id and these arrays:
   fixed count is required. Each item has conclusion_id, claim_role="final", statement, expected,
   supporting_key_point_ids, evidence_ids, computational_reference_ids, comparison_scope and
   alternative_conclusions_policy. Both statement and expected must state the ACTUAL source-backed
-  qualitative conclusion (direction, ordering, structural class, mechanism, explanation or causal
+  conclusion (quantity, direction, ordering, structural class, mechanism, explanation or causal
   relationship at the evidence strength supported by the paper). Do NOT merely restate a goal
   such as "determine/explain/establish X", ask a question, or say "provide defensible research".
   Retain every final scientific outcome requested by the public question. A paper's final
@@ -267,27 +271,32 @@ Private evaluation files have paper_id and these arrays:
 - scoring_rules.json: schema_version="paper-final-conclusions/v1-20261101"; total_points=100.
   credit_policy must include scoring_basis="paper_final_conclusions", agreement_alone_sufficient=false,
   unresolved_counts_as_resolved=false, conditional_references_scored=false,
-  research_process_scored=false, numeric_tolerances_scored=false,
+  research_process_scored=false, numeric_tolerances_scored=true only if there is at least
+  one numeric rule (otherwise false),
   contradictory_conclusions_receive_credit=false, author_method_required_in_autonomous=false.
   Create exactly ONE rule per final conclusion and NONE for key points or conditional references.
   Each rule has rule_id, reference_id (a core conclusion ID), credit_category="final_conclusion",
-  type (semantic|ordering|condition), comparison_mode="qualitative", expected (a concrete
-  qualitative answer string), positive numeric max_points, partial_credit_criteria and binding
+  type, comparison_mode, expected (a concrete answer string), positive numeric max_points,
+  partial_credit_criteria specifying required evidence and independently supported parts, and binding
   {{artifact_paths:[declared submission path],fields:[JSONPath],comparison:str}}.
   Scores sum to 100; aggregation states research_quality_points=0, final_conclusion_points=100.
   Partial credit measures the correctly supported final scientific content, not effort, tool
   use, hypothesis count, model complexity, workflow conformity or the number of calculations.
-  No numeric rule, target/tolerance field, fixed numerical interval, error threshold or exact
-  author value may decide credit, including inside semantic prose. Numbers defining chemical
-  identity, composition, conditions or discrete structural classes remain allowed; evidence may
-  contain computed numbers, but scoring judges the final qualitative relationship.
+  For qualitative claims use type semantic|ordering|condition and comparison_mode="qualitative".
+  Never hide a numerical threshold in prose. For a requested quantitative outcome only, use
+  type="numeric", comparison_mode="quantitative", a finite source-backed target, quantity,
+  unit, reference_state, conditions, comparison_scope, a positive absolute tolerance in that
+  unit, tolerance_rationale and method_difference_policy. Do not invent unsupported cutoffs.
+  Bind report/results.json, $.conclusions and $.evidence[*].quantities[*].value. Require
+  comparable evidence within tolerance for the numerical component. Do not count evidence twice.
+  Do not force an ordering of near-degenerate or method-sensitive states without adequate evidence.
   JSONPath must resolve to REQUIRED result_schema fields. Bind conclusions and their evidence;
   actual execution, identity, traceability and valid comparisons are unscored validity checks.
   Copying the reference answer without real supporting work does not earn conclusion credit.
   A sound alternative method can earn full credit when it supports the reference conclusion;
   a contrary conclusion cannot. Do not award automatic credit for an inconclusive result.
   Both public views share the same final-conclusion rules, allocation and aggregation. In the
-  reproduction view, disclosed protocol execution remains a task requirement with no separate
+  guided view, the solver uses the supplied plan as primary and justifies changes. No separate
   fidelity points. Never impose an undisclosed author method on autonomous research.
 - evidence_map.json: evidence [{{evidence_id,source:{{document_id,page,excerpt,excerpt_sha256}}}}].
   Use exact complete source-block text from evidence_index.json for every cited ID, SHA256 UTF-8.
