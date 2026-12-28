@@ -4,7 +4,16 @@
 
 [Environment](setup.md) · [Software and weights](software.md) · [Run evaluations](run.md) · **Grading and replication** · [Repository map](architecture.md)
 
-The [judge](../../evaluation/scoring/lightweight.py) reads the report first. For unclear or conflicting claims it checks the underlying results and calculation files. It does not rerun calculations. Each criterion contributes its maximum points times the awarded fraction, subject to the task's partial-credit and numerical rules. Job counts do not earn points.
+## From research to a score
+
+Each run starts in an isolated workspace with **48 logical CPUs, 200 GiB RAM, 96 effective research hours and 2,000 model responses** by default. Overlapping inference and computation count once.
+
+1. **Design the study.** The agent sees only the task's `agent_input/` files. It chooses the structures, states or competing paths to compare. It cannot search the web for the paper.
+2. **Generate evidence.** The [MCP toolbox](../../chemistry_toolbox/mcp/TOOL_CATALOG.md) provides 81 predefined actions across 53 software and tool families. The agent can inspect intermediate results and revise its plan.
+3. **Submit the evidence.** The agent writes `report/report.md` and `report/results.json` and links its claims to the underlying calculation files.
+4. **Score the claims.** The [judge](../../evaluation/scoring/lightweight.py) reads the anonymized report first and checks the structured results and original files when evidence is unclear, missing or contradictory. It does not rerun calculations.
+
+The 40 questions have **280 criteria** in total. Each question has 3–13 criteria worth 100 points together. Each criterion contributes its maximum points times the awarded fraction, subject to the task’s partial-credit rules and numerical tolerances. Job counts earn no points. See the [worked scoring example](tasks.md#how-t03-is-scored).
 
 ## Study protocol and release defaults
 
@@ -21,7 +30,7 @@ Figure 4c describes the public toolkit. The paper scores were obtained with the 
 
 **Expert comparison (JudgeEval).** Six judges each graded 40 reports once (eight questions × five agents). The three-judge mean agreed with experts on 74 of 80 within-question pairs. Spearman correlation with the expert scores was 0.901 for the panel and 0.925 for Qwen4-max alone.
 
-The [published reports](../../results/) are available for reading. The commands below require a complete run directory from your own evaluation. Report the software inventory, models and judge settings when comparing experiments.
+The [published reports](results.md) are available for reading. The commands below require a complete run directory from your own evaluation. Report the software inventory, models and judge settings when comparing experiments.
 
 ## Grade one report with three judges
 
