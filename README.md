@@ -5,9 +5,11 @@
 <h1 align="center">Can AI agents work as computational chemists?</h1>
 
 <p align="center">
-  <strong>[&nbsp;<a href="docs/README.md">Read the Docs</a>&nbsp;]</strong>
-  <strong>[&nbsp;<a href="#-leaderboard">Leaderboard</a>&nbsp;]</strong>
-  <strong>[&nbsp;<a href="docs/quickstart.md">Quick Start</a>&nbsp;]</strong>
+  <strong>[&nbsp;<a href="#task-example">Task Example</a>&nbsp;]</strong>
+  <strong>[&nbsp;<a href="#paper-results">Leaderboard</a>&nbsp;]</strong>
+  <strong>[&nbsp;<a href="#quick-start">Quick Start</a>&nbsp;]</strong>
+  <strong>[&nbsp;<a href="#reports">Reports</a>&nbsp;]</strong>
+  <strong>[&nbsp;<a href="docs/README.md">Docs</a>&nbsp;]</strong>
 </p>
 
 <p align="center">
@@ -29,37 +31,105 @@
 
 ## 👋 Overview
 
-**ChemScientistBench** tests whether AI agents can design a computational study, run chemistry software and support their conclusions with evidence. The paper evaluates agents on [40 research questions (T01–T40)](tasks/TASK_IDS.md) drawn from 18 journals. We also release [47 additional tasks](tasks/unchosen_tasks/README.md) outside the main study.
+**ChemScientistBench** tests whether AI agents can use computation to explain experimental observations. Given a chemistry problem, an agent chooses what to calculate, runs chemistry software and writes a research report that others can check against the calculation files.
+
+We evaluated **14 agents** on [**40 research questions (T01–T40)**](tasks/TASK_IDS.md) from 18 journals across 8 research themes. We also release [**47 additional questions**](tasks/unchosen_tasks/README.md) outside the main evaluation.
+
+Each of the 87 questions comes in two versions. All 14 agents designed their own studies in **autonomous research (AR)**. Six also tackled the same 40 questions with a research plan based on the source paper in **method-guided research (MG)**.
 
 <p align="center">
   <a href="docs/tasks.md"><img src="assets/figure-1c.png" width="740" alt="Two routes to the same question: choose a research strategy or start from a supplied plan."></a>
 </p>
 
-**Try [T03](tasks/autonomous_research/paper_6d19b537a0030e5a/agent_input/task.md).** An iron-catalyzed reaction yields two enantiomers in an 86:14 ratio. Is the major product *R* or *S*? Compare the [research plan](tasks/method_guided/paper_6d19b537a0030e5a/agent_input/computational_route.md) with the [scoring criteria](docs/tasks.md#how-t03-is-scored).
+**Can successful calculations still miss the question?** On [T22](tasks/autonomous_research/paper_ea6fdc38b4a7f8c7/agent_input/task.md), MiniMax-M3 completed **307 of 318** jobs successfully but scored **29.20/100**. It compared reaction energies. To tell which pathway was faster, it needed to compare activation barriers. [Explore the findings](#findings).
 
 ## ✨ Features
 
-### 🧰 Chemistry Toolbox
+- **Compare research strategies.** Give an agent the same problem, resources and scoring criteria, with or without a research plan.
+- **Run chemistry software.** Use the [chemistry toolbox](#toolbox) to search conformers, locate transition states, simulate molecular dynamics and analyze spectra.
+- **Inspect the evidence.** Read an [agent’s report](examples/sample_report/report.md), then check which calculations support each claim against the [task rubric](docs/tasks.md#how-t03-is-scored).
+- **Extend the benchmark.** [Connect your own agent](examples/custom_harness/README.md) or [turn a paper into a pair of research tasks](data_pipeline/README.md).
 
-With the [chemistry toolbox](chemistry_toolbox/README.md), agents can run predefined calculations, write input files for chemistry software and analyze results in Python. All three options are available through MCP.
+## 🧪 Benchmark Tasks
 
-| What can an agent do? | Example tools |
-| --- | --- |
-| Generate 3D structures and search for conformers | RDKit, Open Babel, CREST |
-| Calculate molecular energies | xTB, PySCF, Psi4 |
-| Calculate vertical electronic excitations | PySCF, ORCA, Gaussian |
+Open any question below to see exactly what the agent receives in autonomous research.
+
+| Research theme | Tasks | Example question |
+| :--- | ---: | :--- |
+| Stereochemistry | 6 | [T03 · Which enantiomer forms preferentially?](tasks/autonomous_research/paper_6d19b537a0030e5a/agent_input/task.md) |
+| Catalysis and bond formation | 7 | [T08 · Why does one halogen-bond catalyst outperform another?](tasks/autonomous_research/paper_2a71ffa4b0a90809/agent_input/task.md) |
+| Competing pathways | 5 | [T18 · Which thermal rearrangement is faster?](tasks/autonomous_research/paper_a3892396b1843698/agent_input/task.md) |
+| Radicals, light and redox | 6 | [T21 · How does an iron–peroxo complex initiate oxidation?](tasks/autonomous_research/paper_7cfd59d5c7061c6b/agent_input/task.md) |
+| Ground-state electronic structure | 3 | [T26 · What explains the short Ir···Ir contact?](tasks/autonomous_research/paper_e31cc7bc7b21b610/agent_input/task.md) |
+| Structure and properties | 4 | [T30 · How does helicene structure affect its optical response?](tasks/autonomous_research/paper_746e066c163800d8/agent_input/task.md) |
+| Excited states and energy or charge transfer | 5 | [T35 · Which charge-separated states are energetically accessible in palladium cages?](tasks/autonomous_research/paper_bff6dd228ae4925b/agent_input/task.md) |
+| Responsive spectroscopy | 4 | [T40 · What molecular change explains both the absorption and NMR spectra?](tasks/autonomous_research/paper_988bc12ae3768679/agent_input/task.md) |
+
+[Browse all 40 questions by theme](docs/tasks.md#task-atlas) · [Find both prompts, research plans and task IDs](tasks/TASK_IDS.md)
+
+<a id="task-example"></a>
+
+## 🔬 Task Example
+
+### T03 · An 86:14 ratio. Is the major enantiomer *R* or *S*?
+
+An iron catalyst hydrogenates an acylsilane to give a chiral alcohol in **87% yield**. The [experimental data](tasks/autonomous_research/paper_6d19b537a0030e5a/agent_input/data/system.json) give an **86:14** enantiomeric ratio but leave the major product’s absolute configuration unassigned.
+
+**Which product forms preferentially, why, and which step limits catalytic turnover?**
+
+| Mode | What the agent receives | What the agent must do |
+| :--- | :--- | :--- |
+| [Autonomous research](tasks/autonomous_research/paper_6d19b537a0030e5a/agent_input/task.md) | Molecular identities, reaction conditions and observations | Propose a catalytic cycle and decide how to compare competing pathways. |
+| [Method-guided research](tasks/method_guided/paper_6d19b537a0030e5a/agent_input/task.md) | The same inputs plus a [research plan](tasks/method_guided/paper_6d19b537a0030e5a/agent_input/computational_route.md) | Test the proposed steps and calculate which pathway is favored. |
+
+In both modes the agent runs its own calculations without seeing the source paper, reference answers or scoring criteria.
+
+[Read a submitted report](examples/sample_report/report.md#answers-in-brief) · [See how T03 is scored](#evaluation)
+
+<details>
+<summary>Figure 2 · From published papers to the two versions of T03</summary>
+
+[![Task selection and the molecular structures, observations and research plan for T03.](assets/task-design.png)](assets/task-design.png)
+
+</details>
+
+<a id="toolbox"></a>
+
+## 🧰 Chemistry Toolbox
+
+Agents can call predefined operations, [write native input files](chemistry_toolbox/examples/native/) and run their own Python analyses through the [MCP toolbox](chemistry_toolbox/README.md).
+
+| Calculation or analysis | Example software |
+| :--- | :--- |
+| Build 3D structures and search for conformers | RDKit, Open Babel, CREST |
+| Calculate molecular energies | xTB, PySCF, Psi4, NWChem |
 | Locate transition states and trace reaction paths | Sella, pysisyphus |
-| Compare free energies and predict selectivity | GoodVibes |
-| Run molecular dynamics and analyze trajectories | OpenMM, GROMACS, MDAnalysis, MDTraj |
+| Compare free energy profiles and predict selectivity | GoodVibes |
+| Explore reaction networks and simulate kinetics | KinBot, Cantera |
+| Calculate vertical electronic excitations | PySCF, ORCA, Gaussian |
+| Analyze electron density and excited states | Multiwfn, TheoDORE |
+| Model periodic systems | VASP |
+| Run molecular dynamics | GROMACS, OpenMM |
+| Analyze trajectories | MDAnalysis, MDTraj |
 
-[Explore the full catalog](chemistry_toolbox/mcp/TOOL_CATALOG.md) · Available tools depend on [local installation and licenses](docs/software.md#choose-a-software-profile).
+[Full tool catalog](chemistry_toolbox/mcp/TOOL_CATALOG.md) · Available software depends on [local installation and licenses](docs/software.md#choose-a-software-profile).
 
-### 🔬 Research and Evaluation
+<a id="evaluation"></a>
 
-- **Two ways to tackle each question.** In autonomous research (AR), the agent chooses its methods. In method-guided research (MG), it also receives a research plan from the paper. Both modes use the same budget and rubric.
-- **Traceable evidence.** Compare the conclusions in a [submitted report](examples/sample_report/report.md) with the [computational evidence on Hugging Face](https://huggingface.co/datasets/lfy-hg/ChemScientistBench-results).
-- **Evidence-based grading.** Across 40 questions, judges assess **280 criteria**. Each question is worth 100 points. [See how T03 is scored](docs/tasks.md#how-t03-is-scored).
-- **Custom agents and tasks.** [Connect your own agent](examples/custom_harness/README.md) or [build a new task pair from a paper](data_pipeline/README.md).
+## ⚖️ Evaluation
+
+Each task is worth **100 points**. The 40 main tasks have **280 scoring criteria** in total, with 3–13 per question. Judges read the anonymized report and check structured results and raw calculation files when evidence is missing, ambiguous or contradictory.
+
+On **T03**, naming the major enantiomer is only part of the problem. The eight scoring criteria cover four scientific claims:
+
+| Claim | Evidence required on T03 | Points |
+| :--- | :--- | ---: |
+| Catalytic cycle | Show how hydrogen transfer, product release and catalyst regeneration fit together. | 30 |
+| Turnover | Compare H₂ activation and hydrogen transfer barriers on a common energy scale. Account for precatalyst activation. | 25 |
+| Major enantiomer | Link each competing pathway to a product structure and assign its configuration using CIP rules. | 20 |
+| Origin of selectivity | Show which structural differences explain the energy gap between the pathways. | 25 |
+
+[T03 scoring guide](docs/tasks.md#how-t03-is-scored) · [All eight criteria (JSON, in Chinese)](tasks/autonomous_research/paper_6d19b537a0030e5a/evaluation/scoring_rules.json) · [How grading works](docs/grading.md) · [Agreement with expert judgments](docs/results.md#agreement-with-expert-judgments)
 
 <a id="paper-results"></a>
 
@@ -78,6 +148,22 @@ The leaderboard ranks agents by their mean **autonomous research (AR)** score ac
 
 [Full results](docs/results.md) · [How scoring works](docs/grading.md) · [Agent reports](https://huggingface.co/datasets/lfy-hg/ChemScientistBench-results)
 
+<a id="findings"></a>
+
+## 📊 Key Findings
+
+- **Autonomous research.** Claude Opus-5.5 led the 14 agents with **64.67/100** across the 40 questions. [View the full figure](assets/autonomous-research.png).
+- **Method guidance.** All six agents tested in both modes improved. Their mean rose from **40.21 to 49.42 (+9.21)**. The top three AR agents were not tested with guidance. [See where the gains came from](assets/method-guidance.png).
+- **Job success and scientific scores.** In AR, the mean computational job success rate was **82.45%**. Its correlation with scientific scores was weak (Spearman ρ = 0.22).
+- **Similar averages can hide different strengths.** DeepSeek-v4.1-flash and Qwen4-max averaged **51.82** and **51.70** in AR. Their scores differed by just **0.12** overall, but by **17.39 points** on average in absolute terms across individual questions.
+
+| Question | DeepSeek-v4.1-flash | Qwen4-max |
+| :--- | ---: | ---: |
+| [T28 · Stability of ruthenium dimers](tasks/autonomous_research/paper_fe71929d6038691c/agent_input/task.md) | 1.33 | **88.56** |
+| [T30 · Nonlinear optical response of helicenes](tasks/autonomous_research/paper_746e066c163800d8/agent_input/task.md) | **65.59** | 34.68 |
+
+[Why did the lead change hands?](docs/results.md#how-rankings-change-across-questions)
+
 ## 🤖 Supported Agents
 
 | Client | Interface | Integration |
@@ -88,13 +174,17 @@ The leaderboard ranks agents by their mean **autonomous research (AR)** score ac
 | SciAgent | Adapter | [Example](examples/custom_harness/README.md#sciagent) |
 | Custom agent | CLI and MCP | [Bring your own](examples/custom_harness/README.md) |
 
+To test a different model with a built-in client, [configure its endpoint and credentials](docs/run.md#configure-the-research-agent). For your own CLI, [check the integration](examples/custom_harness/README.md#1-check-the-integration) with `--check-harness` before making a model call.
+
 <a id="quick-start"></a>
 
-## 🚀 Set Up
+## 🚀 Quick Start
 
-[Quick start](docs/quickstart.md) · [Examples](examples/README.md) · [FAQ](docs/faq.md)
+**No installation needed.** [Read T03](tasks/autonomous_research/paper_6d19b537a0030e5a/agent_input/task.md) → [Inspect an agent’s answer](examples/sample_report/report.md#answers-in-brief) → [Check the rubric](docs/tasks.md#how-t03-is-scored).
 
-On Linux with Git, Bash and [uv](https://docs.astral.sh/uv/getting-started/installation/), run the following to check both versions of the 40 main tasks (80 packages). No API key or chemistry software is required.
+### 1. Check the tasks locally · No API key
+
+On Linux with Git, Bash and [uv](https://docs.astral.sh/uv/getting-started/installation/), run:
 
 ```bash
 git clone --depth 1 https://github.com/lfy-123/ChemScientistBench.git
@@ -102,13 +192,21 @@ cd ChemScientistBench
 uv run --no-project --python 3.11 --with . --with rdkit bash scripts/run_main40.sh --dry-run
 ```
 
-Look for `80 tasks | both` and 80 lines with `status=preflight_ready`. This checks task loading without calling a model or running calculations.
+If you already cloned the repository, run only the last line from its root. The first run may download Python and dependencies.
 
-To run an agent, [check the host requirements](docs/setup.md#prepare-the-host), then [install and verify the scientific software](docs/software.md).
+Look for `80 tasks | both` and 80 lines with `status=preflight_ready`. That covers **40 questions × 2 modes**. This check loads the tasks without calling a model or running chemistry calculations.
 
-## 💽 Usage
+### 2. Prepare a live run
 
-[Configure your model](docs/run.md#configure-the-research-agent), then run a **360-second test** on T03 from the repository root. This uses model credits and skips grading.
+1. Check the [Linux host and sandbox requirements](docs/setup.md#prepare-the-host). Allow at least **120 GB** for installation plus space for your runs.
+2. Run `bash scripts/setup.sh` from the repository root to install the public components. [Verify the installation](docs/software.md#verify-the-installation) or [add licensed software](docs/software.md#choose-a-software-profile).
+3. The commands below use a built-in client. [Set the model, API base URL and key](docs/run.md#configure-the-research-agent) in the same Bash session. For a custom CLI, [follow the external agent example instead](examples/custom_harness/README.md#2-run-t03-only).
+
+For Codex, use a Responses-compatible base URL without the `/responses` suffix. For a 128k context window, append `--context-window-tokens 128000 --auto-compact-token-limit 96000` to both commands below.
+
+### 3. Try T03 · Uses model credits
+
+Run this from the repository root. It allows **360 effective seconds**, 4 CPUs and 8 GiB of RAM. The agent can use 22 responses, with 8 reserved for writing the report. Grading is off.
 
 ```bash
 bash scripts/run_main40.sh --mode autonomous_research \
@@ -117,19 +215,53 @@ bash scripts/run_main40.sh --mode autonomous_research \
   --available-cpu-cores 4 --available-memory-mb 8192
 ```
 
-Check the run logs, then [run T03 with the full budget](docs/quickstart.md#4-evaluate-and-score-t03).
+If you see exit code 1 with `status=budget_exhausted`, the agent may simply have run out of time or responses. Check `logs/` under the path printed after `workspace=`. `--resume` does not extend the budget. [Troubleshooting](docs/setup.md#troubleshooting)
 
-- [Grade the report](docs/run.md#grade-a-saved-submission) or [run both modes](docs/run.md#run-both-modes).
-- [Connect your own agent](examples/custom_harness/README.md) or [try SciAgent](examples/custom_harness/README.md#sciagent).
-- [Build new tasks from papers](data_pipeline/README.md).
+## 💻 Usage
+
+### Run T03, then grade it separately
+
+Start a new T03 run with the full budget. This runs only the autonomous version and skips automatic grading. The default limits are **48 logical CPUs, 200 GiB of RAM, 96 effective hours and 2,000 responses**.
+
+```bash
+bash scripts/run_main40.sh --mode autonomous_research \
+  --paper-id paper_6d19b537a0030e5a --no-score
+```
+
+Once the run completes, [configure a judge](docs/run.md#configure-a-judge-and-run-the-paired-benchmark) and [grade the saved workspace](docs/run.md#grade-a-saved-submission). Grading uses separate model calls.
+
+| In the run workspace | What to inspect |
+| :--- | :--- |
+| `report/report.md` | Research report and conclusions |
+| `report/results.json` | Structured results |
+| `outputs/execution_jobs/` | Calculation inputs and outputs |
+| `scores/summary.json` | Overall score after grading |
+
+### Choose a different task or mode
+
+Find the `paper_id` in the [task index](tasks/TASK_IDS.md) and replace the value of `--paper-id` in the command above. Use `--mode method_guided` to give the agent a plan, or omit `--mode` to run both versions of that question.
+
+[Run all 40 pairs with grading](docs/run.md#run-both-modes) · [Resume a run](docs/run.md#outputs-and-recovery) · [All launcher options](scripts/README.md)
+
+<a id="reports"></a>
 
 ## ⬇️ Agent Reports and Computational Evidence
 
 [**Download all 960 reports and their supporting files**](https://huggingface.co/datasets/lfy-hg/ChemScientistBench-results/resolve/main/ChemScientistBench-results.zip?download=true) from Hugging Face (ZIP, 2.72 GB; about 22.5 GB extracted).
 
+The leaderboard covers **560 autonomous** and **240 method-guided** reports. The archive also includes **160 supplementary reports**.
+
 [Read the T03 report online](examples/sample_report/report.md) · [Archive contents and checksum](docs/results.md)
 
-## 💫 Contributing
+## 📚 Documentation
+
+| Goal | Guides |
+| :--- | :--- |
+| Run your first evaluation | [Quick start](docs/quickstart.md) · [Examples](examples/README.md) · [FAQ](docs/faq.md) |
+| Understand the benchmark | [Task design](docs/tasks.md) · [Grading](docs/grading.md) · [Paper results](docs/results.md) |
+| Extend the benchmark | [Repository map](docs/architecture.md) · [Custom agents](examples/custom_harness/README.md) · [Task construction](data_pipeline/README.md) |
+
+## 🤝 Contributing
 
 We welcome [bug reports](https://github.com/lfy-123/ChemScientistBench/issues) and [pull requests](https://github.com/lfy-123/ChemScientistBench/pulls). For evaluation issues, include the task ID, research mode and command with any API keys removed.
 
