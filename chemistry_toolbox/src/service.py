@@ -11,6 +11,7 @@ from pydantic import ValidationError
 from .artifacts import ArtifactStore, canonicalize_artifact_refs, collect_artifact_refs
 from .catalog import action_specs, active_catalog_hash, backend_specs, visible_action_specs
 from .models import ActionRequest, ActionResult
+from .parameter_specs import BOOLEAN_FIELDS
 from .orca_contract import OrcaParameterError, normalize_orca_method_basis, orca_solvent_token
 from .resource_budget import (
     ResourceBudgetExceeded,
@@ -549,6 +550,43 @@ def _validate_inline_atomic_structures(
     return None
 
 
+def validate_action_settings(action_id: str, backend_id: str, request: ActionRequest) -> dict | None:
+    sections = {"method_spec": request.method_spec, "action_settings": request.action_settings}
+    calculator = request.method_spec.get("calculator_method")
+    if isinstance(calculator, dict):
+        sections["method_spec.calculator_method"] = calculator
+    for section, values in sections.items():
+        for key, value in values.items():
+            if key in BOOLEAN_FIELDS and type(value) is not bool:
+                path = f"{section}.{key}"
+                return _repairable_invalid(
+                    action_id, backend_id, request,
+                    f"{path} requires a JSON boolean: true or false, without quotes.",
+                    code="invalid_action_settings", replacement=(path, "<boolean>"),
+                )
+    backend = backend_specs().get(backend_id)
+    if backend is None:
+        return _invalid(action_id, backend_id, "Unknown backend", code="unsupported_backend")
+    missing = tuple(
+        f"{section}.{name}"
+        for section, fields in (("method_spec", backend.required_method_fields),
+                                ("action_settings", backend.required_setting_fields))
+        for name in fields.get(action_id, ()) if name not in sections[section]
+    )
+    if missing:
+        return _repairable_invalid(
+            action_id, backend_id, request, "Missing required settings: " + ", ".join(missing),
+            missing_fields=missing,
+        )
+    if backend_id == "pysisyphus" and action_id == "search_reaction_path":
+        from .backends.reaction import validate_path_settings
+        try:
+            validate_path_settings(request.action_settings)
+        except (KeyError, TypeError, ValueError) as exc:
+            return _repairable_invalid(action_id, backend_id, request, str(exc), code="invalid_path_settings")
+    return None
+
+
 def execute_action(action_id: str, request_value: ActionRequest | dict[str, Any], *, _managed_allocation: dict | None = None, _validate_only: bool = False) -> dict[str, Any]:
     actions = visible_action_specs()
     backends = backend_specs()
@@ -572,16 +610,6 @@ def execute_action(action_id: str, request_value: ActionRequest | dict[str, Any]
             "cannot be supplied by the Agent",
             code="evaluator_controlled_timeout",
         )
-    if request.backend_id == "pysisyphus" and action_id == "search_reaction_path":
-        from .backends.reaction import validate_path_settings
-        try:
-            validate_path_settings(request.action_settings)
-        except (KeyError, TypeError, ValueError) as exc:
-            return _repairable_invalid(action_id, request.backend_id, request, str(exc), code="invalid_path_settings")
-    if _managed_allocation is None and not _validate_only:
-        from chemistry_toolbox.mcp.managed_execution import recovery_enabled, submit_action
-        if request.submission_key or recovery_enabled():
-            return submit_action(action_id, request.model_dump(mode="json"))
     execution_timeout = timeout_seconds_for(specification.execution_class)
     timeout_policy = timeout_policy_record(specification.execution_class)
     policy = specification.selection_policy
@@ -726,32 +754,9 @@ def execute_action(action_id: str, request_value: ActionRequest | dict[str, Any]
     if invalid_orca_basis is not None:
         return invalid_orca_basis
 
-    missing_methods = [
-        name
-        for name in backend.required_method_fields.get(action_id, ())
-        if name not in request.method_spec
-    ]
-    missing_settings = [
-        name
-        for name in backend.required_setting_fields.get(action_id, ())
-        if name not in request.action_settings
-    ]
-    if missing_methods or missing_settings:
-        parts = []
-        if missing_methods:
-            parts.append(f"method_spec fields {missing_methods}")
-        if missing_settings:
-            parts.append(f"action_settings fields {missing_settings}")
-        return _repairable_invalid(
-            action_id,
-            backend_id,
-            request,
-            "Missing explicitly required scientific settings: " + "; ".join(parts),
-            missing_fields=tuple(
-                [f"method_spec.{name}" for name in missing_methods]
-                + [f"action_settings.{name}" for name in missing_settings]
-            ),
-        )
+    invalid = validate_action_settings(action_id, backend_id, request)
+    if invalid is not None:
+        return invalid
 
     invalid_choice = _invalid_explicit_choice(
         action_id,
@@ -792,6 +797,11 @@ def execute_action(action_id: str, request_value: ActionRequest | dict[str, Any]
     )
     if invalid_composite is not None:
         return invalid_composite
+
+    if _managed_allocation is None and not _validate_only:
+        from chemistry_toolbox.mcp.managed_execution import recovery_enabled, submit_action
+        if request.submission_key or recovery_enabled():
+            return submit_action(action_id, request.model_dump(mode="json"))
 
     invalid_resources = _validate_backend_resource_constraints(
         action_id,

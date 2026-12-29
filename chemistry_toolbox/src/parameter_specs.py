@@ -16,6 +16,26 @@ ParameterMetadata = Mapping[str, Any]
 
 ORCA_DENSITY_DEFAULT_MAXCORE_MB = 2000
 
+# Exact names: prefix/suffix guesses confuse flags such as checkpoint_critical_points
+# with counts, and convergence_dmax_angstrom with max_iterations.
+BOOLEAN_FIELDS = {
+    "all_maxima_non_atomic", "allow_fragments", "backward", "canonical_tautomer",
+    "checkpoint_critical_points", "climb", "continuation", "deduplicate_structures",
+    "direct_conversion", "enforce_periodic_box", "fix_center_of_mass", "fix_orientation",
+    "forward", "frozen_core", "generate_velocities", "hybrid36", "ignore_imaginary_modes",
+    "include_coefficients", "include_excited_state_configurations", "include_hydrogens",
+    "include_orbital_coefficients", "initialize_velocities", "internal_coordinates",
+    "keep_heteroatoms", "largest_fragment", "match_charges", "match_isotopes",
+    "match_stereo", "merge_atom_types", "neutralize", "non_nuclear_maxima",
+    "only_unassigned", "periodic", "pmodel", "prealign_conformers",
+    "project_rigid_force_torque", "reflect", "reorder_cluster_centers",
+    "require_pes_done", "require_unique", "rigid_fragments", "soft_min", "sort_atoms",
+    "spin_polarized", "stability_analysis", "strict_chain_breaks",
+    "strict_electron_count_validation", "symmetry_correction", "three_point_differences",
+    "try_embedding", "unique", "update_selections", "use_chirality", "use_cholesky",
+    "use_saved_state", "use_symmetry", "use_uhf", "write_weight_cubes",
+}
+
 
 RESOURCE_LIMIT_PARAMETER_SPECS: dict[str, ParameterMetadata] = {
     "memory_mb": {
@@ -393,7 +413,9 @@ for _field_path, _default, _description, _impact in (
     ("action_settings.random_seed", None, "Explicit GROMACS velocity-generation seed required when generate_velocities=true.", "Changing it changes initial velocities and the resulting trajectory."),
     ("action_settings.temperature_coupling_groups", None, "Explicit GROMACS index groups coupled to the thermostat.", "Changing group definitions changes which atoms share thermostat baths and can materially alter dynamics."),
 ):
-    _register_parameter("gromacs", "propagate_dynamics", _field_path, description=_description, default=_default, type="boolean" if isinstance(_default, bool) else "number", impact=_impact)
+    _type = {"action_settings.continuation": "boolean", "action_settings.random_seed": "integer",
+             "action_settings.temperature_coupling_groups": "string | array"}.get(_field_path, "number")
+    _register_parameter("gromacs", "propagate_dynamics", _field_path, description=_description, default=_default, type=_type, impact=_impact)
 
 _MDANALYSIS_FRAME_ACTIONS = (
     "calculate_trajectory_rmsd",

@@ -936,9 +936,9 @@ def _generate_small_molecule_topology(request: dict[str, Any]) -> dict[str, Any]
         "-q", charge_program, "-o", str(settings["output_topologies"]).lower(),
         "-s", str(maximum_charge_time),
     ]
-    if bool(settings["merge_atom_types"]):
+    if settings["merge_atom_types"]:
         arguments.append("-g")
-    if bool(settings["sort_atoms"]):
+    if settings["sort_atoms"]:
         arguments.append("-l")
     completed = _acpype_run(arguments, directory, request)
     if "status" in completed:
@@ -998,9 +998,9 @@ def _convert_amber_topology_to_gromacs(request: dict[str, Any]) -> dict[str, Any
         "-p", Path(staged_topology).name, "-x", Path(staged_coordinates).name,
         "-b", "converted",
     ]
-    if bool(settings["direct_conversion"]):
+    if settings["direct_conversion"]:
         arguments.append("-u")
-    if bool(settings["sort_atoms"]):
+    if settings["sort_atoms"]:
         arguments.append("-l")
     completed = _acpype_run(arguments, directory, request)
     if "status" in completed:
@@ -1014,7 +1014,7 @@ def _convert_amber_topology_to_gromacs(request: dict[str, Any]) -> dict[str, Any
         {
             "gromacs_topology_path": relative_workspace_path(gromacs_topology),
             "gromacs_coordinate_path": relative_workspace_path(gromacs_coordinates),
-            "direct_conversion": bool(settings["direct_conversion"]),
+            "direct_conversion": settings["direct_conversion"],
         },
         artifact_files=[
             _acpype_artifact(gromacs_topology, "GromacsTopology", "text/plain"),

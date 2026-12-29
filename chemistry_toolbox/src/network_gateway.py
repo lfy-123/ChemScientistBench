@@ -21,11 +21,9 @@ from urllib.parse import urlsplit, unquote
 DATA_HOSTS = {
     'pubchem': {'pubchem.ncbi.nlm.nih.gov'},
 }
-MODEL_HEADER_TIMEOUT_SECONDS = 120
-OPUS_HEADER_TIMEOUT_SECONDS = 180
-QWEN_HEADER_TIMEOUT_SECONDS = 600
 MODEL_RESPONSE_TIMEOUT_SECONDS = 600
 MODEL_STREAM_IDLE_TIMEOUT_SECONDS = 300
+MODEL_CLIENT_TIMEOUT_SECONDS = MODEL_RESPONSE_TIMEOUT_SECONDS + 60
 
 
 class SSECommentFilter:
@@ -395,15 +393,6 @@ class Gateway:
                     model_socket.settimeout(MODEL_RESPONSE_TIMEOUT_SECONDS)
                     upstream.request(self.command, self.path, body=body, headers=headers)
                     self.record('sent', request_bytes=len(body))
-                    model = payload.get('model', '') if isinstance(payload, dict) else ''
-                    model_name = model.rsplit('/', 1)[-1] if isinstance(model, str) else ''
-                    if model_name in {'qwen4-max', 'qwen3.8-flash'}:
-                        header_timeout = QWEN_HEADER_TIMEOUT_SECONDS
-                    elif model_name.startswith('claude-opus-'):
-                        header_timeout = OPUS_HEADER_TIMEOUT_SECONDS
-                    else:
-                        header_timeout = MODEL_HEADER_TIMEOUT_SECONDS
-                    model_socket.settimeout(header_timeout)
                     response = upstream.getresponse()
                     encodings = response.getheader('Content-Encoding', 'identity').lower().split(',')
                     if any(name.strip() not in SUPPORTED_DECODERS for name in encodings):

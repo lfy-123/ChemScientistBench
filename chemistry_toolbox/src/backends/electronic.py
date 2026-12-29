@@ -351,7 +351,7 @@ def _geometric_optimize(request: dict[str, Any]) -> dict[str, Any]:
         "convergence_gmax": float(settings["convergence_gmax_hartree_per_bohr"]),
         "convergence_drms": float(settings["convergence_drms_angstrom"]),
         "convergence_dmax": float(settings["convergence_dmax_angstrom"]),
-        "rigid": bool(settings["rigid_fragments"]),
+        "rigid": settings["rigid_fragments"],
         "conmethod": constraint_algorithm,
         "enforce": float(settings["constraint_enforcement_tolerance"]),
     }

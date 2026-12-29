@@ -201,14 +201,14 @@ class AgentAdapterMixin:
             from .antigravity_adapter import prepare
             return prepare(self, env)
         if self.agent.get("kind") == "claude":
-            from chemistry_toolbox.src.network_gateway import MODEL_RESPONSE_TIMEOUT_SECONDS
+            from chemistry_toolbox.src.network_gateway import MODEL_CLIENT_TIMEOUT_SECONDS
             env["CLAUDE_CODE_EFFORT_LEVEL"] = self.claude_effort
             env['MCP_TOOL_TIMEOUT'] = str(self.mcp_tool_timeout_ms)
             # The gateway enforces shorter header/idle limits; CLI watchdogs
             # must allow its response/error to arrive before abandoning it.
             for key in ("CLAUDE_STREAM_FIRST_BYTE_TIMEOUT_MS", "CLAUDE_STREAM_IDLE_TIMEOUT_MS",
                         "CLAUDE_BYTE_STREAM_IDLE_TIMEOUT_MS"):
-                env[key] = str(MODEL_RESPONSE_TIMEOUT_SECONDS * 1000)
+                env[key] = str(MODEL_CLIENT_TIMEOUT_SECONDS * 1000)
         if self.agent.get("kind") == "claude" and self.context_window_tokens is not None:
             from .claude_adapter import context_environment
             env.update(context_environment(self.context_window_tokens, self.auto_compact_token_limit, env))
@@ -424,8 +424,8 @@ class AgentAdapterMixin:
                 "sandbox_mode": sandbox_mode, "approval_policy": "never",
                 "sandbox_workspace_write.network_access": True,
             }
-            from chemistry_toolbox.src.network_gateway import MODEL_RESPONSE_TIMEOUT_SECONDS
-            settings["model_providers.rcb.stream_idle_timeout_ms"] = MODEL_RESPONSE_TIMEOUT_SECONDS * 1000
+            from chemistry_toolbox.src.network_gateway import MODEL_CLIENT_TIMEOUT_SECONDS
+            settings["model_providers.rcb.stream_idle_timeout_ms"] = MODEL_CLIENT_TIMEOUT_SECONDS * 1000
             if self.context_window_tokens is not None:
                 settings.update(model_context_window=self.context_window_tokens,
                                 model_auto_compact_token_limit=self.auto_compact_token_limit)

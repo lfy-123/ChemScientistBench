@@ -17,6 +17,7 @@ from .catalog import (
 )
 from .models import ActionSpec, BackendSpec
 from .parameter_specs import (
+    BOOLEAN_FIELDS,
     RESOURCE_LIMIT_PARAMETER_SPECS,
     common_fixed_parameter_specs,
     inferred_parameter_metadata,
@@ -279,6 +280,10 @@ def _field_type(field_name: str, *, section: str) -> dict[str, Any]:
         "pseudopotentials",
     }
     array_fields = {
+        "atom_quartets", "between_selections", "box_angstrom", "box_size_angstrom",
+        "collective_variables", "fragment_1_atom_indices", "fragment_2_atom_indices",
+        "initial_magnetic_moments", "ligand_anchor_indices", "reaction_coordinate_atom_indices",
+        "residue_pairs", "scores",
         "atom_indices",
         "band_path",
         "bin_edges",
@@ -292,19 +297,21 @@ def _field_type(field_name: str, *, section: str) -> dict[str, Any]:
         "q_mesh",
         "q_path",
         "scf_thresholds",
-        "selection",
         "state_pair",
         "temperatures_kelvin",
     }
-    explicit_boolean_fields = {
-        "internal_coordinates",
-        "stability_analysis",
-        "symmetry_correction",
-    }
     explicit_integer_fields = {
+        "active_orbitals", "closed_orbitals", "coordination_center_index",
+        "constraint_algorithm", "images", "maximum_records", "maximum_returned_reactions",
+        "maximum_returned_states", "mpi_ranks", "net_charge", "reference_frame",
+        "smoothrho_environment_nodes", "start_frame", "state_index", "state_index_1",
+        "state_index_2", "steps", "stop_frame", "stride", "threads_per_rank", "unpaired_electrons",
         "steps_per_diagonalization",
     }
     explicit_numeric_fields = {
+        "attractor_assignment_radius", "casscf_convergence", "convergence_gmax_hartree_per_bohr",
+        "discard_density_below", "end_value", "fci_convergence", "ionic_strength_molar",
+        "ph", "smoothrho_distance_factor", "start_value", "timestep_ps",
         "finite_difference_step",
         "initial_trust_radius",
         "minimum_bond_order",
@@ -313,45 +320,6 @@ def _field_type(field_name: str, *, section: str) -> dict[str, Any]:
         "threshold",
         "trust_radius_angstrom",
     }
-    boolean_prefixes = (
-        "add_",
-        "align",
-        "allow_",
-        "canonical_",
-        "center_",
-        "deduplicate_",
-        "enforce_",
-        "filter_",
-        "fix_",
-        "generate_",
-        "idealize",
-        "ignore_",
-        "include_",
-        "initialize_",
-        "keep_",
-        "largest_",
-        "match_",
-        "neutralize",
-        "only_",
-        "periodic",
-        "prealign_",
-        "project_",
-        "reflect",
-        "relax_",
-        "reorder_",
-        "replace_",
-        "require_",
-        "restart",
-        "simplified",
-        "soft_min",
-        "strict_",
-        "symmetry_correction",
-        "three_point_",
-        "unique",
-        "update_",
-        "use_",
-        "write_",
-    )
     integer_tokens = (
         "_count",
         "_cycles",
@@ -361,9 +329,6 @@ def _field_type(field_name: str, *, section: str) -> dict[str, Any]:
         "_steps",
         "_stride",
         "_bands",
-        "max_",
-        "num_",
-        "number_of_",
         "random_seed",
         "starting_atom_serial",
         "starting_residue_number",
@@ -391,7 +356,7 @@ def _field_type(field_name: str, *, section: str) -> dict[str, Any]:
         "_ry",
     )
 
-    if field_name in structure_fields:
+    if section == "inputs" and field_name in structure_fields:
         return {
             "type": "AtomicStructure | ArtifactRef | workspace-relative structure path",
             "canonical_inline_example": {
@@ -492,7 +457,7 @@ def _field_type(field_name: str, *, section: str) -> dict[str, Any]:
         return {"type": "object"}
     if field_name in array_fields or field_name.endswith("_files"):
         return {"type": "array"}
-    if field_name in explicit_boolean_fields or field_name.startswith(boolean_prefixes):
+    if field_name in BOOLEAN_FIELDS:
         return {"type": "boolean"}
     if field_name in explicit_integer_fields or field_name in {
         "charge",
@@ -502,20 +467,24 @@ def _field_type(field_name: str, *, section: str) -> dict[str, Any]:
         "dimensions",
     }:
         return {"type": "integer"}
-    if any(token in field_name for token in integer_tokens):
+    if field_name in {"selection", "initial_guess"}:
+        return {"type": "string"}
+    if field_name.startswith(("max_", "num_", "number_of_")) and field_name != "max_wavenumber_cm1":
+        return {"type": "integer"}
+    if field_name.endswith(integer_tokens):
         return {"type": "integer"}
     if field_name in {"frequency_scale_factor", "zpe_scale_factor"}:
         return {"type": "number | documented symbolic value"}
     if field_name in explicit_numeric_fields:
         return {"type": "number"}
-    if any(field_name.endswith(token) for token in numeric_tokens):
+    if field_name.endswith(numeric_tokens):
         return {"type": "number"}
     if section == "inputs" and field_name.endswith("constants"):
         return {"type": "array | ArtifactRef"}
     return {"type": "string | documented structured value"}
 
 
-def _placeholder(field_name: str, *, section: str, choices: tuple[str, ...] = ()) -> Any:
+def _placeholder(field_name: str, shape: str, choices: tuple[str, ...] = ()) -> Any:
     if choices:
         return f"<choose exactly one: {' | '.join(str(choice) for choice in choices)}>"
     if field_name == "hessian":
@@ -524,7 +493,6 @@ def _placeholder(field_name: str, *, section: str, choices: tuple[str, ...] = ()
         return "<primary ElectronDensityResult artifact_id from calculate_correlated_electron_density>"
     if field_name == "density_file":
         return "<ElectronDensityWavefunction or ElectronDensityGrid artifact_id from export_electron_density_grid>"
-    shape = _field_type(field_name, section=section)["type"]
     if shape == "boolean":
         return "<boolean>"
     if shape == "integer":
@@ -725,26 +693,21 @@ def _action_request_contract(
             role: f"<choose exactly one: {' | '.join(backend.component_backend_options[specification.id][role])}>"
             for role in component_roles
         }
-    template["inputs"] = {
-        field_name: _placeholder(field_name, section="inputs")
-        for field_name in required_inputs
-    }
-    template["method_spec"] = {
-        field_name: _placeholder(
-            field_name,
-            section="method_spec",
-            choices=method_choices.get(field_name, ()),
+    required = {}
+    for section, names, choices in (
+        ("inputs", required_inputs, {}),
+        ("method_spec", required_methods, method_choices),
+        ("action_settings", required_settings, setting_choices),
+    ):
+        required[section] = _field_contracts(
+            names, section=section, required=True, choices=choices,
+            reference=backend.method_schema if section != "inputs" else None,
+            metadata=registered_by_section[section],
         )
-        for field_name in required_methods
-    }
-    template["action_settings"] = {
-        field_name: _placeholder(
-            field_name,
-            section="action_settings",
-            choices=setting_choices.get(field_name, ()),
-        )
-        for field_name in required_settings
-    }
+        template[section] = {
+            f["name"]: _placeholder(f["name"], f["type"], f.get("allowed_values", ()))
+            for f in required[section]
+        }
     nested_component_actions = _COMPOSITE_CALCULATOR_ACTIONS.get(backend.id, ())
     if (
         nested_component_actions
@@ -763,12 +726,7 @@ def _action_request_contract(
         "execute_action_request_template": template,
         "sections": {
             "inputs": {
-                "required": _field_contracts(
-                    required_inputs,
-                    section="inputs",
-                    required=True,
-                    metadata=registered_by_section["inputs"],
-                ),
+                "required": required["inputs"],
                 "optional": _field_contracts(
                     optional_inputs,
                     section="inputs",
@@ -777,14 +735,7 @@ def _action_request_contract(
                 ),
             },
             "method_spec": {
-                "required": _field_contracts(
-                    required_methods,
-                    section="method_spec",
-                    required=True,
-                    choices=method_choices,
-                    reference=backend.method_schema,
-                    metadata=registered_by_section["method_spec"],
-                ),
+                "required": required["method_spec"],
                 "optional_documented": _field_contracts(
                     optional_methods,
                     section="method_spec",
@@ -795,14 +746,7 @@ def _action_request_contract(
                 ),
             },
             "action_settings": {
-                "required": _field_contracts(
-                    required_settings,
-                    section="action_settings",
-                    required=True,
-                    choices=setting_choices,
-                    reference=backend.method_schema,
-                    metadata=registered_by_section["action_settings"],
-                ),
+                "required": required["action_settings"],
                 "optional_documented": _field_contracts(
                     optional_settings,
                     section="action_settings",

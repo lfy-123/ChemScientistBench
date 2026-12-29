@@ -117,10 +117,11 @@ def _submit_action_batch_async(request: ActionBatchRequest) -> dict[str, Any]:
     )
     if not existing:
         from chemistry_toolbox.src.models import ActionRequest
-        from chemistry_toolbox.src.service import validate_orca_method_contract
-        invalid = validate_orca_method_contract(
-            request.action_id, request.backend_id,
-            ActionRequest(backend_id=request.backend_id, method_spec=request.method_spec),
+        from chemistry_toolbox.src.service import validate_action_settings, validate_orca_method_contract
+        shared = ActionRequest(backend_id=request.backend_id, method_spec=request.method_spec,
+                               action_settings=request.action_settings)
+        invalid = validate_action_settings(request.action_id, request.backend_id, shared) or (
+            validate_orca_method_contract(request.action_id, request.backend_id, shared)
         )
         if invalid is not None:
             return invalid

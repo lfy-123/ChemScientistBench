@@ -650,8 +650,8 @@ def _pysisyphus(action_id: str, request: dict[str, Any]) -> dict[str, Any]:
             "type": str(settings.get("integrator", "eulerpc")),
             "step_length": float(settings.get("step_length", 0.1)),
             "max_cycles": int(settings.get("max_cycles", 150)),
-            "forward": bool(settings.get("forward", True)),
-            "backward": bool(settings.get("backward", True)),
+            "forward": settings["forward"],
+            "backward": settings["backward"],
             "hessian_init": str(settings["hessian_init"]),
         }
     elif action_id == "search_reaction_path":
@@ -672,11 +672,11 @@ def _pysisyphus(action_id: str, request: dict[str, Any]) -> dict[str, Any]:
                 "between": images - 2,
                 "align": True,
             }
-            cos["climb"] = bool(settings["climb"])
+            cos["climb"] = settings["climb"]
         else:
             cos["max_nodes"] = images - 2
             if pysis_path_method == "gs":
-                cos["climb"] = bool(settings["climb"])
+                cos["climb"] = settings["climb"]
         configuration["cos"] = cos
         configuration["opt"] = {
             "type": optimizer,
@@ -812,8 +812,8 @@ def _pysisyphus(action_id: str, request: dict[str, Any]) -> dict[str, Any]:
     elif action_id == "trace_intrinsic_reaction_coordinate":
         result = {
             "path_files": [relative_workspace_path(path) for path in xyz_outputs],
-            "forward": bool(settings.get("forward", True)),
-            "backward": bool(settings.get("backward", True)),
+            "forward": settings["forward"],
+            "backward": settings["backward"],
         }
     elif action_id == "search_reaction_path":
         path_candidates = [

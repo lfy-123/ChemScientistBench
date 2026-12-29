@@ -31,7 +31,7 @@ def _calculator(request: dict[str, Any], directory, atoms):
         "convergence": {"energy": float(settings.get("scf_energy_convergence_ev", 1e-5))},
         "maxiter": int(settings.get("max_scf_cycles", 200)),
         "charge": float(method.get("charge", atoms.info.get("charge", 0))),
-        "spinpol": bool(method["spin_polarized"]),
+        "spinpol": method["spin_polarized"],
     }
     if mode_name == "fd":
         if "grid_spacing_angstrom" not in method:
@@ -47,7 +47,7 @@ def _calculator(request: dict[str, Any], directory, atoms):
         keyword["occupations"] = FermiDirac(float(method["occupations_width_ev"]))
     if method.get("setups") is not None:
         keyword["setups"] = method["setups"]
-    if bool(method["spin_polarized"]):
+    if method["spin_polarized"]:
         moments = method.get("initial_magnetic_moments")
         if not isinstance(moments, list) or len(moments) != len(atoms):
             raise ValueError("spin-polarized GPAW requires one initial_magnetic_moments value per atom")
