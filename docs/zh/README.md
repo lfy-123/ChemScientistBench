@@ -4,7 +4,7 @@
 
 **第一次来？** 先读 [T03 题面](../../tasks/autonomous_research/paper_6d19b537a0030e5a/agent_input/task.md)，再看[每一项科学结论如何得分](tasks.md#t03-如何评分)。在浏览器里就可以完成这两步。
 
-[查看真实报告](../../examples/sample_report/report.md) · [附加任务索引](../../tasks/unchosen_tasks/README.md)
+[在线阅读三个科研案例](../../examples/cases/README_zh.md) · [查看真实报告](../../examples/sample_report/report.md) · [附加任务索引](../../tasks/unchosen_tasks/README.md)
 
 ## 🔬 了解研究
 

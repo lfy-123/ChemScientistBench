@@ -4,7 +4,7 @@
 
 **New to the benchmark?** [Read T03](../tasks/autonomous_research/paper_6d19b537a0030e5a/agent_input/task.md), then [see how the judges award credit](tasks.md#how-t03-is-scored). You can do both in your browser.
 
-[Read an agent report](../examples/sample_report/report.md) · [Explore 47 additional tasks](../tasks/unchosen_tasks/README.md)
+[Explore three case studies](../examples/cases/README.md) · [Read an agent report](../examples/sample_report/report.md) · [Explore 47 additional tasks](../tasks/unchosen_tasks/README.md)
 
 ## 🔬 Explore the research
 

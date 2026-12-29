@@ -5,10 +5,10 @@
 <h1 align="center">Can AI agents work as computational chemists?</h1>
 
 <p align="center">
-  <strong>[&nbsp;<a href="#task-example">任务示例</a>&nbsp;]</strong>
+  <strong>[&nbsp;<a href="examples/cases/README_zh.md">科研案例</a>&nbsp;]</strong>
   <strong>[&nbsp;<a href="#paper-results">排行榜</a>&nbsp;]</strong>
   <strong>[&nbsp;<a href="#快速开始">快速开始</a>&nbsp;]</strong>
-  <strong>[&nbsp;<a href="#reports">研究报告</a>&nbsp;]</strong>
+  <strong>[&nbsp;<a href="#reports">下载</a>&nbsp;]</strong>
   <strong>[&nbsp;<a href="docs/zh/README.md">文档</a>&nbsp;]</strong>
 </p>
 
@@ -26,6 +26,7 @@
 
 ## 📰 最新动态
 
+- **[2026 年 12 月 29 日]** 新增[三个科研案例](examples/cases/README_zh.md)，可单独下载[逐项评分表](#reports)。
 - **[2026 年 12 月 28 日]** 已在 Hugging Face 公开被评估智能体提交的 [960 份研究报告及计算证据](https://huggingface.co/datasets/lfy-hg/ChemScientistBench-results)。
 - **[2026 年 12 月 26 日]** 发布 [40 对研究任务](docs/zh/tasks.md)与[评测框架](docs/zh/run.md)，支持[接入自己的智能体](examples/custom_harness/README_zh.md)。
 
@@ -41,7 +42,42 @@
   <a href="docs/zh/tasks.md"><img src="assets/figure-1c.png" width="740" alt="面对同一个研究问题，智能体可以自行选路，也可以参考给定的研究方案。"></a>
 </p>
 
-**判断哪条反应路径更快，该比较什么？** 在 [T22](tasks/autonomous_research/paper_ea6fdc38b4a7f8c7/agent_input/task.md) 中，MiniMax-M3 的 318 个计算作业有 **307 个**成功完成，却只得到 **29.20 分**。它比较了反应能，却没有比较决定路径快慢的活化能垒。[查看主要发现](#findings)。
+**判断哪条反应路径更快，该比较什么？** 在 [T22](tasks/autonomous_research/paper_ea6fdc38b4a7f8c7/agent_input/task.md) 中，MiniMax-M3 的 318 个计算作业有 **307 个**成功完成，却只得到 **29.20 分**。它比较了反应能，却没有比较决定路径快慢的活化能垒。[查看 T22 案例](examples/cases/README_zh.md#t22)。
+
+<a id="paper-results"></a>
+
+## 🏆 排行榜
+
+按 40 道题的**自主科研（AR）均分**排序，满分 100 分。Gain 表示加入方法引导后的分差（MG − AR），横线表示没有 MG 成绩。
+
+<p align="center">
+<a href="docs/zh/results.md#两种模式的成绩">
+  <picture>
+    <source media="(max-width: 640px)" srcset="assets/leaderboard-compact.png">
+    <img src="assets/leaderboard.png" width="884" alt="14 个智能体的自主科研均分排名。Claude Opus-5.5 以 64.67 分居首，6 个参加方法引导实验的智能体均有提升。点击查看数据表。">
+  </picture>
+</a>
+</p>
+
+[完整成绩](docs/zh/results.md) · [评分方法](docs/zh/grading.md) · [逐项评分表（Excel）](https://huggingface.co/datasets/lfy-hg/ChemScientistBench-results/resolve/main/ChemScientistBench_Supplementary_Data_1.xlsx?download=true) · [研究报告](#reports)
+
+<a id="findings"></a>
+
+## 📊 主要发现
+
+- **自主科研。** 在参与评估的 14 个智能体中，Claude Opus-5.5 的 40 题均分最高，为 **64.67/100**。[查看论文图表](assets/autonomous-research.png)。
+- **方法引导。** 参加两种模式评估的 6 个智能体均有提升，平均分从 **40.21 提高到 49.42（+9.21）**。自主科研排名前三的智能体未参加方法引导评估。[查看哪些评分项有改善](assets/method-guidance.png)。
+- **计算作业成功率与科学得分。** 按 560 份自主科研报告分别统计，计算作业成功率平均为 **82.45%**，与科学得分仅呈弱相关（Spearman ρ = 0.22）。
+- **均分接近，擅长的问题却不同。** 在自主科研模式下，DeepSeek-v4.1-flash 和 Qwen4-max 的均分分别为 **51.82** 和 **51.70**，仅差 **0.12 分**。逐题比较，两者分差的绝对值平均为 **17.39 分**。
+
+| 研究问题 | DeepSeek-v4.1-flash | Qwen4-max |
+| :--- | ---: | ---: |
+| [T28 · 钌二聚体的稳定性](tasks/autonomous_research/paper_fe71929d6038691c/agent_input/task.md) | 1.33 | **88.56** |
+| [T30 · 螺烯的非线性光学响应](tasks/autonomous_research/paper_746e066c163800d8/agent_input/task.md) | **65.59** | 34.68 |
+
+[为什么两道题的领先者不同？](docs/zh/results.md#逐题比较)
+
+[T03 · 判定构型](examples/cases/README_zh.md#t03) · [T08 · 对比三种解法](examples/cases/README_zh.md#t08) · [T22 · 看看缺了哪项证据](examples/cases/README_zh.md#t22)
 
 ## ✨ 评测特点
 
@@ -84,7 +120,7 @@
 
 两种模式都要求智能体自己完成计算。智能体看不到来源论文、参考答案和评分标准。
 
-[阅读智能体提交的报告](examples/sample_report/report.md#answers-in-brief) · [查看这道题如何评分](#evaluation)
+[看这份报告如何得到 87.67 分](examples/cases/README_zh.md#t03) · [阅读智能体提交的报告](examples/sample_report/report.md#answers-in-brief) · [查看这道题如何评分](#evaluation)
 
 <details>
 <summary>图 2 · 从文献到任务：T03 的两种题面是怎样设计的？</summary>
@@ -130,39 +166,6 @@
 | 选择性的来源 | 指出竞争结构的具体差异，解释这些差异如何导致两条路径的能量差。 | 25 |
 
 [T03 评分示例](docs/zh/tasks.md#t03-如何评分) · [完整的 8 个评分项（JSON）](tasks/autonomous_research/paper_6d19b537a0030e5a/evaluation/scoring_rules.json) · [评分方法详解](docs/zh/grading.md) · [裁判与专家的一致性](docs/zh/results.md#裁判与专家的一致性)
-
-<a id="paper-results"></a>
-
-## 🏆 排行榜
-
-按 40 道题的**自主科研（AR）均分**排序，满分 100 分。Gain 表示加入方法引导后的分差（MG − AR），横线表示没有 MG 成绩。
-
-<p align="center">
-<a href="docs/zh/results.md#两种模式的成绩">
-  <picture>
-    <source media="(max-width: 640px)" srcset="assets/leaderboard-compact.png">
-    <img src="assets/leaderboard.png" width="884" alt="14 个智能体的自主科研均分排名。Claude Opus-5.5 以 64.67 分居首，6 个参加方法引导实验的智能体均有提升。点击查看数据表。">
-  </picture>
-</a>
-</p>
-
-[完整成绩](docs/zh/results.md) · [评分方法](docs/zh/grading.md) · [研究报告](https://huggingface.co/datasets/lfy-hg/ChemScientistBench-results)
-
-<a id="findings"></a>
-
-## 📊 主要发现
-
-- **自主科研。** 在参与评估的 14 个智能体中，Claude Opus-5.5 的 40 题均分最高，为 **64.67/100**。[查看论文图表](assets/autonomous-research.png)。
-- **方法引导。** 参加两种模式评估的 6 个智能体均有提升，平均分从 **40.21 提高到 49.42（+9.21）**。自主科研排名前三的智能体未参加方法引导评估。[查看哪些评分项有改善](assets/method-guidance.png)。
-- **计算作业成功率与科学得分。** 在自主科研模式下，计算作业的平均成功率为 **82.45%**，与科学得分仅呈弱相关（Spearman ρ = 0.22）。
-- **均分接近，擅长的问题却不同。** 在自主科研模式下，DeepSeek-v4.1-flash 和 Qwen4-max 的均分分别为 **51.82** 和 **51.70**，仅差 **0.12 分**。逐题比较，两者分差的绝对值平均为 **17.39 分**。
-
-| 研究问题 | DeepSeek-v4.1-flash | Qwen4-max |
-| :--- | ---: | ---: |
-| [T28 · 钌二聚体的稳定性](tasks/autonomous_research/paper_fe71929d6038691c/agent_input/task.md) | 1.33 | **88.56** |
-| [T30 · 螺烯的非线性光学响应](tasks/autonomous_research/paper_746e066c163800d8/agent_input/task.md) | **65.59** | 34.68 |
-
-[为什么两道题的领先者不同？](docs/zh/results.md#逐题比较)
 
 ## 🤖 支持的智能体
 
@@ -245,19 +248,22 @@ bash scripts/run_main40.sh --mode autonomous_research \
 
 <a id="reports"></a>
 
-## ⬇️ 下载研究报告与计算证据
+## ⬇️ 下载
 
-[**从 Hugging Face 下载智能体提交的 960 份研究报告及计算证据**](https://huggingface.co/datasets/lfy-hg/ChemScientistBench-results/resolve/main/ChemScientistBench-results.zip?download=true)（ZIP，2.72 GB，解压后约 22.5 GB）。
+| 资源 | 内容 | 下载 |
+| :--- | :--- | :--- |
+| 补充数据 1（Supplementary Data 1） | 逐题和逐项成绩、各位裁判的评分及专家评分 | [Excel · 1.08 MB](https://huggingface.co/datasets/lfy-hg/ChemScientistBench-results/resolve/main/ChemScientistBench_Supplementary_Data_1.xlsx?download=true) |
+| 智能体研究报告与计算证据 | 被评估智能体提交的 960 份研究报告、结构化结果及相关计算文件 | [ZIP · 2.72 GB](https://huggingface.co/datasets/lfy-hg/ChemScientistBench-results/resolve/main/ChemScientistBench-results.zip?download=true) |
 
-其中 **560 份自主科研报告** 和 **240 份方法引导报告** 计入排行榜，另有 **160 份补充报告**。
+排行榜采用 **560 份自主科研报告** 和 **240 份方法引导报告**。压缩包另含 **160 份补充报告**，全部解压后约占 22.5 GB。
 
-[在线阅读 T03 报告](examples/sample_report/report.md) · [压缩包内容与校验文件](docs/zh/results.md)
+[在线阅读三个科研案例](examples/cases/README_zh.md) · [评分表导读](docs/zh/results.md#scores) · [在 Hugging Face 查看全部文件](https://huggingface.co/datasets/lfy-hg/ChemScientistBench-results/tree/main)
 
 ## 📚 文档导航
 
 | 目标 | 相关文档 |
 | :--- | :--- |
-| 第一次运行评估 | [快速开始](docs/zh/quickstart.md) · [运行示例](examples/README.md) · [常见问题](docs/zh/faq.md) |
+| 第一次运行评估 | [快速开始](docs/zh/quickstart.md) · [运行示例](examples/README_zh.md) · [常见问题](docs/zh/faq.md) |
 | 了解评测设计 | [任务设计](docs/zh/tasks.md) · [评分方法](docs/zh/grading.md) · [论文结果](docs/zh/results.md) |
 | 扩展评测 | [项目结构](docs/zh/architecture.md) · [接入智能体](examples/custom_harness/README_zh.md) · [构建任务](data_pipeline/README_zh.md) |
 

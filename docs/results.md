@@ -4,11 +4,26 @@
 
 The archive contains **960 research reports and supporting computational evidence** submitted by the evaluated agents. The leaderboard uses 560 autonomous and 240 method-guided reports. The archive also includes 160 supplementary reports.
 
-[**Download from Hugging Face**](https://huggingface.co/datasets/lfy-hg/ChemScientistBench-results/resolve/main/ChemScientistBench-results.zip?download=true) (ZIP, 2.72 GB) · [SHA-256](https://huggingface.co/datasets/lfy-hg/ChemScientistBench-results/resolve/main/ChemScientistBench-results.zip.sha256?download=true)
+[**Download from Hugging Face**](https://huggingface.co/datasets/lfy-hg/ChemScientistBench-results/resolve/main/ChemScientistBench-results.zip?download=true) (ZIP, 2.72 GB)
 
 [Read the T03 report online](../examples/sample_report/report.md) · [Reading guide](../examples/sample_report/README.md)
 
 Allow about 22.5 GB for the extracted files. To [grade a submission](run.md#grade-a-saved-submission), you need the complete run workspace.
+
+<a id="scores"></a>
+
+## Find a score
+
+[Download Supplementary Data 1 (Excel, 1.08 MB)](https://huggingface.co/datasets/lfy-hg/ChemScientistBench-results/resolve/main/ChemScientistBench_Supplementary_Data_1.xlsx?download=true) without the report archive. To check the 29.20 score on T22, filter the research sheets by `Task ID = T22`, `Agent = MiniMax-M3` and `Research mode = Autonomous research`.
+
+| Worksheet | What to look for |
+| --- | --- |
+| S4 Autonomous Research / S7 Method-Guided Research | Scientific score for each report in the two modes |
+| S5 Resource Use | Total jobs, jobs completed normally and other resource use |
+| Criterion Scores (Three Judges) | Points available, individual judges’ scores and the aggregate for each criterion |
+| JudgeEval / Expert Scores by Item | Judge evaluation results and expert scores by item |
+
+[Follow the scores through three case studies](../examples/cases/README.md)
 
 ## Scores by research mode
 
@@ -37,7 +52,7 @@ Each score averages 40 questions. All 14 agents completed autonomous research (A
 
 *Figure 5a. Error bars show variation among judges’ scores. Select the chart to view the full figure.*
 
-[**Autonomous research**](../assets/autonomous-research.png) · Mean scientific scores ranged from **13.54 to 64.67** out of 100. The computational job success rate averaged **82.45%** and showed a weak positive correlation with scientific score (Spearman ρ = 0.22).
+[**Autonomous research**](../assets/autonomous-research.png) · Mean scientific scores ranged from **13.54 to 64.67** out of 100. Across the 560 AR reports, the fraction of jobs that finished normally per report averaged **82.45%** and showed a weak positive correlation with scientific score (Spearman ρ = 0.22).
 
 [**Method guidance**](../assets/method-guidance.png) · The six agents evaluated in both modes were drawn mainly from the lower AR ranks. With a research plan, their mean score rose from **40.21 to 49.42** (**+9.21**). Only **1.59 points** came from criteria that had scored zero without guidance. Most gains came from improving answers that had already earned partial credit.
 

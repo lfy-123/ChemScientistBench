@@ -4,11 +4,26 @@
 
 压缩包收录了被评估智能体提交的 **960 份研究报告及计算证据**。其中 560 份自主科研报告和 240 份方法引导报告计入排行榜，另有 160 份补充报告。
 
-[**从 Hugging Face 下载**](https://huggingface.co/datasets/lfy-hg/ChemScientistBench-results/resolve/main/ChemScientistBench-results.zip?download=true)（ZIP，2.72 GB） · [SHA-256 校验文件](https://huggingface.co/datasets/lfy-hg/ChemScientistBench-results/resolve/main/ChemScientistBench-results.zip.sha256?download=true)
+[**从 Hugging Face 下载**](https://huggingface.co/datasets/lfy-hg/ChemScientistBench-results/resolve/main/ChemScientistBench-results.zip?download=true)（ZIP，2.72 GB）
 
 [在线阅读 T03 报告](../../examples/sample_report/report.md) · [报告导读](../../examples/sample_report/README.md)
 
 解压后约占 22.5 GB。如需[为报告评分](run.md#独立评分)，请使用完整运行目录。
+
+<a id="scores"></a>
+
+## 如何查分
+
+[补充数据 1（Excel，1.08 MB）](https://huggingface.co/datasets/lfy-hg/ChemScientistBench-results/resolve/main/ChemScientistBench_Supplementary_Data_1.xlsx?download=true) 可以单独下载。例如，要核对 T22 的 29.20 分，在以下工作表中筛选 `Task ID = T22` 和 `Agent = MiniMax-M3`，研究模式选 `Autonomous research`。
+
+| 工作表 | 可以查到什么 |
+| --- | --- |
+| S4 Autonomous Research / S7 Method-Guided Research | 两种模式下每份报告的科学得分 |
+| S5 Resource Use | 计算作业总数、正常结束的作业数及其他资源用量 |
+| Criterion Scores (Three Judges) | 每项满分、各裁判评分和汇总分 |
+| JudgeEval / Expert Scores by Item | 裁判评估结果和专家逐项评分 |
+
+[对照三个科研案例阅读评分表](../../examples/cases/README_zh.md)
 
 ## 两种模式的成绩
 
@@ -37,7 +52,7 @@
 
 *图 5a。误差线表示裁判之间的评分差异。点击图表可查看完整图 5。*
 
-[**自主科研**](../../assets/autonomous-research.png) · 14 个智能体的平均科学得分为 **13.54–64.67 分**（满分 100 分）。计算作业成功率平均为 **82.45%**，与科学得分仅呈弱正相关（Spearman ρ = 0.22）。
+[**自主科研**](../../assets/autonomous-research.png) · 14 个智能体的平均科学得分为 **13.54–64.67 分**（满分 100 分）。按 560 份自主科研报告分别统计，计算作业成功率平均为 **82.45%**，与科学得分仅呈弱正相关（Spearman ρ = 0.22）。
 
 [**方法引导**](../../assets/method-guidance.png) · 参加两种评估的 6 个智能体主要来自自主科研得分较低的一组。获得研究方案后，它们的均分从 **40.21** 升至 **49.42**，平均每题净增 **9.21 分**。其中仅 **1.59 分**来自原先未得分的评分项，主要增益来自自主科研时已获得部分分数的评分项。
 

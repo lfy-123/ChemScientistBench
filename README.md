@@ -5,10 +5,10 @@
 <h1 align="center">Can AI agents work as computational chemists?</h1>
 
 <p align="center">
-  <strong>[&nbsp;<a href="#task-example">Task Example</a>&nbsp;]</strong>
+  <strong>[&nbsp;<a href="examples/cases/README.md">Case Studies</a>&nbsp;]</strong>
   <strong>[&nbsp;<a href="#paper-results">Leaderboard</a>&nbsp;]</strong>
   <strong>[&nbsp;<a href="#quick-start">Quick Start</a>&nbsp;]</strong>
-  <strong>[&nbsp;<a href="#reports">Reports</a>&nbsp;]</strong>
+  <strong>[&nbsp;<a href="#reports">Downloads</a>&nbsp;]</strong>
   <strong>[&nbsp;<a href="docs/README.md">Docs</a>&nbsp;]</strong>
 </p>
 
@@ -26,6 +26,7 @@
 
 ## 📰 News
 
+- **[Dec. 29, 2026]** Explore [three case studies](examples/cases/README.md) and [download the scores](#reports) separately from the reports.
 - **[Dec. 28, 2026]** We released [960 research reports and supporting computational evidence](https://huggingface.co/datasets/lfy-hg/ChemScientistBench-results) submitted by the agents we evaluated.
 - **[Dec. 26, 2026]** We released [40 paired research tasks](docs/tasks.md), the [evaluation harness](docs/run.md) and [support for custom agents](examples/custom_harness/README.md).
 
@@ -35,13 +36,48 @@
 
 We evaluated **14 agents** on [**40 research questions (T01–T40)**](tasks/TASK_IDS.md) from 18 journals across 8 research themes. We also release [**47 additional questions**](tasks/unchosen_tasks/README.md) outside the main evaluation.
 
-Each of the 87 questions comes in two versions. All 14 agents designed their own studies in **autonomous research (AR)**. Six also tackled the same 40 questions with a research plan based on the source paper in **method-guided research (MG)**.
+All 87 questions come in two versions. In the main evaluation, all 14 agents chose their own methods for the same 40 questions (**autonomous research, AR**). Six of them also answered those 40 questions using research plans based on the source papers (**method-guided research, MG**).
 
 <p align="center">
   <a href="docs/tasks.md"><img src="assets/figure-1c.png" width="740" alt="Two routes to the same question: choose a research strategy or start from a supplied plan."></a>
 </p>
 
-**Can successful calculations still miss the question?** On [T22](tasks/autonomous_research/paper_ea6fdc38b4a7f8c7/agent_input/task.md), MiniMax-M3 completed **307 of 318** jobs successfully but scored **29.20/100**. It compared reaction energies. To tell which pathway was faster, it needed to compare activation barriers. [Explore the findings](#findings).
+**Can successful calculations still miss the question?** On [T22](tasks/autonomous_research/paper_ea6fdc38b4a7f8c7/agent_input/task.md), MiniMax-M3 completed **307 of 318** jobs successfully but scored **29.20/100**. It compared reaction energies. To tell which pathway was faster, it needed to compare activation barriers. [Read the T22 case study](examples/cases/README.md#t22).
+
+<a id="paper-results"></a>
+
+## 🏆 Leaderboard
+
+The leaderboard ranks agents by their mean **autonomous research (AR)** score across 40 questions. Each question is worth 100 points. Gain is the change with method guidance (MG − AR). A dash indicates no MG score.
+
+<p align="center">
+<a href="docs/results.md#scores-by-research-mode">
+  <picture>
+    <source media="(max-width: 640px)" srcset="assets/leaderboard-compact.png">
+    <img src="assets/leaderboard.png" width="884" alt="Autonomous scores for 14 agents. Claude Opus-5.5 leads with 64.67. All six agents tested with guidance improved. Open the score table.">
+  </picture>
+</a>
+</p>
+
+[Full results](docs/results.md) · [How scoring works](docs/grading.md) · [Detailed scores (Excel)](https://huggingface.co/datasets/lfy-hg/ChemScientistBench-results/resolve/main/ChemScientistBench_Supplementary_Data_1.xlsx?download=true) · [Reports](#reports)
+
+<a id="findings"></a>
+
+## 📊 Key Findings
+
+- **Autonomous research.** Claude Opus-5.5 led the 14 agents with **64.67/100** across the 40 questions. [View the full figure](assets/autonomous-research.png).
+- **Method guidance.** All six agents tested in both modes improved. Their mean rose from **40.21 to 49.42 (+9.21)**. The top three AR agents were not tested with guidance. [See where the gains came from](assets/method-guidance.png).
+- **Job success and scientific scores.** Across the 560 AR reports, the mean fraction of jobs that finished normally per report was **82.45%**. Its correlation with scientific scores was weak (Spearman ρ = 0.22).
+- **Similar averages can hide different strengths.** DeepSeek-v4.1-flash and Qwen4-max averaged **51.82** and **51.70** in AR. Their scores differed by just **0.12** overall, but by **17.39 points** on average in absolute terms across individual questions.
+
+| Question | DeepSeek-v4.1-flash | Qwen4-max |
+| :--- | ---: | ---: |
+| [T28 · Stability of ruthenium dimers](tasks/autonomous_research/paper_fe71929d6038691c/agent_input/task.md) | 1.33 | **88.56** |
+| [T30 · Nonlinear optical response of helicenes](tasks/autonomous_research/paper_746e066c163800d8/agent_input/task.md) | **65.59** | 34.68 |
+
+[Why did the lead change hands?](docs/results.md#how-rankings-change-across-questions)
+
+[T03 · Assign a stereocenter](examples/cases/README.md#t03) · [T08 · Compare three agents](examples/cases/README.md#t08) · [T22 · Find the missing evidence](examples/cases/README.md#t22)
 
 ## ✨ Features
 
@@ -84,7 +120,7 @@ An iron catalyst hydrogenates an acylsilane to give a chiral alcohol in **87% yi
 
 In both modes the agent runs its own calculations without seeing the source paper, reference answers or scoring criteria.
 
-[Read a submitted report](examples/sample_report/report.md#answers-in-brief) · [See how T03 is scored](#evaluation)
+[How this report earned 87.67 points](examples/cases/README.md#t03) · [Read a submitted report](examples/sample_report/report.md#answers-in-brief) · [See how T03 is scored](#evaluation)
 
 <details>
 <summary>Figure 2 · From published papers to the two versions of T03</summary>
@@ -130,39 +166,6 @@ On **T03**, naming the major enantiomer is only part of the problem. The eight s
 | Origin of selectivity | Show which structural differences explain the energy gap between the pathways. | 25 |
 
 [T03 scoring guide](docs/tasks.md#how-t03-is-scored) · [All eight criteria (JSON, in Chinese)](tasks/autonomous_research/paper_6d19b537a0030e5a/evaluation/scoring_rules.json) · [How grading works](docs/grading.md) · [Agreement with expert judgments](docs/results.md#agreement-with-expert-judgments)
-
-<a id="paper-results"></a>
-
-## 🏆 Leaderboard
-
-The leaderboard ranks agents by their mean **autonomous research (AR)** score across 40 questions. Each question is worth 100 points. Gain is the change with method guidance (MG − AR). A dash indicates no MG score.
-
-<p align="center">
-<a href="docs/results.md#scores-by-research-mode">
-  <picture>
-    <source media="(max-width: 640px)" srcset="assets/leaderboard-compact.png">
-    <img src="assets/leaderboard.png" width="884" alt="Autonomous scores for 14 agents. Claude Opus-5.5 leads with 64.67. All six agents tested with guidance improved. Open the score table.">
-  </picture>
-</a>
-</p>
-
-[Full results](docs/results.md) · [How scoring works](docs/grading.md) · [Agent reports](https://huggingface.co/datasets/lfy-hg/ChemScientistBench-results)
-
-<a id="findings"></a>
-
-## 📊 Key Findings
-
-- **Autonomous research.** Claude Opus-5.5 led the 14 agents with **64.67/100** across the 40 questions. [View the full figure](assets/autonomous-research.png).
-- **Method guidance.** All six agents tested in both modes improved. Their mean rose from **40.21 to 49.42 (+9.21)**. The top three AR agents were not tested with guidance. [See where the gains came from](assets/method-guidance.png).
-- **Job success and scientific scores.** In AR, the mean computational job success rate was **82.45%**. Its correlation with scientific scores was weak (Spearman ρ = 0.22).
-- **Similar averages can hide different strengths.** DeepSeek-v4.1-flash and Qwen4-max averaged **51.82** and **51.70** in AR. Their scores differed by just **0.12** overall, but by **17.39 points** on average in absolute terms across individual questions.
-
-| Question | DeepSeek-v4.1-flash | Qwen4-max |
-| :--- | ---: | ---: |
-| [T28 · Stability of ruthenium dimers](tasks/autonomous_research/paper_fe71929d6038691c/agent_input/task.md) | 1.33 | **88.56** |
-| [T30 · Nonlinear optical response of helicenes](tasks/autonomous_research/paper_746e066c163800d8/agent_input/task.md) | **65.59** | 34.68 |
-
-[Why did the lead change hands?](docs/results.md#how-rankings-change-across-questions)
 
 ## 🤖 Supported Agents
 
@@ -245,13 +248,16 @@ Find the `paper_id` in the [task index](tasks/TASK_IDS.md) and replace the value
 
 <a id="reports"></a>
 
-## ⬇️ Agent Reports and Computational Evidence
+## ⬇️ Downloads
 
-[**Download all 960 reports and their supporting files**](https://huggingface.co/datasets/lfy-hg/ChemScientistBench-results/resolve/main/ChemScientistBench-results.zip?download=true) from Hugging Face (ZIP, 2.72 GB; about 22.5 GB extracted).
+| Resource | Contents | Download |
+| :--- | :--- | :--- |
+| Supplementary Data 1 | Scores by task and criterion, individual judges’ scores and expert assessments | [Excel · 1.08 MB](https://huggingface.co/datasets/lfy-hg/ChemScientistBench-results/resolve/main/ChemScientistBench_Supplementary_Data_1.xlsx?download=true) |
+| Agent reports and computational evidence | 960 research reports, structured results and supporting calculation files submitted by the evaluated agents | [ZIP · 2.72 GB](https://huggingface.co/datasets/lfy-hg/ChemScientistBench-results/resolve/main/ChemScientistBench-results.zip?download=true) |
 
-The leaderboard covers **560 autonomous** and **240 method-guided** reports. The archive also includes **160 supplementary reports**.
+The leaderboard uses **560 autonomous** and **240 method-guided** reports. The archive includes **160 supplementary reports** and takes about 22.5 GB to extract.
 
-[Read the T03 report online](examples/sample_report/report.md) · [Archive contents and checksum](docs/results.md)
+[Read three case studies online](examples/cases/README.md) · [Guide to the scores](docs/results.md#scores) · [All files on Hugging Face](https://huggingface.co/datasets/lfy-hg/ChemScientistBench-results/tree/main)
 
 ## 📚 Documentation
 
