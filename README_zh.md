@@ -28,7 +28,7 @@
 
 - **[2026 年 12 月 30 日]** **ChemScientistBench 官网**上线，方便大家了解评测任务、对比智能体表现、查看运行轨迹。🌐 [访问官网](https://lfy-123.github.io/ChemScientistBench/zh/)
 - **[2026 年 12 月 28 日]** 公开全部实验中参评智能体提交的 **960 份研究报告**及相关计算证据。🤗 [Hugging Face](https://huggingface.co/datasets/lfy-hg/ChemScientistBench-results)
-- **[2026 年 12 月 26 日]** 发布 **ChemScientistBench v1.0**，包含 40 对研究任务和评测框架。📦 [GitHub Release](https://github.com/lfy-123/ChemScientistBench/releases/tag/v1.0.0)
+- **[2026 年 7 月 30 日]** 创建 **ChemScientistBench** 仓库，开始构建面向计算化学研究的 AI 智能体评测基准。
 
 ## 👋 项目简介
 

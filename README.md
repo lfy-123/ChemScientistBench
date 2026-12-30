@@ -28,7 +28,7 @@
 
 - **[Dec. 30, 2026]** We launched the **ChemScientistBench website** to explore the benchmark, compare agent performance, and inspect research trajectories. 🌐 [Website](https://lfy-123.github.io/ChemScientistBench/)
 - **[Dec. 28, 2026]** We released **960 research reports** submitted by the evaluated agents, along with supporting computational evidence from all experiments. 🤗 [Hugging Face](https://huggingface.co/datasets/lfy-hg/ChemScientistBench-results)
-- **[Dec. 26, 2026]** We released **ChemScientistBench v1.0**, featuring 40 paired research tasks and the evaluation harness. 📦 [GitHub Release](https://github.com/lfy-123/ChemScientistBench/releases/tag/v1.0.0)
+- **[Jul. 30, 2026]** We created the **ChemScientistBench** repository to develop a benchmark for evaluating AI agents in computational chemistry research.
 
 ## 👋 Overview
 
