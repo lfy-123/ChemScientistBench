@@ -1,0 +1,1493 @@
+
+
+
+
+
+
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>研究方法 · ChemScientistBench</title>
+<meta property="og:title" content="ChemScientistBench · 研究方法">
+<meta property="og:image" content="https://lfy-123.github.io/ChemScientistBench/assets/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="description" content="对比 14 个 AI 智能体在 40 道计算化学研究题上的表现，查看报告中的证据，并评测自己的智能体。">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="../assets/mark.svg" type="image/svg+xml">
+<link rel="alternate" hreflang="en" href="../methods.html">
+<script>
+(() => {
+ const sys=matchMedia('(prefers-color-scheme: dark)');
+ window.setAppearance = (choice,save=false)=>{
+  const root=document.documentElement;
+  root.dataset.choice=choice;
+  root.dataset.theme=choice==='system'?(sys.matches?'dark':'light'):choice;
+  document.querySelector('meta[name=theme-color]').content=root.dataset.theme==='dark'?'#09090b':'#ffffff';
+  document.querySelectorAll('[data-appearance]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.appearance===choice));
+  if(save)try{localStorage.setItem('csb-theme',choice)}catch{}
+ };
+ let theme;try{theme=localStorage.getItem('csb-theme')}catch{}
+ setAppearance(['dark','light'].includes(theme)?theme:'system');
+ sys.addEventListener('change',()=>setAppearance(document.documentElement.dataset.choice));
+})();
+</script>
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="stylesheet" href="../assets/lab.css">
+
+<link rel="stylesheet" href="../assets/methods.css">
+
+<link rel="stylesheet" href="../assets/bench.css">
+<link rel="stylesheet" href="../assets/terminal.css">
+
+
+
+
+
+<script defer src="../assets/site.js"></script>
+
+
+
+</head>
+<body data-page="methods">
+<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" width="0" height="0" style="position:absolute">
+
+<symbol id="i-left" viewBox="0 0 24 24">
+  <path d="m15 18-6-6 6-6" />
+</symbol>
+<symbol id="i-next" viewBox="0 0 24 24">
+  <path d="m9 18 6-6-6-6" />
+</symbol>
+<symbol id="i-right" viewBox="0 0 24 24">
+  <path d="M5 12h14" />
+  <path d="m12 5 7 7-7 7" />
+</symbol>
+<symbol id="i-external" viewBox="0 0 24 24">
+  <path d="M7 7h10v10" />
+  <path d="M7 17 17 7" />
+</symbol>
+<symbol id="i-menu" viewBox="0 0 24 24">
+  <path d="M4 5h16" />
+  <path d="M4 12h16" />
+  <path d="M4 19h16" />
+</symbol>
+<symbol id="i-terminal" viewBox="0 0 24 24">
+  <path d="M12 19h8" />
+  <path d="m4 17 6-6-6-6" />
+</symbol>
+<symbol id="i-rotate" viewBox="0 0 24 24">
+  <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+  <path d="M3 3v5h5" />
+</symbol>
+<symbol id="i-down" viewBox="0 0 24 24">
+  <path d="m6 9 6 6 6-6" />
+</symbol>
+<symbol id="i-copy" viewBox="0 0 24 24">
+  <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+  <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+</symbol>
+<symbol id="i-download" viewBox="0 0 24 24">
+  <path d="M12 15V3" />
+  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+  <path d="m7 10 5 5 5-5" />
+</symbol>
+<symbol id="i-search" viewBox="0 0 24 24">
+  <path d="m21 21-4.34-4.34" />
+  <circle cx="11" cy="11" r="8" />
+</symbol>
+<symbol id="i-compare" viewBox="0 0 24 24">
+  <path d="M8 3 4 7l4 4" />
+  <path d="M4 7h16" />
+  <path d="m16 21 4-4-4-4" />
+  <path d="M20 17H4" />
+</symbol>
+<symbol id="i-link" viewBox="0 0 24 24">
+  <path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13" />
+  <path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11" />
+  <path d="m9 15 6-6" />
+</symbol>
+<symbol id="i-globe" viewBox="0 0 24 24">
+  <circle cx="12" cy="12" r="10" />
+  <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" />
+  <path d="M2 12h20" />
+</symbol>
+<symbol id="i-close" viewBox="0 0 24 24">
+  <path d="M18 6 6 18" />
+  <path d="m6 6 12 12" />
+</symbol>
+<symbol id="i-play" viewBox="0 0 24 24">
+  <path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z" />
+</symbol>
+<symbol id="i-book" viewBox="0 0 24 24">
+  <path d="M12 5v16" />
+  <path d="M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z" />
+</symbol>
+<symbol id="i-pulse" viewBox="0 0 24 24">
+  <path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2" />
+</symbol>
+<symbol id="i-layers" viewBox="0 0 24 24">
+  <path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z" />
+  <path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12" />
+  <path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17" />
+</symbol>
+<symbol id="i-chart" viewBox="0 0 24 24">
+  <path d="M5 21v-6" />
+  <path d="M12 21V3" />
+  <path d="M19 21V9" />
+</symbol>
+<symbol id="i-up" viewBox="0 0 24 24">
+  <path d="M7 7h10v10" />
+  <path d="M7 17 17 7" />
+</symbol>
+<symbol id="i-sun" viewBox="0 0 24 24">
+  <circle cx="12" cy="12" r="4" />
+  <path d="M12 2v2" />
+  <path d="M12 20v2" />
+  <path d="m4.93 4.93 1.41 1.41" />
+  <path d="m17.66 17.66 1.41 1.41" />
+  <path d="M2 12h2" />
+  <path d="M20 12h2" />
+  <path d="m6.34 17.66-1.41 1.41" />
+  <path d="m19.07 4.93-1.41 1.41" />
+</symbol>
+<symbol id="i-moon" viewBox="0 0 24 24">
+  <path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401" />
+</symbol>
+<symbol id="i-monitor" viewBox="0 0 24 24">
+  <rect width="20" height="14" x="2" y="3" rx="2" />
+  <line x1="8" x2="16" y1="21" y2="21" />
+  <line x1="12" x2="12" y1="17" y2="21" />
+</symbol>
+<symbol id="i-filter" viewBox="0 0 24 24">
+  <path d="M10 20a1 1 0 0 0 .553.895l2 1A1 1 0 0 0 14 21v-7a2 2 0 0 1 .517-1.341L21.74 4.67A1 1 0 0 0 21 3H3a1 1 0 0 0-.742 1.67l7.225 7.989A2 2 0 0 1 10 14z" />
+</symbol>
+<symbol id="i-columns" viewBox="0 0 24 24">
+  <rect width="18" height="18" x="3" y="3" rx="2" />
+  <path d="M9 3v18" />
+  <path d="M15 3v18" />
+</symbol>
+<symbol id="i-sort" viewBox="0 0 24 24">
+  <path d="m21 16-4 4-4-4" />
+  <path d="M17 20V4" />
+  <path d="m3 8 4-4 4 4" />
+  <path d="M7 4v16" />
+</symbol>
+<symbol id="i-asc" viewBox="0 0 24 24">
+  <path d="m5 12 7-7 7 7" />
+  <path d="M12 19V5" />
+</symbol>
+<symbol id="i-desc" viewBox="0 0 24 24">
+  <path d="M12 5v14" />
+  <path d="m19 12-7 7-7-7" />
+</symbol>
+<symbol id="i-check" viewBox="0 0 24 24">
+  <path d="M20 6 9 17l-5-5" />
+</symbol>
+<symbol id="i-chevrons" viewBox="0 0 24 24">
+  <path d="m7 15 5 5 5-5" />
+  <path d="m7 9 5-5 5 5" />
+</symbol>
+<symbol id="i-resetfile" viewBox="0 0 24 24">
+  <path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" />
+  <path d="M14 2v5a1 1 0 0 0 1 1h5" />
+  <path d="M10 9H8" />
+  <path d="M16 13H8" />
+  <path d="M16 17H8" />
+</symbol>
+<symbol id="i-git" viewBox="0 0 24 24"><path fill="currentColor" stroke="none"  d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></symbol>
+</svg>
+<a href="#content" class="skip">跳到正文</a>
+<header class="tb-head">
+ <div class="bar">
+  <a href="index.html" class="brand" lang="en">CHEMSCIENTISTBENCH</a>
+  <button id="menu" aria-label="菜单" aria-expanded="false" aria-controls="nav"><svg aria-hidden="true" class="icon"><use href="#i-down"/></svg></button>
+  <nav id="nav" aria-label="导航">
+   
+   
+    <a href="run.html" >评测</a>
+   
+    <a href="leaderboard.html" >排行榜</a>
+   
+    <a href="tasks.html" >题库</a>
+   
+    <a href="evaluations.html" >运行轨迹</a>
+   
+    <a href="reports.html" >报告库</a>
+   
+   <details class="resources">
+    <summary class="current">资源 <svg aria-hidden="true" class="icon"><use href="#i-down"/></svg></summary>
+    <div>
+     <a href="explore.html" ><svg aria-hidden="true" class="icon"><use href="#i-chart"/></svg>数据图谱</a>
+    
+     <a href="methods.html" aria-current="page"><svg aria-hidden="true" class="icon"><use href="#i-book"/></svg>研究方法</a>
+    
+     <a href="cases.html" ><svg aria-hidden="true" class="icon"><use href="#i-layers"/></svg>案例</a>
+    
+     <a href="downloads.html" ><svg aria-hidden="true" class="icon"><use href="#i-download"/></svg>下载</a>
+    </div>
+   </details>
+   <div class="utils">
+    <a class="language" href="../methods.html" lang="en">EN</a>
+    <div class="appearance" role="group" aria-label="外观">
+    
+     <button data-appearance="light" title="浅色" aria-label="浅色"><svg aria-hidden="true" class="icon"><use href="#i-sun"/></svg></button>
+    
+     <button data-appearance="dark" title="深色" aria-label="深色"><svg aria-hidden="true" class="icon"><use href="#i-moon"/></svg></button>
+    
+     <button data-appearance="system" title="跟随系统" aria-label="跟随系统"><svg aria-hidden="true" class="icon"><use href="#i-monitor"/></svg></button>
+    
+    </div>
+    <a class="github" href="https://github.com/lfy-123/ChemScientistBench" aria-label="GitHub" title="GitHub"><svg aria-hidden="true" class="icon"><use href="#i-git"/></svg></a>
+   </div>
+  </nav>
+ </div>
+</header>
+<main id="content">
+
+
+
+
+<div class="wrap methods">
+  <div class="m-title">
+    <h1>研究方法与结果</h1>
+  </div>
+  <div class="m-contents" role="navigation" aria-label="本页目录">
+    
+      <a href="#design">任务构建 <svg aria-hidden="true" class="icon"><use href="#i-down"/></svg></a>
+    
+      <a href="#protocol">评测流程 <svg aria-hidden="true" class="icon"><use href="#i-down"/></svg></a>
+    
+      <a href="#grading">评分方法 <svg aria-hidden="true" class="icon"><use href="#i-down"/></svg></a>
+    
+      <a href="#validation">专家复核 <svg aria-hidden="true" class="icon"><use href="#i-down"/></svg></a>
+    
+      <a href="#findings">结果解读 <svg aria-hidden="true" class="icon"><use href="#i-down"/></svg></a>
+    
+      <a href="#sources">文献与数据 <svg aria-hidden="true" class="icon"><use href="#i-down"/></svg></a>
+    
+  </div>
+
+  <section id="design">
+    <h2><span>01</span>从文献到研究题</h2>
+    <div class="m-flow">
+      
+        <div><div class="m-count">12,514<svg aria-hidden="true" class="icon"><use href="#i-right"/></svg></div>
+        <h3>初筛论文</h3><p>筛选报告了作者本人计算结果的原创研究。</p></div>
+      
+        <div><div class="m-count">5,081<svg aria-hidden="true" class="icon"><use href="#i-right"/></svg></div>
+        <h3>进入详细解析</h3><p>提取结构、表格和实验依据，核查现有工具能否完成计算。</p></div>
+      
+        <div><div class="m-count">87<svg aria-hidden="true" class="icon"><use href="#i-right"/></svg></div>
+        <h3>候选研究题</h3><p>编制两个版本的题面和共用评分规则，对照原文审核材料。</p></div>
+      
+        <div><div class="m-count">40</div>
+        <h3>主实验题</h3><p>用已知结果验证计算，人工复核题面和评分标准。</p></div>
+      
+    </div>
+    <div class="m-links"><a href="../assets/task-design.png" class="text-link">图 2 · 筛选流程<svg aria-hidden="true" class="icon"><use href="#i-external"/></svg></a>
+      <a href="https://github.com/lfy-123/ChemScientistBench/blob/v1.0.0/data_pipeline/README_zh.md" class="text-link">任务构建指南<svg aria-hidden="true" class="icon"><use href="#i-external"/></svg></a>
+      <a class="text-link" href="tasks.html">40 道主实验题与 47 道附加题 <svg aria-hidden="true" class="icon"><use href="#i-right"/></svg></a>
+    </div>
+  </section>
+
+  <section id="protocol">
+    <h2><span>02</span>同一道题，两种起点</h2>
+    <div class="m-two">
+      <div>
+        <h3>T03 · 哪种对映体占优？</h3>
+        <p>铁催化酰基硅烷加氢生成手性醇，产率 87%，实测对映体比例为 86:14。两种模式都要求判断主要产物的构型，解释选择性，并找出限制催化周转的因素。</p>
+        <div class="m-links"><a class="text-link" href="tasks.html?id=T03">题面与输入材料 <svg aria-hidden="true" class="icon"><use href="#i-right"/></svg></a>
+          <a class="text-link" href="tasks.html?id=T03&amp;panel=plan">研究方案 <svg aria-hidden="true" class="icon"><use href="#i-right"/></svg></a></div>
+      </div>
+      <figure>
+        <a href="../assets/figure-1c.png"><img src="../assets/figure-1c.png" width="5929" height="2166" alt="图 1c：两位登山者从同一起点出发，只有方法引导组持有路线图。"></a>
+        <figcaption>图 1c · 两组都要自行计算并提交证据。</figcaption>
+      </figure>
+    </div>
+    <div class="m-two m-modes">
+      <div><h3>AR · 自主科研</h3>
+        <p>14 个智能体 × 40 题，共 560 份报告。智能体根据分子、反应条件和观测数据，自行提出催化循环，选择比较竞争路径的方法。</p></div>
+      <div><h3>MG · 方法引导</h3>
+        <p>6 个智能体 × 40 题，共 240 份报告。题面额外提供源自论文的步骤和计算方法。智能体仍需验证各步骤能否衔接，并比较能垒。</p></div>
+    </div>
+    <p>两组共用研究问题、初始数据、运行预算和评分规则。智能体均看不到原论文、参考答案或评分规则。</p>
+    <details>
+      <summary>每次运行的默认限制 <svg aria-hidden="true" class="icon"><use href="#i-down"/></svg></summary>
+      <dl>
+        <dt>96 小时有效时间</dt><dd>计入模型推理和科学计算时间，重叠时段只计一次。</dd>
+        <dt>2,000 次模型响应</dt><dd>其中预留 100 次响应撰写报告。</dd>
+        <dt>计算资源</dt><dd>48 个逻辑 CPU，200 GiB 内存，不分配 GPU。</dd>
+      </dl>
+      <div class="m-links"><a href="https://github.com/lfy-123/ChemScientistBench/blob/v1.0.0/docs/zh/run.md" class="text-link">运行限制<svg aria-hidden="true" class="icon"><use href="#i-external"/></svg></a> <a class="text-link" href="run.html">评测智能体 <svg aria-hidden="true" class="icon"><use href="#i-right"/></svg></a></div>
+    </details>
+  </section>
+
+  <section id="grading">
+    <h2><span>03</span>100 分如何分配？</h2>
+    <div class="m-two">
+      <div>
+        <p>每题有 3 至 13 个带权重的评分项，共 280 项。裁判先读匿名报告，遇到证据不明的结论，再核查结构化结果和计算文件。证据可获部分分；裁判不重跑计算，也不按作业数给分。</p>
+        <p>以 T03 为例，将竞争路径对应到主要产物的构型占 20 分。解释某条路径为何占优，还要比较竞争结构，说明结构差异如何导致能量差。</p>
+        <div class="m-links"><a class="text-link" href="tasks.html?id=T03&amp;panel=scores&amp;agent=0">T03 的 8 个评分项 <svg aria-hidden="true" class="icon"><use href="#i-right"/></svg></a> <a href="https://github.com/lfy-123/ChemScientistBench/blob/f6086af81d32f51695d761148f574bd0f0dfcdd1/docs/zh/grading.md" class="text-link">评分指南<svg aria-hidden="true" class="icon"><use href="#i-external"/></svg></a></div>
+      </div>
+      <figure>
+        <h3>T03 · 各项科学结论的分值</h3>
+        
+        <div class="m-weight"><div>催化循环<small>10 + 10 + 10</small></div><div aria-hidden="true"><i style="width:100.0%"></i></div><b>30</b></div>
+        
+        <div class="m-weight"><div>周转控制<small>10 + 15</small></div><div aria-hidden="true"><i style="width:83.33333333333333%"></i></div><b>25</b></div>
+        
+        <div class="m-weight"><div>主要对映体<small>20</small></div><div aria-hidden="true"><i style="width:66.66666666666667%"></i></div><b>20</b></div>
+        
+        <div class="m-weight"><div>选择性来源<small>10 + 15</small></div><div aria-hidden="true"><i style="width:83.33333333333333%"></i></div><b>25</b></div>
+        
+        <figcaption>两种模式共用 8 个评分项。条形长度对应各组评分项的分值之和。</figcaption>
+      </figure>
+    </div>
+    <details>
+      <summary>评分实例：三位裁判如何给 T03 报告打分 <svg aria-hidden="true" class="icon"><use href="#i-down"/></svg></summary>
+      <p>三位裁判各自给 Claude Opus-5.5 的自主科研报告打分三次。先对每位裁判的三次评分取均值，再将三位裁判的均分等权平均，得到该题得分。排行榜对 40 题得分取算术平均。</p>
+      <table>
+        <thead><tr><th>裁判</th><th>三轮评分</th><th>均分</th></tr></thead>
+        <tbody>
+        
+        <tr><th scope="row">GPT-6.1-sol</th><td>85.50 / 91.75 / 82.25</td><td>86.50</td></tr>
+        
+        <tr><th scope="row">DeepSeek-v4.1-flash</th><td>81.00 / 87.50 / 92.00</td><td>86.83</td></tr>
+        
+        <tr><th scope="row">Qwen4-max</th><td>84.00 / 95.50 / 89.50</td><td>89.67</td></tr>
+        
+        <tr><th colspan="2" scope="row">T03 科学得分</th><td><b>87.67</b></td></tr>
+        </tbody>
+      </table>
+      <p>这份报告的三个裁判均分的样本标准差为 1.74 分。对同一智能体、同一模式下 40 道题的标准差取算术平均，得到榜单上的平均标准差 8.68 分。所有计算均使用未舍入的数值。</p>
+      <div class="m-links"><a class="text-link" href="cases.html#T03-0">阅读原报告 <svg aria-hidden="true" class="icon"><use href="#i-right"/></svg></a> <a href="../assets/ChemScientistBench_Supplementary_Data_1.xlsx" class="text-link">补充数据 1 · S4<svg aria-hidden="true" class="icon"><use href="#i-external"/></svg></a></div>
+    </details>
+  </section>
+
+  
+  
+  <section id="validation">
+    <h2><span>04</span>裁判与专家的判断有多一致？</h2>
+    <div class="m-two">
+      <figure>
+        <svg class="m-scatter" viewBox="0 0 354 270" role="img" aria-label="40 份报告的专家分与裁判组均分，满分各 100。Spearman 相关系数为 0.901。">
+          <text x="32" y="12">三位裁判均分</text>
+          
+            <path class="m-gridline" d="M32 228h304M32.0 28v200"/>
+            <text x="24" y="232" text-anchor="end">0</text>
+            <text x="32.0" y="244" text-anchor="middle">0</text>
+          
+            <path class="m-gridline" d="M32 178h304M108.0 28v200"/>
+            <text x="24" y="182" text-anchor="end">25</text>
+            <text x="108.0" y="244" text-anchor="middle">25</text>
+          
+            <path class="m-gridline" d="M32 128h304M184.0 28v200"/>
+            <text x="24" y="132" text-anchor="end">50</text>
+            <text x="184.0" y="244" text-anchor="middle">50</text>
+          
+            <path class="m-gridline" d="M32 78h304M260.0 28v200"/>
+            <text x="24" y="82" text-anchor="end">75</text>
+            <text x="260.0" y="244" text-anchor="middle">75</text>
+          
+            <path class="m-gridline" d="M32 28h304M336.0 28v200"/>
+            <text x="24" y="32" text-anchor="end">100</text>
+            <text x="336.0" y="244" text-anchor="middle">100</text>
+          
+          <path class="m-equal" d="M32 228L336 28"/>
+          
+            <circle cx="104.96000000000001" cy="200.5" r="4"><title>T02 · GPT-6-astra · 专家 24 · 裁判组 13.75</title></circle>
+          
+            <circle cx="98.88" cy="191.34" r="4"><title>T02 · GPT-6.1-sol · 专家 22 · 裁判组 18.33</title></circle>
+          
+            <circle cx="193.12" cy="77.0" r="4"><title>T02 · Claude Opus-5.5 · 专家 53 · 裁判组 75.5</title></circle>
+          
+            <circle cx="135.36" cy="164.66" r="4"><title>T02 · DeepSeek-v4.1-flash · 专家 34 · 裁判组 31.67</title></circle>
+          
+            <circle cx="32.0" cy="202.84" r="4"><title>T02 · Gemini-3.8-flash · 专家 0 · 裁判组 12.58</title></circle>
+          
+            <circle cx="190.08" cy="107.66" r="4"><title>T07 · GPT-6-astra · 专家 52 · 裁判组 60.17</title></circle>
+          
+            <circle cx="159.68" cy="183.0" r="4"><title>T07 · GPT-6.1-sol · 专家 42 · 裁判组 22.5</title></circle>
+          
+            <circle cx="293.44" cy="84.16" r="4"><title>T07 · Claude Opus-5.5 · 专家 86 · 裁判组 71.92</title></circle>
+          
+            <circle cx="171.84" cy="128.34" r="4"><title>T07 · DeepSeek-v4.1-flash · 专家 46 · 裁判组 49.83</title></circle>
+          
+            <circle cx="95.84" cy="184.5" r="4"><title>T07 · Gemini-3.8-flash · 专家 21 · 裁判组 21.75</title></circle>
+          
+            <circle cx="174.88" cy="135.26" r="4"><title>T14 · GPT-6-astra · 专家 47 · 裁判组 46.37</title></circle>
+          
+            <circle cx="238.72" cy="100.2" r="4"><title>T14 · GPT-6.1-sol · 专家 68 · 裁判组 63.9</title></circle>
+          
+            <circle cx="260.0" cy="108.84" r="4"><title>T14 · Claude Opus-5.5 · 专家 75 · 裁判组 59.58</title></circle>
+          
+            <circle cx="117.12" cy="171.9" r="4"><title>T14 · DeepSeek-v4.1-flash · 专家 28 · 裁判组 28.05</title></circle>
+          
+            <circle cx="38.08" cy="213.3" r="4"><title>T14 · Gemini-3.8-flash · 专家 2 · 裁判组 7.35</title></circle>
+          
+            <circle cx="199.2" cy="152.4" r="4"><title>T21 · GPT-6-astra · 专家 55 · 裁判组 37.8</title></circle>
+          
+            <circle cx="147.51999999999998" cy="155.94" r="4"><title>T21 · GPT-6.1-sol · 专家 38 · 裁判组 36.03</title></circle>
+          
+            <circle cx="223.52" cy="138.54000000000002" r="4"><title>T21 · Claude Opus-5.5 · 专家 63 · 裁判组 44.73</title></circle>
+          
+            <circle cx="214.4" cy="115.1" r="4"><title>T21 · DeepSeek-v4.1-flash · 专家 60 · 裁判组 56.45</title></circle>
+          
+            <circle cx="44.16" cy="190.6" r="4"><title>T21 · Gemini-3.8-flash · 专家 4 · 裁判组 18.7</title></circle>
+          
+            <circle cx="238.72" cy="82.16" r="4"><title>T27 · GPT-6-astra · 专家 68 · 裁判组 72.92</title></circle>
+          
+            <circle cx="311.68" cy="44.599999999999994" r="4"><title>T27 · GPT-6.1-sol · 专家 92 · 裁判组 91.7</title></circle>
+          
+            <circle cx="223.52" cy="118.34" r="4"><title>T27 · Claude Opus-5.5 · 专家 63 · 裁判组 54.83</title></circle>
+          
+            <circle cx="281.28" cy="36.84" r="4"><title>T27 · DeepSeek-v4.1-flash · 专家 82 · 裁判组 95.58</title></circle>
+          
+            <circle cx="53.28" cy="170.16" r="4"><title>T27 · Gemini-3.8-flash · 专家 7 · 裁判组 28.92</title></circle>
+          
+            <circle cx="302.56" cy="55.34" r="4"><title>T29 · GPT-6-astra · 专家 89 · 裁判组 86.33</title></circle>
+          
+            <circle cx="317.76" cy="56" r="4"><title>T29 · GPT-6.1-sol · 专家 94 · 裁判组 86</title></circle>
+          
+            <circle cx="278.24" cy="89.0" r="4"><title>T29 · Claude Opus-5.5 · 专家 81 · 裁判组 69.5</title></circle>
+          
+            <circle cx="132.32" cy="145.34" r="4"><title>T29 · DeepSeek-v4.1-flash · 专家 33 · 裁判组 41.33</title></circle>
+          
+            <circle cx="138.4" cy="109.66" r="4"><title>T29 · Gemini-3.8-flash · 专家 35 · 裁判组 59.17</title></circle>
+          
+            <circle cx="326.88" cy="30" r="4"><title>T33 · GPT-6-astra · 专家 97 · 裁判组 99</title></circle>
+          
+            <circle cx="329.92" cy="30" r="4"><title>T33 · GPT-6.1-sol · 专家 98 · 裁判组 99</title></circle>
+          
+            <circle cx="269.12" cy="67.9" r="4"><title>T33 · Claude Opus-5.5 · 专家 78 · 裁判组 80.05</title></circle>
+          
+            <circle cx="320.8" cy="66.41999999999999" r="4"><title>T33 · DeepSeek-v4.1-flash · 专家 95 · 裁判组 80.79</title></circle>
+          
+            <circle cx="190.08" cy="97.34" r="4"><title>T33 · Gemini-3.8-flash · 专家 52 · 裁判组 65.33</title></circle>
+          
+            <circle cx="302.56" cy="39.360000000000014" r="4"><title>T39 · GPT-6-astra · 专家 89 · 裁判组 94.32</title></circle>
+          
+            <circle cx="278.24" cy="119.52" r="4"><title>T39 · GPT-6.1-sol · 专家 81 · 裁判组 54.24</title></circle>
+          
+            <circle cx="263.03999999999996" cy="126.1" r="4"><title>T39 · Claude Opus-5.5 · 专家 76 · 裁判组 50.95</title></circle>
+          
+            <circle cx="188.56" cy="151.68" r="4"><title>T39 · DeepSeek-v4.1-flash · 专家 51.5 · 裁判组 38.16</title></circle>
+          
+            <circle cx="199.2" cy="127.46" r="4"><title>T39 · Gemini-3.8-flash · 专家 55 · 裁判组 50.27</title></circle>
+          
+          <text x="184" y="265" text-anchor="middle">专家评分</text>
+        </svg>
+        <figcaption>每个点代表一份报告，虚线表示双方给分相同。右上角两份 T33 报告的分数接近，点位重叠。</figcaption>
+      </figure>
+      <div>
+        <h3>40 份报告 · 8 道题 × 5 个智能体</h3>
+        <p>这 40 份报告的三位裁判均分与专家分之间，Spearman 秩相关系数为 0.901。它衡量排序的一致性，单份报告的分数仍可能相差较大。</p>
+        <div class="m-pairs" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="m-other"></i><i class="m-other"></i><i class="m-other"></i><i class="m-other"></i><i class="m-other"></i><i class="m-other"></i></div>
+        <h3>80 对报告中，74 对排序一致（92.5%）</h3>
+        <p>每道题的 5 份报告可两两组成 10 对。8 道题合计有 6 对排序不一致或出现并列。同一报告参与多次比较，各对并不独立。</p>
+        <div class="m-links"><a href="../assets/ChemScientistBench_Supplementary_Data_1.xlsx" class="text-link">补充数据 1 · JudgeEval<svg aria-hidden="true" class="icon"><use href="#i-external"/></svg></a></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="findings">
+    <h2><span>05</span>给出研究方案后，得分如何变化？</h2>
+    <p>在智能体与题目一一对应的 240 组比较中，百分制均分从 40.21 升至 49.42。6 个智能体的均分都提高了，但逐题来看，161 组得分上升、79 组下降。</p>
+    <figure class="m-shifts">
+      <div class="m-shift">
+        <b>智能体</b>
+        <div class="m-key"><span>引导后上升</span><span>下降</span></div>
+        <b>AR</b><b>MG</b><b>增益</b>
+      </div>
+      
+        <div class="m-shift">
+          <b>DeepSeek-v4.1-flash</b>
+          <div class="m-strip">
+            
+              <i  title="T01 · +8.20"></i>
+            
+              <i class="m-other" title="T02 · -12.86"></i>
+            
+              <i class="m-other" title="T03 · -5.25"></i>
+            
+              <i class="m-other" title="T04 · -19.78"></i>
+            
+              <i class="m-other" title="T05 · -28.54"></i>
+            
+              <i  title="T06 · +9.88"></i>
+            
+              <i  title="T07 · +18.83"></i>
+            
+              <i class="m-other" title="T08 · -4.90"></i>
+            
+              <i class="m-other" title="T09 · -7.43"></i>
+            
+              <i  title="T10 · +27.00"></i>
+            
+              <i  title="T11 · +25.86"></i>
+            
+              <i  title="T12 · +34.75"></i>
+            
+              <i  title="T13 · +52.76"></i>
+            
+              <i class="m-other" title="T14 · -26.89"></i>
+            
+              <i  title="T15 · +27.07"></i>
+            
+              <i  title="T16 · +9.07"></i>
+            
+              <i  title="T17 · +32.07"></i>
+            
+              <i  title="T18 · +32.71"></i>
+            
+              <i  title="T19 · +21.94"></i>
+            
+              <i  title="T20 · +15.51"></i>
+            
+              <i class="m-other" title="T21 · -18.84"></i>
+            
+              <i  title="T22 · +6.81"></i>
+            
+              <i  title="T23 · +35.80"></i>
+            
+              <i  title="T24 · +17.04"></i>
+            
+              <i class="m-other" title="T25 · -0.65"></i>
+            
+              <i  title="T26 · +2.12"></i>
+            
+              <i class="m-other" title="T27 · -1.58"></i>
+            
+              <i  title="T28 · +84.22"></i>
+            
+              <i  title="T29 · +17.86"></i>
+            
+              <i class="m-other" title="T30 · -1.96"></i>
+            
+              <i class="m-other" title="T31 · -4.53"></i>
+            
+              <i  title="T32 · +10.54"></i>
+            
+              <i class="m-other" title="T33 · -9.96"></i>
+            
+              <i class="m-other" title="T34 · -12.42"></i>
+            
+              <i class="m-other" title="T35 · -5.46"></i>
+            
+              <i  title="T36 · +24.86"></i>
+            
+              <i  title="T37 · +40.69"></i>
+            
+              <i  title="T38 · +19.13"></i>
+            
+              <i  title="T39 · +36.46"></i>
+            
+              <i  title="T40 · +3.49"></i>
+            
+          </div>
+          <span>51.82</span><span>63.16</span>
+          <strong>+11.34</strong>
+        </div>
+      
+        <div class="m-shift">
+          <b>Qwen3.8-flash</b>
+          <div class="m-strip">
+            
+              <i class="m-other" title="T01 · -55.92"></i>
+            
+              <i  title="T02 · +13.46"></i>
+            
+              <i  title="T03 · +33.86"></i>
+            
+              <i class="m-other" title="T04 · -5.45"></i>
+            
+              <i  title="T05 · +38.08"></i>
+            
+              <i class="m-other" title="T06 · -14.70"></i>
+            
+              <i class="m-other" title="T07 · -23.73"></i>
+            
+              <i  title="T08 · +3.49"></i>
+            
+              <i class="m-other" title="T09 · -13.50"></i>
+            
+              <i class="m-other" title="T10 · -13.82"></i>
+            
+              <i class="m-other" title="T11 · -7.43"></i>
+            
+              <i  title="T12 · +18.89"></i>
+            
+              <i  title="T13 · +51.34"></i>
+            
+              <i  title="T14 · +0.34"></i>
+            
+              <i class="m-other" title="T15 · -10.47"></i>
+            
+              <i  title="T16 · +24.53"></i>
+            
+              <i  title="T17 · +48.05"></i>
+            
+              <i class="m-other" title="T18 · -38.10"></i>
+            
+              <i  title="T19 · +21.70"></i>
+            
+              <i  title="T20 · +36.57"></i>
+            
+              <i  title="T21 · +11.24"></i>
+            
+              <i class="m-other" title="T22 · -6.95"></i>
+            
+              <i  title="T23 · +8.89"></i>
+            
+              <i  title="T24 · +19.69"></i>
+            
+              <i class="m-other" title="T25 · -60.18"></i>
+            
+              <i  title="T26 · +3.66"></i>
+            
+              <i class="m-other" title="T27 · -41.64"></i>
+            
+              <i class="m-other" title="T28 · -3.33"></i>
+            
+              <i  title="T29 · +32.50"></i>
+            
+              <i class="m-other" title="T30 · -8.56"></i>
+            
+              <i class="m-other" title="T31 · -9.08"></i>
+            
+              <i class="m-other" title="T32 · -11.78"></i>
+            
+              <i  title="T33 · +4.61"></i>
+            
+              <i class="m-other" title="T34 · -10.00"></i>
+            
+              <i  title="T35 · +1.97"></i>
+            
+              <i  title="T36 · +5.33"></i>
+            
+              <i  title="T37 · +9.92"></i>
+            
+              <i  title="T38 · +22.89"></i>
+            
+              <i  title="T39 · +22.57"></i>
+            
+              <i  title="T40 · +27.22"></i>
+            
+          </div>
+          <span>50.03</span><span>53.18</span>
+          <strong>+3.15</strong>
+        </div>
+      
+        <div class="m-shift">
+          <b>Nex-N2.6</b>
+          <div class="m-strip">
+            
+              <i class="m-other" title="T01 · -53.08"></i>
+            
+              <i class="m-other" title="T02 · -5.43"></i>
+            
+              <i class="m-other" title="T03 · -1.58"></i>
+            
+              <i  title="T04 · +1.86"></i>
+            
+              <i  title="T05 · +20.37"></i>
+            
+              <i class="m-other" title="T06 · -24.12"></i>
+            
+              <i  title="T07 · +15.53"></i>
+            
+              <i  title="T08 · +0.01"></i>
+            
+              <i class="m-other" title="T09 · -14.37"></i>
+            
+              <i  title="T10 · +35.83"></i>
+            
+              <i class="m-other" title="T11 · -32.42"></i>
+            
+              <i  title="T12 · +19.99"></i>
+            
+              <i  title="T13 · +70.07"></i>
+            
+              <i  title="T14 · +17.37"></i>
+            
+              <i  title="T15 · +17.92"></i>
+            
+              <i  title="T16 · +13.31"></i>
+            
+              <i  title="T17 · +36.14"></i>
+            
+              <i  title="T18 · +42.89"></i>
+            
+              <i  title="T19 · +5.74"></i>
+            
+              <i  title="T20 · +52.07"></i>
+            
+              <i  title="T21 · +54.60"></i>
+            
+              <i  title="T22 · +13.02"></i>
+            
+              <i  title="T23 · +20.43"></i>
+            
+              <i  title="T24 · +40.11"></i>
+            
+              <i  title="T25 · +11.06"></i>
+            
+              <i  title="T26 · +18.33"></i>
+            
+              <i class="m-other" title="T27 · -22.81"></i>
+            
+              <i  title="T28 · +13.67"></i>
+            
+              <i class="m-other" title="T29 · -4.32"></i>
+            
+              <i  title="T30 · +24.67"></i>
+            
+              <i  title="T31 · +13.76"></i>
+            
+              <i class="m-other" title="T32 · -22.45"></i>
+            
+              <i class="m-other" title="T33 · -7.57"></i>
+            
+              <i  title="T34 · +10.44"></i>
+            
+              <i class="m-other" title="T35 · -12.80"></i>
+            
+              <i  title="T36 · +45.47"></i>
+            
+              <i  title="T37 · +25.53"></i>
+            
+              <i  title="T38 · +1.26"></i>
+            
+              <i  title="T39 · +6.61"></i>
+            
+              <i class="m-other" title="T40 · -2.71"></i>
+            
+          </div>
+          <span>45.72</span><span>56.83</span>
+          <strong>+11.11</strong>
+        </div>
+      
+        <div class="m-shift">
+          <b>MiniMax-M3.1-Flash</b>
+          <div class="m-strip">
+            
+              <i class="m-other" title="T01 · -1.81"></i>
+            
+              <i  title="T02 · +14.72"></i>
+            
+              <i  title="T03 · +22.31"></i>
+            
+              <i  title="T04 · +17.77"></i>
+            
+              <i  title="T05 · +7.58"></i>
+            
+              <i  title="T06 · +22.54"></i>
+            
+              <i  title="T07 · +7.71"></i>
+            
+              <i  title="T08 · +12.63"></i>
+            
+              <i class="m-other" title="T09 · -39.82"></i>
+            
+              <i class="m-other" title="T10 · -7.28"></i>
+            
+              <i class="m-other" title="T11 · -4.82"></i>
+            
+              <i  title="T12 · +6.22"></i>
+            
+              <i  title="T13 · +21.35"></i>
+            
+              <i class="m-other" title="T14 · -26.62"></i>
+            
+              <i  title="T15 · +26.40"></i>
+            
+              <i  title="T16 · +12.08"></i>
+            
+              <i  title="T17 · +35.28"></i>
+            
+              <i  title="T18 · +72.18"></i>
+            
+              <i  title="T19 · +35.52"></i>
+            
+              <i  title="T20 · +6.84"></i>
+            
+              <i  title="T21 · +24.68"></i>
+            
+              <i class="m-other" title="T22 · -6.38"></i>
+            
+              <i class="m-other" title="T23 · -1.86"></i>
+            
+              <i class="m-other" title="T24 · -23.74"></i>
+            
+              <i  title="T25 · +5.37"></i>
+            
+              <i  title="T26 · +11.28"></i>
+            
+              <i  title="T27 · +6.76"></i>
+            
+              <i  title="T28 · +48.33"></i>
+            
+              <i  title="T29 · +12.67"></i>
+            
+              <i  title="T30 · +1.62"></i>
+            
+              <i class="m-other" title="T31 · -16.21"></i>
+            
+              <i  title="T32 · +44.94"></i>
+            
+              <i class="m-other" title="T33 · -16.69"></i>
+            
+              <i class="m-other" title="T34 · -23.36"></i>
+            
+              <i class="m-other" title="T35 · -7.93"></i>
+            
+              <i  title="T36 · +36.44"></i>
+            
+              <i  title="T37 · +14.87"></i>
+            
+              <i  title="T38 · +1.05"></i>
+            
+              <i  title="T39 · +23.48"></i>
+            
+              <i  title="T40 · +6.74"></i>
+            
+          </div>
+          <span>40.89</span><span>50.46</span>
+          <strong>+9.57</strong>
+        </div>
+      
+        <div class="m-shift">
+          <b>Gemini-3.8-flash</b>
+          <div class="m-strip">
+            
+              <i class="m-other" title="T01 · -3.36"></i>
+            
+              <i class="m-other" title="T02 · -7.02"></i>
+            
+              <i  title="T03 · +4.28"></i>
+            
+              <i  title="T04 · +4.14"></i>
+            
+              <i class="m-other" title="T05 · -31.16"></i>
+            
+              <i  title="T06 · +7.27"></i>
+            
+              <i class="m-other" title="T07 · -10.78"></i>
+            
+              <i class="m-other" title="T08 · -4.99"></i>
+            
+              <i  title="T09 · +5.15"></i>
+            
+              <i  title="T10 · +4.17"></i>
+            
+              <i class="m-other" title="T11 · -10.12"></i>
+            
+              <i class="m-other" title="T12 · -2.45"></i>
+            
+              <i  title="T13 · +12.39"></i>
+            
+              <i  title="T14 · +3.38"></i>
+            
+              <i  title="T15 · +35.00"></i>
+            
+              <i class="m-other" title="T16 · -28.17"></i>
+            
+              <i  title="T17 · +28.32"></i>
+            
+              <i  title="T18 · +44.84"></i>
+            
+              <i  title="T19 · +24.93"></i>
+            
+              <i  title="T20 · +3.73"></i>
+            
+              <i  title="T21 · +9.24"></i>
+            
+              <i  title="T22 · +16.93"></i>
+            
+              <i class="m-other" title="T23 · -15.97"></i>
+            
+              <i class="m-other" title="T24 · -5.14"></i>
+            
+              <i  title="T25 · +66.36"></i>
+            
+              <i  title="T26 · +7.17"></i>
+            
+              <i class="m-other" title="T27 · -3.75"></i>
+            
+              <i  title="T28 · +4.56"></i>
+            
+              <i  title="T29 · +12.58"></i>
+            
+              <i  title="T30 · +33.93"></i>
+            
+              <i class="m-other" title="T31 · -1.45"></i>
+            
+              <i  title="T32 · +34.41"></i>
+            
+              <i class="m-other" title="T33 · -15.82"></i>
+            
+              <i  title="T34 · +4.94"></i>
+            
+              <i  title="T35 · +9.50"></i>
+            
+              <i  title="T36 · +33.14"></i>
+            
+              <i class="m-other" title="T37 · -0.13"></i>
+            
+              <i  title="T38 · +29.14"></i>
+            
+              <i  title="T39 · +19.84"></i>
+            
+              <i  title="T40 · +3.17"></i>
+            
+          </div>
+          <span>30.97</span><span>39.02</span>
+          <strong>+8.05</strong>
+        </div>
+      
+        <div class="m-shift">
+          <b>GLM-5.3-flash</b>
+          <div class="m-strip">
+            
+              <i  title="T01 · +17.72"></i>
+            
+              <i  title="T02 · +6.88"></i>
+            
+              <i class="m-other" title="T03 · -1.11"></i>
+            
+              <i  title="T04 · +4.20"></i>
+            
+              <i  title="T05 · +2.67"></i>
+            
+              <i  title="T06 · +5.93"></i>
+            
+              <i  title="T07 · +8.27"></i>
+            
+              <i  title="T08 · +12.54"></i>
+            
+              <i  title="T09 · +11.30"></i>
+            
+              <i  title="T10 · +10.33"></i>
+            
+              <i  title="T11 · +10.86"></i>
+            
+              <i  title="T12 · +1.57"></i>
+            
+              <i  title="T13 · +7.63"></i>
+            
+              <i class="m-other" title="T14 · -0.17"></i>
+            
+              <i  title="T15 · +29.61"></i>
+            
+              <i  title="T16 · +37.90"></i>
+            
+              <i  title="T17 · +32.43"></i>
+            
+              <i  title="T18 · +25.56"></i>
+            
+              <i  title="T19 · +6.46"></i>
+            
+              <i  title="T20 · +38.32"></i>
+            
+              <i class="m-other" title="T21 · -6.09"></i>
+            
+              <i class="m-other" title="T22 · -1.42"></i>
+            
+              <i  title="T23 · +47.19"></i>
+            
+              <i  title="T24 · +9.20"></i>
+            
+              <i class="m-other" title="T25 · -7.59"></i>
+            
+              <i class="m-other" title="T26 · -4.33"></i>
+            
+              <i class="m-other" title="T27 · -8.16"></i>
+            
+              <i class="m-other" title="T28 · -31.33"></i>
+            
+              <i  title="T29 · +7.81"></i>
+            
+              <i  title="T30 · +64.84"></i>
+            
+              <i  title="T31 · +18.06"></i>
+            
+              <i  title="T32 · +12.26"></i>
+            
+              <i  title="T33 · +13.47"></i>
+            
+              <i  title="T34 · +23.08"></i>
+            
+              <i class="m-other" title="T35 · -3.39"></i>
+            
+              <i  title="T36 · +19.82"></i>
+            
+              <i  title="T37 · +9.78"></i>
+            
+              <i  title="T38 · +30.79"></i>
+            
+              <i  title="T39 · +7.83"></i>
+            
+              <i  title="T40 · +11.08"></i>
+            
+          </div>
+          <span>21.81</span><span>33.86</span>
+          <strong>+12.05</strong>
+        </div>
+      
+      <figcaption>每个标记代表一道题，从左到右依次为 T01 至 T40。颜色和上下位置表示变化方向。各列为两种模式下的 40 题均分及其差值，单位为分。</figcaption>
+    </figure>
+    <div class="m-links"><a class="text-link" href="leaderboard.html?mode=gain">对比两种模式 <svg aria-hidden="true" class="icon"><use href="#i-right"/></svg></a> <a href="../assets/method-guidance.png" class="text-link">方法引导原图<svg aria-hidden="true" class="icon"><use href="#i-external"/></svg></a></div>
+    <div class="m-two m-interpret">
+      <div><h3>9.21 分增益来自哪里？</h3>
+        <p>1,680 对评分项中，1,593 项在自主科研时已获部分分，平均每份报告的净增益中有 7.63 分来自这些项目。原本零分的 75 项贡献了 1.59 分，原本满分的 12 项贡献了 −0.01 分。</p>
+      </div>
+      <div><h3>这个结果适用于哪些智能体？</h3>
+        <p>参与配对评测的 6 个智能体主要来自自主科研榜的中下游，前三名未参加。这个增益描述的是这 6 个智能体在这 40 道题上的表现，不能据此推算其他智能体或其他化学问题的收益。</p>
+      </div>
+    </div>
+    <div class="m-two m-interpret">
+      <div><h3>均分相近，单题表现可能相差很大</h3>
+        <p>DeepSeek-v4.1-flash 与 Qwen4-max 的自主科研均分为 51.82 和 51.70，逐题分差的绝对值却平均达到 17.39 分。钌二聚体稳定性题（T28）由 Qwen 领先，非线性光学响应题（T30）则由 DeepSeek 领先。</p>
+        <div class="m-links"><a class="text-link" href="leaderboard.html?pair=3,4&amp;order=diff#comparison">逐题比较这两个智能体 <svg aria-hidden="true" class="icon"><use href="#i-right"/></svg></a></div>
+      </div>
+      <div><h3>计算正常结束，仍可能答非所问</h3>
+        <p>在 560 份自主科研报告中，逐份计算作业正常完成率再取平均，结果为 82.45%。完成率与科学得分仅呈弱相关（Spearman ρ = 0.22）。T22 中，MiniMax-M3 的 318 个作业有 307 个正常完成，却只得 29.20 分。它比较了反应能，而判断反应快慢需要比较活化能垒。</p>
+        <div class="m-links"><a class="text-link" href="cases.html#T22">阅读 T22 案例 <svg aria-hidden="true" class="icon"><use href="#i-right"/></svg></a> <a href="../assets/autonomous-research.png" class="text-link">自主科研原图<svg aria-hidden="true" class="icon"><use href="#i-external"/></svg></a></div>
+      </div>
+    </div>
+  </section>
+
+  
+  
+  <section id="sources">
+    <h2><span>06</span>来源论文与研究数据</h2>
+    <p>40 道主实验题涵盖 8 个主题、18 种期刊。47 道附加题和 160 份补充报告均不计入排行榜。</p>
+    <div class="m-links"><a href="https://github.com/lfy-123/ChemScientistBench/blob/f6086af81d32f51695d761148f574bd0f0dfcdd1/docs/zh/results.md" class="text-link">成绩与分析<svg aria-hidden="true" class="icon"><use href="#i-external"/></svg></a>
+      <a href="../assets/ChemScientistBench_Supplementary_Data_1.xlsx" class="text-link">补充数据 1 · Excel<svg aria-hidden="true" class="icon"><use href="#i-external"/></svg></a>
+      <a class="text-link" href="downloads.html">全部 960 份报告 <svg aria-hidden="true" class="icon"><use href="#i-right"/></svg></a>
+    </div>
+    <div class="m-papers">
+      
+        
+          <details><summary><span>立体选择性与构型保持</span> <svg aria-hidden="true" class="icon"><use href="#i-down"/></svg></summary>
+        
+        
+        <div class="m-paper">
+          <a class="text-link" href="tasks.html?id=T01">T01 <svg aria-hidden="true" class="icon"><use href="#i-right"/></svg></a>
+          <div lang="en"><a href="https://doi.org/10.1016/j.cclet.2025.111963">Lewis acid catalyzed enantioselective dearomative (3+2) cycloaddition of aromatic N-heterocycles with bicyclobutanes <svg aria-hidden="true" class="icon"><use href="#i-external"/></svg></a>
+          <small>Chinese Chemical Letters · 10.1016/j.cclet.2025.111963</small></div>
+        </div>
+        
+      
+        
+        
+        <div class="m-paper">
+          <a class="text-link" href="tasks.html?id=T02">T02 <svg aria-hidden="true" class="icon"><use href="#i-right"/></svg></a>
+          <div lang="en"><a href="https://doi.org/10.1016/j.chempr.2025.102730">Construction of chiral nitrogen stereocenters via enantioselective C–H activation <svg aria-hidden="true" class="icon"><use href="#i-external"/></svg></a>
+          <small>Chem · 10.1016/j.chempr.2025.102730</small></div>
+        </div>
+        
+      
+        
+        
+        <div class="m-paper">
+          <a class="text-link" href="tasks.html?id=T03">T03 <svg aria-hidden="true" class="icon"><use href="#i-right"/></svg></a>
+          <div lang="en"><a href="https://doi.org/10.1038/s41467-025-67933-9">Rationally designed Fe-cyclopentadienone with unique orientations for efficient asymmetric hydrogenation of acylsilanes <svg aria-hidden="true" class="icon"><use href="#i-external"/></svg></a>
+          <small>Nature Communications · 10.1038/s41467-025-67933-9</small></div>
+        </div>
+        
+      
+        
+        
+        <div class="m-paper">
+          <a class="text-link" href="tasks.html?id=T04">T04 <svg aria-hidden="true" class="icon"><use href="#i-right"/></svg></a>
+          <div lang="en"><a href="https://doi.org/10.1021/jacs.5c23187">A Chiral Cation Strategy for Ir(III)-Catalyzed Enantioselective C–H Activation Enabled by a Bifunctional Neutral Ligand <svg aria-hidden="true" class="icon"><use href="#i-external"/></svg></a>
+          <small>Journal of the American Chemical Society · 10.1021/jacs.5c23187</small></div>
+        </div>
+        
+      
+        
+        
+        <div class="m-paper">
+          <a class="text-link" href="tasks.html?id=T05">T05 <svg aria-hidden="true" class="icon"><use href="#i-right"/></svg></a>
+          <div lang="en"><a href="https://doi.org/10.1021/acscatal.5c08127">Diastereoselective Synthesis of
+                    &lt;i&gt;cis&lt;/i&gt;
+                    -α,α′-Disubstituted Cyclic Ethers via Borane-Catalyzed Reductive Cyclization of Diketones <svg aria-hidden="true" class="icon"><use href="#i-external"/></svg></a>
+          <small>ACS Catalysis · 10.1021/acscatal.5c08127</small></div>
+        </div>
+        
+      
+        
+        
+        <div class="m-paper">
+          <a class="text-link" href="tasks.html?id=T06">T06 <svg aria-hidden="true" class="icon"><use href="#i-right"/></svg></a>
+          <div lang="en"><a href="https://doi.org/10.1002/cctc.202501586">Effect of Unique NNS Ligand in Manganese‐Catalyzed Transfer Hydrogenation Reaction—A DFT Mechanistic Study <svg aria-hidden="true" class="icon"><use href="#i-external"/></svg></a>
+          <small>ChemCatChem · 10.1002/cctc.202501586</small></div>
+        </div>
+        </details>
+      
+        
+          <details><summary><span>催化活化与成键</span> <svg aria-hidden="true" class="icon"><use href="#i-down"/></svg></summary>
+        
+        
+        <div class="m-paper">
+          <a class="text-link" href="tasks.html?id=T07">T07 <svg aria-hidden="true" class="icon"><use href="#i-right"/></svg></a>
+          <div lang="en"><a href="https://doi.org/10.1021/acs.orglett.5c04843">Phosphine-Catalyzed Alkyne-Ester Stitching for the Construction of Functionalized Cyclopentenones <svg aria-hidden="true" class="icon"><use href="#i-external"/></svg></a>
+          <small>Organic Letters · 10.1021/acs.orglett.5c04843</small></div>
+        </div>
+        
+      
+        
+        
+        <div class="m-paper">
+          <a class="text-link" href="tasks.html?id=T08">T08 <svg aria-hidden="true" class="icon"><use href="#i-right"/></svg></a>
+          <div lang="en"><a href="https://doi.org/10.1021/acs.joc.5c02704">Data-Integrated Elucidation of Structure–Activity Relationships toward the Rational Design of Perfluoroiodoarene-Based Halogen-Bond Donor Catalysts <svg aria-hidden="true" class="icon"><use href="#i-external"/></svg></a>
+          <small>The Journal of Organic Chemistry · 10.1021/acs.joc.5c02704</small></div>
+        </div>
+        
+      
+        
+        
+        <div class="m-paper">
+          <a class="text-link" href="tasks.html?id=T09">T09 <svg aria-hidden="true" class="icon"><use href="#i-right"/></svg></a>
+          <div lang="en"><a href="https://doi.org/10.1021/jacs.5c17013">Mechanistic Study of Cycloisomerization of 1,7-Allenenes and Guidance to Develop a [2 + 1 + 2] Reaction of 1,7-Allenenes with CO for Accessing
+                    &lt;i&gt;cis&lt;/i&gt;
+                    - and
+                    &lt;i&gt;trans&lt;/i&gt;
+                    -5/5 Skeletons <svg aria-hidden="true" class="icon"><use href="#i-external"/></svg></a>
+          <small>Journal of the American Chemical Society · 10.1021/jacs.5c17013</small></div>
+        </div>
+        
+      
+        
+        
+        <div class="m-paper">
+          <a class="text-link" href="tasks.html?id=T10">T10 <svg aria-hidden="true" class="icon"><use href="#i-right"/></svg></a>
+          <div lang="en"><a href="https://doi.org/10.1002/anie.202524449">Catalytic 1,2‐ and 1,1‐Carbocyclization of Alkenes Employing Adamantanols as Tertiary Carbocation Precursors <svg aria-hidden="true" class="icon"><use href="#i-external"/></svg></a>
+          <small>Angewandte Chemie International Edition · 10.1002/anie.202524449</small></div>
+        </div>
+        
+      
+        
+        
+        <div class="m-paper">
+          <a class="text-link" href="tasks.html?id=T11">T11 <svg aria-hidden="true" class="icon"><use href="#i-right"/></svg></a>
+          <div lang="en"><a href="https://doi.org/10.1016/j.jorganchem.2025.123969">Towards understanding the molecular mechanism of Cadiot-Chodkiewicz cross-coupling reaction <svg aria-hidden="true" class="icon"><use href="#i-external"/></svg></a>
+          <small>Journal of Organometallic Chemistry · 10.1016/j.jorganchem.2025.123969</small></div>
+        </div>
+        
+      
+        
+        
+        <div class="m-paper">
+          <a class="text-link" href="tasks.html?id=T12">T12 <svg aria-hidden="true" class="icon"><use href="#i-right"/></svg></a>
+          <div lang="en"><a href="https://doi.org/10.1002/cctc.202501783">A Transition Metal‐Free One‐Pot Synthesis of Imidazolones: A Combined Experimental and Computational Study <svg aria-hidden="true" class="icon"><use href="#i-external"/></svg></a>
+          <small>ChemCatChem · 10.1002/cctc.202501783</small></div>
+        </div>
+        
+      
+        
+        
+        <div class="m-paper">
+          <a class="text-link" href="tasks.html?id=T13">T13 <svg aria-hidden="true" class="icon"><use href="#i-right"/></svg></a>
+          <div lang="en"><a href="https://doi.org/10.1021/jacs.5c18855">Cooperation of Carboxylate and Sulfonate Ligands in a High-Efficiency Ru Catalyst for Electrocatalytic Ammonia Oxidation <svg aria-hidden="true" class="icon"><use href="#i-external"/></svg></a>
+          <small>Journal of the American Chemical Society · 10.1021/jacs.5c18855</small></div>
+        </div>
+        </details>
+      
+        
+          <details><summary><span>竞争路径与骨架重排</span> <svg aria-hidden="true" class="icon"><use href="#i-down"/></svg></summary>
+        
+        
+        <div class="m-paper">
+          <a class="text-link" href="tasks.html?id=T14">T14 <svg aria-hidden="true" class="icon"><use href="#i-right"/></svg></a>
+          <div lang="en"><a href="https://doi.org/10.1021/jacs.5c19392">Catalyst Metamorphosis: In Situ Oxidation of Diphosphines in Palladium-Catalyzed Regioselective and Enantioselective Heck Reactions <svg aria-hidden="true" class="icon"><use href="#i-external"/></svg></a>
+          <small>Journal of the American Chemical Society · 10.1021/jacs.5c19392</small></div>
+        </div>
+        
+      
+        
+        
+        <div class="m-paper">
+          <a class="text-link" href="tasks.html?id=T15">T15 <svg aria-hidden="true" class="icon"><use href="#i-right"/></svg></a>
+          <div lang="en"><a href="https://doi.org/10.1038/s41557-025-02047-9">Thermal [2+2] cycloaddition as a route to gem-difluoro heterobicyclo[n.1.1]alkanes <svg aria-hidden="true" class="icon"><use href="#i-external"/></svg></a>
+          <small>Nature Chemistry · 10.1038/s41557-025-02047-9</small></div>
+        </div>
+        
+      
+        
+        
+        <div class="m-paper">
+          <a class="text-link" href="tasks.html?id=T16">T16 <svg aria-hidden="true" class="icon"><use href="#i-right"/></svg></a>
+          <div lang="en"><a href="https://doi.org/10.1016/j.chempr.2025.102721">Modular synthesis of fluoroalkyl-substituted cyclopropenes with fluoroalkylacylsilanes as carbynyl cation equivalents <svg aria-hidden="true" class="icon"><use href="#i-external"/></svg></a>
+          <small>Chem · 10.1016/j.chempr.2025.102721</small></div>
+        </div>
+        
+      
+        
+        
+        <div class="m-paper">
+          <a class="text-link" href="tasks.html?id=T17">T17 <svg aria-hidden="true" class="icon"><use href="#i-right"/></svg></a>
+          <div lang="en"><a href="https://doi.org/10.1021/acs.joc.5c02397">Generating Molecular Diversity via Addition of Nucleophiles to Electron-Deficient [3]Dendralenes: An Exploratory Study <svg aria-hidden="true" class="icon"><use href="#i-external"/></svg></a>
+          <small>The Journal of Organic Chemistry · 10.1021/acs.joc.5c02397</small></div>
+        </div>
+        
+      
+        
+        
+        <div class="m-paper">
+          <a class="text-link" href="tasks.html?id=T18">T18 <svg aria-hidden="true" class="icon"><use href="#i-right"/></svg></a>
+          <div lang="en"><a href="https://doi.org/10.1021/jacs.5c19476">[3,3] and [5,5] Sigmatropic Shifts of Polycyclic Dibutadienylcyclopropanes: Computational Explorations of Concerted and Stepwise Mechanisms and “Negative Activation Energies” <svg aria-hidden="true" class="icon"><use href="#i-external"/></svg></a>
+          <small>Journal of the American Chemical Society · 10.1021/jacs.5c19476</small></div>
+        </div>
+        </details>
+      
+        
+          <details><summary><span>自由基、光诱导与氧化还原</span> <svg aria-hidden="true" class="icon"><use href="#i-down"/></svg></summary>
+        
+        
+        <div class="m-paper">
+          <a class="text-link" href="tasks.html?id=T19">T19 <svg aria-hidden="true" class="icon"><use href="#i-right"/></svg></a>
+          <div lang="en"><a href="https://doi.org/10.1039/d5gc05765e">Photoredox-catalyzed cascade difluoromethylation/SO
+                    &lt;sub&gt;2&lt;/sub&gt;
+                    reintegration/polyfluoroarylation of conjugated dienes with a bifunctional CF
+                    &lt;sub&gt;2&lt;/sub&gt;
+                    HSO
+                    &lt;sub&gt;2&lt;/sub&gt;
+                    Na reagent <svg aria-hidden="true" class="icon"><use href="#i-external"/></svg></a>
+          <small>Green Chemistry · 10.1039/d5gc05765e</small></div>
+        </div>
+        
+      
+        
+        
+        <div class="m-paper">
+          <a class="text-link" href="tasks.html?id=T20">T20 <svg aria-hidden="true" class="icon"><use href="#i-right"/></svg></a>
+          <div lang="en"><a href="https://doi.org/10.1002/ajoc.70313">Visible‐Light‐Driven
+                    &lt;i&gt;N&lt;/i&gt;
+                    ‐Alkylation of Quinoxalin‐2(1
+                    &lt;i&gt;H&lt;/i&gt;
+                    )‐ones With Aryl Diazo Esters <svg aria-hidden="true" class="icon"><use href="#i-external"/></svg></a>
+          <small>Asian Journal of Organic Chemistry · 10.1002/ajoc.70313</small></div>
+        </div>
+        
+      
+        
+        
+        <div class="m-paper">
+          <a class="text-link" href="tasks.html?id=T21">T21 <svg aria-hidden="true" class="icon"><use href="#i-right"/></svg></a>
+          <div lang="en"><a href="https://doi.org/10.1021/jacs.5c18643">Mononuclear Non-Heme Iron(III)-Peroxo Complexes in Oxidative
+                    &lt;i&gt;N&lt;/i&gt;
+                    -Demethylation Reaction as a Chemical Model Study of Rieske Oxygenases <svg aria-hidden="true" class="icon"><use href="#i-external"/></svg></a>
+          <small>Journal of the American Chemical Society · 10.1021/jacs.5c18643</small></div>
+        </div>
+        
+      
+        
+        
+        <div class="m-paper">
+          <a class="text-link" href="tasks.html?id=T22">T22 <svg aria-hidden="true" class="icon"><use href="#i-right"/></svg></a>
+          <div lang="en"><a href="https://doi.org/10.1021/acs.orglett.5c04873">Electrochemical Activation of α-Carbonyl Alkoxyamines for Direct Nucleophilic Substitution <svg aria-hidden="true" class="icon"><use href="#i-external"/></svg></a>
+          <small>Organic Letters · 10.1021/acs.orglett.5c04873</small></div>
+        </div>
+        
+      
+        
+        
+        <div class="m-paper">
+          <a class="text-link" href="tasks.html?id=T23">T23 <svg aria-hidden="true" class="icon"><use href="#i-right"/></svg></a>
+          <div lang="en"><a href="https://doi.org/10.1002/anie.202522620">Energy‐Transfer‐Enabled Skeletal Rearrangement of Cyclic Ketones into Strained Cyclopropane‐Fused Medium Rings <svg aria-hidden="true" class="icon"><use href="#i-external"/></svg></a>
+          <small>Angewandte Chemie International Edition · 10.1002/anie.202522620</small></div>
+        </div>
+        
+      
+        
+        
+        <div class="m-paper">
+          <a class="text-link" href="tasks.html?id=T24">T24 <svg aria-hidden="true" class="icon"><use href="#i-right"/></svg></a>
+          <div lang="en"><a href="https://doi.org/10.1039/d5cp04314j">Exploring the cyclization reaction channel for the gas-phase elementary reaction between the silicon nitride radical (SiN, X
+                    &lt;sup&gt;2&lt;/sup&gt;
+                    Σ
+                    &lt;sup&gt;+&lt;/sup&gt;
+                    ) and isoprene (C
+                    &lt;sub&gt;5&lt;/sub&gt;
+                    H
+                    &lt;sub&gt;8&lt;/sub&gt;
+                    , X
+                    &lt;sup&gt;1&lt;/sup&gt;
+                    A′) to prepare methylazasilacyclohexadienylidenes (SiNC
+                    &lt;sub&gt;5&lt;/sub&gt;
+                    H
+                    &lt;sub&gt;7&lt;/sub&gt;
+                    , X
+                    &lt;sup&gt;1&lt;/sup&gt;
+                    A′) <svg aria-hidden="true" class="icon"><use href="#i-external"/></svg></a>
+          <small>Physical Chemistry Chemical Physics · 10.1039/d5cp04314j</small></div>
+        </div>
+        </details>
+      
+        
+          <details><summary><span>基态电子结构与成键</span> <svg aria-hidden="true" class="icon"><use href="#i-down"/></svg></summary>
+        
+        
+        <div class="m-paper">
+          <a class="text-link" href="tasks.html?id=T25">T25 <svg aria-hidden="true" class="icon"><use href="#i-right"/></svg></a>
+          <div lang="en"><a href="https://doi.org/10.1021/jacs.5c18919">Doping a Nanographene with a Formal Ni
+                    &lt;sup&gt;IV&lt;/sup&gt;
+                    Center <svg aria-hidden="true" class="icon"><use href="#i-external"/></svg></a>
+          <small>Journal of the American Chemical Society · 10.1021/jacs.5c18919</small></div>
+        </div>
+        
+      
+        
+        
+        <div class="m-paper">
+          <a class="text-link" href="tasks.html?id=T26">T26 <svg aria-hidden="true" class="icon"><use href="#i-right"/></svg></a>
+          <div lang="en"><a href="https://doi.org/10.1039/d5dt02509e">Iridium complexes of a chelating bis(iminoxolene): augmentation of metal–metal π bonding by metal–ligand π bonding <svg aria-hidden="true" class="icon"><use href="#i-external"/></svg></a>
+          <small>Dalton Transactions · 10.1039/d5dt02509e</small></div>
+        </div>
+        
+      
+        
+        
+        <div class="m-paper">
+          <a class="text-link" href="tasks.html?id=T27">T27 <svg aria-hidden="true" class="icon"><use href="#i-right"/></svg></a>
+          <div lang="en"><a href="https://doi.org/10.1016/j.cclet.2025.111177">Shell-independent superhalogen formation in aluminum-based clusters via boron Lewis acid ligands functionalization <svg aria-hidden="true" class="icon"><use href="#i-external"/></svg></a>
+          <small>Chinese Chemical Letters · 10.1016/j.cclet.2025.111177</small></div>
+        </div>
+        </details>
+      
+        
+          <details><summary><span>结构与性质关系</span> <svg aria-hidden="true" class="icon"><use href="#i-down"/></svg></summary>
+        
+        
+        <div class="m-paper">
+          <a class="text-link" href="tasks.html?id=T28">T28 <svg aria-hidden="true" class="icon"><use href="#i-right"/></svg></a>
+          <div lang="en"><a href="https://doi.org/10.1016/j.jorganchem.2025.123897">Homochirality and chiral recognition in ruthenium complexes of the type [NH2Et2][{RuCl(P-P)}2(μ-Cl)3] where P-P = bidentate phosphine <svg aria-hidden="true" class="icon"><use href="#i-external"/></svg></a>
+          <small>Journal of Organometallic Chemistry · 10.1016/j.jorganchem.2025.123897</small></div>
+        </div>
+        
+      
+        
+        
+        <div class="m-paper">
+          <a class="text-link" href="tasks.html?id=T29">T29 <svg aria-hidden="true" class="icon"><use href="#i-right"/></svg></a>
+          <div lang="en"><a href="https://doi.org/10.1021/acs.joc.5c02630">Hyperconjugation Controls One-Bond Carbon–Tin Coupling Constants in Anomeric Tin Compounds: A Theoretical Study <svg aria-hidden="true" class="icon"><use href="#i-external"/></svg></a>
+          <small>The Journal of Organic Chemistry · 10.1021/acs.joc.5c02630</small></div>
+        </div>
+        
+      
+        
+        
+        <div class="m-paper">
+          <a class="text-link" href="tasks.html?id=T30">T30 <svg aria-hidden="true" class="icon"><use href="#i-right"/></svg></a>
+          <div lang="en"><a href="https://doi.org/10.1016/j.dyepig.2025.113306">Lateral π-extension in hexa-peri-hexabenzo[7]helicene: Enhanced linear and second-order nonlinear optical properties <svg aria-hidden="true" class="icon"><use href="#i-external"/></svg></a>
+          <small>Dyes and Pigments · 10.1016/j.dyepig.2025.113306</small></div>
+        </div>
+        
+      
+        
+        
+        <div class="m-paper">
+          <a class="text-link" href="tasks.html?id=T31">T31 <svg aria-hidden="true" class="icon"><use href="#i-right"/></svg></a>
+          <div lang="en"><a href="https://doi.org/10.1016/j.dyepig.2025.113397">A third component with a high dipole moment constructed an efficient terpolymer donor with an efficiency of 18.59 % <svg aria-hidden="true" class="icon"><use href="#i-external"/></svg></a>
+          <small>Dyes and Pigments · 10.1016/j.dyepig.2025.113397</small></div>
+        </div>
+        </details>
+      
+        
+          <details><summary><span>激发态与能量或电荷转移</span> <svg aria-hidden="true" class="icon"><use href="#i-down"/></svg></summary>
+        
+        
+        <div class="m-paper">
+          <a class="text-link" href="tasks.html?id=T32">T32 <svg aria-hidden="true" class="icon"><use href="#i-right"/></svg></a>
+          <div lang="en"><a href="https://doi.org/10.1016/j.molstruc.2025.144503">Study on optical properties of phenanthroimidazole-based HLCT emitters with extended conjugation <svg aria-hidden="true" class="icon"><use href="#i-external"/></svg></a>
+          <small>Journal of Molecular Structure · 10.1016/j.molstruc.2025.144503</small></div>
+        </div>
+        
+      
+        
+        
+        <div class="m-paper">
+          <a class="text-link" href="tasks.html?id=T33">T33 <svg aria-hidden="true" class="icon"><use href="#i-right"/></svg></a>
+          <div lang="en"><a href="https://doi.org/10.1021/jacs.5c15902">830 nm-Excitable Triplet–Triplet Annihilation Upconversion Achieved by a Selenium-Integrated Heptamethine Cyanine Sensitizer <svg aria-hidden="true" class="icon"><use href="#i-external"/></svg></a>
+          <small>Journal of the American Chemical Society · 10.1021/jacs.5c15902</small></div>
+        </div>
+        
+      
+        
+        
+        <div class="m-paper">
+          <a class="text-link" href="tasks.html?id=T34">T34 <svg aria-hidden="true" class="icon"><use href="#i-right"/></svg></a>
+          <div lang="en"><a href="https://doi.org/10.1016/j.talanta.2025.128788">Bandgap modulation and mitochondria-targeted AIE luminogens for combinational phototherapies of tumor through synergistic cell apoptosis and pyroptosis <svg aria-hidden="true" class="icon"><use href="#i-external"/></svg></a>
+          <small>Talanta · 10.1016/j.talanta.2025.128788</small></div>
+        </div>
+        
+      
+        
+        
+        <div class="m-paper">
+          <a class="text-link" href="tasks.html?id=T35">T35 <svg aria-hidden="true" class="icon"><use href="#i-right"/></svg></a>
+          <div lang="en"><a href="https://doi.org/10.1002/anie.202522944">Non‐Statistical Assembly of Donor–Acceptor Cages for Light‐Induced Charge Separation <svg aria-hidden="true" class="icon"><use href="#i-external"/></svg></a>
+          <small>Angewandte Chemie International Edition · 10.1002/anie.202522944</small></div>
+        </div>
+        
+      
+        
+        
+        <div class="m-paper">
+          <a class="text-link" href="tasks.html?id=T36">T36 <svg aria-hidden="true" class="icon"><use href="#i-right"/></svg></a>
+          <div lang="en"><a href="https://doi.org/10.1016/j.dyepig.2025.113433">Multicolor exciplex-based solution-processed organic light emitting diodes tuned by an identical blue TADF acceptor <svg aria-hidden="true" class="icon"><use href="#i-external"/></svg></a>
+          <small>Dyes and Pigments · 10.1016/j.dyepig.2025.113433</small></div>
+        </div>
+        </details>
+      
+        
+          <details><summary><span>环境与刺激响应光谱</span> <svg aria-hidden="true" class="icon"><use href="#i-down"/></svg></summary>
+        
+        
+        <div class="m-paper">
+          <a class="text-link" href="tasks.html?id=T37">T37 <svg aria-hidden="true" class="icon"><use href="#i-right"/></svg></a>
+          <div lang="en"><a href="https://doi.org/10.1016/j.dyepig.2025.113269">Photophysical properties of 5-methoxyflavone and its protonated species influenced by intermolecular hydrogen bonding and environmental rigidity <svg aria-hidden="true" class="icon"><use href="#i-external"/></svg></a>
+          <small>Dyes and Pigments · 10.1016/j.dyepig.2025.113269</small></div>
+        </div>
+        
+      
+        
+        
+        <div class="m-paper">
+          <a class="text-link" href="tasks.html?id=T38">T38 <svg aria-hidden="true" class="icon"><use href="#i-right"/></svg></a>
+          <div lang="en"><a href="https://doi.org/10.1016/j.dyepig.2025.113201">Near-infrared fluorescent probe based on aggregation-induced emission for in vivo viscosity imaging <svg aria-hidden="true" class="icon"><use href="#i-external"/></svg></a>
+          <small>Dyes and Pigments · 10.1016/j.dyepig.2025.113201</small></div>
+        </div>
+        
+      
+        
+        
+        <div class="m-paper">
+          <a class="text-link" href="tasks.html?id=T39">T39 <svg aria-hidden="true" class="icon"><use href="#i-right"/></svg></a>
+          <div lang="en"><a href="https://doi.org/10.1016/j.cclet.2025.111220">Fluorescent probes reveal the differential impact of ferroptosis inhibition on drug-induced liver and kidney injury <svg aria-hidden="true" class="icon"><use href="#i-external"/></svg></a>
+          <small>Chinese Chemical Letters · 10.1016/j.cclet.2025.111220</small></div>
+        </div>
+        
+      
+        
+        
+        <div class="m-paper">
+          <a class="text-link" href="tasks.html?id=T40">T40 <svg aria-hidden="true" class="icon"><use href="#i-right"/></svg></a>
+          <div lang="en"><a href="https://doi.org/10.1016/j.dyepig.2025.113288">Symmetric azobenzene-substituted diketopyrrolopyrroles dyes as acid-base switchable molecular-probe for colorimetric paper-based sensors <svg aria-hidden="true" class="icon"><use href="#i-external"/></svg></a>
+          <small>Dyes and Pigments · 10.1016/j.dyepig.2025.113288</small></div>
+        </div>
+        </details>
+      
+    </div>
+  </section>
+</div>
+</main>
+<footer class="tb-foot">
+ <div><a href="methods.html#sources">文献与数据</a> / <a href="https://github.com/lfy-123/ChemScientistBench/blob/v1.0.0/docs/zh/README.md">项目文档</a> / <a href="downloads.html">下载</a> / <a href="https://github.com/lfy-123/ChemScientistBench/blob/v1.0.0/LICENSE">MIT</a></div>
+ <button class="to-top">回到顶部 <svg aria-hidden="true" class="icon"><use href="#i-asc"/></svg></button>
+</footer>
+</body></html>
