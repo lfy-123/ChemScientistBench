@@ -59,13 +59,13 @@
 </a>
 </p>
 
-[完整成绩](docs/zh/results.md) · [评分方法](docs/zh/grading.md) · [逐项评分表（Excel）](https://huggingface.co/datasets/lfy-hg/ChemScientistBench-results/resolve/main/ChemScientistBench_Supplementary_Data_1.xlsx?download=true) · [研究报告](#reports)
+[完整成绩](docs/zh/results.md) · [裁判间平均标准差（CSV）](docs/mean_judge_sd.csv) · [评分方法](docs/zh/grading.md) · [逐项评分表（Excel）](https://huggingface.co/datasets/lfy-hg/ChemScientistBench-results/resolve/main/ChemScientistBench_Supplementary_Data_1.xlsx?download=true) · [研究报告](#reports)
 
 <a id="findings"></a>
 
 ## 📊 主要发现
 
-- **自主科研。** 在参与评估的 14 个智能体中，Claude Opus-5.5 的 40 题均分最高，为 **64.67/100**。[查看论文图表](assets/autonomous-research.png)。
+- **自主科研。** 在参与评估的 14 个智能体中，Claude Opus-5.5 的 40 题均分最高，为 **64.67/100**，裁判间平均标准差为 **8.68**。[查看论文图表](assets/autonomous-research.png)。
 - **方法引导。** 参加两种模式评估的 6 个智能体均有提升，平均分从 **40.21 提高到 49.42（+9.21）**。自主科研排名前三的智能体未参加方法引导评估。[查看哪些评分项有改善](assets/method-guidance.png)。
 - **计算作业成功率与科学得分。** 按 560 份自主科研报告分别统计，计算作业成功率平均为 **82.45%**，与科学得分仅呈弱相关（Spearman ρ = 0.22）。
 - **均分接近，擅长的问题却不同。** 在自主科研模式下，DeepSeek-v4.1-flash 和 Qwen4-max 的均分分别为 **51.82** 和 **51.70**，仅差 **0.12 分**。逐题比较，两者分差的绝对值平均为 **17.39 分**。
@@ -252,7 +252,7 @@ bash scripts/run_main40.sh --mode autonomous_research \
 
 | 资源 | 内容 | 下载 |
 | :--- | :--- | :--- |
-| 补充数据 1（Supplementary Data 1） | 逐题和逐项成绩、各位裁判的评分及专家评分 | [Excel · 1.08 MB](https://huggingface.co/datasets/lfy-hg/ChemScientistBench-results/resolve/main/ChemScientistBench_Supplementary_Data_1.xlsx?download=true) |
+| 补充数据 1（Supplementary Data 1） | 逐题和逐项成绩、各位裁判的评分及专家评分 | [Excel](https://huggingface.co/datasets/lfy-hg/ChemScientistBench-results/resolve/main/ChemScientistBench_Supplementary_Data_1.xlsx?download=true) |
 | 智能体研究报告与计算证据 | 被评估智能体提交的 960 份研究报告、结构化结果及相关计算文件 | [ZIP · 2.72 GB](https://huggingface.co/datasets/lfy-hg/ChemScientistBench-results/resolve/main/ChemScientistBench-results.zip?download=true) |
 
 排行榜采用 **560 份自主科研报告** 和 **240 份方法引导报告**。压缩包另含 **160 份补充报告**，全部解压后约占 22.5 GB。

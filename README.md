@@ -59,13 +59,13 @@ The leaderboard ranks agents by their mean **autonomous research (AR)** score ac
 </a>
 </p>
 
-[Full results](docs/results.md) · [How scoring works](docs/grading.md) · [Detailed scores (Excel)](https://huggingface.co/datasets/lfy-hg/ChemScientistBench-results/resolve/main/ChemScientistBench_Supplementary_Data_1.xlsx?download=true) · [Reports](#reports)
+[Full results](docs/results.md) · [Mean judge SD (CSV)](docs/mean_judge_sd.csv) · [How scoring works](docs/grading.md) · [Detailed scores (Excel)](https://huggingface.co/datasets/lfy-hg/ChemScientistBench-results/resolve/main/ChemScientistBench_Supplementary_Data_1.xlsx?download=true) · [Reports](#reports)
 
 <a id="findings"></a>
 
 ## 📊 Key Findings
 
-- **Autonomous research.** Claude Opus-5.5 led the 14 agents with **64.67/100** across the 40 questions. [View the full figure](assets/autonomous-research.png).
+- **Autonomous research.** Claude Opus-5.5 led the 14 agents with **64.67/100** across the 40 questions (mean judge SD: **8.68**). [View the full figure](assets/autonomous-research.png).
 - **Method guidance.** All six agents tested in both modes improved. Their mean rose from **40.21 to 49.42 (+9.21)**. The top three AR agents were not tested with guidance. [See where the gains came from](assets/method-guidance.png).
 - **Job success and scientific scores.** Across the 560 AR reports, the mean fraction of jobs that finished normally per report was **82.45%**. Its correlation with scientific scores was weak (Spearman ρ = 0.22).
 - **Similar averages can hide different strengths.** DeepSeek-v4.1-flash and Qwen4-max averaged **51.82** and **51.70** in AR. Their scores differed by just **0.12** overall, but by **17.39 points** on average in absolute terms across individual questions.
@@ -252,7 +252,7 @@ Find the `paper_id` in the [task index](tasks/TASK_IDS.md) and replace the value
 
 | Resource | Contents | Download |
 | :--- | :--- | :--- |
-| Supplementary Data 1 | Scores by task and criterion, individual judges’ scores and expert assessments | [Excel · 1.08 MB](https://huggingface.co/datasets/lfy-hg/ChemScientistBench-results/resolve/main/ChemScientistBench_Supplementary_Data_1.xlsx?download=true) |
+| Supplementary Data 1 | Scores by task and criterion, individual judges’ scores and expert assessments | [Excel](https://huggingface.co/datasets/lfy-hg/ChemScientistBench-results/resolve/main/ChemScientistBench_Supplementary_Data_1.xlsx?download=true) |
 | Agent reports and computational evidence | 960 research reports, structured results and supporting calculation files submitted by the evaluated agents | [ZIP · 2.72 GB](https://huggingface.co/datasets/lfy-hg/ChemScientistBench-results/resolve/main/ChemScientistBench-results.zip?download=true) |
 
 The leaderboard uses **560 autonomous** and **240 method-guided** reports. The archive includes **160 supplementary reports** and takes about 22.5 GB to extract.

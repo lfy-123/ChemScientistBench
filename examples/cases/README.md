@@ -62,7 +62,7 @@ After four hours, catalyst A gave **76% yield** and B gave **39%**. All three ag
 
 ### Check the numbers
 
-[Supplementary Data 1 (Excel, 1.08 MB)](https://huggingface.co/datasets/lfy-hg/ChemScientistBench-results/resolve/main/ChemScientistBench_Supplementary_Data_1.xlsx?download=true) contains all five scores. Filter by task ID, agent and `Autonomous research` in **S4 Autonomous Research** for totals, **S5 Resource Use** for job counts and **Criterion Scores (Three Judges)** for individual scores. The A/B column above sums the two `axial_activity_contrast` criteria.
+[Supplementary Data 1 (Excel)](https://huggingface.co/datasets/lfy-hg/ChemScientistBench-results/resolve/main/ChemScientistBench_Supplementary_Data_1.xlsx?download=true) contains all five scores. Filter by task ID, agent and `Autonomous research` in **S4 Autonomous Research** for totals, **S5 Resource Use** for job counts and **Criterion Scores (Three Judges)** for individual scores. The A/B column above sums the two `axial_activity_contrast` criteria.
 
 To find the original reports in the [ZIP archive](../../README.md#reports), filter `results/reading_index.csv` by `task` and `model`, then open the `read` path under `results/`. For the T08 comparison, select `gpt-6.1-sol` with `condition = autonomous_research_medium` and search the report for `4.889`.
 

@@ -62,7 +62,7 @@
 
 ### 如何核对分数
 
-单独下载[补充数据 1（Excel，1.08 MB）](https://huggingface.co/datasets/lfy-hg/ChemScientistBench-results/resolve/main/ChemScientistBench_Supplementary_Data_1.xlsx?download=true)，按题号、智能体和 `Autonomous research` 筛选。在 **S4 Autonomous Research** 查看总分，在 **S5 Resource Use** 查看作业数，在 **Criterion Scores (Three Judges)** 查看逐项评分。T08 表中的 A/B 对比分数为两个 `axial_activity_contrast` 评分项之和。
+单独下载[补充数据 1（Excel）](https://huggingface.co/datasets/lfy-hg/ChemScientistBench-results/resolve/main/ChemScientistBench_Supplementary_Data_1.xlsx?download=true)，按题号、智能体和 `Autonomous research` 筛选。在 **S4 Autonomous Research** 查看总分，在 **S5 Resource Use** 查看作业数，在 **Criterion Scores (Three Judges)** 查看逐项评分。T08 表中的 A/B 对比分数为两个 `axial_activity_contrast` 评分项之和。
 
 如需核对原文，解压[报告与计算证据压缩包](../../README_zh.md#reports)，在 `results/reading_index.csv` 中按 `task` 和 `model` 筛选，从 `results/` 目录打开 `read` 列对应的文件。例如，查找 T08 中 `gpt-6.1-sol` 的报告时，选择 `condition = autonomous_research_medium`，在报告中搜索 `4.889` 即可定位结合自由能差。
 

@@ -18,4 +18,6 @@ For example, [T03](tasks.md#how-t03-is-scored) asks the agent to connect competi
 
 The judge reads the anonymized report first and checks the structured results and calculation files when evidence is unclear, missing or contradictory. It does not rerun calculations. A failed grading attempt leaves a submission unscored.
 
+**Mean judge SD in the study.** Each judge rated a report three times. For Claude Opus-5.5 on T03, the three judge means were 86.50, 86.83 and 89.67. Their mean was 87.67 and their sample SD was 1.74. For each agent and condition, the [results table](results.md#scores-by-research-mode) reports the arithmetic mean of the 40 task SDs. Values are rounded only for display.
+
 [Grading and recovery](../evaluation/scoring/README.md) · [Read a submitted report](../examples/sample_report/report.md)

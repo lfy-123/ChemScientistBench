@@ -14,7 +14,7 @@ Allow about 22.5 GB for the extracted files. To [grade a submission](run.md#grad
 
 ## Find a score
 
-[Download Supplementary Data 1 (Excel, 1.08 MB)](https://huggingface.co/datasets/lfy-hg/ChemScientistBench-results/resolve/main/ChemScientistBench_Supplementary_Data_1.xlsx?download=true) without the report archive. To check the 29.20 score on T22, filter the research sheets by `Task ID = T22`, `Agent = MiniMax-M3` and `Research mode = Autonomous research`.
+[Download Supplementary Data 1 (Excel)](https://huggingface.co/datasets/lfy-hg/ChemScientistBench-results/resolve/main/ChemScientistBench_Supplementary_Data_1.xlsx?download=true) without the report archive. To check the 29.20 score on T22, filter the research sheets by `Task ID = T22`, `Agent = MiniMax-M3` and `Research mode = Autonomous research`.
 
 | Worksheet | What to look for |
 | --- | --- |
@@ -29,28 +29,36 @@ Allow about 22.5 GB for the extracted files. To [grade a submission](run.md#grad
 
 Each score averages 40 questions. All 14 agents completed autonomous research (AR). A dash indicates that the agent did not participate in the method-guided (MG) study.
 
-| Agent | AR | MG | MG − AR |
-|---|---:|---:|---:|
-| Claude Opus-5.5 | **64.67** | – | – |
-| GPT-6-astra | 62.29 | – | – |
-| GPT-6.1-sol | 60.96 | – | – |
-| DeepSeek-v4.1-flash | 51.82 | **63.16** | +11.34 |
-| Qwen4-max | 51.70 | – | – |
-| Qwen3.8-flash | 50.03 | 53.18 | +3.15 |
-| Nex-N2.6 | 45.72 | 56.83 | +11.11 |
-| MiniMax-M3 | 43.23 | – | – |
-| MiniMax-M3.1-Flash | 40.89 | 50.46 | +9.57 |
-| GLM-5.3 | 37.90 | – | – |
-| Kimi-K3.1-pro | 34.44 | – | – |
-| Gemini-3.8-flash | 30.97 | 39.02 | +8.05 |
-| GLM-5.3-flash | 21.81 | 33.86 | **+12.05** |
-| DeepSeek-v4-pro | 13.54 | – | – |
+| Agent | AR | MG | MG − AR | AR mean SD | MG mean SD |
+|---|---:|---:|---:|---:|---:|
+| Claude Opus-5.5 | **64.67** | – | – | 8.68 | – |
+| GPT-6-astra | 62.29 | – | – | 3.93 | – |
+| GPT-6.1-sol | 60.96 | – | – | 5.24 | – |
+| DeepSeek-v4.1-flash | 51.82 | **63.16** | +11.34 | 10.76 | 9.82 |
+| Qwen4-max | 51.70 | – | – | 11.05 | – |
+| Qwen3.8-flash | 50.03 | 53.18 | +3.15 | 12.12 | 11.75 |
+| Nex-N2.6 | 45.72 | 56.83 | +11.11 | 11.11 | 11.50 |
+| MiniMax-M3 | 43.23 | – | – | 9.60 | – |
+| MiniMax-M3.1-Flash | 40.89 | 50.46 | +9.57 | 9.35 | 11.57 |
+| GLM-5.3 | 37.90 | – | – | 12.33 | – |
+| Kimi-K3.1-pro | 34.44 | – | – | 8.38 | – |
+| Gemini-3.8-flash | 30.97 | 39.02 | +8.05 | 9.93 | 11.14 |
+| GLM-5.3-flash | 21.81 | 33.86 | **+12.05** | 11.08 | 11.68 |
+| DeepSeek-v4-pro | 13.54 | – | – | 5.21 | – |
+
+**Mean SD measures disagreement among judges on the same report.** Average each judge’s three ratings, then take the sample standard deviation of the three judge means (denominator 2). Average these 40 task SDs arithmetically, rounding only for display. This measures neither score variation across tasks nor a confidence interval for the mean.
+
+[All 24 conditions (CSV)](mean_judge_sd.csv) · [Recompute from raw ratings](../scripts/mean_judge_sd.py). Repeat runs and High reasoning effort are summarized separately.
+
+```bash
+uv run scripts/mean_judge_sd.py ChemScientistBench_Supplementary_Data_1.xlsx
+```
 
 ## Study figures and analysis
 
 [![Figure 5a. Scientific score in blue, model responses in green and effective research hours in orange, averaged over 40 questions per agent.](../assets/figure-5a.svg)](../assets/autonomous-research.png)
 
-*Figure 5a. Error bars show variation among judges’ scores. Select the chart to view the full figure.*
+*Figure 5a. Error bars show the mean scientific score ± mean judge SD. Select the chart to view the full figure.*
 
 [**Autonomous research**](../assets/autonomous-research.png) · Mean scientific scores ranged from **13.54 to 64.67** out of 100. Across the 560 AR reports, the fraction of jobs that finished normally per report averaged **82.45%** and showed a weak positive correlation with scientific score (Spearman ρ = 0.22).
 
