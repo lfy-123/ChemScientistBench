@@ -17,21 +17,28 @@ def session_home(runner):
     return runner_store(runner).directory / "antigravity_home"
 
 
-def prepare(runner, env):
-    from chemistry_toolbox.src.recovery_io import atomic_json
-    from .recovery import runner_store, RunRecoveryError
-    key = env.get("RCB_ANTIGRAVITY_API_KEY") or env.get("GEMINI_API_KEY")
+def validate_provider(runner, env, store):
+    from .recovery import RunRecoveryError
+    key = env.get("CSB_ANTIGRAVITY_API_KEY") or env.get("GEMINI_API_KEY")
     if not key:
-        raise ValueError("Antigravity requires RCB_ANTIGRAVITY_API_KEY or GEMINI_API_KEY")
-    base = env.get("RCB_ANTIGRAVITY_BASE_URL") or env.get("GOOGLE_GEMINI_BASE_URL", "https://generativelanguage.googleapis.com")
+        raise ValueError("Antigravity requires CSB_ANTIGRAVITY_API_KEY or GEMINI_API_KEY")
+    base = env.get("CSB_ANTIGRAVITY_BASE_URL") or env.get("GOOGLE_GEMINI_BASE_URL", "https://generativelanguage.googleapis.com")
     url = urlsplit(base)
     if url.scheme not in {"http", "https"} or not url.netloc or url.username or url.password or url.query or url.fragment:
         raise ValueError("Antigravity base URL must be HTTP(S) without embedded credentials or query parameters")
-    store = runner_store(runner)
     provider = {"model": runner.antigravity_model, "base_url": base, "auth_type": "gemini-api-key", "reasoning_effort": runner.antigravity_effort}
     saved = store.get_record("antigravity", "provider")
     if saved is not None and saved != provider:
         raise RunRecoveryError("antigravity_provider_configuration_drift")
+    return provider, key
+
+
+def prepare(runner, env):
+    from chemistry_toolbox.src.recovery_io import atomic_json
+    from .recovery import runner_store
+    store = runner_store(runner)
+    provider, key = validate_provider(runner, env, store)
+    base = provider["base_url"]
     store.put_record("antigravity", "provider", provider, immutable=True)
     home = session_home(runner)
     directory = home / ".gemini"
@@ -59,12 +66,12 @@ def prepare(runner, env):
     # Host settings, plugins, credentials and unrelated provider configuration
     # must not leak into this run. The sandbox mounts only this dedicated home.
     for name in list(env):
-        if name.startswith(("GEMINI_", "GOOGLE_", "AGY_", "ANTIGRAVITY_", "RCB_CODEX_", "OPENAI_", "ANTHROPIC_", "NODE_")) or any(
+        if name.startswith(("GEMINI_", "GOOGLE_", "AGY_", "ANTIGRAVITY_", "CSB_CODEX_", "OPENAI_", "ANTHROPIC_", "NODE_")) or any(
                 word in name.upper() for word in ("JUDGE", "SCORER", "EVALUATOR")):
             env.pop(name, None)
-    env.update(GEMINI_API_KEY=key, GOOGLE_GEMINI_BASE_URL=base, RCB_ANTIGRAVITY_HOME=str(home))
+    env.update(GEMINI_API_KEY=key, GOOGLE_GEMINI_BASE_URL=base, CSB_ANTIGRAVITY_HOME=str(home))
     runner._antigravity_endpoint = (base, key)
-    env.pop("RCB_ANTIGRAVITY_API_KEY", None)
+    env.pop("CSB_ANTIGRAVITY_API_KEY", None)
     if runner.auto_compact_token_limit is not None:
         # The gateway enforces the requested lower threshold using countTokens;
         # the native ceiling remains a second line of protection.
@@ -260,11 +267,11 @@ def capture(runner, event):
                 "session_id": runner._resume_session_id, "attempt_id": runner.attempt_id})
         runner.final_message_path.parent.mkdir(parents=True, exist_ok=True)
         runner.final_message_path.write_text(str(result.get("response") or ""))
-        return {**event, "_rcb_provider": "antigravity", "_rcb_historical_error": bool(stale),
+        return {**event, "_csb_provider": "antigravity", "_csb_historical_error": bool(stale),
                 "type": "turn.completed" if success else "turn.failed",
                 "error": None if success else {"code": result.get("finished_reason"),
                     "message": str(result.get("error") or result.get("status") or "Antigravity failed")}}
-    return {**event, "_rcb_provider": "antigravity",
+    return {**event, "_csb_provider": "antigravity",
             **({"type": "item.updated"} if step else {"type": "turn.started"} if kind == "init" else {})}
 
 

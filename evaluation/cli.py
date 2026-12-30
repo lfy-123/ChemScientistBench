@@ -15,9 +15,6 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-import yaml
-
-
 from .execution.progress import progress_timestamp
 from .execution.runner import TaskRunner
 from .execution.provider_errors import normalize_error
@@ -54,7 +51,7 @@ def _log(message: str, *, stream=None) -> None:
     """Print one timestamped batch-level line."""
 
     print(
-        f"[RCB][{progress_timestamp()}][BATCH] {message}",
+        f"[CSB][{progress_timestamp()}][BATCH] {message}",
         file=stream if stream is not None else sys.stdout,
         flush=True,
     )
@@ -97,7 +94,7 @@ def _write_batch_report(batch_dir: Path, rows: list[dict[str, Any]], config: dic
         "completed": sum(row.get("status") == "completed" for row in rows),
         "failed": sum(row.get("status") == "failed" for row in rows),
         **{state: sum(row.get("status") == state for row in rows) for state in (
-            "suspended_infrastructure", "recovery_blocked", "cancelled", "budget_exhausted")},
+            "preflight_failed", "suspended_infrastructure", "recovery_blocked", "cancelled", "budget_exhausted")},
         "scored": len(scores),
         "score_coverage": {"scored": len(scores), "total": len(rows)},
         "evaluation_states": dict(Counter(row.get("evaluation_status", "not_started") for row in rows)),
@@ -120,6 +117,8 @@ def _write_batch_report(batch_dir: Path, rows: list[dict[str, Any]], config: dic
         f"- Runs: {summary['runs']}",
         f"- Completed: {summary['completed']}",
         f"- Failed: {summary['failed']}",
+        f"- Preflight failed: {summary['preflight_failed']}",
+        f"- Cancelled: {summary['cancelled']}",
         f"- Scored: {summary['scored']}/{summary['runs']}",
         f"- Unscored reasons: {json.dumps(summary['unscored_reasons'], ensure_ascii=False)}",
         f"- Mean score: {summary['mean_score'] if summary['mean_score'] is not None else 'N/A'}",
@@ -145,9 +144,12 @@ def _write_batch_report(batch_dir: Path, rows: list[dict[str, Any]], config: dic
     return markdown_path
 
 
-def run_eval(config_path: Path, *, dry_run: bool = False, no_score: bool = False, check_harness: bool = False, resume: bool | None = None,
+def run_eval(config_path: Path | dict, *, dry_run: bool = False, no_score: bool = False, check_harness: bool = False, resume: bool | None = None,
              agent_key: str | None = None, resume_policy: dict | None = None) -> int:
-    config = load_yaml(config_path)
+    if isinstance(config_path, dict):
+        config, config_dir, config_source = config_path, PROJECT_ROOT, config_path["name"]
+    else:
+        config, config_dir, config_source = load_yaml(config_path), config_path.resolve().parent, str(config_path)
     if resume_policy:
         config["resume_policy"] = {**config.get("resume_policy", {}), **resume_policy}
     if agent_key is not None:
@@ -161,11 +163,13 @@ def run_eval(config_path: Path, *, dry_run: bool = False, no_score: bool = False
     from .agent_plugins.registry import AgentConfigError, resolve_agent_definitions
     from .repository import TaskRepositoryError
     try:
-        registry = resolve_agent_definitions(config, config_dir=config_path.resolve().parent)
-        task_repository = resolve_task_repository(config, config_dir=config_path.resolve().parent)
+        registry = resolve_agent_definitions(config, config_dir=config_dir)
+        task_repository = resolve_task_repository(config, config_dir=config_dir)
         specs = resolve_specs(config, agent_registry=registry, task_repository=task_repository)
     except (AgentConfigError, TaskRepositoryError) as exc:
         raise EvalConfigError(str(exc)) from exc
+    if not specs:
+        raise EvalConfigError("No runs selected; check tasks, task roots and agents")
     workers = int(config.get("max_concurrent_runs", 1))
     if workers < 1:
         raise EvalConfigError("max_concurrent_runs must be >= 1")
@@ -317,7 +321,7 @@ def run_eval(config_path: Path, *, dry_run: bool = False, no_score: bool = False
                 "provider_diagnostics": getattr(exc, "diagnostics", getattr(runner, "_provider_diagnostics", None))}
 
     from chemistry_toolbox.src.recovery_io import atomic_json
-    atomic_json(batch_dir / "planned_runs.json", {"created_at": datetime.now(timezone.utc).isoformat(), "config_source": str(config_path), "phase": "preflight", "api_verified": False, "runs": [vars(spec) for spec in specs]})
+    atomic_json(batch_dir / "planned_runs.json", {"created_at": datetime.now(timezone.utc).isoformat(), "config_source": config_source, "phase": "preflight", "api_verified": False, "runs": [vars(spec) for spec in specs]})
     def run_one(spec: RunSpec) -> dict[str, Any]:
         runner = None
         try:
@@ -383,7 +387,8 @@ def run_eval(config_path: Path, *, dry_run: bool = False, no_score: bool = False
             _log(f"Run directory: {runner.workspace}")
             if runner.recovery_enabled:
                 from .execution.recovery import runner_store
-                runner_store(runner).put_record("batch", "origin", {"directory": str(batch_dir), "config": config}, immutable=True)
+                runner_store(runner).put_record("batch", "origin", {
+                    "directory": str(batch_dir), "config": config, "repeat": spec.repeat}, immutable=True)
             meta = runner.run()
             score_result = {}
             if meta.get("status") == "completed" and judge["enabled"] and not stop_requested.is_set():
@@ -413,6 +418,9 @@ def run_eval(config_path: Path, *, dry_run: bool = False, no_score: bool = False
         finally:
             if runner in active:
                 active.remove(runner)
+            if store := getattr(runner, "_execution_store", None):
+                from chemistry_toolbox.src.research_time import close
+                close(store)
 
     rows: list[dict[str, Any]] = []
     try:
@@ -523,7 +531,6 @@ def main(argv: list[str] | None = None) -> int:
                       + (['--no-score'] if args.no_score else [])
                       + [v for k in policy_overrides(args) for v in ['--resume-' + k.replace('_', '-'), str(policy_overrides(args)[k])]])
 
-    temporary: Path | None = None
     if args.config:
         if args.paper_id is not None or args.task_type is not None:
             parser.error("CONFIG selects its own tasks; do not combine it with --paper-id or --task-type")
@@ -531,25 +538,8 @@ def main(argv: list[str] | None = None) -> int:
     elif args.paper_id and args.task_type and args.agent:
         if args.agent not in AGENT_PRESETS:
             parser.error("custom agents require a CONFIG containing agent_definitions")
-        tmp = PROJECT_ROOT / ".cache/tmp"
-        tmp.mkdir(parents=True, exist_ok=True)
-        temporary = tmp / f".single_run_config_{uuid.uuid4().hex[:8]}.yaml"
-        temporary.write_text(
-            yaml.safe_dump(
-                {
-                    "name": "single_run",
-                    "agents": [args.agent],
-                    "tasks": [
-                        {"paper_id": args.paper_id, "task_type": args.task_type}
-                    ],
-                    "repeats": 1,
-                    "max_concurrent_runs": 1,
-                    "judge": {"enabled": not args.no_score},
-                }
-            ),
-            encoding="utf-8",
-        )
-        config_path = temporary
+        config_path = {"name": "single_run", "agents": [args.agent],
+                       "tasks": [{"paper_id": args.paper_id, "task_type": args.task_type}]}
     else:
         parser.error(
             "provide CONFIG or --paper-id, --task-type and --agent"
@@ -561,9 +551,6 @@ def main(argv: list[str] | None = None) -> int:
     except EvalConfigError as exc:
         _log(f"Configuration error: {exc}", stream=sys.stderr)
         return 2
-    finally:
-        if temporary is not None:
-            temporary.unlink(missing_ok=True)
 
 
 if __name__ == "__main__":

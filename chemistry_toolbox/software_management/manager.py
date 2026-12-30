@@ -81,7 +81,7 @@ class SoftwareManager:
         manifests = [self.manifest(software_id)] if software_id else self.catalog.values()
         result = []
         for manifest in manifests:
-            installation = within(self.root, manifest.installation_path)
+            installation = manifest.installation_target(self.root)
             result.append(
                 {
                     "software_id": manifest.software_id,
@@ -98,7 +98,7 @@ class SoftwareManager:
 
     def install(self, software_id: str, *, package: str | Path | None = None) -> dict[str, Any]:
         manifest = self.manifest(software_id)
-        destination = within(self.root, manifest.installation_path)
+        destination = manifest.installation_target(self.root)
         if destination.is_dir():
             verification = verify_manifest(self.root, manifest)
             return {"status": "already_installed", "verification": verification}

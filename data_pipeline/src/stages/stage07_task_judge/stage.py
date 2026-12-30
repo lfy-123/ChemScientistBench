@@ -35,23 +35,18 @@ from src.contracts import (
     record_header,
     safe_component,
     write_json,
-    write_jsonl,
 )
 from src.core.concurrency import ordered_parallel_map
 from src.stages.pdf_layout import install_document_query_tool
 from src.stages.phase_gate import install_phase_gate_tool, snapshot_sha256
 from src.stages.stage07_task_judge.package import preflight_release_validator
-from src.stages.stage07_task_judge.prompts import (
-    STAGE07_AUDIT_PROMPT_VERSION,
-    final_task_audit_instructions,
-)
+from src.stages.stage07_task_judge.prompts import final_task_audit_instructions
 from src.stages.stage07_task_judge.validation import (
     APPROVED_AUDIT_DECISIONS,
     external_audit_gate,
     validate_audit_receipt,
 )
 
-STAGE07_IMPLEMENTATION_VERSION = "author-computation-stage07/v7-chemistry-scope-20261103"
 STAGE07_DIRECTORY = "stage_07_task_audit"
 ELIGIBLE_STAGE06_DECISIONS = {"provisional_constructed"}
 
@@ -308,10 +303,8 @@ def _run_stage07_mode(*, build_records, config, model, workspace: Path, run_id: 
     records = ordered_parallel_map(audit, eligible, max_workers=int(config.get("workers", 1)))
     for record in records:
         record["task_type"] = mode
-    write_jsonl(stage_root / "audit_results.jsonl", records)
     summary = {
         **record_header(run_id=run_id, stage="stage07"),
-        "implementation_version": STAGE07_IMPLEMENTATION_VERSION,
         "papers": len(records),
         "approved": sum(row.get("decision") == "approved" for row in records),
         "approved_with_repairs": sum(
@@ -342,7 +335,6 @@ def _run_stage07_mode(*, build_records, config, model, workspace: Path, run_id: 
         ),
         "fallback_used": any(bool(row.get("fallback_used")) for row in records),
     }
-    write_json(stage_root / "stage_summary.json", summary)
     return {"records": records, "summary": summary}
 
 
@@ -363,7 +355,6 @@ def _run_audit_agent(
         {
             "candidate": str(candidate),
             "source": str(source),
-            "prompt": STAGE07_AUDIT_PROMPT_VERSION,
             "schema": canonical_hash(STAGE07_SINGLE_MODE_AUDIT_SCHEMA),
             "model": harness.model,
         }
@@ -392,8 +383,8 @@ def _run_audit_agent(
     (workspace / "inputs" / "tools").mkdir(parents=True)
     install_phase_gate_tool(workspace / "inputs" / "tools")
     install_document_query_tool(workspace / "inputs" / "tools")
-    from src.stages.task_pair import method_guided_text
-    (workspace / "inputs" / "paired_method_guided_preview.md").write_text(method_guided_text(blind_target))
+    from src.stages.task_pair import write_method_guided
+    write_method_guided(blind_target, workspace / "inputs" / "paired_method_guided_preview")
     (workspace / "outputs").mkdir()
     # Seed the writable audit tree before the Agent starts.  The Agent edits
     # this copy in place; it never needs broad deletion permissions or a
@@ -430,7 +421,7 @@ def _run_audit_agent(
                          in public_file_rows(reviewed_root)],
         "public_tree_hash": blind_review["public_tree_hash"],
         "private_metadata": [f"inputs/candidate/{mode}/task_info.json"],
-        "release_projection": "Only task.md, submission_guide.md, submission_schema.json and data/ are copied to agent_input; task_info.json stays outside agent_input.",
+        "release_projection": "Copy task.md, submission_guide.md, submission_schema.json, data/ and (only in method_guided) computational_route.md to agent_input; task_info.json stays outside agent_input.",
     })
     make_read_only(workspace / "inputs")
     source_snapshot_hash = snapshot_sha256(workspace / "inputs" / "source")
@@ -463,24 +454,24 @@ def _run_audit_agent(
         int(config.get("audit_repair_finalization_reserve", 16)),
         max(0, tool_budget - 1),
     )
+    instructions = (
+        final_task_audit_instructions(
+            paper_id=paper_id,
+            source_snapshot_hash=source_snapshot_hash,
+            max_tool_calls=tool_budget,
+        )
+        + recovery_suffix
+    )
     request = AgentRunRequest(
         phase="final_task_scientific_audit",
         record_id=paper_id,
         workspace=workspace,
-        instructions=(
-            final_task_audit_instructions(
-                paper_id=paper_id,
-                source_snapshot_hash=source_snapshot_hash,
-                max_tool_calls=tool_budget,
-            )
-            + recovery_suffix
-        ),
+        instructions=instructions,
         output_schema=terminal_schema,
-        prompt_version=STAGE07_AUDIT_PROMPT_VERSION,
         timeout_seconds=int(config.get("timeout_seconds", 7200)),
         metadata={
             "paper_id": paper_id,
-            "input_fingerprint": fingerprint,
+            "input_fingerprint": input_fingerprint([fingerprint, instructions]),
             "source_snapshot_hash": source_snapshot_hash,
             "max_tool_calls": tool_budget,
             "finalization_reserve": finalization_reserve,
@@ -493,9 +484,6 @@ def _run_audit_agent(
             ),
             "first_milestone_files": ["audit_receipt.json"],
             "activity_path": "_agent_activity.json",
-            # Stage07 audits an already materialized task tree in place.  The
-            # terminal receipt is part of the file-first control plane; the
-            # retired structured/inline compiler protocol is not configured.
             "file_first_artifact_path": "outputs",
             "file_first_required_files": [],
             "file_first_completion_variants": [

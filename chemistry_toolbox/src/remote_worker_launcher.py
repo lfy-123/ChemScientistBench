@@ -120,11 +120,11 @@ def main() -> int:
     try:
         from .sandbox import calculation
         from .catalog import action_specs
-        workspace = Path(environment.get('RESEARCHCHEMBENCH_WORKSPACE') or environment['RESEARCHCHEM_MCP_WORKSPACE'])
+        workspace = Path(environment.get('CSB_WORKSPACE') or environment['CSB_MCP_WORKSPACE'])
         sandbox = calculation([str(runtime_python), '-m', 'chemistry_toolbox.src.worker_launcher'],
-            runtime=environment['RESEARCHCHEM_BACKEND_RUNTIME'], cwd=workspace, env=environment, backend_id=payload['backend_id'],
+            runtime=environment['CSB_BACKEND_RUNTIME'], cwd=workspace, env=environment, backend_id=payload['backend_id'],
             network=action_specs()[payload['action_id']].requires_network,
-            cpu_ids=[int(v) for v in environment.get('RESEARCHCHEM_WORKER_CPU_IDS', '').split(',') if v],
+            cpu_ids=[int(v) for v in environment.get('CSB_WORKER_CPU_IDS', '').split(',') if v],
             writable=[workspace / 'outputs', scratch_directory])
         process = subprocess.Popen(
             sandbox.command(),
@@ -166,7 +166,7 @@ def main() -> int:
     result.setdefault("worker_returncode", returncode)
     provenance = dict(result.get("provenance") or {})
     provenance["scratch_isolation"] = environment.get(
-        "RESEARCHCHEM_DISTRIBUTED_SCRATCH_ISOLATION",
+        "CSB_DISTRIBUTED_SCRATCH_ISOLATION",
         "worker_local_ephemeral",
     )
     result["provenance"] = provenance

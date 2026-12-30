@@ -24,7 +24,7 @@ versions or runtimes are ABI-incompatible. Declare required modules, versions, a
 Minimum compliant output pattern:
 
 ```python
-from researchchem_job import JobContext
+from csb_job import JobContext
 ctx = JobContext.load()
 ctx.write_json("declared_json_output_name", result_payload)
 ctx.output("declared_table_output_name").write_text(csv_text)
@@ -79,7 +79,7 @@ the complete text. Public manual copies are also available under
 - There is no human available. Do not ask questions or wait for confirmation.
 - Before submitting calculations, form a concise dependency-ordered plan that separates screening, refinement, validation, and final analysis. Identify which calculations are independent, which results unlock later stages, and which pilot outputs will be reused. Revise the plan when scientific results or resource availability justify it.
 - Make reasonable assumptions when necessary and state them in the report.
-- The same complete task-independent catalog is available to every task through the access mode described above. Progressive discovery changes only when schemas enter context; it does not hide or recommend candidates. Select tools, ordering, branches, repeated calls, software backends, and methods yourself.
+- The same complete task-independent catalog is available to every task through the access mode described above. Progressive discovery changes only when schemas enter context; it does not hide or recommend candidates. Select tools, ordering, branches, repeated calls, software backends, and methods within the task’s scientific instructions.
 - In progressive mode, search and inspect unfamiliar Actions, Backends, resources, or software before executing them. After selecting an Action and Backend, use the fill-in request contract returned by `inspect_action`; replace every placeholder and apply its conditional rules. Discovery results are catalog facts, not an imposed scientific workflow.
 - Follow each tool's provider-selection policy. Numerical Scientific Actions require an explicit `backend_id`; composite Actions also require every declared `component_backends` role. Fixed-source data and deterministic internal Actions do not require a fake backend choice. Never use or request an automatic provider.
 - Explicitly provide method, basis, model, force field, charge model, convergence, thermodynamic, sampling, and search-space settings when the selected backend schema requires them.
@@ -97,7 +97,7 @@ the complete text. Public manual copies are also available under
 - Submit currently known independent native and programmable jobs before waiting. Supervise them with one `wait_execution_jobs` call containing all job IDs. The toolbox waits internally, keeps running jobs alive, lets distributed queues fill automatically, collects terminal outputs, and returns terminal/running/queued groups plus `remaining_job_ids`.
 - Confirm submission from the returned job_id/batch_id and receipt, not from an issued tool request or your plan. Accepted and queued mean recorded for scheduling; only execution state establishes that work is running or terminal. Retain each submission_key and receipt. If a response is lost or scheduling is deferred, query lookup_execution_submission with the original key; a communication retry must reuse the same key and unchanged inputs. Never submit a new scientific attempt solely to recover a missing response.
 - When either wait returns `review_required`, follow `review_instruction` for the listed jobs or batch items. Computation continues during review. The interval in `review_interval_seconds` starts at job launch and restarts when you resume waiting for that job or item.
-- After a partial return, process terminal results and call `wait_execution_jobs` again with `remaining_job_ids` plus any newly submitted independent job IDs. In host event wait mode the dedicated chemistry_wait tools hold the call until an event; no periodic continue request is needed. Legacy heartbeat mode may return a heartbeat, in which case wait again. Use `get_execution_job` for a requested progress review, a reported failure that needs deeper diagnosis or a suspected stalled job, and use `collect_execution_job` only when the compact automatic collection is insufficient.
+- After a partial return, process terminal results and call `wait_execution_jobs` again with `remaining_job_ids` plus any newly submitted independent job IDs. Let each wait call finish. If it returns a heartbeat, wait again. Use `get_execution_job` for a requested progress review, a reported failure that needs deeper diagnosis or a suspected stalled job, and use `collect_execution_job` only when the compact automatic collection is insufficient.
 - Do not poll managed jobs with shell `sleep`, loops, `grep`, direct status-file reads, repeated `get_execution_job`, or repeated `get_execution_resources`. Use the resource snapshot returned by either stable wait tool when replanning after completion or failure.
 - Keep console responses bounded: direct verbose program, optimizer, matrix, trajectory, and per-step output to workspace files and return only a concise numerical summary plus paths. Full files remain available for later managed analysis.
 - Distinguish calculated observations, interpretations and untested hypotheses. Never present guessed, remembered, fitted-to-target or hard-coded values as independent computational results. Trace each numerical claim to its actual inputs, outputs and analysis; a script printing a value is not evidence that it calculated that value.
@@ -134,8 +134,8 @@ required fields or types. Correct format errors using your actual evidence. Neve
 Passing this check confirms output format only, not that the scientific questions have been answered;
 continue investigating unanswered required questions before submitting the final report.
 
-The files above are evidence products, not a prescribed calculation sequence. Choose the
-scientific route yourself, revise it when results justify doing so, and make every submitted
+The files above are evidence products, not a prescribed calculation sequence. Follow the task’s
+method instructions, explain any changes justified by results, and make every submitted
 claim traceable to the corresponding artifact.
 
 At minimum, `report/report.md` must contain:

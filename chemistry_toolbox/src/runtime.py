@@ -34,6 +34,16 @@ from .distributed_pool import (
 PROFILE_CONFIG_PATH = CONFIG_ROOT / "mcp_profiles.yaml"
 AUXILIARY_CONFIG_PATH = CONFIG_ROOT / "auxiliary_environments.yaml"
 
+# Only forward toolbox settings, never the provider or controller environment.
+WORKER_ENV = {
+    "CSB_BACKEND_RUNTIME", "CSB_WORKER_CPU_IDS", "CSB_WORKER_CPU_COUNT", "CSB_WORKER_RLIMIT_AS_BYTES",
+    "CSB_EXECUTION_JOB_ID", "CSB_EXECUTION_JOB_DIRECTORY", "CSB_JOB_ROOT", "CSB_JOB_INPUTS",
+    "CSB_JOB_OUTPUTS", "CSB_JOB_REPORT", "CSB_DISTRIBUTED_SCRATCH_ISOLATION", "CSB_MAX_STAGED_INPUT_BYTES",
+    "CSB_ACTION_EMBEDDING_CACHE", "CSB_MINILM_MODEL_DIR", "CSB_RESOURCE_CONFIG", "CSB_TOOLBOX_CONFIG_ROOT",
+    "CSB_MCP_WORKSPACE", "CSB_MCP_RUN_ID", "CSB_MCP_PROFILE_CONFIG", "CSB_TOOL_LOG_DIR",
+    "CSB_MCP_MAX_ARTIFACT_BYTES", "CSB_MCP_MAX_ARTIFACT_FILES",
+}
+
 
 @lru_cache(maxsize=1)
 def load_runtime_config() -> dict[str, Any]:
@@ -162,7 +172,7 @@ def build_runtime_environment(name: str, specification: dict[str, Any], environm
         "PYTHONPATH": os.pathsep.join(
             [*python_entries, os.environ.get("PYTHONPATH", "")]
         ),
-        "RESEARCHCHEM_BACKEND_RUNTIME": name,
+        "CSB_BACKEND_RUNTIME": name,
     }
     if preload_entries or os.environ.get("LD_PRELOAD"):
         values["LD_PRELOAD"] = os.pathsep.join(
@@ -188,14 +198,13 @@ def build_runtime_environment(name: str, specification: dict[str, Any], environm
         values[MODEL_CACHE_ENV] = cache_path(MODEL_CACHE_ENV, "model_cache_root", ".cache/models")
     for variable, executable in dict(specification.get("command_variables") or {}).items():
         configured = Path(str(executable)).expanduser()
-        if configured.is_absolute():
-            candidate = configured
-        elif configured.parent != Path("."):
-            candidate = resolve_configured_path(configured)
+        if configured.parent != Path("."):
+            # Wrappers such as bagel-mpirun select their mode from argv[0].
+            candidate = resolve_configured_path(configured.parent) / configured.name
         else:
             candidate = environment / "bin" / configured
         if candidate.exists():
-            values[str(variable)] = str(candidate.resolve())
+            values[str(variable)] = str(candidate)
     return values
 
 
@@ -411,14 +420,14 @@ def invoke_worker(
     # the new interpreter before importing any scientific backend modules.
     if allocated_cpu_ids:
         allocated_cpu_list = ",".join(str(item) for item in allocated_cpu_ids)
-        environment["RESEARCHCHEM_WORKER_CPU_IDS"] = allocated_cpu_list
+        environment["CSB_WORKER_CPU_IDS"] = allocated_cpu_list
         # MPI-backed Actions may launch a runtime that deliberately rebinds
         # ranks instead of inheriting the worker's Linux affinity. Restrict
         # both Open MPI 4 and PRRTE/Open MPI 5 to this evaluator allocation.
         environment["OMPI_MCA_hwloc_base_cpu_list"] = allocated_cpu_list
         environment["PRTE_MCA_hwloc_default_cpu_list"] = allocated_cpu_list
     elif requested_cores is not None:
-        environment["RESEARCHCHEM_WORKER_CPU_COUNT"] = str(
+        environment["CSB_WORKER_CPU_COUNT"] = str(
             max(1, int(requested_cores))
         )
     # Input-only preflight stays local and does not reserve a compute worker.
@@ -452,7 +461,7 @@ def invoke_worker(
         ):
             environment[variable] = threads
         allocated_cpu_list = ",".join(str(item) for item in allocated_cpu_ids)
-        environment["RESEARCHCHEM_WORKER_CPU_IDS"] = allocated_cpu_list
+        environment["CSB_WORKER_CPU_IDS"] = allocated_cpu_list
         environment["OMPI_MCA_hwloc_base_cpu_list"] = allocated_cpu_list
         environment["PRTE_MCA_hwloc_default_cpu_list"] = allocated_cpu_list
         # Distributed memory_mb is a scheduler reservation, while the worker's
@@ -461,7 +470,7 @@ def invoke_worker(
         # numerical runtimes need additional virtual address space and can fail
         # before doing any science even when resident memory is well below the
         # reservation.  Keep the local-mode limit unchanged below.
-        environment.pop("RESEARCHCHEM_WORKER_RLIMIT_AS_BYTES", None)
+        environment.pop("CSB_WORKER_RLIMIT_AS_BYTES", None)
         requested_gpus = int(requested_resources.get("gpu_count") or 0)
         if requested_gpus == 0:
             environment["CUDA_VISIBLE_DEVICES"] = ""
@@ -470,7 +479,7 @@ def invoke_worker(
             environment["CUDA_VISIBLE_DEVICES"] = ",".join(allocated_gpu_ids)
             environment["ROCR_VISIBLE_DEVICES"] = ",".join(allocated_gpu_ids)
         safe_names = {
-            "RCB_AGENT_ALLOW_INTERNET",
+            "CSB_AGENT_ALLOW_INTERNET",
             "LANG",
             "LC_ALL",
             "LC_CTYPE",
@@ -485,15 +494,15 @@ def invoke_worker(
             "no_proxy",
             "LM_LICENSE_FILE",
             "MLM_LICENSE_FILE",
-            "RESEARCHCHEMBENCH_WORKSPACE",
-            "RCB_DISTRIBUTED_REMOTE_SCRATCH_ROOT",
+            "CSB_WORKSPACE",
+            "CSB_DISTRIBUTED_REMOTE_SCRATCH_ROOT",
         }
         remote_environment = {
             key: value
             for key, value in environment.items()
             if key in safe_names
             or key in runtime_values
-            or key.startswith("RESEARCHCHEM_")
+            or key in WORKER_ENV
             or key.startswith("OMP_")
             or key.startswith("MKL_")
             or key.startswith("OPENBLAS_")
@@ -551,7 +560,7 @@ def invoke_worker(
         )
         known_hosts = reservation.worker.known_hosts_file
         ssh_options = shlex.split(
-            os.environ.get("RCB_DISTRIBUTED_DIRECT_SSH_OPTIONS", "-C")
+            os.environ.get("CSB_DISTRIBUTED_DIRECT_SSH_OPTIONS", "-C")
         )
         ssh_argv = [
             sys.executable,
@@ -632,15 +641,15 @@ def invoke_worker(
         result["provenance"] = provenance
         return result
 
-    environment["RESEARCHCHEM_WORKER_RLIMIT_AS_BYTES"] = str(
+    environment["CSB_WORKER_RLIMIT_AS_BYTES"] = str(
         evaluation_resource_budget().memory_mb * 1024 * 1024
     )
     try:
         from .sandbox import calculation
         from .catalog import action_specs
-        workspace = Path(environment.get('RESEARCHCHEMBENCH_WORKSPACE') or environment['RESEARCHCHEM_MCP_WORKSPACE'])
+        workspace = Path(environment.get('CSB_WORKSPACE') or environment['CSB_MCP_WORKSPACE'])
         command = [str(python), '-m', 'chemistry_toolbox.src.worker_launcher']
-        if os.environ.get('RCB_INSIDE_SANDBOX') == '1':
+        if os.environ.get('CSB_INSIDE_SANDBOX') == '1':
             # Composite calculators inherit the enclosing job's boundary and allocation.
             execute = lambda **kw: subprocess.run(command, cwd=workspace, **kw)
         else:

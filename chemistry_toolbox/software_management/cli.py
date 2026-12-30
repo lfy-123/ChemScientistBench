@@ -14,7 +14,7 @@ def _print(value: Any) -> None:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="researchchem-software")
+    parser = argparse.ArgumentParser(prog="csb-software")
     parser.add_argument("--cache-root")
     parser.add_argument("--catalog")
     subparsers = parser.add_subparsers(dest="command", required=True)

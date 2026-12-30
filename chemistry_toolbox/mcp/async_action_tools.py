@@ -349,7 +349,6 @@ def _event_wait_steps(
     previous_resource_signature: str | None = None
     stable_resource_snapshots = 0
     internal_checks = 0
-    newly_terminal_keys: set[tuple[str, str]] = set()
     latest_batches: list[dict[str, Any]] = []
     latest_resource: dict[str, Any] = {}
     return_reason = "heartbeat"
@@ -360,6 +359,8 @@ def _event_wait_steps(
             batches: list[dict[str, Any]] = []
             state_rows: list[dict[str, Any]] = []
             remaining_event_slots = 32
+            newly_terminal_keys: set[tuple[str, str]] = set()
+            terminal_event = False
             for batch_id in request.batch_ids:
                 status = json.loads(
                     (_batch_directory(batch_id) / "status.json").read_text(
@@ -372,6 +373,8 @@ def _event_wait_steps(
                     for event in status.get("events") or []
                     if int(event.get("sequence") or 0) > after
                 ]
+                terminal_event |= any(e.get("type") in {"item_finished", "result_updated", "batch_finished"}
+                                      for e in pending_events)
                 events = pending_events[:remaining_event_slots]
                 remaining_event_slots -= len(events)
                 has_more_events = len(events) < len(pending_events)
@@ -448,13 +451,8 @@ def _event_wait_steps(
         latest_batches = batches
         latest_resource = resource
 
-        terminal_event_count = sum(
-            event.get("type") in {"item_finished", "batch_finished"}
-            for batch in batches
-            for event in batch["events"]
-        )
         all_terminal = all(batch["terminal"] for batch in batches)
-        if (terminal_event_count or all_terminal) and aggregation_started is None:
+        if (terminal_event or all_terminal) and aggregation_started is None:
             aggregation_started = now
             last_material_change = now
         elif aggregation_started is not None and material_change:
@@ -528,7 +526,7 @@ def _event_wait_steps(
     )
     result = {
         "status": "success",
-        "return_reason": ("result_page" if return_reason != "reporting_required"
+        "return_reason": ("result_page" if return_reason not in {"reporting_required", "job_review_due"}
                           and any(b.get("has_more_events") for b in batch_summaries) else return_reason),
         "settled_for_seconds": round(max(0, settled_for), 3),
         "aggregation_duration_seconds": round(max(0, aggregation_duration), 3),

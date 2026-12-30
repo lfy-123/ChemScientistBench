@@ -50,7 +50,7 @@ def main():
         agent = AgentLoop(config=config, tools=tools, llm=llm,
                           system_prompt="Use the provided research tools. Read and write workspace files with file_ops.")
         final = agent.run(Path(request["instructions_file"]).read_text())
-        print(json.dumps({"protocol": "rcb-agent-event-v1", "run_id": request["run_id"],
+        print(json.dumps({"protocol": "csb-agent-event-v1", "run_id": request["run_id"],
                           "agent_id": "sciagent", "model": options["model"], "event": "message",
                           "event_id": "final", "text": final}))
         if final.startswith("(Error:"):

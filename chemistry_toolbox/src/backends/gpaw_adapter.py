@@ -2,14 +2,18 @@
 
 from __future__ import annotations
 
+from math import isclose
 from typing import Any
 
+from ..electronic_state import inherit_state
 from .common import (
     ase_atoms,
+    atoms_and_coordinates,
     command_artifacts,
     output_directory,
     partial_success,
     request_parts,
+    structure_dict,
     structure_from_atoms,
     success,
 )
@@ -18,40 +22,63 @@ from .common import (
 MOLECULAR_ACTIONS = {"calculate_energy", "calculate_forces", "optimize_geometry"}
 
 
+def _target_moment(structure: dict[str, Any]) -> int | None:
+    if structure["electronic_state_sources"].get("multiplicity") in (None, "unspecified"):
+        return None
+    return structure["multiplicity"] - 1
+
+
+def validate_molecular_input(value: Any, method: dict[str, Any]) -> dict[str, Any]:
+    mode = str(method["mode"]).strip().lower()
+    field = {"fd": "grid_spacing_angstrom", "lcao": "basis"}.get(mode)
+    if not field:
+        raise ValueError("GPAW mode must be fd or lcao")
+    if method.get(field) is None:
+        raise ValueError(f"GPAW {mode} mode requires method_spec.{field}")
+    if "ecut_ev" in method or "k_points" in method:
+        raise ValueError("GPAW molecular actions do not support ecut_ev or k_points")
+    structure = structure_dict(value)
+    structure = inherit_state(structure, structure, method)
+    target = _target_moment(structure)
+    if method["spin_polarized"]:
+        moments = method.get("initial_magnetic_moments")
+        if not isinstance(moments, list) or len(moments) != len(atoms_and_coordinates(structure)[0]):
+            raise ValueError("spin-polarized GPAW requires one initial_magnetic_moments value per atom")
+        if target is not None and not isclose(abs(sum(map(float, moments))), target, abs_tol=1e-6):
+            raise ValueError(f"GPAW requires abs(sum(initial_magnetic_moments)) = multiplicity - 1 = {target}")
+    elif target:
+        raise ValueError("GPAW requires spin_polarized=true for multiplicity greater than 1")
+    pbc = structure.get("pbc", False)
+    if any(pbc if isinstance(pbc, (list, tuple)) else [pbc]):
+        raise ValueError("GPAW molecular actions require non-periodic input")
+    return structure
+
+
 def _calculator(request: dict[str, Any], directory, atoms):
     from gpaw import FermiDirac, GPAW
 
     _inputs, method, settings = request_parts(request)
     mode_name = str(method["mode"]).strip().lower()
-    if mode_name == "pw":
-        raise ValueError("GPAW molecular actions support explicit fd or lcao mode, not pw mode")
     keyword: dict[str, Any] = {
         "xc": str(method["xc"]),
         "txt": str(directory / "gpaw.txt"),
         "convergence": {"energy": float(settings.get("scf_energy_convergence_ev", 1e-5))},
         "maxiter": int(settings.get("max_scf_cycles", 200)),
-        "charge": float(method.get("charge", atoms.info.get("charge", 0))),
+        "charge": atoms.info["charge"],
         "spinpol": method["spin_polarized"],
     }
     if mode_name == "fd":
-        if "grid_spacing_angstrom" not in method:
-            raise ValueError("GPAW fd mode requires method_spec.grid_spacing_angstrom")
         keyword.update(mode="fd", h=float(method["grid_spacing_angstrom"]))
-    elif mode_name == "lcao":
-        if "basis" not in method:
-            raise ValueError("GPAW lcao mode requires method_spec.basis")
-        keyword.update(mode="lcao", basis=str(method["basis"]))
     else:
-        raise ValueError("GPAW mode must be fd or lcao")
-    if method.get("occupations_width_ev") is not None:
-        keyword["occupations"] = FermiDirac(float(method["occupations_width_ev"]))
+        keyword.update(mode="lcao", basis=str(method["basis"]))
+    width = method.get("occupations_width_ev")
+    fixed = method["spin_polarized"] and _target_moment(atoms.info) is not None
+    if fixed or width is not None:
+        keyword["occupations"] = FermiDirac(float(width or 0.0), fixmagmom=fixed)
     if method.get("setups") is not None:
         keyword["setups"] = method["setups"]
     if method["spin_polarized"]:
-        moments = method.get("initial_magnetic_moments")
-        if not isinstance(moments, list) or len(moments) != len(atoms):
-            raise ValueError("spin-polarized GPAW requires one initial_magnetic_moments value per atom")
-        atoms.set_initial_magnetic_moments([float(value) for value in moments])
+        atoms.set_initial_magnetic_moments([float(value) for value in method["initial_magnetic_moments"]])
     return GPAW(**keyword), mode_name
 
 
@@ -61,10 +88,8 @@ def execute(action_id: str, request: dict[str, Any]) -> dict[str, Any]:
 
     if action_id not in MOLECULAR_ACTIONS:
         raise ValueError(f"GPAW does not implement {action_id}")
-    inputs, _method, settings = request_parts(request)
-    atoms = ase_atoms(inputs["structure"])
-    if any(bool(value) for value in atoms.pbc):
-        raise ValueError("GPAW molecular actions require non-periodic input")
+    inputs, method, settings = request_parts(request)
+    atoms = ase_atoms(validate_molecular_input(inputs["structure"], method))
     vacuum = float(settings["vacuum_angstrom"])
     if vacuum <= 0:
         raise ValueError("vacuum_angstrom must be positive")

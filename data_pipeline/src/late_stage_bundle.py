@@ -8,12 +8,12 @@ from typing import Any
 from src.contracts import PIPELINE_MODE, TASK_ARCHETYPE, TASK_TYPE, canonical_hash, read_json, read_jsonl
 from src.core.io import sha256_file
 
-BUNDLE_SCHEMA = "proposed-mechanism-late-stage-bundle/v1"
-STAGE03_RELATIVE = Path("stage_03_proposed_mechanism_gate/decisions.jsonl")
+BUNDLE_SCHEMA = "csb-late-stage-bundle/v1"
+STAGE03_RELATIVE = Path("stage_03_paper_screening/decisions.jsonl")
 STAGE04_ROOT_RELATIVE = Path("stage_04_mineru_deep_normalization")
 STAGE04_DECISIONS_RELATIVE = STAGE04_ROOT_RELATIVE / "decisions.jsonl"
 STAGE04_DOCUMENTS_RELATIVE = STAGE04_ROOT_RELATIVE / "deep_normalization" / "documents.jsonl"
-STAGE05_ROOT_RELATIVE = Path("stage_05_mechanism_feasibility")
+STAGE05_ROOT_RELATIVE = Path("stage_05_toolbox_feasibility")
 STAGE05_DECISIONS_RELATIVE = STAGE05_ROOT_RELATIVE / "decisions.jsonl"
 STAGE05_CANDIDATES_RELATIVE = STAGE05_ROOT_RELATIVE / "candidates.jsonl"
 

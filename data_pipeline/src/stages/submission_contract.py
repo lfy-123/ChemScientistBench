@@ -59,14 +59,14 @@ def submission_contract() -> dict:
         {"if": {"properties": {"research_status": {"const": "execution_failed"}}, "required": ["research_status"]},
          "then": {"properties": {"question_status": {"const": "unresolved"}}}},
     ]
-    return {"required_files": ["report/results.json", "report/report.md", "research/"],
+    return {"required_files": ["report/results.json", "report/report.md"],
             "primary_result_file": "report/results.json", "result_schema": schema}
 
 
 SUBMISSION_GUIDE = """# Submission guide
 
-Submit `report/results.json`, `report/report.md`, and the actual inputs, outputs,
-logs and analysis code under `research/`. Follow `submission_schema.json`.
+Submit `report/results.json` and `report/report.md`. Retain actual inputs, outputs,
+logs and analysis code as evidence. Follow `submission_schema.json`.
 
 Use stable IDs for hypotheses, investigations, evidence and conclusions. Every
 evidence investigation ID and every conclusion evidence ID must resolve to a

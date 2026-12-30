@@ -14,7 +14,8 @@ relevant workspace/report/results.json entries and original files before decidin
 Do not recheck well-supported findings or run new calculations. Use the authored
 criteria and partial-credit limits; do not duplicate credit or reward effort.
 For each listed item return a credit fraction (0 to 1) and a short Chinese scientific
-reason. For split outcomes judge the listed components. No formal citations are needed.
+reason. For split outcomes, give a fraction and reason for each outcome.component
+in the schema. The evaluator calculates the weighted total. No formal citations are needed.
 Return only JSON matching judge_schema.json, without Markdown fences."""
 
 

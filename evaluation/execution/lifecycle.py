@@ -102,7 +102,7 @@ class RunLifecycleMixin:
             from .recovery import runner_store
             meta["antigravity_terminal_adjustments"] = runner_store(self).records("antigravity_terminal_adjustment")
         if self.agent.get("kind") == "external":
-            meta.update(agent_kind="external", agent_protocol="rcb-agent-request-v1",
+            meta.update(agent_kind="external", agent_protocol="csb-agent-request-v1",
                         reasoning_effort=self.agent["options"].get("effort"),
                         execution_backend=self.agent["execution_backend"],
                         model_budget_enforcement=self.agent["model_budget_enforcement"])
@@ -173,7 +173,7 @@ class RunLifecycleMixin:
             sig = signal.SIGKILL if force else signal.SIGTERM
             signal_identity(identity, sig)
             if identity.get("agent_token"):
-                for child in token_processes(identity["agent_token"], variable="RCB_AGENT_RUN_TOKEN"):
+                for child in token_processes(identity["agent_token"], variable="CSB_AGENT_RUN_TOKEN"):
                     signal_identity(child, sig)
             return
         if os.name == "posix" and self.process_group_id is not None:

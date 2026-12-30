@@ -25,7 +25,7 @@ class JobContext:
 
     @classmethod
     def load(cls) -> "JobContext":
-        root = Path(os.environ.get("RESEARCHCHEM_EXECUTION_JOB_DIRECTORY", Path.cwd()))
+        root = Path(os.environ.get("CSB_EXECUTION_JOB_DIRECTORY", Path.cwd()))
         contract_path = root / "analysis_contract.json"
         if not contract_path.is_file():
             raise RuntimeError(f"Analysis contract does not exist: {contract_path}")

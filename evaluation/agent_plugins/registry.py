@@ -26,7 +26,7 @@ def evaluator_environment(name: str) -> bool:
 def private_environment(name: str) -> bool:
     upper = name.upper()
     return (evaluator_environment(name)
-            or upper.startswith(("RESEARCHCHEMBENCH_", "RESEARCHCHEM_", "GIT_", "RCB_DISTRIBUTED_"))
+            or upper.startswith(("CSB_", "GIT_"))
             or upper in {"PYTHONPATH", "PYTHONHOME", "HOME", "PATH", "LD_PRELOAD", "BASH_ENV", "ENV"})
 
 
@@ -71,7 +71,7 @@ def validate_external_definition(key, definition, *, config_dir: Path) -> dict:
     for arg in command:
         if sensitive_name(arg.split("=", 1)[0]) and arg.startswith("-") or any(
             value and (arg == value or (len(value) >= 8 and value in arg))
-            for value in (os.getenv("RCB_API_KEY"), os.getenv("JUDGE_API_KEY"))
+            for value in (os.getenv("CSB_API_KEY"), os.getenv("JUDGE_API_KEY"))
         ):
             raise AgentConfigError("Pass credentials via environment variables, never command arguments")
     root = definition.get("root")

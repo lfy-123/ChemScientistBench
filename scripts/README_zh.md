@@ -38,6 +38,6 @@ bash scripts/run_main40.sh --mode autonomous_research \
 | `--job-review-seconds` | 86400 | 作业运行满 24 小时时唤醒智能体检查，不终止作业 |
 | `--job-wait-heartbeat-seconds` | 172800 | 等待时如无其他事件，48 小时后返回一次心跳 |
 
-运行 `bash scripts/run_main40.sh --help` 查看全部参数。启动器优先使用 `RCB_PYTHON`，其次使用通用环境的 Python，最后尝试 `python3`。脚本末尾的 OpenCode 和分布式设置仅适用于通用命令行工具。
+运行 `bash scripts/run_main40.sh --help` 查看全部参数。启动器优先使用 `CSB_PYTHON`，其次使用通用环境的 Python，最后尝试 `python3`。脚本末尾的 OpenCode 和分布式设置仅适用于通用命令行工具。
 
 接入[第三方客户端](../examples/custom_harness/README_zh.md)时，所有评测参数都要放在 `--external-command` **之前**。第三方科研会话不支持恢复。内置客户端请参阅[结果位置与恢复](../docs/zh/run.md#结果位置与恢复)。

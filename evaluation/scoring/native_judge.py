@@ -97,7 +97,7 @@ def run_agent(directory, config, prompt, *, stop_event=None):
     key_env = config.get("api_key_env", "JUDGE_API_KEY")
     if not os.getenv(key_env, "").strip():
         raise ValueError(f"{key_env} is missing or empty; load the configured Judge credentials before grading")
-    executable = Path(os.environ.get("RCB_JUDGE_CODEX_EXECUTABLE", str(CODEX))).resolve()
+    executable = Path(os.environ.get("CSB_JUDGE_CODEX_EXECUTABLE", str(CODEX))).resolve()
     version = subprocess.check_output([str(executable), "--version"], text=True).strip()
     if version != f"codex-cli {CODEX_VERSION}":
         raise ValueError(f"Judge requires Codex {CODEX_VERSION}; got {version}")
@@ -116,7 +116,7 @@ def run_agent(directory, config, prompt, *, stop_event=None):
         "model": config["judge_model"], "model_reasoning_effort": config["reasoning_effort"],
         "model_context_window": config["context_window_tokens"], "model_auto_compact_token_limit": config["auto_compact_token_limit"],
         "model_provider": "judge", "model_providers.judge.name": "ChemScientistBench Judge",
-        "model_providers.judge.base_url": model_url, "model_providers.judge.env_key": "RCB_JUDGE_API_KEY",
+        "model_providers.judge.base_url": model_url, "model_providers.judge.env_key": "CSB_JUDGE_API_KEY",
         "model_providers.judge.wire_api": "responses", "approval_policy": "never", "sandbox_mode": "danger-full-access",
         "model_providers.judge.stream_idle_timeout_ms": 900000,
         "web_search": "disabled",
@@ -143,13 +143,13 @@ def run_agent(directory, config, prompt, *, stop_event=None):
     atomic_json(directory / "sandbox.json", policy)
     env = {"HOME": str(directory / "session"), "CODEX_HOME": str(directory / "session"), "SHELL": "/bin/bash",
            "PATH": settings["shell_environment_policy.set.PATH"], "LD_LIBRARY_PATH": f"{sys.prefix}/lib",
-           "RCB_JUDGE_API_KEY": os.environ[key_env], "GIT_CEILING_DIRECTORIES": str(evidence),
+           "CSB_JUDGE_API_KEY": os.environ[key_env], "GIT_CEILING_DIRECTORIES": str(evidence),
            "TMPDIR": str(directory / "scratch"), "PYTHONDONTWRITEBYTECODE": "1"}
     env.update({k: v for k, v in os.environ.items() if k.lower() in {"http_proxy", "https_proxy", "all_proxy", "no_proxy"}})
     bypass = ','.join(filter(None, [env.get('no_proxy') or env.get('NO_PROXY'), 'localhost', '127.0.0.1']))
     env.update(NO_PROXY=bypass, no_proxy=bypass)
     command = [sys.executable, str(Path(sandbox.__file__).resolve()), str(directory / "sandbox.json"), *argv]
-    store = ExecutionStore.open_existing(Path(config['workspace']))
+    store = ExecutionStore.open_existing(Path(config['workspace'])) if config.get("persist_recovery") else None
     if store:
         store.read_only = False  # Persist recovery state in the existing ledger.
     with (directory / "events.jsonl").open("a") as events, (directory / "stderr.log").open("a") as errors:
@@ -206,11 +206,11 @@ def parse_judgment(text, schema):
     if text.startswith(("```json\n", "```\n")) and text.endswith("```"):
         text = text.split("\n", 1)[1][:-3]
     value = json.loads(text)
-    if isinstance(value, dict) and value.get("technical_error"):
-        raise RuntimeError(value["technical_error"])
-    if isinstance(value, dict) and "judgment" in value:
-        return value["judgment"]
+    if isinstance(value, dict) and value.keys() == {"judgment"}:
+        value = value["judgment"]
     expected = schema["properties"]["judgment"]["properties"]
-    if isinstance(value, dict) and value.keys() == expected.keys():
+    if (isinstance(value, dict) and value.keys() == expected.keys()
+            and all(isinstance(row, dict) and row.keys() == expected[key]["properties"].keys()
+                    for key, row in value.items())):
         return value
     raise ValueError("Missing or unexpected judgment fields")

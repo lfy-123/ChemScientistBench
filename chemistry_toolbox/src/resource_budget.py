@@ -12,13 +12,13 @@ from pathlib import Path
 from typing import Any, Iterator, Mapping
 
 
-AVAILABLE_CPU_CORES_ENV = "RESEARCHCHEMBENCH_AVAILABLE_CPU_CORES"
-AVAILABLE_MEMORY_MB_ENV = "RESEARCHCHEMBENCH_AVAILABLE_MEMORY_MB"
-AVAILABLE_GPU_COUNT_ENV = "RESEARCHCHEMBENCH_AVAILABLE_GPU_COUNT"
+AVAILABLE_CPU_CORES_ENV = "CSB_AVAILABLE_CPU_CORES"
+AVAILABLE_MEMORY_MB_ENV = "CSB_AVAILABLE_MEMORY_MB"
+AVAILABLE_GPU_COUNT_ENV = "CSB_AVAILABLE_GPU_COUNT"
 # Optional shared allocation scope for several otherwise independent task
 # workspaces on the same host.  The ordinary evaluator behavior remains
 # workspace-local unless this variable is explicitly set by an orchestrator.
-GLOBAL_RESOURCE_ALLOCATION_ROOT_ENV = "RESEARCHCHEMBENCH_GLOBAL_RESOURCE_ALLOCATION_ROOT"
+GLOBAL_RESOURCE_ALLOCATION_ROOT_ENV = "CSB_GLOBAL_RESOURCE_ALLOCATION_ROOT"
 
 DEFAULT_AVAILABLE_CPU_CORES = 48
 DEFAULT_AVAILABLE_MEMORY_MB = 204_800
@@ -201,12 +201,12 @@ def validate_resource_limits(
 
 def _workspace_root() -> Path:
     raw = (
-        os.environ.get("RESEARCHCHEM_MCP_WORKSPACE", "").strip()
-        or os.environ.get("RESEARCHCHEMBENCH_WORKSPACE", "").strip()
+        os.environ.get("CSB_MCP_WORKSPACE", "").strip()
+        or os.environ.get("CSB_WORKSPACE", "").strip()
     )
     if not raw:
         raise RuntimeError(
-            "RESEARCHCHEM_MCP_WORKSPACE or RESEARCHCHEMBENCH_WORKSPACE is required "
+            "CSB_MCP_WORKSPACE or CSB_WORKSPACE is required "
             "for resource reservations"
         )
     return Path(raw).expanduser().resolve()

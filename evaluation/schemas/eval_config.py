@@ -77,13 +77,26 @@ def _normalize_list(value: Any, *, name: str) -> list[str]:
     raise EvalConfigError(f"{name} must be a string or list of strings")
 
 
+def _is_task_list(value: Any) -> bool:
+    return isinstance(value, list) and all(
+        isinstance(item, dict)
+        and isinstance(item.get("paper_id"), str)
+        and isinstance(item.get("task_type"), str)
+        for item in value
+    )
+
+
 def resolve_task_repository(config: dict[str, Any], *, config_dir: Path) -> TaskRepository:
     source = config.get("task_source")
     if source is None:
         return TaskRepository()
     if not isinstance(source, dict) or source.get("kind") != "main40" or set(source) != {"kind", "root"}:
         raise EvalConfigError("task_source requires kind=main40 and root")
-    return TaskRepository([config_dir / source["root"]])
+    tasks = config.get("tasks")
+    selected = None
+    if _is_task_list(tasks):
+        selected = {(item["task_type"], item["paper_id"]) for item in tasks}
+    return TaskRepository([config_dir / source["root"]], selected=selected)
 
 
 def resolve_specs(config: dict[str, Any], *, agent_registry=None, task_repository=None) -> list[RunSpec]:
@@ -102,12 +115,7 @@ def resolve_specs(config: dict[str, Any], *, agent_registry=None, task_repositor
             {"paper_id": row["paper_id"], "task_type": row["task_type"]}
             for row in rows
         ]
-    elif isinstance(raw_tasks, list) and all(
-        isinstance(item, dict)
-        and isinstance(item.get("paper_id"), str)
-        and isinstance(item.get("task_type"), str)
-        for item in raw_tasks
-    ):
+    elif _is_task_list(raw_tasks):
         tasks = raw_tasks
     else:
         raise EvalConfigError("tasks must be 'all' or a list of paper_id/task_type mappings")

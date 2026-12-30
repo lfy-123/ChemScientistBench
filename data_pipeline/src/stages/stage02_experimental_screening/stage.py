@@ -1,9 +1,4 @@
-"""Stage02: classify original experimental papers for mechanism routing.
-
-Stage02 does not construct a mechanism, workflow, task, schema, or evaluator.
-It only supplies the low-cost experimental/originality gate and advisory
-mechanism cues consumed by Stage03.
-"""
+"""Stage02: screen original chemical studies for author-performed computations."""
 
 from __future__ import annotations
 
@@ -16,12 +11,8 @@ from src.contracts import (
     TASK_TYPE,
     assert_pipeline_contract,
 )
-from src.stages.stage02_experimental_screening.experiment import (
-    STAGE02_MECHANISM_VERSION,
-    run_experimental_stage02,
-)
+from src.stages.stage02_experimental_screening.experiment import run_experimental_stage02
 
-STAGE02_IMPLEMENTATION_VERSION = "author-computation-stage02/v1-20261013"
 CONTENT_CONFIRMATION_DECISIONS = {"experiment_led_hybrid", "non_experimental_article"}
 DECISIONS = {
     "experimental_only",
@@ -57,8 +48,6 @@ __all__ = [
     "PIPELINE_MODE",
     "TASK_TYPE",
     "TASK_ARCHETYPE",
-    "STAGE02_IMPLEMENTATION_VERSION",
-    "STAGE02_MECHANISM_VERSION",
     "CONTENT_CONFIRMATION_DECISIONS",
     "DECISIONS",
     "run_stage02",

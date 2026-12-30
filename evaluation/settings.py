@@ -8,20 +8,20 @@ from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
-TASKS_DIR = Path(os.environ.get("RESEARCHCHEMBENCH_TASKS_DIR", PROJECT_ROOT / "tasks")).resolve()
+TASKS_DIR = Path(os.environ.get("CSB_TASKS_DIR", PROJECT_ROOT / "tasks")).expanduser().absolute()
 
 
 def _configured_task_roots() -> tuple[Path, ...]:
     """Return ordered, de-duplicated read-only task roots.
 
-    ``RESEARCHCHEMBENCH_TASK_ROOTS`` is the v2 multi-producer interface.  It
+    ``CSB_TASK_ROOTS`` is the v2 multi-producer interface.  It
     accepts the platform path separator, commas, or newlines so shell and
     service configuration can use whichever representation is most natural.
     The repository task directory is the default. An explicit roots setting
     replaces rather than silently appends it.
     """
 
-    raw = os.environ.get("RESEARCHCHEMBENCH_TASK_ROOTS", "").strip()
+    raw = os.environ.get("CSB_TASK_ROOTS", "").strip()
     if not raw:
         return (TASKS_DIR,)
     normalized = raw.replace("\n", os.pathsep).replace(",", os.pathsep)
@@ -30,7 +30,7 @@ def _configured_task_roots() -> tuple[Path, ...]:
     for item in normalized.split(os.pathsep):
         if not item.strip():
             continue
-        path = Path(item.strip()).expanduser().resolve()
+        path = Path(item.strip()).expanduser().absolute()
         if path not in seen:
             values.append(path)
             seen.add(path)
@@ -39,7 +39,7 @@ def _configured_task_roots() -> tuple[Path, ...]:
 
 TASK_ROOTS = _configured_task_roots()
 WORKSPACES_DIR = Path(
-    os.environ.get("RESEARCHCHEMBENCH_WORKSPACES_DIR") or PROJECT_ROOT / "workspaces"
+    os.environ.get("CSB_WORKSPACES_DIR") or PROJECT_ROOT / "workspaces"
 ).resolve()
 
 
@@ -48,65 +48,65 @@ def judge_model(judge: dict) -> str:
 
 
 DEFAULT_AGENT_TIMEOUT_SECONDS = int(
-    os.environ.get("RESEARCHCHEMBENCH_AGENT_TIMEOUT_SECONDS", "345600")
+    os.environ.get("CSB_AGENT_TIMEOUT_SECONDS", "345600")
 )
 DEFAULT_MCP_TOOL_TIMEOUT_MS = int(
     # Keep the client deadline one minute beyond the toolbox's 96-hour
     # walltime so a valid synchronous result is not misreported as a client
     # timeout.  Asynchronous native jobs return from submission immediately.
-    os.environ.get("RESEARCHCHEMBENCH_MCP_TOOL_TIMEOUT_MS", "345660000")
+    os.environ.get("CSB_MCP_TOOL_TIMEOUT_MS", "345660000")
 )
 DEFAULT_COMPUTE_ACTION_TIMEOUT_SECONDS = int(
-    os.environ.get("RESEARCHCHEMBENCH_COMPUTE_ACTION_TIMEOUT_SECONDS", "345600")
+    os.environ.get("CSB_COMPUTE_ACTION_TIMEOUT_SECONDS", "345600")
 )
 DEFAULT_FAST_ACTION_TIMEOUT_SECONDS = int(
-    os.environ.get("RESEARCHCHEMBENCH_FAST_ACTION_TIMEOUT_SECONDS", "345600")
+    os.environ.get("CSB_FAST_ACTION_TIMEOUT_SECONDS", "345600")
 )
 DEFAULT_AVAILABLE_CPU_CORES = int(
-    os.environ.get("RESEARCHCHEMBENCH_AVAILABLE_CPU_CORES", "48")
+    os.environ.get("CSB_AVAILABLE_CPU_CORES", "48")
 )
 DEFAULT_AVAILABLE_MEMORY_MB = int(
-    os.environ.get("RESEARCHCHEMBENCH_AVAILABLE_MEMORY_MB", "204800")
+    os.environ.get("CSB_AVAILABLE_MEMORY_MB", "204800")
 )
 DEFAULT_AVAILABLE_GPU_COUNT = int(
-    os.environ.get("RESEARCHCHEMBENCH_AVAILABLE_GPU_COUNT", "0")
+    os.environ.get("CSB_AVAILABLE_GPU_COUNT", "0")
 )
 # A turn budget counts model responses, including those before a resume.
-DEFAULT_MAX_TURNS = int(os.environ.get("RESEARCHCHEMBENCH_MAX_TURNS", "2000"))
-DEFAULT_REPORT_RESERVE = int(os.environ.get("RESEARCHCHEMBENCH_REPORT_RESERVE", "100"))
+DEFAULT_MAX_TURNS = int(os.environ.get("CSB_MAX_TURNS", "2000"))
+DEFAULT_REPORT_RESERVE = int(os.environ.get("CSB_REPORT_RESERVE", "100"))
 DEFAULT_JOB_EVENT_SETTLE_SECONDS = int(
-    os.environ.get("RESEARCHCHEMBENCH_JOB_EVENT_SETTLE_SECONDS", "60")
+    os.environ.get("CSB_JOB_EVENT_SETTLE_SECONDS", "60")
 )
 DEFAULT_JOB_EVENT_MAX_BATCH_SECONDS = int(
-    os.environ.get("RESEARCHCHEMBENCH_JOB_EVENT_MAX_BATCH_SECONDS", "300")
+    os.environ.get("CSB_JOB_EVENT_MAX_BATCH_SECONDS", "300")
 )
-DEFAULT_JOB_REVIEW_SECONDS = int(os.environ.get("RESEARCHCHEMBENCH_JOB_REVIEW_SECONDS", "86400"))
+DEFAULT_JOB_REVIEW_SECONDS = int(os.environ.get("CSB_JOB_REVIEW_SECONDS", "86400"))
 DEFAULT_JOB_WAIT_HEARTBEAT_SECONDS = int(
-    os.environ.get("RESEARCHCHEMBENCH_JOB_WAIT_HEARTBEAT_SECONDS", "172800")
+    os.environ.get("CSB_JOB_WAIT_HEARTBEAT_SECONDS", "172800")
 )
 DEFAULT_JOB_INTERNAL_POLL_INTERVAL_SECONDS = int(
-    os.environ.get("RESEARCHCHEMBENCH_JOB_INTERNAL_POLL_INTERVAL_SECONDS", "2")
+    os.environ.get("CSB_JOB_INTERNAL_POLL_INTERVAL_SECONDS", "2")
 )
 DEFAULT_JOB_FAILURE_TAIL_CHARS = int(
-    os.environ.get("RESEARCHCHEMBENCH_JOB_FAILURE_TAIL_CHARS", "2000")
+    os.environ.get("CSB_JOB_FAILURE_TAIL_CHARS", "2000")
 )
 DEFAULT_LIVE_PROGRESS = os.environ.get(
-    "RESEARCHCHEMBENCH_LIVE_PROGRESS", "1"
+    "CSB_LIVE_PROGRESS", "1"
 ).strip().casefold() not in {"0", "false", "no", "off"}
 DEFAULT_PROGRESS_CONSOLE = os.environ.get(
-    "RESEARCHCHEMBENCH_PROGRESS_CONSOLE", "1"
+    "CSB_PROGRESS_CONSOLE", "1"
 ).strip().casefold() not in {"0", "false", "no", "off"}
 DEFAULT_PROGRESS_MAX_CHARS = max(
-    80, int(os.environ.get("RESEARCHCHEMBENCH_PROGRESS_MAX_CHARS", "600"))
+    80, int(os.environ.get("CSB_PROGRESS_MAX_CHARS", "600"))
 )
 DEFAULT_EXECUTION_MODE = os.environ.get(
-    "RESEARCHCHEMBENCH_EXECUTION_MODE", "local"
+    "CSB_EXECUTION_MODE", "local"
 ).strip().casefold()
 OPENCODE_MODEL = os.environ.get(
-    "RESEARCHCHEMBENCH_OPENCODE_MODEL", "deepseek/deepseek-v4-flash"
+    "CSB_OPENCODE_MODEL", "deepseek/deepseek-v4-flash"
 )
 OPENCODE_BASE_URL = os.environ.get(
-    "RESEARCHCHEMBENCH_OPENCODE_BASE_URL", "https://api.deepseek.com/v1"
+    "CSB_OPENCODE_BASE_URL", "https://api.deepseek.com/v1"
 )
 
 _agents_path = Path(__file__).parent / "agents.json"

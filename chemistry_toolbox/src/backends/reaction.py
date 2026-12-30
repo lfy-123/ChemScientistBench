@@ -69,12 +69,12 @@ def _run_kinbot_pes(request: dict[str, Any]) -> dict[str, Any]:
     }
     short_nwchem_root: Path | None = None
     if str(payload.get("qc", "")).casefold() == "nwchem":
-        nwchem = resolve_command("nwchem", "CHEMGRAPH_NWCHEM_COMMAND")
+        nwchem = resolve_command("nwchem", "CSB_NWCHEM_COMMAND")
         if nwchem is None:
             return unavailable("KinBot requested NWChem but nwchem was not found")
         executable = Path(nwchem[0]).expanduser().resolve()
         environment_root = executable.parent.parent
-        short_nwchem_root = Path(tempfile.mkdtemp(prefix="rcb-kb-nwchem-"))
+        short_nwchem_root = Path(tempfile.mkdtemp(prefix="csb-kb-nwchem-"))
         overrides.update({
             "PATH": str(executable.parent) + ":" + os.environ.get("PATH", ""),
             "LD_LIBRARY_PATH": str(environment_root / "lib") + ":" + os.environ.get("LD_LIBRARY_PATH", ""),
@@ -86,7 +86,7 @@ def _run_kinbot_pes(request: dict[str, Any]) -> dict[str, Any]:
     try:
         completed = run_external(
             executable="pes",
-            environment_variable="CHEMGRAPH_KINBOT_PES_COMMAND",
+            environment_variable="CSB_KINBOT_PES_COMMAND",
             arguments=[input_name],
             directory=directory,
             timeout_seconds=timeout,
@@ -762,7 +762,7 @@ def _pysisyphus(action_id: str, request: dict[str, Any]) -> dict[str, Any]:
         )
     completed = run_external(
         executable="pysis",
-        environment_variable="CHEMGRAPH_PYSIS_COMMAND",
+        environment_variable="CSB_PYSIS_COMMAND",
         arguments=[str(input_path)],
         directory=directory,
         timeout_seconds=int(request.get("resource_limits", {}).get("walltime_seconds", 86400)),
@@ -1279,7 +1279,7 @@ def _cantera_equilibrium(request: dict[str, Any]) -> dict[str, Any]:
     import cantera as ct
 
     inputs, _method, settings = request_parts(request)
-    mechanism = inputs.get("mechanism") or settings.get("mechanism")
+    mechanism = inputs.get("mechanism")
     if not isinstance(mechanism, str) or not mechanism:
         raise ValueError("Cantera requires an explicit mechanism name/path")
     gas = ct.Solution(mechanism)
@@ -1493,6 +1493,13 @@ def _parse_pyfrag_profile(path: Path, maximum_records: int) -> dict[str, Any]:
     }
     if not required <= set(headings):
         raise ValueError(f"PyFrag profile is missing columns: {sorted(required - set(headings))}")
+    if len(set(headings)) != len(headings):
+        raise ValueError("PyFrag profile has duplicate columns")
+    units = dict.fromkeys(required, "kcal/mol")
+    units.update(Filename=".out", Point="Nr.")
+    units.update({key: "Angstrom" for key in headings if key.startswith("Bondlength_")})
+    if lines[1].split() != [units.get(key) for key in headings]:
+        raise ValueError("PyFrag profile columns or units do not match the expected format (energies in kcal/mol)")
     records: list[dict[str, Any]] = []
     for line_number, line in enumerate(lines[2:], start=3):
         values = line.split()
@@ -1510,10 +1517,9 @@ def _parse_pyfrag_profile(path: Path, maximum_records: int) -> dict[str, Any]:
                 if not math.isfinite(numeric):
                     raise ValueError(f"PyFrag profile line {line_number} contains a non-finite value")
             record[key] = numeric
-        record["energy_closure_error_kcal_mol"] = abs(
-            float(record["energy_total"])
-            - float(record["total_int_en"])
-            - float(record["strain_total"])
+        record["energy_closure_error_kcal_mol"] = max(
+            abs(record["energy_total"] - record["total_int_en"] - record["strain_total"]),
+            abs(record["strain_total"] - record["strain_frag1"] - record["strain_frag2"]),
         )
         records.append(record)
     total_records = len(records)
@@ -1601,6 +1607,8 @@ def _pyfrag_validate(request: dict[str, Any]) -> dict[str, Any]:
 
 def _pyfrag_analyze(request: dict[str, Any]) -> dict[str, Any]:
     inputs, method, settings = request_parts(request)
+    if str(method["charge"]).strip() != "0":
+        raise ValueError("PyFrag reuses one ORCA template; the complex and both fragments must be neutral")
     maximum_points = int(settings["maximum_path_points"])
     if not 2 <= maximum_points <= 200:
         raise ValueError("maximum_path_points must be between 2 and 200")
@@ -1649,7 +1657,6 @@ def _pyfrag_analyze(request: dict[str, Any]) -> dict[str, Any]:
         raise ValueError("ORCA keywords may contain only simple-keyword token characters")
     if "sp" not in {value.casefold() for value in keywords}:
         raise ValueError("method_spec.orca_keywords must explicitly include SP")
-    charge = int(method["charge"])
     multiplicity = int(method["multiplicity"])
     if multiplicity < 1:
         raise ValueError("multiplicity must be positive")
@@ -1685,7 +1692,7 @@ def _pyfrag_analyze(request: dict[str, Any]) -> dict[str, Any]:
         f"print strain frag1 {references[0]:.12f}",
         f"print strain frag2 {references[1]:.12f}",
         "END INPUT_SPECS", "", f"! {' '.join(keywords)}", "",
-        f"* xyz {charge} {multiplicity}", "END INPUT", "",
+        f"* xyz 0 {multiplicity}", "END INPUT", "",
     ])
     input_file = directory / "pyfrag.inp"
     input_file.write_text("\n".join(specification_lines), encoding="utf-8")
@@ -1693,7 +1700,7 @@ def _pyfrag_analyze(request: dict[str, Any]) -> dict[str, Any]:
     scratch.mkdir()
     completed = run_external(
         executable="pyfrag-orca",
-        environment_variable="CHEMGRAPH_PYFRAG_COMMAND",
+        environment_variable="CSB_PYFRAG_COMMAND",
         arguments=[input_file.name, scratch.name],
         directory=directory,
         timeout_seconds=int(request.get("resource_limits", {}).get("walltime_seconds", 86400)),

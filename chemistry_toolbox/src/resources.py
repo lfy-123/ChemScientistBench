@@ -13,7 +13,7 @@ import os
 import re
 from functools import lru_cache
 from pathlib import Path
-from typing import Any, Iterable
+from typing import Any
 from urllib.parse import unquote
 
 from .environment_layout import resolve_configured_path as _declared_path
@@ -25,7 +25,7 @@ _SELECTION_KEY = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.+-]*$")
 
 
 def resource_config_path() -> Path:
-    configured = os.environ.get("RESEARCHCHEM_RESOURCE_CONFIG", "").strip()
+    configured = os.environ.get("CSB_RESOURCE_CONFIG", "").strip()
     return Path(configured).expanduser().resolve() if configured else DEFAULT_RESOURCE_CONFIG
 
 
@@ -269,11 +269,3 @@ def resource_snapshot() -> list[dict[str, Any]]:
             item["configured_target"] = bool(target and target.is_file())
         result.append(item)
     return result
-
-
-def resources_for_backends(backend_ids: Iterable[str]) -> list[dict[str, Any]]:
-    selected = set(backend_ids)
-    return [
-        item for item in resource_snapshot()
-        if selected.intersection(item.get("compatible_backends") or [])
-    ]

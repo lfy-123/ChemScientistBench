@@ -138,7 +138,6 @@ class RoleModelClient:
         *,
         namespace: str,
         record_id: str,
-        prompt_version: str,
         system_prompt: str,
         user_content: str,
         max_tokens: int | None = None,
@@ -151,7 +150,6 @@ class RoleModelClient:
             "role": self.role,
             "namespace": namespace,
             "record_id": record_id,
-            "prompt_version": prompt_version,
             "model": self.model,
             "base_url": self.config["base_url"],
             "system_prompt": system_prompt,
@@ -214,7 +212,6 @@ class RoleModelClient:
         audit_record = {
             **audit,
             "role": self.role,
-            "prompt_version": prompt_version,
             "request_hash": request_hash,
             "cache_hit": False,
         }

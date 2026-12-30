@@ -87,6 +87,7 @@ class _Ledger:
         self.rows, self.revision, self.saved = {}, 0, 0
         self.condition = threading.Condition()
         self.wake = threading.Event()
+        self.closing = self.stopped = False
         self.error = None
         self.refreshes = 0
         self.io_stage = 'idle'
@@ -99,8 +100,12 @@ class _Ledger:
         with self.condition:
             self.rows[key] = row
             self.revision += 1
-        if final:
-            self.wake.set()
+            if self.stopped:
+                # A request can finish after its workspace's writer retired.
+                atomic_json(self.path, self.rows)
+                self.saved = self.revision
+            elif final or self.closing:
+                self.wake.set()
 
     def _work(self):
         while True:
@@ -125,7 +130,12 @@ class _Ledger:
                     self.error, self.checked_at = None, time.monotonic()
                     self.refreshes += 1
                     self.io_stage = 'idle'
+                    self.stopped = self.closing and self.saved == self.revision
                     self.condition.notify_all()
+                if self.stopped:
+                    with _LEDGERS_LOCK:
+                        del _LEDGERS[os.getpid(), str(self.directory.parent)]
+                    return
 
     def flush(self):
         # Called at reporting/shutdown, never in a streaming or supervision loop.
@@ -178,6 +188,22 @@ def flush(store):
     value = _LEDGERS.get((os.getpid(), str(store.directory)))
     if value is not None:
         value.flush()
+
+
+def close(store):
+    """Retire this process's writer once the workspace is done."""
+    key = (os.getpid(), str(store.directory))
+    value = _LEDGERS.get(key)
+    if value is None:
+        return
+    with value.condition:
+        value.closing = True
+        value.wake.set()
+        value.condition.wait_for(lambda: value.stopped or value.error, timeout=5)
+        if not value.stopped:
+            # The writer will retire after its next successful checkpoint.
+            return
+    value.thread.join(timeout=5)
 
 
 def snapshot(store, *, until=None, cached=False):

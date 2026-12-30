@@ -8,7 +8,7 @@ from typing import Any, Iterable
 from src.contracts import canonical_hash
 from src.core.io import sha256_file
 
-ROLE_BOUNDARY_SCHEMA = "researchchembench-proposed-mechanism-role-boundaries/v2"
+ROLE_BOUNDARY_SCHEMA = "csb-role-boundaries/v2"
 STAGE04_CONTRACT_VERSION = "author-computation-stage04/v1-20261013"
 
 
@@ -30,10 +30,21 @@ def _file_observation(path_value: Any) -> dict[str, Any]:
         return {"path": str(path), "exists": False, "size_bytes": 0, "sha256": None}
 
 
+def stage03_screening_hash(record: dict[str, Any]) -> str:
+    return canonical_hash({
+        "paper_id": record["paper_id"],
+        "task_archetype": record["task_archetype"],
+        "stage03_contract_version": record["stage03_contract_version"],
+        "decision": record.get("gate_decision", record["decision"]),
+        "paper_screening": record["paper_screening"],
+        "evidence_ids": record["evidence_ids"],
+    })
+
+
 def build_stage04_completeness(
     *,
     paper_id: str,
-    stage03_record: dict[str, Any] | None,
+    stage03_record: dict[str, Any],
     documents: Iterable[dict[str, Any]],
     evidence_assets: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
@@ -111,33 +122,24 @@ def build_stage04_completeness(
         for item in (asset.get("machine_readable_structure_assets") or [])
         if isinstance(item, dict) and item.get("path")
     ]
-    packet_status = str(asset.get("mechanism_asset_packet_status") or "").strip()
+    packet_status = str(asset.get("source_asset_packet_status") or "").strip()
     available = {
-        "mechanism_evidence": bool(evidence_ids),
-        "experimental_anchors": bool(evidence_ids),
+        "source_evidence": bool(evidence_ids),
         "machine_readable_structures": bool(external_assets),
-        "conditions_and_controls": bool(evidence_ids),
-        "source_documents": bool(files),
+        "conditions_and_controls": bool(asset.get("control_and_condition_evidence_ids")),
+        "source_documents": any(f["markdown"]["exists"] or f["content_blocks"]["exists"] for f in files),
     }
     evidence_manifest = {
         "paper_id": str(paper_id),
         "evidence_ids": evidence_ids,
         "asset": asset,
     }
-    stage03 = stage03_record if isinstance(stage03_record, dict) else {}
-    route_hash = canonical_hash(
-        {
-            "task_archetype": stage03.get("task_archetype"),
-            "scientific_question": stage03.get("scientific_question"),
-            "research_screening": stage03.get("research_screening") or {},
-        }
-    )
     manifest = {
         "schema_version": STAGE04_CONTRACT_VERSION,
         "role_boundary_schema": ROLE_BOUNDARY_SCHEMA,
         "paper_id": str(paper_id),
         "task_archetype": "author_computation_grounded_research",
-        "stage03_route_hash": route_hash,
+        "stage03_screening_hash": stage03_screening_hash(stage03_record),
         "main_parse_status": main_status,
         "supplementary_parse_status": si_status,
         "parse_status": (
@@ -154,8 +156,8 @@ def build_stage04_completeness(
         "evidence_index_hash": canonical_hash(evidence_manifest),
         "evidence_id_count": len(evidence_ids),
         "machine_asset_count": len(external_assets),
-        "mechanism_asset_packet_status": packet_status or None,
-        "mechanism_asset_packet_hash": str(asset.get("mechanism_asset_packet_hash") or "") or None,
+        "source_asset_packet_status": packet_status or None,
+        "source_asset_packet_hash": str(asset.get("source_asset_packet_hash") or "") or None,
         "upstream_science_conflict": bool(
             asset.get("upstream_science_conflict") or asset.get("science_conflict")
         ),

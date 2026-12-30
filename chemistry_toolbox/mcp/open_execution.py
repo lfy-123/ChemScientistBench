@@ -83,13 +83,13 @@ from .workspace import (
 JOB_ROOT = Path("outputs") / "execution_jobs"
 SUPERVISOR_PATH = Path(__file__).with_name("job_supervisor.py")
 DISTRIBUTED_DISPATCHER_MODULE = "chemistry_toolbox.mcp.distributed_job_dispatcher"
-JOB_CONTEXT_PATH = Path(__file__).with_name("researchchem_job.py")
+JOB_CONTEXT_PATH = Path(__file__).with_name("csb_job.py")
 SAFE_INHERITED_ENVIRONMENT = (
-    "RCB_AGENT_ALLOW_INTERNET",
-    "RESEARCHCHEMBENCH_ENV_ROOT",
-    "RESEARCHCHEM_MCP_WORKSPACE",
-    "RESEARCHCHEMBENCH_WORKSPACE",
-    "RESEARCHCHEMBENCH_RUN_ID",
+    "CSB_AGENT_ALLOW_INTERNET",
+    "CSB_ENV_ROOT",
+    "CSB_MCP_WORKSPACE",
+    "CSB_WORKSPACE",
+    "CSB_RUN_ID",
     "LANG",
     "LC_ALL",
     "LC_CTYPE",
@@ -110,13 +110,13 @@ SAFE_INHERITED_ENVIRONMENT = (
     "https_proxy",
     "all_proxy",
     "no_proxy",
-    "RCB_DISTRIBUTED_REMOTE_SCRATCH_ROOT",
+    "CSB_DISTRIBUTED_REMOTE_SCRATCH_ROOT",
     # Optional per-job Gaussian scratch root.  This is deliberately an
     # explicit inherited variable rather than a blanket TMPDIR override: it
     # lets quota-recovery submissions move only Gaussian's transient integral
     # files to a capacity-backed filesystem while keeping job inputs,
     # stdout/stderr, checkpoints, and status under the paper workspace.
-    "RCB_GAUSSIAN_SCRATCH_ROOT",
+    "CSB_GAUSSIAN_SCRATCH_ROOT",
 )
 MAX_INSPECTION_JSON_BYTES = 50 * 1024 * 1024
 JOB_SUPERVISION_STATE_FIELDS = (
@@ -161,13 +161,13 @@ def _directory_digest(path: Path) -> tuple[str, int, int, list[str]]:
 
 
 def _maximum_staged_bytes() -> int:
-    raw = os.environ.get("RESEARCHCHEM_MAX_STAGED_INPUT_BYTES", "10737418240")
+    raw = os.environ.get("CSB_MAX_STAGED_INPUT_BYTES", "10737418240")
     try:
         value = int(raw)
     except ValueError as exc:
-        raise ValueError("RESEARCHCHEM_MAX_STAGED_INPUT_BYTES must be an integer") from exc
+        raise ValueError("CSB_MAX_STAGED_INPUT_BYTES must be an integer") from exc
     if value <= 0:
-        raise ValueError("RESEARCHCHEM_MAX_STAGED_INPUT_BYTES must be positive")
+        raise ValueError("CSB_MAX_STAGED_INPUT_BYTES must be positive")
     return value
 
 
@@ -281,7 +281,7 @@ def _stage_inputs(job_directory: Path, items: list[Any]) -> list[dict[str, Any]]
         total_bytes += size
         if total_bytes > maximum:
             raise ValueError(
-                f"Staged inputs exceed RESEARCHCHEM_MAX_STAGED_INPUT_BYTES={maximum}"
+                f"Staged inputs exceed CSB_MAX_STAGED_INPUT_BYTES={maximum}"
             )
         target = job_directory.joinpath(*PurePosixPath(item.target_path).parts)
         target.parent.mkdir(parents=True, exist_ok=True)
@@ -904,7 +904,7 @@ def validate_native_job(request: NativeJobRequest) -> dict[str, Any]:
     calculation_intent = request.calculation_intent or inferred_intent or "unknown"
     try:
         resources = _compute_resource_limits(
-            request.resource_limits, native_software_id=request.software_id
+            request.resource_limits, native_software_id=guide["software_id"]
         )
     except ResourceBudgetExceeded as exc:
         return _resource_budget_error(exc)
@@ -927,10 +927,10 @@ def validate_native_job(request: NativeJobRequest) -> dict[str, Any]:
         "input_deck_validation": input_deck_validation,
         "intent_observation": {"declared": request.calculation_intent, "inferred": inferred_intent,
             "source": "limited_input_inspection", "conflict": bool(request.calculation_intent and inferred_intent
-                and not _intent_is_compatible(request.software_id, request.calculation_intent, inferred_intent))},
+                and not _intent_is_compatible(guide["software_id"], request.calculation_intent, inferred_intent))},
         "calculation_intent": calculation_intent,
         "resource_limits": resources,
-        "execution_timeout_policy": native_timeout_policy_record(request.software_id),
+        "execution_timeout_policy": native_timeout_policy_record(guide["software_id"]),
         "evaluation_resource_budget": resource_budget_record(),
         "resource_availability": _resource_availability(),
         "invocation_guide": guide,
@@ -1019,13 +1019,13 @@ def _job_environment(
     # status remain in the workspace in either mode.
     if job_type == "native_software" and str(software_id or "").casefold() == "gaussian":
         configured_scratch_root = str(
-            environment.get("RCB_GAUSSIAN_SCRATCH_ROOT") or ""
+            environment.get("CSB_GAUSSIAN_SCRATCH_ROOT") or ""
         ).strip()
         if configured_scratch_root:
             configured_root = Path(configured_scratch_root).expanduser()
             if not configured_root.is_absolute():
-                raise ValueError("RCB_GAUSSIAN_SCRATCH_ROOT must be an absolute path")
-            gaussian_scratch = configured_root / f"rcb-{job_id}" / "gaussian"
+                raise ValueError("CSB_GAUSSIAN_SCRATCH_ROOT must be an absolute path")
+            gaussian_scratch = configured_root / f"csb-{job_id}" / "gaussian"
         else:
             gaussian_scratch = temporary / "gaussian"
         gaussian_scratch.mkdir(parents=True, exist_ok=True)
@@ -1038,12 +1038,12 @@ def _job_environment(
         {
             "TMPDIR": str(temporary),
             "MPLCONFIGDIR": str(temporary / "matplotlib"),
-            "RESEARCHCHEM_EXECUTION_JOB_ID": job_id,
-            "RESEARCHCHEM_EXECUTION_JOB_DIRECTORY": str(job_directory),
-            "RESEARCHCHEM_JOB_ROOT": str(job_directory),
-            "RESEARCHCHEM_JOB_INPUTS": str(job_directory / "inputs"),
-            "RESEARCHCHEM_JOB_OUTPUTS": str(job_directory / "outputs"),
-            "RESEARCHCHEM_JOB_REPORT": str(job_directory / "report"),
+            "CSB_EXECUTION_JOB_ID": job_id,
+            "CSB_EXECUTION_JOB_DIRECTORY": str(job_directory),
+            "CSB_JOB_ROOT": str(job_directory),
+            "CSB_JOB_INPUTS": str(job_directory / "inputs"),
+            "CSB_JOB_OUTPUTS": str(job_directory / "outputs"),
+            "CSB_JOB_REPORT": str(job_directory / "report"),
         }
     )
     if job_type == "programmable_analysis":
@@ -1122,7 +1122,7 @@ def _start_reserved_job(
     if job_type == "programmable_analysis":
         for name in ("code", "inputs", "outputs", "report", "logs"):
             (job_directory / name).mkdir()
-        shutil.copy2(JOB_CONTEXT_PATH, job_directory / "researchchem_job.py")
+        shutil.copy2(JOB_CONTEXT_PATH, job_directory / "csb_job.py")
         _atomic_json(
             job_directory / "analysis_contract.json",
             dict(metadata.get("analysis_contract") or {}),
@@ -1328,10 +1328,10 @@ def submit_native_job(request: NativeJobRequest) -> dict[str, Any]:
             "calculation_intent": validation["calculation_intent"],
             "input_deck_validation": validation["input_deck_validation"],
             "invocation_synopsis": guide.get("synopsis"),
-            "execution_timeout_policy": native_timeout_policy_record(request.software_id),
+            "execution_timeout_policy": validation["execution_timeout_policy"],
         },
         submission_key=request.submission_key,
-        submission_request=request.model_dump(mode="json"),
+        submission_request={**request.model_dump(mode="json"), "software_id": validation["software_id"]},
     )
 
 
@@ -1403,7 +1403,7 @@ def _job_context_compliance(
     dynamic_helpers: set[str] = set()
     bypass_findings: list[dict[str, Any]] = []
     for node in ast.walk(tree):
-        if isinstance(node, ast.ImportFrom) and node.module == "researchchem_job":
+        if isinstance(node, ast.ImportFrom) and node.module == "csb_job":
             imported = imported or any(alias.name == "JobContext" for alias in node.names)
         if isinstance(node, ast.Assign) and isinstance(node.value, ast.Call):
             chain = _attribute_chain(node.value.func)
@@ -1856,7 +1856,7 @@ for name, symbols in requirements.items():
             'missing_symbols': list(symbols),
             'error': f'{type(exc).__name__}: {exc}',
         }
-print('__RESEARCHCHEM_MODULE_PROBE__' + json.dumps(results, sort_keys=True))
+print('__CSB_MODULE_PROBE__' + json.dumps(results, sort_keys=True))
 '''
     environment = runtime_environment(runtime)
     from chemistry_toolbox.src.sandbox import calculation
@@ -1882,7 +1882,7 @@ print('__RESEARCHCHEM_MODULE_PROBE__' + json.dumps(results, sort_keys=True))
             f"Runtime module probe failed with exit code {completed.returncode}: "
             f"{completed.stderr[-2000:]}"
         )
-    marker = "__RESEARCHCHEM_MODULE_PROBE__"
+    marker = "__CSB_MODULE_PROBE__"
     line = next(
         (item for item in reversed(completed.stdout.splitlines()) if item.startswith(marker)),
         None,
@@ -2274,9 +2274,9 @@ def validate_analysis_program(request: AnalysisJobRequest) -> dict[str, Any]:
                 "Run validate_analysis_program again before submitting the corrected program.",
             ],
         )
-    local_modules: set[str] = {"researchchem_job"}
+    local_modules: set[str] = {"csb_job"}
     local_module_details: dict[str, dict[str, Any]] = {
-        "researchchem_job": {
+        "csb_job": {
             "available": True,
             "importable": True,
             "source": "framework_module",
@@ -2363,7 +2363,7 @@ def validate_analysis_program(request: AnalysisJobRequest) -> dict[str, Any]:
         {
             name: not details.get("missing_symbols")
             for name, details in local_module_details.items()
-            if name in modules or name == "researchchem_job"
+            if name in modules or name == "csb_job"
         }
     )
     missing = sorted(
@@ -3468,28 +3468,12 @@ def _job_wait_steps(
     return result
 
 
-def _wait_execution_jobs(request, *, policy=None, monotonic_fn=time.monotonic,
-                         sleep_fn=time.sleep, unix_time_fn=time.time):
-    if request.response_cursor:
-        from .response_pages import read_page
-        return read_page(request.response_cursor, tool="wait_execution_jobs")
-    from .supervision_wait import run_wait
-    return run_wait(_job_wait_steps(request, policy=policy, monotonic_fn=monotonic_fn,
-                                   unix_time_fn=unix_time_fn), sleep_fn=sleep_fn)
-
-
 async def wait_execution_jobs_async(request: JobWaitRequest) -> dict[str, Any]:
     if request.response_cursor:
         from .response_pages import read_page
         return read_page(request.response_cursor, tool="wait_execution_jobs")
     from .supervision_wait import run_wait_async
     return await run_wait_async(_job_wait_steps(request))
-
-
-def wait_execution_jobs(request: JobWaitRequest) -> dict[str, Any]:
-    """Wait internally and return one stable aggregate job-state update."""
-
-    return _wait_execution_jobs(request)
 
 
 def get_execution_job(request: JobStatusRequest) -> dict[str, Any]:
@@ -3915,7 +3899,7 @@ def _collect_execution_job(request: JobCollectRequest) -> dict[str, Any]:
         "analysis_contract.json",
         "artifact_manifest.json",
         "request.json",
-        "researchchem_job.py",
+        "csb_job.py",
         "runtime_output_registrations.json",
         "status.json",
         "supervisor_spec.json",
@@ -4087,7 +4071,7 @@ __all__ = [
     "collect_execution_job",
     "declare_scientific_artifact",
     "get_execution_job",
-    "wait_execution_jobs",
+    "wait_execution_jobs_async",
     "read_workspace_text",
     "submit_analysis_program",
     "get_execution_resources",

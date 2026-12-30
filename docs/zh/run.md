@@ -13,11 +13,11 @@
 Codex 默认上下文为 500,000 tokens，自动压缩阈值为 400,000。若模型上下文较短，短测和正式运行均需调整这两个参数。例如 128k 模型可在启动命令中追加 `--context-window-tokens 128000 --auto-compact-token-limit 96000`，压缩阈值须低于窗口上限。
 
 ```bash
-export RCB_AGENT=codex
-export RCB_MODEL='<research-model-id>'
-export RCB_API_BASE='https://your-provider.example/v1'
-export RCB_API_KEY
-read -rsp 'Research API key: ' RCB_API_KEY
+export CSB_AGENT=codex
+export CSB_MODEL='<research-model-id>'
+export CSB_API_BASE='https://your-provider.example/v1'
+export CSB_API_KEY
+read -rsp 'Research API key: ' CSB_API_KEY
 ```
 
 ## 先跑一题
@@ -69,7 +69,7 @@ RUN='workspaces/<harness>_<model>/<task>_<time>'
 
 ### 启动完整评估
 
-运行两种模式，共 80 次科研任务。每项任务达到 `completed` 状态后自动评分。
+按 [T01–T40 对照表](../../tasks/TASK_IDS.md)运行两种模式，共 80 次科研任务。默认批次忽略额外论文；要运行 `tasks/<模式>/` 下新增的单篇论文，请指定 `--paper-id`。每项任务达到 `completed` 状态后自动评分。
 
 ```bash
 bash scripts/run_main40.sh
@@ -102,7 +102,7 @@ workspaces/<harness>_<model>/<task>_<time>/
 ```
 任务标识由模式和论文 ID 前四位组成，例如 `AR-a389`（自主科研）或 `MG-a389`（方法引导）。时间为 UTC，精确到微秒。`results.json` 汇总用时、模型用量、工具及成绩。预检记录在 `.cache/runtime/checks/`，批次摘要在 `.cache/runtime/batches/`，任务并发由 `--max-concurrent-runs` 控制。
 
-恢复时指定**单次运行目录**，不要填批次目录。科研未结束时先恢复原来的 `RCB_AGENT`、`RCB_MODEL`、`RCB_API_BASE` 和 `RCB_API_KEY`。原配置启用了裁判时还要设置 `JUDGE_API_KEY`。
+恢复时指定**单次运行目录**，不要填批次目录。科研未结束时先恢复原来的 `CSB_AGENT`、`CSB_MODEL`、`CSB_API_BASE` 和 `CSB_API_KEY`。原配置启用了裁判时还要设置 `JUDGE_API_KEY`。
 
 单独传入 `--resume`：
 
@@ -123,6 +123,7 @@ bash scripts/run_main40.sh --resume 'workspaces/<harness>_<model>/<task>_<time>'
 python3 - '.cache/runtime/batches/<batch>/results.json' <<'PY'
 import json, statistics, sys
 from pathlib import Path
+from scripts.run_main40 import main_paper_ids
 batch = json.loads(Path(sys.argv[1]).read_text())
 ar, mg = {}, {}
 modes = {"autonomous_research": ar, "method_guided": mg}
@@ -133,8 +134,8 @@ for entry in batch["runs"]:
     if paper in target or score["total"] is None or score["maximum"] != 100:
         raise SystemExit(f"Duplicate or invalid score: {paper}")
     target[paper] = score["total"]
-expected = {p.name for p in Path("tasks/autonomous_research").glob("paper_*") if p.is_dir()}
-if batch["unstarted_runs"] or len(expected) != 40 or ar.keys() != expected or mg.keys() != expected:
+expected = set(main_paper_ids())
+if batch["unstarted_runs"] or ar.keys() != expected or mg.keys() != expected:
     raise SystemExit("Expected 40 complete pairs")
 print("AR", statistics.mean(ar.values()), "MG", statistics.mean(mg.values()))
 print("Mean paired gain", statistics.mean(mg[p] - ar[p] for p in ar))

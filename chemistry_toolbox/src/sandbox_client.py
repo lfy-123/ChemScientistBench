@@ -50,7 +50,7 @@ class OpenSandboxClient:
         command_port: int = 44772,
         rpc_port: int = 44773,
         project_root: str = "",
-        remote_job_root: str = "/tmp/researchchembench/jobs",
+        remote_job_root: str = "/tmp/chemscientistbench/jobs",
     ):
         parsed = urlsplit(base_url.rstrip("/"))
         if parsed.scheme not in {"http", "https"} or not parsed.hostname:
@@ -72,7 +72,7 @@ class OpenSandboxClient:
 
     @classmethod
     def from_worker(cls, worker: Any) -> "OpenSandboxClient":
-        key_env = str(worker.sandbox_api_key_env or "RCB_SANDBOX_API_KEY")
+        key_env = str(worker.sandbox_api_key_env or "CSB_SANDBOX_API_KEY")
         api_key = os.environ.get(key_env, "").strip()
         if not api_key:
             raise SandboxTransportError(
@@ -312,7 +312,7 @@ class OpenSandboxClient:
 
         prefix = load_environment_config()["environments"]["general"]["path"]
         framework_python = str(Path(self.project_root) / prefix / "bin" / "python")
-        log_path = f"/tmp/researchchembench-rpc-{self.rpc_port}.log"
+        log_path = f"/tmp/chemscientistbench-rpc-{self.rpc_port}.log"
         command = (
             f"cd {shlex.quote(self.project_root)} && "
             "PYTHONDONTWRITEBYTECODE=1 nohup "
@@ -348,7 +348,7 @@ class OpenSandboxClient:
         action_id = str(envelope.get("distributed_reservation_id") or "")
         workspace_raw = str(
             (dict(envelope.get("environment") or {})).get(
-                "RESEARCHCHEMBENCH_WORKSPACE", ""
+                "CSB_WORKSPACE", ""
             )
         )
         if action_id:

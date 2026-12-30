@@ -123,7 +123,7 @@ def reference_findings(contract: Any, index: dict[str, dict], *, complete: bool)
     references = contract.get("computational_references")
     if not isinstance(references, list) or not references:
         return findings + ["author_computational_results_missing"]
-    seen = set()
+    seen = {"domain", "author_computation"} if complete else set()
     for row in references:
         if not isinstance(row, dict):
             findings.append("computational_reference_invalid")
@@ -161,15 +161,14 @@ def reference_findings(contract: Any, index: dict[str, dict], *, complete: bool)
         if not isinstance(inputs, list) or not inputs:
             findings.append("necessary_public_inputs_missing")
         else:
-            input_ids = set()
             for item in inputs:
                 if not isinstance(item, dict):
                     findings.append("public_input_invalid")
                     continue
                 iid = item.get("input_id")
-                if not meaningful(iid) or iid in input_ids:
-                    findings.append("public_input_id_invalid")
-                input_ids.add(iid)
+                if not meaningful(iid) or iid in seen:
+                    findings.append(f"public_input_id_invalid_or_duplicate:{iid}")
+                seen.add(iid)
                 if item.get("kind") not in {"identity", "condition", "observation"} or not meaningful(item.get("content")):
                     findings.append(f"public_input:{iid}:invalid")
                 # This contract exposes content only. A private paper drawing is not

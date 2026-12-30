@@ -1,7 +1,7 @@
 """Evaluator-controlled distributed CPU worker inventory and reservations.
 
 The local execution path does not import or use this module unless
-``RESEARCHCHEMBENCH_EXECUTION_MODE=distributed``.  Distributed reservations are
+``CSB_EXECUTION_MODE=distributed``.  Distributed reservations are
 stored on the shared project filesystem so concurrent benchmark runs cannot
 oversubscribe the same worker.
 """
@@ -23,12 +23,11 @@ from typing import Any, Mapping
 from .paths import PROJECT_ROOT
 
 
-EXECUTION_MODE_ENV = "RESEARCHCHEMBENCH_EXECUTION_MODE"
-INVENTORY_PATH_ENV = "RCB_DISTRIBUTED_WORKER_INVENTORY"
-GENERIC_INVENTORY_PATH_ENV = "RCB_DISTRIBUTED_INVENTORY"
-TRANSPORT_ENV = "RCB_DISTRIBUTED_TRANSPORT"
-STATE_ROOT_ENV = "RCB_DISTRIBUTED_STATE_ROOT"
-LEASE_TIMEOUT_SECONDS_ENV = "RCB_DISTRIBUTED_LEASE_TIMEOUT_SECONDS"
+EXECUTION_MODE_ENV = "CSB_EXECUTION_MODE"
+INVENTORY_PATH_ENV = "CSB_DISTRIBUTED_INVENTORY"
+TRANSPORT_ENV = "CSB_DISTRIBUTED_TRANSPORT"
+STATE_ROOT_ENV = "CSB_DISTRIBUTED_STATE_ROOT"
+LEASE_TIMEOUT_SECONDS_ENV = "CSB_DISTRIBUTED_LEASE_TIMEOUT_SECONDS"
 
 
 def _now() -> str:
@@ -209,11 +208,11 @@ class WorkerNode:
     sandbox_environment_id: str = ""
     sandbox_api_base: str = ""
     sandbox_project: str = ""
-    sandbox_api_key_env: str = "RCB_SANDBOX_API_KEY"
+    sandbox_api_key_env: str = "CSB_SANDBOX_API_KEY"
     sandbox_command_port: int = 44772
     sandbox_rpc_port: int = 44773
     sandbox_project_root: str = ""
-    sandbox_remote_job_root: str = "/tmp/researchchembench/jobs"
+    sandbox_remote_job_root: str = "/tmp/chemscientistbench/jobs"
     enabled: bool = True
 
     @classmethod
@@ -343,7 +342,7 @@ class WorkerNode:
             sandbox_api_key_env=str(
                 value.get("sandbox_api_key_env")
                 or transport_config.get("api_key_env")
-                or "RCB_SANDBOX_API_KEY"
+                or "CSB_SANDBOX_API_KEY"
             ),
             sandbox_command_port=_positive_integer(
                 value.get("sandbox_command_port")
@@ -365,17 +364,14 @@ class WorkerNode:
             sandbox_remote_job_root=str(
                 value.get("sandbox_remote_job_root")
                 or transport_config.get("remote_job_root")
-                or "/tmp/researchchembench/jobs"
+                or "/tmp/chemscientistbench/jobs"
             ),
             enabled=bool(value.get("enabled", True)),
         )
 
 
 def _resolve_inventory_path() -> Path | None:
-    raw = (
-        os.environ.get(GENERIC_INVENTORY_PATH_ENV, "").strip()
-        or os.environ.get(INVENTORY_PATH_ENV, "").strip()
-    )
+    raw = os.environ.get(INVENTORY_PATH_ENV, "").strip()
     if not raw:
         return None
     path = Path(raw).expanduser()
@@ -385,10 +381,10 @@ def _resolve_inventory_path() -> Path | None:
 
 
 def _inventory_from_environment() -> list[dict[str, Any]]:
-    count = int(os.environ.get("RCB_DISTRIBUTED_WORKER_COUNT", "0") or 0)
+    count = int(os.environ.get("CSB_DISTRIBUTED_WORKER_COUNT", "0") or 0)
     values: list[dict[str, Any]] = []
     for index in range(1, count + 1):
-        prefix = f"RCB_DISTRIBUTED_WORKER_{index}_"
+        prefix = f"CSB_DISTRIBUTED_WORKER_{index}_"
         values.append(
             {
                 "worker_id": os.environ.get(prefix + "ID", f"compute-{index}"),
@@ -412,7 +408,7 @@ def _inventory_from_environment() -> list[dict[str, Any]]:
                 "cpu_affinity": os.environ.get(prefix + "COMPUTE_CPU_IDS", "")
                 or os.environ.get(prefix + "CPU_AFFINITY", ""),
                 "known_hosts_file": os.environ.get(
-                    "RCB_DISTRIBUTED_KNOWN_HOSTS_FILE", ""
+                    "CSB_DISTRIBUTED_KNOWN_HOSTS_FILE", ""
                 ),
                 "enabled": os.environ.get(prefix + "ENABLED", "1").casefold()
                 not in {"0", "false", "no", "off"},
@@ -1196,7 +1192,6 @@ __all__ = [
     "DistributedResourceLimitExceeded",
     "DistributedResourceUnavailable",
     "EXECUTION_MODE_ENV",
-    "GENERIC_INVENTORY_PATH_ENV",
     "INVENTORY_PATH_ENV",
     "TRANSPORT_ENV",
     "WorkerNode",

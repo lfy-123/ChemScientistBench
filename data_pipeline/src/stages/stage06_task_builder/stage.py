@@ -9,6 +9,8 @@ from typing import Any
 
 import jsonschema
 
+from src.stages.evaluation_contract import EVALUATION_FILES
+
 from src.agents import AgentExecutionError, AgentRunRequest, create_agent_harness
 from src.agents.harness import agent_model_fields
 from src.agents.schemas import STAGE06_SYNTHESIS_SCHEMA, exact_receipt_replay_schema
@@ -53,13 +55,9 @@ from src.stages.phase_gate import (
 from src.stages.phase_gate import (
     run as run_shared_phase_gate,
 )
-from src.stages.stage06_task_builder.prompts import (
-    STAGE06_SYNTHESIS_PROMPT_VERSION,
-    final_task_synthesis_instructions,
-)
+from src.stages.stage06_task_builder.prompts import final_task_synthesis_instructions
 from src.stages.paper_screening import SOURCE_ONLY_VERSION
 
-STAGE06_IMPLEMENTATION_VERSION = "author-computation-stage06/v7-chemistry-scope-20261103"
 STAGE06_DIRECTORY = "stage_06_task_construction"
 
 
@@ -312,7 +310,6 @@ def _run_stage06_mode(
                     "handoff_ready": True,
                     "source_snapshot_path": str(snapshot["root"]),
                     "snapshot_hash": snapshot["snapshot_hash"],
-                    "synthesis_prompt_version": STAGE06_SYNTHESIS_PROMPT_VERSION,
                     "agent_run": audit,
                     "created_at": now_utc(),
                 },
@@ -382,7 +379,6 @@ def _run_stage06_mode(
     write_jsonl(stage_root / "build_results.jsonl", records)
     summary = {
         **record_header(run_id=run_id, stage="stage06"),
-        "implementation_version": STAGE06_IMPLEMENTATION_VERSION,
         "mode_generation_strategy": mode + "_with_private_references",
         "papers": len(records),
         "provisional_constructed": sum(
@@ -425,7 +421,6 @@ def _run_synthesis_agent(
     fingerprint = input_fingerprint(
         {
             "snapshot_hash": snapshot["snapshot_hash"],
-            "prompt_version": STAGE06_SYNTHESIS_PROMPT_VERSION,
             "schema": canonical_hash(STAGE06_SYNTHESIS_SCHEMA),
             "model": harness.model,
         }
@@ -514,27 +509,27 @@ receipt.
     finalization_reserve = (
         0 if receipt_replay else min(int(config.get("finalization_reserve", 12)), max(0, tool_budget - 1))
     )
+    instructions = (
+        replay_instructions
+        if receipt_replay
+        else final_task_synthesis_instructions(
+            paper_id=paper_id,
+            snapshot_hash=snapshot["snapshot_hash"],
+            max_tool_calls=tool_budget,
+        )
+        + recovery_suffix
+        + stale_self_check_instructions
+    )
     request = AgentRunRequest(
         phase="stage06_final_task_synthesis",
         record_id=paper_id,
         workspace=workspace,
-        instructions=(
-            replay_instructions
-            if receipt_replay
-            else final_task_synthesis_instructions(
-                paper_id=paper_id,
-                snapshot_hash=snapshot["snapshot_hash"],
-                max_tool_calls=tool_budget,
-            )
-            + recovery_suffix
-            + stale_self_check_instructions
-        ),
+        instructions=instructions,
         output_schema=terminal_schema,
-        prompt_version=STAGE06_SYNTHESIS_PROMPT_VERSION,
         timeout_seconds=int(config.get("timeout_seconds", 7200)),
         metadata={
             "paper_id": paper_id,
-            "input_fingerprint": fingerprint,
+            "input_fingerprint": input_fingerprint([fingerprint, instructions]),
             "max_tool_calls": tool_budget,
             "finalization_reserve": finalization_reserve,
             "idle_timeout_seconds": float(config.get("idle_timeout_seconds", 300)),
@@ -546,10 +541,6 @@ receipt.
             ),
             "first_milestone_files": ["workflow_review.json"],
             "activity_path": "_agent_activity.json",
-            # The terminal receipt is a file-first control-plane artifact.  It
-            # is intentionally not exposed through the retired structured/
-            # inline compiler protocol; the bridge only observes the complete
-            # output tree below.
             "file_first_artifact_path": "outputs",
             "file_first_required_files": [],
             "file_first_completion_variants": [
@@ -558,11 +549,13 @@ receipt.
                         "workflow_review.json",
                         f"{mode}/task.md",
                         f"{mode}/task_info.json",
-                    f"{mode}/submission_schema.json",
+                        f"{mode}/submission_schema.json",
                         f"{mode}/submission_guide.md",
-                    f"{mode}/data/inputs/system.json",
-                    "evaluation/research_contract.json",
-                    "paper_route.md",
+                        f"{mode}/data/inputs/system.json",
+                        "evaluation/research_contract.json",
+                        "evaluation/method_guided_protocol.json",
+                        *(f"evaluation/{name}" for name in EVALUATION_FILES),
+                        "paper_route.md",
                         "agent_self_check_report.json",
                         "construction_receipt.json",
                     ],
@@ -888,8 +881,6 @@ def _prepare_input_snapshot(
             }
             for row in documents
         ],
-        "implementation_version": STAGE06_IMPLEMENTATION_VERSION,
-        "prompt_version": STAGE06_SYNTHESIS_PROMPT_VERSION,
         "layout_extractor_version": LAYOUT_EXTRACTOR_VERSION,
         "snapshot_contract_version": SOURCE_ONLY_VERSION,
         "task_scope_policy": COMPUTATIONAL_CHEMISTRY_SCOPE_VERSION,
@@ -904,7 +895,7 @@ def _prepare_input_snapshot(
     snapshot_hash = input_fingerprint(source_facts)
     root = stage_root / "input_snapshots" / safe_component(paper_id) / snapshot_hash[:16]
     complete = root / "snapshot_complete.json"
-    if complete.is_file() and (root / "mechanism_evidence_digest.json").is_file():
+    if complete.is_file() and (root / "source_evidence_digest.json").is_file():
         return {
             "root": root,
             "snapshot_hash": snapshot_hash,
@@ -926,7 +917,7 @@ def _prepare_input_snapshot(
     write_json(
         root / "builder_payload.json",
         {
-            "schema_version": "experiment-validation-stage06-builder-payload/v1",
+            "schema_version": "csb-stage06-builder-payload/v1",
             "paper_id": paper_id,
             "paper": canonical_paper_metadata(paper_id=paper_id, documents=documents),
             "pipeline_mode": "autonomous_research",
@@ -936,7 +927,7 @@ def _prepare_input_snapshot(
             "frozen_contract_path": "frozen_upstream_contract.json",
             "resource_policy": {},
             "public_resource_statement": "",
-            "mechanism_evidence_digest_path": "mechanism_evidence_digest.json",
+            "source_evidence_digest_path": "source_evidence_digest.json",
             "evidence_index_path": "evidence_index.json",
             "source_manifest_path": "source_manifest.json",
             "external_assets_manifest_path": "external_assets_manifest.json",
@@ -1062,9 +1053,9 @@ def _prepare_input_snapshot(
     # JSONL, so carry their bounded provenance into the immutable index.  This
     # lets the external Gate validate an asset-caption evidence ID without
     # exposing the original asset path to the Builder.
-    mechanism_packet = stage04.get("mechanism_asset_packet")
-    if isinstance(mechanism_packet, dict):
-        for block in mechanism_packet.get("mechanism_evidence_blocks") or []:
+    source_packet = stage04.get("source_asset_packet")
+    if isinstance(source_packet, dict):
+        for block in source_packet.get("source_evidence_blocks") or []:
             if not isinstance(block, dict):
                 continue
             evidence_id = str(block.get("evidence_id") or "").strip()
@@ -1081,7 +1072,7 @@ def _prepare_input_snapshot(
                     "section_path": block.get("section_path") or [],
                     "text": block.get("text"),
                     "source_ref": block.get("source_ref"),
-                    "source_kind": "stage04_mechanism_asset_packet",
+                    "source_kind": "stage04_source_asset_packet",
                 }
             )
     source_manifest.append(
@@ -1114,11 +1105,11 @@ def _prepare_input_snapshot(
     write_json(
         root / "source_packet.json",
         {
-            "schema_version": "experiment-validation-source-packet/v1",
+            "schema_version": "csb-source-packet/v1",
             "paper_id": paper_id,
             "pipeline_mode": "autonomous_research",
             "task_type": mode,
-            "mechanism_evidence_digest_path": "mechanism_evidence_digest.json",
+            "source_evidence_digest_path": "source_evidence_digest.json",
             "evidence_index_path": "evidence_index.json",
             "external_assets_manifest_path": "external_assets_manifest.json",
             "external_assets_status": external_assets_manifest.get("status"),
@@ -1134,8 +1125,8 @@ def _prepare_input_snapshot(
         raise FileNotFoundError(f"no evidence blocks available for {paper_id}")
     write_json(root / "evidence_index.json", evidence_index)
     write_json(
-        root / "mechanism_evidence_digest.json",
-        _build_mechanism_evidence_digest(
+        root / "source_evidence_digest.json",
+        _build_source_evidence_digest(
             paper_id=paper_id,
             evidence_index=evidence_index,
             max_blocks=int(config.get("digest_max_evidence_blocks", 96)),
@@ -1181,7 +1172,7 @@ def _canonical_frozen_contract(
     }
 
 
-def _build_mechanism_evidence_digest(
+def _build_source_evidence_digest(
     *,
     paper_id: str,
     evidence_index: list[dict[str, Any]],
@@ -1205,11 +1196,11 @@ def _build_mechanism_evidence_digest(
     ))
     selected = [row for row in ranked if cue.search(str(row.get("text") or ""))]
     result = {
-        "schema_version": "experiment-validation-mechanism-evidence-digest/v2-direct-sources",
+        "schema_version": "csb-source-evidence-digest/v2-direct-sources",
         "paper_id": paper_id,
         "task_archetype": TASK_ARCHETYPE,
         "authority": "Direct original-source excerpts only; independently read the complete article and SI.",
-        "reading_rule": "Verify focal mechanism and every numerical anchor against full source rows. Caption text does not transcribe arrows. Do not infer attack sites, intermediates or rate-limiting steps from electronic design rationale.",
+        "reading_rule": "Verify each scientific claim and numerical value against the full source. Inspect figures directly before interpreting graphical evidence.",
         "availability_rule": "Omitted/truncated here does not mean unreported in the paper. Query the full index and layout. Referenced source_asset pages preserve diagram evidence; text-only readers must not claim to have visually verified them.",
         "evidence": [],
         "evidence_selection": {
@@ -1316,7 +1307,7 @@ def _materialize_external_assets_snapshot(
     if status == "none_required" and materialized:
         status = "frozen"
     manifest = {
-        "schema_version": "experiment-validation-stage06-external-assets/v1",
+        "schema_version": "csb-stage06-external-assets/v1",
         "paper_id": paper_id,
         "status": status,
         "assets": materialized,

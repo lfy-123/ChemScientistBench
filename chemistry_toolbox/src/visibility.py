@@ -30,7 +30,7 @@ def _saved_marker(path: Path, mtime_ns: int) -> dict:
 
 
 def active_visibility() -> dict:
-    workspace = os.environ.get("RESEARCHCHEM_MCP_WORKSPACE") or os.environ.get("RESEARCHCHEMBENCH_WORKSPACE")
+    workspace = os.environ.get("CSB_MCP_WORKSPACE") or os.environ.get("CSB_WORKSPACE")
     if not workspace:
         return {}
     path = Path(workspace) / "_toolbox_catalog.json"
@@ -46,10 +46,6 @@ def hidden_ids(kind: str, snapshot: dict | None = None) -> frozenset[str]:
     if not marker:
         return frozenset()
     value, digest = _definition()
-    # Frozen v1 runs used this exact policy with both exclusion lists empty.
-    if marker == {"policy_id": "main40_visibility_v1",
-                  "sha256": "466f369e8c1322d44edb9d771315d9c6d438bdafc2940ebc2f270da1671e5b07"}:
-        return frozenset()
     if marker != {"policy_id": value["visibility_policy_id"], "sha256": digest}:
         raise ValueError("Frozen toolbox visibility policy does not match this runtime")
     return frozenset(value["hidden_" + kind + "_ids"])

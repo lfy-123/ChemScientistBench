@@ -1088,7 +1088,7 @@ def search_actions(
 ) -> dict[str, Any]:
     current = (
         _snapshot(snapshot)
-        if snapshot is not None or available_only or os.environ.get("RESEARCHCHEM_MCP_WORKSPACE") or os.environ.get("RESEARCHCHEMBENCH_WORKSPACE")
+        if snapshot is not None or available_only or os.environ.get("CSB_MCP_WORKSPACE") or os.environ.get("CSB_WORKSPACE")
         else catalog_snapshot(include_health=False)
     )
     actions = action_specs(current)

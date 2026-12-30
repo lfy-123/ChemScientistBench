@@ -20,13 +20,13 @@ def create_server(*, wait_only: bool = False) -> FastMCP:
     if wait_only:
         from .open_tools import wait_execution_jobs, TOOL_DESCRIPTIONS
         from .async_action_tools import wait_execution_events
-        server = FastMCP(name="ResearchChem managed waits", instructions="These calls hold until a meaningful computation event. No periodic model polling is needed.")
+        server = FastMCP(name="ChemScientistBench managed waits", instructions="These calls hold until a meaningful computation event. No periodic model polling is needed.")
         server.tool(name="wait_execution_jobs", description=TOOL_DESCRIPTIONS["wait_execution_jobs"])(wait_execution_jobs)
         server.tool(name="wait_execution_events")(wait_execution_events)
         return server
     config = load_tool_config()
     server = FastMCP(
-        name=str(config.get("server_name", "ResearchChem Atomic Chemistry Toolbox")),
+        name=str(config.get("server_name", "ChemScientistBench Atomic Chemistry Toolbox")),
         instructions=toolbox_overview() + open_execution_prompt(),
     )
     register_public_tools(server)
@@ -64,13 +64,13 @@ def main() -> int:
 
     logging.basicConfig(stream=sys.stderr, level=logging.INFO)
     root = workspace_root()
-    os.environ.setdefault("RESEARCHCHEM_TOOL_LOG_DIR", str(root / "tool_logs"))
+    os.environ.setdefault("CSB_TOOL_LOG_DIR", str(root / "tool_logs"))
     os.chdir(root)
     server = create_server(wait_only=args.wait_only)
     if args.transport == "streamable_http":
         import uvicorn
 
-        app = AuthenticatedMCP(server.streamable_http_app(), os.environ['RCB_MCP_AUTH_TOKEN'])
+        app = AuthenticatedMCP(server.streamable_http_app(), os.environ['CSB_MCP_AUTH_TOKEN'])
         uvicorn.run(app, host=args.host, port=args.port, fd=args.listen_fd)
     else:
         server.run(transport="stdio")

@@ -21,6 +21,7 @@ from src.contracts import (
     TASK_TYPE,
     canonical_hash,
     read_json,
+    stage_run_status,
 )
 from src.core.io import sha256_file
 from src.stages.paper_screening import VERSION as SCREENING_VERSION, BINDING_FIELDS
@@ -50,8 +51,8 @@ def discover_canonical_stage05_candidates(
 ) -> list[dict[str, Any]]:
     """Return all eligible canonical candidates, sorted by ``paper_id``.
 
-    Every decisions shard is required to have a completed, error-free
-    ``stage_summary.json`` in the same Stage05 directory.  An eligible decision
+    The Stage05 summary must match the decisions, including any failed papers.
+    Only completed papers can advance. An eligible decision
     must contain exactly one logical embedded candidate, and that candidate is
     cross-checked against the sibling standalone candidate records when they
     exist.
@@ -162,10 +163,10 @@ def _stage05_paths(source_root: Path, filename: str) -> list[Path]:
     # Candidate discovery is scoped to the explicitly supplied run.  Recursive
     # scanning of nested historical runs can silently merge different cohorts
     # and is therefore forbidden.
-    if source_root.name == "stage_05_mechanism_feasibility":
+    if source_root.name == "stage_05_toolbox_feasibility":
         candidate = source_root / filename
     else:
-        candidate = source_root / "stage_05_mechanism_feasibility" / filename
+        candidate = source_root / "stage_05_toolbox_feasibility" / filename
     return [candidate.resolve()] if candidate.is_file() else []
 
 
@@ -186,18 +187,19 @@ def _validated_decision_rows(
     if (summary.get("pipeline_mode") != PIPELINE_MODE
             or summary.get("task_type") != TASK_TYPE
             or summary.get("task_archetype") != TASK_ARCHETYPE):
-        raise Stage05HandoffError(f"Stage05 summary has a non-mechanism contract: {summary_path}")
-    if int(summary.get("processing_errors") or 0) != 0:
-        raise Stage05HandoffError(f"Stage05 source has processing errors: {summary_path}")
-    if summary.get("run_status") != "completed":
-        raise Stage05HandoffError(f"Stage05 source is not in a completed state: {summary_path}")
-    errors_path = decision_path.parent / "processing_errors.jsonl"
-    if errors_path.is_file() and errors_path.read_text(encoding="utf-8").strip():
-        raise Stage05HandoffError(f"Stage05 processing_errors.jsonl is not empty: {errors_path}")
-
+        raise Stage05HandoffError(f"Stage05 summary has a conflicting pipeline contract: {summary_path}")
     rows = list(_read_jsonl_with_hashes(decision_path))
     if not rows:
         raise Stage05HandoffError(f"Stage05 decisions are empty: {decision_path}")
+    records = [row for _, row, _ in rows]
+    failures = [row for row in records if row.get("processing_status") == "failed"]
+    if (summary.get("run_status") not in {"completed", "completed_with_errors"}
+            or summary["run_status"] != stage_run_status(records)
+            or int(summary.get("processing_errors") or 0) != len(failures)):
+        raise Stage05HandoffError(f"Stage05 status/decision mismatch: {summary_path}")
+    errors_path = decision_path.parent / "processing_errors.jsonl"
+    if errors_path.is_file() and [row for _, row, _ in _read_jsonl_with_hashes(errors_path)] != failures:
+        raise Stage05HandoffError(f"Stage05 processing errors disagree with decisions: {errors_path}")
     unique_papers = {str(row.get("paper_id") or "").strip() for _, row, _ in rows} - {""}
     declared = summary.get("papers")
     if isinstance(declared, int) and declared > 0 and declared != len(unique_papers):
@@ -347,10 +349,10 @@ def _embedded_candidate(
         )
     if set(stage03_binding) != set(BINDING_FIELDS):
         raise Stage05HandoffError("paper-only Stage03 binding contains non-provenance fields")
-    packet = candidate.get("mechanism_asset_packet")
+    packet = candidate.get("source_asset_packet")
     if not isinstance(packet, dict):
         raise Stage05HandoffError(
-            f"eligible Stage05 candidate for {paper_id} lacks mechanism asset packet"
+            f"eligible Stage05 candidate for {paper_id} lacks source asset packet"
         )
     packet_hash = str(packet.get("packet_hash") or "")
     if str(packet.get("paper_id") or "").strip() != paper_id:
@@ -358,7 +360,7 @@ def _embedded_candidate(
             f"eligible Stage05 asset packet paper_id conflicts with decision authority for {paper_id}"
         )
     if not str(packet.get("schema_version") or "").startswith(
-        "proposed-mechanism-asset-packet/"
+        "source-asset-packet/"
     ):
         raise Stage05HandoffError(
             f"eligible Stage05 candidate for {paper_id} has an invalid asset packet schema"

@@ -128,7 +128,7 @@ def structural_checks() -> list[dict[str, Any]]:
 
 
 def smoke_results() -> list[dict[str, Any]]:
-    with tempfile.TemporaryDirectory(prefix="researchchem-verify-") as temporary:
+    with tempfile.TemporaryDirectory(prefix="csb-verify-") as temporary:
         workspace = Path(temporary)
         (workspace / "outputs").mkdir()
         (workspace / "packmol_solute.pdb").write_text(
@@ -141,7 +141,7 @@ def smoke_results() -> list[dict[str, Any]]:
             "HETATM    3  H2  HOH A   1      -0.240   0.927   0.000  1.00  0.00           H\nEND\n",
             encoding="utf-8",
         )
-        os.environ["RESEARCHCHEMBENCH_WORKSPACE"] = str(workspace)
+        os.environ["CSB_WORKSPACE"] = str(workspace)
         cases = [
             (
                 "standardize_structure",
@@ -265,7 +265,7 @@ def markdown(payload: dict[str, Any]) -> str:
     unavailable = [name for name, item in health.items() if not item or not item.get("available")]
     install = payload["installation"]
     lines = [
-        "# ResearchChem Three-Layer Toolbox Status",
+        "# ChemScientistBench Three-Layer Toolbox Status",
         "",
         f"Generated: `{payload['generated_at']}`",
         f"Catalog hash: `{payload['catalog']['catalog_hash']}`",

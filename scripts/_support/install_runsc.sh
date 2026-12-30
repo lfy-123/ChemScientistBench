@@ -2,7 +2,7 @@
 set -euo pipefail
 project_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 version=release-20261102.0
-target_dir="${RESEARCHCHEMBENCH_SOFTWARE_ROOT:-$project_dir/.cache/software}/shared/gvisor/$version"
+target_dir="${CSB_SOFTWARE_ROOT:-$project_dir/.cache/software}/shared/gvisor/$version"
 if [[ -x "$target_dir/runsc" && -x "$target_dir/gvisor-bin/gvisor_sentry" ]]; then
   "$target_dir/runsc" --version
   exit 0

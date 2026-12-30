@@ -399,7 +399,7 @@ def dispatch(spec_path: Path) -> int:
         "chemistry_toolbox.mcp.remote_job_launcher"
     )
     ssh_options = shlex.split(
-        os.environ.get("RCB_DISTRIBUTED_DIRECT_SSH_OPTIONS", "-C")
+        os.environ.get("CSB_DISTRIBUTED_DIRECT_SSH_OPTIONS", "-C")
     )
     ssh_argv = [
         "ssh",

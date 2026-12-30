@@ -154,7 +154,7 @@ BACKEND_SPECS: tuple[BackendSpec, ...] = (
         ("generate_small_molecule_topology", "convert_amber_topology_to_gromacs"),
         "ACPYPE 2023.10.27 GAFF-family small-molecule topology generation and explicit AMBER-to-GROMACS conversion.",
         modules=("acpype", "openbabel"), executables=("acpype",),
-        environment=("CHEMGRAPH_ACPYPE_COMMAND",),
+        environment=("CSB_ACPYPE_COMMAND",),
         conda=("acpype=2023.10.27", "openbabel=3.1.1", "ambertools=24.8"),
         required_methods={
             "generate_small_molecule_topology": (
@@ -200,7 +200,7 @@ BACKEND_SPECS: tuple[BackendSpec, ...] = (
     _backend(
         "crest", "CREST", "reaction", ("generate_conformer_ensemble",),
         "CREST conformer search from an explicit starting geometry.", executables=("crest",),
-        environment=("CHEMGRAPH_CREST_COMMAND",), conda=("crest", "xtb"),
+        environment=("CSB_CREST_COMMAND",), conda=("crest", "xtb"),
         resource_constraints={
             "maximum_cpu_cores": 48,
             "reason": "CREST/xTB threads are set from the Agent-selected resource limits and capped on this server.",
@@ -216,13 +216,13 @@ BACKEND_SPECS: tuple[BackendSpec, ...] = (
         electronic_state_model="finite_molecular",
     ),
     _backend(
-        "internal_statistics", "ResearchChem deterministic statistics", "core",
+        "internal_statistics", "ChemScientistBench deterministic statistics", "core",
         ("rank_conformers_from_results",),
         "Deterministic sorting, degeneracy handling, and Boltzmann weighting of supplied scores.",
         required_settings={"rank_conformers_from_results": ("temperature_kelvin", "score_unit")},
     ),
     _backend(
-        "internal_reaction_analysis", "ResearchChem reaction/coordination analysis", "core",
+        "internal_reaction_analysis", "ChemScientistBench reaction/coordination analysis", "core",
         ("enumerate_coordination_isomers", "validate_reaction_path", "analyze_reaction_coordinate"),
         (
             "Deterministic coordination-site enumeration and reaction-path analysis from "
@@ -332,7 +332,7 @@ BACKEND_SPECS: tuple[BackendSpec, ...] = (
             "calculate_bond_orders",
         ),
         "Standalone xTB GFN energy, derivative, optimization, dipole, and population-analysis calculations.", executables=("xtb",),
-        environment=("CHEMGRAPH_XTB_COMMAND",), conda=("xtb",),
+        environment=("CSB_XTB_COMMAND",), conda=("xtb",),
         method_schema={
             "method": "gfn1, gfn1-xtb, gfn2, or gfn2-xtb",
             "charge": "optional explicit integer molecular charge",
@@ -395,23 +395,26 @@ BACKEND_SPECS: tuple[BackendSpec, ...] = (
     _backend(
         "gpaw", "GPAW", "gpaw",
         ("calculate_energy", "calculate_forces", "optimize_geometry"),
-        "GPAW real-space, LCAO, or plane-wave DFT with explicit representation, PAW setup, k-point, spin, and convergence choices.",
+        "GPAW real-space or LCAO DFT for non-periodic structures with explicit PAW setup, spin, and convergence controls.",
         modules=("gpaw", "ase", "numpy"), executables=("gpaw",),
         conda=("gpaw=25.7.0", "ase", "numpy"),
         data_resources=("GPAW PAW setup datasets under .cache/software/shared/scientific-data/gpaw-setups",),
         method_schema={
-            "mode": "fd or lcao for molecules; pw, fd, or lcao for periodic structures",
+            "mode": "fd or lcao for non-periodic structures",
             "xc": "explicit GPAW exchange-correlation functional",
-            "ecut_ev": "required for pw mode",
             "grid_spacing_angstrom": "required for fd mode",
             "basis": "required for lcao mode",
-            "k_points": "required periodic three-integer grid or {grid,gamma}",
             "spin_polarized": "explicit boolean; true requires initial_magnetic_moments",
         },
         required_methods={
             action: ("mode", "xc", "spin_polarized")
             for action in ("calculate_energy", "calculate_forces", "optimize_geometry")
         },
+        allowed_methods={
+            action: {"mode": ("fd", "lcao")}
+            for action in ("calculate_energy", "calculate_forces", "optimize_geometry")
+        },
+        allowed_settings={"optimize_geometry": {"optimizer": _ASE_OPTIMIZER_CHOICES}},
         required_settings={
             "calculate_energy": ("vacuum_angstrom", "scf_energy_convergence_ev", "max_scf_cycles"),
             "calculate_forces": ("vacuum_angstrom", "scf_energy_convergence_ev", "max_scf_cycles"),
@@ -462,7 +465,7 @@ BACKEND_SPECS: tuple[BackendSpec, ...] = (
             "calculate_atomic_charges", "calculate_orbitals",
         ),
         "OpenMolcas v25.10 molecular HF/Kohn-Sham SCF energy, dipole, Mulliken-charge, and orbital-property calculations from typed structures and explicit SCF controls.",
-        executables=("pymolcas",), environment=("CHEMGRAPH_OPENMOLCAS_COMMAND",),
+        executables=("pymolcas",), environment=("CSB_OPENMOLCAS_COMMAND",),
         data_resources=("OpenMolcas v25.10 basis_library managed under .cache/software/installations/openmolcas/25.10",),
         install_notes="Locally compiled OpenMolcas v25.10 serial/OpenMP build with built-in Libxc.",
         method_schema={
@@ -511,7 +514,7 @@ BACKEND_SPECS: tuple[BackendSpec, ...] = (
             "calculate_electron_isodensity_surface",
         ),
         "Multiwfn 2026.7.15 noGUI wavefunction post-processing for explicit population analysis, bond orders, and batch molecular electron-isodensity surface areas/volumes.",
-        executables=("Multiwfn_noGUI",), environment=("CHEMGRAPH_MULTIWFN_COMMAND",),
+        executables=("Multiwfn_noGUI",), environment=("CSB_MULTIWFN_COMMAND",),
         license_class="custom_open_source_citation_required",
         data_resources=(
             "Agent-supplied fch/fchk/wfn/wfx/mwfn/Molden/47 wavefunction file; both required Multiwfn citations are returned in provenance",
@@ -555,7 +558,7 @@ BACKEND_SPECS: tuple[BackendSpec, ...] = (
             "calculate_bader_charges",
         ),
         "Critic2 1.2.1081 QTAIM critical-point search and typed grid-basin integration over Agent-supplied fields.",
-        executables=("critic2",), environment=("CHEMGRAPH_CRITIC2_COMMAND",),
+        executables=("critic2",), environment=("CSB_CRITIC2_COMMAND",),
         data_resources=(
             "Agent-supplied electron-density grid or compatible wavefunction file; an explicit separate structure file is required when the density file does not contain geometry",
         ),
@@ -633,7 +636,7 @@ BACKEND_SPECS: tuple[BackendSpec, ...] = (
             "and resources. This server's validated execution contract permits up to 48 "
             "CPU cores; the evaluator supplies the common compute timeout."
         ),
-        executables=("orca", "orca_2json"), environment=("CHEMGRAPH_ORCA_COMMAND",),
+        executables=("orca", "orca_2json"), environment=("CSB_ORCA_COMMAND",),
         license_class="manual_license",
         install_notes=(
             "Configured from the operator-downloaded ORCA 6.1.1 installer under "
@@ -729,7 +732,7 @@ BACKEND_SPECS: tuple[BackendSpec, ...] = (
         ("calculate_energy", "calculate_hessian", "optimize_geometry", "calculate_dipole_moment", "calculate_excited_states"),
         "Operator-provided Gaussian 16 C.01 SCF/DFT jobs, including vertical TD-DFT/TDA singlet or triplet excitations from a restricted closed-shell DFT reference.",
         executables=("g16", "formchk"),
-        environment=("CHEMGRAPH_GAUSSIAN_COMMAND", "CHEMGRAPH_GAUSSIAN_FORMCHK_COMMAND"),
+        environment=("CSB_GAUSSIAN_COMMAND", "CSB_GAUSSIAN_FORMCHK_COMMAND"),
         license_class="commercial_license",
         install_notes=(
             "Configured from the operator-provided Gaussian 16 C.01 distribution under "
@@ -797,7 +800,7 @@ BACKEND_SPECS: tuple[BackendSpec, ...] = (
         allowed_settings={"optimize_geometry": {"optimizer": _ASE_OPTIMIZER_CHOICES}},
     ),
     _backend(
-        "internal_vibrations", "ResearchChem vibrational analysis", "core", ("derive_vibrational_modes",),
+        "internal_vibrations", "ChemScientistBench vibrational analysis", "core", ("derive_vibrational_modes",),
         "Mass-weighted Hessian diagonalization with explicit units and linearity handling.", modules=("ase", "numpy"), pip=("ase", "numpy"),
         method_schema={
             "hessian": "full Hessian object, full ArtifactRef, compact {artifact_id}, or artifact-id string",
@@ -810,7 +813,7 @@ BACKEND_SPECS: tuple[BackendSpec, ...] = (
         },
     ),
     _backend(
-        "internal_spectroscopy", "ResearchChem spectrum builder", "core",
+        "internal_spectroscopy", "ChemScientistBench spectrum builder", "core",
         ("derive_ir_spectrum", "derive_uv_vis_spectrum"),
         "Deterministic line/broadened spectrum construction from supplied frequencies and intensities.", modules=("numpy",), pip=("numpy",),
         required_settings={
@@ -846,7 +849,7 @@ BACKEND_SPECS: tuple[BackendSpec, ...] = (
         pip=("goodvibes[full]==4.3.0",),
         install_notes=(
             "Pinned GoodVibes 4.3.0 with full JSON/CSV/Parquet/plot dependencies; official "
-            "v4.3.0 source and examples are cached under .cache/software/sources/goodvibes/4.3.0/source. "
+            "examples ship with the installed package under goodvibes/examples. "
             "The supported Python surface includes goodvibes.api.compute_thermo/compute_batch; "
             "goodvibes.gaussian and goodvibes.orca are not public modules. Prefer the preset "
             "Action or CLI unless a documented public API is explicitly required."
@@ -1195,9 +1198,9 @@ BACKEND_SPECS: tuple[BackendSpec, ...] = (
             "summarize_activation_strain_profile",
             "validate_activation_strain_profile",
         ),
-        "PyFrag 2019.02 activation-strain analysis using serial ORCA single points along an Agent-supplied reaction path.",
+        "PyFrag 2019.02 activation-strain analysis with one ORCA template for a neutral complex and two neutral fragments.",
         executables=("pyfrag-orca",),
-        environment=("CHEMGRAPH_PYFRAG_COMMAND",),
+        environment=("CSB_PYFRAG_COMMAND",),
         install_notes=(
             "Pinned LGPL-3.0 v1.0.0 source with the tracked Python 3 tokenization and ORCA 6 "
             "final-energy compatibility patch. ORCA itself requires separate registration/download."
@@ -1205,6 +1208,7 @@ BACKEND_SPECS: tuple[BackendSpec, ...] = (
         required_methods={
             "analyze_activation_strain_profile": ("orca_keywords", "charge", "multiplicity"),
         },
+        allowed_methods={"analyze_activation_strain_profile": {"charge": ("0",)}},
         required_settings={
             "analyze_activation_strain_profile": (
                 "path_format", "path_type", "fragment_1_name", "fragment_2_name",
@@ -1245,8 +1249,8 @@ BACKEND_SPECS: tuple[BackendSpec, ...] = (
         "BAGEL 1.2.2 state-averaged CASSCF and XMS-CASPT2 energies, analytical gradients, and nonadiabatic couplings with explicit active spaces.",
         executables=("BAGEL",),
         environment=(
-            "CHEMGRAPH_BAGEL_COMMAND", "CHEMGRAPH_BAGEL_MPIRUN_COMMAND",
-            "CHEMGRAPH_BAGEL_RAW_COMMAND", "CHEMGRAPH_BAGEL_BASIS_DIRECTORY",
+            "CSB_BAGEL_COMMAND", "CSB_BAGEL_MPIRUN_COMMAND",
+            "CSB_BAGEL_RAW_COMMAND", "CSB_BAGEL_BASIS_DIRECTORY",
         ),
         install_notes=(
             "GPL-3.0+ v1.2.2 source and Ubuntu 22.04 1.2.2-3ubuntu1 MPICH binary plus "
@@ -1336,7 +1340,7 @@ BACKEND_SPECS: tuple[BackendSpec, ...] = (
     _backend(
         "gromacs", "GROMACS", "md", ("minimize_system_energy", "propagate_dynamics"),
         "GROMACS execution from typed ParameterizedSystem artifacts and explicit segment settings.",
-        executables=("gmx",), environment=("CHEMGRAPH_GROMACS_COMMAND",), conda=("gromacs",),
+        executables=("gmx",), environment=("CSB_GROMACS_COMMAND",), conda=("gromacs",),
         required_settings={
             "minimize_system_energy": ("force_tolerance_kj_mol_nm", "max_iterations"),
             "propagate_dynamics": (
@@ -1389,14 +1393,14 @@ BACKEND_SPECS: tuple[BackendSpec, ...] = (
         "plumed", "PLUMED", "md", ("evaluate_collective_variables",),
         "PLUMED driver evaluation of supplied collective-variable definitions; optional action_settings box_angstrom, timestep_ps, and trajectory_stride provide explicit metadata when the trajectory does not contain it.",
         executables=("plumed",),
-        environment=("CHEMGRAPH_PLUMED_COMMAND",), conda=("plumed",),
+        environment=("CSB_PLUMED_COMMAND",), conda=("plumed",),
     ),
     _backend(
         "kinbot", "KinBot", "kinbot",
         ("explore_reaction_network",),
         "KinBot 2.2.2 full-PES orchestration from one explicit JSON protocol, including patched local asynchronous execution and current ASE/NWChem compatibility.",
         modules=("kinbot", "sella"), executables=("pes",),
-        environment=("CHEMGRAPH_KINBOT_PES_COMMAND", "CHEMGRAPH_NWCHEM_COMMAND"),
+        environment=("CSB_KINBOT_PES_COMMAND", "CSB_NWCHEM_COMMAND"),
         pip=("kinbot=2.2.2", "sella=2.5.0"),
         install_notes="Apply chemistry_toolbox/patches/kinbot-v2.2.2-local-nwchem.patch to official tag 2.2.2 before installation.",
         required_settings={
@@ -1412,7 +1416,7 @@ BACKEND_SPECS: tuple[BackendSpec, ...] = (
         "vasp", "VASP", "vasp",
         (),
         "Locally licensed VASP 6.3.2 periodic calculations with explicit POTCAR ResourceRefs, INCAR controls, k-point mesh, and convergence settings.",
-        executables=("vasp_std",), environment=("CHEMGRAPH_VASP_COMMAND",),
+        executables=("vasp_std",), environment=("CSB_VASP_COMMAND",),
         license_class="commercial_license",
         data_resources=(
             "One explicit POTCAR ResourceRef or workspace ArtifactRef per element; five operator-supplied production families expose exact directory-name variants and no family or variant is selected automatically",
@@ -1459,7 +1463,7 @@ BACKEND_SPECS: tuple[BackendSpec, ...] = (
             "Live PUG REST access uses cross-worker rate limiting and bounded retries. Optional mechanical "
             "controls are max_retries, retry_backoff_seconds, minimum_request_interval_seconds, "
             "max_poll_attempts, and poll_interval_seconds. Request timeout is evaluator-controlled. "
-            "Existing proxy variables take priority over RESEARCHCHEMBENCH_PUBCHEM_PROXY_URL. No alternate data "
+            "Existing proxy variables take priority over CSB_PUBCHEM_PROXY_URL. No alternate data "
             "source is selected implicitly."
         ),
     ),

@@ -59,7 +59,7 @@ def main() -> int:
 
     dependency_environment = os.environ.copy()
     dependency_environment.pop("PYTHONPATH", None)
-    with tempfile.TemporaryDirectory(prefix="researchchem_pip_check_") as temporary:
+    with tempfile.TemporaryDirectory(prefix="csb_pip_check_") as temporary:
         dependency_probe = subprocess.run(
             [sys.executable, "-m", "pip", "check"],
             cwd=temporary,

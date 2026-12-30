@@ -11,24 +11,21 @@ from pathlib import Path
 from typing import Any
 
 from src.agents.workspace import make_writable, prepare_clean_directory
-from src.contracts import TASK_MODES, TASK_ARCHETYPE, read_json, write_json
-from src.stages.evaluation_contract import CONCLUSION_SCORING_VERSION
-from src.stages.phase_gate import run as run_phase_gate
+from src.contracts import TASK_MODES, TASK_TYPE, TASK_ARCHETYPE, read_json, write_json
 from src.stages.stage07_task_judge import task_package
+from src.stages.task_pair import public_files
+from src.stages.phase_gate import run as run_phase_gate
 
-TASK_TYPE = "autonomous_research"
-TASK_TYPES = TASK_MODES
 
-
-def formal_validator_path() -> Path:
+def package_validator_path() -> Path:
     return Path(task_package.__file__).resolve()
 
 
 def preflight_release_validator() -> dict[str, str]:
     """Import dependencies before any paid synthesis/audit work begins."""
     if not callable(task_package.validate_task_package):
-        raise TypeError("formal task package validator is not callable")
-    path = formal_validator_path()
+        raise TypeError("pipeline task package validator is not callable")
+    path = package_validator_path()
     return {"path": str(path), "sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
 
 
@@ -48,46 +45,18 @@ def _write_manifest(root: Path, *, paper_id: str, mode: str = TASK_TYPE) -> None
     write_json(root / "package_manifest.json", manifest.model_dump(mode="json"))
 
 
-def _export_scoring_rubric(evaluation: Path) -> None:
-    """Project the audited final outcomes into the benchmark's judge format."""
-    path = evaluation / "scoring_rules.json"
-    scoring = read_json(path)
-    if scoring.get("schema_version") != CONCLUSION_SCORING_VERSION:
-        return  # The release gate reports unsupported versions.
-    conclusions = read_json(evaluation / "reference_conclusions.json")["items"]
-    by_id = {item["conclusion_id"]: item for item in conclusions}
-    rubric = []
-    for rule in scoring["rules"]:
-        item = by_id[rule["reference_id"]]
-        rule.setdefault("required_conditions", [{"id": rule["rule_id"], "description": rule["expected"]}])
-        rubric.append({
-            "id": item["conclusion_id"],
-            "kind": "conclusion",
-            "max_score": rule["max_points"],
-            "description": item["statement"],
-            "rule_ids": [rule["rule_id"]],
-            "evidence_ids": item["evidence_ids"],
-            "required_for_success": item["claim_role"] == "final",
-        })
-        if rule["type"] != "numeric":
-            rule.setdefault("partial_credit", {
-                "mode": "judged", "description": rule["partial_credit_criteria"],
-            })
-    if "scientific_rubric" in scoring and scoring["scientific_rubric"] != rubric:
-        raise ValueError("Existing scoring rubric conflicts with the audited conclusions")
-    scoring["scientific_rubric"] = rubric
-    write_json(path, scoring)
-
-
 def _assemble_task(
     *, pair_root: Path, staging_root: Path, paper_id: str, paper_info: dict[str, Any], mode: str = TASK_TYPE
 ) -> dict[str, Any]:
+    phase_report = run_phase_gate("audit", pair_root, mode=mode, inspect_receipt=False)
+    if phase_report["findings"]:
+        return phase_report
     source = pair_root / mode
     destination = staging_root / "tasks" / mode / paper_id
     agent_input = destination / "agent_input"
     agent_input.mkdir(parents=True)
 
-    for name in ("task.md", "submission_schema.json", "submission_guide.md"):
+    for name in public_files(mode):
         source_path = source / name
         if not source_path.is_file():
             raise FileNotFoundError(f"missing public artifact: {name}")
@@ -96,30 +65,21 @@ def _assemble_task(
         raise FileNotFoundError("missing public data directory")
     shutil.copytree(source / "data", agent_input / "data")
 
-    shutil.copytree(pair_root / "evaluation", destination / "evaluation")
-    try:
-        _export_scoring_rubric(destination / "evaluation")
-    except (FileNotFoundError, KeyError, TypeError, ValueError) as exc:
-        return {"status": "failed", "findings": [f"scoring_rubric_export_failed:{exc}"]}
-
+    evaluation = destination / "evaluation"
+    evaluation.mkdir()
+    for name in task_package.EVALUATION_FILES:
+        shutil.copy2(pair_root / "evaluation" / name, evaluation / name)
     task_info = read_json(source / "task_info.json")
     task_info["paper_id"] = paper_id
     task_info["task_type"] = mode
     task_info["paper"] = _paper_summary(paper_info)
     write_json(destination / "task_info.json", task_info)
 
-    route_source = pair_root / "paper_route.md"
-    if not route_source.is_file():
-        raise FileNotFoundError("missing private paper route")
-    shutil.copy2(route_source, destination / "paper_route.md")
-
     _write_manifest(destination, paper_id=paper_id, mode=mode)
-    phase_report = run_phase_gate("release", destination, mode=mode)
     manifest = read_json(destination / "package_manifest.json")
-    findings = list(phase_report["findings"])
-    formal_report = task_package.validate_task_package(destination)
-    findings.extend(formal_report.findings)
-    diagnostics = list(phase_report.get("diagnostics", []))
+    package_report = task_package.validate_task_package(destination)
+    findings = list(package_report.findings)
+    diagnostics = list(package_report.diagnostics)
     status = "failed" if findings else "passed"
     return {
         "paper_id": paper_id,
@@ -128,12 +88,12 @@ def _assemble_task(
         "findings": findings,
         "diagnostics": diagnostics,
         "validator_reports": {
-            "formal_task_package": {
-                "status": "failed" if formal_report.findings else "passed",
-                "findings": list(formal_report.findings),
+            "pipeline_task_package": {
+                "status": "failed" if package_report.findings else "passed",
+                "findings": list(package_report.findings),
                 "validator": preflight_release_validator(),
             },
-            "autonomous_research_phase_gate": {
+            "phase_gate": {
                 "schema_version": phase_report.get("schema_version", ""),
                 "status": phase_report["status"],
                 "findings": phase_report["findings"],
@@ -200,10 +160,16 @@ def _write_paper_reference(*, pair_root: Path, destination: Path, paper_id: str)
                   "authors": source_info.get("authors") or [], "documents": documents,
                   "source_snapshot": {"path": str(source_root), "sha256": snapshot_sha256(source_root)}}
     write_json(destination / "paper_info.json", paper_info)
+    shutil.copy2(pair_root / "paper_route.md", destination / "paper_route.md")
+    for name in ("research_contract.json", "task_definition.json", "method_guided_protocol.json"):
+        path = pair_root / "evaluation" / name
+        if path.is_file():
+            shutil.copy2(path, destination / name)
     return paper_info
 
 
-def assemble_paired_release(*, pair_roots: dict[str, Path], release_root: Path, paper_id: str) -> dict[str, Any]:
+def assemble_paired_release(*, pair_roots: dict[str, Path], release_root: Path, paper_id: str,
+                            staged_root: Path | None = None) -> dict[str, Any]:
     """Validate both modes before committing either, rolling back any I/O failure."""
     if (release_root.resolve().parent / "release_withdrawal.json").is_file():
         return {"status": "failed", "findings": ["publication_withdrawn_requires_new_synthesis"],
@@ -256,7 +222,7 @@ def assemble_paired_release(*, pair_roots: dict[str, Path], release_root: Path, 
             moved, backups = [], []
             try:
                 for index, relative in enumerate(paths):
-                    target = release_root / relative
+                    target = (staged_root or release_root) / relative
                     target.parent.mkdir(parents=True, exist_ok=True)
                     if target.exists():
                         backup = staging / "rollback" / str(index)
@@ -290,12 +256,12 @@ def write_release_manifest(
     modes_by_paper = {}
     for row in published:
         modes_by_paper.setdefault(row["paper_id"], set()).update(row["release_modes"])
-    published = [row for row in published if modes_by_paper[row["paper_id"]] == set(TASK_TYPES)]
+    published = [row for row in published if modes_by_paper[row["paper_id"]] == set(TASK_MODES)]
     tasks = []
     for row in published:
         for mode in row["release_modes"]:
             report = (row.get("release_report") or {}).get("tasks", {}).get(mode, {})
-            if mode not in TASK_TYPES or report.get("status") != "passed":
+            if mode not in TASK_MODES or report.get("status") != "passed":
                 continue
             tasks.append({"paper_id": row["paper_id"], "task_type": mode,
                           "path": f"tasks/{mode}/{row['paper_id']}",
@@ -319,4 +285,4 @@ def write_release_manifest(
     )
 
 
-__all__ = ["TASK_TYPES", "assemble_paired_release", "write_release_manifest"]
+__all__ = ["assemble_paired_release", "write_release_manifest"]

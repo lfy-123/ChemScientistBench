@@ -49,8 +49,8 @@ def _execute(store, launch, spec, workspace):
                             action_version=active.version if active else "unknown",
                             requested_backend=backend, backend=None, selection_source="agent",
                             error=error).model_dump(mode="json")
-    os.environ["RESEARCHCHEMBENCH_WORKSPACE"] = str(workspace)
-    os.environ["RESEARCHCHEM_MCP_WORKSPACE"] = str(workspace)
+    os.environ["CSB_WORKSPACE"] = str(workspace)
+    os.environ["CSB_MCP_WORKSPACE"] = str(workspace)
     restore_input_artifacts(spec, workspace)
     from chemistry_toolbox.src.service import execute_action
     result = execute_action(spec["action_id"], spec["action_request"], _managed_allocation=launch["resource_allocation"])

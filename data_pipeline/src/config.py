@@ -37,59 +37,6 @@ DEFAULT_MODEL_PROTOCOL = {
     "response_format_policy": "auto",
 }
 
-# These names belonged to the retired computational/balanced pipelines.  A
-# breaking-change copy must reject them wherever they occur in a configuration
-# tree; merely ignoring a nested occurrence would make a run appear to use the
-# new contract while an old scientific route is still active.
-RETIRED_CONFIG_KEYS = frozenset(
-    {
-        "workflow_inventory",
-        "software_mappings",
-        "software_coverage",
-        "workflow_coverage",
-        "phenomenon_card",
-        "phenomenon_cards",
-        "experimental_core_candidate",
-        "v5_1_balanced_roles",
-        "computational_mode",
-        "two_mode",
-        "task_modes",
-        "validation_archetype",
-        "grobid_extract",
-        "grobid_quantities",
-        "scientific_review_model_role",
-        "converter_harness",
-    }
-)
-
-
-def _reject_retired_config_fields(value: Any, *, path: str = "$") -> None:
-    """Fail closed on retired scientific fields at any nesting depth.
-
-    This is intentionally a key scan rather than a permissive projection.  A
-    caller must remove old fields from its template instead of relying on the
-    loader to silently discard them.
-    """
-
-    findings: list[str] = []
-
-    def visit(node: Any, node_path: str) -> None:
-        if isinstance(node, dict):
-            for key, child in node.items():
-                key_text = str(key)
-                child_path = f"{node_path}.{key_text}"
-                if key_text in RETIRED_CONFIG_KEYS:
-                    findings.append(child_path)
-                visit(child, child_path)
-        elif isinstance(node, list):
-            for index, child in enumerate(node):
-                visit(child, f"{node_path}[{index}]")
-
-    visit(value, path)
-    if findings:
-        preview = ", ".join(sorted(findings)[:12])
-        suffix = "..." if len(findings) > 12 else ""
-        raise ValueError(f"config contains retired fields: {preview}{suffix}")
 
 
 def default_config() -> dict[str, Any]:
@@ -98,7 +45,7 @@ def default_config() -> dict[str, Any]:
     workers = int(os.getenv("SCREEN_WORKERS", "8"))
     screening = {
         "base_url": "https://api.example.invalid/v1",
-        "base_url_env": "RCB_NEW_API_BASE_URL", "api_key_env": "RCB_NEW_API_KEY",
+        "base_url_env": "CSB_SCREENING_API_BASE_URL", "api_key_env": "CSB_SCREENING_API_KEY",
         "workers": workers, "use_proxy": False, "max_tokens": 12288,
     }
     review = {**screening, "timeout_seconds": 1200, "fallback_strategy": "random_one"}
@@ -145,11 +92,11 @@ def default_config() -> dict[str, Any]:
             "stage02_screening": {**screening, "model": "DeepSeek-V4-Pro"},
             "stage03_screening": {**screening, "model": "Nex-N2-Pro"},
             "stage05_boundary_reviewer": {
-                **review, "model": "Nex-N2-Pro", "model_env": "RCB_NEW_STAGE05_AUDITOR_MODEL",
+                **review, "model": "Nex-N2-Pro",
                 "max_tokens": 3072,
             },
             "stage05_feasibility_judge": {
-                **review, "model": "Qwen3.8-27B", "model_env": "RCB_NEW_STAGE05_ROUTER_MODEL",
+                **review, "model": "Qwen3.8-27B",
                 "max_tokens": 8192,
             },
             "builder": {**codex, "max_tokens": 16384},
@@ -171,32 +118,6 @@ def load_config(path: str | Path | None = None) -> dict[str, Any]:
         source = _logical_path(path)
         raw = json.loads(source.read_text(encoding="utf-8"))
     base = source.parent if path is not None else source.parent.parent
-    _reject_retired_config_fields(raw)
-    misplaced_stage03 = sorted(
-        set(raw.get("stage03") or {})
-        & {
-            "toolbox_capabilities",
-            "toolbox_capability_cards",
-            "mechanism_toolbox_max_tokens",
-            "resource_budget",
-            "software_aliases",
-            "external_software_aliases",
-        }
-    )
-    misplaced_stage04 = sorted(
-        set(raw.get("stage04") or {})
-        & {"toolbox_capabilities", "toolbox_capability_cards"}
-    )
-    if misplaced_stage03 or misplaced_stage04:
-        raise ValueError(
-            "toolbox and feasibility configuration belongs only to stage05; misplaced fields: "
-            + ", ".join(
-                [
-                    *(f"stage03.{key}" for key in misplaced_stage03),
-                    *(f"stage04.{key}" for key in misplaced_stage04),
-                ]
-            )
-        )
     if raw.get("pipeline_contract") != PIPELINE_CONTRACT:
         raise ValueError(
             f"pipeline requires pipeline_contract={PIPELINE_CONTRACT!r}; "
@@ -210,13 +131,11 @@ def load_config(path: str | Path | None = None) -> dict[str, Any]:
         if str(raw.get(key) or "").strip() != expected:
             raise ValueError(f"root {key} must be explicitly set to {expected!r}")
     config = raw
-    modes = config.setdefault("stage06", {}).setdefault("output_modes", list(TASK_MODES))
-    if not isinstance(modes, list) or len(modes) != len(TASK_MODES) or set(modes) != set(TASK_MODES):
-        raise ValueError("stage06.output_modes must contain both task modes exactly once")
     for stage in ("stage06", "stage07"):
-        section = config.get(stage, {})
-        if section.get("task_mode") or set(section.get("output_modes", TASK_MODES)) != set(TASK_MODES):
-            raise ValueError("Production Stage06/07 requires paired task modes")
+        section = config.setdefault(stage, {})
+        modes = section.setdefault("output_modes", list(TASK_MODES))
+        if section.get("task_mode") or not isinstance(modes, list) or len(modes) != len(TASK_MODES) or set(modes) != set(TASK_MODES):
+            raise ValueError(f"{stage} requires both task modes exactly once")
     config["config_path"] = str(source)
     config["workspace"] = str(_resolve(base, config.get("workspace", "runs/current")))
     registry = config.setdefault("registry", {})
@@ -305,10 +224,10 @@ def _apply_model_protocol_profile(value: dict[str, Any], inherited=None) -> None
 
 def _normalize_model_roles(config: dict[str, Any]) -> None:
     models = config.setdefault("models", {})
-    retired_or_unknown = sorted(set(models) - set(MODEL_ROLES))
-    if retired_or_unknown:
+    unknown = sorted(set(models) - set(MODEL_ROLES))
+    if unknown:
         raise ValueError(
-            "models contains retired or unknown roles: " + ", ".join(retired_or_unknown)
+            "models contains unknown roles: " + ", ".join(unknown)
         )
     missing_roles = [role for role in MODEL_ROLES if role not in models]
     if missing_roles:
@@ -327,7 +246,7 @@ def _normalize_model_roles(config: dict[str, Any]) -> None:
         value.setdefault("thinking", None)
         value.setdefault("workers", 1)
         value.setdefault("cache", True)
-        value.setdefault("api_key_env", f"RCB_{role.upper()}_API_KEY")
+        value.setdefault("api_key_env", f"CSB_{role.upper()}_API_KEY")
         fallbacks = value.setdefault("fallback_models", [])
         if not isinstance(fallbacks, list) or any(not isinstance(item, dict) for item in fallbacks):
             raise ValueError(f"models.{role}.fallback_models must be a list of objects")
@@ -342,7 +261,7 @@ def _normalize_model_roles(config: dict[str, Any]) -> None:
             },
         )
         value.setdefault("proxy_url_env", "HTTPS_PROXY")
-        env_prefix = f"RCB_{role.upper()}"
+        env_prefix = f"CSB_{role.upper()}"
         base_url_env = str(value.get("base_url_env") or f"{env_prefix}_BASE_URL")
         model_env = str(value.get("model_env") or f"{env_prefix}_MODEL")
         value["base_url"] = os.environ.get(base_url_env) or value.get("base_url")

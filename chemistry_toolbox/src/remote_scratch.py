@@ -9,8 +9,8 @@ from pathlib import Path
 from typing import MutableMapping
 
 
-REMOTE_SCRATCH_ROOT_ENV = "RCB_DISTRIBUTED_REMOTE_SCRATCH_ROOT"
-DEFAULT_REMOTE_SCRATCH_ROOT = Path("/tmp/researchchembench")
+REMOTE_SCRATCH_ROOT_ENV = "CSB_DISTRIBUTED_REMOTE_SCRATCH_ROOT"
+DEFAULT_REMOTE_SCRATCH_ROOT = Path("/tmp/chemscientistbench")
 
 
 def prepare_remote_scratch(
@@ -24,7 +24,7 @@ def prepare_remote_scratch(
         raise ValueError(f"{REMOTE_SCRATCH_ROOT_ENV} must be an absolute path")
     root.mkdir(parents=True, exist_ok=True)
     safe_token = re.sub(r"[^A-Za-z0-9_.-]+", "-", job_token).strip("-._")
-    prefix = f"rcb-{safe_token[:48]}-" if safe_token else "rcb-job-"
+    prefix = f"csb-{safe_token[:48]}-" if safe_token else "csb-job-"
     scratch = Path(tempfile.mkdtemp(prefix=prefix, dir=root))
     for name in ("TMPDIR", "TMP", "TEMP"):
         environment[name] = str(scratch)
@@ -32,7 +32,7 @@ def prepare_remote_scratch(
         gaussian_scratch = scratch / "gaussian"
         gaussian_scratch.mkdir(mode=0o700)
         environment["GAUSS_SCRDIR"] = str(gaussian_scratch)
-    environment["RESEARCHCHEM_DISTRIBUTED_SCRATCH_ISOLATION"] = (
+    environment["CSB_DISTRIBUTED_SCRATCH_ISOLATION"] = (
         "worker_local_ephemeral"
     )
     return scratch

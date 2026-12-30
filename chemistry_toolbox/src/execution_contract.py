@@ -4,7 +4,7 @@ import os
 
 def action_execution_description(persistent=None):
     if persistent is None:
-        persistent = os.environ.get("RESEARCHCHEMBENCH_RECOVERY_ENABLED") == "1"
+        persistent = os.environ.get("CSB_RECOVERY_ENABLED") == "1"
     mode = ("In this recovery-enabled run, execute_action returns an asynchronous job_id and submission receipt. "
             if persistent else "execute_action returns an asynchronous job_id when a submission_key is provided; otherwise it returns a synchronous Action result. ")
     return mode + (

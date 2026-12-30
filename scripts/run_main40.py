@@ -3,41 +3,50 @@
 import argparse
 import json
 import os
+import re
 import shlex
 import sys
 from pathlib import Path
-from tempfile import TemporaryDirectory
 
 ROOT = Path(__file__).resolve().parents[1]
 TASKS = ROOT / "tasks"
 MODES = ("autonomous_research", "method_guided")
 
 
+def main_paper_ids():
+    table = (TASKS / "TASK_IDS.md").read_text(encoding="utf-8")
+    rows = re.findall(r"^\|\s*\*\*T(\d{2})\*\*\s*\|\s*`(paper_[a-zA-Z0-9]+)`\s*\|", table, re.M)
+    ids = [paper for _, paper in rows]
+    if [n for n, _ in rows] != [f"{i:02}" for i in range(1, 41)] or len(set(ids)) != 40:
+        raise ValueError("Expected T01–T40 with distinct paper IDs in tasks/TASK_IDS.md")
+    return ids
+
+
 def set_run_root(out):
-    os.environ.update(RESEARCHCHEMBENCH_WORKSPACES_DIR=str(out),
-                      RESEARCHCHEMBENCH_TASK_ROOTS=str(TASKS))
+    os.environ.update(CSB_WORKSPACES_DIR=str(out),
+                      CSB_TASK_ROOTS=str(TASKS))
     sys.path.insert(0, str(ROOT))
 
 
 def main():
     # Direct Python invocations use the same defaults as the Bash entry point.
-    defaults = os.environ.pop("RCB_MAIN40_DEFAULTS", None)
+    defaults = os.environ.pop("CSB_MAIN40_DEFAULTS", None)
     if defaults is None:
-        os.environ["RCB_PYTHON"] = sys.executable
+        os.environ["CSB_PYTHON"] = sys.executable
         os.execvp("bash", ["bash", str(Path(__file__).with_suffix(".sh")), *sys.argv[1:]])
 
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.ArgumentDefaultsHelpFormatter)
     parser.add_argument("--resume", type=Path, metavar="RUN_DIR", help="Resume one main40 run; completed research resumes grading only")
     parser.add_argument("--mode", choices=["both", *MODES], help="Task selection")
-    parser.add_argument("--paper-id", help="Run just this main-set paper in the selected mode(s)")
+    parser.add_argument("--paper-id", help="Run one paper from tasks/ in the selected mode(s)")
     agents = ("codex", "claude", "antigravity", "external")
-    parser.add_argument("--agent", choices=agents, default=os.getenv("RCB_AGENT", ""))
-    parser.add_argument("--external-root", default=os.getenv("RCB_EXTERNAL_ROOT"), help="Dedicated read-only harness directory")
-    parser.add_argument("--external-python", default=os.getenv("RCB_EXTERNAL_PYTHON"), help="Python interpreter for an external script")
+    parser.add_argument("--agent", choices=agents, default=os.getenv("CSB_AGENT", ""))
+    parser.add_argument("--external-root", default=os.getenv("CSB_EXTERNAL_ROOT"), help="Dedicated read-only harness directory")
+    parser.add_argument("--external-python", default=os.getenv("CSB_EXTERNAL_PYTHON"), help="Python interpreter for an external script")
     parser.add_argument("--external-command", nargs=argparse.REMAINDER, metavar="ARG", help="External argv template (pass last)")
     parser.add_argument("--check-harness", action="store_true", help="Check external command, sandbox and MCP without model calls")
-    parser.add_argument("--model", default=os.getenv("RCB_MODEL", ""))
-    parser.add_argument("--api-base", default=os.getenv("RCB_API_BASE", ""), help="Research endpoint; key: RCB_API_KEY")
+    parser.add_argument("--model", default=os.getenv("CSB_MODEL", ""))
+    parser.add_argument("--api-base", default=os.getenv("CSB_API_BASE", ""), help="Research endpoint; key: CSB_API_KEY")
     parser.add_argument("--judge-model", default=os.getenv("JUDGE_MODEL_NAME", ""))
     parser.add_argument("--judge-base", default=os.getenv("JUDGE_API_BASE", ""), help="Responses endpoint; key: JUDGE_API_KEY")
     parser.add_argument("--judge-effort", help="Judge effort")
@@ -58,11 +67,11 @@ def main():
         if name in switches:
             field = {"action": argparse.BooleanOptionalAction}
         else:
-            field = {"type": int if name in numbers else str}
+            field = {"type": int}
         parser.add_argument("--" + name.replace("_", "-"), help=name, **field)
     parser.set_defaults(**vars(parser.parse_args(defaults.split())))
     args = parser.parse_args()
-    out = Path(os.getenv("RESEARCHCHEMBENCH_WORKSPACES_DIR") or ROOT / "workspaces").resolve()
+    out = Path(os.getenv("CSB_WORKSPACES_DIR") or ROOT / "workspaces").resolve()
     if args.resume:
         if len(sys.argv) != 2 and not (len(sys.argv) == 3 and sys.argv[1] == "--resume"):
             parser.error("Use --resume RUN_DIR alone; the saved run supplies its settings")
@@ -81,27 +90,31 @@ def main():
         return manage(["resume", "--resume", "--run-root", str(workspace), "--run-id", workspace.name])
 
     if args.agent and args.agent not in agents:
-        parser.error("Set RCB_AGENT to " + ", ".join(agents))
+        parser.error("Set CSB_AGENT to " + ", ".join(agents))
     external = args.agent == "external"
     if args.check_harness and (not external or args.dry_run):
         parser.error("--check-harness requires --agent external and cannot be combined with --dry-run")
     if external and args.external_command is None:
-        args.external_command = shlex.split(os.environ.pop("RCB_COMMAND_DEFAULT", ""))
+        args.external_command = shlex.split(os.environ.pop("CSB_COMMAND_DEFAULT", ""))
     if external and not args.external_command:
-        parser.error("Set RCB_EXTERNAL_COMMAND in the script or pass --external-command last")
+        parser.error("Set CSB_EXTERNAL_COMMAND in the script or pass --external-command last")
     if not external and args.external_command is not None:
         parser.error("--external-command requires --agent external")
-    ids = {mode: sorted(p.name for p in (TASKS / mode).glob("paper_*") if p.is_dir()) for mode in MODES}
-    if len(ids["autonomous_research"]) != 40 or ids["autonomous_research"] != ids["method_guided"]:
-        parser.error("Expected 40 matching paper IDs in tasks/autonomous_research and tasks/method_guided")
-    tasks = [{"paper_id": p, "task_type": mode} for mode in MODES
-             if args.mode in ("both", mode) for p in ids[mode] if not args.paper_id or args.paper_id == p]
-    if not tasks:
-        parser.error(f"Unknown main-set paper: {args.paper_id}")
-    key = os.getenv("RCB_API_KEY", "")
+    modes = MODES if args.mode == "both" else (args.mode,)
+    try:
+        ids = [args.paper_id] if args.paper_id is not None else main_paper_ids()
+    except (OSError, ValueError) as exc:
+        parser.error(str(exc))
+    for mode in modes:
+        available = {p.name for p in (TASKS / mode).glob("paper_*") if p.is_dir()}
+        missing = set(ids) - available
+        if missing:
+            parser.error(f"Unknown paper in {mode}: {', '.join(sorted(missing))}")
+    tasks = [{"paper_id": p, "task_type": mode} for mode in modes for p in ids]
+    key = os.getenv("CSB_API_KEY", "")
     if not args.dry_run and not args.check_harness:
         if not all((args.agent, args.model, args.api_base, key)):
-            parser.error("Set --agent, --model, --api-base and RCB_API_KEY")
+            parser.error("Set --agent, --model, --api-base and CSB_API_KEY")
         if not args.no_score and not all((args.judge_model, args.judge_base, os.getenv("JUDGE_API_KEY"))):
             parser.error("Set --judge-model, --judge-base and JUDGE_API_KEY, or use --no-score")
 
@@ -113,7 +126,7 @@ def main():
                   judge={"enabled": not args.no_score, "model": args.judge_model,
                          "base_url": args.judge_base, "api_key_env": "JUDGE_API_KEY",
                          "reasoning_effort": args.judge_effort})
-    os.environ.update(RCB_AGENT=args.agent, RCB_MODEL=args.model, RCB_API_BASE=args.api_base)
+    os.environ.update(CSB_AGENT=args.agent, CSB_MODEL=args.model, CSB_API_BASE=args.api_base)
     if args.agent == "codex":
         config.update(codex_model=args.model, codex_base_url=args.api_base,
                       codex_reasoning_effort=args.effort, model_wait_strategy="host_heartbeat_wait")
@@ -135,13 +148,8 @@ def main():
             config["judge"]["enabled"] = False
     os.chdir(ROOT)
     from evaluation.cli import run_eval
-    tmp = ROOT / ".cache/tmp"
-    tmp.mkdir(parents=True, exist_ok=True)
-    with TemporaryDirectory(dir=tmp) as folder:
-        path = Path(folder) / "config.json"
-        path.write_text(json.dumps(config, indent=2) + "\n")
-        print(f"{len(config['tasks'])} tasks | {args.mode}", flush=True)
-        return run_eval(path, dry_run=args.dry_run, no_score=args.no_score, check_harness=args.check_harness)
+    print(f"{len(config['tasks'])} tasks | {args.mode}", flush=True)
+    return run_eval(config, dry_run=args.dry_run, no_score=args.no_score, check_harness=args.check_harness)
 
 
 if __name__ == "__main__":

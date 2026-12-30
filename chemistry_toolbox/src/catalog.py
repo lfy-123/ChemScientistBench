@@ -216,8 +216,8 @@ def catalog_hash(*, include_health: bool = False) -> str:
 
 def active_catalog_snapshot() -> dict[str, Any]:
     configured = (
-        os.environ.get("RESEARCHCHEM_MCP_WORKSPACE", "").strip()
-        or os.environ.get("RESEARCHCHEMBENCH_WORKSPACE", "").strip()
+        os.environ.get("CSB_MCP_WORKSPACE", "").strip()
+        or os.environ.get("CSB_WORKSPACE", "").strip()
     )
     if configured:
         path = Path(configured).expanduser().resolve() / "_toolbox_catalog.json"
@@ -355,7 +355,7 @@ def markdown_catalog(*, include_health: bool = True) -> str:
     software = manifest["software_catalog_ids"]
     backend_by_id = {backend["id"]: backend for backend in snapshot["backends"]}
     lines = [
-        "# ResearchChem Atomic Tool Catalog",
+        "# ChemScientistBench Atomic Tool Catalog",
         "",
         f"Catalog hash: `{snapshot['catalog_hash']}`",
         "",

@@ -100,30 +100,6 @@ def materialize_layout_evidence(
     ]
 
 
-def export_public_evidence(root: Path, target_path: Path) -> None:
-    """Bind selected IDs to exact frozen excerpts and copy referenced figure pages."""
-    target = json.loads(target_path.read_text(encoding="utf-8"))
-    rows = json.loads((root / "evidence_index.json").read_text(encoding="utf-8"))
-    index = {row["evidence_id"]: row for row in rows}
-    bindings = []
-    for evidence_id in dict.fromkeys(target["evidence_ids"]):
-        row = index[evidence_id]  # Unknown IDs fail before publishing the target.
-        binding = {key: row.get(key) for key in ("evidence_id", "document_id", "document_role", "page", "source_ref")}
-        binding["excerpt"] = row.get("text") or ""
-        if row.get("source_asset"):
-            asset = row["source_asset"]
-            source = (root / asset["path"]).resolve()
-            source.relative_to(root.resolve())
-            destination = target_path.parent / "source_figures" / f"{row['document_id']}-{source.name}"
-            destination.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(source, destination)
-            binding["asset_path"] = f"data/inputs/source_figures/{destination.name}"
-            binding["asset_sha256"] = asset["sha256"]
-        bindings.append(binding)
-    target["source_evidence"] = bindings
-    target_path.write_text(json.dumps(target, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-
-
 def private_pdf_page_evidence(pdf_path: Path, document_id: str, document_role: str | None) -> list[dict[str, Any]]:
     """Bind every original page, including image-only pages, without rasterizing it."""
     import pymupdf
@@ -228,7 +204,6 @@ def _main() -> int:
     parser.add_argument("--output", type=Path, help="Image destination outside the immutable inputs, e.g. scratch/page.png")
     parser.add_argument("--contains", help="Case-insensitive text search")
     parser.add_argument("--evidence-id", action="append", default=[], help="Read exact frozen evidence rows by ID")
-    parser.add_argument("--export-target", type=Path, help="Populate a public validation_target.json with exact source_evidence and referenced figures")
     parser.add_argument("--context", type=int, default=0, help="Adjacent blocks to include")
     parser.add_argument("--limit", type=int, help="Maximum evidence blocks to print")
     parser.add_argument(
@@ -246,10 +221,6 @@ def _main() -> int:
         parser.error("--limit must be positive")
     if args.max_characters is not None and args.max_characters < 1:
         parser.error("--max-characters must be positive")
-    if args.export_target:
-        export_public_evidence(args.root, args.export_target)
-        print(json.dumps({"exported_target": str(args.export_target)}))
-        return 0
     if args.evidence_id:
         ids = set(args.evidence_id)
         rows = json.loads((args.root / "evidence_index.json").read_text(encoding="utf-8"))

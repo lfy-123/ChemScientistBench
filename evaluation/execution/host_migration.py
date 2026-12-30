@@ -29,6 +29,10 @@ def _destination_adapter(workspace, store, manifest, provider):
     runner.first_started_at = manifest["first_started_at"]
     if manifest["agent_kind"] == "claude":
         runner._agent_environment()
+    elif manifest["agent_kind"] == "antigravity":
+        from .agent_adapter import research_environment
+        from .antigravity_adapter import validate_provider
+        validate_provider(runner, {**os.environ, **research_environment("antigravity")}, store)
     old = store.get_record("frozen", "adapter")
     if runner._wait_capability != old["wait_capability"] or provider["stdout"] != old["cli_version"]:
         raise RunRecoveryError("provider_wait_capability_drift")
@@ -43,13 +47,13 @@ def _destination_adapter(workspace, store, manifest, provider):
         reconstructed = copy.deepcopy(current)
         for server in reconstructed:
             environment = saved[server["name"]]
-            pool_key = "RESEARCHCHEMBENCH_GLOBAL_RESOURCE_ALLOCATION_ROOT"
+            pool_key = "CSB_GLOBAL_RESOURCE_ALLOCATION_ROOT"
             if environment.get(pool_key) != server["environment"].get(pool_key):
                 source_host = store.get_record("agent", "identity")["host"]
                 if (environment.get(pool_key) != str(store.directory.parent / ("host_" + source_host))
                         or server["environment"].get(pool_key) != str(store.directory.parent / ("host_" + socket.gethostname()))):
                     raise RunRecoveryError("host_migration_custom_resource_pool_changed")
-            for key in ("PATH", "LD_LIBRARY_PATH", "RESEARCHCHEMBENCH_GLOBAL_RESOURCE_ALLOCATION_ROOT"):
+            for key in ("PATH", "LD_LIBRARY_PATH", "CSB_GLOBAL_RESOURCE_ALLOCATION_ROOT"):
                 if key in environment:
                     server["environment"][key] = environment[key]
                 else:
@@ -81,7 +85,7 @@ def migrate_codex_run(workspace, from_host, *, apply=False):
         manifest = store.get_record("run", "manifest", {})
         if (manifest.get("agent_kind") not in {"codex", "claude", "antigravity"} or not manifest.get("recovery_enabled")
                 or manifest.get("config", {}).get("execution_mode") != "local"):
-            raise RunRecoveryError("host_migration_requires_recoverable_local_codex_or_claude")
+            raise RunRecoveryError("host_migration_requires_recoverable_local_native_cli")
         if manifest.get("run_id") != workspace.name or manifest.get("run_state") not in {
             "running", "recovering", "suspended_infrastructure", "paused",
         }:
@@ -122,7 +126,7 @@ def migrate_codex_run(workspace, from_host, *, apply=False):
         else:
             session_rollout(session_home(store), manifest.get("provider_session_id"), workspace)
         adapter = store.get_record("frozen", "adapter", {})
-        executable = os.environ.get("RCB_" + manifest["agent_kind"].upper() + "_EXECUTABLE") or adapter.get("executable")
+        executable = os.environ.get("CSB_" + manifest["agent_kind"].upper() + "_EXECUTABLE") or adapter.get("executable")
         if not executable or not adapter.get("cli_version"):
             raise RunRecoveryError("host_migration_provider_checkpoint_missing")
         provider = probe_cli(executable)

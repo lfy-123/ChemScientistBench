@@ -89,7 +89,7 @@ class LiveProgressReporter:
                     try:
                         summary = format_terminal_progress(self.workspace, judging=judging)
                     except (OSError, ValueError, sqlite3.Error):
-                        summary = "[RCB][PROGRESS] 进度读取暂不可用；详细日志继续保存在文件中。"
+                        summary = "[CSB][PROGRESS] 进度读取暂不可用；详细日志继续保存在文件中。"
                     print(summary, file=self.stream, flush=True)
                     last_summary = time.monotonic()
             except (OSError, ValueError):
@@ -112,7 +112,7 @@ class LiveProgressReporter:
             for key, value in redacted_fields.items()
             if value is not None and value != ""
         ]
-        line = f"[RCB][{timestamp}][{kind}]"
+        line = f"[CSB][{timestamp}][{kind}]"
         if parts:
             line += " " + " ".join(parts)
         with self._lock:

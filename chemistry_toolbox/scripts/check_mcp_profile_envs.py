@@ -40,8 +40,8 @@ def run_profile(name: str, profile: dict[str, Any], args) -> dict[str, Any]:
     environment["PYTHONPATH"] = os.pathsep.join(
         [str(SOURCE_ROOT), str(ROOT), environment.get("PYTHONPATH", "")]
     )
-    with tempfile.TemporaryDirectory(prefix=f"researchchem_{name}_probe_") as workspace:
-        environment["RESEARCHCHEMBENCH_WORKSPACE"] = workspace
+    with tempfile.TemporaryDirectory(prefix=f"csb_{name}_probe_") as workspace:
+        environment["CSB_WORKSPACE"] = workspace
         completed = subprocess.run(
             command, cwd=workspace, env=environment, text=True,
             stdout=subprocess.PIPE, stderr=subprocess.STDOUT,

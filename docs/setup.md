@@ -51,9 +51,9 @@ mamba --version || conda --version
 /lib64/ld-linux-x86-64.so.2 --help | grep x86-64-v4
 unshare --user --map-root-user --mount --net --fork sh -ec '
   ip link set lo up
-  ip link add rcb0 type dummy
-  ip addr add 192.0.2.1/24 dev rcb0
-  ip link set rcb0 up'
+  ip link add csb0 type dummy
+  ip addr add 192.0.2.1/24 dev csb0
+  ip link set csb0 up'
 df -h .
 ```
 
@@ -133,6 +133,22 @@ After either **locked** installation path, `bash scripts/setup.sh` verifies and 
 the three prefixes, then installs the remaining components. Add `--full` if
 you have staged the complete inputs. No separate local config file is needed.
 
+## Command-line tools
+
+The general environment installs `chemscientistbench`. To use its commands in the current shell:
+
+```bash
+source chemistry_toolbox/scripts/activate_toolbox_env.sh
+csb-eval --help
+```
+
+| Command | Purpose |
+|---|---|
+| `csb` | Start the local web interface and API. |
+| `csb-eval` | Run, inspect or resume evaluations. For the 40 paired tasks, use the [main launcher](run.md). |
+| `csb-mcp-server`, `csb-mcp-install` | Start the MCP server or register it with an agent CLI. |
+| `csb-tool`, `csb-software` | Inspect the tool catalog or manage scientific software. |
+
 ## Cache layout
 
 Git ignores `.cache/`. It holds installed environments, software, model weights and reusable downloads. Use the table below to identify what you need to keep for evaluation and recovery.
@@ -146,7 +162,7 @@ Git ignores `.cache/`. It holds installed environments, software, model weights 
 | `models/` | `all-MiniLM-L6-v2/{model.onnx,tokenizer.json}`. Restore with the [model command](software.md). |
 | `runtime/` | Semantic indexes, CLI state, `build-*.log` and `verification.json`. |
 | `downloads/` | Conda, pip, npm and source downloads. Reusable for rebuilds. Clean only unused packages with the relevant package manager when idle. |
-| `tmp/` | Recreated for installs, jobs and checks. May contain MPI sessions, locks and `.rcb_recovery/` data. Clean only after processes exit and recovery is no longer needed. |
+| `tmp/` | Recreated for installs, jobs and checks. May contain MPI sessions, locks and `.csb_recovery/` data. Clean only after processes exit and recovery is no longer needed. |
 | `*.sock` | Process communication sockets, not installation inputs. Never remove a live socket. |
 
 The optional pipeline separately uses `data_pipeline/.envs/`, `third_party/` and `.model_cache/` **under that directory**. The task check uses a uv-managed environment and writes summaries to `.cache/runtime/checks/`. [Custom environment and software roots](../scripts/environment/README.md) must be consistent at install and run time.

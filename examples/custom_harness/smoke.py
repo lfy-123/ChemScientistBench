@@ -50,9 +50,9 @@ if __name__ == "__main__":
     with HTTPServer(("127.0.0.1", 0), Replay) as server:
         server.calls = 0
         threading.Thread(target=server.serve_forever, daemon=True).start()
-        env = dict(os.environ, RCB_API_BASE=f"http://127.0.0.1:{server.server_port}/v1",
-                   RESEARCHCHEMBENCH_WORKSPACES_DIR=str(ROOT / ".cache/runtime/checks"),
-                   RCB_API_KEY="local-replay", RCB_EXTERNAL_ROOT="", RCB_EXTERNAL_PYTHON=sys.executable)
+        env = dict(os.environ, CSB_API_BASE=f"http://127.0.0.1:{server.server_port}/v1",
+                   CSB_WORKSPACES_DIR=str(ROOT / ".cache/runtime/checks"),
+                   CSB_API_KEY="local-replay", CSB_EXTERNAL_ROOT="", CSB_EXTERNAL_PYTHON=sys.executable)
         result = subprocess.run(["bash", "scripts/run_main40.sh", "--agent", "external", "--no-score",
                                  "--mode", "autonomous_research", "--paper-id", PAPER,
                                  "--model", "gpt-4o-mini", "--max-turns", "4", "--report-reserve", "1",

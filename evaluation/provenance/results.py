@@ -2,14 +2,16 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
+import re
 import statistics
 from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from chemistry_toolbox.src.recovery_io import atomic_json, control_directory, log_dir
+from chemistry_toolbox.src.recovery_io import atomic_json, control_directory, file_hash, log_dir
 from .token_usage import workspace_token_usage
 from .trace import canonical_tool_trace_metadata, load_tool_trace, process_metrics
 
@@ -69,12 +71,38 @@ def _agent_usage(workspace: Path) -> dict[str, Any]:
     }
 
 
+def judge_directory_name(model):
+    name = re.sub(r"[^A-Za-z0-9._-]+", "-", model).strip(".-")[:120]
+    return name if name == model else name + "-" + hashlib.sha256(model.encode()).hexdigest()[:10]
+
+
+def submission_hash(workspace):
+    files = (workspace / "report" / name for name in ("report.md", "results.json"))
+    hashes = [file_hash(path) if path.is_file() else "-" for path in files]
+    return hashlib.sha256(":".join(hashes).encode()).hexdigest()
+
+
 def published_score(workspace):
     summary = _load_json(workspace / "scores/summary.json")
-    if not summary.get("means"):
+    if not summary.get("means") or summary.get("submission_sha256") != submission_hash(workspace):
+        return {}
+    latest = _load_json(control_directory(workspace, workspace.name) / "scoring_attempt.json")
+    if latest.get("task_package_content_sha256") != summary["task_package_content_sha256"]:
+        return {}
+    keys = ("run_id", "task_package_content_sha256", "submission_sha256")
+    for model, rounds in summary["judges"].items():
+        for number, score in rounds.items():
+            path = workspace / "scores" / judge_directory_name(model) / f"round_{int(number):02}.json"
+            row = _load_json(path)
+            if (row.get("status") != "scored" or row.get("judge_model") != model
+                    or row.get("round") != int(number) or row.get("score") != score
+                    or any(row.get(k) != summary[k] for k in keys)):
+                return {}
+    means = {name: statistics.mean(rounds.values()) for name, rounds in summary["judges"].items()}
+    if means != summary["means"] or statistics.mean(means.values()) != summary["score"]:
         return {}
     if sum(map(len, summary["judges"].values())) == 1:
-        return _load_json(next((workspace / "scores").glob("*/round_*.json")))
+        return row
     return {**summary, "score_max": 100, "normalized_score": summary["score"] / 100,
             "scientific_conclusion_score": summary["score"], "score_id": "summary",
             "judge_model": ", ".join(summary["means"]), "status": "scored"}
@@ -86,6 +114,8 @@ def read_scoring_status(workspace):
     published = published_score(workspace)
     latest = _load_json(control_directory(workspace, workspace.name) / "scoring_attempt.json") or published
     status = latest.get("evaluation_status") or latest.get("status", "not_started")
+    if status == "scored" and not published:
+        status = "not_started"
     return {"evaluation_status": status, "evaluation_reason": latest.get("evaluation_reason") or latest.get("error"),
             "provider_error": latest.get("provider_error"),
             "latest_attempt": latest.get("score_id"), "published_score": published.get("score_id"),
@@ -94,7 +124,7 @@ def read_scoring_status(workspace):
             "evaluated_outcome": latest.get("evaluated_outcome", "undetermined"),
             "whole_case_verdict": latest.get("whole_case_verdict"),
             "judge_usage": latest.get("judge_usage"), "evidence_coverage": latest.get("evidence_coverage"),
-            "validation": "current" if latest.get("score_id") else "unavailable"}
+            "validation": "current" if published else "unavailable"}
 
 
 def _known_sum(values):
@@ -194,7 +224,7 @@ def build_workspace_results(workspace: str | Path) -> dict[str, Any]:
     task_type = meta.get("task_type") or score.get("task_type", "")
     return {
         "schema_version": RESULTS_SCHEMA_VERSION,
-        "result_type": "researchchembench_run",
+        "result_type": "chemscientistbench_run",
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "task": {
             "paper_id": meta.get("paper_id", score.get("paper_id", "")),
@@ -294,6 +324,16 @@ def write_batch_results(
     runs = [write_workspace_results(row["workspace"]) for row in rows if row.get("workspace")]
     unstarted = [row for row in rows if not row.get("workspace")]
     total_runs = len(runs) + len(unstarted)
+    states = Counter(item["run"]["status"] for item in runs)
+    states.update(row["status"] for row in unstarted)
+    evaluation_states = Counter(item["scoring"]["evaluation_status"] for item in runs)
+    unscored_reasons = Counter(item["scoring"].get("evaluation_reason") or item["scoring"]["evaluation_status"]
+                               for item in runs if item["score"]["total"] is None)
+    for row in unstarted:
+        status = row.get("evaluation_status", "not_started")
+        evaluation_states[status] += 1
+        if row.get("score") is None:
+            unscored_reasons[row.get("score_error") or status] += 1
     maxima = {item["score"]["maximum"] for item in runs if item["score"]["total"] is not None}
     scores = [
         float(item["score"]["total"])
@@ -307,24 +347,21 @@ def write_batch_results(
     ]
     result = {
         "schema_version": RESULTS_SCHEMA_VERSION,
-        "result_type": "researchchembench_batch",
+        "result_type": "chemscientistbench_batch",
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "batch_directory": str(root),
         "config": config,
         "unstarted_runs": unstarted,
         "summary": {
             "runs": total_runs,
-            "preflight_failed": sum(row.get("status") == "preflight_failed" for row in unstarted),
-            "completed": sum(item["run"]["status"] == "completed" for item in runs),
-            "failed": sum(item["run"]["status"] == "failed" for item in runs),
-            "unfinished_or_unsuccessful": sum(item["run"]["status"] != "completed" for item in runs),
-            **{state: sum(item["run"]["status"] == state for item in runs) for state in (
-                "suspended_infrastructure", "recovery_blocked", "cancelled", "budget_exhausted")},
+            **{state: states[state] for state in (
+                "preflight_failed", "completed", "failed", "suspended_infrastructure",
+                "recovery_blocked", "cancelled", "budget_exhausted")},
+            "unfinished_or_unsuccessful": total_runs - states["completed"] - states["preflight_ready"],
             "scored": len(scores),
             "score_coverage": {"scored": len(scores), "total": total_runs},
-            "evaluation_states": dict(Counter(item["scoring"]["evaluation_status"] for item in runs)),
-            "unscored_reasons": dict(Counter(item["scoring"].get("evaluation_reason") or item["scoring"]["evaluation_status"]
-                                             for item in runs if item["score"]["total"] is None)),
+            "evaluation_states": dict(evaluation_states),
+            "unscored_reasons": dict(unscored_reasons),
             "mean_score": statistics.mean(scores) if scores and len(maxima) == 1 else None,
             "mean_normalized_score": statistics.mean(normalized) if normalized else None,
             "duration_seconds_sum": sum(

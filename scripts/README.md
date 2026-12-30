@@ -38,6 +38,6 @@ Live runs require [judge settings](../docs/run.md#configure-a-judge-and-run-the-
 | `--job-review-seconds` | 86400 | Wake the agent to review a running job without terminating it |
 | `--job-wait-heartbeat-seconds` | 172800 | Heartbeat if no earlier event occurs |
 
-Use `bash scripts/run_main40.sh --help` for all options. The launcher uses `RCB_PYTHON` when set, otherwise the general environment’s Python, falling back to `python3`. OpenCode and distributed settings at the end of the script are for the generic CLI only.
+Use `bash scripts/run_main40.sh --help` for all options. The launcher uses `CSB_PYTHON` when set, otherwise the general environment’s Python, falling back to `python3`. OpenCode and distributed settings at the end of the script are for the generic CLI only.
 
 For [external clients](../examples/custom_harness/README.md), place all benchmark flags **before** `--external-command`. External research sessions cannot resume. See [output paths and recovery](../docs/run.md#outputs-and-recovery) for built-in clients.

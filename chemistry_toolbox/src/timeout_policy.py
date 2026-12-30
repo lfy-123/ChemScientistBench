@@ -2,7 +2,7 @@
 
 The normal Action layer keeps its evaluator timeout.  Native software jobs have
 an additional evaluator-side escape hatch for long-running, auditable jobs:
-``RESEARCHCHEMBENCH_UNBOUNDED_NATIVE_SOFTWARE_IDS`` is a comma-separated set of
+``CSB_UNBOUNDED_NATIVE_SOFTWARE_IDS`` is a comma-separated set of
 software ids whose supervisor walltime is deliberately disabled.  This is not
 an Agent-controlled request field and does not remove CPU, memory, affinity, or
 cancellation controls.
@@ -17,9 +17,9 @@ from typing import Literal
 
 ExecutionClass = Literal["compute", "fast"]
 
-COMPUTE_ACTION_TIMEOUT_ENV = "RESEARCHCHEMBENCH_COMPUTE_ACTION_TIMEOUT_SECONDS"
-FAST_ACTION_TIMEOUT_ENV = "RESEARCHCHEMBENCH_FAST_ACTION_TIMEOUT_SECONDS"
-UNBOUNDED_NATIVE_SOFTWARE_IDS_ENV = "RESEARCHCHEMBENCH_UNBOUNDED_NATIVE_SOFTWARE_IDS"
+COMPUTE_ACTION_TIMEOUT_ENV = "CSB_COMPUTE_ACTION_TIMEOUT_SECONDS"
+FAST_ACTION_TIMEOUT_ENV = "CSB_FAST_ACTION_TIMEOUT_SECONDS"
+UNBOUNDED_NATIVE_SOFTWARE_IDS_ENV = "CSB_UNBOUNDED_NATIVE_SOFTWARE_IDS"
 
 # Every managed toolbox Action receives a 96-hour default walltime, matching
 # the standard evaluation's total research budget (which remains enforced). The

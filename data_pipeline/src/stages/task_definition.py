@@ -12,6 +12,37 @@ from typing import Any
 CHANGE_TYPES = {"neutral_rewording", "identity_clarification", "source_correction", "withhold_author_guidance"}
 COMPUTATIONAL_CHEMISTRY_SCOPE_VERSION = "connected-computational-chemistry/v1-20261103"
 
+RELEASE_INSTRUCTIONS = """Release format for the paired task:
+The packager exports only the solver files to agent_input/: task.md, submission_schema.json,
+submission_guide.md and data/. Only method_guided adds computational_route.md, generated from
+guidance_markdown. The two views have the same targets, evidence requirements and grading.
+Keep task_info.json outside the solver files. Its data paths start at data/, not agent_input/.
+Only report/results.json and report/report.md are required submissions; evidence files are
+referenced by relative path. Do not add a directory or another file as a mandatory deliverable.
+
+The four private grading files are published unchanged. Set the same paper_id in all four.
+Check the entire chain:
+- evidence_map.json: evidence[].evidence_id resolves each cited source.
+- reference_key_points.json: items[].key_point_id identifies unscored source support.
+- reference_conclusions.json: items[].conclusion_id identifies one final claim, supported by
+  supporting_key_point_ids and evidence_ids. Use nonempty, unique string IDs throughout.
+- scoring_rules.json: write scientific_requirements as a single string, not an array or object.
+  rules[].reference_id equals the conclusion_id. scientific_rubric contains
+  exactly one entry per conclusion with these seven fields: id (the conclusion_id), kind
+  ("conclusion"), description (the exact statement), evidence_ids (same IDs in the same order),
+  rule_ids (just the matching rule_id), required_for_success (true), max_score (positive number).
+  Weights appear only in max_score and sum to exactly 100. Each rule has a concrete expected
+  answer, required_conditions (nonempty list of {id, description} with distinct IDs), and
+  binding={artifact_paths:["report/results.json"],fields:["$.conclusions","$.evidence"],comparison:str}.
+  For numeric rules also include "$.evidence[*].quantities[*].value" in fields and omit
+  partial_credit. For nonnumeric rules use partial_credit={mode:"judged",description:str}
+  describing what independently supported parts earn credit. Never use numeric strings.
+
+The packager supplies the manifest. Never require research_contract.json, task_definition.json,
+method_guided_protocol.json, paper_route.md or any audit record to interpret a published rule.
+These are internal construction records, not solver inputs or grading files.
+"""
+
 COMPUTATIONAL_CHEMISTRY_SCOPE_INSTRUCTIONS = """COMPUTATIONAL CHEMISTRY SCOPE (applies to BOTH modes):
 "Complete computational investigation" means the complete, connected COMPUTATIONAL CHEMISTRY
 part of the paper, not every analysis performed with software. Establish this boundary from

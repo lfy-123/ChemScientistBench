@@ -5,15 +5,15 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 TOOLBOX_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 PROJECT_ROOT="$(cd "${TOOLBOX_ROOT}/.." && pwd)"
 SPEC_ROOT="${PROJECT_ROOT}/scripts/environment"
-TARGET_ROOT="${RESEARCHCHEMBENCH_ENV_ROOT:-${PROJECT_ROOT}/.cache/envs}"
-SOFTWARE_ROOT="${RESEARCHCHEMBENCH_SOFTWARE_ROOT:-${PROJECT_ROOT}/.cache/software}"
-MANAGER="${RCB_CONDA_MANAGER:-$(command -v mamba || command -v conda)}"
+TARGET_ROOT="${CSB_ENV_ROOT:-${PROJECT_ROOT}/.cache/envs}"
+SOFTWARE_ROOT="${CSB_SOFTWARE_ROOT:-${PROJECT_ROOT}/.cache/software}"
+MANAGER="${CSB_CONDA_MANAGER:-$(command -v mamba || command -v conda)}"
 
 # pip resolves local editable requirements against the current directory, so
 # make builds independent of where this script was invoked from.
 cd "${PROJECT_ROOT}"
 export PYTHONNOUSERSITE=1 PIP_CONFIG_FILE=/dev/null PIP_DISABLE_PIP_VERSION_CHECK=1
-export PIP_INDEX_URL="${RCB_PIP_INDEX_URL:-https://pypi.org/simple}"
+export PIP_INDEX_URL="${CSB_PIP_INDEX_URL:-https://pypi.org/simple}"
 unset PIP_EXTRA_INDEX_URL
 
 ALL_ENVIRONMENTS=(
@@ -24,8 +24,8 @@ ALL_ENVIRONMENTS=(
 
 usage() {
   echo "Usage: $0 [--recreate] [--from-lock] [all|ENV ...]"
-  echo "Target root: RESEARCHCHEMBENCH_ENV_ROOT (default: ${PROJECT_ROOT}/.cache/envs)"
-  echo "Conda manager: RCB_CONDA_MANAGER (default: mamba, then conda)"
+  echo "Target root: CSB_ENV_ROOT (default: ${PROJECT_ROOT}/.cache/envs)"
+  echo "Conda manager: CSB_CONDA_MANAGER (default: mamba, then conda)"
   echo "Available environments: ${ALL_ENVIRONMENTS[*]}"
 }
 
@@ -96,7 +96,7 @@ for name in "${selected[@]}"; do
     if [[ -s "$SOFTWARE_ROOT/state/censo/home/.censo2rc" ]]; then
       echo "Using existing CENSO configuration."
     elif [[ -x "$SOFTWARE_ROOT/installations/orca/6.1.1/orca" && -x "$SOFTWARE_ROOT/shared/mpi/openmpi/4.1.8-fortran/bin/mpirun" ]]; then
-      RESEARCHCHEMBENCH_SOFTWARE_ROOT="$SOFTWARE_ROOT" "${prefix}/bin/python" "${SCRIPT_DIR}/configure_censo_runtime.py" \
+      CSB_SOFTWARE_ROOT="$SOFTWARE_ROOT" "${prefix}/bin/python" "${SCRIPT_DIR}/configure_censo_runtime.py" \
         --project-root "${PROJECT_ROOT}" --environment-root "${TARGET_ROOT}"
     else
       echo "CENSO configuration deferred: install ORCA 6.1.1 and OpenMPI 4.1.8, then run configure_censo_runtime.py."

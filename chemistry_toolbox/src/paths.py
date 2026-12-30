@@ -20,14 +20,14 @@ def _configured_path(variable: str) -> Path | None:
     return Path(value).expanduser().resolve() if value else None
 
 
-PROJECT_ROOT = _configured_path("RESEARCHCHEMBENCH_ROOT") or TOOLBOX_ROOT.parent
+PROJECT_ROOT = _configured_path("CSB_ROOT") or TOOLBOX_ROOT.parent
 CONFIG_ROOT = (
-    _configured_path("RESEARCHCHEM_TOOLBOX_CONFIG_ROOT") or TOOLBOX_ROOT / "config"
+    _configured_path("CSB_TOOLBOX_CONFIG_ROOT") or TOOLBOX_ROOT / "config"
 )
 DOCS_ROOT = TOOLBOX_ROOT / "docs"
 EVIDENCE_STATUS_ROOT = TOOLBOX_ROOT / "evidence" / "status"
-MODEL_CACHE_ENV = "RESEARCHCHEMBENCH_MODEL_CACHE"
-RUNTIME_CACHE_ENV = "RESEARCHCHEMBENCH_RUNTIME_CACHE"
+MODEL_CACHE_ENV = "CSB_MODEL_CACHE"
+RUNTIME_CACHE_ENV = "CSB_RUNTIME_CACHE"
 
 
 def model_cache_root() -> Path:

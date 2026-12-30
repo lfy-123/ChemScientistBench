@@ -13,11 +13,11 @@ Use [one launcher](../scripts/run_main40.sh) for both modes. Edit its header or 
 Codex defaults to a 500,000-token context and a 400,000-token compaction threshold. For a shorter context, adjust both on every run, including the short test. For example, append `--context-window-tokens 128000 --auto-compact-token-limit 96000` for a 128k model. Keep the threshold below the context limit.
 
 ```bash
-export RCB_AGENT=codex
-export RCB_MODEL='<research-model-id>'
-export RCB_API_BASE='https://your-provider.example/v1'
-export RCB_API_KEY
-read -rsp 'Research API key: ' RCB_API_KEY
+export CSB_AGENT=codex
+export CSB_MODEL='<research-model-id>'
+export CSB_API_BASE='https://your-provider.example/v1'
+export CSB_API_KEY
+read -rsp 'Research API key: ' CSB_API_KEY
 ```
 
 ## Run one task
@@ -69,7 +69,7 @@ Read the criteria and reasons in `$RUN/scores/<judge>/round_01.json` and the agg
 
 ### Run both modes
 
-Start 80 research runs. Each run is graded automatically once it reaches `completed`.
+Start 80 research runs for [T01–T40](../tasks/TASK_IDS.md). The default batch ignores additional papers. Use `--paper-id` to run a new paper under `tasks/<mode>/`. Each run is graded automatically once it reaches `completed`.
 
 ```bash
 bash scripts/run_main40.sh
@@ -102,7 +102,7 @@ workspaces/<harness>_<model>/<task>_<time>/
 ```
 Task labels combine the mode and the first four paper ID characters, e.g. `AR-a389` or `MG-a389`. Timestamps use UTC with microseconds. `results.json` summarizes time, model usage, tools and scores. Preflight checks live in `.cache/runtime/checks/` and batch summaries in `.cache/runtime/batches/`. Use `--max-concurrent-runs` to limit simultaneous tasks.
 
-Resume **one run** using its actual directory, not the batch. For unfinished research, restore the original `RCB_AGENT`, `RCB_MODEL`, `RCB_API_BASE` and `RCB_API_KEY`. Set `JUDGE_API_KEY` if the saved judge is enabled.
+Resume **one run** using its actual directory, not the batch. For unfinished research, restore the original `CSB_AGENT`, `CSB_MODEL`, `CSB_API_BASE` and `CSB_API_KEY`. Set `JUDGE_API_KEY` if the saved judge is enabled.
 
 Pass `--resume` alone:
 
@@ -123,6 +123,7 @@ Batch summaries are snapshots. The example follows the batch list to each curren
 python3 - '.cache/runtime/batches/<batch>/results.json' <<'PY'
 import json, statistics, sys
 from pathlib import Path
+from scripts.run_main40 import main_paper_ids
 batch = json.loads(Path(sys.argv[1]).read_text())
 ar, mg = {}, {}
 modes = {"autonomous_research": ar, "method_guided": mg}
@@ -133,8 +134,8 @@ for entry in batch["runs"]:
     if paper in target or score["total"] is None or score["maximum"] != 100:
         raise SystemExit(f"Duplicate or invalid score: {paper}")
     target[paper] = score["total"]
-expected = {p.name for p in Path("tasks/autonomous_research").glob("paper_*") if p.is_dir()}
-if batch["unstarted_runs"] or len(expected) != 40 or ar.keys() != expected or mg.keys() != expected:
+expected = set(main_paper_ids())
+if batch["unstarted_runs"] or ar.keys() != expected or mg.keys() != expected:
     raise SystemExit("Expected 40 complete pairs")
 print("AR", statistics.mean(ar.values()), "MG", statistics.mean(mg.values()))
 print("Mean paired gain", statistics.mean(mg[p] - ar[p] for p in ar))

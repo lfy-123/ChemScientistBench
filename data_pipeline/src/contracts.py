@@ -6,11 +6,11 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-PIPELINE_CONTRACT = "researchchembench-data-pipeline/v2"
+PIPELINE_CONTRACT = "chemscientistbench-data-pipeline/v2"
 SCHEMA_VERSION = "2.0"
 
 # Stage01--05 retain their scientific selection contract. Stage06--07 project
-# that shared evidence into independently generated and audited task modes.
+# that shared evidence into two views with a shared scientific core.
 from src.core.io import read_json as read_json, write_json as write_json
 from src.core.io import read_jsonl as _read_jsonl
 from src.stages.submission_contract import TASK_MODES as TASK_MODES
@@ -110,10 +110,7 @@ def assert_pipeline_contract(
     task_type = str(value.get("task_type") or "").strip()
     archetype = str(value.get("task_archetype") or "").strip()
     if mode != PIPELINE_MODE:
-        raise ValueError(
-            f"{stage or 'record'} requires pipeline_mode={PIPELINE_MODE!r}; "
-            "legacy routing is disabled"
-        )
+        raise ValueError(f"{stage or 'record'} requires pipeline_mode={PIPELINE_MODE!r}")
     if task_type != TASK_TYPE:
         raise ValueError(f"{stage or 'record'} requires task_type={TASK_TYPE!r}")
     if archetype != TASK_ARCHETYPE:

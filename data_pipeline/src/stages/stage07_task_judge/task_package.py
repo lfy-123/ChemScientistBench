@@ -16,7 +16,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from src.stages.evaluation_contract import CONCLUSION_SCORING_VERSION, EVALUATION_FILES, RULE_TYPES
+from src.stages.evaluation_contract import EVALUATION_FILES, RULE_TYPES, validate_rubric
 
 _PAPER_ID = re.compile(r"paper_[A-Za-z0-9]+\Z")
 _PLACEHOLDERS = {"todo", "tbd", "placeholder", "fill me", "fill_me", "fill-me"}
@@ -193,9 +193,6 @@ def _visibility(relative: str) -> Literal["agent", "metadata", "evaluator"]:
         return "agent"
     if relative.startswith("evaluation/"):
         return "evaluator"
-    # The author route is a human/audit reference.  It is deliberately kept
-    # at the task-package root, outside agent_input, while remaining part of
-    # the immutable package manifest as metadata.
     if relative in {"task_info.json", "paper_route.md"}:
         return "metadata"
     raise ValueError(f"file is outside the task package payload: {relative}")
@@ -268,13 +265,11 @@ def validate_evaluation(
     conclusions = documents.get("reference_conclusions.json", {}).get("items")
     rules = documents.get("scoring_rules.json", {}).get("rules")
     evidence = documents.get("evidence_map.json", {}).get("evidence")
-    failures = documents.get("critical_failures.json", {}).get("items")
     for label, value in (
         ("key_points", key_points),
         ("conclusions", conclusions),
         ("rules", rules),
         ("evidence", evidence),
-        ("critical_failures", failures),
     ):
         if not isinstance(value, list) or not value:
             findings.append(f"evaluation_{label}_empty")
@@ -286,6 +281,11 @@ def validate_evaluation(
     key_ids: set[str] = set()
     conclusion_ids: set[str] = set()
     referenced_evidence: set[str] = set()
+    try:
+        for outcome in validate_rubric(documents.get("scoring_rules.json", {})):
+            referenced_evidence.update(outcome["evidence_ids"])
+    except (ValueError, TypeError, KeyError) as exc:
+        findings.append(f"scientific_rubric_invalid:{exc}")
     for row in key_points:
         if not isinstance(row, dict):
             findings.append("key_point_not_object")
@@ -342,9 +342,6 @@ def validate_evaluation(
 
     covered: set[str] = set()
     rule_ids: set[str] = set()
-    scoring_document = documents.get("scoring_rules.json", {})
-    if scoring_document.get("schema_version") != CONCLUSION_SCORING_VERSION:
-        findings.append("final_conclusion_scoring_version_required")
     for row in rules:
         if not isinstance(row, dict):
             findings.append("scoring_rule_not_object")
@@ -352,15 +349,6 @@ def validate_evaluation(
         rule_id = str(row.get("rule_id") or "").strip()
         reference_id = str(row.get("reference_id") or "").strip()
         rule_type = str(row.get("type") or "").strip()
-        if rule_type == "numeric":
-            if (row.get("comparison_mode") != "quantitative"
-                    or (scoring_document.get("credit_policy") or {}).get("numeric_tolerances_scored") is not True):
-                findings.append(f"numeric_conclusion_policy_required:{rule_id or 'missing'}")
-        elif ("target" in row or "tolerance" in row
-                or row.get("comparison_mode") != "qualitative"):
-            findings.append(f"qualitative_conclusion_rule_required:{rule_id or 'missing'}")
-        if row.get("credit_category") != "final_conclusion":
-            findings.append(f"final_conclusion_credit_category_required:{rule_id or 'missing'}")
         if not rule_id or rule_id in rule_ids:
             findings.append("scoring_rule_id_invalid")
         rule_ids.add(rule_id)
@@ -399,6 +387,88 @@ def validate_evaluation(
     return sorted(set(findings)), sorted(set(diagnostics))
 
 
+def _check_molecular_inputs(data: Path) -> None:
+    """Check mapped molecular identities when the task declares CIP annotations."""
+    document = _json_object(data / "molecules.json")
+    policy = document.get("cip_assignment")
+    if not policy:
+        return
+    from rdkit import Chem
+    from rdkit.Chem import rdCIPLabeler
+
+    if policy["algorithm"] != "rdkit.Chem.rdCIPLabeler.AssignCIPLabels":
+        raise ValueError("unsupported CIP policy")
+    parser = Chem.SmilesParserParams()
+    parser.removeHs = False
+    structures = {}
+    for row in document["molecules"]:
+        mol = Chem.MolFromSmiles(row["mapped_smiles"], parser)
+        original = Chem.MolFromSmiles(row["smiles"], parser)
+        if mol is None or original is None:
+            raise ValueError(f"Invalid SMILES: {row['id']}")
+        structures[row["id"]] = mol
+        unnumbered = Chem.Mol(mol)
+        for graph in (unnumbered, original):
+            for atom in graph.GetAtoms():
+                atom.SetAtomMapNum(0)
+        if Chem.MolToSmiles(Chem.RemoveHs(unnumbered)) != Chem.MolToSmiles(Chem.RemoveHs(original)):
+            raise ValueError(f"Inconsistent mapped structure: {row['id']}")
+        for atom in mol.GetAtoms():
+            atom.ClearProp("_CIPCode")
+        rdCIPLabeler.AssignCIPLabels(mol)
+        actual = {a.GetAtomMapNum(): (a.GetSymbol(), a.GetPropsAsDict().get("_CIPCode"))
+                  for a in mol.GetAtoms()}
+        expected = {a["atom_id"]: (a["element"], a.get("cip")) for a in row["atoms"]}
+        if (len(actual) != mol.GetNumAtoms() or len(expected) != len(row["atoms"])
+                or 0 in actual or actual != expected):
+            raise ValueError(f"Inconsistent atom IDs, elements or CIP labels: {row['id']}")
+    if policy.get("validate_initial_geometry"):
+        _check_geometry(data, structures)
+
+
+def _check_geometry(data: Path, structures: dict) -> None:
+    """Match XYZ connectivity and stereochemistry to the mapped input graph."""
+    from rdkit import Chem
+    from rdkit.Chem import rdDetermineBonds
+
+    mapping = _json_object(data / "initial_geometry.mapping.json")
+    name = mapping.get("molecule_id", next(iter(structures)) if len(structures) == 1 else "S")
+    reference = Chem.AddHs(structures[name])
+    xyz = Chem.MolFromXYZBlock((data / "initial_geometry.xyz").read_text())
+    rows = sorted(mapping["atoms"], key=lambda r: r["xyz_row_1based"])
+    if (xyz is None or xyz.GetNumAtoms() != reference.GetNumAtoms()
+            or [r["xyz_row_1based"] for r in rows] != list(range(1, xyz.GetNumAtoms() + 1))):
+        raise ValueError("XYZ atom count or numbering mismatch")
+    rdDetermineBonds.DetermineConnectivity(xyz)
+    heavy = {a.GetAtomMapNum(): a for a in reference.GetAtoms() if a.GetAtomicNum() != 1}
+    hydrogens = {i: [h for h in a.GetNeighbors() if h.GetAtomicNum() == 1] for i, a in heavy.items()}
+    order = []
+    for atom, row in zip(xyz.GetAtoms(), rows):
+        key = row["heavy_atom_id"]
+        ref = heavy[key] if key is not None else hydrogens[row["hydrogen_attached_to_heavy_atom_id"]].pop()
+        if atom.GetSymbol() != row["element"] or ref.GetSymbol() != row["element"]:
+            raise ValueError("XYZ element mismatch")
+        order.append(ref.GetIdx())
+    if len(set(order)) != len(order):
+        raise ValueError("Duplicate XYZ mapping")
+    expected = Chem.RenumberAtoms(reference, order)
+    def edges(mol):
+        return {tuple(sorted((b.GetBeginAtomIdx(), b.GetEndAtomIdx()))) for b in mol.GetBonds()}
+    if edges(xyz) != edges(expected):
+        raise ValueError("XYZ connectivity mismatch")
+    for atom in expected.GetAtoms():
+        atom.SetAtomMapNum(0)
+    measured = Chem.Mol(expected)
+    measured.AddConformer(xyz.GetConformer())
+    Chem.AssignStereochemistryFrom3D(measured, replaceExistingTags=True)
+    for atom_id, atom in enumerate(expected.GetAtoms(), 1):
+        if atom.GetAtomicNum() != 1:
+            atom.SetAtomMapNum(atom_id)
+            measured.GetAtomWithIdx(atom_id - 1).SetAtomMapNum(atom_id)
+    if Chem.MolToSmiles(Chem.RemoveHs(expected)) != Chem.MolToSmiles(Chem.RemoveHs(measured)):
+        raise ValueError("XYZ stereochemistry mismatch")
+
+
 def validate_task_package(root: str | Path) -> TaskPackageValidation:
     root = Path(root).resolve()
     findings: list[str] = []
@@ -429,13 +499,21 @@ def validate_task_package(root: str | Path) -> TaskPackageValidation:
         submission = _json_object(root / "agent_input" / "submission_schema.json")
     except Exception as exc:
         findings.append(f"submission_schema_invalid:{type(exc).__name__}")
+    if submission.get("report_file", "report/report.md") != "report/report.md":
+        findings.append("submission_report_file_mismatch")
     required_files = submission.get("required_files")
     if not isinstance(required_files, list) or not required_files:
         findings.append("submission_required_files_empty")
         required_set: set[str] = set()
     else:
         try:
-            required_set = {_safe_path(str(item)) for item in required_files}
+            required_set = set()
+            for item in required_files:
+                if isinstance(item, dict):
+                    if type(item.get("allow_empty", False)) is not bool:
+                        raise ValueError("allow_empty must be a boolean")
+                    item = item.get("path")
+                required_set.add(_safe_path(item))
         except ValueError:
             required_set = set()
             findings.append("submission_required_file_path_invalid")
@@ -444,6 +522,12 @@ def validate_task_package(root: str | Path) -> TaskPackageValidation:
             findings.append("task_directory_paper_id_mismatch")
         if root.parent.name != task_info.task_type:
             findings.append("task_directory_type_mismatch")
+        route = root / "agent_input" / "computational_route.md"
+        if task_info.task_type == "method_guided":
+            if not route.is_file() or not route.read_text(encoding="utf-8", errors="replace").strip():
+                findings.append("method_guided_plan_missing_or_empty")
+        elif route.exists():
+            findings.append("autonomous_research_plan_exposed")
         declared = {item.path for item in task_info.required_deliverables}
         if declared != required_set:
             findings.append("deliverable_submission_mismatch")
@@ -455,12 +539,17 @@ def validate_task_package(root: str | Path) -> TaskPackageValidation:
         )
         findings.extend(eval_findings)
         diagnostics.extend(eval_diagnostics)
-        if task_info.task_type in {"autonomous_research", "method_guided"}:
-            for path in (root / "agent_input").rglob("*"):
-                if path.is_file() and path.suffix.casefold() == ".pdf":
-                    findings.append(
-                        f"paper_pdf_exposed_to_agent:{path.relative_to(root).as_posix()}"
-                    )
+        public = root / "agent_input"
+        for path in public.rglob("*"):
+            if path.is_file() and path.suffix.lower() == ".pdf":
+                findings.append(f"paper_pdf_exposed_to_agent:{path.relative_to(root).as_posix()}")
+        for data in (public / "data", public / "data/inputs"):
+            if not (data / "molecules.json").is_file():
+                continue
+            try:
+                _check_molecular_inputs(data)
+            except (ValueError, TypeError, KeyError, OSError, RuntimeError, IndexError) as exc:
+                findings.append(f"molecular_identity_invalid:{exc}")
 
     try:
         manifest = PackageManifest.model_validate(

@@ -27,12 +27,12 @@ def _map_strings(value: Any, replace) -> Any:
 
 def workspace_root() -> Path:
     configured = (
-        os.environ.get("RESEARCHCHEM_MCP_WORKSPACE", "").strip()
-        or os.environ.get("RESEARCHCHEMBENCH_WORKSPACE", "").strip()
+        os.environ.get("CSB_MCP_WORKSPACE", "").strip()
+        or os.environ.get("CSB_WORKSPACE", "").strip()
     )
     if not configured:
         raise RuntimeError(
-            "RESEARCHCHEM_MCP_WORKSPACE or RESEARCHCHEMBENCH_WORKSPACE must be "
+            "CSB_MCP_WORKSPACE or CSB_WORKSPACE must be "
             "set before calling chemistry tools"
         )
     root = Path(configured).expanduser().resolve()

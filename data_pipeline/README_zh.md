@@ -1,16 +1,13 @@
 # ChemScientistBench 数据管线
 
-[English](README.md) · [中文指南](../docs/zh/README.md)
+[English](README.md)
 
 [快速自检](#快速自检) · [本机安装](#本机安装) · [处理论文](#处理论文) · [合成与审核](#合成与审核) · [输出](#输出) · [环境复现](#环境复现)
 
 将论文 PDF 和补充材料（SI）转换为**自主科研**与**方法引导**两版任务。两版共享科学问题、基础输入、参考结论和评分规则；方法引导版额外提供作者的方法与路线。两版都通过盲审后才成对发布。
 
-运行现有的 40 道题请看[评估指南](../docs/zh/run.md)。构建新任务需要完整仓库，Stage05 会读取同级的[化学工具箱](../chemistry_toolbox/)。先从仓库根目录进入数据管线目录：
-
-```bash
-cd data_pipeline
-```
+数据管线可以单独使用。复制整个 `data_pipeline/` 目录并进入该目录，以下命令均从这里执行。
+管线自带[任务包校验器](src/stages/stage07_task_judge/task_package.py)和[公开工具能力清单](src/core/toolbox_scope.json)，无需安装主项目、正式评估器或化学计算软件。
 
 ## 快速自检
 
@@ -24,6 +21,8 @@ python -c 'from src.core.toolbox_scope import research_inventory; c = research_i
 ```
 
 看到命令列表和 `81 53` 表示管线入口与公开工具清单可以加载。此检查不执行化学软件。
+
+锁定的环境包含用于立体化学身份核验的 RDKit。可用 `csb-pipeline --help` 查看 Python 命令。启动脚本还会设置模型和解析器的默认参数。
 
 ## 本机安装
 
@@ -106,16 +105,16 @@ datasets/papers/
 直接编辑 [run_pipeline.sh](scripts/run_pipeline.sh) 顶部的默认值，或用同名环境变量覆盖。真实密钥只在终端中设置。模型名需与自己的服务匹配；使用外部服务会将相应论文内容传给该服务。
 
 ```bash
-export RCB_NEW_API_BASE_URL="https://your-provider.example/v1"
-export RCB_NEW_API_KEY
-read -rsp "Screening API key: " RCB_NEW_API_KEY
+export CSB_SCREENING_API_BASE_URL="https://your-provider.example/v1"
+export CSB_SCREENING_API_KEY
+read -rsp "Screening API key: " CSB_SCREENING_API_KEY
 ```
 
 ```bash
 bash scripts/run_pipeline.sh run --stop-after stage05
 ```
 
-查看 `runs/current/stage_05_mechanism_feasibility/candidates.jsonl`。只有通过筛选的论文才能合成；空列表不代表运行失败。相同命令可复用匹配的已完成结果，更换语料请设置新的 `RUN_DIR`。
+查看 `runs/current/stage_05_toolbox_feasibility/candidates.jsonl`。只有通过筛选的论文才能合成；空列表不代表运行失败。相同命令可复用匹配的已完成结果，更换语料请设置新的 `RUN_DIR`。
 
 <details>
 <summary>运行参数与并发</summary>
@@ -125,28 +124,43 @@ bash scripts/run_pipeline.sh run --stop-after stage05
 | `PAPERS_DIR`、`RUN_DIR`、`STOP_AFTER` | 论文目录、输出目录、结束阶段。相对路径基于 `data_pipeline/`。默认运行到 Stage07。 |
 | `SCREEN_WORKERS`、`MICROBATCH_SIZE`、`GROBID_WORKERS` | 筛选并发、每个微批次论文数、本机 GROBID 工作线程 |
 | `MINERU_WORKERS`、`MINERU_BATCH_SIZE`、`MINERU_TIMEOUT` | 同时运行的解析进程数、单次解析文档数和超时秒数 |
-| `RCB_NEW_API_BASE_URL`、`RCB_NEW_API_KEY` | Stage02/03/05 共用的模型服务。核对脚本中四个模型 ID 和两个回退列表；列表留空即关闭默认回退。 |
-| `RCB_BUILDER_*`、`RCB_JUDGE_*` | Stage06/07 的服务、密钥、模型、推理强度与协议。默认同一服务；另设裁判地址时须提供对应密钥。 |
+| `CSB_SCREENING_API_BASE_URL`、`CSB_SCREENING_API_KEY` | Stage02/03/05 共用的模型服务。核对脚本中四个模型 ID 和两个回退列表；列表留空即关闭默认回退。 |
+| `CSB_BUILDER_*`、`CSB_JUDGE_*` | Stage06/07 的服务、密钥、模型、推理强度与协议。默认同一服务；另设裁判地址时须提供对应密钥。 |
 | `AGENT_WORKERS`、`AGENT_TIMEOUT`、`*_TOOL_CALLS` | 合成和审核线程数、每次尝试超时秒数、各阶段工具调用预算 |
 
 </details>
 
 ## 合成与审核
 
-Stage06/07 需要 Node.js 24.14.0、可从 `PATH` 调用的 Codex CLI 和支持私有 procfs 的 Linux 命名空间。使用主项目的 [CLI 安装说明](../docs/zh/software.md#智能体客户端) 或只安装仓库锁定的 Codex CLI：
+Stage06/07 使用 Node.js 24.14.0 和 Codex CLI。隔离环境从 `PATH` 挂载 Node.js 可执行文件（支持 nvm），使用 `/usr` 下的系统 Python。建议在筛选论文前，先在实际运行的机器上检查环境：
 
 ```bash
-npm ci --prefix ../scripts/environment/harnesses/codex-0.165.0
-export PATH="$PWD/../scripts/environment/harnesses/codex-0.165.0/node_modules/.bin:$PATH"
+node --version
+PATH=/usr/local/bin:/usr/bin:/bin python3 --version
+unshare --user --map-root-user --mount --pid --fork --mount-proc true
+```
+
+最后一条命令正常时无输出，退出码为 0。若提示权限不足，默认的隔离合成与审核无法启动，需要使用允许挂载私有 procfs 的 Linux 环境。可在管线目录内安装指定版本的 Codex CLI：
+
+```bash
+npm install --prefix "$PWD/.envs/codex" --no-save @openai/codex@0.165.0
+export PATH="$PWD/.envs/codex/node_modules/.bin:$PATH"
 codex --version
 ```
 
-如果主项目已装好 CLI，改为 `export PATH="$PWD/../.cache/harness/codex-0.165.0/node_modules/.bin:$PATH"` 即可。隔离进程只看到系统的 `/usr`，请确认 `/usr/bin` 或 `/usr/local/bin` 中有可用的 Node.js 和 Python 3。先核对脚本中的合成与审核模型、协议，再设置地址和密钥。两者默认共用服务；分开配置时另设 `RCB_JUDGE_BASE_URL` 和 `RCB_JUDGE_API_KEY`。
+先核对脚本中的合成与审核模型、协议，再设置地址和密钥。两者默认共用服务；分开配置时另设 `CSB_JUDGE_BASE_URL` 和 `CSB_JUDGE_API_KEY`。
 
 ```bash
-export RCB_BUILDER_BASE_URL="https://your-provider.example/v1"
-export RCB_BUILDER_API_KEY
-read -rsp "Builder API key: " RCB_BUILDER_API_KEY
+export CSB_BUILDER_BASE_URL="https://your-provider.example/v1"
+export CSB_BUILDER_API_KEY
+read -rsp "Builder API key: " CSB_BUILDER_API_KEY
+```
+
+如果 Responses 接口不支持回执中的 `allOf` 等约束，可使用以下设置。管线将回执格式写入模型指令，仍在本地校验完整 JSON。筛选阶段另需支持 JSON 输出的 Chat Completions 接口。
+
+```bash
+export CSB_BUILDER_CODEX_WIRE_API=responses CSB_JUDGE_CODEX_WIRE_API=responses
+export CSB_BUILDER_RESPONSE_FORMAT_POLICY=none CSB_JUDGE_RESPONSE_FORMAT_POLICY=none
 ```
 
 以下三种合成方式任选其一。单篇合成时，将 `--paper` 的值换成通过 Stage05 的候选 ID。
@@ -187,12 +201,13 @@ bash scripts/run_pipeline.sh resume --run-root runs/batch --total 10 --batch-siz
 ## 输出
 
 以默认的 `run` 为例，以下路径均相对于 `runs/current/`。单篇或批量合成时，在对应的输出目录中查找 `release/`。
+重跑 Stage07 时，旧发布目录保留为同级的 `release.previous-<id>/`。当前清单仅列出本轮通过审核的任务对，也可能为空。
 
 | 文件 | 用途 |
 |---|---|
 | `config.snapshot.json` | 运行设置与模型角色 |
 | `stage_01_document_preparation/package/papers.jsonl` | 正文和附件登记状态 |
-| `stage_05_mechanism_feasibility/candidates.jsonl` | 可进入合成的候选论文 |
+| `stage_05_toolbox_feasibility/candidates.jsonl` | 可进入合成的候选论文 |
 | `release/release_manifest.json` | 发布清单 |
 | `release/tasks/autonomous_research/<paper_id>/` | 自主科研版 |
 | `release/tasks/method_guided/<paper_id>/` | 方法引导版 |
@@ -207,7 +222,7 @@ bash scripts/run_pipeline.sh resume --run-root runs/batch --total 10 --batch-siz
 | 01 | 解析论文正文并检查补充材料是否可用。 |
 | 02–03 | 识别原始研究，区分作者实际完成的计算与背景引用。 |
 | 04 | 提取正文、补充材料、图表和分子结构。 |
-| 05 | 核查计算结果和必要证据，判断[工具箱](../chemistry_toolbox/config/public_toolbox_manifest_v2.json)能否支持相关方法。实际运行前请另行[检查本机软件和授权](../docs/zh/software.md)。 |
+| 05 | 依据[公开能力清单](src/core/toolbox_scope.json)检查所需方法的可行性，覆盖 81 个 Action、53 个软件与工具家族。此阶段不执行化学计算。 |
 | 06 | 根据论文与补充材料构建两种模式的任务、参考结论和评分规则。 |
 | 07 | 核查两版共有的科学内容，再分别盲审题面。两版都通过才会成对发布。 |
 
@@ -222,32 +237,30 @@ Stage05 只将 `pass_to_stage06` 的论文交给下一阶段。遇到 `defer_mis
 release/tasks/<autonomous_research 或 method_guided>/<paper_id>/
   agent_input/
     task.md
+    computational_route.md   # 仅方法引导版
     submission_schema.json
     submission_guide.md
     data/inputs/system.json
   evaluation/
-    research_contract.json
-    task_definition.json       # 可选；题面变更及来源记录
     reference_key_points.json
     reference_conclusions.json
     scoring_rules.json
     evidence_map.json
-    critical_failures.json
-    method_guided_protocol.json  # 方法引导方案的来源记录
   task_info.json
-  paper_route.md
   package_manifest.json
 ```
 
-在 `package_manifest.json` 中查找 `visibility` 为 `agent` 的条目，确认 `agent_input/` 中包含必要的分子结构和实验条件。方法引导版还应包含研究方案。
+在 `package_manifest.json` 中查找 `visibility` 为 `agent` 的条目，确认 `agent_input/` 中包含必要的分子结构和实验条件。方法引导版在 `computational_route.md` 中提供研究方案。两版均只要求提交 `report/results.json` 和 `report/report.md`，报告需指向实际计算证据。来源、方案依据和审计记录单独保存在 `release/papers/<paper_id>/`。发布前由管线独立校验任务包和清单哈希。
 
 ### 评分规则
 
 - 两种模式共用同一套评分规则。100 分全部分配给最终科学结论，计算路线和中间结果作为证据，不单独计分。
 - 接受有证据支持的等价表述和替代方法。定量结论需明确物理量、单位、参照态、比较条件和容差。
-- `scoring_rules.json` 中的 `reference_id` 对应 `reference_conclusions.json` 中的 `conclusion_id`。导出的 `scientific_rubric` 列出各项权重，`rules` 保留部分分规则。若已有评分表与结论或权重冲突，导出会停止。
+- `scoring_rules.json` 中的 `reference_id` 对应 `reference_conclusions.json` 中的 `conclusion_id`。构建时在 `scientific_rubric` 中写明各项权重，在 `rules` 中列出必要条件和部分分规则。两版任务使用同一份已审核的评分表，发布时原样复制。
 
-[查看评分示例](../docs/zh/tasks.md#t03-如何评分) · [评估端如何计分](../evaluation/scoring/README_zh.md)
+### 交给正式评估器
+
+将 `release/tasks/` 下的两个模式目录合并到评估器的 `tasks/` 目录中，保持 `<模式>/<论文 ID>/` 的层级和包内文件原样。无需转换格式或重新生成清单。`release/papers/` 和 `release/validation/` 供审计留存，不交给被评估的智能体。
 
 </details>
 
@@ -263,6 +276,7 @@ release/tasks/<autonomous_research 或 method_guided>/<paper_id>/
 
 ## 常见问题
 
+- Stage06 显示 `passed=0`：此阶段只生成候选任务，数量见 `stage06.provisional_constructed`。通过审核的任务以 `release/release_manifest.json` 为准。
 - GROBID 未就绪：检查终端 A 的日志和本机 8070 端口；健康检查通过后再开始解析。
 - 找不到模型：核对服务上的模型 ID、接口协议和脚本顶部的回退列表。不使用回退时把两个 `*_FALLBACK_MODELS` 设为空字符串。
 - Stage06/07 挂载私有 procfs 失败：请在允许用户、挂载和 PID 命名空间且可挂载私有 procfs 的 Linux 主机上运行。

@@ -24,7 +24,7 @@ async def probe(request, servers, executable):
 
 
 if __name__ == "__main__":
-    request = json.loads(Path(os.environ["RCB_AGENT_REQUEST"]).read_text())
+    request = json.loads(Path(os.environ["CSB_AGENT_REQUEST"]).read_text())
     tools = json.loads(Path(request["tools"]["config_file"]).read_text())
     servers = {s["name"]: {"command": s["command"], "args": s["args"],
                            "env": {k: os.environ[v] for k, v in s["env_from"].items()}}

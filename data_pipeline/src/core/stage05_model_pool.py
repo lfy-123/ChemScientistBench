@@ -10,11 +10,11 @@ def checkpoint_policy(config, upstream_hash):
     Their provenance stays on each result. Changes to evidence, prompts,
     screening policy or catalogs still invalidate per-paper checkpoints.
     """
-    from src.stages.paper_screening import VERSION, EXTRACTION_PROMPT, REVIEW_PROMPT
+    from src.core.resume import stage_cache_inputs
     settings = {k: v for k, v in config.items() if k not in {"model_pool", "workers"}}
     return canonical_hash({
-        "upstream_hash": upstream_hash, "contract_version": VERSION, "settings": settings,
-        "prompts": [EXTRACTION_PROMPT, REVIEW_PROMPT],
+        "upstream_hash": upstream_hash, "settings": settings,
+        "implementation": stage_cache_inputs()["stage05"],
         "toolbox": research_inventory()["inventory_hash"],
     })
 

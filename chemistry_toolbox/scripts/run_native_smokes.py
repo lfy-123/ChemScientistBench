@@ -116,7 +116,7 @@ def run_case(
 def execute(workspace: Path, evidence_dir: Path, vasp_potcar: Path) -> dict:
     for name in ("code", "outputs", "report", "tool_logs"):
         (workspace / name).mkdir(parents=True, exist_ok=True)
-    os.environ["RESEARCHCHEM_MCP_WORKSPACE"] = str(workspace.resolve())
+    os.environ["CSB_MCP_WORKSPACE"] = str(workspace.resolve())
     cases = []
 
     orca = stage(workspace, EXAMPLES / "orca/single_point/input.inp", "input.inp", "orca")
@@ -266,7 +266,7 @@ def main() -> int:
         workspace = args.workspace.resolve()
         execute(workspace, evidence_dir, args.vasp_potcar.resolve())
     else:
-        with tempfile.TemporaryDirectory(prefix="researchchem-native-smoke-") as temporary:
+        with tempfile.TemporaryDirectory(prefix="csb-native-smoke-") as temporary:
             execute(Path(temporary), evidence_dir, args.vasp_potcar.resolve())
     result = verify(evidence_dir)
     print(json.dumps(result, sort_keys=True))

@@ -72,8 +72,8 @@ def evidence_blocks(documents, paper_id, *, budget=90000, queries=(), required_i
 def image_evidence(record, *, queries=(), required_ids=(), limit=8, max_bytes=12_000_000):
     if limit <= 0:
         return [], []
-    packet = record.get("mechanism_asset_packet") or {}
-    captions = {b["evidence_id"]: b for b in packet.get("mechanism_evidence_blocks") or [] if b.get("evidence_id")}
+    packet = record.get("source_asset_packet") or {}
+    captions = {b["evidence_id"]: b for b in packet.get("source_evidence_blocks") or [] if b.get("evidence_id")}
     assets = [*(packet.get("figure_asset_index") or []), *(packet.get("table_asset_index") or [])]
     terms = set(re.findall(r"[a-z0-9-]{4,}", " ".join(str(q) for q in queries).lower()))
 

@@ -1,4 +1,5 @@
 """Load the task-authored rubric used by the benchmark's judge."""
+import re
 from dataclasses import dataclass
 from typing import Any
 
@@ -21,18 +22,41 @@ class RuntimeEvaluation:
     package_content_sha256: str
 
 
+def _judge_reference(value, field=None):
+    """Normalize response instructions only, never scientific answers or evidence."""
+    if isinstance(value, dict):
+        return {key: _judge_reference(v, key) for key, v in value.items()}
+    if isinstance(value, list):
+        return [_judge_reference(v, field) for v in value]
+    if not isinstance(value, str) or field not in {
+        "scientific_requirements", "semantic_review_policy", "comparison", "description", "partial_credit_basis"
+    }:
+        return value
+    value = re.sub(r"(?:Judger)?逐(?:固定科学)?份额返回component_credits[^，；。\n]*", "逐份额说明依据", value)
+    value = re.sub(r"[，；]整项credit_fraction(?:填写|为)null", "", value)
+    return (value
+            .replace("给出credit_fraction及依据", "给出fraction及依据")
+            .replace("如填写整项比例，必须与份额和一致。", "")
+            .replace("使用现有claim_checks、conditions和component_credits记录，不增加阶段、字段或全题封顶", "不设全题封顶")
+            .replace("not_met", "必要条件未满足")
+            .replace("item's credit_fraction", "item's overall credit fraction")
+            .replace("credit_fraction", "整项得分比例")
+            .replace("In both the initial judgment and its review, check", "Check")
+            .replace("in the existing rationale fields", "in its reason"))
+
+
 def _runtime_contract(reference, submission):
+    reference = _judge_reference(reference)
     document = reference["scoring_rules.json"]
     rubric = validate_rubric(document)
     return {
         "score_max": 100,
         "scientific_conclusion_rubric": rubric,
         "reference_evidence": reference,
-        "rule_table": [{"rule_id": rule["rule_id"], "rule": rule, "conclusion_ids": [rule["reference_id"]],
-                        "association": "direct", "key_point": None, "diagnostic": None}
+        "rule_table": [{"rule_id": rule["rule_id"], "rule": rule, "conclusion_ids": [rule["reference_id"]]}
                        for rule in document["rules"]],
         "expected_structured_output": submission["required_files"],
-        "judge_instructions": "Final outcomes only; assess pass, partial or fail under the authored rules. "
+        "judge_instructions": "Assess final outcomes only. Use judge_schema.json for the response format. "
                               + document.get("scientific_requirements", ""),
     }
 

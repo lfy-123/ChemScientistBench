@@ -19,7 +19,7 @@
 主实验启动器不接受这 47 道题的 ID。安装框架后，使用通用 CLI 单独检查附加任务：
 
 ```bash
-RESEARCHCHEMBENCH_TASK_ROOTS="$PWD/tasks/unchosen_tasks" \
+CSB_TASK_ROOTS="$PWD/tasks/unchosen_tasks" \
   .cache/envs/general-modern-openmpi5/bin/python -m evaluation.cli --agent mock --paper-id paper_0cd74ae20ab933f3 \
   --task-type autonomous_research --no-score --dry-run
 ```

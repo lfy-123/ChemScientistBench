@@ -23,16 +23,16 @@ from ..settings import (
 
 def research_environment(kind: str) -> dict[str, str]:
     """Translate the launch shell's research settings on both start and resume."""
-    key = os.getenv("RCB_API_KEY")
-    if not key or os.getenv("RCB_AGENT") not in (None, "", kind):
+    key = os.getenv("CSB_API_KEY")
+    if not key or os.getenv("CSB_AGENT") not in (None, "", kind):
         return {}
-    prefix = {"codex": "RCB_CODEX", "claude": "ANTHROPIC", "antigravity": "RCB_ANTIGRAVITY"}.get(kind)
+    prefix = {"codex": "CSB_CODEX", "claude": "ANTHROPIC", "antigravity": "CSB_ANTIGRAVITY"}.get(kind)
     if not prefix:
         return {}
     values = {prefix + "_API_KEY": key}
-    if model := os.getenv("RCB_MODEL"):
+    if model := os.getenv("CSB_MODEL"):
         values[prefix + "_MODEL"] = model
-    if base := os.getenv("RCB_API_BASE"):
+    if base := os.getenv("CSB_API_BASE"):
         values[prefix + "_BASE_URL"] = base if kind == "codex" else base.rstrip("/").removesuffix("/v1")
     return values
 
@@ -47,7 +47,7 @@ class AgentAdapterMixin:
                 return {}
             code = {"UNAVAILABLE": "service_unavailable", "UNAUTHENTICATED": "authentication_error",
                     "INVALID_ARGUMENT": "invalid_request_error", "NOT_FOUND": "model_not_found"}.get(detail.get("status"), detail.get("status"))
-            return {"type": "error", "_rcb_provider": "antigravity", "error": {
+            return {"type": "error", "_csb_provider": "antigravity", "error": {
                 "code": code, "message": detail.get("short_error", "Antigravity error"),
                 "status_code": detail.get("error_code") if detail.get("code_kind") == "http" else None}}
         try:
@@ -90,72 +90,71 @@ class AgentAdapterMixin:
 
     def _mcp_environment(self, extra: dict[str, str] | None = None) -> dict[str, str]:
         values = {
-            "RESEARCHCHEMBENCH_WORKSPACE": str(self.workspace.resolve()),
-            "RESEARCHCHEM_MCP_WORKSPACE": str(self.workspace.resolve()),
-            "RESEARCHCHEMBENCH_RUN_ID": self.run_id,
+            "CSB_WORKSPACE": str(self.workspace.resolve()),
+            "CSB_MCP_WORKSPACE": str(self.workspace.resolve()),
+            "CSB_RUN_ID": self.run_id,
             "PYTHONPATH": self._runtime_pythonpath(),
-            "RESEARCHCHEM_TOOL_LOG_DIR": str(
+            "CSB_TOOL_LOG_DIR": str(
                 (self.workspace / "tool_logs").resolve()
             ),
-            "RESEARCHCHEMBENCH_COMPUTE_ACTION_TIMEOUT_SECONDS": str(
+            "CSB_COMPUTE_ACTION_TIMEOUT_SECONDS": str(
                 self.compute_action_timeout_seconds
             ),
-            "RESEARCHCHEMBENCH_FAST_ACTION_TIMEOUT_SECONDS": str(
+            "CSB_FAST_ACTION_TIMEOUT_SECONDS": str(
                 self.fast_action_timeout_seconds
             ),
-            "RESEARCHCHEMBENCH_AVAILABLE_CPU_CORES": str(
+            "CSB_AVAILABLE_CPU_CORES": str(
                 self.available_cpu_cores
             ),
-            "RESEARCHCHEMBENCH_AVAILABLE_MEMORY_MB": str(
+            "CSB_AVAILABLE_MEMORY_MB": str(
                 self.available_memory_mb
             ),
-            "RESEARCHCHEMBENCH_AVAILABLE_GPU_COUNT": str(
+            "CSB_AVAILABLE_GPU_COUNT": str(
                 self.available_gpu_count
             ),
-            "RESEARCHCHEMBENCH_EXECUTION_MODE": self.execution_mode,
-            "RESEARCHCHEMBENCH_JOB_EVENT_SETTLE_SECONDS": str(
+            "CSB_EXECUTION_MODE": self.execution_mode,
+            "CSB_JOB_EVENT_SETTLE_SECONDS": str(
                 self.job_event_settle_seconds
             ),
-            "RESEARCHCHEMBENCH_JOB_EVENT_MAX_BATCH_SECONDS": str(
+            "CSB_JOB_EVENT_MAX_BATCH_SECONDS": str(
                 self.job_event_max_batch_seconds
             ),
-            "RESEARCHCHEMBENCH_JOB_WAIT_HEARTBEAT_SECONDS": str(
+            "CSB_JOB_WAIT_HEARTBEAT_SECONDS": str(
                 self.job_wait_heartbeat_seconds
             ),
-            "RESEARCHCHEMBENCH_JOB_INTERNAL_POLL_INTERVAL_SECONDS": str(
+            "CSB_JOB_INTERNAL_POLL_INTERVAL_SECONDS": str(
                 self.job_internal_poll_interval_seconds
             ),
-            "RESEARCHCHEMBENCH_JOB_FAILURE_TAIL_CHARS": str(
+            "CSB_JOB_FAILURE_TAIL_CHARS": str(
                 self.job_failure_tail_chars
             ),
         }
         if self.recovery_enabled or self.agent.get("kind") == "external":
-            values["RESEARCHCHEMBENCH_RECOVERY_ENABLED"] = "1"
-            values["RCB_AGENT_RUN_TOKEN"] = hashlib.sha256((str(self.workspace.resolve()) + self.run_id).encode()).hexdigest()
+            values["CSB_RECOVERY_ENABLED"] = "1"
+            values["CSB_AGENT_RUN_TOKEN"] = hashlib.sha256((str(self.workspace.resolve()) + self.run_id).encode()).hexdigest()
             from chemistry_toolbox.src.recovery_io import control_directory
             import socket
-            values["RESEARCHCHEMBENCH_GLOBAL_RESOURCE_ALLOCATION_ROOT"] = os.environ.get(
-                "RESEARCHCHEMBENCH_GLOBAL_RESOURCE_ALLOCATION_ROOT",
+            values["CSB_GLOBAL_RESOURCE_ALLOCATION_ROOT"] = os.environ.get(
+                "CSB_GLOBAL_RESOURCE_ALLOCATION_ROOT",
                 str(control_directory(self.workspace, self.run_id).parent / ("host_" + socket.gethostname())))
         if self.execution_mode == "distributed":
             for name in (
-                "RCB_DISTRIBUTED_TRANSPORT",
-                "RCB_DISTRIBUTED_INVENTORY",
-                "RCB_DISTRIBUTED_WORKER_INVENTORY",
-                "RCB_DISTRIBUTED_STATE_ROOT",
-                "RCB_DISTRIBUTED_DIRECT_SSH_OPTIONS",
-                "RCB_DISTRIBUTED_KNOWN_HOSTS_FILE",
-                "RCB_DISTRIBUTED_LEASE_TIMEOUT_SECONDS",
-                "RCB_SANDBOX_API_KEY",
+                "CSB_DISTRIBUTED_TRANSPORT",
+                "CSB_DISTRIBUTED_INVENTORY",
+                "CSB_DISTRIBUTED_STATE_ROOT",
+                "CSB_DISTRIBUTED_DIRECT_SSH_OPTIONS",
+                "CSB_DISTRIBUTED_KNOWN_HOSTS_FILE",
+                "CSB_DISTRIBUTED_LEASE_TIMEOUT_SECONDS",
+                "CSB_SANDBOX_API_KEY",
             ):
                 if os.environ.get(name):
                     values[name] = os.environ[name]
         if extra:
             values.update(extra)
-        values['RCB_AGENT_ALLOW_INTERNET'] = '1' if self.agent_allow_internet else '0'
-        values['RESEARCHCHEMBENCH_JOB_REVIEW_SECONDS'] = str(self.job_review_seconds)
+        values['CSB_AGENT_ALLOW_INTERNET'] = '1' if self.agent_allow_internet else '0'
+        values['CSB_JOB_REVIEW_SECONDS'] = str(self.job_review_seconds)
         if self.model_wait_strategy == "host_event_wait":
-            values["RESEARCHCHEMBENCH_JOB_WAIT_MODE"] = "event"
+            values["CSB_JOB_WAIT_MODE"] = "event"
         return values
 
     def _mcp_server_specs(self) -> list[dict[str, Any]]:
@@ -229,12 +228,12 @@ class AgentAdapterMixin:
             env["CODEX_HOME"] = str(codex_home.resolve())
             transport = getattr(self, "_codex_history_transport", None)
             if transport:
-                env["RCB_CODEX_HISTORY_TOKEN"] = transport.token
+                env["CSB_CODEX_HISTORY_TOKEN"] = transport.token
         if self.agent.get("kind") == "opencode":
             runtime_root = Path(
                 os.environ.get(
-                    "RESEARCHCHEMBENCH_OPENCODE_RUNTIME_ROOT",
-                    str(Path(tempfile.gettempdir()) / "researchchembench-opencode"),
+                    "CSB_OPENCODE_RUNTIME_ROOT",
+                    str(Path(tempfile.gettempdir()) / "chemscientistbench-opencode"),
                 )
             )
             database_directory = runtime_root / self.run_id
@@ -297,17 +296,8 @@ class AgentAdapterMixin:
         return record
 
     def _write_claude_mcp_config(self) -> Path:
-        servers = {}
-        for spec in self._mcp_server_specs():
-            command = spec["command"]
-            connection = getattr(self, '_mcp_connections', {}).get(spec['name'])
-            servers[spec["name"]] = ({'type': 'http', **connection, 'timeout': self.mcp_tool_timeout_ms} if connection else {
-                    "type": "stdio",
-                    "command": command[0],
-                    "args": command[1:],
-                    "env": spec["environment"],
-                    "timeout": self.mcp_tool_timeout_ms,
-            })
+        servers = {name: {"type": "http", **connection, "timeout": self.mcp_tool_timeout_ms}
+                   for name, connection in self._mcp_connections.items()}
         config = {"mcpServers": servers}
         path = self.workspace / ".mcp.json"
         path.write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
@@ -316,7 +306,6 @@ class AgentAdapterMixin:
     def _write_opencode_config(self) -> Path:
         """Write a run-local OpenCode provider and Chemistry MCP configuration."""
 
-        server_specs = self._mcp_server_specs()
         model = OPENCODE_MODEL
         if "/" in model:
             provider, model_id = model.split("/", 1)
@@ -352,26 +341,20 @@ class AgentAdapterMixin:
                 "general": {"steps": self.max_turns},
             },
             "mcp": {
-                spec["name"]: {
-                    **({'type': 'remote', **self._mcp_connections[spec['name']]}
-                       if getattr(self, '_mcp_connections', {}).get(spec['name']) else
-                       {'type': 'local', 'command': spec['command'], 'environment': spec['environment']}),
+                name: {
+                    "type": "remote", **connection,
                     # OpenCode otherwise applies a 30 s timeout to both MCP
                     # discovery and tool execution. Scientific backends such
                     # as finite-difference Hessians routinely exceed that.
                     "timeout": self.mcp_tool_timeout_ms,
                     "enabled": True,
                 }
-                for spec in server_specs
+                for name, connection in self._mcp_connections.items()
             },
         }
         path = self.workspace / "opencode.json"
         path.write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
         return path
-
-    @staticmethod
-    def _toml_string(value: str) -> str:
-        return json.dumps(value)
 
     def build_agent_argv(self) -> list[str]:
         kind = self.agent.get("kind")
@@ -390,7 +373,7 @@ class AgentAdapterMixin:
 
         if kind == "mock":
             return [
-                os.environ.get("RESEARCHCHEMBENCH_PYTHON", os.sys.executable),
+                os.environ.get("CSB_MOCK_PYTHON", os.sys.executable),
                 "-m",
                 "evaluation.testing.mock_agent",
                 "--workspace",
@@ -401,7 +384,8 @@ class AgentAdapterMixin:
 
         if kind == "codex":
             transport = getattr(self, "_codex_history_transport", None)
-            sandbox_mode = 'danger-full-access' if getattr(self, '_mcp_connections', None) else 'workspace-write'
+            connections = getattr(self, '_mcp_connections', None)
+            sandbox_mode = 'danger-full-access' if connections else 'workspace-write'
             argv = [
                 executable,
                 "exec",
@@ -415,17 +399,17 @@ class AgentAdapterMixin:
             argv.extend(["--ignore-user-config", "--skip-git-repo-check", "--json"])
             settings = {
                 "model": self.codex_model,
-                "model_provider": "rcb", "model_providers.rcb.name": "ChemScientistBench",
-                "model_providers.rcb.base_url": getattr(self, '_network_model_url', None) or (transport.base_url if transport else self.codex_base_url),
-                "model_providers.rcb.env_key": "RCB_CODEX_HISTORY_TOKEN" if transport else "RCB_CODEX_API_KEY",
-                "model_providers.rcb.wire_api": "responses",
-                "model_providers.rcb.request_max_retries": 8,
-                "model_providers.rcb.stream_max_retries": 8,
+                "model_provider": "csb", "model_providers.csb.name": "ChemScientistBench",
+                "model_providers.csb.base_url": getattr(self, '_network_model_url', None) or (transport.base_url if transport else self.codex_base_url),
+                "model_providers.csb.env_key": "CSB_CODEX_HISTORY_TOKEN" if transport else "CSB_CODEX_API_KEY",
+                "model_providers.csb.wire_api": "responses",
+                "model_providers.csb.request_max_retries": 8,
+                "model_providers.csb.stream_max_retries": 8,
                 "sandbox_mode": sandbox_mode, "approval_policy": "never",
                 "sandbox_workspace_write.network_access": True,
             }
             from chemistry_toolbox.src.network_gateway import MODEL_CLIENT_TIMEOUT_SECONDS
-            settings["model_providers.rcb.stream_idle_timeout_ms"] = MODEL_CLIENT_TIMEOUT_SECONDS * 1000
+            settings["model_providers.csb.stream_idle_timeout_ms"] = MODEL_CLIENT_TIMEOUT_SECONDS * 1000
             if self.context_window_tokens is not None:
                 settings.update(model_context_window=self.context_window_tokens,
                                 model_auto_compact_token_limit=self.auto_compact_token_limit)
@@ -454,43 +438,14 @@ class AgentAdapterMixin:
             )
             for spec in server_specs:
                 name = spec["name"]
-                command = spec["command"]
                 if spec.get("disabled_tools"):
                     argv.extend(["-c", f"mcp_servers.{name}.disabled_tools=" + json.dumps(spec["disabled_tools"])])
-                connection = getattr(self, '_mcp_connections', {}).get(name)
-                if connection:
-                    for key, value in {'url': connection['url'], 'bearer_token_env_var': 'RCB_MCP_AUTH_TOKEN',
-                            'required': True, 'default_tools_approval_mode': 'approve', 'startup_timeout_sec': 60,
-                            'tool_timeout_sec': max(1, (self.mcp_tool_timeout_ms + 999) // 1000)}.items():
-                        argv.extend(['-c', f'mcp_servers.{name}.{key}=' + json.dumps(value)])
-                    continue
-                argv.extend(
-                    [
-                        "-c",
-                        f"mcp_servers.{name}.command={self._toml_string(command[0])}",
-                        "-c",
-                        f"mcp_servers.{name}.args={json.dumps(command[1:])}",
-                        "-c",
-                        f"mcp_servers.{name}.required=true",
-                        "-c",
-                        f"mcp_servers.{name}.default_tools_approval_mode="
-                        + self._toml_string(spec["default_tools_approval_mode"]),
-                        "-c",
-                        f"mcp_servers.{name}.startup_timeout_sec=60",
-                        "-c",
-                        (
-                            f"mcp_servers.{name}.tool_timeout_sec="
-                            f"{max(1, (self.mcp_tool_timeout_ms + 999) // 1000)}"
-                        ),
-                    ]
-                )
-                for key, value in spec["environment"].items():
-                    argv.extend(
-                        [
-                            "-c",
-                            f"mcp_servers.{name}.env.{key}={self._toml_string(value)}",
-                        ]
-                    )
+                # The pre-launch command preview has no assigned MCP port yet.
+                url = connections[name]["url"] if connections is not None else f"<MCP_URL:{name}>"
+                for key, value in {"url": url, "bearer_token_env_var": "CSB_MCP_AUTH_TOKEN",
+                        "required": True, "default_tools_approval_mode": spec["default_tools_approval_mode"],
+                        "startup_timeout_sec": 60, "tool_timeout_sec": max(1, (self.mcp_tool_timeout_ms + 999) // 1000)}.items():
+                    argv.extend(["-c", f"mcp_servers.{name}.{key}=" + json.dumps(value)])
             argv.append((self._recovery_notice or "Continue the original run.") if self._resume_session_id else prompt)
             return argv
 

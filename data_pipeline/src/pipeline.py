@@ -29,36 +29,27 @@ from src.core.resume import (
     paper_input_fingerprint,
     result_artifacts,
     scientific_stage_fingerprints,
+    stage_cache_inputs,
     stable_input_value,
 )
 from src.integrations.mineru import mineru_config_hash
 from src.model_client import ModelCaller, RoleModelClient, is_transient_connection_error
-from src.prompts import (
-    STAGE02_EXPERIMENT_CLASSIFY_VERSION,
-    STAGE02_EXPERIMENT_VERIFY_VERSION,
-)
 from src.registry import ScreeningRegistry
-from src.stages.stage01_document_preparation.normalization import (
-    DOCUMENT_NORMALIZATION_IMPLEMENTATION_VERSION,
-    run_document_normalization,
-)
+from src.stages.stage01_document_preparation.normalization import run_document_normalization
 from src.stages.stage01_document_preparation.stage import local_inventory, run_paper_package
-from src.stages.stage02_experimental_screening.experiment import STAGE02_MECHANISM_VERSION
 from src.stages.stage02_experimental_screening.stage import run_stage02
-from src.stages.stage03_toolbox_resource_gate.stage import STAGE03_MECHANISM_VERSION, run_stage03
-from src.stages.stage04_mineru_normalization.stage import STAGE04_MECHANISM_VERSION, run_stage04
+from src.stages.research_screening import run_stage03, run_stage05
+from src.stages.stage04_mineru_normalization.stage import run_stage04
 from src.core.toolbox_scope import research_inventory
-from src.stages.stage05_mechanism_feasibility.stage import STAGE05_MECHANISM_VERSION, run_stage05
-from src.stages.paper_screening import VERSION as RESEARCH_IMPLEMENTATION_VERSION
 from src.stages.stage06_task_builder.stage import run_stage06
 from src.stages.stage07_task_judge.stage import run_stage07
 
 STAGE_DIRS = {
     "stage01": "stage_01_document_preparation",
     "stage02": "stage_02_experimental_screening",
-    "stage03": "stage_03_proposed_mechanism_gate",
+    "stage03": "stage_03_paper_screening",
     "stage04": "stage_04_mineru_deep_normalization",
-    "stage05": "stage_05_mechanism_feasibility",
+    "stage05": "stage_05_toolbox_feasibility",
 }
 
 
@@ -667,8 +658,7 @@ def _run_phase1_stage03(
             on_result=checkpoint) if pending else {"records": []}
         records = _ordered_records({r["paper_id"]: r for r in eligible}, [*reused, *fresh["records"]])
         stage03 = _stage_output("stage03", records, run_id)
-        stage03["summary"].update(implementation_version=RESEARCH_IMPLEMENTATION_VERSION,
-                                   reused_papers=len(reused), model_pool_enabled=True)
+        stage03["summary"].update(reused_papers=len(reused), model_pool_enabled=True)
         _write_stage_records(root, "stage03", stage03)
         _write_microbatch_stage_cache(root, "stage03", hashes["stage03"], run_id,
                                      cacheable=not _has_processing_errors(stage03))
@@ -922,10 +912,14 @@ def _run_phase2_stage05(*, state, config, clients, run_id, registry=None, resume
     started = time.perf_counter()
     root = state["_phase2_root"]
     hashes = state["_phase2_hashes"]
+    stage_hash = input_fingerprint(
+        hashes["stage05"], stable_input_value(state["stage04"]["records"]),
+        stable_input_value(state["stage04"]["documents"]),
+    )
     stage05 = (
         None
         if resume is not None
-        else _load_cached_microbatch_stage(root, "stage05", hashes["stage05"])
+        else _load_cached_microbatch_stage(root, "stage05", stage_hash)
     )
     if stage05 is not None:
         expected_ids = {
@@ -969,14 +963,13 @@ def _run_phase2_stage05(*, state, config, clients, run_id, registry=None, resume
         candidates = [candidate for row in records for candidate in row.get("candidates") or []]
         stage05 = _stage_output("stage05", records, run_id, candidates=candidates)
         stage05["summary"].update(
-            implementation_version=RESEARCH_IMPLEMENTATION_VERSION,
             reused_papers=len(reused), model_pool_enabled=True,
             scientific_rejections=sum(r.get("decision") == "scientific_rejection" for r in records),
             technical_blocked=sum(r.get("processing_status") == "failed" for r in records),
-            independent_reviews=sum(bool(r.get("paper_screening_review") or r.get("mechanism_feasibility_review")) for r in records))
+            independent_reviews=sum(bool(r.get("paper_screening_review")) for r in records))
         stage05["summary"]["decision_contract_versions"] = decision_counts(records, "stage05_contract_version")
         _write_stage_records(root, "stage05", stage05)
-        _write_microbatch_stage_cache(root, "stage05", hashes["stage05"], run_id,
+        _write_microbatch_stage_cache(root, "stage05", stage_hash, run_id,
                                      cacheable=not _has_processing_errors(stage05))
         # Pool failures remain attached to their papers. Other model lanes and
         # microbatches can finish instead of restarting all in-flight requests.
@@ -1001,8 +994,6 @@ def _run_phase2_stage05(*, state, config, clients, run_id, registry=None, resume
                     reused.append(plan.result)
                 continue
             pending.append(row)
-            for role in ("stage05_boundary_reviewer", "stage05_feasibility_judge"):
-                _resume_plan(resume, role, row["paper_id"], None, fingerprint)
         attempt_root = _resume_attempt_root(root, resume, "stage05")
         fresh = {"records": []}
         if _resume_stage_active(resume, "stage05") and pending:
@@ -1055,7 +1046,7 @@ def _run_phase2_stage05(*, state, config, clients, run_id, registry=None, resume
         _write_microbatch_stage_cache(
             root,
             "stage05",
-            hashes["stage05"],
+            stage_hash,
             run_id,
             cacheable=not _has_processing_errors(stage05),
         )
@@ -1073,7 +1064,7 @@ def _run_phase2_stage05(*, state, config, clients, run_id, registry=None, resume
         _write_microbatch_stage_cache(
             root,
             "stage05",
-            hashes["stage05"],
+            stage_hash,
             run_id,
             cacheable=not _has_processing_errors(stage05),
         )
@@ -1138,7 +1129,7 @@ def _aggregate_phase1(batch_results, package, workspace, run_id, stop_index):
         stage_summary = stage_output["summary"]
         stage_summary.update(microbatches=len(batch_results), performance=_aggregate_stage_timings(batch_results, key))
         if key == "stage03":
-            stage_summary["stage03_scope"] = "author_computation_grounded_scientific_question"
+            stage_summary["stage03_scope"] = "author_performed_computation"
         write_json(stage_root / "stage_summary.json", stage_summary)
         output[key] = stage_output
     return output
@@ -1155,26 +1146,16 @@ def _aggregate_phase2(batch_results, workspace, run_id, stop_index):
         stage_output = _stage_output(key, records, run_id)
         summary = stage_output["summary"]
         summary.update(microbatches=len(batch_results), performance=_aggregate_stage_timings(batch_results, key))
-        source_summaries = [batch[key].get("summary") or {} for batch in batch_results]
-        if key == "stage04":
-            summary["asset_view_packet_v2"] = True
         if key == "stage05":
-            summary["implementation_version"] = RESEARCH_IMPLEMENTATION_VERSION
             summary["decision_contract_versions"] = decision_counts(records, "stage05_contract_version")
             summary["failure_categories"] = {
                 category: sum(row.get("failure_category") == category for row in records)
                 for category in sorted({row["failure_category"] for row in records if row.get("failure_category")})}
-            summary["independent_reviews"] = sum(bool(row.get("paper_screening_review") or row.get("mechanism_feasibility_review")) for row in records)
+            summary["independent_reviews"] = sum(bool(row.get("paper_screening_review")) for row in records)
             summary.update(
                 {
-                    "scientific_rejections": sum(
-                        int(item.get("scientific_rejections") or 0)
-                        for item in source_summaries
-                    ),
-                    "technical_blocked": sum(
-                        int(item.get("technical_blocked") or 0)
-                        for item in source_summaries
-                    ),
+                    "scientific_rejections": summary["decisions"].get("scientific_rejection", 0),
+                    "technical_blocked": summary["decisions"].get("technical_blocked", 0),
                     "toolbox_catalog_hashes": sorted({
                         r["toolbox_catalog_hash"] for r in records if r.get("toolbox_catalog_hash")
                     }),
@@ -1579,6 +1560,7 @@ def _microbatch_stage_hashes(papers, documents, config):
             (row["document_id"], row.get("sha256"), row.get("source_path")) for row in documents
         ),
     }
+    stage_inputs = stage_cache_inputs()
     stage01_config = config.get("stage01", {}).get("normalization") or {}
     stage02_config = config.get("stage02", {})
     stage03_config = config.get("stage03", {})
@@ -1587,7 +1569,7 @@ def _microbatch_stage_hashes(papers, documents, config):
         {
             "inputs": inputs,
             "config": _json_safe(stage01_config),
-            "implementation": DOCUMENT_NORMALIZATION_IMPLEMENTATION_VERSION,
+            "implementation": stage_inputs["stage01"],
         }
     )
     stage02_model = _model_cache_signature(config["models"]["stage02_screening"])
@@ -1602,12 +1584,7 @@ def _microbatch_stage_hashes(papers, documents, config):
             "upstream": stage01,
             "config": _json_safe(stage02_config),
             "model": stage02_model,
-            "prompts": [
-                STAGE02_EXPERIMENT_CLASSIFY_VERSION,
-                STAGE02_EXPERIMENT_VERIFY_VERSION,
-                STAGE02_MECHANISM_VERSION,
-            ],
-            "implementation": STAGE02_MECHANISM_VERSION,
+            "implementation": stage_inputs["stage02"],
         }
     )
     stage03 = canonical_hash(
@@ -1616,7 +1593,7 @@ def _microbatch_stage_hashes(papers, documents, config):
             "upstream": stage02,
             "config": _json_safe(stage03_config),
             "model": stage03_model,
-            "prompt": STAGE03_MECHANISM_VERSION,
+            "implementation": stage_inputs["stage03"],
         }
     )
     stage04 = canonical_hash(
@@ -1624,7 +1601,7 @@ def _microbatch_stage_hashes(papers, documents, config):
             "pipeline_mode": pipeline_mode,
             "upstream": stage03,
             "config": _json_safe(stage04_config),
-            "implementation": STAGE04_MECHANISM_VERSION,
+            "implementation": stage_inputs["stage04"],
             "mineru_config_hash": mineru_config_hash(),
         }
     )
@@ -1640,7 +1617,7 @@ def _microbatch_stage_hashes(papers, documents, config):
             "feasibility_model": _model_cache_signature(
                 config.get("models", {}).get("stage05_feasibility_judge") or {}
             ),
-            "implementation": STAGE05_MECHANISM_VERSION,
+            "implementation": stage_inputs["stage05"],
         }
     )
     return {
@@ -1694,9 +1671,13 @@ def _load_cached_microbatch_stage(root, stage, expected_hash):
                 stage_root / "deep_normalization" / "parser_attempts.jsonl"
             )
         if stage == "stage05":
+            if not all((stage_root / name).is_file() for name in ("decisions.jsonl", "candidates.jsonl")):
+                return None
             output["candidates"] = read_jsonl(stage_root / "candidates.jsonl")
+            if output["candidates"] != [r["candidate"] for r in output["records"] if r.get("passed")]:
+                return None
         return output
-    except (FileNotFoundError, ValueError):
+    except (FileNotFoundError, KeyError, ValueError):
         return None
 
 
@@ -1848,7 +1829,7 @@ def _finish(result, config, workspace, registry=None):
     ]
     result["status"] = (
         "completed_with_infrastructure_errors"
-        if any(item.get("run_status") == "infrastructure_failed" for item in stage_summaries)
+        if any(item.get("run_status") in {"infrastructure_failed", "completed_with_errors"} for item in stage_summaries)
         else "completed"
     )
     result["stop_after"] = config["stop_after"]

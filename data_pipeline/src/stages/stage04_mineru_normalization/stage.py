@@ -35,9 +35,7 @@ from src.stages.stage01_document_preparation.normalization import (
     assess_text_quality,
     materialize_document,
 )
-from src.stages.stage03_toolbox_resource_gate.stage import STAGE03_FORWARD_DECISIONS
-
-STAGE04_MECHANISM_VERSION = "author-computation-stage04/v2-20261014"
+from src.stages.research_screening import STAGE03_FORWARD_DECISIONS
 
 
 def run_stage04(
@@ -54,25 +52,9 @@ def run_stage04(
     for index, row in enumerate(stage03_records):
         if not isinstance(row, dict):
             raise ValueError(f"Stage04 Stage03 record {index} is not an object")
-        try:
-            assert_pipeline_contract(row, stage=f"Stage04 Stage03 record {index}")
-        except ValueError as exc:
-            raise ValueError("Stage04 received a non-mechanism Stage03 record") from exc
-    stale = [
-        str(row.get("paper_id") or "")
-        for row in stage03_records
-        if row.get("passed")
-        and (
-            row.get("pipeline_mode") != PIPELINE_MODE
-            or row.get("task_type") != TASK_TYPE
-            or row.get("task_archetype") != TASK_ARCHETYPE
-            or row.get("decision") not in STAGE03_FORWARD_DECISIONS
-        )
-    ]
-    if stale:
-        raise ValueError(
-            "Stage04 received non-mechanism or legacy Stage03 records: " + ",".join(stale[:8])
-        )
+        assert_pipeline_contract(row, stage=f"Stage04 Stage03 record {index}")
+        if row.get("passed") and row.get("decision") not in STAGE03_FORWARD_DECISIONS:
+            raise ValueError(f"Stage04 received an invalid Stage03 decision for {row.get('paper_id')}")
     stage_root = workspace / "stage_04_mineru_deep_normalization"
     records = copy.deepcopy(stage03_records)
     records, deep_documents, deep_attempts = _deep_normalize_passed_papers(
@@ -157,11 +139,11 @@ def _deep_normalize_passed_papers(
     existing_deep_documents=None,
 ):
     mineru = config.get("mineru") or {}
-    passed_ids = {row["paper_id"] for row in records if row.get("passed")}
+    decisions = {row["paper_id"]: row["decision"] for row in records if row.get("passed")}
     selected = [
         row
         for row in documents
-        if row.get("paper_id") in passed_ids and row.get("decision") == "pass"
+        if row.get("paper_id") in decisions and row.get("decision") == "pass"
     ]
     selected_by_id = {str(row["document_id"]): row for row in selected}
     reusable = [
@@ -189,7 +171,7 @@ def _deep_normalize_passed_papers(
     for document_id in sorted(selected_ids - requested_ids - set(existing_by_id)):
         document = selected_by_id[document_id]
         unresolved_by_paper.setdefault(str(document["paper_id"]), []).append(document_id)
-    if not passed_ids:
+    if not decisions:
         write_jsonl(
             stage_root / "deep_normalization" / "mineru_queue_manifest.jsonl",
             [],
@@ -237,9 +219,9 @@ def _deep_normalize_passed_papers(
             "source_path": row["source_path"],
             "title": row.get("title"),
             "expected_pages": row.get("page_count"),
-            "deep_parse_decision": "required_after_mechanism_presence_gate",
+            "deep_parse_decision": "required_after_paper_screening",
             "priority_score": 1.0,
-            "reason": ["stage03_author_proposed_mechanism_detected"],
+            "reason": [decisions[row["paper_id"]]],
         }
         for row in pdf_documents
     ]
@@ -399,11 +381,11 @@ def _deep_normalize_passed_papers(
         and (row.get("selected_parser") == "mineru" or disabled_mode)
         and row.get("document_role") != "supplementary"
     }
-    for paper_id in passed_ids - successful_main - set(unresolved_by_paper):
+    for paper_id in decisions.keys() - successful_main - set(unresolved_by_paper):
         failed_by_paper.setdefault(paper_id, []).append("missing_successful_main_document")
     supplementary_ids = {str(d.get("document_id")) for d in documents if d.get("document_role") == "supplementary"}
     for record in records:
-        if record.get("paper_id") not in passed_ids:
+        if record.get("paper_id") not in decisions:
             continue
         failed_documents = sorted(set(failed_by_paper.get(record["paper_id"], [])))
         timed_out_documents = sorted(set(timed_out_by_paper.get(record["paper_id"], [])))
@@ -450,8 +432,8 @@ def _deep_normalize_passed_papers(
             record["processing_status"] = "pending"
             record["failure_disposition"] = "pending"
 
-    if any(row.get("paper_screening") or row.get("scientific_question") or row.get("research_screening") for row in records):
-        assets = _build_experiment_evidence_assets(
+    if any(row.get("paper_screening") for row in records):
+        assets = _build_source_evidence_assets(
             records,
             source_documents=documents,
             deep_documents=deep_documents,
@@ -460,14 +442,14 @@ def _deep_normalize_passed_papers(
         for record in records:
             item = by_paper_assets.get(str(record.get("paper_id")))
             if item is not None:
-                record["experiment_evidence_assets"] = item
-                record["mechanism_asset_packet"] = _build_mechanism_asset_packet(
+                record["source_evidence_assets"] = item
+                record["source_asset_packet"] = _build_source_asset_packet(
                     record,
                     item,
                     deep_documents=deep_documents,
                 )
                 machine_assets = (
-                    record["mechanism_asset_packet"].get("machine_readable_structure_assets") or []
+                    record["source_asset_packet"].get("machine_readable_structure_assets") or []
                 )
                 record["external_assets"] = [
                     {
@@ -489,13 +471,7 @@ def _deep_normalize_passed_papers(
                 record["external_assets_status"] = (
                     "frozen" if record["external_assets"] else "unresolved"
                 )
-                # Completeness is a contract over the final mechanism asset
-                # packet, not merely the parser crosswalk.  In particular,
-                # machine-readable structures are discovered while building
-                # that packet; passing the pre-packet evidence object here
-                # would silently report ``machine_asset_count=0`` even when a
-                # declared XYZ/SDF asset was valid.
-                packet = record["mechanism_asset_packet"]
+                packet = record["source_asset_packet"]
                 completeness_assets = {
                     **item,
                     "machine_readable_structure_assets": packet.get(
@@ -503,8 +479,9 @@ def _deep_normalize_passed_papers(
                     )
                     or [],
                     "unresolved_fields": packet.get("unresolved_fields") or [],
-                    "mechanism_asset_packet_status": packet.get("status"),
-                    "mechanism_asset_packet_hash": packet.get("packet_hash"),
+                    "control_and_condition_evidence_ids": packet["control_and_condition_evidence_ids"],
+                    "source_asset_packet_status": packet.get("status"),
+                    "source_asset_packet_hash": packet.get("packet_hash"),
                 }
                 record["stage04_completeness"] = build_stage04_completeness(
                     paper_id=str(record.get("paper_id") or ""),
@@ -515,9 +492,9 @@ def _deep_normalize_passed_papers(
                 record["role_boundary_schema"] = ROLE_BOUNDARY_SCHEMA
                 record["stage_owner"] = "stage04"
                 record["stage04_contract_version"] = STAGE04_CONTRACT_VERSION
-        _write_experiment_evidence_assets(stage_root, assets)
+        _write_source_evidence_assets(stage_root, assets)
         write_jsonl(
-            stage_root / "experimental_evidence" / "completeness_manifest.jsonl",
+            stage_root / "source_evidence" / "completeness_manifest.jsonl",
             [
                 {
                     "paper_id": record.get("paper_id"),
@@ -608,10 +585,10 @@ def _reusable_deep_document(row, selected_by_id):
     )
 
 
-def _build_experiment_evidence_assets(records, *, source_documents, deep_documents):
+def _build_source_evidence_assets(records, *, source_documents, deep_documents):
     """Create a deterministic crosswalk between pypdf and MinerU evidence IDs.
 
-    Stage03 cards are intentionally made before MinerU runs.  The two parsers
+    Stage03 records are intentionally made before MinerU runs.  The two parsers
     therefore cannot be expected to emit the same block boundaries or IDs.  A
     paper is not scientifically incomplete merely because the parser changed;
     this crosswalk lets later stages cite the deep block while retaining the
@@ -622,7 +599,7 @@ def _build_experiment_evidence_assets(records, *, source_documents, deep_documen
     deep_by_paper = _blocks_by_paper(deep_documents)
     output = []
     for record in records:
-        if not (record.get("paper_screening") or record.get("scientific_question") or record.get("research_screening")):
+        if not record.get("paper_screening"):
             continue
         paper_id = str(record.get("paper_id"))
         source_blocks = source_by_paper.get(paper_id, [])
@@ -632,11 +609,7 @@ def _build_experiment_evidence_assets(records, *, source_documents, deep_documen
             for block in source_blocks
             if block.get("evidence_id")
         }
-        requested = set()
-        presence = record.get("mechanism_presence") or {}
-        requested.update(str(value) for value in record.get("evidence_ids") or [])
-        requested.update(str(value) for value in presence.get("text_evidence_ids") or [])
-        requested.update(str(value) for value in presence.get("caption_evidence_ids") or [])
+        requested = {str(value) for value in record.get("evidence_ids") or []}
         mappings = []
         deep_ids = set()
         source_ids = set()
@@ -673,31 +646,18 @@ def _build_experiment_evidence_assets(records, *, source_documents, deep_documen
                 if str(block.get("evidence_id")) in source_ids
             ],
             "deep_evidence_blocks": [_compact_evidence(block) for block in selected_deep],
-            "observation_seeds": [
-                {
-                    "observable": observable,
-                    "source_evidence_ids": sorted(source_ids),
-                    "status": "seed_only",
-                }
-                for observable in (
-                    (record.get("mechanism_hypothesis") or {}).get("experimental_anchor_mentions")
-                    or []
+            "unresolved_fields": [
+                f"unmatched_evidence:{eid}" for eid in sorted(
+                    requested - {row["source_evidence_id"] for row in mappings if row["deep_evidence_ids"]}
                 )
             ],
-            "unresolved_fields": [
-                "numeric_observation_values",
-                "condition_observable_binding",
-                "structure_charge_spin_environment_closure",
-            ],
-            "implementation": "experiment-validation-stage04-evidence-crosswalk-v1",
         }
         output.append(assets)
     return output
 
 
-
-def _write_experiment_evidence_assets(stage_root, assets):
-    root = stage_root / "experimental_evidence"
+def _write_source_evidence_assets(stage_root, assets):
+    root = stage_root / "source_evidence"
     write_jsonl(
         root / "evidence_crosswalk.jsonl",
         [
@@ -707,17 +667,6 @@ def _write_experiment_evidence_assets(stage_root, assets):
             }
             for item in assets
             for mapping in item.get("evidence_crosswalk") or []
-        ],
-    )
-    write_jsonl(
-        root / "experimental_observations.jsonl",
-        [
-            {
-                "paper_id": item["paper_id"],
-                **seed,
-            }
-            for item in assets
-            for seed in item.get("observation_seeds") or []
         ],
     )
     write_jsonl(
@@ -745,8 +694,10 @@ def _write_experiment_evidence_assets(stage_root, assets):
     )
 
 
-_MECHANISM_DEEP_RE = re.compile(
-    r"\b(?:proposed|plausible|possible|putative|likely|mechanis(?:m|tic)|"
+_CONDITION_RE = re.compile(r"\b(?:control|conditions?|yield|selectivity|temperature|solvent)\b", re.I)
+_COMPUTATION_DEEP_RE = re.compile(
+    r"\b(?:comput\w*|DFT|simulat\w*|energies|energy|barrier|molecular dynamics|"
+    r"band structure|phonon|docking|excited state|mechanis(?:m|tic)|"
     r"catalytic cycle|reaction pathway|intermediate|transition state|"
     r"rate[- ]determining|control experiment|radical trap|kinetic isotope)\b",
     re.IGNORECASE,
@@ -947,24 +898,24 @@ def _validate_structure_asset(path: Path) -> list[str]:
     return ["unsupported_structure_format"]
 
 
-def _build_mechanism_asset_packet(
+def _build_source_asset_packet(
     record: dict[str, Any],
     evidence_assets: dict[str, Any],
     *,
     deep_documents: list[dict[str, Any]],
 ) -> dict[str, Any]:
-    """Materialize mechanism-specific deep evidence without inferring chemistry."""
+    """Index computational evidence and declared assets without inferring chemistry."""
 
     paper_id = str(record.get("paper_id") or "")
-    mechanism_blocks: list[dict[str, Any]] = []
+    source_blocks: list[dict[str, Any]] = []
     machine_assets: list[dict[str, Any]] = []
     asset_findings: list[dict[str, Any]] = []
     figure_asset_index, table_asset_index, figure_caption_blocks = _build_figure_asset_index(
         paper_id,
         deep_documents=deep_documents,
-        existing_mechanism_blocks=mechanism_blocks,
+        existing_source_blocks=source_blocks,
     )
-    mechanism_blocks.extend(figure_caption_blocks)
+    source_blocks.extend(figure_caption_blocks)
     for document in deep_documents:
         if str(document.get("paper_id") or "") != paper_id:
             continue
@@ -972,8 +923,8 @@ def _build_mechanism_asset_packet(
         if path and Path(str(path)).is_file():
             for block in read_jsonl(path):
                 text = str(block.get("text") or "")
-                if block.get("mechanism_cue") is True or _MECHANISM_DEEP_RE.search(text):
-                    mechanism_blocks.append(
+                if block.get("mechanism_cue") or _COMPUTATION_DEEP_RE.search(text) or _CONDITION_RE.search(text):
+                    source_blocks.append(
                         {
                             **_compact_evidence(
                                 {**block, "document_role": document.get("document_role")}
@@ -1007,9 +958,7 @@ def _build_mechanism_asset_packet(
                     else None,
                 }
             )
-    presence = record.get("mechanism_presence") or {}
-    hypothesis = record.get("mechanism_hypothesis") or {}
-    has_text = bool(mechanism_blocks or evidence_assets.get("deep_evidence_blocks"))
+    has_text = bool(source_blocks or evidence_assets.get("deep_evidence_blocks"))
     if machine_assets and not asset_findings and has_text:
         status = "closed"
     elif has_text:
@@ -1023,20 +972,12 @@ def _build_mechanism_asset_packet(
         f"asset:{finding['code']}" for finding in asset_findings if finding.get("code")
     )
     packet = {
-        # v2 makes the figure/table/structure indexes and view audit a stable
-        # Stage04->Stage05 contract.  The packet hash below is computed after
-        # materialization (and excludes no fields), so every consumer can
-        # verify the exact asset/evidence view it received.
-        "schema_version": "proposed-mechanism-asset-packet/v2",
+        "schema_version": "source-asset-packet/v2",
         "paper_id": paper_id,
         "status": status,
-        "scheme_labels": list(presence.get("scheme_labels") or []),
-        "mechanism_summary": hypothesis.get("summary"),
-        "species_mentions": list(hypothesis.get("species_mentions") or []),
-        "step_mentions": list(hypothesis.get("step_mentions") or []),
         # Every indexed image needs an addressable caption, including late SI figures.
         # The Stage05 view applies its own text/image transport limits.
-        "mechanism_evidence_blocks": [*figure_caption_blocks, *mechanism_blocks[len(figure_caption_blocks):][:80]],
+        "source_evidence_blocks": [*figure_caption_blocks, *source_blocks[len(figure_caption_blocks):][:80]],
         "machine_readable_structure_assets": machine_assets,
         "figure_asset_index": figure_asset_index,
         "table_asset_index": table_asset_index,
@@ -1058,17 +999,13 @@ def _build_mechanism_asset_packet(
         "asset_validation_findings": asset_findings,
         "control_and_condition_evidence_ids": [
             str(row.get("evidence_id"))
-            for row in mechanism_blocks
-            if re.search(
-                r"\b(?:control|condition|yield|selectiv|temperature|solvent)\b",
-                str(row.get("text") or ""),
-                re.I,
-            )
+            for row in source_blocks
+            if _CONDITION_RE.search(str(row.get("text") or ""))
             and row.get("evidence_id")
         ],
         "evidence_crosswalk": list(evidence_assets.get("evidence_crosswalk") or []),
         "unresolved_fields": list(dict.fromkeys(unresolved)),
-        "interpretation_policy": "evidence_asset_only_no_mechanism_truth_inference",
+        "interpretation_policy": "source_evidence_only_no_scientific_inference",
     }
     # These hashes bind Stage05 to the exact declared asset/evidence view.  The
     # packet hash excludes itself so downstream checks can recompute it
@@ -1082,7 +1019,7 @@ def _build_figure_asset_index(
     paper_id: str,
     *,
     deep_documents: list[dict[str, Any]],
-    existing_mechanism_blocks: list[dict[str, Any]],
+    existing_source_blocks: list[dict[str, Any]],
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]]]:
     """Extract figure/table assets from the parser's structured view.
 
@@ -1105,7 +1042,7 @@ def _build_figure_asset_index(
         # ID makes downstream image selection silently discard another figure.
         block_text = {
             str(block["evidence_id"]): str(block.get("text") or "")
-            for block in existing_mechanism_blocks
+            for block in existing_source_blocks
             if block.get("evidence_id") not in used_caption_ids
             and block.get("evidence_id")
             and block.get("document_id") == document.get("document_id")
@@ -1159,7 +1096,7 @@ def _build_figure_asset_index(
                         "text": caption[:3000] or f"Uncaptioned source {asset_type}; inspect the attached image for its content.",
                         "source_parser": "mineru_asset_index",
                         "source_ref": f"content_list_v2_asset:{ordinal}",
-                        "mechanism_cue": bool(_MECHANISM_DEEP_RE.search(caption)),
+                        "mechanism_cue": bool(_COMPUTATION_DEEP_RE.search(caption)),
                         "mechanism_evidence_role": "asset_caption",
                         "scheme_label": label,
                         "asset_id": asset_id,
@@ -1177,7 +1114,7 @@ def _build_figure_asset_index(
                 "caption": caption,
                 "caption_evidence_id": caption_evidence_id,
                 "nearby_text_evidence_ids": _nearby_asset_evidence_ids(
-                    caption, existing_mechanism_blocks
+                    caption, existing_source_blocks
                 ),
                 "ocr_text": "",
                 "structured_source": "content_list_v2",

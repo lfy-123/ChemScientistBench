@@ -77,7 +77,7 @@ To restore just MiniLM and rebuild its indexes after installing the general envi
 
 The installer uses [npm locks](../scripts/environment/harnesses/) for the first two clients and verifies the Antigravity archive by SHA-256. No client binaries are distributed. Grading uses Codex CLI 0.165.0. `--effort` controls Codex, Claude Code and Antigravity.
 
-| `RCB_AGENT` | Harness | Version | Research endpoint |
+| `CSB_AGENT` | Harness | Version | Research endpoint |
 |---|---|---|---|
 | `codex` | Codex CLI | 0.165.0 | Responses API |
 | `claude` | Claude Code | 2.1.312 | Anthropic Messages |

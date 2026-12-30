@@ -5,8 +5,8 @@ import re
 
 
 CALL_PROVENANCE = ContextVar("tool_call_provenance", default=None)
-META_KEY = "researchchembench/call_origin"
-CALLER_ENV = "RESEARCHCHEMBENCH_TOOL_CALLER"
+META_KEY = "chemscientistbench/call_origin"
+CALLER_ENV = "CSB_TOOL_CALLER"
 _ID = re.compile(r"^[A-Za-z0-9_.:-]{1,160}$")
 
 

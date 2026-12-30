@@ -29,7 +29,7 @@ Calculate an activation-strain profile from an explicit reaction path and explic
 ## Supported command entries
 | Executable | Input mode | Native invocation | Required staged inputs |
 |---|---|---|---|
-| `pyfrag-orca` | `arguments` | `pyfrag-orca pyfrag.inp scratch` | `pyfrag.inp`, `reaction_path.amv` |
+| `pyfrag-orca` | `arguments` | `pyfrag-orca pyfrag.inp .` | `pyfrag.inp`, `reaction_path.amv` |
 
 ## Supported task families
 - activation strain model.

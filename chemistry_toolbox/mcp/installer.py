@@ -20,10 +20,7 @@ def _server_command(python_executable: str) -> list[str]:
 
 
 def _server_environment(workspace: Path | None) -> dict[str, str]:
-    environment = {"PYTHONUNBUFFERED": "1"}
-    if workspace is not None:
-        environment["RESEARCHCHEM_MCP_WORKSPACE"] = str(workspace.resolve())
-    return environment
+    return {"PYTHONUNBUFFERED": "1", "CSB_MCP_WORKSPACE": str(workspace) if workspace else "."}
 
 
 def _print_command(command: Iterable[str]) -> None:
@@ -119,10 +116,10 @@ def _read_json_config(path: Path) -> dict:
 def _write_json_config(path: Path, value: dict) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     if path.exists():
-        backup = path.with_suffix(path.suffix + ".researchchem.bak")
+        backup = path.with_suffix(path.suffix + ".csb.bak")
         shutil.copy2(path, backup)
         print(f"  Backup: {backup}")
-    temporary = path.with_suffix(path.suffix + ".researchchem.tmp")
+    temporary = path.with_suffix(path.suffix + ".csb.tmp")
     temporary.write_text(
         json.dumps(value, indent=2, ensure_ascii=False) + "\n",
         encoding="utf-8",
@@ -169,7 +166,7 @@ def main(argv: list[str] | None = None) -> int:
         default=[],
         help="Agent to configure; repeatable. Default: all installed Agents.",
     )
-    parser.add_argument("--name", default="researchchem-tools")
+    parser.add_argument("--name", default="csb-tools")
     parser.add_argument("--workspace", type=Path)
     parser.add_argument("--python", default=sys.executable)
     parser.add_argument(
@@ -193,7 +190,7 @@ def main(argv: list[str] | None = None) -> int:
     command = _server_command(args.python)
     environment = _server_environment(workspace)
     action = "Uninstalling" if args.uninstall else "Installing"
-    print(f"{action} portable ResearchChem MCP tools")
+    print(f"{action} portable ChemScientistBench MCP tools")
     print(f"  Server name:    {args.name}")
     print(f"  Server command: {shlex.join(command)}")
     print(f"  Agents:         {', '.join(expanded)}")

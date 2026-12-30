@@ -34,10 +34,10 @@ Your CLI must read `OPENAI_BASE_URL` and `OPENAI_API_KEY` in the sandbox. Use `{
 Use a provider supported by your agent. Set these in one Bash session. This live run uses model credits and the [default budget](../../scripts/README.md#options), with no automatic grading.
 
 ```bash
-export RCB_MODEL='<your-model-id>'
-export RCB_API_BASE='https://your-provider.example/v1'
-export RCB_API_KEY
-read -rsp 'Research API key: ' RCB_API_KEY
+export CSB_MODEL='<your-model-id>'
+export CSB_API_BASE='https://your-provider.example/v1'
+export CSB_API_KEY
+read -rsp 'Research API key: ' CSB_API_KEY
 ```
 
 ```bash
@@ -77,6 +77,7 @@ bash scripts/run_main40.sh --agent external \
 | `{mcp_config}`, `{request}` | Temporary sandbox-only `mcpServers` JSON and standard request paths. |
 | `{model}`, `{api_base}`, `{effort}` | Model ID, gateway URL and requested reasoning effort. Client and model support determine whether effort applies. |
 | `{max_turns}`, `{report_reserve}`, `{timeout_seconds}` | Response cap, responses within that cap reserved for reporting and effective research seconds. |
+| `{context_window_tokens}`, `{auto_compact_token_limit}` | Requested context window and compaction threshold. The adapter must implement both; the gateway does not compact conversations. |
 
 ## SciAgent
 
@@ -107,10 +108,10 @@ Expect `PASS` and an output path under `.cache/runtime/checks/`.
 For [this task](../../tasks/autonomous_research/paper_8cd7be72ae518048/agent_input/task.md), choose a streaming Chat Completions endpoint with tool calling and enough context for the instructions and tool definitions. Replace the sample URL and model ID.
 
 ```bash
-export RCB_API_BASE='https://your-provider.example/v1'
-export RCB_MODEL='your-model-id'
-export RCB_API_KEY
-read -rs -p 'Research API key: ' RCB_API_KEY
+export CSB_API_BASE='https://your-provider.example/v1'
+export CSB_MODEL='your-model-id'
+export CSB_API_KEY
+read -rs -p 'Research API key: ' CSB_API_KEY
 ```
 
 ```bash
@@ -124,16 +125,16 @@ This command uses your research API credits. For a completed run, [grade the sav
 
 ## Adapter contract
 
-1. With no placeholders the runner appends `--request PATH`. Alternatively, pass `--request '{request}'`. Read [rcb-agent-request-v1](../../evaluation/agent_plugins/protocol.py) at that path or `RCB_AGENT_REQUEST`. Load `instructions_file`, resolve `public_input_files` relative to `workspace` and read model settings from `options`.
-2. The agent starts in the workspace. Its dedicated source directory and virtual environment are read-only. Do not mount the repository root. Read `rcb-tools-v1` from `tools.config_file`, resolve `env_from` against the environment, connect over stdio and honor `disabled_tools`. Never log or copy the temporary MCP configuration.
-3. Read `OPENAI_BASE_URL`, `OPENAI_API_KEY`, `RCB_MODEL` and `RCB_EFFORT`. Keep keys out of archived command arguments. Internet access is restricted. The gateway counts completed inference calls across roles, inserts a reporting reminder in Chat Completions, Responses and Messages requests near the time or response limit and returns 429 at exhaustion. Keep `--report-reserve` below `--max-turns`. Missing provider token counts are not reported as zero.
+1. With no placeholders the runner appends `--request PATH`. Alternatively, pass `--request '{request}'`. Read [csb-agent-request-v1](../../evaluation/agent_plugins/protocol.py) at that path or `CSB_AGENT_REQUEST`. Load `instructions_file`, resolve `public_input_files` relative to `workspace` and read model settings from `options`.
+2. The agent starts in the workspace. Its dedicated source directory and virtual environment are read-only. Do not mount the repository root. Read `csb-tools-v1` from `tools.config_file`, resolve `env_from` against the environment, connect over stdio and honor `disabled_tools`. Never log or copy the temporary MCP configuration.
+3. Read `OPENAI_BASE_URL`, `OPENAI_API_KEY`, `CSB_MODEL` and `CSB_EFFORT`. Keep keys out of archived command arguments. Internet access is restricted. The gateway counts completed inference calls across roles, inserts a reporting reminder in Chat Completions, Responses and Messages requests near the time or response limit and returns 429 at exhaustion. Keep `--report-reserve` below `--max-turns`. Missing provider token counts are not reported as zero.
 4. Wait for scientific jobs to finish. Write `report/report.md` and `report/results.json` per `submission_schema_file` and exit with status 0. Printing an answer is insufficient. External research sessions do not support resume.
 
-Optional: emit one `rcb-agent-event-v1` JSON object per stdout line with `run_id`, `agent_id`, `event_id`, `event` (`message`, `usage` or `error`) and applicable `text`, `model` or `usage` fields. See the [adapter](sciagent_adapter.py). Agent-reported usage is separate from gateway counts.
+Optional: emit one `csb-agent-event-v1` JSON object per stdout line with `run_id`, `agent_id`, `event_id`, `event` (`message`, `usage` or `error`) and applicable `text`, `model` or `usage` fields. See the [adapter](sciagent_adapter.py). Agent-reported usage is separate from gateway counts.
 
 ## Optional batch configuration
 
-For the generic CLI, add this YAML fragment alongside your task list. Omitting `model_budget_enforcement` selects `agent_cooperative`. The main launcher selects `gateway`.
+For the generic CLI, add this YAML fragment alongside your task list. Omitting `model_budget_enforcement` selects `agent_cooperative`. The main launcher selects `gateway`. The gateway rejects a total `max_tokens` limit because providers may omit usage. Only set it with a cooperative adapter that enforces it. The request's `model_budget` also carries `context_window_tokens` and `auto_compact_token_limit` for the adapter.
 
 ```yaml
 agents: [my_lab]

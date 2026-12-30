@@ -57,7 +57,7 @@ def format_terminal_progress(workspace, *, judging=False):
     else:
         model_count = f"可观察步骤{count(usage.get('observable_model_steps'))}（非精确请求数）"
     timestamp = datetime.fromtimestamp(now, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    lines = [f"[RCB][{timestamp}][PROGRESS] {meta.get('paper_id', workspace.name)} | {phases.get(phase, phase)} | 有效研究时间 {duration(elapsed)}",
+    lines = [f"[CSB][{timestamp}][PROGRESS] {meta.get('paper_id', workspace.name)} | {phases.get(phase, phase)} | 有效研究时间 {duration(elapsed)}",
              f"模型：{model_count} | 工具调用{count(snapshot.get('tool_call_count'))}次"]
     output = log_dir(workspace) / "_agent_output.jsonl"
     if output.is_file():

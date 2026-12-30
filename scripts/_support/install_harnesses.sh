@@ -18,4 +18,4 @@ for name in codex-0.165.0 claude-2.1.312; do
   npm ci --no-audit --no-fund --prefix "$target"
 done
 
-RCB_ROOT="$ROOT" python3 "$ROOT/scripts/_support/install_antigravity_cli.py" "$ROOT"
+python3 "$ROOT/scripts/_support/install_antigravity_cli.py" "$ROOT"

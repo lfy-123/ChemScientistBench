@@ -16,7 +16,7 @@ _HEX = re.compile(r"^[0-9a-f]{64}$")
 
 
 def run_scope() -> str:
-    return os.environ.get("RESEARCHCHEMBENCH_RUN_ID", os.environ.get("RESEARCHCHEM_MCP_RUN_ID", "workspace"))
+    return os.environ.get("CSB_RUN_ID", os.environ.get("CSB_MCP_RUN_ID", "workspace"))
 
 
 def _encoded(value) -> bytes:

@@ -31,7 +31,7 @@ def control_directory(workspace: Path, run_id: str) -> Path:
     if workspace.name == run_id and (workspace / ".runtime").is_dir():
         return workspace / ".runtime"
     suffix = "" if workspace.name == run_id else "-" + hashlib.sha256(str(workspace).encode()).hexdigest()[:12]
-    return workspace.parent / ".rcb_recovery" / (run_id + suffix)
+    return workspace.parent / ".csb_recovery" / (run_id + suffix)
 
 
 def write_status_json(path: Path, value) -> None:
@@ -92,7 +92,7 @@ def process_identity(pid: int | None, expected: dict | None = None) -> dict:
     matches = expected is None or all(expected.get(k) == identity.get(k) for k in ("host", "boot_id", "pid", "start_ticks"))
     if matches and expected and expected.get("launch_token"):
         try:
-            marker = ("RCB_JOB_LAUNCH_TOKEN=" + expected["launch_token"]).encode()
+            marker = ("CSB_JOB_LAUNCH_TOKEN=" + expected["launch_token"]).encode()
             matches = marker in Path(f"/proc/{pid}/environ").read_bytes().split(b"\0")
         except OSError:
             matches = False
@@ -104,7 +104,7 @@ def process_identity(pid: int | None, expected: dict | None = None) -> dict:
     return identity
 
 
-def token_processes(token: str, *, variable: str = "RCB_JOB_LAUNCH_TOKEN") -> list[dict]:
+def token_processes(token: str, *, variable: str = "CSB_JOB_LAUNCH_TOKEN") -> list[dict]:
     """Locate surviving descendants, including a child whose supervisor died.
 
     Only inspect processes of this uid. Never log their environment.
@@ -119,7 +119,7 @@ def token_processes(token: str, *, variable: str = "RCB_JOB_LAUNCH_TOKEN") -> li
             values = path.read_bytes().split(b"\0") if path.stat().st_uid == os.getuid() else []
             if marker not in values:
                 continue
-            if variable == "RCB_AGENT_RUN_TOKEN" and any(value.startswith(b"RCB_JOB_LAUNCH_TOKEN=") for value in values):
+            if variable == "CSB_AGENT_RUN_TOKEN" and any(value.startswith(b"CSB_JOB_LAUNCH_TOKEN=") for value in values):
                 continue  # Computation belongs to the run, never to the Agent.
             identity = process_identity(int(path.parent.name))
             if identity["verified"]:

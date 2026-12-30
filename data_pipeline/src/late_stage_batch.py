@@ -17,7 +17,8 @@ from pathlib import Path
 from typing import Any
 
 from src.config import load_config
-from src.core.io import write_json
+from src.contracts import TASK_MODES
+from src.core.io import read_json, write_json
 
 from src.stages.stage06_task_builder.handoff import (
     PIPELINE_MODE,
@@ -243,7 +244,7 @@ def _selection_manifest_payload(
     """Describe both the authoritative eligible set and the actual sample frame."""
 
     return {
-        "schema_version": "experiment-validation-selection-manifest/v2",
+        "schema_version": "csb-selection-manifest/v2",
         "algorithm_version": "sorted_ids_random_sample_without_replacement/v2",
         "sampling_without_replacement": True,
         "pipeline_mode": PIPELINE_MODE,
@@ -330,6 +331,28 @@ def _has_new_quota_error(paper_root: Path, offsets: dict[Path, int]) -> bool:
     return False
 
 
+def _published_pair_present(root: Path, paper: str, run_id: str) -> bool:
+    from src.stages.stage07_task_judge.task_package import validate_task_package
+    release = root / "release"
+    try:
+        current = read_json(root / "historical_input_manifest.json")
+        manifest = read_json(release / "release_manifest.json")
+        if not run_id or current["run_id"] != run_id or manifest["release_id"] != run_id:
+            return False
+        paths = {f"tasks/{mode}/{paper}" for mode in TASK_MODES}
+        tasks = manifest["tasks"]
+        if len(tasks) != len(paths) or {task["path"] for task in tasks} != paths:
+            return False
+        for task in tasks:
+            package = release / task["path"]
+            if (validate_task_package(package).status != "passed"
+                    or read_json(package / "package_manifest.json")["package_content_sha256"] != task["package_sha256"]):
+                return False
+        return True
+    except (OSError, ValueError, KeyError, TypeError):
+        return False
+
+
 def _run_one(
     *,
     paper: str,
@@ -377,7 +400,10 @@ def _run_one(
     if (
         late_summary
         and not args.force
-        and derived_terminal not in {"technical_blocked", "mechanical_publish_blocked"}
+        and prior_status.get("state") not in {"FAILED", "RUNNING"}
+        and derived_terminal != "technical_blocked"
+        and (derived_terminal != "published" or
+             _published_pair_present(paper_root, paper, late_summary.get("run_id", "")))
     ):
         # Preserve the terminal classification and artifact metrics from the
         # prior immutable run.  A resume batch must not replace eight already

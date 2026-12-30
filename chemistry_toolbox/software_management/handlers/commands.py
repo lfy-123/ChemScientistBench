@@ -21,9 +21,9 @@ def install_commands(package: Path, destination: Path, options: dict[str, object
     environment = os.environ.copy()
     environment.update(
         {
-            "RCB_SOURCE": str(source),
-            "RCB_PREFIX": str(install_prefix),
-            "RCB_JOBS": str(options.get("jobs") or os.cpu_count() or 1),
+            "CSB_SOURCE": str(source),
+            "CSB_PREFIX": str(install_prefix),
+            "CSB_JOBS": str(options.get("jobs") or os.cpu_count() or 1),
         }
     )
     for raw_command in options.get("commands", []) or []:

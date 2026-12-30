@@ -21,6 +21,6 @@ The criteria total 100 points. Each earns its weight times the awarded fraction.
 
 Configure the judge and use the [saved submission command](../../docs/run.md#grade-a-saved-submission) with a complete run directory. By default the judge uses the frozen task snapshot. Use `--rules` to specify a task package explicitly.
 
-- A new invocation adds a round under `scores/<judge>/`. Use `--resume` with the same judge to continue or reuse the latest verdict.
-- `scores/summary.json` averages successful rounds per judge, then gives each judge equal weight.
-- Use `--output-dir` for separate output. With this flag, only `--publish` writes back to the run. The `--archive` mode requires separate output and does not accept the Hugging Face report archive.
+- A new invocation adds a round under `scores/<judge>/`. Use `--resume` with the same judge and task package to continue or reuse the latest verdict.
+- `scores/summary.json` includes only successful rounds with the same task package hash as the published round. It averages rounds per judge, then gives each judge equal weight.
+- Use `--output-dir` for separate output. With this flag, only `--publish` writes back to the run. The `--archive` mode requires output outside the archive, disallows `--publish` and does not accept the Hugging Face report archive.

@@ -67,6 +67,7 @@ class ResponseProgress:
                 return False  # Partial JSON is not confirmed inference.
             if not isinstance(event, dict):
                 return False
+            self.response_id = event.get('id')
             self.observe(event)
             self.useful = not self.error
             return self.useful
@@ -194,7 +195,7 @@ class UnixServer(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
 
 class Gateway:
     def __init__(self, *, internet=False, research_store=None):
-        self.directory = Path(tempfile.mkdtemp(prefix='rcb-network-', dir='/tmp'))
+        self.directory = Path(tempfile.mkdtemp(prefix='csb-network-', dir='/tmp'))
         self.servers, self.channels = [], []
         self.internet = internet
         self.research_store = research_store
@@ -205,6 +206,7 @@ class Gateway:
         self._model_lock = threading.Lock()
         self._successful_request = self._recovered_at = 0
         self._requests = {}
+        self.pending_responses = set()
         self.completed_responses = set()
         self._request_activity = 0
         self._control_stop = threading.Event()
@@ -275,18 +277,21 @@ class Gateway:
                         'stage': stage, **details}) + '\n')
 
             def do_POST(self):
+                self.request_id = uuid.uuid4().hex
                 self.reserved = False
                 try:
                     self.forward()
                 finally:
                     if self.reserved:
                         external_budget.finish(self.request_id, self.meter)
+                    if request_allowed is not None:
+                        with gateway._model_lock:
+                            gateway.pending_responses.discard(self.request_id)
 
             do_GET = do_POST
 
             def forward(self):
                 path = urlsplit(self.path)
-                self.request_id = uuid.uuid4().hex
                 started = last_data = time.time()
                 self.record('received', method=self.command, path=path.path)
                 relative = path.path[len(prefix):] if path.path.startswith(prefix + '/') else ''
@@ -336,7 +341,13 @@ class Gateway:
                     body = json.dumps(payload).encode() if payload is not None else b''
                 if (request_allowed is not None and self.command == 'POST'
                         and not relative.endswith(('/count_tokens', ':countTokens'))):
-                    decision = request_allowed()
+                    with gateway._model_lock:
+                        decision = request_allowed()
+                        if decision is True:
+                            gateway.pending_responses.add(self.request_id)
+                    if decision == 'pending':
+                        self.record('response_budget_pending')
+                        self.send_error(429, 'Remaining model responses are in flight'); return
                     if decision == 'timing_unavailable':
                         self.record('timing_unavailable')
                         self.send_error(503, 'Research time accounting is temporarily unavailable'); return
@@ -430,8 +441,11 @@ class Gateway:
                         advanced = progress.feed(decoder.decode(chunk))
                         if inference and progress.error and response.status < 400:
                             gateway.model_status(started, started_at=started, error=progress.error)
-                        if progress.completed and not progress.error and response.status < 400:
-                            gateway.completed_responses.add(progress.response_id or self.request_id)
+                        if (inference and not progress.error and 200 <= response.status < 300 and
+                                (progress.completed or (request_allowed is not None and not progress.streaming and advanced))):
+                            with gateway._model_lock:
+                                gateway.pending_responses.discard(self.request_id)
+                                gateway.completed_responses.add(progress.response_id or self.request_id)
                         if advanced:
                             last_progress = last_data
                             if inference:

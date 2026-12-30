@@ -87,7 +87,7 @@ def prepare_resume(
         "selected_batches": [item.batch_id for item in specs],
         "stage_range": [start_stage, stop_stage],
         "resume_contract": {
-            "schema_version": "proposed-mechanism-native-resume/v1",
+            "schema_version": "csb-native-resume/v1",
         },
         "work": store.work_counts(start_stage=start_stage, stop_stage=stop_stage),
     }

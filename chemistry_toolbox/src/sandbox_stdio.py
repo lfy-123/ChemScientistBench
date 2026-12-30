@@ -36,7 +36,7 @@ def serve(spec, token, workspace, log_path):
                 return
             with open(log_path, 'ab') as log:
                 child = subprocess.Popen(spec['command'], cwd=workspace, env={**spec['environment'],
-                    'RESEARCHCHEMBENCH_TOOL_CALLER': 'adapter' if header.get('caller') == 'adapter' else 'client'},
+                    'CSB_TOOL_CALLER': 'adapter' if header.get('caller') == 'adapter' else 'client'},
                     stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=log, start_new_session=True)
             children.append(child)
             try:
@@ -57,8 +57,8 @@ def serve(spec, token, workspace, log_path):
 
 
 if __name__ == '__main__':
-    host, port = os.environ['RCB_MCP_ENDPOINT_' + sys.argv[1]].rsplit(':', 1)
+    host, port = os.environ['CSB_MCP_ENDPOINT_' + sys.argv[1]].rsplit(':', 1)
     with socket.create_connection((host, int(port))) as connection:
-        connection.sendall((json.dumps({'token': os.environ['RCB_MCP_AUTH_TOKEN'],
-            'caller': os.environ.get('RESEARCHCHEMBENCH_TOOL_CALLER', 'client')}) + '\n').encode())
+        connection.sendall((json.dumps({'token': os.environ['CSB_MCP_AUTH_TOKEN'],
+            'caller': os.environ.get('CSB_TOOL_CALLER', 'client')}) + '\n').encode())
         copy_streams(connection, sys.stdin.buffer, sys.stdout.buffer)

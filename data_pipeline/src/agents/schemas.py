@@ -136,7 +136,7 @@ def exact_receipt_replay_schema(receipt: dict[str, Any]) -> dict[str, Any]:
     and the CLI final response failed byte-independent JSON object equality.
     The retry remains a real Codex Agent turn, but structured output can no
     longer paraphrase a summary, mistype a digest, omit an empty array, or add
-    a retired control field.  JSON round-tripping also detaches the schema from
+    an extra field.  JSON round-tripping also detaches the schema from
     the caller's mutable object.
     """
 

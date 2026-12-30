@@ -8,8 +8,8 @@ import sys
 from pathlib import Path
 
 
-REQUEST_VERSION = "rcb-agent-request-v1"
-EVENT_VERSION = "rcb-agent-event-v1"
+REQUEST_VERSION = "csb-agent-request-v1"
+EVENT_VERSION = "csb-agent-event-v1"
 
 
 def write_external_request(runner, definition) -> Path:
@@ -23,10 +23,10 @@ def write_external_request(runner, definition) -> Path:
         servers.append({"name": spec["name"], "transport": "stdio",
                         "command": sys.executable, "args": [sandbox_stdio.__file__, str(index)],
                         "env": {},
-                        "env_from": {k: k for k in ('RCB_MCP_AUTH_TOKEN', f'RCB_MCP_ENDPOINT_{index}')},
+                        "env_from": {k: k for k in ('CSB_MCP_AUTH_TOKEN', f'CSB_MCP_ENDPOINT_{index}')},
                         "disabled_tools": spec.get("disabled_tools", []),
                         "tool_timeout_ms": runner.mcp_tool_timeout_ms})
-    atomic_json(directory / "tools.json", {"protocol": "rcb-tools-v1", "servers": servers})
+    atomic_json(directory / "tools.json", {"protocol": "csb-tools-v1", "servers": servers})
     request = {"protocol": REQUEST_VERSION, "run_id": runner.run_id, "agent_key": runner.agent_key,
                "task": {"paper_id": runner.paper_id, "task_type": runner.task_type},
                "workspace": str(runner.workspace.resolve()),
@@ -35,6 +35,8 @@ def write_external_request(runner, definition) -> Path:
                "submission_schema_file": str(runner.workspace / "submission_schema.json"),
                "research_time_budget_seconds": runner.timeout_seconds, "resource_budget": runner.resource_budget_record(),
                "model_budget": {"max_tokens": runner.max_tokens, "max_turns": runner.max_turns,
+                                "context_window_tokens": runner.context_window_tokens,
+                                "auto_compact_token_limit": runner.auto_compact_token_limit,
                                 "report_reserve": runner.report_reserve,
                                 "enforcement": definition["model_budget_enforcement"]},
                "tools": {"backend": definition["execution_backend"], "config_file": str(directory / "tools.json")},

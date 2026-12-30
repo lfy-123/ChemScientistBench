@@ -6,12 +6,12 @@ import os
 
 
 ENVIRONMENT_NAMES = {
-    "settle_seconds": "RESEARCHCHEMBENCH_JOB_EVENT_SETTLE_SECONDS",
-    "max_batch_seconds": "RESEARCHCHEMBENCH_JOB_EVENT_MAX_BATCH_SECONDS",
-    "heartbeat_seconds": "RESEARCHCHEMBENCH_JOB_WAIT_HEARTBEAT_SECONDS",
-    "review_seconds": "RESEARCHCHEMBENCH_JOB_REVIEW_SECONDS",
-    "poll_interval_seconds": "RESEARCHCHEMBENCH_JOB_INTERNAL_POLL_INTERVAL_SECONDS",
-    "failure_tail_chars": "RESEARCHCHEMBENCH_JOB_FAILURE_TAIL_CHARS",
+    "settle_seconds": "CSB_JOB_EVENT_SETTLE_SECONDS",
+    "max_batch_seconds": "CSB_JOB_EVENT_MAX_BATCH_SECONDS",
+    "heartbeat_seconds": "CSB_JOB_WAIT_HEARTBEAT_SECONDS",
+    "review_seconds": "CSB_JOB_REVIEW_SECONDS",
+    "poll_interval_seconds": "CSB_JOB_INTERNAL_POLL_INTERVAL_SECONDS",
+    "failure_tail_chars": "CSB_JOB_FAILURE_TAIL_CHARS",
 }
 DEFAULTS = {
     "settle_seconds": 60,
@@ -44,7 +44,7 @@ def supervision_policy() -> dict[str, int]:
             f"{ENVIRONMENT_NAMES['heartbeat_seconds']} must be >= "
             f"{ENVIRONMENT_NAMES['max_batch_seconds']}"
         )
-    mode = os.environ.get("RESEARCHCHEMBENCH_JOB_WAIT_MODE", "heartbeat")
+    mode = os.environ.get("CSB_JOB_WAIT_MODE", "heartbeat")
     if mode not in {"heartbeat", "event"}:
         raise ValueError("unsupported job wait mode")
     policy["wait_mode"] = mode

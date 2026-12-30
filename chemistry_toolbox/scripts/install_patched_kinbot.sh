@@ -4,12 +4,12 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 TOOLBOX_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 PROJECT_ROOT="$(cd "${TOOLBOX_ROOT}/.." && pwd)"
-SOFTWARE_ROOT="${RESEARCHCHEMBENCH_SOFTWARE_ROOT:-${PROJECT_ROOT}/.cache/software}"
+SOFTWARE_ROOT="${CSB_SOFTWARE_ROOT:-${PROJECT_ROOT}/.cache/software}"
 SOURCE_DIR="${SOFTWARE_ROOT}/installations/kinbot/source-2.2.2"
 PATCH_FILE="${TOOLBOX_ROOT}/patches/kinbot-v2.2.2-local-nwchem.patch"
 KINBOT_REPOSITORY="https://github.com/zadorlab/KinBot.git"
 KINBOT_COMMIT="2b530ad24a4dd6a52743a783752821d5d2560519"
-TARGET_PREFIX="${1:-${RESEARCHCHEMBENCH_ENV_ROOT:-${PROJECT_ROOT}/.cache/envs}/kinetics-legacy}"
+TARGET_PREFIX="${1:-${CSB_ENV_ROOT:-${PROJECT_ROOT}/.cache/envs}/kinetics-legacy}"
 
 [[ -x "${TARGET_PREFIX}/bin/python" ]] || {
   echo "Missing target Python environment: ${TARGET_PREFIX}" >&2
@@ -43,7 +43,7 @@ build_dir=$(mktemp -d)
 trap 'rm -r -- "$build_dir"' EXIT
 cp -R "$SOURCE_DIR/kinbot" "$SOURCE_DIR/pyproject.toml" "$SOURCE_DIR/README.md" "$SOURCE_DIR/LICENSE" "$build_dir/"
 PIP_CONFIG_FILE=/dev/null \
-PIP_INDEX_URL="${RCB_PIP_INDEX_URL:-https://pypi.org/simple}" \
+PIP_INDEX_URL="${CSB_PIP_INDEX_URL:-https://pypi.org/simple}" \
   "${TARGET_PREFIX}/bin/python" -m pip install --no-deps --force-reinstall "${build_dir}"
 
 "${TARGET_PREFIX}/bin/python" -c 'import importlib.metadata, kinbot; print(importlib.metadata.version("kinbot"))'

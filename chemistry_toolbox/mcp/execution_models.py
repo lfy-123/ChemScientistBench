@@ -26,7 +26,7 @@ _JOB_CONTROL_FILES = {
     "collection.json",
     "stdout.log",
     "stderr.log",
-    "researchchem_job.py",
+    "csb_job.py",
     "runtime_output_registrations.json",
 }
 

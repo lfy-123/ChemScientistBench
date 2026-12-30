@@ -432,6 +432,8 @@ def validate_task_package(root: str | Path) -> TaskPackageValidation:
         submission = read_json_object(root / "agent_input" / "submission_schema.json")
     except Exception as exc:
         findings.append(f"submission_schema_invalid:{type(exc).__name__}")
+    if submission.get("report_file", "report/report.md") != "report/report.md":
+        findings.append("submission_report_file_mismatch")
     required_files = submission.get("required_files")
     if not isinstance(required_files, list) or not required_files:
         findings.append("submission_required_files_empty")
@@ -449,6 +451,12 @@ def validate_task_package(root: str | Path) -> TaskPackageValidation:
             findings.append("task_directory_paper_id_mismatch")
         if root.parent.name != task_info.task_type:
             findings.append("task_directory_type_mismatch")
+        route = root / "agent_input" / "computational_route.md"
+        if task_info.task_type == "method_guided":
+            if not route.is_file() or not route.read_text(encoding="utf-8", errors="replace").strip():
+                findings.append("method_guided_plan_missing_or_empty")
+        elif route.exists():
+            findings.append("autonomous_research_plan_exposed")
         declared = {item.path for item in task_info.required_deliverables}
         if declared != required_set:
             findings.append("deliverable_submission_mismatch")
@@ -464,8 +472,10 @@ def validate_task_package(root: str | Path) -> TaskPackageValidation:
             if path.is_file() and path.suffix.casefold() == ".pdf":
                 findings.append(f"paper_pdf_exposed_to_agent:{path.relative_to(root).as_posix()}")
 
-    molecules_path = root / "agent_input" / "data" / "molecules.json"
-    if molecules_path.is_file():
+    data = root / "agent_input" / "data"
+    for molecules_path in (data / "molecules.json", data / "inputs/molecules.json"):
+        if not molecules_path.is_file():
+            continue
         try:
             molecular_input = read_json_object(molecules_path)
             if molecular_input.get("cip_assignment"):

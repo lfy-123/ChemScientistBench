@@ -77,7 +77,7 @@ bash scripts/run_main40.sh --dry-run
 
 前两个客户端使用 [npm 锁文件](../../scripts/environment/harnesses/)安装，Antigravity 使用 SHA-256 校验下载包。仓库不分发客户端二进制文件。裁判使用 Codex CLI 0.165.0。`--effort` 控制 Codex、Claude Code 和 Antigravity。
 
-| `RCB_AGENT` | 客户端 | 版本 | 科研端协议 |
+| `CSB_AGENT` | 客户端 | 版本 | 科研端协议 |
 |---|---|---|---|
 | `codex` | Codex CLI | 0.165.0 | Responses API |
 | `claude` | Claude Code | 2.1.312 | Anthropic Messages |

@@ -51,9 +51,9 @@ mamba --version || conda --version
 /lib64/ld-linux-x86-64.so.2 --help | grep x86-64-v4
 unshare --user --map-root-user --mount --net --fork sh -ec '
   ip link set lo up
-  ip link add rcb0 type dummy
-  ip addr add 192.0.2.1/24 dev rcb0
-  ip link set rcb0 up'
+  ip link add csb0 type dummy
+  ip addr add 192.0.2.1/24 dev csb0
+  ip link set csb0 up'
 df -h .
 ```
 
@@ -130,6 +130,22 @@ PATH="$md/bin:$PATH" "$md/bin/acpype" -h >/dev/null
 
 按锁文件完成三个环境的安装后，请运行 `bash scripts/setup.sh` 校验并补齐其余组件。若已备好全部材料则加 `--full`。无需额外的本地配置文件。
 
+## 命令行工具
+
+通用环境会安装 `chemscientistbench`。在当前终端中加载命令：
+
+```bash
+source chemistry_toolbox/scripts/activate_toolbox_env.sh
+csb-eval --help
+```
+
+| 命令 | 用途 |
+|---|---|
+| `csb` | 启动本地 Web 界面和 API。 |
+| `csb-eval` | 启动、查看或恢复评估。运行 40 篇双模式任务时，建议使用[主实验启动脚本](run.md)。 |
+| `csb-mcp-server`、`csb-mcp-install` | 启动 MCP 服务，或将其注册到智能体的命令行客户端。 |
+| `csb-tool`、`csb-software` | 查看工具目录或管理科学计算软件。 |
+
 ## 缓存管理
 
 `.cache/` 由 Git 忽略，包含已安装的环境、软件、模型权重和可重建的下载缓存。请按下表区分用途，保留运行和恢复所需的目录。
@@ -143,7 +159,7 @@ PATH="$md/bin:$PATH" "$md/bin/acpype" -h >/dev/null
 | `models/` | `all-MiniLM-L6-v2/{model.onnx,tokenizer.json}`，可用[权重命令](software.md)恢复。 |
 | `runtime/` | 语义索引、客户端状态、`build-*.log` 和 `verification.json`。 |
 | `downloads/` | Conda、pip、npm 及源码下载缓存，可供重建复用。空闲时通过相应包管理器清理不再使用的包。 |
-| `tmp/` | 安装、作业及检查的临时目录，脚本会自动创建。可能含 MPI 会话、锁和 `.rcb_recovery/` 恢复材料。仅在相关进程退出且无需恢复后清理。 |
+| `tmp/` | 安装、作业及检查的临时目录，脚本会自动创建。可能含 MPI 会话、锁和 `.csb_recovery/` 恢复材料。仅在相关进程退出且无需恢复后清理。 |
 | `*.sock` | 进程通信套接字，不是安装材料。不要删除活动套接字。 |
 
 可选数据管线在 `data_pipeline/` 下单独使用 `.envs/`、`third_party/` 和 `.model_cache/`。预检使用 uv 管理的环境，检查结果保存在 `.cache/runtime/checks/`。[自定义环境和软件路径](../../scripts/environment/README.md)在安装与运行时要保持一致。

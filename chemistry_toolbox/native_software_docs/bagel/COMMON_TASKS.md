@@ -70,4 +70,4 @@ The tested file under `examples/interface_smoke/` verifies the configured comman
 - Output behavior: Writes state energies, analytical gradients, nonadiabatic couplings and convergence diagnostics to stdout according to the supplied JSON method blocks.
 - Caution: Geometry, charge, spin, orbital basis, density-fitting basis, closed and active spaces, state count, target states, derivative type and convergence thresholds must be explicit.
 - Caution: The configured wrapper resolves BAGEL basis-set names to immutable files in the cached Ubuntu runtime; it does not choose or replace a basis.
-- Caution: For MPI execution use the configured bagel-mpirun wrapper with an explicit rank count and the cached raw BAGEL executable.
+- Caution: For MPI execution use a structured BAGEL Action with action_settings.mpi_ranks and action_settings.threads_per_rank. Native jobs expose only BAGEL.

@@ -11,7 +11,7 @@ from pathlib import Path
 from chemistry_toolbox.src.recovery_io import log_dir
 from typing import Any
 
-FORMAT_VERSION = "researchchembench.model_io.v1"
+FORMAT_VERSION = "chemscientistbench.model_io.v1"
 SENSITIVE_KEY_PARTS = (
     "api_key",
     "apikey",

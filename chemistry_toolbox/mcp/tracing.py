@@ -63,10 +63,10 @@ def _artifact_limits() -> tuple[int, int]:
 
     return (
         _positive_environment_integer(
-            "RESEARCHCHEM_MCP_MAX_ARTIFACT_FILES", DEFAULT_MAX_ARTIFACT_FILES
+            "CSB_MCP_MAX_ARTIFACT_FILES", DEFAULT_MAX_ARTIFACT_FILES
         ),
         _positive_environment_integer(
-            "RESEARCHCHEM_MCP_MAX_ARTIFACT_BYTES", DEFAULT_MAX_ARTIFACT_BYTES
+            "CSB_MCP_MAX_ARTIFACT_BYTES", DEFAULT_MAX_ARTIFACT_BYTES
         ),
     )
 
@@ -289,8 +289,8 @@ def _trace_operation(
             event = {
                 "sequence": sequence,
                 "run_id": os.environ.get(
-                    "RESEARCHCHEM_MCP_RUN_ID",
-                    os.environ.get("RESEARCHCHEMBENCH_RUN_ID", ""),
+                    "CSB_MCP_RUN_ID",
+                    os.environ.get("CSB_RUN_ID", ""),
                 ),
                 "tool": tool_name,
                 "mcp_request_id": MCP_REQUEST_ID.get(),

@@ -36,7 +36,7 @@ def configure(project_root: Path, environment_root: Path) -> Path:
     prefix = environment_root / "kinetics-legacy"
     python = prefix / "bin/python"
     xtb = prefix / "bin/xtb"
-    software = Path(os.environ.get("RESEARCHCHEMBENCH_SOFTWARE_ROOT") or project_root / ".cache/software").resolve()
+    software = Path(os.environ.get("CSB_SOFTWARE_ROOT") or project_root / ".cache/software").resolve()
     orca_dir = software / "installations/orca/6.1.1"
     orca = orca_dir / "orca"
     openmpi = software / "shared/mpi/openmpi/4.1.8-fortran"

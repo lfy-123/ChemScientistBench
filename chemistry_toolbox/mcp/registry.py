@@ -68,14 +68,14 @@ def register_public_tools(mcp) -> list[str]:
 
 
 def register_catalog_resources(mcp) -> None:
-    @mcp.resource("researchchem://catalog")
+    @mcp.resource("csb://catalog")
     def complete_catalog() -> str:
         return json.dumps(active_catalog_snapshot(), ensure_ascii=False, indent=2)
 
-    @mcp.resource("researchchem://software")
+    @mcp.resource("csb://software")
     def complete_software_inventory() -> str:
         return json.dumps(software_resource_snapshot(), ensure_ascii=False, indent=2)
 
-    @mcp.resource("researchchem://execution-policy")
+    @mcp.resource("csb://execution-policy")
     def execution_policy() -> str:
         return open_execution_prompt()

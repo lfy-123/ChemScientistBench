@@ -43,7 +43,7 @@ def _client_requests(workspace):
                     continue
             if not isinstance(args, dict) or not isinstance(tool, str):
                 continue
-            name = tool.split("__")[-1].removeprefix("researchchem_toolbox_")
+            name = tool.split("__")[-1].removeprefix("csb_toolbox_")
             request = args.get("request", args)
             if not isinstance(request, dict):
                 continue

@@ -22,34 +22,39 @@ from .resume_policy import add_resume_arguments, add_repair_arguments, configure
 def refresh_batch(workspace, store):
     origin = store.get_record('batch', 'origin')
     if not origin: return
-    from evaluation.provenance.results import run_completion_status, write_batch_results
+    from evaluation.cli import _write_batch_report
+    from evaluation.provenance.results import published_score, read_scoring_status, run_completion_status, write_batch_results
     directory = Path(origin['directory'])
     if not directory.is_dir():
         return
     with file_lock(directory / 'batch_results.lock'):
         report_path = directory / 'eval_report.json'
-        if report_path.is_file():
-            report = json.loads(report_path.read_text())
-            meta = json.loads((workspace / '_meta.json').read_text())
-            from evaluation.provenance.results import published_score, read_scoring_status
-            score = published_score(workspace)
-            manifest = store.get_record('run', 'manifest', {})
-            scoring = read_scoring_status(workspace)
-            for row in report.get('runs', []):
-                if row.get('run_id') == store.run_id or row.get('workspace') == str(workspace):
-                    row.update(status=manifest.get('run_state', meta['status']), error=manifest.get('error'), evaluation_status=scoring['evaluation_status'], score_error=scoring.get('evaluation_reason'), termination=meta.get('termination'), duration_seconds=meta.get('run_elapsed_seconds'),
-                               completion_status=run_completion_status({**meta, **manifest}),
-                               whole_case_verdict=score.get('whole_case_verdict'), criteria=score.get('criteria', []),
-                               score=score.get('score'), score_max=score.get('score_max'), normalized_score=score.get('normalized_score'))
-            from evaluation.cli import _write_batch_report
-            _write_batch_report(directory, report['runs'], origin['config'])
+        rows = json.loads(report_path.read_text())['runs'] if report_path.is_file() else []
+        meta = json.loads((workspace / '_meta.json').read_text())
+        manifest = store.get_record('run', 'manifest', {})
+        row = next((r for r in rows if r.get('run_id') == store.run_id or r.get('workspace') == str(workspace)), None)
+        if row is None:
+            # The controller can stop before the batch records this run's first result.
+            row = {key: manifest[key] for key in ('paper_id', 'task_type', 'agent_key')}
+            row.update(run_id=store.run_id, workspace=str(workspace), repeat=origin.get('repeat', 1))
+            rows.append(row)
+        score = published_score(workspace)
+        scoring = read_scoring_status(workspace)
+        row.update(status=manifest.get('run_state', meta['status']), error=manifest.get('error'),
+                   evaluation_status=scoring['evaluation_status'], score_error=scoring.get('evaluation_reason'),
+                   termination=meta.get('termination'), duration_seconds=meta.get('run_elapsed_seconds'),
+                   completion_status=run_completion_status({**meta, **manifest}),
+                   whole_case_verdict=score.get('whole_case_verdict'), criteria=score.get('criteria', []),
+                   score=score.get('score'), score_max=score.get('score_max'), normalized_score=score.get('normalized_score'))
+        _write_batch_report(directory, rows, origin['config'])
         write_batch_results(directory, config=origin['config'])
 
 
 def resume_scoring(workspace, config, *, resume_enabled=None, resume_policy=None, stop_event=None):
     """Resume the native Judge session independently of the research session."""
     from chemistry_toolbox.mcp.execution_store import ExecutionStore
-    from evaluation.scoring.service import can_resume, score_workspace, read_json, session_directory
+    from evaluation.scoring.service import can_resume, rules_hash, score_workspace, read_json, session_directory
+    from evaluation.provenance.results import submission_hash
     from ..settings import judge_model
     from .recovery_lifecycle import _cooldown
     from .progress import LiveProgressReporter
@@ -67,35 +72,38 @@ def resume_scoring(workspace, config, *, resume_enabled=None, resume_policy=None
         reporter.emit("JUDGE_START")
         result = {}
         try:
-            rules_root = os.environ.get('RCB_SCORING_RULES_ROOT') or (config.get('judge') or {}).get('rules_root')
-            current_hash = None
-            if rules_root:
-                package_manifest = Path(rules_root) / manifest['paper_id'] / 'package_manifest.json'
-                if package_manifest.is_file():
-                    current_hash = read_json(package_manifest)['package_content_sha256']
-                else:
-                    from evaluation.repository import TaskRepository, load_task_package
-                    package = load_task_package(paper_id=manifest['paper_id'], task_type=manifest['task_type'],
-                                                repository=TaskRepository([rules_root]))
-                    current_hash = package.package_content_sha256
+            rules_root = os.environ.get('CSB_SCORING_RULES_ROOT') or (config.get('judge') or {}).get('rules_root')
             policy = configure(store, resume_enabled, resume_policy)
             context = SimpleNamespace(workspace=Path(workspace), run_id=store.run_id,
                 _stop_requested=False, stop_event=stop_event, progress_interval=int(display.get("progress_interval", 5)))
+            model = judge_model(config.get("judge") or {})
+            meta = read_json(context.workspace / "_meta.json")
             while True:
-                model = judge_model(config.get("judge") or {})
-                directory = session_directory(Path(workspace), model)
-                kwargs = {'rules_root': rules_root} if rules_root else {}
-                if directory:
-                    saved = read_json(Path(directory) / "config.json")
-                    prepared = read_json(Path(directory) / 'prepared.json')
-                    if (saved.get("judge_model") == model and saved.get("run_id") == store.run_id
-                            and saved.get("workspace") == str(Path(workspace).resolve())
-                            and (current_hash is None or prepared.get('task_package_content_sha256') == current_hash)
-                            and can_resume(directory, read_json(Path(directory) / "verdict.json"))):
-                        kwargs["resume"] = True
-                if stop_event is not None:
-                    kwargs['stop_event'] = stop_event
-                result = score_workspace(workspace, judge=config.get("judge"), **kwargs)
+                directory = Path(result["scoring_directory"]) if result else session_directory(context.workspace, model)
+                saved = read_json(directory / "config.json") if directory else {}
+                verdict = read_json(directory / "verdict.json") if directory else {}
+                resume = (saved.get("judge_model") == model and saved.get("run_id") == store.run_id
+                          and saved.get("workspace") == str(context.workspace.resolve())
+                          and can_resume(directory, verdict, rules_hash(workspace, meta, rules_root),
+                                         submission_hash(context.workspace)))
+                if result and (not resume or saved["score_id"] != result["score_id"]):
+                    return result
+                if resume and verdict.get("status") == "suspended_infrastructure":
+                    key = "judge:" + saved["score_id"]
+                    state = store.get_record("resume", key, {})
+                    # A scheduled delay was already charged before the controller stopped.
+                    if state.get("next_retry_at"):
+                        if policy["enabled"]:
+                            store.put_record("controller", "identity", {**process_identity(os.getpid()),
+                                                                        "judge_score_id": saved["score_id"]})
+                            if not _cooldown(context, state, research=False):
+                                result = verdict
+                                return result
+                            state["automatic_attempts"] = state.get("automatic_attempts", 0) + 1
+                        state["next_retry_at"] = None
+                        store.put_record("resume", key, state)
+                result = score_workspace(workspace, judge=config.get("judge"), rules_root=rules_root,
+                                         resume=resume, resume_directory=directory, stop_event=stop_event)
                 store.put_record("evaluation", "current", result)
                 if result.get("evaluation_status") != "suspended_infrastructure":
                     return result
@@ -108,10 +116,6 @@ def resume_scoring(workspace, config, *, resume_enabled=None, resume_policy=None
                     return result
                 state.update(stage="judge", next_retry_at=time.time() + delay,
                     wait_budget_used_seconds=state.get("wait_budget_used_seconds", 0) + delay, stop_reason=None)
-                store.put_record("resume", key, state)
-                if not _cooldown(context, state, research=False):
-                    return result
-                state.update(next_retry_at=None, automatic_attempts=state.get("automatic_attempts", 0) + 1)
                 store.put_record("resume", key, state)
         finally:
             store.put_record("controller", "identity", {})

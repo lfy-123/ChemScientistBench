@@ -39,5 +39,5 @@ The [catalog](manifests/catalog.yaml) describes installation layouts. The
 by this release. An entrypoint check alone does not establish a successful
 calculation. Prepared directories must be relocatable; archive handlers stage
 and verify their contents before publishing them. Licence acceptance stays with
-the operator. The optional `RESEARCHCHEMBENCH_SOFTWARE_ROOT` must be the same
+the operator. The optional `CSB_SOFTWARE_ROOT` must be the same
 during setup and evaluation.

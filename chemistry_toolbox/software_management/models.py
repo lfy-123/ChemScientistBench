@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from .paths import safe_relative_path
+from .paths import safe_relative_path, within
 
 
 VALID_ACQUISITION = {"automatic", "manual", "bundled", "unavailable"}
@@ -30,6 +30,13 @@ class SoftwareManifest:
     install_options: dict[str, Any] = field(default_factory=dict)
     verification: tuple[dict[str, Any], ...] = ()
     notes: str = ""
+
+    def installation_target(self, root: Path) -> Path:
+        # External data such as GPAW setups may link to the Conda prefix.
+        path = Path(self.installation_path)
+        if self.handler == "external":
+            return within(root, path.parent) / path.name
+        return within(root, path, field="installation target")
 
     @classmethod
     def from_dict(cls, software_id: str, value: dict[str, Any]) -> "SoftwareManifest":

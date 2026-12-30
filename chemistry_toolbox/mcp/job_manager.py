@@ -1,7 +1,7 @@
 """Independent local queue dispatcher and conservative process reconciliation."""
 from __future__ import annotations
 
-from chemistry_toolbox.src.execution_states import TERMINAL_STATES, ACTIVE_STATES, aggregate_outcomes
+from chemistry_toolbox.src.execution_states import TERMINAL_STATES, ACTIVE_STATES, QUEUED_STATES, aggregate_outcomes
 
 import json
 import hashlib
@@ -17,7 +17,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from chemistry_toolbox.src.paths import TOOLBOX_ROOT
-from chemistry_toolbox.src.sandbox import child_environment
+from chemistry_toolbox.src.sandbox import JOB_SETTINGS, child_environment
 from chemistry_toolbox.src.recovery_io import atomic_json, file_hash, file_lock, process_identity, signal_identity, token_processes
 from chemistry_toolbox.src.resource_budget import ResourceBudgetExceeded, reserve_resources
 from .execution_store import ExecutionStore, canonical_json
@@ -43,7 +43,7 @@ class JobManager:
         """
         config = self.store.get_record("manager", "config", {})
         environment = dict(config.get("environment", {}))
-        key = "RESEARCHCHEMBENCH_GLOBAL_RESOURCE_ALLOCATION_ROOT"
+        key = "CSB_GLOBAL_RESOURCE_ALLOCATION_ROOT"
         root = Path(environment[key]) if environment.get(key) else None
         if root and root.parent == self.store.directory.parent and root.name.startswith("host_"):
             environment[key] = str(root.parent / ("host_" + socket.gethostname()))
@@ -51,9 +51,9 @@ class JobManager:
 
     def _configure(self):
         os.environ.update(self._environment())
-        os.environ["RESEARCHCHEMBENCH_WORKSPACE"] = str(self.workspace)
-        os.environ["RESEARCHCHEM_MCP_WORKSPACE"] = str(self.workspace)
-        os.environ["RESEARCHCHEMBENCH_RUN_ID"] = self.run_id
+        os.environ["CSB_WORKSPACE"] = str(self.workspace)
+        os.environ["CSB_MCP_WORKSPACE"] = str(self.workspace)
+        os.environ["CSB_RUN_ID"] = self.run_id
 
     def _prepare(self, job_id, spec, allocation, token):
         from .open_execution import _job_environment, JOB_CONTEXT_PATH
@@ -72,7 +72,7 @@ class JobManager:
                 raise ValueError("input snapshot copy mismatch")
         metadata = {**spec.get("metadata", {}), "recovery_managed": True}
         if spec["job_type"] == "programmable_analysis":
-            shutil.copyfile(JOB_CONTEXT_PATH, directory / "researchchem_job.py")
+            shutil.copyfile(JOB_CONTEXT_PATH, directory / "csb_job.py")
             atomic_json(directory / "analysis_contract.json", metadata.get("analysis_contract", {}))
         command = spec["command"]
         if spec["job_type"] == "predefined_action":
@@ -99,9 +99,9 @@ class JobManager:
         environment = _job_environment(spec["runtime"], job_id, directory, spec["resource_limits"], allocation,
                                        job_type=spec["job_type"], software_id=metadata.get("software_id"))
         environment.update(self._environment())
-        environment.update({"PYTHONPATH": str(directory) + os.pathsep + str(TOOLBOX_ROOT.parent), "RCB_JOB_LAUNCH_TOKEN": token,
-                            "RCB_SANDBOX_CONTROL_ROOT": str(self.store.directory),
-                            "RESEARCHCHEMBENCH_WORKSPACE": str(self.workspace), "RESEARCHCHEMBENCH_RUN_ID": self.run_id})
+        environment.update({"PYTHONPATH": str(directory) + os.pathsep + str(TOOLBOX_ROOT.parent), "CSB_JOB_LAUNCH_TOKEN": token,
+                            "CSB_SANDBOX_CONTROL_ROOT": str(self.store.directory),
+                            "CSB_WORKSPACE": str(self.workspace), "CSB_RUN_ID": self.run_id})
         return spec_path, environment
 
     def _dispatch(self, job):
@@ -180,16 +180,18 @@ class JobManager:
                 public = {**public, "execution_feedback": feedback}
             rows.append({"item_id": item_id, "job_id": job_id, "batch_index": index, "status": row["state"], "result": public, "execution_feedback": feedback,
                          "resource_limits": self.store.spec(job_id).get("resource_limits", {}),
+                         "started_at": status.get("started_at"), "finished_at": status.get("finished_at"),
                          "duration_seconds": status.get("duration_seconds"), "resource_usage": status.get("resource_usage")})
-            if row["state"] in TERMINAL_STATES:
+            # A child can finish between the indexing pass and this batch snapshot.
+            if row["state"] in TERMINAL_STATES and result:
                 prior = [e for e in history if e.get("item_id") == item_id]
-                receipt = (result or {}).get("result_receipt_id")
+                receipt = result["result_receipt_id"]
                 if not prior or prior[-1].get("result_receipt_id") != receipt:
                     history.append({"sequence": len(history) + 1, "type": "result_updated" if prior else "item_finished",
                                     "item_id": item_id, "job_id": job_id, "status": row["state"], "result": public,
                                     "execution_feedback": feedback, "result_receipt_id": receipt})
         state = "running"
-        if all(r["status"] in TERMINAL_STATES for r in rows):
+        if all(r["status"] in TERMINAL_STATES and r["result"] for r in rows):
             state = job["state"] if job["state"] in TERMINAL_STATES else aggregate_outcomes(r["status"] for r in rows)
             if job["state"] == "cancel_requested":
                 state = "timeout" if json.loads(job["state_json"]).get("cancel_reason") == "research_time" else "cancelled"
@@ -197,9 +199,6 @@ class JobManager:
         directory = self.workspace / "outputs" / "action_batches" / batch_id
         self.store.put_record("batch_feedback_events", batch_id, history)
         atomic_json(directory / "status.json", {"batch_id": batch_id, "status": state, "items": rows, "events": history, "last_sequence": len(history), "execution_mode": "local", "recovery_managed": True})
-        temporary = directory / "events.jsonl.tmp"
-        temporary.write_text("".join(json.dumps(event) + "\n" for event in history))
-        os.replace(temporary, directory / "events.jsonl")
 
     def _index_result(self, job_id, *, retry=False):
         from .action_result_io import read_action_result
@@ -341,9 +340,15 @@ class JobManager:
                 self.cancel_entity(child, reason=reason)
             self.store.record_job_state(entity_id, "cancel_requested", state_payload={"cancel_reason": reason})
             return {"status": "success", "entity_id": entity_id}
-        if row["state"] in {"accepted", "queued"}:
-            self.store.record_job_state(entity_id, "timeout" if reason == "research_time" else "cancelled")
-            return {"status": "success", "entity_id": entity_id}
+        # The supervisor must register running before it can start a child.
+        while row["state"] in QUEUED_STATES or (
+            row["state"] == "needs_reconciliation" and row["launch_token"] and not row["pid"]
+            and json.loads(row["state_json"]).get("reason") in {"owner_unverified", "launch_exception"}
+        ):
+            row = self.store.record_job_state(entity_id, "timeout" if reason == "research_time" else "cancelled",
+                                              expected_snapshot=row)
+            if row["state"] in TERMINAL_STATES:
+                return {"status": "success", "entity_id": entity_id}
         facts = json.loads(row["state_json"])
         atomic_json(self._directory(entity_id) / "cancel_requested", {"reason": reason})
         identity = facts.get("supervisor_identity", {})
@@ -397,9 +402,7 @@ class JobManager:
                 self.cancel_entity(job["entity_id"], job["entity_type"], reason="research_time" if expired else "cancel")
             elif expired is None:
                 continue
-            elif job["entity_type"] == "batch":
-                self._batch(job, self.store.spec(job["entity_id"]))
-            elif job["state"] == "queued":
+            elif job["entity_type"] != "batch" and job["state"] == "queued":
                 self._dispatch(job)
         if control.get("command") in {"pause", "cancel", "finalize"} or expired or usage_exhausted:
             agent = self.store.get_record("agent", "identity", {})
@@ -412,7 +415,7 @@ class JobManager:
                 Sandbox.load(sandbox_record['directory']).stop(force=sig == signal.SIGKILL)
             signal_identity(agent, sig)
             if agent.get("agent_token"):
-                for child in token_processes(agent["agent_token"], variable="RCB_AGENT_RUN_TOKEN"):
+                for child in token_processes(agent["agent_token"], variable="CSB_AGENT_RUN_TOKEN"):
                     signal_identity(child, sig)
         result = self.reconcile()
         controller = self.store.get_record("controller", "identity", {})
@@ -442,12 +445,20 @@ class JobManager:
                         time.sleep(1)
                         continue
                     pending = result["summary"]["active"] + result["summary"]["needs_reconciliation"]
-                    run = self.store.get_record("run", "manifest", {})
-                    if pending: idle_since = time.time()
-                    if not pending and (not run or run.get("run_state") in {"completed", "failed", "cancelled", "budget_exhausted"}) and time.time() - idle_since > 3:
+                    if pending:
+                        idle_since = time.time()
+                    elif time.time() - idle_since > 3:
+                        idle_since = time.time()
                         # Share the startup lock with enqueue/ensure_manager:
                         # an accepted job must not race an idle daemon exit.
                         with file_lock(self.store.directory / "manager_start.lock"):
+                            run = self.store.get_record("run", "manifest", {})
+                            if run.get("run_state") == "suspended_infrastructure":
+                                owners = (self.store.get_record(role, "identity", {}) for role in ("controller", "agent"))
+                                if any(process_identity(owner.get("pid"), owner).get("verified") for owner in owners):
+                                    continue
+                            elif run and run.get("run_state") not in {"completed", "failed", "cancelled", "budget_exhausted"}:
+                                continue
                             if all(row["state"] in TERMINAL_STATES for row in self.store.list_jobs()):
                                 self.store.put_record("manager", "identity", {})
                                 return
@@ -460,8 +471,8 @@ def ensure_manager(store: ExecutionStore):
     with file_lock(store.directory / "manager_start.lock"):
         identity = store.get_record("manager", "identity", {})
         if process_identity(identity.get("pid"), identity).get("verified"): return
-        environment = {key: value for key, value in os.environ.items() if key.startswith("RESEARCHCHEMBENCH_") and not any(word in key for word in ("KEY", "TOKEN", "SECRET"))}
-        environment.setdefault("RESEARCHCHEMBENCH_GLOBAL_RESOURCE_ALLOCATION_ROOT", str(store.directory.parent / ("host_" + socket.gethostname())))
+        environment = {key: value for key, value in os.environ.items() if key in JOB_SETTINGS}
+        environment.setdefault("CSB_GLOBAL_RESOURCE_ALLOCATION_ROOT", str(store.directory.parent / ("host_" + socket.gethostname())))
         store.put_record("manager", "config", {"environment": environment}, immutable=True)
         with (store.directory / "manager.log").open("ab") as log:
             child = subprocess.Popen([sys.executable, "-m", "chemistry_toolbox.mcp.job_manager", str(store.root), store.run_id],

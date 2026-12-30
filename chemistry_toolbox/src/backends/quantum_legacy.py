@@ -319,7 +319,7 @@ def gaussian(action_id: str, request: dict[str, Any]) -> dict[str, Any]:
     )
     completed = run_external(
         executable="g16",
-        environment_variable="CHEMGRAPH_GAUSSIAN_COMMAND",
+        environment_variable="CSB_GAUSSIAN_COMMAND",
         arguments=[],
         directory=directory,
         stdin_text=input_path.read_text(encoding="utf-8"),
@@ -399,7 +399,7 @@ def gaussian(action_id: str, request: dict[str, Any]) -> dict[str, Any]:
             raise RuntimeError("Gaussian frequency calculation produced no checkpoint")
         formchk = run_external(
             executable="formchk",
-            environment_variable="CHEMGRAPH_GAUSSIAN_FORMCHK_COMMAND",
+            environment_variable="CSB_GAUSSIAN_FORMCHK_COMMAND",
             arguments=[str(checkpoint), str(formatted)],
             directory=directory,
             timeout_seconds=int(request.get("resource_limits", {}).get("walltime_seconds", 86400)),

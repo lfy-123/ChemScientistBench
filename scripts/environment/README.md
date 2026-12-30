@@ -27,8 +27,8 @@ in `general-modern-openmpi5`. The `reaction-kinetics` specification creates
 [lock-manifest.json](lock-manifest.json) contains SHA-256 checksums and line
 counts for the nine replay and comparison files.
 
-The installer and runtime accept `RESEARCHCHEMBENCH_ENV_ROOT` instead of
-`.cache/envs` and `RESEARCHCHEMBENCH_SOFTWARE_ROOT` instead of `.cache/software`.
+The installer and runtime accept `CSB_ENV_ROOT` instead of
+`.cache/envs` and `CSB_SOFTWARE_ROOT` instead of `.cache/software`.
 Use the same absolute paths at install and run time. For the manual instructions,
 substitute the custom environment root in all prefix paths.
 

@@ -19,6 +19,6 @@
 
 使用 `python -m evaluation.scoring.cli --workspace RUN_DIR` 评分。默认使用科研时冻结的任务包；`--rules` 可指定任务包目录。裁判由 `JUDGE_MODEL_NAME` 指定。
 
-每次评分新增一轮，成功后保存为 `scores/<裁判>/round_01.json` 等文件。`scores/summary.json` 先计算各裁判的成功轮次均分，再对裁判等权平均。中断时为同一裁判追加 `--resume`，恢复最近一轮或复用其判词。匿名证据在评分成功后清理。
+每次评分新增一轮，成功后保存为 `scores/<裁判>/round_01.json` 等文件。`scores/summary.json` 只汇总与本次发布使用相同任务包哈希的成功轮次，先计算各裁判的均分，再对裁判等权平均。中断时使用相同裁判和任务包，追加 `--resume` 恢复最近一轮或复用其判词。匿名证据在评分成功后清理。
 
-使用 `--output-dir SCORE_DIR` 可将会话另存到工作区外，只有追加 `--publish` 才会写回任务。`--archive` 需要独立输出目录，不适用于 Hugging Face 上的报告压缩包。
+使用 `--output-dir SCORE_DIR` 可将会话另存到工作区外，只有追加 `--publish` 才会写回任务。`--archive` 要求输出目录位于归档之外，不能与 `--publish` 同用，也不适用于 Hugging Face 上的报告压缩包。

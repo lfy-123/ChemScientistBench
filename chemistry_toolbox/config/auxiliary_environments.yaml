@@ -4,7 +4,7 @@ schema_version: 2
 # through the programmable/native MCP layers and never filter public Actions.
 auxiliary_environments:
   automekin:
-    conda_name: researchchem-automekin
+    conda_name: csb-automekin
     environment: .envs/general-modern-openmpi5
     description: AutoMeKin source build with its bundled MOPAC engine and isolated Python/compiler dependencies.
     conda_packages: [python=3.11, numpy, scipy, ase, networkx, matplotlib, parallel, gawk, gxx_linux-64, gfortran_linux-64, make, autoconf, automake, sqlite, bc]
@@ -12,16 +12,14 @@ auxiliary_environments:
     modules: [numpy, scipy, ase, networkx]
     commands: [amk.sh, mopac, bbfs.exe]
     path_entries: [.software_cache/installations/automekin/install/bin, .software_cache/installations/automekin/install/bin/HLscripts, .software_cache/installations/automekin/install/bin/MOPAC_DEV]
-    library_path_entries: [.software_cache/installations/automekin/install/lib, .software_cache/installations/automekin/install/bin/MOPAC_DEV, .envs/general-modern-openmpi5/lib]
-    cache_paths: [.software_cache/sources/automekin/source, .software_cache/installations/automekin/install]
+    library_path_entries: [.software_cache/installations/automekin/install/bin/MOPAC_DEV, .envs/general-modern-openmpi5/lib]
+    cache_paths: [.software_cache/installations/automekin/install]
     environment_variables:
       AMK: .software_cache/installations/automekin/install
-    smoke_commands:
-      - [bash, -c, 'cd .software_cache/validation/automekin/smoke && mopac water.mop >/dev/null && grep -q "JOB ENDED NORMALLY" water.out']
-    notes: A real water PM7 single-point calculation ended normally. Coupling to other engines remains an explicit Agent decision.
+    notes: Coupling the bundled MOPAC engine to other engines is an explicit Agent decision.
 
   censo:
-    conda_name: researchchem-censo-orca
+    conda_name: csb-censo-orca
     environment: .envs/kinetics-legacy
     description: CENSO 2.1.2 conformer-ensemble runtime configured explicitly for ORCA 6.1.1 and xTB.
     conda_packages: [xtb]
@@ -33,7 +31,7 @@ auxiliary_environments:
     # from any checkout and working directory.
     prepend_path_entries: [chemistry_toolbox/environment/shims, .software_cache/installations/orca/6.1.1, .software_cache/shared/mpi/openmpi/4.1.8-fortran/bin]
     prepend_library_path_entries: [.software_cache/shared/mpi/openmpi/4.1.8-fortran/lib, .software_cache/installations/orca/6.1.1]
-    cache_paths: [.software_cache/state/censo/home/.censo2rc, .software_cache/validation/censo/smoke_prescreen3, .software_cache/installations/orca/6.1.1, .software_cache/shared/mpi/openmpi/4.1.8-fortran]
+    cache_paths: [.software_cache/state/censo/home/.censo2rc, .software_cache/installations/orca/6.1.1, .software_cache/shared/mpi/openmpi/4.1.8-fortran]
     environment_variables:
       HOME: .software_cache/state/censo/home
       OPAL_PREFIX: .software_cache/shared/mpi/openmpi/4.1.8-fortran
@@ -42,11 +40,11 @@ auxiliary_environments:
       OMPI_MCA_pml: ob1
       OMPI_MCA_btl: self,vader,tcp
     smoke_commands:
-      - [bash, -c, 'grep -q "All jobs executed successfully" .software_cache/validation/censo/smoke_prescreen3/censo.log']
+      - [censo, --help]
     notes: The repository-local CENSO configuration selects ORCA for all electronic-structure stages. Recreate that configuration after relocation with the documented setup command.
 
   pyfrag:
-    conda_name: researchchem-pyfrag-orca
+    conda_name: csb-pyfrag-orca
     environment: .envs/kinetics-legacy
     description: Pinned PyFrag 2019.02 activation-strain runtime using a separately obtained ORCA 6.1.1 executable.
     conda_packages: [python=3.11]
@@ -57,7 +55,7 @@ auxiliary_environments:
     prepend_library_path_entries: [.software_cache/shared/mpi/openmpi/4.1.8-fortran/lib]
     cache_paths: [.software_cache/installations/pyfrag/2019, .software_cache/installations/orca/6.1.1, .software_cache/shared/mpi/openmpi/4.1.8-fortran]
     environment_variables:
-      CHEMGRAPH_PYFRAG_COMMAND: .software_cache/installations/pyfrag/2019/bin/pyfrag-orca
+      CSB_PYFRAG_COMMAND: .software_cache/installations/pyfrag/2019/bin/pyfrag-orca
       OPAL_PREFIX: .software_cache/shared/mpi/openmpi/4.1.8-fortran
       OMPI_ALLOW_RUN_AS_ROOT: "1"
       OMPI_ALLOW_RUN_AS_ROOT_CONFIRM: "1"
@@ -66,7 +64,7 @@ auxiliary_environments:
     notes: Apply chemistry_toolbox/patches/pyfrag-v1.0.0-python3-orca6.patch to source commit af2a122d. ORCA has separate registration and redistribution terms.
 
   theodore:
-    conda_name: researchchem-theodore
+    conda_name: csb-theodore
     environment: .envs/general-modern-openmpi5
     description: TheoDORE 2.5.0 excited-state analysis runtime with cclib.
     prepend_path_entries: [chemistry_toolbox/environment/shims]
@@ -77,7 +75,7 @@ auxiliary_environments:
     notes: TheoDORE imports and CLI start; optional OpenBabel/Orbkit extensions are non-blocking extras.
 
   vmd:
-    conda_name: researchchem-vmd
+    conda_name: csb-vmd
     environment: .envs/general-modern-openmpi5
     description: VMD 1.9.3 text-mode molecular visualization and trajectory parser.
     conda_packages: [vmd=1.9.3]

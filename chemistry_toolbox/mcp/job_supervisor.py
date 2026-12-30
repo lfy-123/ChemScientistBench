@@ -172,7 +172,7 @@ def supervise(spec_path: Path) -> int:
             "execution_mode": specification.get("execution_mode", "local"),
             "compute_worker_id": specification.get("compute_worker_id"),
             "scratch_isolation": os.environ.get(
-                "RESEARCHCHEM_DISTRIBUTED_SCRATCH_ISOLATION"
+                "CSB_DISTRIBUTED_SCRATCH_ISOLATION"
             ),
             **extra,
         }

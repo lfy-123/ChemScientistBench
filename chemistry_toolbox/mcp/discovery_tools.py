@@ -455,7 +455,7 @@ def submit_action_batch(request: ActionBatchRequest) -> dict[str, Any]:
 
     with ThreadPoolExecutor(
         max_workers=parallelism,
-        thread_name_prefix="researchchem-action-batch",
+        thread_name_prefix="csb-action-batch",
     ) as executor:
         if distributed_enabled():
             pending = [

@@ -4,9 +4,9 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 TOOLBOX_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 PROJECT_ROOT="$(cd "${TOOLBOX_ROOT}/.." && pwd)"
-TARGET_ROOT="${RESEARCHCHEMBENCH_ENV_ROOT:-${PROJECT_ROOT}/.cache/envs}"
+TARGET_ROOT="${CSB_ENV_ROOT:-${PROJECT_ROOT}/.cache/envs}"
 ENVIRONMENT_ROOT="${PROJECT_ROOT}/scripts/environment"
-MANAGER="${RCB_CONDA_MANAGER:-$(command -v mamba || command -v conda)}"
+MANAGER="${CSB_CONDA_MANAGER:-$(command -v mamba || command -v conda)}"
 
 declare -A PREFIXES=(
   [general-modern-openmpi5]="general-modern-openmpi5"
@@ -61,7 +61,7 @@ for name in sorted(packages, key=str.lower):
     line = f"{name}=={version}\n"
     inventory.append(line)
     if not managed and name.lower() != "kinbot":  # installed from patched source
-        pip_only.append("-e .\n" if name.lower() == "researchchembench" else line)
+        pip_only.append("-e .\n" if name.lower() == "chemscientistbench" else line)
 (out / "linux-64.pip-freeze.txt").write_text("".join(inventory))
 (out / "requirements.txt").write_text("".join(pip_only))
 PY

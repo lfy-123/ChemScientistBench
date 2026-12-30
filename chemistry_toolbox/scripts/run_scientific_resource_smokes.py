@@ -124,9 +124,9 @@ def main(argv: list[str] | None = None) -> int:
         help="Status JSON destination.",
     )
     args = parser.parse_args(argv)
-    with tempfile.TemporaryDirectory(prefix="researchchem-resource-smoke-") as temporary:
+    with tempfile.TemporaryDirectory(prefix="csb-resource-smoke-") as temporary:
         workspace = Path(temporary)
-        os.environ["RESEARCHCHEMBENCH_WORKSPACE"] = str(workspace)
+        os.environ["CSB_WORKSPACE"] = str(workspace)
         results = []
         for case_id, action_id, request in request_cases():
             started = time.monotonic()

@@ -63,7 +63,7 @@ These mechanics target the installed `2019.02 (v1.0.0 af2a122d)` environment. Ve
 The tested file under `examples/interface_smoke/` verifies the configured command route. It does not choose a paper-specific method. For scientific work, start from the smallest official example for the intended calculation family, replace all structures and methods explicitly, run the toolbox validator, and retain the complete inputs and outputs as provenance.
 
 ## Command: `pyfrag-orca`
-- Synopsis: `pyfrag-orca pyfrag.inp scratch`.
+- Synopsis: `pyfrag-orca pyfrag.inp .`.
 - Input mode: `arguments`.
 - Declared example inputs: `pyfrag.inp`, `reaction_path.amv`.
 - Declared example outputs: `fragment_energies.txt`, `fragmentfiles/fragment_1_0000.out`, `fragmentfiles/fragment_2_0000.out`, `fragmentfiles/complex_0000.out`.

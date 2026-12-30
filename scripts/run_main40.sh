@@ -3,17 +3,17 @@
 # Fill in values below or export them in the launch shell. Never commit keys.
 
 # Research: codex | claude | antigravity | external
-export RCB_AGENT="${RCB_AGENT:-}"
-export RCB_MODEL="${RCB_MODEL:-}"
-export RCB_API_BASE="${RCB_API_BASE:-}"
-export RCB_API_KEY="${RCB_API_KEY:-}"
+export CSB_AGENT="${CSB_AGENT:-}"
+export CSB_MODEL="${CSB_MODEL:-}"
+export CSB_API_BASE="${CSB_API_BASE:-}"
+export CSB_API_KEY="${CSB_API_KEY:-}"
 
 # External only. Use a dedicated source directory, never the benchmark root.
 # Alternatively pass --external-command and its arguments last on the CLI.
-export RCB_EXTERNAL_ROOT="${RCB_EXTERNAL_ROOT:-}"
-export RCB_EXTERNAL_PYTHON="${RCB_EXTERNAL_PYTHON:-}"
-RCB_EXTERNAL_COMMAND=()
-# RCB_EXTERNAL_COMMAND=(main.py --prompt-file '{instructions}' --mcp-config '{mcp_config}')
+export CSB_EXTERNAL_ROOT="${CSB_EXTERNAL_ROOT:-}"
+export CSB_EXTERNAL_PYTHON="${CSB_EXTERNAL_PYTHON:-}"
+CSB_EXTERNAL_COMMAND=()
+# CSB_EXTERNAL_COMMAND=(main.py --prompt-file '{instructions}' --mcp-config '{mcp_config}')
 
 # Judge: Responses API. Leave blank with --no-score.
 export JUDGE_MODEL_NAME="${JUDGE_MODEL_NAME:-}"
@@ -21,11 +21,11 @@ export JUDGE_API_BASE="${JUDGE_API_BASE:-}"
 export JUDGE_API_KEY="${JUDGE_API_KEY:-}"
 
 # Optional absolute paths. Leave blank for the project defaults.
-export RESEARCHCHEMBENCH_ENV_ROOT="${RESEARCHCHEMBENCH_ENV_ROOT:-}"
-export RESEARCHCHEMBENCH_FRAMEWORK_ENV="${RESEARCHCHEMBENCH_FRAMEWORK_ENV:-}"
-export RESEARCHCHEMBENCH_MODEL_CACHE="${RESEARCHCHEMBENCH_MODEL_CACHE:-}"
-export RESEARCHCHEMBENCH_RUNTIME_CACHE="${RESEARCHCHEMBENCH_RUNTIME_CACHE:-}"
-export RESEARCHCHEMBENCH_SOFTWARE_ROOT="${RESEARCHCHEMBENCH_SOFTWARE_ROOT:-}"
+export CSB_ENV_ROOT="${CSB_ENV_ROOT:-}"
+export CSB_FRAMEWORK_ENV="${CSB_FRAMEWORK_ENV:-}"
+export CSB_MODEL_CACHE="${CSB_MODEL_CACHE:-}"
+export CSB_RUNTIME_CACHE="${CSB_RUNTIME_CACHE:-}"
+export CSB_SOFTWARE_ROOT="${CSB_SOFTWARE_ROOT:-}"
 
 if [[ ${BASH_SOURCE[0]} == "$0" ]]; then
   set -euo pipefail
@@ -33,13 +33,13 @@ if [[ ${BASH_SOURCE[0]} == "$0" ]]; then
   ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
   mkdir -p "$ROOT/.cache/tmp" "$ROOT/.cache/runtime"
   export PYTHONDONTWRITEBYTECODE=1 TMPDIR="$ROOT/.cache/tmp" XDG_CACHE_HOME="$ROOT/.cache/runtime"
-  ENV_ROOT=${RESEARCHCHEMBENCH_ENV_ROOT:-"$ROOT/.cache/envs"}
+  ENV_ROOT=${CSB_ENV_ROOT:-"$ROOT/.cache/envs"}
   # The consolidated general runtime also contains the benchmark framework.
-  # Set RESEARCHCHEMBENCH_FRAMEWORK_ENV for a separate framework environment.
-  FRAMEWORK=${RESEARCHCHEMBENCH_FRAMEWORK_ENV:-"$ENV_ROOT/general-modern-openmpi5"}
-  PYTHON=${RCB_PYTHON:-"$FRAMEWORK/bin/python"}
-  if [[ ! -x "$PYTHON" && -z "${RCB_PYTHON:-}" ]]; then PYTHON=python3; fi
-  export RESEARCHCHEMBENCH_EXECUTION_MODE=local
+  # Set CSB_FRAMEWORK_ENV for a separate framework environment.
+  FRAMEWORK=${CSB_FRAMEWORK_ENV:-"$ENV_ROOT/general-modern-openmpi5"}
+  PYTHON=${CSB_PYTHON:-"$FRAMEWORK/bin/python"}
+  if [[ ! -x "$PYTHON" && -z "${CSB_PYTHON:-}" ]]; then PYTHON=python3; fi
+  export CSB_EXECUTION_MODE=local
 
   # Override individual options on the command line, e.g. --mode method_guided.
   params=(
@@ -72,10 +72,10 @@ if [[ ${BASH_SOURCE[0]} == "$0" ]]; then
     --progress-console
   )
 
-  export RCB_MAIN40_DEFAULTS="${params[*]}"
-  if (( ${#RCB_EXTERNAL_COMMAND[@]} )); then
-    printf -v RCB_COMMAND_DEFAULT '%q ' "${RCB_EXTERNAL_COMMAND[@]}"
-    export RCB_COMMAND_DEFAULT
+  export CSB_MAIN40_DEFAULTS="${params[*]}"
+  if (( ${#CSB_EXTERNAL_COMMAND[@]} )); then
+    printf -v CSB_COMMAND_DEFAULT '%q ' "${CSB_EXTERNAL_COMMAND[@]}"
+    export CSB_COMMAND_DEFAULT
   fi
   exec "$PYTHON" "$ROOT/scripts/run_main40.py" "$@"
 fi
@@ -83,33 +83,32 @@ fi
 # Generic CLI only: uncomment the entries you need, then source this script.
 # OpenCode
 # export OPENAI_API_KEY=''
-# export RESEARCHCHEMBENCH_OPENCODE_BASE_URL='https://api.deepseek.com/v1'
-# export RESEARCHCHEMBENCH_OPENCODE_MODEL='deepseek/deepseek-v4-flash'
+# export CSB_OPENCODE_BASE_URL='https://api.deepseek.com/v1'
+# export CSB_OPENCODE_MODEL='deepseek/deepseek-v4-flash'
 
 # Distributed workers: use a JSON inventory for ssh or sandbox.
-# export RESEARCHCHEMBENCH_EXECUTION_MODE='local'
-# export RCB_DISTRIBUTED_TRANSPORT=''
-# export RCB_DISTRIBUTED_INVENTORY=''
-# export RCB_DISTRIBUTED_WORKER_INVENTORY='.worker_inventory.local.json'
-# export RCB_DISTRIBUTED_STATE_ROOT=''
-# export RCB_DISTRIBUTED_LEASE_TIMEOUT_SECONDS='900'
-# export RCB_DISTRIBUTED_KNOWN_HOSTS_FILE='.worker_known_hosts.local'
-# export RCB_DISTRIBUTED_DIRECT_SSH_OPTIONS='-o BatchMode=yes -o ConnectTimeout=8 -o StrictHostKeyChecking=yes -o UserKnownHostsFile=.worker_known_hosts.local'
-# export RCB_SANDBOX_API_KEY=''
+# export CSB_EXECUTION_MODE='local'
+# export CSB_DISTRIBUTED_TRANSPORT=''
+# export CSB_DISTRIBUTED_INVENTORY='.worker_inventory.local.json'
+# export CSB_DISTRIBUTED_STATE_ROOT=''
+# export CSB_DISTRIBUTED_LEASE_TIMEOUT_SECONDS='900'
+# export CSB_DISTRIBUTED_KNOWN_HOSTS_FILE='.worker_known_hosts.local'
+# export CSB_DISTRIBUTED_DIRECT_SSH_OPTIONS='-o BatchMode=yes -o ConnectTimeout=8 -o StrictHostKeyChecking=yes -o UserKnownHostsFile=.worker_known_hosts.local'
+# export CSB_SANDBOX_API_KEY=''
 
 # Inline SSH alternative: omit both inventories, set the count and capacity.
-# export RCB_DISTRIBUTED_WORKER_COUNT='0'
-# export RCB_DISTRIBUTED_WORKER_1_ENABLED='1'
-# export RCB_DISTRIBUTED_WORKER_1_ID='compute-1'
-# export RCB_DISTRIBUTED_WORKER_1_NAME='compute-1'
-# export RCB_DISTRIBUTED_WORKER_1_GATEWAY_SSH_TARGET=''
-# export RCB_DISTRIBUTED_WORKER_1_EXECUTION_SSH_TARGET=''
-# export RCB_DISTRIBUTED_WORKER_1_DIRECT_IP=''
-# export RCB_DISTRIBUTED_WORKER_1_LOGICAL_CPUS='0'
-# export RCB_DISTRIBUTED_WORKER_1_PHYSICAL_CORES='0'
-# export RCB_DISTRIBUTED_WORKER_1_MEMORY_MB='0'
-# export RCB_DISTRIBUTED_WORKER_1_AVAILABLE_CPU_CORES='0'
-# export RCB_DISTRIBUTED_WORKER_1_AVAILABLE_MEMORY_MB='0'
-# export RCB_DISTRIBUTED_WORKER_1_GPU_COUNT='0'
-# export RCB_DISTRIBUTED_WORKER_1_CPU_AFFINITY=''
-# export RCB_DISTRIBUTED_WORKER_1_COMPUTE_CPU_IDS=''
+# export CSB_DISTRIBUTED_WORKER_COUNT='0'
+# export CSB_DISTRIBUTED_WORKER_1_ENABLED='1'
+# export CSB_DISTRIBUTED_WORKER_1_ID='compute-1'
+# export CSB_DISTRIBUTED_WORKER_1_NAME='compute-1'
+# export CSB_DISTRIBUTED_WORKER_1_GATEWAY_SSH_TARGET=''
+# export CSB_DISTRIBUTED_WORKER_1_EXECUTION_SSH_TARGET=''
+# export CSB_DISTRIBUTED_WORKER_1_DIRECT_IP=''
+# export CSB_DISTRIBUTED_WORKER_1_LOGICAL_CPUS='0'
+# export CSB_DISTRIBUTED_WORKER_1_PHYSICAL_CORES='0'
+# export CSB_DISTRIBUTED_WORKER_1_MEMORY_MB='0'
+# export CSB_DISTRIBUTED_WORKER_1_AVAILABLE_CPU_CORES='0'
+# export CSB_DISTRIBUTED_WORKER_1_AVAILABLE_MEMORY_MB='0'
+# export CSB_DISTRIBUTED_WORKER_1_GPU_COUNT='0'
+# export CSB_DISTRIBUTED_WORKER_1_CPU_AFFINITY=''
+# export CSB_DISTRIBUTED_WORKER_1_COMPUTE_CPU_IDS=''

@@ -31,7 +31,7 @@ class CodexHistoryTransport:
     def __init__(self, runner, store):
         self.runner, self.store = runner, store
         self.token = secrets.token_urlsafe(32)
-        self.api_key = research_environment("codex").get("RCB_CODEX_API_KEY", os.getenv("RCB_CODEX_API_KEY", ""))
+        self.api_key = research_environment("codex").get("CSB_CODEX_API_KEY", os.getenv("CSB_CODEX_API_KEY", ""))
         self.server = self.client = self.thread = None
         self.base_url = None
 

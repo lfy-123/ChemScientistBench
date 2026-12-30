@@ -8,11 +8,10 @@ from pathlib import Path
 from typing import Any
 
 from .models import SoftwareManifest
-from .paths import within
 
 
 def verify_manifest(root: Path, manifest: SoftwareManifest) -> dict[str, Any]:
-    installation = within(root, manifest.installation_path, field="installation target")
+    installation = manifest.installation_target(root)
     entrypoints: dict[str, dict[str, Any]] = {}
     errors: list[str] = []
     if manifest.installation_required and not installation.is_dir():

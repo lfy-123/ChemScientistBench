@@ -16,10 +16,10 @@ Use the [T01–T40 lookup](TASK_IDS.md) to match a paper ID to a prompt. [Check 
 
 ## Additional tasks
 
-Pick an ID from the [additional task index](unchosen_tasks/README.md). The main launcher accepts only the 40 main IDs. After installing the framework, run this check from the repository root with the generic CLI:
+The main launcher defaults to T01–T40. Use `--paper-id` for a new paper under `tasks/<mode>/`. For papers in `tasks/unchosen_tasks/`, pick an ID from the [additional task index](unchosen_tasks/README.md). After installing the framework, run this check from the repository root with the generic CLI:
 
 ```bash
-RESEARCHCHEMBENCH_TASK_ROOTS="$PWD/tasks/unchosen_tasks" \
+CSB_TASK_ROOTS="$PWD/tasks/unchosen_tasks" \
   .cache/envs/general-modern-openmpi5/bin/python -m evaluation.cli --agent mock --paper-id paper_0cd74ae20ab933f3 \
   --task-type autonomous_research --no-score --dry-run
 ```

@@ -131,8 +131,8 @@ def revalidate(
     source_artifacts: list[dict[str, Any]],
     workspace: Path,
 ) -> dict[str, Any]:
-    previous_workspace = os.environ.get("RESEARCHCHEM_MCP_WORKSPACE")
-    os.environ["RESEARCHCHEM_MCP_WORKSPACE"] = str(workspace.resolve())
+    previous_workspace = os.environ.get("CSB_MCP_WORKSPACE")
+    os.environ["CSB_MCP_WORKSPACE"] = str(workspace.resolve())
     try:
         request = replay_request(job_type, request, source_artifacts)
         if job_type == "native_software":
@@ -162,9 +162,9 @@ def revalidate(
         }
     finally:
         if previous_workspace is None:
-            os.environ.pop("RESEARCHCHEM_MCP_WORKSPACE", None)
+            os.environ.pop("CSB_MCP_WORKSPACE", None)
         else:
-            os.environ["RESEARCHCHEM_MCP_WORKSPACE"] = previous_workspace
+            os.environ["CSB_MCP_WORKSPACE"] = previous_workspace
 
 
 def build(workspaces_root: Path, *, run_revalidation: bool) -> dict[str, Any]:

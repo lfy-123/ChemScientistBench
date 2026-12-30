@@ -777,12 +777,11 @@ _GPAW_CALCULATION_ACTIONS = (
 )
 for _field_path, _description, _impact in (
     ("method_spec.charge", "Optional GPAW charge override; otherwise structure metadata is used.", "Changing charge changes electron count and electronic state."),
-    ("method_spec.ecut_ev", "Plane-wave cutoff required when GPAW mode=pw.", "Increasing it improves plane-wave completeness at rapidly increasing FFT and memory cost; convergence testing is required."),
     ("method_spec.grid_spacing_angstrom", "Real-space grid spacing required when GPAW mode=fd.", "A smaller spacing gives a finer grid and usually better accuracy at sharply increased memory and runtime cost."),
     ("method_spec.basis", "LCAO basis required when GPAW mode=lcao.", "Changing it changes basis completeness, cost, and basis-set error."),
     ("method_spec.occupations_width_ev", "Optional Fermi-Dirac occupation smearing width in eV.", "A larger width can improve metallic SCF convergence but changes fractional occupations and free-energy interpretation."),
     ("method_spec.setups", "Optional GPAW PAW setup selection.", "Changing PAW setups changes the frozen-core/valence representation and numerical results."),
-    ("method_spec.initial_magnetic_moments", "Per-atom initial magnetic moments required for spin-polarized GPAW calculations.", "Changing the initial moments can lead SCF to a different magnetic solution."),
+    ("method_spec.initial_magnetic_moments", "One initial magnetic moment per atom for spin-polarized GPAW. Explicit multiplicity requires abs(sum(initial_magnetic_moments)) = multiplicity - 1.", "GPAW fixes the total magnetic moment to the initial sum only when multiplicity is specified."),
 ):
     _register_parameter("gpaw", _GPAW_CALCULATION_ACTIONS, _field_path, description=_description, default=None, impact=_impact)
 
@@ -828,11 +827,11 @@ _register_parameter(
         "point per interval; runtime and output generally scale with steps + 1."
     ),
 )
-for _field_path, _description, _impact in (
-    ("inputs.mechanism", "Optional Cantera mechanism file/name for equilibrium calculation.", "Changing the mechanism changes available species, thermochemistry, and reactions."),
-    ("action_settings.mechanism", "Legacy alternative location for the Cantera mechanism.", "Changing the mechanism changes available species, thermochemistry, and reactions."),
-):
-    _register_parameter("cantera", "calculate_chemical_equilibrium", _field_path, description=_description, default=None, impact=_impact)
+_register_parameter(
+    "cantera", "calculate_chemical_equilibrium", "inputs.mechanism",
+    description="Cantera mechanism file or name for the equilibrium calculation.", type="string",
+    impact="Changing the mechanism changes available species, thermochemistry, and reactions.",
+)
 _register_parameter(
     "cantera", "calculate_chemical_equilibrium", "action_settings.report_threshold",
     description="Minimum equilibrium mole fraction included in the result.", default=1e-12, type="number", minimum=0,

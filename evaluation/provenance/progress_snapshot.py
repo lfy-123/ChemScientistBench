@@ -100,7 +100,8 @@ def build_progress_snapshot(workspace, *, controller_observed=False):
             manifest = store.get_record("run", "manifest", {})
             controller = store.get_record("controller", "identity", {})
             policy = store.get_record("resume", "policy", {})
-            retry = store.get_record("resume", "state", {})
+            judge_id = controller.get("judge_score_id")
+            retry = store.get_record("resume", "judge:" + judge_id if judge_id else "state", {})
             attempts = store.records("attempt")
             supervision = store.get_record('supervision', 'current', {})
             from ..execution.codex_history import history_metadata

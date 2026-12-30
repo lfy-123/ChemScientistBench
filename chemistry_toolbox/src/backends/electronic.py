@@ -67,7 +67,7 @@ ACTIONS = {
 }
 
 
-def _ase_calculator(backend_id: str, method: dict[str, Any]):
+def _ase_calculator(backend_id: str, method: dict[str, Any], atoms):
     if backend_id == "ase_emt":
         from ase.calculators.emt import EMT
 
@@ -79,7 +79,8 @@ def _ase_calculator(backend_id: str, method: dict[str, Any]):
         normalized = {"gfn1": "GFN1-xTB", "gfn1-xtb": "GFN1-xTB", "gfn2": "GFN2-xTB", "gfn2-xtb": "GFN2-xTB"}.get(name)
         if normalized is None:
             raise ValueError("TBLite method must be gfn1 or gfn2")
-        return TBLite(method=normalized), module_version("tblite")
+        return TBLite(method=normalized, charge=atoms.info["charge"],
+                      multiplicity=atoms.info["multiplicity"]), module_version("tblite")
     raise ValueError(f"No ASE calculator implementation for {backend_id}")
 
 
@@ -87,8 +88,13 @@ def _ase_property(action_id: str, backend_id: str, request: dict[str, Any]) -> d
     import numpy as np
 
     inputs, method, settings = request_parts(request)
-    atoms = ase_atoms(inputs["structure"])
-    calculator, version = _ase_calculator(backend_id, method)
+    structure = inputs["structure"]
+    if backend_id == "tblite":
+        from ..electronic_state import inherit_state
+        structure = structure_dict(structure)
+        structure = inherit_state(structure, structure, method)
+    atoms = ase_atoms(structure)
+    calculator, version = _ase_calculator(backend_id, method, atoms)
     atoms.calc = calculator
     if action_id == "calculate_energy":
         return success(
@@ -449,7 +455,7 @@ def _xtb(action_id: str, request: dict[str, Any]) -> dict[str, Any]:
         arguments.append("--pop")
     completed = run_external(
         executable="xtb",
-        environment_variable="CHEMGRAPH_XTB_COMMAND",
+        environment_variable="CSB_XTB_COMMAND",
         arguments=arguments,
         directory=directory,
         timeout_seconds=int(request.get("resource_limits", {}).get("walltime_seconds", 86400)),
@@ -1052,7 +1058,7 @@ def _openmolcas(action_id: str, request: dict[str, Any]) -> dict[str, Any]:
     cores = max(1, int(request.get("resource_limits", {}).get("cpu_cores") or 1))
     completed = run_external(
         executable="pymolcas",
-        environment_variable="CHEMGRAPH_OPENMOLCAS_COMMAND",
+        environment_variable="CSB_OPENMOLCAS_COMMAND",
         arguments=[
             "-nt", str(cores), "-o", output_path.name, "-e", error_path.name,
             input_path.name,
@@ -1228,7 +1234,7 @@ def _multiwfn_wavefunction_analysis(action_id: str, request: dict[str, Any]) -> 
 
     completed = run_external(
         executable="Multiwfn_noGUI",
-        environment_variable="CHEMGRAPH_MULTIWFN_COMMAND",
+        environment_variable="CSB_MULTIWFN_COMMAND",
         arguments=[staged.name],
         directory=directory,
         stdin_text=stdin_text,
@@ -1387,7 +1393,7 @@ def _multiwfn_isodensity_surface(request: dict[str, Any]) -> dict[str, Any]:
         )
         completed = run_external(
             executable="Multiwfn_noGUI",
-            environment_variable="CHEMGRAPH_MULTIWFN_COMMAND",
+            environment_variable="CSB_MULTIWFN_COMMAND",
             arguments=[staged.name],
             directory=directory,
             stdin_text=stdin_text,
@@ -1793,7 +1799,7 @@ def _critic2(action_id: str, request: dict[str, Any]) -> dict[str, Any]:
     input_path.write_text(script_text, encoding="utf-8")
     completed = run_external(
         executable="critic2",
-        environment_variable="CHEMGRAPH_CRITIC2_COMMAND",
+        environment_variable="CSB_CRITIC2_COMMAND",
         arguments=[],
         directory=directory,
         stdin_text=script_text,
@@ -1806,7 +1812,7 @@ def _critic2(action_id: str, request: dict[str, Any]) -> dict[str, Any]:
     if not completed["available"]:
         return unavailable(
             completed["stderr"],
-            install="Build Critic2 and set CHEMGRAPH_CRITIC2_COMMAND to its executable",
+            install="Build Critic2 and set CSB_CRITIC2_COMMAND to its executable",
         )
     critic2_errors = re.findall(r"^ERROR(?:\s|\s*:)?.*$", completed["stdout"], flags=re.M)
     if (
@@ -2030,7 +2036,7 @@ def _critic2_basins(action_id: str, request: dict[str, Any]) -> dict[str, Any]:
     input_path.write_text(script_text, encoding="utf-8")
     completed = run_external(
         executable="critic2",
-        environment_variable="CHEMGRAPH_CRITIC2_COMMAND",
+        environment_variable="CSB_CRITIC2_COMMAND",
         arguments=[],
         directory=directory,
         stdin_text=script_text,
@@ -2041,7 +2047,7 @@ def _critic2_basins(action_id: str, request: dict[str, Any]) -> dict[str, Any]:
     if not completed["available"]:
         return unavailable(
             completed["stderr"],
-            install="Build Critic2 and set CHEMGRAPH_CRITIC2_COMMAND to its executable",
+            install="Build Critic2 and set CSB_CRITIC2_COMMAND to its executable",
         )
     critic2_errors = re.findall(r"^ERROR(?:\s|\s*:)?.*$", completed["stdout"], flags=re.M)
     if (
@@ -2735,7 +2741,7 @@ def _orca_correlated_electron_density(request: dict[str, Any]) -> dict[str, Any]
     )
     completed = run_external(
         executable="orca",
-        environment_variable="CHEMGRAPH_ORCA_COMMAND",
+        environment_variable="CSB_ORCA_COMMAND",
         # ORCA propagates the supplied input path to module-specific scratch
         # basenames.  The MDCI/CCSD modules in ORCA 6.1.1 can crash when that
         # basename is a full, deeply nested output path.  A
@@ -3185,7 +3191,7 @@ def _orca(action_id: str, request: dict[str, Any]) -> dict[str, Any]:
         encoding="utf-8",
     )
     completed = run_external(
-        executable="orca", environment_variable="CHEMGRAPH_ORCA_COMMAND",
+        executable="orca", environment_variable="CSB_ORCA_COMMAND",
         # ORCA reuses the supplied input pathname as the basename for several
         # module-specific files.  Passing the deeply nested absolute workspace
         # path can make property, frequency, and correlated-density modules
@@ -3203,7 +3209,7 @@ def _orca(action_id: str, request: dict[str, Any]) -> dict[str, Any]:
             completed["stderr"],
             install=(
                 "Place the licensed ORCA bundle in .cache/software/installations/orca/6.1.1 "
-                "and configure CHEMGRAPH_ORCA_COMMAND."
+                "and configure CSB_ORCA_COMMAND."
             ),
         )
     if completed["returncode"] != 0:
@@ -3577,159 +3583,13 @@ def _uv_vis_spectrum(request: dict[str, Any]) -> dict[str, Any]:
     )
 
 
-def _internal_mode_energies(frequencies, vib_energies, atoms, geometry):
-    """Separate rigid motion using the geometry, never by frequency ordering."""
-    import numpy as np
-
-    masses = atoms.get_masses()
-    if not len(atoms) or np.any(masses <= 0) or np.any(atoms.pbc):
-        raise ValueError("Ideal-gas thermochemistry requires a finite molecule with positive masses")
-    positions = atoms.positions - np.average(atoms.positions, axis=0, weights=masses)
-    mass_root = np.sqrt(masses)[:, None]
-    rigid = np.column_stack(
-        [(np.tile(axis, (len(atoms), 1)) * mass_root).ravel() for axis in np.eye(3)]
-        + [(np.cross(positions, axis) * mass_root).ravel() for axis in np.eye(3)]
-    )
-    basis, singular, _ = np.linalg.svd(rigid, full_matrices=True)
-    rank = int(np.sum(singular > max(rigid.shape) * np.finfo(float).eps * singular[0]))
-    expected_rank = {"monatomic": 3, "linear": 5, "nonlinear": 6}.get(geometry)
-    if rank != expected_rank or (geometry == "monatomic") != (len(atoms) == 1):
-        raise ValueError("Thermochemistry geometry disagrees with the molecular rigid-motion rank")
-    count = 3 * len(atoms) - rank
-    energies = np.asarray(vib_energies, dtype=complex)
-    if not np.isfinite(energies).all() or np.any((energies.real != 0) & (energies.imag != 0)):
-        raise ValueError("Vibrational energies must be finite real or imaginary normal-mode energies")
-    if len(energies) == count:
-        return energies, {"method": "supplied_internal_modes", "internal_mode_count": count}
-    if len(energies) != 3 * len(atoms):
-        raise ValueError(f"Expected {count} internal modes or {3 * len(atoms)} Cartesian modes")
-    if not count:
-        return np.array([], dtype=complex), {"method": "rigid_motion_projection", "internal_mode_count": 0}
-    modes = np.asarray(frequencies.get("modes", []), dtype=float)
-    if frequencies.get("structure") is None or modes.shape != (len(energies), len(atoms), 3):
-        raise ValueError("Full Cartesian frequencies require their modes and matching source structure")
-    vectors = (modes * mass_root[None, :, :]).reshape(len(energies), -1)
-    if not np.isfinite(vectors).all() or not np.allclose(vectors @ vectors.T, np.eye(len(energies)), atol=1e-6):
-        raise ValueError("Normal modes must be orthonormal in mass-weighted coordinates")
-    # Reconstruct the mass-weighted Hessian in squared-mode-energy units.
-    # This retains negative curvature of imaginary modes and the source frame.
-    internal = vectors @ basis[:, rank:]
-    squared = internal.T @ ((energies ** 2).real[:, None] * internal)
-    projected = np.sqrt(np.linalg.eigvalsh(squared).astype(complex))
-    return projected, {"method": "rigid_motion_projection", "internal_mode_count": count,
-                       "external_mode_count": rank}
-
-
-def _internal_thermochemistry(request: dict[str, Any]) -> dict[str, Any]:
-    from ase.thermochemistry import IdealGasThermo
-
-    inputs, _method, settings = request_parts(request)
-    energy_value = unwrap_artifact(inputs["energy"])
-    frequencies = unwrap_artifact(inputs["frequencies"])
-    if isinstance(energy_value, dict) and "result" in energy_value:
-        energy_value = energy_value["result"]
-    if isinstance(frequencies, dict) and "result" in frequencies:
-        frequencies = frequencies["result"]
-    if not isinstance(energy_value, dict):
-        raise ValueError("energy must be an EnergyResult containing both a value and explicit unit")
-    if "energy" in energy_value:
-        energy = float(energy_value["energy"])
-        unit_value = energy_value.get("unit") or energy_value.get("energy_unit")
-        if unit_value is None:
-            raise ValueError("EnergyResult.energy requires unit or energy_unit")
-        unit = str(unit_value)
-    elif "energy_hartree" in energy_value:
-        energy = float(energy_value["energy_hartree"])
-        unit = "hartree"
-    elif "energy_ev" in energy_value:
-        energy = float(energy_value["energy_ev"])
-        unit = "eV"
-    else:
-        raise ValueError("EnergyResult must contain energy, energy_hartree, or energy_ev")
-    normalized_unit = unit.strip().casefold()
-    if normalized_unit in {"hartree", "eh"}:
-        energy *= 27.211386245988
-    elif normalized_unit != "ev":
-        raise ValueError(f"Unsupported energy unit: {unit}")
-    if not isinstance(frequencies, dict):
-        raise ValueError("frequencies must resolve to a FrequencyResult object")
-
-    def mode_value(item: Any, conversion: float = 1.0) -> complex:
-        if isinstance(item, dict):
-            if "real" not in item:
-                raise ValueError("Frequency entries must contain real and optional imaginary values")
-            value = complex(float(item["real"]), float(item.get("imaginary", 0.0)))
-        else:
-            value = complex(float(item), 0.0)
-        return value * conversion
-
-    vib_energies = frequencies.get("vibrational_energies_ev")
-    if vib_energies is None:
-        cm1 = frequencies["frequencies_cm1"]
-        vib_energies = [mode_value(item, 1.2398419843320026e-4) for item in cm1]
-    else:
-        vib_energies = [mode_value(item) for item in vib_energies]
-    atoms_value = frequencies.get("structure") or inputs.get("structure")
-    if atoms_value is None:
-        return unsupported("internal_thermochemistry requires structure in inputs or FrequencyResult")
-    if frequencies.get("structure") is not None and "structure" in inputs:
-        require_same_structure(frequencies["structure"], inputs["structure"], label="Frequency/structure")
-    atoms = ase_atoms(atoms_value)
-    geometry = str(settings["geometry"]).strip().casefold()
-    symmetry_number = int(settings["symmetry_number"])
-    spin = float(settings["spin"])
-    temperature = float(settings["temperature_kelvin"])
-    pressure = float(settings["pressure_pa"])
-    if symmetry_number <= 0:
-        raise ValueError("symmetry_number must be a positive integer")
-    if spin < 0 or not math.isfinite(spin):
-        raise ValueError("spin must be a finite nonnegative number")
-    if temperature <= 0 or pressure <= 0:
-        raise ValueError("temperature_kelvin and pressure_pa must be positive")
-    vib_energies, selection = _internal_mode_energies(frequencies, vib_energies, atoms, geometry)
-    thermo = IdealGasThermo(
-        vib_energies=vib_energies,
-        vib_selection="all",
-        potentialenergy=energy,
-        atoms=atoms,
-        geometry=geometry,
-        symmetrynumber=symmetry_number,
-        spin=spin,
-        ignore_imag_modes=bool(settings["ignore_imaginary_modes"]),
-    )
-    selection["ignored_internal_imaginary_count"] = thermo.n_imag
-    enthalpy = float(thermo.get_enthalpy(temperature, verbose=False))
-    entropy = float(thermo.get_entropy(temperature, pressure, verbose=False))
-    gibbs = float(thermo.get_gibbs_energy(temperature, pressure, verbose=False))
-    if not all(math.isfinite(value) for value in (enthalpy, entropy, gibbs)):
-        raise ValueError(
-            "Thermochemistry produced a non-finite value; verify the explicitly supplied "
-            "geometry, structure, symmetry number, spin, and vibrational modes"
-        )
-    return success(
-        {
-            "temperature_kelvin": temperature,
-            "pressure_pa": pressure,
-            "enthalpy_ev": enthalpy,
-            "entropy_ev_per_kelvin": entropy,
-            "gibbs_free_energy_ev": gibbs,
-            "vibrational_mode_selection": selection,
-        },
-        backend_version=module_version("ase"),
-        warnings=([f"Ignored {thermo.n_imag} internal imaginary mode(s) as requested; "
-                   "this does not establish a minimum. Frequencies (cm^-1): "
-                   + str([float(v.imag / 1.2398419843320026e-4) for v in vib_energies if v.imag])]
-                  if thermo.n_imag else []),
-    )
-
-
 def _bagel_basis_path(name: Any, *, field: str) -> Path:
     token = str(name).strip()
     if re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.+-]{0,63}", token) is None:
         raise ValueError(f"BAGEL {field} must be an exact bundled basis-set name")
-    root = Path(os.environ.get("CHEMGRAPH_BAGEL_BASIS_DIRECTORY", "")).expanduser()
+    root = Path(os.environ.get("CSB_BAGEL_BASIS_DIRECTORY", "")).expanduser()
     if not root.is_dir():
-        raise ValueError("CHEMGRAPH_BAGEL_BASIS_DIRECTORY is not a readable directory")
+        raise ValueError("CSB_BAGEL_BASIS_DIRECTORY is not a readable directory")
     candidate = (root / f"{token}.json").resolve()
     if candidate.parent != root.resolve() or not candidate.is_file():
         raise ValueError(f"BAGEL {field} {token!r} is not installed")
@@ -3969,17 +3829,17 @@ def _bagel(action_id: str, request: dict[str, Any]) -> dict[str, Any]:
     }
     if ranks == 1:
         completed = run_external(
-            executable="BAGEL", environment_variable="CHEMGRAPH_BAGEL_COMMAND",
+            executable="BAGEL", environment_variable="CSB_BAGEL_COMMAND",
             arguments=[input_path.name], directory=directory,
             timeout_seconds=int(request.get("resource_limits", {}).get("walltime_seconds", 86400)),
             environment_overrides=environment,
         )
     else:
-        raw = os.environ.get("CHEMGRAPH_BAGEL_RAW_COMMAND", "").strip()
+        raw = os.environ.get("CSB_BAGEL_RAW_COMMAND", "").strip()
         if not raw or not Path(raw).is_file():
-            return unavailable("CHEMGRAPH_BAGEL_RAW_COMMAND is unavailable", install="Restore the cached BAGEL runtime")
+            return unavailable("CSB_BAGEL_RAW_COMMAND is unavailable", install="Restore the cached BAGEL runtime")
         completed = run_external(
-            executable="bagel-mpirun", environment_variable="CHEMGRAPH_BAGEL_MPIRUN_COMMAND",
+            executable="bagel-mpirun", environment_variable="CSB_BAGEL_MPIRUN_COMMAND",
             arguments=["-n", str(ranks), raw, input_path.name], directory=directory,
             timeout_seconds=int(request.get("resource_limits", {}).get("walltime_seconds", 86400)),
             environment_overrides=environment,
@@ -4012,23 +3872,23 @@ def _bagel(action_id: str, request: dict[str, Any]) -> dict[str, Any]:
         }
         semantic_type = "MultireferenceStateEnergyResult"
     else:
-        atom_count = len(structure_dict(inputs["structure"])["atoms"])
-        vector = _parse_bagel_gradient(completed["stdout"], atom_count)
-        if method_name == "xms-caspt2":
-            caspt2_matches = re.findall(
-                r"CASPT2 energy\s*:\s*(?:state\s+\d+\s+)?(-?\d+\.\d+)",
-                completed["stdout"],
-            )
-            correlated_energy = float(caspt2_matches[-1]) if caspt2_matches else None
-            if correlated_energy is None:
-                raise RuntimeError("Could not parse BAGEL XMS-CASPT2 energy")
-        else:
-            correlated_energy = None
+        vector = _parse_bagel_gradient(completed["stdout"], len(molecule["geometry"]))
         if action_id == "calculate_multireference_nuclear_gradient":
+            energy = state_energies[state]["energy_hartree"]
+            if method_name == "xms-caspt2":
+                # The final MS-CASPT2 table supersedes the individual CASPT2 roots.
+                energies = dict(re.findall(
+                    r"CASPT2 energy\s*:\s*(?:state\s+(\d+)\s+)?([-+]?\d+\.\d+(?:[Ee][+-]?\d+)?)",
+                    completed["stdout"],
+                ))
+                value = energies.get(str(state), energies.get("") if state_count == 1 else None)
+                if value is None:
+                    raise RuntimeError(f"Missing BAGEL XMS-CASPT2 energy for state {state}")
+                energy = float(value)
             result = {
                 **common,
-                "state_index": int(settings["state_index"]),
-                "energy_hartree": correlated_energy or state_energies[int(settings["state_index"])]["energy_hartree"],
+                "state_index": state,
+                "energy_hartree": energy,
                 "gradient_hartree_per_bohr": vector,
             }
             semantic_type = "MultireferenceGradientResult"
@@ -4103,8 +3963,6 @@ def execute(action_id: str, backend_id: str, request: dict[str, Any]) -> dict[st
         return _ir_spectrum(request)
     if backend_id == "internal_spectroscopy" and action_id == "derive_uv_vis_spectrum":
         return _uv_vis_spectrum(request)
-    if backend_id == "internal_thermochemistry" and action_id == "derive_thermochemistry":
-        return _internal_thermochemistry(request)
     if backend_id == "goodvibes":
         return execute_goodvibes(action_id, request)
     return unsupported(f"Unsupported electronic action/backend combination: {action_id}/{backend_id}")

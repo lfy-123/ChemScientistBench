@@ -44,6 +44,8 @@ def preflight_external(runner) -> None:
     if runner.model_wait_strategy != "provider_default":
         raise AgentConfigError("external_wait_strategy_unsupported")
     if runner.agent["model_budget_enforcement"] == "gateway":
+        if runner.max_tokens is not None:
+            raise AgentConfigError("The external gateway enforces max_turns, not max_tokens; use agent_cooperative for a client-managed token limit")
         if runner.agent_allow_internet:
             raise AgentConfigError("Gateway accounting requires the isolated model network")
         if runner.report_reserve >= runner.max_turns:
@@ -76,6 +78,8 @@ def build_external_argv(runner, *, preflight=False):
         "api_base": getattr(runner, "_network_env", {}).get("OPENAI_BASE_URL", ""),
         "effort": runner.agent["options"].get("effort", ""), "max_turns": runner.max_turns,
         "timeout_seconds": runner.timeout_seconds, "report_reserve": runner.report_reserve,
+        "context_window_tokens": runner.context_window_tokens or "",
+        "auto_compact_token_limit": runner.auto_compact_token_limit or "",
     }
     def replace(match):
         key = match[1]
@@ -95,15 +99,15 @@ def build_external_environment(runner, definition) -> dict[str, str]:
     env.setdefault("PATH", os.defpath)
     env.update({name: os.environ[name] for name in definition["env_allowlist"] if name in os.environ})
     if definition["model_budget_enforcement"] == "gateway":
-        env.update(OPENAI_BASE_URL=os.getenv("RCB_API_BASE") or "http://127.0.0.1:1/v1",
-                   OPENAI_API_KEY=os.getenv("RCB_API_KEY", ""), RCB_MODEL=definition["model"],
-                   RCB_EFFORT=str(definition["options"].get("effort", "")))
+        env.update(OPENAI_BASE_URL=os.getenv("CSB_API_BASE") or "http://127.0.0.1:1/v1",
+                   OPENAI_API_KEY=os.getenv("CSB_API_KEY", ""), CSB_MODEL=definition["model"],
+                   CSB_EFFORT=str(definition["options"].get("effort", "")))
     home = runner.workspace / "_agent_protocol" / "home"
     home.mkdir(parents=True, exist_ok=True)
     env.update(HOME=str(home), XDG_CONFIG_HOME=str(home / ".config"),
                XDG_CACHE_HOME=str(home / ".cache"), XDG_DATA_HOME=str(home / ".local/share"),
                PYTHONUNBUFFERED="1", GIT_CEILING_DIRECTORIES=str(runner.workspace.parent),
-               RCB_AGENT_REQUEST=str(runner.workspace / "_agent_protocol/request.json"))
+               CSB_AGENT_REQUEST=str(runner.workspace / "_agent_protocol/request.json"))
     # Tool credentials are transported in the environment, never embedded in JSON.
     for spec in runner._mcp_server_specs():
         for name, value in spec.get("environment", {}).items():

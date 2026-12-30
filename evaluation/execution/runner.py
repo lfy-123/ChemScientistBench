@@ -169,7 +169,7 @@ class TaskRunner(
             raise ValueError('completion_check requires a recoverable native CLI agent')
         self._frozen_config = (_saved_identity or {}).get("config")
         self.agent_allow_internet = (agent_allow_internet if agent_allow_internet is not None
-                                     else os.environ.get('RCB_AGENT_ALLOW_INTERNET', '0') == '1')
+                                     else os.environ.get('CSB_AGENT_ALLOW_INTERNET', '0') == '1')
         if type(self.agent_allow_internet) is not bool:
             raise ValueError('agent_allow_internet must be a boolean')
         self.model_wait_strategy = model_wait_strategy
@@ -184,31 +184,32 @@ class TaskRunner(
         provider = research_environment(self.agent["kind"])
         kind = self.agent["kind"]
         if kind in {"codex", "claude", "antigravity"}:
-            self.agent["executable"] = os.getenv(f"RCB_{kind.upper()}_EXECUTABLE") or str(
+            self.agent["executable"] = os.getenv(f"CSB_{kind.upper()}_EXECUTABLE") or str(
                 PROJECT_ROOT / self.agent["executable"]
             )
         if self.agent.get("kind") == "codex":
-            self.codex_model = codex_model or provider.get("RCB_CODEX_MODEL") or os.getenv("RCB_CODEX_MODEL", "gpt-5.6-sol")
-            self.codex_base_url = codex_base_url or provider.get("RCB_CODEX_BASE_URL") or os.getenv("RCB_CODEX_BASE_URL", "https://api.openai.com/v1")
+            self.codex_model = codex_model or provider.get("CSB_CODEX_MODEL") or os.getenv("CSB_CODEX_MODEL", "gpt-5.6-sol")
+            self.codex_base_url = codex_base_url or provider.get("CSB_CODEX_BASE_URL") or os.getenv("CSB_CODEX_BASE_URL", "https://api.openai.com/v1")
             from urllib.parse import urlsplit
             parsed = urlsplit(self.codex_base_url)
             if parsed.scheme not in {"http", "https"} or not parsed.netloc or parsed.username or parsed.password or parsed.query or parsed.fragment:
                 raise ValueError("Codex base URL must be an HTTP(S) URL without embedded credentials")
             if not parsed.path:
                 self.codex_base_url = self.codex_base_url.rstrip("/") + "/v1"
-            self.codex_reasoning_effort = codex_reasoning_effort or os.environ.get("RCB_CODEX_REASONING_EFFORT", "medium")
+            self.codex_reasoning_effort = codex_reasoning_effort or os.environ.get("CSB_CODEX_REASONING_EFFORT", "medium")
             self.agent["model"] = self.codex_model
-            from .wait_policy import probe_cli
-            self._provider_diagnostics = probe_cli(self.agent["executable"])
-            self.agent["executable"] = self._provider_diagnostics["resolved_executable"]
         if self.agent.get("kind") == "claude":
             claude_effort = claude_effort or os.getenv("CLAUDE_CODE_EFFORT_LEVEL") or "medium"
             if claude_effort not in {"medium", "high"}:
                 raise ValueError("claude_effort must be high or medium")
             self.claude_effort = claude_effort
             self.agent["model"] = provider.get("ANTHROPIC_MODEL") or os.getenv("ANTHROPIC_MODEL", "")
+        if kind in {"codex", "claude"}:
+            from .wait_policy import probe_cli
+            self._provider_diagnostics = probe_cli(self.agent["executable"])
+            self.agent["executable"] = self._provider_diagnostics["resolved_executable"]
         if self.agent.get("kind") == "antigravity":
-            self.antigravity_model = antigravity_model or provider.get("RCB_ANTIGRAVITY_MODEL") or os.getenv("RCB_ANTIGRAVITY_MODEL", "gemini-3.8-flash-tiered")
+            self.antigravity_model = antigravity_model or provider.get("CSB_ANTIGRAVITY_MODEL") or os.getenv("CSB_ANTIGRAVITY_MODEL", "gemini-3.8-flash-tiered")
             self.antigravity_effort = (antigravity_effort or "medium").lower()
             if self.antigravity_effort not in {"high", "medium"}:
                 raise ValueError("antigravity_effort must be high or medium")
@@ -220,8 +221,8 @@ class TaskRunner(
                 raise ProviderPreflightError("Antigravity requires CLI " + VERSION, self._provider_diagnostics)
             self.agent["executable"] = self._provider_diagnostics["resolved_executable"]
         for name, value, variable in (
-            ("context_window_tokens", context_window_tokens, "RCB_CONTEXT_WINDOW_TOKENS"),
-            ("auto_compact_token_limit", auto_compact_token_limit, "RCB_AUTO_COMPACT_TOKEN_LIMIT"),
+            ("context_window_tokens", context_window_tokens, "CSB_CONTEXT_WINDOW_TOKENS"),
+            ("auto_compact_token_limit", auto_compact_token_limit, "CSB_AUTO_COMPACT_TOKEN_LIMIT"),
         ):
             if not _saved_identity and value is None:
                 value = os.environ.get(variable)
@@ -230,6 +231,8 @@ class TaskRunner(
         if (window is None) != (threshold is None):
             raise ValueError("Set context_window_tokens and auto_compact_token_limit together")
         if window is not None:
+            if kind == "antigravity" and not self.recovery_enabled:
+                raise ValueError("Antigravity custom context compaction requires a recoverable local session")
             if not 0 < threshold < window:
                 raise ValueError("Require 0 < auto_compact_token_limit < context_window_tokens")
             if self.agent.get("kind") == "codex" and threshold > window * 9 // 10:
@@ -408,7 +411,7 @@ class TaskRunner(
             "run_state": "recovering" if self._restored else "running",
         }
         if self.agent.get("kind") == "external":
-            manifest.update(agent_protocol="rcb-agent-request-v1", execution_backend=self.agent["execution_backend"],
+            manifest.update(agent_protocol="csb-agent-request-v1", execution_backend=self.agent["execution_backend"],
                             model_budget_enforcement=self.agent["model_budget_enforcement"])
         if self._task_source is not None:
             manifest["task_source"] = self._task_source

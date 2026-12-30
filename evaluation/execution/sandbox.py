@@ -27,8 +27,8 @@ def prepare(runner):
     directory.mkdir(parents=True, exist_ok=True, mode=0o700)
     runner._sandbox_relays = []
     for index, spec in enumerate(runner._mcp_server_specs()):
-        spec = {**spec, 'environment': {**child_environment(spec['environment']), 'RCB_SANDBOX_CONTROL_ROOT': str(directory.parent),
-                                      'RCB_AGENT_ALLOW_INTERNET': '1' if runner.agent_allow_internet else '0'}}
+        spec = {**spec, 'environment': {**child_environment(spec['environment']), 'CSB_SANDBOX_CONTROL_ROOT': str(directory.parent),
+                                      'CSB_AGENT_ALLOW_INTERNET': '1' if runner.agent_allow_internet else '0'}}
         if runner.agent.get('kind') == 'external':
             from chemistry_toolbox.src.sandbox_stdio import serve
             relay, children = serve(spec, runner._mcp_token, runner.workspace, directory / (spec['name'] + '.log'))
@@ -42,7 +42,7 @@ def prepare(runner):
             endpoint = f'http://127.0.0.1:{port}'
             log = (directory / (spec['name'] + '.log')).open('ab')
             process = subprocess.Popen([*spec['command'], '--transport', 'streamable_http', '--listen-fd', str(listener.fileno())],
-                env={**spec['environment'], 'RCB_MCP_AUTH_TOKEN': runner._mcp_token},
+                env={**spec['environment'], 'CSB_MCP_AUTH_TOKEN': runner._mcp_token},
                 cwd=runner.workspace, stdin=subprocess.DEVNULL, stdout=log, stderr=log,
                 pass_fds=(listener.fileno(),), start_new_session=True)
             log.close()
@@ -100,7 +100,7 @@ def launch(runner, argv, env, **kwargs):
         for name in ('mcp_config.json', 'hooks.json'):
             mounts.append((home / '.gemini/config' / name, False))
         argv = ['/bin/sh', '-c', 'set -e; ln -s "$1/.gemini" /tmp/.gemini; shift; exec "$@"',
-                'rcb-antigravity', str(home), *argv]
+                'csb-antigravity', str(home), *argv]
     if runner.agent.get('kind') == 'external':
         guest = Path(__file__).parent.parent / 'agent_plugins/guest.py'
         mounts.append((guest, False))
@@ -120,11 +120,11 @@ def launch(runner, argv, env, **kwargs):
         mounts.append((runner.final_message_path, True))
     guest_env = dict(env) if runner.agent.get('kind') == 'external' else agent_environment(env, runner.agent.get('kind'))
     guest_env.update(getattr(runner, '_network_env', {}))
-    guest_env['RCB_MCP_AUTH_TOKEN'] = runner._mcp_token
-    guest_env['RESEARCHCHEMBENCH_MODEL_CACHE'] = '/tmp/model-cache'
+    guest_env['CSB_MCP_AUTH_TOKEN'] = runner._mcp_token
+    guest_env['CSB_MODEL_CACHE'] = '/tmp/model-cache'
     for index, connection in enumerate(runner._mcp_connections.values()):
         if 'endpoint' in connection:
-            guest_env[f'RCB_MCP_ENDPOINT_{index}'] = connection['endpoint']
+            guest_env[f'CSB_MCP_ENDPOINT_{index}'] = connection['endpoint']
     sandbox = Sandbox(runner_store(runner).directory / 'sandbox', argv, cwd=runner.workspace,
                       env=guest_env, mounts=mounts,
                       cpu_ids=sorted(os.sched_getaffinity(0))[:runner.available_cpu_cores],
@@ -134,7 +134,7 @@ def launch(runner, argv, env, **kwargs):
     runner._write_meta('running', {'agent_isolation': {'runtime': 'gvisor', 'version': 'release-20261102.0',
                                                       'platform': 'systrap', 'runtime_id': sandbox.identity}})
     # The host launcher needs the configured runsc path even for a restricted external agent.
-    launcher_env = {**env, 'RESEARCHCHEMBENCH_SOFTWARE_ROOT': str(SOFTWARE_ROOT)}
+    launcher_env = {**env, 'CSB_SOFTWARE_ROOT': str(SOFTWARE_ROOT)}
     return subprocess.Popen(sandbox.command(), cwd=runner.workspace, env=launcher_env, **kwargs)
 
 

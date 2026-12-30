@@ -14,7 +14,7 @@ from .execution_store import ExecutionStore, SubmissionConflict, execution_store
 
 
 def recovery_enabled() -> bool:
-    return os.environ.get("RESEARCHCHEMBENCH_RECOVERY_ENABLED", "0").lower() in {"1", "true", "yes"}
+    return os.environ.get("CSB_RECOVERY_ENABLED", "0").lower() in {"1", "true", "yes"}
 
 
 def freeze_files(store: ExecutionStore, items: list) -> tuple[list, list]:
@@ -71,7 +71,7 @@ def submission_response(store: ExecutionStore, receipt) -> dict:
 def accept(spec: dict, request: dict, key: str, frozen: list, manifest: list, *, batch=False) -> dict:
     from .job_manager import ensure_manager
     store = execution_store()
-    if os.environ.get("RESEARCHCHEMBENCH_EXECUTION_MODE", "local") != "local":
+    if os.environ.get("CSB_EXECUTION_MODE", "local") != "local":
         return {"status": "invalid_request", "error": {"code": "recovery_local_only"}}
     control = store.get_record("control", "current", {})
     run = store.get_record("run", "manifest", {})

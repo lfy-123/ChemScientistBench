@@ -171,7 +171,7 @@ def execute(
 ) -> dict[str, Any]:
     for name in ("code", "outputs", "report", "tool_logs"):
         (workspace / name).mkdir(parents=True, exist_ok=True)
-    os.environ["RESEARCHCHEM_MCP_WORKSPACE"] = str(workspace.resolve())
+    os.environ["CSB_MCP_WORKSPACE"] = str(workspace.resolve())
     tested_at = datetime.now(timezone.utc).isoformat()
     records = []
     for software_id, (executable, arguments) in sorted(PROBES.items()):
@@ -361,7 +361,7 @@ def main() -> int:
             write_latest=not args.no_write_latest,
         )
     else:
-        with tempfile.TemporaryDirectory(prefix="researchchem-all-native-smoke-") as temporary:
+        with tempfile.TemporaryDirectory(prefix="csb-all-native-smoke-") as temporary:
             manifest = execute(
                 Path(temporary),
                 evidence_dir,

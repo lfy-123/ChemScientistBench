@@ -1,8 +1,8 @@
 from __future__ import annotations
 
-from src.stages.task_definition import COMPUTATIONAL_CHEMISTRY_SCOPE_INSTRUCTIONS, DEFINITION_INSTRUCTIONS
-
-STAGE07_AUDIT_PROMPT_VERSION = "author-computation-stage07/v18-paired-evidence"
+from src.stages.task_definition import (
+    COMPUTATIONAL_CHEMISTRY_SCOPE_INSTRUCTIONS, DEFINITION_INSTRUCTIONS, RELEASE_INSTRUCTIONS,
+)
 
 
 def final_task_audit_instructions(*, paper_id: str, source_snapshot_hash: str,
@@ -10,15 +10,15 @@ def final_task_audit_instructions(*, paper_id: str, source_snapshot_hash: str,
     mode = "autonomous_research"
     paired_rules = """
 PAIRED AUDIT: this is one shared scientific task with TWO public views. Audit both before approval.
-inputs/paired_method_guided_preview.md shows the initial guided view. Its only difference is the
-private evaluation/method_guided_protocol.json guidance inserted before Public inputs. All other
-public inputs, identities, questions, submission files and evaluation/scoring are identical.
+Read both task.md and computational_route.md under inputs/paired_method_guided_preview/. The guided task
+adds a route reference and the route from private evaluation/method_guided_protocol.json.
+All other inputs, questions, submission files and scoring are identical.
 Independently verify EVERY protocol:<protocol_id> statement against sources, even in this
 autonomous-core invocation. Preserve the same necessary non-target observations in both views.
 Repair the ONE shared core, including evaluation/protocol wording, as needed. Changes propagate
 to both views; do not create a separate method-guided rubric, target, identity or tolerance.
-After your final repairs, generate and READ the exact final guided task:
-python inputs/tools/task_pair.py --candidate outputs/audited_task --output scratch/paired_task.md
+After your final repairs, generate and READ both task.md and computational_route.md in the final preview:
+python inputs/tools/task_pair.py --candidate outputs/audited_task --output scratch/paired_task
 Confirm both views are startable, require genuine execution and support the same fair evaluation.
 Do not score route fidelity, add guided-only questions or impose an undisclosed author method.
 Add exactly one audit_evidence row {type:"paired_mode_review",status:"verified",
@@ -31,6 +31,7 @@ of the pair; never approve one view while rejecting the other. Do not call Stage
 Mode {mode}; archetype author_computation_grounded_research.
 Autonomous mode: do not expose author pathways, intermediates, methods, descriptors or computed answers; the solver chooses its research.
 {paired_rules}
+{RELEASE_INSTRUCTIONS}
 Source hash: {source_snapshot_hash}. Tool budget: {max_tool_calls}.
 The public-only blind review in inputs/blind_review.json was produced in a separate workspace
 without sources or evaluation. Address its findings; do not reinterpret access as blind here.
@@ -147,26 +148,27 @@ claimed objects, and distinguish research completion from question resolution. A
 reportable, with no standalone research-process points.
 
 Every private evaluation requirement must match the public question/submission. The scoring
-schema MUST be paper-final-conclusions/v1-20261101: 100 points exclusively for the paper's final
+rules MUST allocate 100 points exclusively to the paper's final
 scientific conclusions, with research_quality_points=0 and final_conclusion_points=100.
 Audit each scored conclusion against the original paper/SI, not only against an earlier
 Builder summary. It must give a concrete source-backed answer to a public question
 component, not "determine/explain/establish X", an open question, a generic research-quality
 criterion or a restatement of the task. Check that the set covers the requested final outcomes.
-The paper's final mechanistic explanation is a scored private reference when it answers the
+The paper's final scientific explanation is a scored private reference when it answers the
 question; do not push it into unscored conditional_references merely to permit any alternative.
 Preserve the paper's qualifiers, model/state scope and strength of evidence. No unsupported
 causal strengthening; reaction free energies are not automatically kinetic activation barriers.
-Each conclusion has exactly one positive-weight rule, credit_category=final_conclusion,
-with weights summing to 100. Qualitative rules use comparison_mode=qualitative and type
-semantic|ordering|condition. A requested quantitative conclusion may use type=numeric and
-comparison_mode=quantitative. Never hide thresholds in qualitative rules.
+Read the four grading files as a standalone set. For every public outcome, follow its rule
+through the conclusion and key points to the evidence. Verify that each bound JSONPath exists
+in the supplied submission schema. Correct missing links or inconsistent IDs in the working
+tree, then rerun the checks. Do not assume the packager will add criteria or change weights.
+Qualitative rules use type semantic|ordering|condition. Quantitative rules use type=numeric. Never hide thresholds in qualitative rules.
 reference_key_points items are source_support notes with scored=false; they have no scoring
 rules. Intermediate calculations, hypothesis quality, workflow, software, descriptors and
 execution effort receive no separate points. Execution, chemical identity, traceability and
 valid comparisons remain unscored validity checks for claims, not a process score.
 For each numeric rule verify the target against source evidence, quantity, unit, reference_state,
-conditions, comparison_scope, positive absolute tolerance in that unit, tolerance_rationale
+conditions, comparison_scope, nonnegative absolute tolerance in that unit, tolerance_rationale
 and method_difference_policy. Check bindings to report/results.json, $.conclusions and
 $.evidence[*].quantities[*].value. Require comparable evidence within tolerance for that
 component. A numerical match alone earns nothing. Never force rankings of close or
@@ -251,7 +253,7 @@ conflict|unresolved), identity_basis (specific graph/stereochemical comparison, 
 and identity_evidence_ids (the original identity source plus any coordinate/structure sources checked).
 These extra IDs may include other rows in the frozen evidence index. Approval requires consistent.
 Require the canonical shared submission_schema.json and submission_guide.md from source templates;
-required outputs are report/results.json, report/report.md and research/. Do not allow empty work
+required outputs are report/results.json and report/report.md. Verify calculation artifact references. Do not allow empty work
 to claim complete/resolved. credit_policy in scoring_rules must keep agreement-alone credit,
 automatic unresolved-as-resolved credit and conditional-reference scoring false.
 Also explain how blind findings were addressed. Set task_instruction_preserved to the ACTUAL task.md byte equality with the input candidate; false is permitted for a documented repair with a fresh passing blind review.
@@ -266,5 +268,5 @@ Then finalize:
 python inputs/tools/phase_gate.py --phase audit --mode {mode} --root outputs/audited_task --finalize-receipt outputs/audit_receipt.json && cat outputs/audit_receipt.json
 Fix actual failures and rerun; do not handwrite hashes or a self-check. Do not prefill finalization
 fields to make a draft look complete; the finalizer writes them. Read and return that exact
-finalized audit receipt as JSON. No edits after finalization. External checks revalidate the package.
+finalized audit receipt as JSON. No edits after finalization. The pipeline validates both packages before release.
 """

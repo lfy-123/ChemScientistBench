@@ -34,10 +34,10 @@ bash scripts/run_main40.sh --agent external --check-harness \
 在同一 Bash 终端配置智能体支持的模型服务。这一步会消耗模型额度，使用[默认预算](../../scripts/README_zh.md#默认参数)，暂不自动评分。
 
 ```bash
-export RCB_MODEL='<your-model-id>'
-export RCB_API_BASE='https://your-provider.example/v1'
-export RCB_API_KEY
-read -rsp 'Research API key: ' RCB_API_KEY
+export CSB_MODEL='<your-model-id>'
+export CSB_API_BASE='https://your-provider.example/v1'
+export CSB_API_KEY
+read -rsp 'Research API key: ' CSB_API_KEY
 ```
 
 ```bash
@@ -77,6 +77,7 @@ bash scripts/run_main40.sh --agent external \
 | `{mcp_config}`、`{request}` | 沙箱内的临时 `mcpServers` JSON、标准请求路径。 |
 | `{model}`、`{api_base}`、`{effort}` | 模型 ID、受控网关、推理强度。是否生效取决于客户端和模型。 |
 | `{max_turns}`、`{report_reserve}`、`{timeout_seconds}` | 响应总额度、其中预留给收尾的次数、有效科研秒数。 |
+| `{context_window_tokens}`、`{auto_compact_token_limit}` | 上下文窗口和压缩阈值。两者由适配器执行，网关不负责压缩会话。 |
 
 ## SciAgent
 
@@ -107,10 +108,10 @@ uv pip install --python "$venv/bin/python" .cache/harness/sciagent-src mcp==1.30
 [这道题](../../tasks/autonomous_research/paper_8cd7be72ae518048/agent_input/task.md)使用支持流式 Chat Completions 和工具调用的模型服务。请确认上下文能容纳完整题面与工具定义，并替换示例地址和模型 ID。
 
 ```bash
-export RCB_API_BASE='https://your-provider.example/v1'
-export RCB_MODEL='your-model-id'
-export RCB_API_KEY
-read -rs -p 'Research API key: ' RCB_API_KEY
+export CSB_API_BASE='https://your-provider.example/v1'
+export CSB_MODEL='your-model-id'
+export CSB_API_KEY
+read -rs -p 'Research API key: ' CSB_API_KEY
 ```
 
 ```bash
@@ -124,16 +125,16 @@ bash scripts/run_main40.sh --agent external --no-score \
 
 ## 适配器协议
 
-1. 命令无占位符时自动追加 `--request PATH`，也可显式写 `--request '{request}'`。从该路径或 `RCB_AGENT_REQUEST` 加载 [rcb-agent-request-v1](../../evaluation/agent_plugins/protocol.py)。按 `instructions_file` 读完整指令，`public_input_files` 相对 `workspace`，模型设置在 `options`。
-2. 智能体在工作区启动。独立源码目录和 Python 虚拟环境只读；使用专用目录，不要挂载整个仓库。通过 `tools.config_file` 加载 `rcb-tools-v1`，按 `env_from` 从环境取值，启动 stdio MCP 并遵守 `disabled_tools`。不要复制或打印临时 MCP 配置。
-3. 读取 `OPENAI_BASE_URL`、`OPENAI_API_KEY`、`RCB_MODEL`、`RCB_EFFORT`。密钥只放在环境里，命令会存档。没有自由外网。网关对所有角色共用一份响应预算，按完成的推理请求计数。临近有效时间或进入预留额度时，向 Chat Completions、Responses、Messages 请求加入收尾提示，耗尽后返回 429。缩小 `--max-turns` 时同步调低 `--report-reserve`，后者须小于前者。上游未提供完整 Token 时不会将其按零处理。
+1. 命令无占位符时自动追加 `--request PATH`，也可显式写 `--request '{request}'`。从该路径或 `CSB_AGENT_REQUEST` 加载 [csb-agent-request-v1](../../evaluation/agent_plugins/protocol.py)。按 `instructions_file` 读完整指令，`public_input_files` 相对 `workspace`，模型设置在 `options`。
+2. 智能体在工作区启动。独立源码目录和 Python 虚拟环境只读；使用专用目录，不要挂载整个仓库。通过 `tools.config_file` 加载 `csb-tools-v1`，按 `env_from` 从环境取值，启动 stdio MCP 并遵守 `disabled_tools`。不要复制或打印临时 MCP 配置。
+3. 读取 `OPENAI_BASE_URL`、`OPENAI_API_KEY`、`CSB_MODEL`、`CSB_EFFORT`。密钥只放在环境里，命令会存档。没有自由外网。网关对所有角色共用一份响应预算，按完成的推理请求计数。临近有效时间或进入预留额度时，向 Chat Completions、Responses、Messages 请求加入收尾提示，耗尽后返回 429。缩小 `--max-turns` 时同步调低 `--report-reserve`，后者须小于前者。上游未提供完整 Token 时不会将其按零处理。
 4. 等待科学作业结束，按 `submission_schema_file` 写好 `report/report.md` 和 `report/results.json`，成功退出（代码 0）。仅打印答案不算交付。第三方科研会话暂不支持断点恢复。
 
-可选：每行向标准输出打印一个 `rcb-agent-event-v1` JSON，包含 `run_id`、`agent_id`、`event_id`、`event`（`message`、`usage` 或 `error`）及对应的 `text`、`model` 或 `usage`，参见[示例](sciagent_adapter.py)。自报用量与网关统计分开处理。
+可选：每行向标准输出打印一个 `csb-agent-event-v1` JSON，包含 `run_id`、`agent_id`、`event_id`、`event`（`message`、`usage` 或 `error`）及对应的 `text`、`model` 或 `usage`，参见[示例](sciagent_adapter.py)。自报用量与网关统计分开处理。
 
 ## 批量评估配置（可选）
 
-使用通用 CLI 时，在已有任务列表旁添加以下 YAML 配置。未指定 `model_budget_enforcement` 时采用 `agent_cooperative`；主实验启动脚本使用 `gateway`。
+使用通用 CLI 时，在已有任务列表旁添加以下 YAML 配置。未指定 `model_budget_enforcement` 时采用 `agent_cooperative`；主实验启动脚本使用 `gateway`。由于服务商可能不返回用量，网关不接受总量上限 `max_tokens`。仅在适配器自行执行该上限时使用 `agent_cooperative` 并设置此项。标准请求的 `model_budget` 也会将 `context_window_tokens` 和 `auto_compact_token_limit` 传给适配器。
 
 ```yaml
 agents: [my_lab]

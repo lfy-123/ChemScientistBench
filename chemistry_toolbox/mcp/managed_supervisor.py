@@ -6,7 +6,7 @@ from pathlib import Path
 
 from chemistry_toolbox.src.recovery_io import atomic_json, file_lock, process_identity
 from .execution_store import ExecutionStore
-from .job_supervisor import supervise
+from .job_supervisor import _now, supervise
 
 
 def main(spec_path):
@@ -36,7 +36,8 @@ def main(spec_path):
                 return 75
             store.put_record("launch_claim", job_id, {"launch_token": spec["launch_token"], "identity": identity}, immutable=True)
             registered = store.record_job_state(job_id, "running", expected_snapshot=row,
-                state_payload={"supervisor_identity": identity, "reason": None, "survivors": []})
+                state_payload={"supervisor_identity": identity, "reason": None, "survivors": [],
+                               "status": {"started_at": _now(), "status": "running", "job_id": job_id}})
             if registered.get("supervisor_identity") == identity and registered["state"] == "running":
                 return supervise(spec_path)
         return 75

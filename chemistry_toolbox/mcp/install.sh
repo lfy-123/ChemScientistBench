@@ -2,20 +2,26 @@
 set -euo pipefail
 
 SCRIPT_PATH="$(readlink -f "${BASH_SOURCE[0]}")"
-ROOT_DIR="$(cd "$(dirname "$SCRIPT_PATH")/.." && pwd)"
-PYTHON_BIN="${RESEARCHCHEM_INSTALL_PYTHON:-python}"
+ROOT_DIR="$(cd "$(dirname "$SCRIPT_PATH")/../.." && pwd)"
+PYTHON_BIN="${CSB_INSTALL_PYTHON:-python}"
 WITH_CHEMISTRY=0
+INSTALL_PACKAGE=1
 INSTALLER_ARGS=()
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
+    --dry-run|--uninstall)
+      INSTALL_PACKAGE=0
+      INSTALLER_ARGS+=("$1")
+      shift
+      ;;
     --with-chemistry-deps)
       WITH_CHEMISTRY=1
       shift
       ;;
     -h|--help)
       cat <<'EOF'
-Install the portable ResearchChem MCP tool package and configure Agent CLIs.
+Install the portable ChemScientistBench MCP tool package and configure Agent CLIs.
 
 Usage:
   bash install.sh [--with-chemistry-deps] [installer options]
@@ -28,7 +34,7 @@ Examples:
 
 Important installer options passed through:
   --agent all|codex|claude|opencode   Repeatable; default all installed Agents.
-  --name NAME                         MCP server name; default researchchem-tools.
+  --name NAME                         MCP server name; default csb-tools.
   --workspace PATH                    Optional fixed workspace; default Agent process cwd.
   --python PATH                       Python used to start the installed MCP server.
   --scope local|project|user          Claude/OpenCode scope; default user.
@@ -36,7 +42,7 @@ Important installer options passed through:
   --uninstall                         Remove Agent MCP registrations.
   --dry-run                           Print config changes without applying them.
 
-Set RESEARCHCHEM_INSTALL_PYTHON to choose the Python used for pip installation.
+Set CSB_INSTALL_PYTHON to choose the Python used for pip installation.
 EOF
       exit 0
       ;;
@@ -47,12 +53,14 @@ EOF
   esac
 done
 
-PACKAGE_SPEC="${ROOT_DIR}/.."
+PACKAGE_SPEC="$ROOT_DIR"
 if [[ "$WITH_CHEMISTRY" -eq 1 ]]; then
-  PACKAGE_SPEC="$ROOT_DIR[chemistry]"
+  PACKAGE_SPEC="${ROOT_DIR}[chemistry]"
 fi
 
-echo "Installing Python package: $PACKAGE_SPEC"
-"$PYTHON_BIN" -m pip install "$PACKAGE_SPEC"
+if [[ "$INSTALL_PACKAGE" -eq 1 ]]; then
+  echo "Installing Python package: $PACKAGE_SPEC"
+  "$PYTHON_BIN" -m pip install -e "$PACKAGE_SPEC"
+fi
 
-exec "$PYTHON_BIN" -m chemistry_toolbox.mcp.installer "${INSTALLER_ARGS[@]}"
+exec "$PYTHON_BIN" "$ROOT_DIR/chemistry_toolbox/mcp/installer.py" "${INSTALLER_ARGS[@]}"

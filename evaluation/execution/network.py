@@ -2,6 +2,7 @@
 from urllib.parse import urlsplit
 
 from chemistry_toolbox.src.network_gateway import Gateway
+from chemistry_toolbox.src.research_time import NATIVE_BUDGET_AGENTS
 from .recovery import runner_store
 
 
@@ -21,7 +22,8 @@ def prepare(runner):
         refresh_usage(runner, force=True)
         store = runner_store(runner)
         # The CLI may issue its next request before flushing the native log.
-        used = max(store.usage()['turns'], initial_responses + len(gateway.completed_responses))
+        completed = initial_responses + len(gateway.completed_responses)
+        used = max(store.usage()['turns'], completed)
         from chemistry_toolbox.src.research_time import snapshot, TimingUnavailable
         try:
             timing = snapshot(store, cached=True)
@@ -31,30 +33,38 @@ def prepare(runner):
             return 'timing_unavailable'
         if used >= runner.max_turns:
             return False
+        # Native logs may already include a block from an in-flight response.
+        if completed + len(gateway.pending_responses) >= runner.max_turns:
+            return 'pending'
         if due(runner, used, timing=timing) and not store.get_record('reporting', 'active'):
             return 'reporting'
         return True
+
+    # Only a recoverable session has a controller to resume it for reporting.
+    budget = {}
+    if kind in NATIVE_BUDGET_AGENTS and runner.recovery_enabled:
+        budget = {'request_allowed': request_allowed}
+    elif kind in NATIVE_BUDGET_AGENTS or (
+            kind == 'external' and runner.agent['model_budget_enforcement'] == 'gateway'):
+        from ..agent_plugins.budget import ExternalBudget
+        budget = {'external_budget': ExternalBudget(runner)}
 
     if kind == 'codex':
         transport = getattr(runner, '_codex_history_transport', None)
         runner._network_model_url = gateway.model(transport.base_url if transport else runner.codex_base_url,
             codex_request_log=runner_store(runner).directory / 'codex_namespace_requests.jsonl', event_log=event_log,
-            request_allowed=request_allowed)
+            **budget)
     elif kind == 'claude':
         runner._network_env['ANTHROPIC_BASE_URL'] = gateway.model(env.get('ANTHROPIC_BASE_URL', 'https://api.anthropic.com'), event_log=event_log,
-            request_allowed=request_allowed)
+            **budget)
     elif kind == 'antigravity':
         from .antigravity_adapter import request_policy
         runner._network_env['GOOGLE_GEMINI_BASE_URL'] = gateway.model(env['GOOGLE_GEMINI_BASE_URL'], event_log=event_log,
-            request_allowed=request_allowed, request_transform=lambda path, body: request_policy(runner, path, body))
+            request_transform=lambda path, body: request_policy(runner, path, body), **budget)
     elif kind == 'external':
-        budget = None
-        if runner.agent['model_budget_enforcement'] == 'gateway':
-            from ..agent_plugins.budget import ExternalBudget
-            budget = ExternalBudget(runner)
         for key, value in env.items():
             if key.endswith('_BASE_URL') and value.startswith(('http://', 'https://')):
-                runner._network_env[key] = gateway.model(value, event_log=event_log, external_budget=budget)
+                runner._network_env[key] = gateway.model(value, event_log=event_log, **budget)
     elif kind == 'opencode':
         from evaluation.settings import OPENCODE_BASE_URL
         runner._network_model_url = gateway.model(OPENCODE_BASE_URL, event_log=event_log)

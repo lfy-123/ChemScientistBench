@@ -2,7 +2,7 @@
 # Only the standalone ORCA driver is used; install the reviewed source plus local patch.
 set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-target="${RESEARCHCHEMBENCH_SOFTWARE_ROOT:-$root/.cache/software}/installations/pyfrag/2019"
+target="${CSB_SOFTWARE_ROOT:-$root/.cache/software}/installations/pyfrag/2019"
 [[ -x "$target/bin/pyfrag-orca" ]] && exit 0
 mkdir -p "$(dirname "$target")"
 stage="$(mktemp -d "$target.XXXXXX")"
@@ -14,7 +14,7 @@ echo "ea0da24b14f1abd67cd4f566273982915c1bcbab05283200bc0f0d64c295b4cc  $stage/s
 patch -s -d "$stage/source" -p1 < "$root/chemistry_toolbox/patches/pyfrag-v1.0.0-python3-orca6.patch"
 cat > "$stage/bin/pyfrag-orca" <<'SH'
 #!/usr/bin/env bash
-exec "${CHEMGRAPH_PYFRAG_PYTHON:-python3}" "$(dirname "$0")/../source/host/standalone/orca/pyfrag.py" "$@"
+exec "${CSB_PYFRAG_PYTHON:-python3}" "$(dirname "$0")/../source/host/standalone/orca/pyfrag.py" "$@"
 SH
 chmod +x "$stage/bin/pyfrag-orca"
 mv -T "$stage" "$target"

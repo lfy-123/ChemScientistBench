@@ -17,8 +17,8 @@ def main(argv=None):
     parser.add_argument("--resume", action="store_true")
     parser.add_argument("--publish", action="store_true", help="Publish this score to the original run")
     args = parser.parse_args(argv)
-    if args.archive and not args.output_dir:
-        parser.error("--archive requires --output-dir to keep the archive read-only")
+    if args.archive and (args.publish or not args.output_dir or args.output_dir.resolve().is_relative_to(args.archive.resolve())):
+        parser.error("--archive requires an external --output-dir and cannot be combined with --publish")
     result = score_workspace(args.archive / "workspace" if args.archive else args.workspace,
         rules_root=args.rules or (args.archive / "task_snapshot" if args.archive else None),
         output_dir=args.output_dir, evidence_index=open_archive(args.archive) if args.archive else None,

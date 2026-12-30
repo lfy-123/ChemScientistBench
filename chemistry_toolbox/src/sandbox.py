@@ -14,19 +14,29 @@ import uuid
 
 PROJECT = Path(__file__).resolve().parents[2]
 # This file is also run as a standalone launcher outside the package.
-SOFTWARE_ROOT = (PROJECT / Path(os.environ.get('RESEARCHCHEMBENCH_SOFTWARE_ROOT') or '.cache/software').expanduser()).resolve()
+SOFTWARE_ROOT = (PROJECT / Path(os.environ.get('CSB_SOFTWARE_ROOT') or '.cache/software').expanduser()).resolve()
 RUNSC = SOFTWARE_ROOT / 'shared/gvisor/release-20261102.0/runsc'
-STATE = Path('/tmp') / f'rcb-runsc-{os.getuid()}'
+STATE = Path('/tmp') / f'csb-runsc-{os.getuid()}'
 BASE_ENV = ('PATH', 'LANG', 'LC_ALL', 'LC_CTYPE', 'TZ', 'SSL_CERT_FILE', 'SSL_CERT_DIR',
             'HTTP_PROXY', 'HTTPS_PROXY', 'ALL_PROXY', 'NO_PROXY',
             'http_proxy', 'https_proxy', 'all_proxy', 'no_proxy')
+JOB_SETTINGS = {
+    'CSB_ROOT', 'CSB_ENV_ROOT', 'CSB_FRAMEWORK_ENV', 'CSB_SOFTWARE_ROOT', 'CSB_MODEL_CACHE',
+    'CSB_RUNTIME_CACHE', 'CSB_WORKSPACE', 'CSB_RUN_ID', 'CSB_EXECUTION_MODE', 'CSB_RECOVERY_ENABLED',
+    'CSB_AVAILABLE_CPU_CORES', 'CSB_AVAILABLE_GPU_COUNT', 'CSB_AVAILABLE_MEMORY_MB',
+    'CSB_GLOBAL_RESOURCE_ALLOCATION_ROOT', 'CSB_COMPUTE_ACTION_TIMEOUT_SECONDS',
+    'CSB_FAST_ACTION_TIMEOUT_SECONDS', 'CSB_UNBOUNDED_NATIVE_SOFTWARE_IDS', 'CSB_JOB_WAIT_MODE',
+    'CSB_JOB_EVENT_SETTLE_SECONDS', 'CSB_JOB_EVENT_MAX_BATCH_SECONDS', 'CSB_JOB_FAILURE_TAIL_CHARS',
+    'CSB_JOB_INTERNAL_POLL_INTERVAL_SECONDS', 'CSB_JOB_REVIEW_SECONDS', 'CSB_JOB_WAIT_HEARTBEAT_SECONDS',
+    'CSB_PUBCHEM_PROXY_URL', 'CSB_PUBCHEM_PROXY_MODE', 'CSB_PUBCHEM_NO_PROXY', 'CSB_PUBCHEM_RATE_STATE',
+}
 
 
 def child_environment(overrides):
     """Omitted frozen settings mean toolbox defaults, not shell overrides."""
     env = os.environ.copy()
     for key in ("JOB_WAIT_MODE", "RECOVERY_ENABLED"):
-        env.pop("RESEARCHCHEMBENCH_" + key, None)
+        env.pop("CSB_" + key, None)
     env.pop("JUDGE_API_KEY", None)
     env.update(overrides)
     return env
@@ -34,10 +44,10 @@ def child_environment(overrides):
 
 def agent_environment(env, kind):
     prefixes = {'claude': ('ANTHROPIC_', 'CLAUDE_', 'DISABLE_AUTOUPDATER', 'ENABLE_TOOL_SEARCH', 'MCP_TOOL_TIMEOUT'),
-                'codex': ('RCB_CODEX_', 'CODEX_'),
-                'antigravity': ('GEMINI_API_KEY', 'GOOGLE_GEMINI_BASE_URL', 'RCB_ANTIGRAVITY_HOME', 'AGY_CLI_AUTO_COMPACT_OVERRIDE'),
+                'codex': ('CSB_CODEX_', 'CODEX_'),
+                'antigravity': ('GEMINI_API_KEY', 'GOOGLE_GEMINI_BASE_URL', 'CSB_ANTIGRAVITY_HOME', 'AGY_CLI_AUTO_COMPACT_OVERRIDE'),
                 'opencode': ('OPENCODE_', 'OPENAI_')}.get(kind, ())
-    return {k: v for k, v in env.items() if k in BASE_ENV or k in {'RCB_AGENT_RUN_TOKEN', 'PYTHONUNBUFFERED'}
+    return {k: v for k, v in env.items() if k in BASE_ENV or k in {'CSB_AGENT_RUN_TOKEN', 'PYTHONUNBUFFERED'}
             or k.startswith(prefixes)}
 
 
@@ -75,19 +85,20 @@ def software_mounts():
 
 
 def calculation(argv, *, runtime, cwd=None, env=None, cpu_ids=(), writable=(), backend_id=None, network=False):
-    from chemistry_toolbox.src.runtime import runtime_environment
+    from chemistry_toolbox.src.runtime import WORKER_ENV, runtime_environment
     from chemistry_toolbox.src.recovery_io import control_directory
     env = env or os.environ
     runtime_values = runtime_environment(runtime)
     from chemistry_toolbox.src.catalog import backend_specs
     backend_keys = set(backend_specs()[backend_id].environment_variables) if backend_id else set()
-    keys = set(runtime_values) | set(BASE_ENV) | backend_keys | {'HOME', 'TMPDIR', 'LM_LICENSE_FILE', 'MLM_LICENSE_FILE',
+    keys = set(runtime_values) | set(BASE_ENV) | backend_keys | JOB_SETTINGS | WORKER_ENV | {
+            'HOME', 'TMPDIR', 'LM_LICENSE_FILE', 'MLM_LICENSE_FILE',
             'GAUSS_SCRDIR', 'MOLCAS_WORKDIR', 'PYTHONNOUSERSITE', 'MPLCONFIGDIR'}
-    guest_env = {k: v for k, v in env.items() if k in keys or k.startswith(('RESEARCHCHEM', 'OMP_', 'MKL_',
+    guest_env = {k: v for k, v in env.items() if k in keys or k.startswith(('OMP_', 'MKL_',
             'OPENBLAS_', 'NUMEXPR_', 'VECLIB_', 'OMPI_', 'PRTE_', 'CUDA_VISIBLE_', 'ROCR_VISIBLE_'))}
     guest_env.update({k: v for k, v in runtime_values.items() if k not in guest_env})
     guest_env.update(HOME='/tmp', TMPDIR='/tmp', XDG_CACHE_HOME='/tmp/cache',
-                     RESEARCHCHEMBENCH_RUNTIME_CACHE='/tmp/cache', PYTHONDONTWRITEBYTECODE='1')
+                     CSB_RUNTIME_CACHE='/tmp/cache', PYTHONDONTWRITEBYTECODE='1')
     for key in ('HOME', 'TMPDIR'):
         if env.get(key) and any(Path(env[key]).is_relative_to(Path(root)) for root in writable):
             guest_env[key] = env[key]
@@ -97,10 +108,10 @@ def calculation(argv, *, runtime, cwd=None, env=None, cpu_ids=(), writable=(), b
             guest_env.pop(key)
     mounts = software_mounts()
     if runtime == 'services':
-        rate = Path(env.get('RESEARCHCHEMBENCH_PUBCHEM_RATE_STATE', SOFTWARE_ROOT / 'state/pubchem/request_rate.state'))
+        rate = Path(env.get('CSB_PUBCHEM_RATE_STATE', SOFTWARE_ROOT / 'state/pubchem/request_rate.state'))
         rate.parent.mkdir(parents=True, exist_ok=True)
         rate.touch(exist_ok=True)
-        guest_env['RESEARCHCHEMBENCH_PUBCHEM_RATE_STATE'] = str(rate)
+        guest_env['CSB_PUBCHEM_RATE_STATE'] = str(rate)
         mounts.append((rate, True))
     if cwd:
         cwd = Path(cwd).resolve()
@@ -122,14 +133,14 @@ def calculation(argv, *, runtime, cwd=None, env=None, cpu_ids=(), writable=(), b
             raise ValueError('Gaussian scratch must belong to an explicitly writable job directory')
         scratch.mkdir(parents=True, exist_ok=True)
         guest_env['GAUSS_SCRDIR'] = '/scratch'
-    model_cache = Path(guest_env.get('RESEARCHCHEMBENCH_MODEL_CACHE') or PROJECT / '.cache/models')
+    model_cache = Path(guest_env.get('CSB_MODEL_CACHE') or PROJECT / '.cache/models')
     if model_cache.is_dir():
         mounts.append((model_cache, False))
-    workspace = env.get('RESEARCHCHEMBENCH_WORKSPACE') or env.get('RESEARCHCHEM_MCP_WORKSPACE')
-    control = control_directory(Path(workspace), env.get('RESEARCHCHEMBENCH_RUN_ID', 'sandbox')) if workspace else STATE / 'probes'
-    control = Path(env.get('RCB_SANDBOX_CONTROL_ROOT', control))
-    owner = env.get('RCB_JOB_LAUNCH_TOKEN', 'probes')
-    internet = env.get('RCB_AGENT_ALLOW_INTERNET', '0') == '1'
+    workspace = env.get('CSB_WORKSPACE') or env.get('CSB_MCP_WORKSPACE')
+    control = control_directory(Path(workspace), env.get('CSB_RUN_ID', 'sandbox')) if workspace else STATE / 'probes'
+    control = Path(env.get('CSB_SANDBOX_CONTROL_ROOT', control))
+    owner = env.get('CSB_JOB_LAUNCH_TOKEN', 'probes')
+    internet = env.get('CSB_AGENT_ALLOW_INTERNET', '0') == '1'
     gateway = None
     if network and not internet:
         from .network_gateway import Gateway, DATA_HOSTS
@@ -190,14 +201,14 @@ class Sandbox:
         bindings.sort(key=lambda m: (len(Path(m['destination']).parts), m['destination']))
         bindings = list({m['destination']: m for m in bindings}.values())
         guest_env = {'PATH': '/usr/sbin:/usr/bin:/bin', 'HOME': '/tmp', 'LANG': 'C.UTF-8',
-                     'PYTHONDONTWRITEBYTECODE': '1', **env, 'RCB_INSIDE_SANDBOX': '1'}
+                     'PYTHONDONTWRITEBYTECODE': '1', **env, 'CSB_INSIDE_SANDBOX': '1'}
         # runsc exposes the allocated host CPUs as guest CPUs 0..N-1.
         guest_cpus = ','.join(map(str, range(len(cpu_ids or os.sched_getaffinity(0)))))
-        for key in ('RESEARCHCHEM_WORKER_CPU_IDS', 'OMPI_MCA_hwloc_base_cpu_list', 'PRTE_MCA_hwloc_default_cpu_list'):
+        for key in ('CSB_WORKER_CPU_IDS', 'OMPI_MCA_hwloc_base_cpu_list', 'PRTE_MCA_hwloc_default_cpu_list'):
             if key in guest_env:
                 guest_env[key] = guest_cpus
         spec = {'ociVersion': '1.2.0', 'root': {'path': 'rootfs', 'readonly': True},
-                'hostname': 'rcb-sandbox', 'process': {'terminal': False, 'user': {'uid': 0, 'gid': 0},
+                'hostname': 'csb-sandbox', 'process': {'terminal': False, 'user': {'uid': 0, 'gid': 0},
                 'args': list(map(str, argv)), 'env': [f'{k}={v}' for k, v in guest_env.items()],
                 'cwd': str(cwd), 'noNewPrivileges': True,
                 'capabilities': {k: [] for k in ('bounding', 'effective', 'permitted', 'inheritable', 'ambient')}},
@@ -210,7 +221,7 @@ class Sandbox:
         self._write('launch.json', {'id': self.identity, 'state_root': str(STATE), 'compute': compute,
                                   'internet': internet, 'gateway': gateway is not None,
                                   'cpu_ids': list(cpu_ids) or sorted(os.sched_getaffinity(0)),
-                                  'owner_token': os.environ.get('RCB_JOB_LAUNCH_TOKEN', ''), 'host': socket.gethostname()})
+                                  'owner_token': os.environ.get('CSB_JOB_LAUNCH_TOKEN', ''), 'host': socket.gethostname()})
 
     def _write(self, name, value):
         path = self.directory / name
@@ -297,10 +308,10 @@ def main(directory):
                '--network=' + network, '--host-uds=' + ('open' if launch.get('gateway') else 'none'), '--ignore-cgroups=true',
                'run', '--bundle=' + str(sandbox.directory), sandbox.identity]
     if local_network:
-        setup = 'set -e\nip link set lo up\nip link add rcb0 type dummy\nip addr add 192.0.2.1/24 dev rcb0\nip link set rcb0 up\nexec "$@"'
-        prefix += ['--net', '/bin/sh', '-c', setup, 'rcb']
+        setup = 'set -e\nip link set lo up\nip link add csb0 type dummy\nip addr add 192.0.2.1/24 dev csb0\nip link set csb0 up\nexec "$@"'
+        prefix += ['--net', '/bin/sh', '-c', setup, 'csb']
     host_env = {k: os.environ[k] for k in BASE_ENV if k in os.environ}
-    host_env.update({k: os.environ[k] for k in ('RCB_JOB_LAUNCH_TOKEN', 'RCB_AGENT_RUN_TOKEN') if k in os.environ})
+    host_env.update({k: os.environ[k] for k in ('CSB_JOB_LAUNCH_TOKEN', 'CSB_AGENT_RUN_TOKEN') if k in os.environ})
     host_env['PATH'] = '/usr/sbin:/usr/bin:/bin'
     child = subprocess.Popen(['taskset', '-c', ','.join(map(str, launch['cpu_ids'])), *prefix, *runtime], env=host_env)
     try:

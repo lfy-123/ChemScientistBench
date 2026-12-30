@@ -28,7 +28,6 @@ class AgentRunRequest:
     workspace: Path
     instructions: str
     output_schema: dict[str, Any]
-    prompt_version: str
     timeout_seconds: int = 3600
     metadata: dict[str, Any] = field(default_factory=dict)
 
@@ -192,7 +191,7 @@ def _agent_usage_summary(bridge: ResponsesBridge | None, stdout_path: Path) -> d
     bridge_usage = bridge.usage_summary() if bridge is not None else {}
     if int(bridge_usage.get("total_tokens") or 0) > 0:
         return {"source": "responses_bridge", **bridge_usage}
-    return _codex_stdout_usage(stdout_path) or bridge_usage
+    return {**bridge_usage, **_codex_stdout_usage(stdout_path)}
 
 
 def agent_model_fields(agent_run: dict[str, Any] | None) -> dict[str, Any]:
@@ -407,6 +406,9 @@ class CliAgentHarness(AgentHarness):
                     "error_type": "agent_receipt_transport_fallback",
                     "message": f"Terminal message was invalid ({type(exc).__name__}); using the exact schema-valid Agent-written receipt, pending external validation.",
                 }
+            usage = _agent_usage_summary(bridge, stdout_path)
+            if bridge is not None:
+                self._check_provider_model(bridge)
             result = AgentRunResult(
                 status="succeeded",
                 response=response,
@@ -423,7 +425,7 @@ class CliAgentHarness(AgentHarness):
                 stderr_path=str(stderr_path),
                 final_message_path=str(final_path) if final_path.exists() else None,
                 tool_calls=bridge.tool_call_count if bridge is not None else 0,
-                usage=_agent_usage_summary(bridge, stdout_path),
+                usage=usage,
                 error=transport_error,
             )
             write_json(workspace / "agent_run.json", result.audit_record())
@@ -499,6 +501,15 @@ class CliAgentHarness(AgentHarness):
             final_path=workspace / "_final_message.txt",
             bridge=None,
         )
+
+    def _check_provider_model(self, bridge: ResponsesBridge) -> None:
+        accepted = {self.model.casefold(), *(name.casefold() for name in self.model_config.get("accepted_returned_models", []))}
+        returned = bridge.returned_models
+        if not returned or len(returned) != len(bridge.usage_records):
+            raise AgentExecutionError("Missing provider model ID", failure_class="model_mismatch", retryable=False)
+        if bridge.fallback_used or any(name.casefold() not in accepted for name in returned):
+            raise AgentExecutionError(f"Expected {self.model} without fallback, received {sorted(set(returned))}",
+                                      failure_class="model_mismatch", retryable=False)
 
     def _wait_for_process(self, process: subprocess.Popen[str], request: AgentRunRequest) -> int:
         """Wait for a CLI Agent while bounding a post-artifact hang.
@@ -707,7 +718,7 @@ class CliAgentHarness(AgentHarness):
                 failure_class="harness_isolation_unavailable",
                 retryable=False,
             )
-        root = Path(tempfile.mkdtemp(prefix="rcb-agent-rootfs-"))
+        root = Path(tempfile.mkdtemp(prefix="csb-agent-rootfs-"))
         helper = Path(__file__).with_name("namespace_exec.py").resolve()
         return (
             [
@@ -717,7 +728,7 @@ class CliAgentHarness(AgentHarness):
                 "--mount",
                 "--pid",
                 "--fork",
-                str(Path(os.sys.executable).resolve()),
+                os.sys.executable,
                 str(helper),
                 "--workspace",
                 str(workspace),
@@ -1049,7 +1060,7 @@ class CodexHarness(CliAgentHarness):
             if bridge is not None
             else str(self.model_config.get("base_url") or "").rstrip("/")
         )
-        provider = "rcb_pipeline"
+        provider = "csb_pipeline"
         command = [
             str(self.config.get("executable") or self.executable),
             "exec",

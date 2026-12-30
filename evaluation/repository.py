@@ -44,11 +44,14 @@ class TaskPackage:
 class TaskRepository:
     """Validated index keyed by ``(task_type, paper_id)``."""
 
-    def __init__(self, roots: Iterable[str | Path] | None = None):
+    def __init__(self, roots: Iterable[str | Path] | None = None, *, selected: set[tuple[str, str]] | None = None):
         self.source_kind = "explicit_repository" if roots is not None else None
-        self.roots = tuple(
-            dict.fromkeys(Path(root).expanduser().resolve() for root in (roots or TASK_ROOTS))
-        )
+        self._selected = selected
+        paths = [Path(root).expanduser() for root in (roots or TASK_ROOTS)]
+        for root in paths:
+            if root.is_symlink():
+                raise InvalidTaskPackageError(f"task_root_is_symlink:{root}")
+        self.roots = tuple(dict.fromkeys(root.resolve() for root in paths))
         self._index = self._build_index()
 
     def _candidate_directories(self) -> list[Path]:
@@ -56,8 +59,6 @@ class TaskRepository:
         for root in self.roots:
             if not root.exists():
                 continue
-            if root.is_symlink():
-                raise InvalidTaskPackageError(f"task_root_is_symlink:{root}")
             for task_type in TASK_TYPES:
                 mode_root = root / task_type
                 if not mode_root.is_dir():
@@ -65,7 +66,8 @@ class TaskRepository:
                 candidates.extend(
                     path.resolve()
                     for path in sorted(mode_root.iterdir())
-                    if path.is_dir() and not path.is_symlink()
+                    if (self._selected is None or (task_type, path.name) in self._selected)
+                    and path.is_dir() and not path.is_symlink()
                 )
         return candidates
 

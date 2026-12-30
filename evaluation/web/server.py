@@ -34,6 +34,7 @@ app.config["SEND_FILE_MAX_AGE_DEFAULT"] = 0
 app.json.sort_keys = False
 CORS(app)
 
+WEB_PRESETS = {key: preset for key, preset in AGENT_PRESETS.items() if preset["kind"] != "mock"}
 _ACTIVE_RUNNERS: dict[str, TaskRunner] = {}
 _ACTIVE_LOCK = threading.Lock()
 
@@ -51,7 +52,7 @@ def api_config():
             "icon": value.get("icon", ""),
             "logo": value.get("logo", ""),
         }
-        for key, value in AGENT_PRESETS.items()
+        for key, value in WEB_PRESETS.items()
     }
     return jsonify({"presets": presets})
 
@@ -120,7 +121,7 @@ def api_start_run():
         load_task_package(paper_id=paper_id, task_type=task_type)
     except (FileNotFoundError, TaskRepositoryError):
         return jsonify({"error": "Unknown task"}), 404
-    if agent_key not in AGENT_PRESETS:
+    if agent_key not in WEB_PRESETS:
         return jsonify({"error": "Unknown agent preset"}), 400
     runner = TaskRunner(paper_id, task_type=task_type, agent_key=agent_key)
     run_id = runner.run_async()

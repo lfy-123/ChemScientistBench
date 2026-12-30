@@ -8,8 +8,8 @@ from chemistry_toolbox.src.recovery_io import private_path
 
 
 WORKSPACE_ENV_NAMES = (
-    "RESEARCHCHEM_MCP_WORKSPACE",
-    "RESEARCHCHEMBENCH_WORKSPACE",
+    "CSB_MCP_WORKSPACE",
+    "CSB_WORKSPACE",
 )
 OUTPUT_ROOTS = ("outputs", "code", "report", "research", "tool_logs")
 RESERVED_FILES = {
@@ -39,7 +39,7 @@ def workspace_root() -> Path:
     )
     if not configured:
         raise RuntimeError(
-            "RESEARCHCHEM_MCP_WORKSPACE or RESEARCHCHEMBENCH_WORKSPACE must be "
+            "CSB_MCP_WORKSPACE or CSB_WORKSPACE must be "
             "set before calling chemistry tools"
         )
     root = Path(configured).expanduser().resolve()

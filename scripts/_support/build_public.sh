@@ -3,8 +3,8 @@
 set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 downloads="$root/.cache/downloads"
-kin="$RESEARCHCHEMBENCH_ENV_ROOT/kinetics-legacy"
-general="$RESEARCHCHEMBENCH_ENV_ROOT/general-modern-openmpi5"
+kin="$CSB_ENV_ROOT/kinetics-legacy"
+general="$CSB_ENV_ROOT/general-modern-openmpi5"
 export CC="$kin/bin/x86_64-conda-linux-gnu-gcc" FC="$kin/bin/x86_64-conda-linux-gnu-gfortran" CXX="$kin/bin/x86_64-conda-linux-gnu-g++"
 export PATH="$kin/bin:$PATH"
 jobs=$(nproc)

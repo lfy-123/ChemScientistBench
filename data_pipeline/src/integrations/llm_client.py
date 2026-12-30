@@ -33,7 +33,7 @@ def call_json_chat(
         "response_format": {"type": "json_object"},
         "messages": [
             {"role": "system", "content": system_prompt},
-            {"role": "user", "content": user_content},
+            {"role": "user", "content": "Return a single JSON object.\n\n" + user_content},
         ],
     }
     if max_tokens:

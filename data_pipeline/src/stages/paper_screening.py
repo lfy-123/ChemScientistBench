@@ -176,14 +176,14 @@ def screening_findings(value, index, *, inventory=None, toolbox=None):
 
 
 def screening_candidate(record):
-    packet = record.get("mechanism_asset_packet") or {}
+    packet = record.get("source_asset_packet") or {}
     if not packet.get("packet_hash"):
         raise ValueError("Stage04 evidence packet unavailable")
     binding = {k: record.get(k) for k in BINDING_FIELDS}
     return {"candidate_id": f"{record['paper_id']}_autonomous_research", "paper_id": record["paper_id"],
             "pipeline_mode": PIPELINE_MODE, "task_type": TASK_TYPE, "task_archetype": TASK_ARCHETYPE,
             "handoff_kind": "paper_sources_only", "screening_contract_version": VERSION,
-            "mechanism_asset_packet": packet, "stage03_binding": binding,
+            "source_asset_packet": packet, "stage03_binding": binding,
             "stage03_binding_hash": canonical_hash(binding), "stage04_packet_hash": packet["packet_hash"],
             "stage04_asset_manifest_hash": packet["asset_manifest_hash"],
             "evidence_packet_hash": (record.get("stage04_completeness") or {}).get("evidence_index_hash"),

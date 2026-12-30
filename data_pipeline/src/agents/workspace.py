@@ -72,12 +72,7 @@ def agent_recovery_context(result: Any) -> str | None:
         )
     final_value = getattr(result, "final_message_path", None)
     final_path = Path(final_value) if final_value else None
-    # A receipt transport mismatch means the previous final response is the
-    # defective object being recovered.  Re-injecting it gives the Agent an
-    # attractive but invalid template to copy (and can reintroduce retired
-    # fields such as ``audit_receipt_sha256``).  The existing workspace already
-    # contains the authoritative receipt/artifact, so keep the recovery
-    # context focused on the validation error and require a fresh readback.
+    # On receipt mismatch, re-read the authoritative file instead of copying the failed response.
     failure_class = str(getattr(result, "failure_class", "") or "").casefold()
     if failure_class == "agent_receipt_mismatch":
         sections.extend(
@@ -193,7 +188,7 @@ def directory_manifest(
                 }
             )
     return {
-        "format": "researchchembench.directory-manifest.v1",
+        "format": "chemscientistbench.directory-manifest.v1",
         "created_at": now_utc(),
         "root_name": root.name,
         "files": files,

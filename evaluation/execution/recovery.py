@@ -284,7 +284,7 @@ def restore_runner(cls, run_id, recovery_root, *, timeout_seconds=None, repair_h
             raise RunRecoveryError("configuration_hash_mismatch")
         from .agent_adapter import research_environment
         provider = research_environment(manifest["agent_kind"])
-        for variable, name in (("RCB_CODEX_MODEL", "codex_model"), ("RCB_CODEX_REASONING_EFFORT", "codex_reasoning_effort"), ("RCB_CODEX_BASE_URL", "codex_base_url")):
+        for variable, name in (("CSB_CODEX_MODEL", "codex_model"), ("CSB_CODEX_REASONING_EFFORT", "codex_reasoning_effort"), ("CSB_CODEX_BASE_URL", "codex_base_url")):
             if manifest.get("agent_kind") != "codex": break
             current_value = provider.get(variable) or os.environ.get(variable)
             if name == "codex_base_url" and current_value:
@@ -340,9 +340,7 @@ def restore_runner(cls, run_id, recovery_root, *, timeout_seconds=None, repair_h
                 store.put_record("attempt", attempt_id, {**attempt, "end_reason": "controller_interrupted", "reconciled_at": _now(), "interrupted": True})
         runner._restored = True
         runner._controller_lock = lock
-        runner._recovery_notice = "Resume this original session and run. Query saved submissions and jobs before further work. Infrastructure interruption does not authorize resubmission."
-        if resume_cancelled:
-            runner._recovery_notice += " The operator explicitly reopened this cancelled run. Saved cancelled or timed-out jobs remain terminal; inspect their artifacts before deciding whether a new computation is necessary."
+        runner._resumed_cancelled = resume_cancelled
         store.put_record("controller", "identity", process_identity(os.getpid()))
         if store.get_record("control", "current", {}).get("command") == "cancel":
             raise RunRecoveryError("run_cancelled")

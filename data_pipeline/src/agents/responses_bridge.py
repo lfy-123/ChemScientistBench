@@ -1254,6 +1254,7 @@ class ResponsesBridge(AbstractContextManager["ResponsesBridge"]):
         # Provider-returned model IDs are captured for the no-fallback audit.
         # They contain no credentials or endpoint data.
         self.returned_models: list[str] = []
+        self.fallback_used = False
         self.seen_tool_call_ids: set[str] = set()
         self.tool_call_count = 0
         self.reasoning_by_tool_call_id: dict[str, str] = {}
@@ -1286,7 +1287,7 @@ class ResponsesBridge(AbstractContextManager["ResponsesBridge"]):
                 body = json.dumps(
                     {
                         "object": "list",
-                        "data": [{"id": bridge.model, "object": "model", "owned_by": "rcb"}],
+                        "data": [{"id": bridge.model, "object": "model", "owned_by": "csb"}],
                     }
                 ).encode("utf-8")
                 self.send_response(200)
@@ -1374,7 +1375,7 @@ class ResponsesBridge(AbstractContextManager["ResponsesBridge"]):
             while not stop.wait(5.0):
                 self._touch_activity()
 
-        thread = threading.Thread(target=beat, name="rcb-bridge-heartbeat", daemon=True)
+        thread = threading.Thread(target=beat, name="csb-bridge-heartbeat", daemon=True)
         thread.start()
         return stop, thread
 
@@ -1451,7 +1452,7 @@ class ResponsesBridge(AbstractContextManager["ResponsesBridge"]):
             self.tool_call_count += len(calls)
             usage = terminal.get("usage") or {}
             self._trace_upstream_result({
-                "model": terminal.get("model"),
+                "model": terminal.get("model"), "fallback_used": terminal.get("fallback_used"),
                 "usage": {"prompt_tokens": usage.get("input_tokens", 0),
                           "completion_tokens": usage.get("output_tokens", 0),
                           "total_tokens": usage.get("total_tokens", 0),
@@ -1911,9 +1912,6 @@ class ResponsesBridge(AbstractContextManager["ResponsesBridge"]):
         request_summary: dict[str, Any] | None = None,
     ) -> None:
         # Stage06/07 use the file-first output directory as the trace anchor.
-        # The legacy structured-artifact path is not configured by either
-        # phase; retaining it here would make the old inline/compiler protocol
-        # appear to be an active completion route.
         trace_anchor = self.file_first_artifact_path
         choice = (result.get("choices") or [{}])[0]
         message = choice.get("message") or {}
@@ -1933,6 +1931,7 @@ class ResponsesBridge(AbstractContextManager["ResponsesBridge"]):
         }
         if request_summary:
             record["request"] = request_summary
+        self.fallback_used |= bool(result.get("fallback_used"))
         self.usage_records.append(dict(record["usage"]))
         if record.get("model_returned"):
             self.returned_models.append(str(record["model_returned"]))
@@ -1970,7 +1969,7 @@ class ResponsesBridge(AbstractContextManager["ResponsesBridge"]):
             "total_tokens": total,
             "model_returned": self.returned_models[-1] if self.returned_models else None,
             "models_returned": list(dict.fromkeys(self.returned_models)),
-            "fallback_used": False,
+            "fallback_used": self.fallback_used,
         }
 
     def _remember_reasoning_content(self, result: dict[str, Any]) -> None:

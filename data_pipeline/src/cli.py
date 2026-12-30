@@ -22,7 +22,7 @@ def _load_local_environment() -> None:
 
 def main(argv: list[str] | None = None) -> int:
     _load_local_environment()
-    parser = argparse.ArgumentParser(prog="chem-pipeline")
+    parser = argparse.ArgumentParser(prog="csb-pipeline")
     subparsers = parser.add_subparsers(dest="command", required=True)
 
     run_parser = subparsers.add_parser("run", help="Run the configured data pipeline")
@@ -176,7 +176,9 @@ def main(argv: list[str] | None = None) -> int:
     else:
         raise AssertionError(args.command)
     print(json.dumps(result, ensure_ascii=False, indent=2))
-    return int(args.command == "resume" and not args.dry_run and result["status"] != "completed")
+    if args.command == "run" or (args.command == "resume" and not args.dry_run):
+        return int(result["status"] != "completed")
+    return 0
 
 
 if __name__ == "__main__":

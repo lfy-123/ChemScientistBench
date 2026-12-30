@@ -4,8 +4,8 @@ set -euo pipefail
 SCRIPT_PATH="$(readlink -f "${BASH_SOURCE[0]}")"
 ROOT_DIR="$(cd "$(dirname "$SCRIPT_PATH")/../.." && pwd)"
 cd "$ROOT_DIR"
-ENV_ROOT="${RESEARCHCHEMBENCH_ENV_ROOT:-$ROOT_DIR/.cache/envs}"
-ENV_DIR="${RESEARCHCHEMBENCH_FRAMEWORK_ENV:-$ENV_ROOT/general-modern-openmpi5}"
+ENV_ROOT="${CSB_ENV_ROOT:-$ROOT_DIR/.cache/envs}"
+ENV_DIR="${CSB_FRAMEWORK_ENV:-$ENV_ROOT/general-modern-openmpi5}"
 MANAGER=""
 SKIP_VERIFY=0
 FROM_LOCK=0
@@ -83,7 +83,7 @@ if [[ ! -x "$ENV_DIR/bin/python" ]]; then
 fi
 
 PYTHON_BIN="$ENV_DIR/bin/python"
-export PYTHONNOUSERSITE=1 PIP_CONFIG_FILE=/dev/null PIP_INDEX_URL="${RCB_PIP_INDEX_URL:-https://pypi.org/simple}"
+export PYTHONNOUSERSITE=1 PIP_CONFIG_FILE=/dev/null PIP_INDEX_URL="${CSB_PIP_INDEX_URL:-https://pypi.org/simple}"
 unset PIP_EXTRA_INDEX_URL
 if ((FROM_LOCK)); then
   "$PYTHON_BIN" -m pip install --no-deps -r "$SPEC_DIR/requirements.txt"
@@ -98,12 +98,12 @@ fi
 export PATH="$ENV_DIR/bin:$PATH"
 export LD_LIBRARY_PATH="$ENV_DIR/lib:${LD_LIBRARY_PATH:-}"
 for command in \
-  researchchembench \
-  researchchembench-eval \
-  researchchem-mcp-server \
-  researchchem-mcp-install \
-  researchchem-tool \
-  researchchem-software; do
+  csb \
+  csb-eval \
+  csb-mcp-server \
+  csb-mcp-install \
+  csb-tool \
+  csb-software; do
   [[ -x "$ENV_DIR/bin/$command" ]] || {
     echo "Missing console entry point after project installation: $command" >&2
     exit 1
@@ -115,6 +115,6 @@ if [[ "$SKIP_VERIFY" -eq 1 ]]; then
   exit 0
 fi
 
-RESEARCHCHEM_TEST_PYTHON="$PYTHON_BIN" bash "$ROOT_DIR/chemistry_toolbox/scripts/run_toolbox_tests.sh"
+CSB_TEST_PYTHON="$PYTHON_BIN" bash "$ROOT_DIR/chemistry_toolbox/scripts/run_toolbox_tests.sh"
 
 echo "ChemScientistBench framework environment installed and verified: $ENV_DIR"

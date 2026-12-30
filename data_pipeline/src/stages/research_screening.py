@@ -29,7 +29,7 @@ def _call(model, stage, record, blocks, config, *, images=(), inventory=None, to
         payload["validation_findings"] = feedback
     raw, audit = model.call_json(
         namespace=f"{stage}_paper_" + ("review" if inventory is not None else "screening"),
-        record_id=record["paper_id"], prompt_version=VERSION,
+        record_id=record["paper_id"],
         system_prompt=REVIEW_PROMPT if inventory is not None else EXTRACTION_PROMPT,
         user_content=json.dumps(payload, ensure_ascii=False),
         max_tokens=int(config.get("research_max_tokens", 8192)),
@@ -49,7 +49,7 @@ def _call(model, stage, record, blocks, config, *, images=(), inventory=None, to
 def _save(root, records, run_id, stage):
     summary = {**record_header(run_id=run_id, stage=stage), "pipeline_mode": PIPELINE_MODE,
                "task_type": TASK_TYPE, "task_archetype": TASK_ARCHETYPE,
-               "implementation_version": VERSION, "papers": len(records),
+               "papers": len(records),
                "passed": sum(r.get("passed") is True for r in records),
                "decisions": decision_counts(records), "run_status": stage_run_status(records),
                "processing_errors": sum(r.get("processing_status") == "failed" for r in records)}
@@ -64,7 +64,11 @@ def _save(root, records, run_id, stage):
     return {"records": records, "summary": summary}
 
 
-def run_research_stage03(*, stage02_records, documents, config, model, workspace, run_id, on_result=None):
+STAGE03_FORWARD_DECISIONS = {"pass_author_computation_screening", "needs_deep_parse"}
+
+
+def run_stage03(*, stage02_records, documents, config, model, workspace, run_id, on_result=None):
+    assert_pipeline_contract(config, stage="Stage03")
     for record in stage02_records:
         assert_pipeline_contract(record, stage="Stage03 input")
 
@@ -78,8 +82,7 @@ def run_research_stage03(*, stage02_records, documents, config, model, workspace
                 raise ValueError("source evidence unavailable")
             screening, audit = _call(model, "stage03", record, blocks, config)
             findings = screening_findings(screening, {b["evidence_id"]: b for b in blocks})
-            # Keep historical decision enums for registry/Stage04 compatibility; no question is generated.
-            decision = ("pass_computational_question_candidate" if not findings and screening["decision"] == "pass"
+            decision = ("pass_author_computation_screening" if not findings and screening["decision"] == "pass"
                         else "reject_no_author_computational_reference" if not findings and screening["decision"] == "reject"
                         else "needs_deep_parse")
             result.update(processing_status="completed", decision=decision,
@@ -119,15 +122,12 @@ def run_research_stage03(*, stage02_records, documents, config, model, workspace
     records = ordered_parallel_map(dispatch, [r for r in stage02_records if r.get("passed") is True
                                            and r.get("author_performed_computation") is True],
                                    max_workers=int(config.get("workers", 1)))
-    return _save(workspace / "stage_03_proposed_mechanism_gate", records, run_id, "stage03")
+    return _save(workspace / "stage_03_paper_screening", records, run_id, "stage03")
 
 
-def run_research_stage05(*, stage04_records, documents, config, boundary_model, feasibility_model,
-                         workspace, run_id,
-                         on_boundary_result=None, on_feasibility_result=None, on_result=None,
-                         proposed_contracts=None):
-    if proposed_contracts:
-        raise ValueError("Stage05 accepts original paper evidence only; task proposals belong to Stage06")
+def run_stage05(*, stage04_records, documents, config, boundary_model, feasibility_model,
+                workspace, run_id, on_boundary_result=None, on_feasibility_result=None, on_result=None):
+    assert_pipeline_contract(config, stage="Stage05")
     toolbox = research_inventory()
     for record in stage04_records:
         assert_pipeline_contract(record, stage="Stage05 input")
@@ -208,7 +208,7 @@ def run_research_stage05(*, stage04_records, documents, config, boundary_model, 
 
     records = ordered_parallel_map(dispatch, [r for r in stage04_records if r.get("passed") is True],
                                    max_workers=int(config.get("workers", 1)))
-    root = workspace / "stage_05_mechanism_feasibility"
+    root = workspace / "stage_05_toolbox_feasibility"
     result = _save(root, records, run_id, "stage05")
     candidates = [r["candidate"] for r in records if r.get("candidate") and r.get("passed")]
     write_jsonl(root / "candidates.jsonl", candidates)

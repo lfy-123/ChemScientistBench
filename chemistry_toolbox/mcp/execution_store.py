@@ -110,7 +110,7 @@ class ExecutionStore:
 
     @classmethod
     def for_workspace(cls, *, run_id: str | None = None) -> "ExecutionStore":
-        value = run_id or os.environ.get("RESEARCHCHEMBENCH_RUN_ID") or "standalone"
+        value = run_id or os.environ.get("CSB_RUN_ID") or "standalone"
         return cls(workspace_root(), run_id=value)
 
     @classmethod

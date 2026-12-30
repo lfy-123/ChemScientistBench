@@ -14,7 +14,7 @@ IDLE_TIMEOUT_SECONDS = 60
 
 def scan_artifacts(workspace, directory):
     # Progress and the response live on node-local storage, not the filesystem under test.
-    with tempfile.TemporaryDirectory(prefix="rcb-artifact-index-", dir="/tmp") as temporary:
+    with tempfile.TemporaryDirectory(prefix="csb-artifact-index-", dir="/tmp") as temporary:
         temporary = Path(temporary)
         progress, response = temporary / "progress", temporary / "response.json"
         with (temporary / "stderr").open("w+") as errors:

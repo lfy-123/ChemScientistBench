@@ -25,6 +25,8 @@ def string_list(value):
 
 def validate_rubric(document):
     """Validate the single authored outcome rubric used by the judge."""
+    if not isinstance(document.get("scientific_requirements", ""), str):
+        raise ValueError("scientific_requirements must be a string")
     rules = document.get("rules")
     if not isinstance(rules, list) or not rules:
         raise ValueError("Expected nonempty rules")

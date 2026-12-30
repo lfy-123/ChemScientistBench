@@ -12,7 +12,7 @@ def normalize_agent_event(event, *, provider=None):
     """Keep the raw record at its source; normalize only observable fields."""
     if not isinstance(event, dict):
         return {"provider": "unknown", "kind": "unparsed", "raw": event}
-    if provider == "antigravity" or event.get("_rcb_provider") == "antigravity":
+    if provider == "antigravity" or event.get("_csb_provider") == "antigravity":
         from .antigravity_events import normalize_antigravity_event
         return normalize_antigravity_event(event)
     from ..agent_plugins.protocol import normalize_external_event
@@ -54,7 +54,7 @@ def normalize_agent_event(event, *, provider=None):
             metadata = state.get("metadata") if isinstance(state.get("metadata"), dict) else {}
             tool = str(part.get("tool", "unknown"))
             status = str(state.get("status") or "unknown")
-            value.update(kind="mcp_tool" if tool.startswith("researchchem_toolbox_") else "native_tool",
+            value.update(kind="mcp_tool" if tool.startswith("csb_toolbox_") else "native_tool",
                          tool=tool, call_id=part.get("callID"), status=status,
                          phase="completed" if status in {"completed", "error", "failed"} else "started",
                          arguments=state.get("input") or {}, result_preview=state.get("output", metadata.get("output")),
@@ -145,7 +145,7 @@ def load_agent_events(workspace):
             if any(a.get("session_id") == result.get("conversation_id") and a.get("message") == result.get("error")
                    and a.get("num_turns") == result.get("num_turns")
                    for a in meta.get("antigravity_terminal_adjustments", {}).values()):
-                record = {**record, "_rcb_historical_error": True}
+                record = {**record, "_csb_historical_error": True}
         value = normalize_agent_event(record, provider=provider)
         if value["kind"] == "session":
             session, invocation, turn = value.get("session_id"), invocation + 1, 0

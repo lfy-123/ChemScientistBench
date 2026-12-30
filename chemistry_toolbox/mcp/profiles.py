@@ -14,7 +14,7 @@ from chemistry_toolbox.src.paths import CONFIG_ROOT, PROJECT_ROOT
 from chemistry_toolbox.src.runtime import build_runtime_environment
 
 
-PROFILE_CONFIG_ENV = "RESEARCHCHEM_MCP_PROFILE_CONFIG"
+PROFILE_CONFIG_ENV = "CSB_MCP_PROFILE_CONFIG"
 DEFAULT_CONFIG_PATH = CONFIG_ROOT / "mcp_profiles.yaml"
 
 
@@ -124,10 +124,10 @@ def public_server_spec() -> dict[str, Any]:
     return {
         "runtime": runtime,
         "discovery_mode": "progressive",
-        "name": str(public.get("server_name") or "researchchem_toolbox"),
+        "name": str(public.get("server_name") or "csb_toolbox"),
         "description": str(
             public.get("description")
-            or "Complete ResearchChem catalog with progressive discovery"
+            or "Complete ChemScientistBench catalog with progressive discovery"
         ),
         "python": str(python),
         "command": [

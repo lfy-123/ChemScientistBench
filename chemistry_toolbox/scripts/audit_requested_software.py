@@ -14,6 +14,7 @@ import os
 import shutil
 import subprocess
 import sys
+import tempfile
 from collections import defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
@@ -32,8 +33,9 @@ for source_path in (SOURCE_ROOT, ROOT):
 from chemistry_toolbox.src.environment_layout import (  # noqa: E402
     resolve_configured_path,
     resolve_runtime_path,
+    software_root,
 )
-from chemistry_toolbox.src.paths import portable_report_value  # noqa: E402
+from chemistry_toolbox.src.paths import model_cache_root, portable_report_value, runtime_cache_root  # noqa: E402
 from chemistry_toolbox.src.runtime import (  # noqa: E402
     runtime_environment as configured_runtime_environment,
 )
@@ -130,16 +132,17 @@ print(json.dumps({"available": True, "version": version}))
     results: dict[str, Any] = {}
     for name in names:
         try:
-            completed = subprocess.run(
-                [str(python), "-c", code, name],
-                cwd=ROOT,
-                env={**os.environ, **environment},
-                text=True,
-                stdout=subprocess.PIPE,
-                stderr=subprocess.PIPE,
-                timeout=timeout,
-                check=False,
-            )
+            with tempfile.TemporaryDirectory(dir=runtime_cache_root()) as cwd:
+                completed = subprocess.run(
+                    [str(python), "-c", code, name],
+                    cwd=cwd,
+                    env={**os.environ, **environment},
+                    text=True,
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.PIPE,
+                    timeout=timeout,
+                    check=False,
+                )
             if completed.returncode == 0 and completed.stdout.strip():
                 results[name] = json.loads(completed.stdout.strip().splitlines()[-1])
                 continue
@@ -173,16 +176,17 @@ def run_smoke(
     if executable is None:
         return {"success": False, "error": f"command not found: {command[0]}"}
     try:
-        completed = subprocess.run(
-            [executable, *command[1:]],
-            cwd=ROOT,
-            env={**os.environ, **environment},
-            text=True,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
-            timeout=timeout,
-            check=False,
-        )
+        with tempfile.TemporaryDirectory(dir=runtime_cache_root()) as cwd:
+            completed = subprocess.run(
+                [executable, *command[1:]],
+                cwd=cwd,
+                env={**os.environ, **environment},
+                text=True,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                timeout=timeout,
+                check=False,
+            )
         return {
             "success": completed.returncode == 0,
             "returncode": completed.returncode,
@@ -213,6 +217,7 @@ def relative(path: str | Path | None) -> str:
 
 
 def audit(timeout: int) -> dict[str, Any]:
+    runtime_cache_root().mkdir(parents=True, exist_ok=True)
     inventory = read_yaml(INVENTORY).get("requested_software") or []
     runtimes = runtime_catalog()
     by_runtime: dict[str, list[dict[str, Any]]] = defaultdict(list)
@@ -239,11 +244,8 @@ def audit(timeout: int) -> dict[str, Any]:
             "name": name,
             "group": specification.get("group"),
             "conda_name": specification.get("conda_name"),
-            "environment": str(specification["environment"]),
-            "python": str(
-                specification.get("python")
-                or Path(str(specification["environment"])) / "bin" / "python"
-            ),
+            "environment": relative(runtime_path(specification)),
+            "python": relative(python),
             "python_exists": python.is_file(),
             "python_required": bool(modules),
             "modules": module_results,
@@ -332,8 +334,8 @@ def audit(timeout: int) -> dict[str, Any]:
     return {
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "project_root": str(ROOT),
-        "model_cache_root": ".model_cache",
-        "software_cache_root": ".software_cache",
+        "model_cache_root": relative(model_cache_root()),
+        "software_cache_root": relative(software_root()),
         "summary": {
             "total": len(records),
             "counts": dict(sorted(counts.items())),
@@ -368,7 +370,7 @@ def write_markdown(payload: dict[str, Any]) -> None:
         "",
         "## Directory Conventions",
         "",
-        "- Software and large binaries live only in versioned `.software_cache/` subdirectories; runtimes are declared in `chemistry_toolbox/config/mcp_profiles.yaml` or `chemistry_toolbox/config/auxiliary_environments.yaml`.",
+        f"- Software root: `{payload['software_cache_root']}`; runtimes are declared in `chemistry_toolbox/config/mcp_profiles.yaml` or `chemistry_toolbox/config/auxiliary_environments.yaml`.",
         "- Auxiliary runtimes provide dependency isolation, health checks, and later atomic adapters. They do not change the public MCP tool catalog or automatically orchestrate Agent workflows.",
         "",
     ]
@@ -425,7 +427,7 @@ def write_markdown(payload: dict[str, Any]) -> None:
         cache = []
         for value in item.get("cache_paths") or []:
             result = (verification.get("cache_paths") or {}).get(str(value), {})
-            cache.append(f"{value}={'present' if result.get('exists') else 'missing'}")
+            cache.append(f"{result['path']}={'present' if result.get('exists') else 'missing'}")
         if item.get("model_cache"):
             cache.append(f"model: {item['model_cache']} (explicit selection; no automatic download during calls)")
         cache_text = "<br>".join(cache) or "—"
@@ -461,7 +463,7 @@ def write_markdown(payload: dict[str, Any]) -> None:
         "## Replay Command",
         "",
         "```bash",
-        ".envs/general-modern-openmpi5/bin/python chemistry_toolbox/scripts/audit_requested_software.py",
+        ".cache/envs/general-modern-openmpi5/bin/python chemistry_toolbox/scripts/audit_requested_software.py",
         "```",
         "",
     ])
@@ -482,6 +484,7 @@ def main() -> int:
     if args.no_write:
         print(json.dumps(payload, ensure_ascii=False, indent=2))
     else:
+        JSON_OUTPUT.parent.mkdir(parents=True, exist_ok=True)
         JSON_OUTPUT.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         write_markdown(payload)
         print(MARKDOWN_OUTPUT)

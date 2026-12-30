@@ -570,7 +570,7 @@ def _conformers_crest(request: dict[str, Any]) -> dict[str, Any]:
     arguments.extend(["--T", str(cpu_cores)])
     completed = run_external(
         executable="crest",
-        environment_variable="CHEMGRAPH_CREST_COMMAND",
+        environment_variable="CSB_CREST_COMMAND",
         arguments=arguments,
         directory=directory,
         timeout_seconds=int(request.get("resource_limits", {}).get("walltime_seconds", 86400)),
@@ -887,7 +887,7 @@ def _acpype_run(arguments: list[str], directory: Path, request: dict[str, Any]) 
         executable="acpype",
         arguments=arguments,
         directory=directory,
-        environment_variable="CHEMGRAPH_ACPYPE_COMMAND",
+        environment_variable="CSB_ACPYPE_COMMAND",
         timeout_seconds=max(1, walltime),
     )
     (directory / "stdout.log").write_text(completed["stdout"], encoding="utf-8")

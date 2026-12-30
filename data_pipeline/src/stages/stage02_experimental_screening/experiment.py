@@ -21,7 +21,6 @@ from src.contracts import (
 from src.core.concurrency import ordered_parallel_map
 from src.stages.stage02_experimental_screening.evidence import build_evidence_packet
 
-STAGE02_MECHANISM_VERSION = "author-computation-stage02/v2-general-chemistry-20261023"
 EXPERIMENTAL_DECISIONS = {
     "experimental_only",
     "experiment_led_hybrid",
@@ -122,7 +121,6 @@ _ARTICLE_TYPE_RE = re.compile(
     r"^\s*(?:review|perspective|editorial|commentary|correction|erratum|corrigendum|retraction)\b",
     re.IGNORECASE,
 )
-
 
 
 def _split_evidence_sentences(text: str) -> list[str]:
@@ -516,16 +514,6 @@ def run_experimental_stage02(
                 if _DIRECT_AUTHOR_COMPUTATION_RE.search(str(block.get("text") or ""))
             ]
             deterministic_scan = _deterministic_computation_scan(blocks)
-            mechanism_cue_rows = [
-                block
-                for block in blocks
-                if block.get("mechanism_cue") is True and not _is_reference_block(block)
-            ]
-            mechanism_caption_rows = [
-                block
-                for block in mechanism_cue_rows
-                if block.get("mechanism_evidence_role") == "mechanism_scheme_caption"
-            ]
             model_response: dict[str, Any] = {}
             verification_response: dict[str, Any] = {}
             article_role_reconciliation = "not_run"
@@ -552,8 +540,7 @@ def run_experimental_stage02(
                 model_response, model_audit = model.call_json(
                     namespace="stage02_experiment_type",
                     record_id=paper_id,
-                    prompt_version=STAGE02_MECHANISM_VERSION,
-                    system_prompt=_SYSTEM_PROMPT,
+                    system_prompt=CLASSIFY_PROMPT,
                     user_content=json.dumps(
                         {
                             "paper": {
@@ -591,8 +578,7 @@ def run_experimental_stage02(
                     verification_response, verification_audit = model.call_json(
                         namespace="stage02_experiment_type_verifier",
                         record_id=paper_id,
-                        prompt_version=f"{STAGE02_MECHANISM_VERSION}-verifier",
-                        system_prompt=_VERIFIER_SYSTEM_PROMPT,
+                        system_prompt=VERIFY_PROMPT,
                         user_content=json.dumps(
                             {
                                 "paper": {
@@ -735,25 +721,6 @@ def run_experimental_stage02(
                 "passed": passed,
                 "processing_status": "completed",
                 "author_performed_computation": author_present,
-                "mechanism_route_cue": {
-                    "status": "cues_present" if mechanism_cue_rows else "no_cues_detected",
-                    "caption_only": bool(mechanism_cue_rows)
-                    and len(mechanism_cue_rows) == len(mechanism_caption_rows),
-                    "evidence_ids": [
-                        str(row["evidence_id"])
-                        for row in mechanism_cue_rows[:24]
-                        if row.get("evidence_id")
-                    ],
-                    "scheme_labels": list(
-                        dict.fromkeys(
-                            str(row["scheme_label"])
-                            for row in mechanism_caption_rows
-                            if row.get("scheme_label")
-                        )
-                    ),
-                    "advisory_only": True,
-                },
-                "downstream_route_hint": "author_computation_grounded_research",
                 "experimental_evidence_ids": sorted(experimental_ids & valid_ids)[:24],
                 "computational_evidence_ids": sorted(computational_ids & valid_ids)[:24],
                 "deterministic_computational_evidence_ids": [
@@ -774,7 +741,6 @@ def run_experimental_stage02(
                 "confidence_reasons": confidence_reasons,
                 "model_audit": audit,
                 "deterministic_stage02_audit": deterministic_audit,
-                "stage02_contract_version": STAGE02_MECHANISM_VERSION,
             }
             if on_result:
                 on_result(paper, record)
@@ -812,7 +778,6 @@ def run_experimental_stage02(
         "pipeline_mode": PIPELINE_MODE,
         "task_type": TASK_TYPE,
         "task_archetype": TASK_ARCHETYPE,
-        "implementation": STAGE02_MECHANISM_VERSION,
         "input_papers": len(papers),
         "eligible_papers": len(eligible),
         "papers": len(records),
@@ -879,7 +844,7 @@ def run_experimental_stage02(
     return {"records": records, "summary": summary}
 
 
-_SYSTEM_PROMPT = """You classify study modes for a computational chemistry benchmark.
+CLASSIFY_PROMPT = """You classify study modes for a computational chemistry benchmark.
 Return JSON only with decision, article_role, author_performed_computation, physical_experiment_is_central,
 computational_evidence_ids, experimental_evidence_ids, confidence, and rationale. decision must be exactly one
 of experimental_only, experiment_led_hybrid, non_experimental_article, uncertain; article_role must be
@@ -914,7 +879,7 @@ original_research in that case.
 """
 
 
-_VERIFIER_SYSTEM_PROMPT = """You are an independent evidence verifier for a chemistry-paper study-mode decision.
+VERIFY_PROMPT = """You are an independent evidence verifier for a chemistry-paper study-mode decision.
 Return JSON only with verified_decision, article_role, physical_experiment_is_central,
 author_performed_computation, verified_evidence_ids, contradictory_evidence_ids, confidence, and rationale.
 verified_decision must be exactly one of experimental_only, experiment_led_hybrid,

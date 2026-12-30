@@ -109,9 +109,13 @@ class Blind:
             names.add('codex_gpt61_high')
         # Do not treat a CLI name or a scientific model field as the language model.
         self.names = sorted({n for n in names if n}, key=len, reverse=True)
-        self.pattern = re.compile('|'.join(map(re.escape, self.names)) or r'(?!)', re.I)
-        self.needles = [n.lower().encode() for n in self.names] + [
-            self.workspace.lower().encode(), b'configured_agent_model', b'"agent_model"']
+        # Match whole identifiers. Short IDs like o3 must not erase O3 or HSO3.
+        labels = [f"(?-i:{n})" if re.fullmatch(r'[a-z]\d+', n) else re.escape(n) for n in self.names]
+        pattern = r'(?<![a-z0-9])(?:' + '|'.join(labels) + r')(?![a-z0-9])' if labels else r'(?!)'
+        self.pattern = re.compile(pattern, re.I)
+        self.byte_pattern = re.compile(pattern.encode(), re.I)
+        self.private = [self.workspace.lower().encode(), b'configured_agent_model', b'"agent_model"']
+        self.needles = [n.lower().encode() for n in self.names] + self.private
 
     def text(self, v):
         v = v.replace(self.workspace + '/', '').replace(self.workspace, '.')
@@ -131,7 +135,7 @@ class Blind:
 
     def contains(self, data):
         lower = data.lower()
-        return any(n in lower for n in self.needles)
+        return any(n in lower for n in self.private) or bool(self.byte_pattern.search(data))
 
     def filtered(self, data, name):
         if data.startswith(b'\x1f\x8b') and name.endswith(('.gz', '.tgz')):

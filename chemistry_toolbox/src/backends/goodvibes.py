@@ -436,7 +436,7 @@ def _run_once(
     compatibility = "--check" in arguments
     completed = run_external(
         executable=sys.executable if compatibility else "goodvibes",
-        environment_variable=None if compatibility else "CHEMGRAPH_GOODVIBES_COMMAND",
+        environment_variable=None if compatibility else "CSB_GOODVIBES_COMMAND",
         arguments=[
             *(["-m", "chemistry_toolbox.src.goodvibes_compat"] if compatibility else []),
             *(glob.escape(str(path)) for path in output_files),

@@ -149,7 +149,7 @@ class ResumeStateStore:
                     (input_fingerprint, _now(), current["work_item_id"]),
                 )
             if current and current["status"] in FINAL_STATUSES:
-                fast_reuse = os.environ.get("RCB_RESUME_FAST_FINAL_REUSE", "").strip().lower() in {
+                fast_reuse = os.environ.get("CSB_RESUME_FAST_FINAL_REUSE", "").strip().lower() in {
                     "1",
                     "true",
                     "yes",
@@ -688,9 +688,9 @@ class ResumeStateStore:
         # startup.  ``metadata`` still detects missing/truncated artifacts and
         # lets the stage itself validate newly consumed inputs; callers that
         # require content integrity can retain the default ``full`` mode.
-        validation_mode = os.environ.get("RCB_RESUME_ARTIFACT_VALIDATION", "full").strip().lower()
+        validation_mode = os.environ.get("CSB_RESUME_ARTIFACT_VALIDATION", "full").strip().lower()
         if validation_mode not in {"full", "metadata"}:
-            raise ValueError("RCB_RESUME_ARTIFACT_VALIDATION must be 'full' or 'metadata'")
+            raise ValueError("CSB_RESUME_ARTIFACT_VALIDATION must be 'full' or 'metadata'")
         work_item = connection.execute(
             "SELECT result_json FROM stage_work_items WHERE work_item_id=?",
             (work_item_id,),
@@ -805,11 +805,11 @@ class ResumeStateStore:
         connection.row_factory = sqlite3.Row
         connection.execute("PRAGMA foreign_keys=ON")
         connection.execute("PRAGMA busy_timeout=60000")
-        journal_mode = os.environ.get("RCB_RESUME_SQLITE_JOURNAL_MODE", "DELETE").upper()
+        journal_mode = os.environ.get("CSB_RESUME_SQLITE_JOURNAL_MODE", "DELETE").upper()
         if journal_mode not in {"DELETE", "TRUNCATE", "PERSIST", "WAL"}:
             connection.close()
             raise ValueError(
-                "RCB_RESUME_SQLITE_JOURNAL_MODE must be DELETE, TRUNCATE, PERSIST, or WAL"
+                "CSB_RESUME_SQLITE_JOURNAL_MODE must be DELETE, TRUNCATE, PERSIST, or WAL"
             )
         connection.execute(f"PRAGMA journal_mode={journal_mode}")
         connection.execute("PRAGMA synchronous=FULL")
@@ -830,22 +830,29 @@ class ResumeStateStore:
                 connection.close()
 
 
+def stage_cache_inputs() -> dict[str, Any]:
+    from src.core import role_boundaries
+    from src.stages import author_computation, paper_screening, research_evidence, research_screening
+    from src.stages.stage01_document_preparation import normalization
+    from src.stages.stage02_experimental_screening import evidence, experiment
+    from src.stages.stage04_mineru_normalization import stage as deep_normalization
+    screening = [sha256_file(module.__file__) for module in
+                 (paper_screening, research_evidence, research_screening, author_computation)]
+    return {
+        "stage01": sha256_file(normalization.__file__),
+        "stage02": [sha256_file(experiment.__file__), sha256_file(evidence.__file__)],
+        "stage03": screening,
+        "stage04": [sha256_file(deep_normalization.__file__), sha256_file(role_boundaries.__file__)],
+        "stage05": screening,
+    }
+
+
 def scientific_stage_fingerprints(config: dict[str, Any]) -> dict[str, str]:
     """Hash scientific semantics while excluding endpoints, credentials and concurrency."""
 
-    from src.prompts import (
-        STAGE02_EXPERIMENT_CLASSIFY_VERSION,
-        STAGE02_EXPERIMENT_VERIFY_VERSION,
-    )
-    from src.stages.stage01_document_preparation.normalization import (
-        DOCUMENT_NORMALIZATION_IMPLEMENTATION_VERSION,
-    )
-    from src.stages.stage02_experimental_screening.experiment import STAGE02_MECHANISM_VERSION
     from src.core.toolbox_scope import research_inventory
-    from src.stages.stage03_toolbox_resource_gate.stage import STAGE03_MECHANISM_VERSION
-    from src.stages.stage04_mineru_normalization.stage import STAGE04_MECHANISM_VERSION
-    from src.stages.stage05_mechanism_feasibility.stage import STAGE05_MECHANISM_VERSION
 
+    stage_inputs = stage_cache_inputs()
     pipeline_mode = str(config.get("pipeline_mode") or "")
     if pipeline_mode != "autonomous_research":
         raise ValueError("resume fingerprints require pipeline_mode=autonomous_research")
@@ -881,19 +888,7 @@ def scientific_stage_fingerprints(config: dict[str, Any]) -> dict[str, str]:
             payload["model"] = {"policy": "heterogeneous-screening-models/v1"}
         if stage == "stage05":
             payload["boundary_model"] = _scientific_model(stage_models["stage05_boundary_reviewer"])
-        payload["implementation"] = {
-            "stage01": DOCUMENT_NORMALIZATION_IMPLEMENTATION_VERSION,
-            "stage02": STAGE02_MECHANISM_VERSION,
-            "stage03": STAGE03_MECHANISM_VERSION,
-            "stage04": STAGE04_MECHANISM_VERSION,
-            "stage05": STAGE05_MECHANISM_VERSION,
-        }[stage]
-        if stage == "stage02":
-            payload["prompts"] = [
-                STAGE02_EXPERIMENT_CLASSIFY_VERSION,
-                STAGE02_EXPERIMENT_VERIFY_VERSION,
-                STAGE02_MECHANISM_VERSION,
-            ]
+        payload["implementation"] = stage_inputs[stage]
         if stage == "stage04":
             payload["mineru_config_hash"] = mineru_config_hash()
         if stage == "stage05":
@@ -903,7 +898,6 @@ def scientific_stage_fingerprints(config: dict[str, Any]) -> dict[str, str]:
         {
             "stage": "stage01_package",
             "config": _scientific_value((config.get("stage01") or {}).get("package") or {}),
-            "implementation": "stage01-paper-package-v2",
         }
     )
     for role in ("stage05_boundary_reviewer", "stage05_feasibility_judge"):
@@ -912,7 +906,7 @@ def scientific_stage_fingerprints(config: dict[str, Any]) -> dict[str, str]:
             "config": _scientific_value(config.get("stage05") or {}),
             "toolbox": toolbox_hash,
             "model": _scientific_model(stage_models[role]),
-            "prompt": STAGE05_MECHANISM_VERSION,
+            "implementation": stage_inputs["stage05"],
         })
     return output
 

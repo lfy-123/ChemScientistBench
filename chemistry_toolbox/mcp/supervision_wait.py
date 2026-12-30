@@ -1,11 +1,11 @@
-"""Drive identical supervision steps synchronously or without blocking MCP."""
+"""Drive supervision steps without blocking MCP."""
 from __future__ import annotations
 
-import time
 import threading
 from datetime import datetime
 
 import anyio
+from .response_policy import DEFAULT_PAGE_SIZE
 
 
 _CHECK_LIMITER = anyio.CapacityLimiter(4)
@@ -30,7 +30,8 @@ def due_reviews(running, now, deadlines, interval):
                 last = now
                 updates.append(("job_review", key, last))
             deadlines[key] = last + interval
-        if now >= deadlines[key]:
+        # Only mark reminders that fit on the first response page.
+        if now >= deadlines[key] and len(due) < DEFAULT_PAGE_SIZE:
             due.append({**identity, "elapsed_seconds": int(now - start)})
             updates.append(("job_review", key, None))
     if updates:
@@ -75,17 +76,6 @@ def _advance(steps):
         return False, next(steps)
     except StopIteration as done:
         return True, done.value
-
-
-def run_wait(steps, *, sleep_fn=time.sleep):
-    try:
-        while True:
-            finished, value = _advance(steps)
-            if finished:
-                return value
-            sleep_fn(value)
-    finally:
-        steps.close()
 
 
 class _AsyncSteps:

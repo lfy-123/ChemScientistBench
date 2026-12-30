@@ -31,11 +31,11 @@ def normalize_antigravity_event(event):
                          text=step.get("text_delta", ""), phase=phase, status=status, usage=step.get("usage"))
     elif kind == "result":
         result = event.get("result", {})
-        success = (result.get("status") == "SUCCESS" and not result.get("finished_reason")) or event.get("_rcb_historical_error", False)
+        success = (result.get("status") == "SUCCESS" and not result.get("finished_reason")) or event.get("_csb_historical_error", False)
         value.update(kind="turn", phase="completed" if success else "failed",
                      status="success" if success else "failed", error=result.get("error"),
                      session_id=result.get("conversation_id"), usage=result.get("usage"))
-        if event.get("_rcb_historical_error"):
+        if event.get("_csb_historical_error"):
             value["historical_cli_error"] = result.get("error")
             value["error"] = None
     elif event.get("type") == "error":

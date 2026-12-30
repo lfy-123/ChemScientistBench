@@ -1,9 +1,4 @@
-"""Dependency reconciliation for native proposed-mechanism resume state.
-
-This module operates only on work items already recorded by the current
-pipeline contract.  It intentionally does not import historical JSON/JSONL
-runs or project old checkpoint schemas into the new mechanism pipeline.
-"""
+"""Reconcile dependencies for work items recorded by this pipeline."""
 
 from __future__ import annotations
 
@@ -162,17 +157,11 @@ def reconcile_dependencies(
                 continue
             deep_docs = deep_documents_by_paper.get(paper_id, [])
             fingerprint = paper_input_fingerprint(row, deep_docs)
-            for stage in ("stage05_boundary_reviewer", "stage05_feasibility_judge", "stage05"):
-                _ensure_pending(
-                    store,
-                    batch_dir.name,
-                    stage,
-                    paper_id,
-                    None,
-                    fingerprints[stage],
-                    fingerprint,
-                    existing=current_item(stage, paper_id),
-                )
+            # Only Stage05 is scheduled; role results are recorded when each review runs.
+            _ensure_pending(
+                store, batch_dir.name, "stage05", paper_id, None, fingerprints["stage05"],
+                fingerprint, existing=current_item("stage05", paper_id),
+            )
 
     store.mark_blocked_by_missing_upstream(through_stage=stop_stage)
     summary = store.export_audit_files()

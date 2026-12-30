@@ -273,7 +273,7 @@ def _gromacs(action_id: str, request: dict[str, Any]) -> dict[str, Any]:
     mdp_path.write_text("\n".join(f"{key} = {value}" for key, value in mdp.items()) + "\n", encoding="utf-8")
     tpr = directory / "segment.tpr"
     grompp = run_external(
-        executable="gmx", environment_variable="CHEMGRAPH_GROMACS_COMMAND",
+        executable="gmx", environment_variable="CSB_GROMACS_COMMAND",
         arguments=["grompp", "-f", str(mdp_path), "-c", str(coordinates), "-p", str(topology), "-o", str(tpr), "-maxwarn", "0"],
         directory=directory,
         timeout_seconds=int(request.get("resource_limits", {}).get("walltime_seconds", 86400)),
@@ -285,7 +285,7 @@ def _gromacs(action_id: str, request: dict[str, Any]) -> dict[str, Any]:
     if grompp["returncode"] != 0:
         raise RuntimeError(f"gmx grompp failed: {grompp['stderr'][-2000:]}")
     mdrun = run_external(
-        executable="gmx", environment_variable="CHEMGRAPH_GROMACS_COMMAND",
+        executable="gmx", environment_variable="CSB_GROMACS_COMMAND",
         arguments=["mdrun", "-deffnm", "segment"], directory=directory,
         timeout_seconds=int(request.get("resource_limits", {}).get("walltime_seconds", 86400)),
     )
@@ -640,7 +640,7 @@ def _plumed(request: dict[str, Any]) -> dict[str, Any]:
             raise ValueError("trajectory_stride must be positive")
         arguments.extend(["--trajectory-stride", str(trajectory_stride)])
     completed = run_external(
-        executable="plumed", environment_variable="CHEMGRAPH_PLUMED_COMMAND",
+        executable="plumed", environment_variable="CSB_PLUMED_COMMAND",
         arguments=arguments,
         directory=directory,
         timeout_seconds=int(request.get("resource_limits", {}).get("walltime_seconds", 86400)),

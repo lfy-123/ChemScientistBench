@@ -47,6 +47,8 @@ def recover_one(result_path: Path, output: Path) -> dict:
     workspace = saved_workspace(result_path, previous)
     build_path = result_path.parents[1] / "stage_06_task_construction/build_results.jsonl"
     build = json.loads(build_path.read_text().splitlines()[-1])
+    if build.get("run_id") != previous["run_id"] or build.get("paper_id") != paper:
+        raise ValueError("Stage06 handoff and audit belong to different runs or papers")
     if build.get("decision") != "provisional_constructed" or build.get("handoff_ready") is not True:
         raise ValueError("Recovery requires a valid Stage06 handoff")
     candidate, source = Path(build["handoff_path"]), Path(build["source_snapshot_path"])
@@ -104,18 +106,40 @@ def recover_one(result_path: Path, output: Path) -> dict:
 
 def recover_batch(source: Path, output: Path) -> dict:
     preflight = preflight_release_validator()
-    source, output = source.absolute(), output.absolute()
+    source, output = source.resolve(), output.resolve()
     if source == output or source in output.parents or output in source.parents:
         raise ValueError("Recovery output must be separate from the original batch")
     if not (source / "papers").is_dir():
         raise ValueError("Expected the Stage06/07 batch output containing papers/")
+    batch = read_json(source / "batch_status.json")
+    cohort = set(batch["papers"]) - set(batch.get("pending_papers", []))
+    selection = source / "selection_manifest.json"
+    if selection.is_file():
+        cohort.intersection_update(read_json(selection)["selected_paper_ids"])
     output.mkdir(parents=True, exist_ok=False)
     write_json(output / "release_preflight.json", preflight)
-    records, papers = [], {}
-    for path in sorted((source / "papers").glob("*/task_modes/*/stage_07_task_audit/audit_results.jsonl")):
-        previous = json.loads(path.read_text().splitlines()[-1])
-        papers.setdefault(previous["paper_id"], {})[path.parents[1].name] = (path, previous)
-    for paper, modes in sorted(papers.items()):
+    records = []
+    for root in sorted((source / "papers").iterdir()):
+        paper = root.name
+        manifest = root / "historical_input_manifest.json"
+        if paper not in cohort or (root / "release_withdrawal.json").exists() or not manifest.is_file():
+            continue
+        current = read_json(manifest)
+        if current.get("paper_id") != paper or not current.get("run_id"):
+            continue
+        summary = root / "late_stage_run_summary.json"
+        if summary.is_file() and read_json(summary).get("stage07", {}).get("publication_status") == "withdrawn_by_user":
+            continue
+        modes = {}
+        for path in root.glob("task_modes/*/stage_07_task_audit/audit_results.jsonl"):
+            lines = path.read_text().splitlines()
+            if not lines:
+                continue
+            previous = json.loads(lines[-1])
+            mode = path.parents[1].name
+            if (previous.get("run_id") == current["run_id"] and previous.get("paper_id") == paper
+                    and previous.get("task_type") == mode):
+                modes[mode] = (path, previous)
         if not any(row.get("decision") == "technical_blocked" for _, row in modes.values()):
             continue
         rejected_partner = any(row.get("decision") in {"scientific_rejection", "rejected_scientific_unrepairable"}
@@ -131,7 +155,8 @@ def recover_batch(source: Path, output: Path) -> dict:
             release = assemble_paired_release(pair_roots={AR: core, MG: peer}, release_root=output / "release", paper_id=paper)
             if release["status"] != "passed":
                 raise ValueError("Paired re-audit required: " + "; ".join(release["findings"]))
-            recovered = [{**row, "task_type": mode, "publish_ready": True, "release_modes": [mode],
+            recovered = [{**row, "task_type": mode, "audited_task_path": str(core if mode == AR else peer),
+                          "publish_ready": True, "release_modes": [mode],
                           "release_report": {**release, "tasks": {mode: release["tasks"][mode]}}} for mode in MODES]
         except (OSError, ValueError, KeyError, jsonschema.ValidationError) as exc:
             recovered = [{"paper_id": paper, "task_type": mode,

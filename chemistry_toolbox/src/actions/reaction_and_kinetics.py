@@ -79,9 +79,8 @@ ACTION_SPECS = (
             "Calculate an equilibrium composition/state for an explicitly supplied mechanism and thermodynamic condition.",
             "EquilibriumResult",
             ("cantera",),
-            ("composition",),
-            ("mechanism",),
-            input_description="composition and optional mechanism Artifact",
+            ("composition", "mechanism"),
+            input_description="composition and a Cantera mechanism file or name",
         ),
     _action(
             "integrate_reaction_network",

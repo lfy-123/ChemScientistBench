@@ -8,7 +8,7 @@ from pathlib import Path
 
 TOOLBOX_ROOT = Path(__file__).resolve().parents[1]
 PROJECT_ROOT = TOOLBOX_ROOT.parent
-CACHE_ROOT_ENV = "RESEARCHCHEMBENCH_SOFTWARE_ROOT"
+CACHE_ROOT_ENV = "CSB_SOFTWARE_ROOT"
 LAYOUT_DIRECTORIES = (
     "documentation",
     "installations",

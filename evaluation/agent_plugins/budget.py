@@ -35,6 +35,8 @@ class ExternalBudget:
                     system = payload.get("system", "")
                     payload["system"] = ([{"type": "text", "text": note}, *system] if isinstance(system, list)
                                          else note + "\n" + system)
+                elif path.endswith((":generateContent", ":streamGenerateContent")):
+                    payload.setdefault("systemInstruction", {}).setdefault("parts", []).append({"text": note})
             self.pending += 1
 
     def finish(self, request_id, meter):

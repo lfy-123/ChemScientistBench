@@ -109,7 +109,7 @@ def _pubchem_rate_limit(settings: dict[str, Any]) -> None:
         return
     state_path = Path(
         os.environ.get(
-            "RESEARCHCHEMBENCH_PUBCHEM_RATE_STATE",
+            "CSB_PUBCHEM_RATE_STATE",
             str(software_root() / "state" / "pubchem" / "request_rate.state"),
         )
     )

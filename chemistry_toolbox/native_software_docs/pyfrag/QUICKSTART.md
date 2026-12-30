@@ -31,7 +31,7 @@ Output behavior: Runs one complex and two isolated-fragment ORCA single points p
 
 ## Native command template
 ```bash
-pyfrag-orca pyfrag.inp scratch
+pyfrag-orca pyfrag.inp .
 ```
 Run that command only inside a directory containing the exact referenced files. The toolbox resolves the executable itself; do not embed shell redirection, pipes, `cd`, or environment activation in `arguments`.
 
@@ -42,7 +42,7 @@ Run that command only inside a directory containing the exact referenced files. 
   "executable": "pyfrag-orca",
   "arguments": [
     "pyfrag.inp",
-    "scratch"
+    "."
   ],
   "staged_inputs": [
     {

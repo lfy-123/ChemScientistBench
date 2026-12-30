@@ -1274,7 +1274,7 @@ def list_analysis_runtimes(request: AnalysisRuntimeListRequest) -> dict[str, Any
                 "outputs, and use JobContext helpers whose names exactly match the declarations."
             ),
             "minimal_python_template": (
-                "from researchchem_job import JobContext\n"
+                "from csb_job import JobContext\n"
                 "ctx = JobContext.load()\n"
                 "# value = ctx.input('declared_input_name').read_text()\n"
                 "ctx.write_json('declared_json_output_name', result_payload)\n"

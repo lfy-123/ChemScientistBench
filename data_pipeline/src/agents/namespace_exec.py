@@ -31,6 +31,10 @@ def main() -> None:
     _prepare_root(root)
     _run(["mount", "--make-rprivate", "/"])
     _bind_read_only(Path("/usr"), root / "usr", recursive=True)
+    # An nvm installation lives outside /usr. Expose only the Node executable.
+    node = shutil.which("node")
+    if node:
+        _bind_read_only(Path(node).resolve(), root / "opt/csb-bin/node")
     # Keep the .js suffix so Node selects the ES-module loader.  Mounting the
     # shim at an extensionless path makes Node treat it as CommonJS and fail
     # before it can reach the local Codex endpoint.
@@ -58,7 +62,7 @@ def main() -> None:
     # package copies and exposes no paper data to public-only review contexts.
     renderer = _pdf_renderer_package()
     if renderer is not None:
-        _bind_read_only(renderer, root / "opt/rcb-python/pymupdf", recursive=True)
+        _bind_read_only(renderer, root / "opt/csb-python/pymupdf", recursive=True)
     _bind(workspace, root / "workspace")
     for path in _read_only_workspace_paths(workspace):
         _bind_read_only(
@@ -84,14 +88,14 @@ def main() -> None:
             "HOME": "/home/agent",
             "CODEX_HOME": "/home/agent/.codex",
             "TMPDIR": "/tmp",
-            "PATH": "/usr/local/bin:/usr/bin:/bin",
+            "PATH": "/opt/csb-bin:/usr/local/bin:/usr/bin:/bin",
             "PWD": "/workspace",
         }
     )
     for key in ("PYTHONPATH", "LD_LIBRARY_PATH", "CONDA_PREFIX", "CONDA_EXE"):
         environment.pop(key, None)
     if renderer is not None:
-        environment["PYTHONPATH"] = "/opt/rcb-python"
+        environment["PYTHONPATH"] = "/opt/csb-python"
     os.chroot(root)
     os.chdir("/workspace")
     os.execve(rewritten[0], rewritten, environment)

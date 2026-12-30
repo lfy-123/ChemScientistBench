@@ -92,7 +92,7 @@ def _run_attempt(runner):
             validate_session(runner)
         store.put_record("manager", "config", {"environment": {
             **runner._mcp_environment(),
-            "RESEARCHCHEMBENCH_GLOBAL_RESOURCE_ALLOCATION_ROOT": os.environ.get("RESEARCHCHEMBENCH_GLOBAL_RESOURCE_ALLOCATION_ROOT", str(store.directory.parent / ("host_" + __import__('socket').gethostname())))
+            "CSB_GLOBAL_RESOURCE_ALLOCATION_ROOT": os.environ.get("CSB_GLOBAL_RESOURCE_ALLOCATION_ROOT", str(store.directory.parent / ("host_" + __import__('socket').gethostname())))
         }}, immutable=True)
         manager = JobManager(runner.workspace, run_id=runner.run_id)
         reconciliation = manager.reconcile()
@@ -119,6 +119,10 @@ def _run_attempt(runner):
                 + "\nConfirmed job summary: "
                 + json.dumps(reconciliation["summary"])
                 + "\nRemaining effective research time (seconds): " + str(runner.remaining_run_timeout_seconds(timing=timing)))
+            if getattr(runner, "_resumed_cancelled", False):
+                runner._recovery_notice += (
+                    "\nThe operator explicitly reopened this cancelled run. Saved cancelled or timed-out jobs remain terminal; "
+                    "inspect their artifacts before deciding whether a new computation is necessary.")
             unavailable = [{"job_id": item["entity_id"], "diagnostic": item["result_diagnostic"]}
                            for item in reconciliation["results"] if item.get("result_diagnostic")]
             if unavailable:
@@ -184,7 +188,7 @@ def _run_attempt(runner):
         attempt.update(startup_status="started", process_started_at=time.time(), pid=runner.process.pid)
         store.put_record("attempt", runner.attempt_id, attempt)
         runner.process_group_id = runner.process.pid
-        store.put_record("agent", "identity", {**process_identity(runner.process.pid), "agent_token": runner._mcp_environment()["RCB_AGENT_RUN_TOKEN"]})
+        store.put_record("agent", "identity", {**process_identity(runner.process.pid), "agent_token": runner._mcp_environment()["CSB_AGENT_RUN_TOKEN"]})
         lines = queue.Queue()
         def reader():
             try:
@@ -540,6 +544,7 @@ def run_managed(runner):
                     return _run_attempt(runner)  # prechecks finalize without launching a provider
                 state.update(automatic_attempts=state.get("automatic_attempts", 0) + 1, next_retry_at=None)
                 store.put_record("resume", "state", state)
+                pending = False
                 runner._restored = True
                 runner._attempt_start_reason = "automatic_resume"
             result = _run_attempt(runner)
@@ -547,6 +552,8 @@ def run_managed(runner):
                 runner._attempt_start_reason = result['termination']
                 runner._restored = True
                 continue
+            if not getattr(runner, "_antigravity_compacting", False):
+                runner._resumed_cancelled = False
             if result['status'] == 'suspended_infrastructure' and result.get('termination') in {'reporting', 'completion_check', 'completion_pending'}:
                 runner._restored = True
                 runner._attempt_start_reason = result['termination']
@@ -602,4 +609,8 @@ def run_managed(runner):
         lock.release()
         runner._controller_lock = None
         from ..provenance.progress_snapshot import write_progress_snapshot
-        write_progress_snapshot(runner, force=True)
+        from chemistry_toolbox.src.research_time import close
+        try:
+            write_progress_snapshot(runner, force=True)
+        finally:
+            close(store)

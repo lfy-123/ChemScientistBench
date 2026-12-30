@@ -40,8 +40,8 @@ def main(argv: list[str] | None = None) -> int:
         "action_settings": {"max_records": 1},
         "resource_limits": {"cpu_cores": 1},
     }
-    with tempfile.TemporaryDirectory(prefix="researchchem-data-source-smoke-") as temporary:
-        os.environ["RESEARCHCHEMBENCH_WORKSPACE"] = temporary
+    with tempfile.TemporaryDirectory(prefix="csb-data-source-smoke-") as temporary:
+        os.environ["CSB_WORKSPACE"] = temporary
         started = time.monotonic()
         response = execute_action(action_id, request)
         result = response.get("result") or {}

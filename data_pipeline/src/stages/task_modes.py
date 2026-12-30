@@ -1,14 +1,7 @@
 """Paper-level accounting: both views must be ready before a paper can advance."""
 from pathlib import Path
+from src.stages.task_pair import PAIR_VERSION
 from src.contracts import TASK_MODES, TASK_TYPE, decision_counts, read_json, record_header, write_json, write_jsonl
-
-
-def selected_modes(config):
-    modes = config.get("output_modes", list(TASK_MODES))
-    if (not isinstance(modes, list) or not modes or any(m not in TASK_MODES for m in modes)
-            or len(set(modes)) != len(modes)):
-        raise ValueError("output_modes must be a nonempty unique list of supported task modes")
-    return [m for m in TASK_MODES if m in modes]
 
 
 def resume_workspaces_for_mode(workspaces, mode):
@@ -65,7 +58,7 @@ def aggregate_modes(results, *, stage, directory, workspace, run_id):
     counts = decision_counts(records)
     summary = {**record_header(run_id=run_id, stage=stage), "papers": len(records),
                "task_modes": list(results), "decisions": decision_counts(records),
-               "paper_ids": sorted(by_paper), "mode_generation_strategy": "shared-core-task-pair/v1-20261015",
+               "paper_ids": sorted(by_paper), "mode_generation_strategy": PAIR_VERSION,
                "provisional_constructed": counts.get("provisional_constructed", 0),
                "approved": counts.get("approved", 0),
                "approved_with_repairs": counts.get("approved_with_repairs", 0),
@@ -74,7 +67,6 @@ def aggregate_modes(results, *, stage, directory, workspace, run_id):
                "technical_blocked": sum(any(m.get("decision") == "technical_blocked" for m in r["mode_results"].values()) for r in records),
                "publish_ready": sum(bool(r.get("publish_ready")) for r in records),
                "ready_tasks": sum(len(r["release_modes"]) for r in records),
-               "partial_mode_papers": sum(bool(r["release_modes"]) and not r["all_modes_ready"] for r in records),
                "all_modes_ready": sum(r["all_modes_ready"] for r in records),
                "models_returned": sorted({m for r in records for m in r["models_returned"]}),
                "fallback_used": any(r["fallback_used"] for r in records),

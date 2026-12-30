@@ -126,7 +126,7 @@ class SandboxWorkerHandler(BaseHTTPRequestHandler):
                     HTTPStatus.OK,
                     {
                         "status": "success",
-                        "service": "researchchembench-sandbox-worker",
+                        "service": "chemscientistbench-sandbox-worker",
                         "pid": os.getpid(),
                         "job_root": str(self.server.job_root),
                     },
@@ -229,7 +229,7 @@ class SandboxWorkerHandler(BaseHTTPRequestHandler):
                 action_directory = self.server.action_root / action_id
                 (action_directory / "outputs").mkdir(parents=True, exist_ok=True)
                 environment = dict(envelope.get("environment") or {})
-                environment["RESEARCHCHEMBENCH_WORKSPACE"] = str(action_directory)
+                environment["CSB_WORKSPACE"] = str(action_directory)
                 envelope["environment"] = environment
                 completed = subprocess.run(
                     [sys.executable, "-m", "chemistry_toolbox.src.remote_worker_launcher"],
@@ -425,7 +425,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--host", default="0.0.0.0")
     parser.add_argument("--port", type=int, default=44773)
-    parser.add_argument("--job-root", type=Path, default=Path("/tmp/researchchembench/jobs"))
+    parser.add_argument("--job-root", type=Path, default=Path("/tmp/chemscientistbench/jobs"))
     args = parser.parse_args(argv)
     server = SandboxWorkerServer((args.host, args.port), args.job_root)
     try:

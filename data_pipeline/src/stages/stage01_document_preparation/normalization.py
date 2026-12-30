@@ -14,7 +14,6 @@ from src.integrations.pdf_fallback import fallback_pdf_to_tei
 from src.stages.stage01_document_preparation.assets.parser import parse_asset
 from src.stages.stage01_document_preparation.inventory import PAPER_METADATA_FIELDS
 
-DOCUMENT_NORMALIZATION_IMPLEMENTATION_VERSION = "document-normalization/optional-si-v1-20261013"
 STRUCTURED_NORMALIZATION_VERSION = "mineru-evidence/v2-20261014"
 
 _MECHANISM_CUE_RE = re.compile(

@@ -137,7 +137,7 @@ class AgentSupervision:
             return True
         for batch in request.get('batch_ids', []):
             after = request.get('after_sequences', {}).get(batch, 0)
-            if any(e.get('sequence', 0) > after and e.get('type') in {'item_finished', 'batch_finished'}
+            if any(e.get('sequence', 0) > after and e.get('type') in {'item_finished', 'result_updated', 'batch_finished'}
                    for e in self.store.get_record('batch_feedback_events', batch, [])):
                 return True
         return False

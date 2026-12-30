@@ -10,6 +10,7 @@ import sys
 import tempfile
 import time
 from datetime import datetime, timezone
+from importlib.metadata import distribution
 from pathlib import Path
 from typing import Any
 
@@ -22,13 +23,11 @@ for path in (SOURCE_ROOT, ROOT):
         sys.path.insert(0, str(path))
 
 from chemistry_toolbox.src.service import execute_action
-from chemistry_toolbox.src.environment_layout import resolve_configured_path
+from chemistry_toolbox.src.paths import runtime_cache_root
 
 
-OUTPUT = TOOLBOX_ROOT / "evidence" / "status" / "goodvibes_action_smoke_status.json"
-GOODVIBES_SOURCE = resolve_configured_path(
-    ".software_cache/sources/goodvibes/4.3.0/source"
-)
+OUTPUT = runtime_cache_root() / "checks" / "goodvibes_action_smoke_status.json"
+EXAMPLES = distribution("goodvibes").locate_file("goodvibes/examples")
 
 
 def common_settings(*, temperature: bool = True) -> dict[str, Any]:
@@ -60,9 +59,8 @@ def request(inputs: dict[str, Any], settings: dict[str, Any]) -> dict[str, Any]:
 
 
 def cases(workspace: Path) -> list[tuple[str, str, dict[str, Any]]]:
-    g16 = GOODVIBES_SOURCE / "tests" / "g16"
-    orca6 = GOODVIBES_SOURCE / "tests" / "orca6"
-    selectivity = GOODVIBES_SOURCE / "goodvibes" / "examples" / "selectivity"
+    conformers = EXAMPLES / "gconf_ee_boltz"
+    selectivity = EXAMPLES / "selectivity"
     input_directory = workspace / "inputs"
     input_directory.mkdir()
 
@@ -71,16 +69,15 @@ def cases(workspace: Path) -> list[tuple[str, str, dict[str, Any]]]:
         shutil.copy2(source, target)
         return str(target.relative_to(workspace))
 
-    gaussian_a = stage(g16 / "01a_water_hf_freq.log")
-    gaussian_b = stage(g16 / "01b_water_hf_freq_scaled.log")
-    orca_water = stage(orca6 / "01a_water_hf_freq.out")
+    gaussian_a = stage(conformers / "aminox_cat_conf65_S.log")
+    gaussian_b = stage(conformers / "aminox_cat_conf212_S.log")
     selectivity_files = [
         stage(selectivity / "DA_exo_12_i.out"),
         stage(selectivity / "DA_exo_12_ii.out"),
         stage(selectivity / "DA_endo_12_i.out"),
         stage(selectivity / "DA_endo_12_ii.out"),
     ]
-    profile = stage(TOOLBOX_ROOT / "examples" / "goodvibes" / "water_profile.yaml")
+    profile = stage(TOOLBOX_ROOT / "examples" / "goodvibes" / "conformer_profile.yaml")
     return [
         (
             "goodvibes_gaussian_thermochemistry",
@@ -91,7 +88,7 @@ def cases(workspace: Path) -> list[tuple[str, str, dict[str, Any]]]:
             "goodvibes_orca_thermochemistry",
             "derive_thermochemistry",
             request(
-                {"output_file": orca_water},
+                {"output_file": selectivity_files[0]},
                 common_settings(),
             ),
         ),
@@ -165,9 +162,9 @@ def cases(workspace: Path) -> list[tuple[str, str, dict[str, Any]]]:
 
 def main() -> int:
     records = []
-    with tempfile.TemporaryDirectory(prefix="researchchem_goodvibes_smoke_") as value:
+    with tempfile.TemporaryDirectory(prefix="csb_goodvibes_smoke_") as value:
         workspace = Path(value)
-        os.environ["RESEARCHCHEMBENCH_WORKSPACE"] = str(workspace)
+        os.environ["CSB_WORKSPACE"] = str(workspace)
         for case_id, action_id, action_request in cases(workspace):
             started = time.monotonic()
             result = execute_action(action_id, action_request)
@@ -196,6 +193,7 @@ def main() -> int:
         },
         "cases": records,
     }
+    OUTPUT.parent.mkdir(parents=True, exist_ok=True)
     OUTPUT.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(payload["summary"], ensure_ascii=False))
     print(OUTPUT)

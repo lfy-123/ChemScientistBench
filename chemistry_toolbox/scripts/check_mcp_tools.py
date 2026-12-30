@@ -36,12 +36,12 @@ def _require_success(name: str, result) -> dict:
 
 async def run(*, smoke: bool = False) -> None:
     validate_catalog()
-    with tempfile.TemporaryDirectory(prefix="researchchembench-mcp-") as temporary:
+    with tempfile.TemporaryDirectory(prefix="chemscientistbench-mcp-") as temporary:
         workspace = Path(temporary)
         for name in ("code", "outputs", "report", "tool_logs", "_tool_results", "_tool_artifacts"):
             (workspace / name).mkdir()
-        os.environ["RESEARCHCHEMBENCH_WORKSPACE"] = str(workspace)
-        os.environ["RESEARCHCHEMBENCH_RUN_ID"] = "mcp-tool-check"
+        os.environ["CSB_WORKSPACE"] = str(workspace)
+        os.environ["CSB_RUN_ID"] = "mcp-tool-check"
 
         from chemistry_toolbox.mcp.server import create_server
 

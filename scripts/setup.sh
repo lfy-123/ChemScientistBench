@@ -21,10 +21,10 @@ export XDG_CONFIG_HOME="$PWD/.cache/runtime/config" XDG_DATA_HOME="$PWD/.cache/r
 export CONDA_REGISTER_ENVS=false
 export CONDA_PKGS_DIRS="$PWD/.cache/downloads/conda"
 export PIP_CACHE_DIR="$PWD/.cache/downloads/pip" npm_config_cache="$PWD/.cache/downloads/npm"
-export RESEARCHCHEMBENCH_ENV_ROOT="${RESEARCHCHEMBENCH_ENV_ROOT:-$PWD/.cache/envs}"
-export RESEARCHCHEMBENCH_SOFTWARE_ROOT="${RESEARCHCHEMBENCH_SOFTWARE_ROOT:-$PWD/.cache/software}"
+export CSB_ENV_ROOT="${CSB_ENV_ROOT:-$PWD/.cache/envs}"
+export CSB_SOFTWARE_ROOT="${CSB_SOFTWARE_ROOT:-$PWD/.cache/software}"
 export CLAUDE_CONFIG_DIR="$PWD/.cache/runtime/claude"
-py="$RESEARCHCHEMBENCH_ENV_ROOT/general-modern-openmpi5/bin/python"
+py="$CSB_ENV_ROOT/general-modern-openmpi5/bin/python"
 
 echo '[1/5] Replaying the three Conda and pip locks'
 bash chemistry_toolbox/scripts/build_environments.sh --from-lock all

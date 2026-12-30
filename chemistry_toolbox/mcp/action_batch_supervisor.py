@@ -139,7 +139,7 @@ def run_batch(request_path: Path) -> int:
     active: dict[Future, dict[str, Any]] = {}
     with ThreadPoolExecutor(
         max_workers=max(1, maximum_concurrency),
-        thread_name_prefix="researchchem-async-action",
+        thread_name_prefix="csb-async-action",
     ) as executor:
         while pending or active:
             launchable = _select_launches(

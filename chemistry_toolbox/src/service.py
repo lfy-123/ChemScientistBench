@@ -798,6 +798,15 @@ def execute_action(action_id: str, request_value: ActionRequest | dict[str, Any]
     if invalid_composite is not None:
         return invalid_composite
 
+    if backend_id == "gpaw" or request.component_backends.get("calculator") == "gpaw":
+        from .backends.gpaw_adapter import validate_molecular_input
+        method = request.method_spec if backend_id == "gpaw" else request.method_spec["calculator_method"]
+        try:
+            key = "initial_guess" if action_id == "locate_transition_state" else "structure"
+            validate_molecular_input(request.inputs[key], method)
+        except (KeyError, OSError, TypeError, ValueError) as exc:
+            return _repairable_invalid(action_id, backend_id, request, str(exc), code="invalid_gpaw_input")
+
     if _managed_allocation is None and not _validate_only:
         from chemistry_toolbox.mcp.managed_execution import recovery_enabled, submit_action
         if request.submission_key or recovery_enabled():
