@@ -26,9 +26,9 @@
 
 ## 📰 News
 
-- **[Dec. 29, 2026]** Explore [three case studies](examples/cases/README.md) and [download the scores](#reports) separately from the reports.
-- **[Dec. 28, 2026]** We released [960 research reports and supporting computational evidence](https://huggingface.co/datasets/lfy-hg/ChemScientistBench-results) submitted by the agents we evaluated.
-- **[Dec. 26, 2026]** We released [40 paired research tasks](docs/tasks.md), the [evaluation harness](docs/run.md) and [support for custom agents](examples/custom_harness/README.md).
+- **[Dec. 30, 2026]** We launched the **ChemScientistBench website** to explore the benchmark, compare agent performance, and inspect research trajectories. 🌐 [Website](https://lfy-123.github.io/ChemScientistBench/)
+- **[Dec. 28, 2026]** We released **960 research reports** submitted by the evaluated agents, along with supporting computational evidence from all experiments. 🤗 [Hugging Face](https://huggingface.co/datasets/lfy-hg/ChemScientistBench-results)
+- **[Dec. 26, 2026]** We released **ChemScientistBench v1.0**, featuring 40 paired research tasks and the evaluation harness. 📦 [GitHub Release](https://github.com/lfy-123/ChemScientistBench/releases/tag/v1.0.0)
 
 ## 👋 Overview
 

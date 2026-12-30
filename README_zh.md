@@ -26,9 +26,9 @@
 
 ## 📰 最新动态
 
-- **[2026 年 12 月 29 日]** 新增[三个科研案例](examples/cases/README_zh.md)，可单独下载[逐项评分表](#reports)。
-- **[2026 年 12 月 28 日]** 已在 Hugging Face 公开被评估智能体提交的 [960 份研究报告及计算证据](https://huggingface.co/datasets/lfy-hg/ChemScientistBench-results)。
-- **[2026 年 12 月 26 日]** 发布 [40 对研究任务](docs/zh/tasks.md)与[评测框架](docs/zh/run.md)，支持[接入自己的智能体](examples/custom_harness/README_zh.md)。
+- **[2026 年 12 月 30 日]** **ChemScientistBench 官网**上线，方便大家了解评测任务、对比智能体表现、查看运行轨迹。🌐 [访问官网](https://lfy-123.github.io/ChemScientistBench/zh/)
+- **[2026 年 12 月 28 日]** 公开全部实验中参评智能体提交的 **960 份研究报告**及相关计算证据。🤗 [Hugging Face](https://huggingface.co/datasets/lfy-hg/ChemScientistBench-results)
+- **[2026 年 12 月 26 日]** 发布 **ChemScientistBench v1.0**，包含 40 对研究任务和评测框架。📦 [GitHub Release](https://github.com/lfy-123/ChemScientistBench/releases/tag/v1.0.0)
 
 ## 👋 项目简介
 
