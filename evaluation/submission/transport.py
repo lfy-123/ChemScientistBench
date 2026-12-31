@@ -10,14 +10,11 @@ MAX_ATTACHMENT = 25_000_000
 PART_BYTES = 24_000_000
 MAX_PARTS = 4
 MAX_MULTIPART = PART_BYTES * MAX_PARTS
-MAX_ARCHIVE = 512_000_000
 MAX_RESULTS = 16 * 1024**2
 FORMAT = "chemscientistbench.upload.v1"
 
 
 def part_count(size):
-    if size > MAX_ARCHIVE:
-        raise ValueError("Submission exceeds 512 MB. Reduce embedded report data before exporting.")
     if size > MAX_MULTIPART:
         return 0  # Send the full archive by public link instead of issue attachments.
     return 1 if size <= MAX_ATTACHMENT else (size + PART_BYTES - 1) // PART_BYTES

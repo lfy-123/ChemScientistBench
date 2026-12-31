@@ -74,16 +74,15 @@ bash scripts/submission.sh verify "$OUT/submission.zip"
 
 ### 大小限制和审核验证
 
-完整包通过 **Hugging Face 链接最多 512 MB**，通过 **GitHub 附件最多 96 MB**（1 MB = 1,000,000 字节）。GitHub 对 [单个 ZIP 附件](https://docs.github.com/en/communities/using-templates-to-encourage-useful-issues-and-pull-requests/syntax-for-githubs-form-schema#upload)的上限为 25 MB。官网在本地读取 `results.json`（最多 16 MiB），自动选择对应的 GitHub 表单。
+使用 Hugging Face 链接时，ChemScientistBench 不对完整包设置大小上限。通过 GitHub 上传附件时，整包最多 **96 MB**（1 MB = 1,000,000 字节）。GitHub 对 [单个 ZIP 附件](https://docs.github.com/en/communities/using-templates-to-encourage-useful-issues-and-pull-requests/syntax-for-githubs-form-schema#upload)的上限为 25 MB。官网在本地读取 `results.json`（最多 16 MiB），自动选择对应的 GitHub 表单。
 
 | 完整 ZIP 大小 | 同一个 Issue 需要附上的文件 |
 |---|---|
 | 不超过 25 MB | `submission.zip` 或 Hugging Face 公开链接。 |
 | 大于 25 MB，且不超过 96 MB | 填写 Hugging Face 链接，或上传 `upload/` 下从 `submission-01.zip` 开始的全部 2 至 4 个分卷。 |
-| 大于 96 MB，且不超过 512 MB | 使用 Hugging Face 公开文件链接。 |
-| 超过 512 MB | 停止导出。检查原始报告是否内嵌大文件，不要提交不完整的结果。 |
+| 大于 96 MB | 使用 Hugging Face 公开文件链接。 |
 
-**Hugging Face 链接（整包不超过 512 MB 均可选）：** 上传输出目录内完整的 `submission.zip`，不要上传分卷。填写公开文件页或下载地址，例如 `https://huggingface.co/datasets/OWNER/REPO/resolve/main/submission.zip`。可用提交版本号替换 `main` 来固定文件版本。网页只检查地址格式，请退出登录后确认无需授权或令牌即可下载。
+**Hugging Face 链接：** 上传输出目录内完整的 `submission.zip`，不要上传分卷。填写公开文件页或下载地址，例如 `https://huggingface.co/datasets/OWNER/REPO/resolve/main/submission.zip`。可用提交版本号替换 `main` 来固定文件版本。网页只检查地址格式，请退出登录后确认无需授权或令牌即可下载。
 
 **审核者：** 下载链接中的完整 ZIP，或将该申请的全部附件下载到同一个空目录，保留原始文件名。在仓库根目录执行下方命令，将路径换成单个完整 ZIP 或第一个分卷的路径，填写 Issue 中的 **Results SHA-256**。工具会在临时目录自动合并分卷、核验文件并复算全部 360 次评分。缺卷、混卷或损坏都会阻止导入。
 

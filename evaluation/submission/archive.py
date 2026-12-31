@@ -12,7 +12,7 @@ from evaluation.provenance.results import submission_hash
 from evaluation.settings import PROJECT_ROOT
 from . import SCHEMA, JUDGES, ROUNDS
 from .display import event, visuals
-from .transport import MAX_ARCHIVE, MAX_RESULTS, assembled, part_count, split_archive
+from .transport import MAX_MULTIPART, MAX_RESULTS, assembled, part_count, split_archive
 from .statistics import summarize, aggregate, workbook
 
 PROFILE = "leaderboard-v1"
@@ -155,7 +155,7 @@ def prepare_upload(folder, summary):
     """Mark multipart results in both copies of the JSON before computing the final hash."""
     archive = folder / "submission.zip"
     count = part_count(archive.stat().st_size)
-    if count == 1:
+    if count == 1 or summary.get("upload_parts") == count:
         return
     summary["upload_parts"] = count
     updated = folder / "updated.zip"
@@ -216,6 +216,9 @@ def package(runs, issues, dest, strict=False, scores_only=False, reuse_evidence=
             status = "ready_for_review" if strict else "draft"
             summary = dict(schema=SCHEMA, profile=PROFILE, status=status, tasks=tasks, issues=issues, judges=JUDGES,
                            rounds_per_judge=ROUNDS, scores_only=scores_only, **aggregate(tasks, not issues))
+            # Set the delivery mode before writing the metadata to avoid rebuilding large ZIPs.
+            if strict and z.fp.tell() > MAX_MULTIPART:
+                summary["upload_parts"] = 0
             header = {k: v for k, v in summary.items() if k != "tasks"}
             payload.data("submission.json", dict(header, runs=[t["path"] for t in tasks]))
             payload.data("validation.json", {"issues": issues, "status": status})
@@ -257,8 +260,8 @@ def verify_archive(file, *, results_sha256=None):
             return json.loads(z.read(name))
 
         names = z.namelist()
-        if len(names) > 10000 or sum(e.file_size for e in z.infolist()) > 1024**3:
-            raise ValueError("Archive exceeds the uncompressed review limit")
+        if len(names) > 10000:
+            raise ValueError("Too many archive members")
         manifest = obj("manifest.json")
         files = manifest["files"]
         if results_sha256 is not None and files["results.json"]["sha256"] != results_sha256.lower():
@@ -287,8 +290,8 @@ def verify_archive(file, *, results_sha256=None):
         ids = catalog()
         strict = data["status"] == "ready_for_review"
         compact = data.get("profile") == PROFILE
-        if strict and (not compact or Path(file).stat().st_size > MAX_ARCHIVE):
-            raise ValueError("Re-export a leaderboard ZIP up to 512 MB")
+        if strict and not compact:
+            raise ValueError("Re-export with the current leaderboard submission tool")
         if strict and (files["results.json"]["bytes"] > MAX_RESULTS or data["issues"]
                        or type(data.get("upload_parts", 1)) is not int or not 0 <= data.get("upload_parts", 1) <= 4):
             raise ValueError("Invalid leaderboard metadata")

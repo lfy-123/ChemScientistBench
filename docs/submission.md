@@ -74,16 +74,15 @@ For practice, omit `--strict` and choose a different output directory. Use `--sc
 
 ### Upload limits and verification
 
-The project accepts **up to 512 MB by Hugging Face link** or **96 MB via GitHub attachments** (1 MB = 1,000,000 bytes). GitHub accepts [25 MB per ZIP](https://docs.github.com/en/communities/using-templates-to-encourage-useful-issues-and-pull-requests/syntax-for-githubs-form-schema#upload). The website reads `results.json` locally (up to 16 MiB) and opens the correct issue form.
+ChemScientistBench imposes no archive size limit on Hugging Face links. GitHub attachments are limited to **96 MB in total** (1 MB = 1,000,000 bytes). GitHub accepts [25 MB per ZIP](https://docs.github.com/en/communities/using-templates-to-encourage-useful-issues-and-pull-requests/syntax-for-githubs-form-schema#upload). The website reads `results.json` locally (up to 16 MiB) and opens the correct issue form.
 
 | Complete ZIP | Attach to one issue |
 |---|---|
 | Up to 25 MB | `submission.zip` or a public Hugging Face link. |
 | Over 25 MB to 96 MB | A public Hugging Face link or all 2–4 ZIPs in `upload/`, starting with `submission-01.zip`. |
-| Over 96 MB to 512 MB | Public Hugging Face file link only. |
-| Over 512 MB | Export stops. Check the source reports for large embedded files. Do not upload an incomplete result. |
+| Over 96 MB | Public Hugging Face file link only. |
 
-**Hugging Face (any size up to 512 MB):** upload the original `submission.zip` from the output directory, not the numbered parts. Use a public file page or a direct download link such as `https://huggingface.co/datasets/OWNER/REPO/resolve/main/submission.zip`. Use a commit revision instead of `main` to pin the file. The form checks URL format only. Test the link while signed out. Keep it accessible without login or tokens.
+**Hugging Face:** upload the original `submission.zip` from the output directory, not the numbered parts. Use a public file page or a direct download link such as `https://huggingface.co/datasets/OWNER/REPO/resolve/main/submission.zip`. Use a commit revision instead of `main` to pin the file. The form checks URL format only. Test the link while signed out. Keep it accessible without login or tokens.
 
 **Maintainers:** download the full linked ZIP or all attachments to one empty directory. Preserve the original filenames. Run the command below from the benchmark root, using the path to the single ZIP or the first numbered part. The verifier automatically joins parts in temporary storage, checks the archive and the issue's **Results SHA-256**, and recomputes all 360 scores. Missing, mismatched and damaged parts block approval.
 

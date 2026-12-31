@@ -270,7 +270,7 @@ bash scripts/run_main40.sh --mode autonomous_research \
    ```
 
 4. **校验成绩。** 在[官网提交页](https://lfy-123.github.io/ChemScientistBench/zh/submit.html)选择导出的 `results.json`，填写榜单显示名。
-5. **提交申请。** 在 GitHub 附上 `submission.zip`（不超过 25 MB）或 `upload/` 下的全部分卷（整包最多 96 MB）。也可选择「Hugging Face 链接」，填写完整 `submission.zip` 的公开地址（最多 512 MB）。核对后点击「创建」。
+5. **提交申请。** 在 GitHub 附上 `submission.zip`（不超过 25 MB）或 `upload/` 下的全部分卷（整包最多 96 MB）。也可选择「Hugging Face 链接」，填写完整 `submission.zip` 的公开地址。核对后点击「创建」。
 
 <a id="reports"></a>
 
