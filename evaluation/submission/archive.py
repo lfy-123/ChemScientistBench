@@ -12,10 +12,10 @@ from evaluation.provenance.results import submission_hash
 from evaluation.settings import PROJECT_ROOT
 from . import SCHEMA, JUDGES, ROUNDS
 from .display import event, visuals
+from .transport import MAX_ARCHIVE, MAX_RESULTS, assembled, part_count, split_archive
 from .statistics import summarize, aggregate, workbook
 
 PROFILE = "leaderboard-v1"
-MAX_UPLOAD = 25_000_000
 DISPLAY_FILES = ("report/report.md", "trajectory.jsonl")
 RICH_FILES = DISPLAY_FILES + ("report/results.json", "visuals.json")
 ROUND_FIELDS = ("run_id", "task_type", "paper_id", "task_package_content_sha256", "submission_sha256",
@@ -151,6 +151,32 @@ def reuse(payload, run, prefix, old):
     return dict(item["evidence"])
 
 
+def prepare_upload(folder, summary):
+    """Mark multipart results in both copies of the JSON before computing the final hash."""
+    archive = folder / "submission.zip"
+    count = part_count(archive.stat().st_size)
+    if count == 1:
+        return
+    summary["upload_parts"] = count
+    updated = folder / "updated.zip"
+    with ZipFile(archive) as old, ZipFile(updated, "w", ZIP_DEFLATED, compresslevel=6) as new:
+        payload = Payload(new)
+        for name in old.namelist():
+            if name in ("submission.json", "results.json", "manifest.json"):
+                continue
+            with old.open(name) as stream:
+                payload.write(name, iter(lambda: stream.read(2**20), b""))
+        header = json.loads(old.read("submission.json"))
+        payload.data("submission.json", dict(header, upload_parts=count))
+        results = dump(summary)
+        (folder / "results.json").write_bytes(results)
+        payload.write("results.json", [results])
+        new.writestr("manifest.json", dump({"schema": SCHEMA, "files": payload.manifest}))
+    updated.replace(archive)
+    if count:
+        split_archive(archive, count)
+
+
 def package(runs, issues, dest, strict=False, scores_only=False, reuse_evidence=None):
     if reuse_evidence and (strict or scores_only):
         raise ValueError("Evidence reuse is limited to full drafts")
@@ -204,14 +230,22 @@ def package(runs, issues, dest, strict=False, scores_only=False, reuse_evidence=
                     raise
                 print("Skipping optional Excel export (openpyxl not installed).")
             z.writestr("manifest.json", dump({"schema": SCHEMA, "files": payload.manifest}))
-        if strict and (folder / "submission.zip").stat().st_size > MAX_UPLOAD:
-            raise ValueError("ZIP exceeds 25 MB. Check for embedded data in reports; do not submit a partial archive.")
+        if strict:
+            prepare_upload(folder, summary)
+            if (folder / "results.json").stat().st_size > MAX_RESULTS:
+                raise ValueError("results.json exceeds the website limit (16 MiB)")
+            verify(folder / "submission.zip")
         folder.rename(target)
     return target
 
 
 def verify(file, *, results_sha256=None):
-    """Stream all members, then reconstruct each numeric panel without trusting summary.json."""
+    with assembled(file) as archive:
+        return verify_archive(archive, results_sha256=results_sha256)
+
+
+def verify_archive(file, *, results_sha256=None):
+    """Verify an already assembled archive without extracting it."""
     from .scanner import catalog, read
     from .validation import problems, reject_reason
     from evaluation.settings import TASKS_DIR
@@ -223,6 +257,8 @@ def verify(file, *, results_sha256=None):
             return json.loads(z.read(name))
 
         names = z.namelist()
+        if len(names) > 10000 or sum(e.file_size for e in z.infolist()) > 1024**3:
+            raise ValueError("Archive exceeds the uncompressed review limit")
         manifest = obj("manifest.json")
         files = manifest["files"]
         if results_sha256 is not None and files["results.json"]["sha256"] != results_sha256.lower():
@@ -251,8 +287,14 @@ def verify(file, *, results_sha256=None):
         ids = catalog()
         strict = data["status"] == "ready_for_review"
         compact = data.get("profile") == PROFILE
-        if strict and (not compact or Path(file).stat().st_size > MAX_UPLOAD):
-            raise ValueError("Re-export a leaderboard ZIP up to 25 MB")
+        if strict and (not compact or Path(file).stat().st_size > MAX_ARCHIVE):
+            raise ValueError("Re-export a leaderboard ZIP up to 512 MB")
+        if strict and (files["results.json"]["bytes"] > MAX_RESULTS or data["issues"]
+                       or type(data.get("upload_parts", 1)) is not int or not 0 <= data.get("upload_parts", 1) <= 4):
+            raise ValueError("Invalid leaderboard metadata")
+        if compact and (obj("configuration.json") != {r["run_id"]: r["config"] for r in tasks}
+                        or obj("validation.json") != {"status": data["status"], "issues": data["issues"]}):
+            raise ValueError("Inconsistent configuration or validation data")
         allowed = {"results.json", "validation.json", "submission.json", "configuration.json"}
         for task in tasks:
             prefix = task["path"]
@@ -268,8 +310,13 @@ def verify(file, *, results_sha256=None):
                         or task["status"] not in ("completed", "budget_exhausted")
                         or task["config"]["mode"] != task["task_type"] or not task.get("evidence")):
                     raise ValueError("Incompatible task or rubric")
+            if compact and obj(prefix + "usage.json") != task["usage"]:
+                raise ValueError("Resource usage mismatch")
             allowed.update(prefix + f for f in ("scores/summary.json", "usage.json"))
             if "evidence" in task:
+                if compact and (task["evidence"].get("files") not in (2, 4)
+                                or any(task["evidence"].get(k) != task["usage"][k] for k in ("calls", "jobs"))):
+                    raise ValueError("Inconsistent evidence counts")
                 if compact and task["evidence"].get("sha256") != task_digest(files, prefix):
                     raise ValueError("Task contents do not match results.json")
                 required = DISPLAY_FILES if compact else DISPLAY_FILES + ("report/results.json", "evidence.json")

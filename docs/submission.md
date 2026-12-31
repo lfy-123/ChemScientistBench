@@ -2,7 +2,7 @@
 
 [简体中文](zh/submission.md) · [Submission form](https://lfy-123.github.io/ChemScientistBench/submit.html) · [Run the benchmark](run.md)
 
-Submit one model’s results for the website leaderboard. The website validates `results.json`; attach the matching `submission.zip` when you create the GitHub issue.
+Submit one model’s results for the website leaderboard. The website validates `results.json`; include the requested attachments or the Hugging Face link in the same GitHub issue.
 
 ## 1. Select the runs
 
@@ -58,7 +58,7 @@ Look for `ready_for_review`, `40` tasks and `360` rounds in the verification out
 | File | Purpose |
 |---|---|
 | `results.json` | Select this file on the website. The single-task files in your workspace and `report/` are different. |
-| `submission.zip` | Required public attachment. Includes the same JSON, reports, structured findings, selected molecular geometries, tool timelines, judge scores and available rationales. Raw calculation directories are excluded. |
+| `submission.zip` | Complete archive. Use this file for Hugging Face, or attach it directly when there is no `upload/` directory. Includes the same JSON, reports, structured findings, selected molecular geometries, tool timelines, judge scores and available rationales. Raw calculation directories are excluded. |
 | `results.xlsx` | Optional local workbook, generated when `openpyxl` is available. |
 
 The viewer uses the agent’s structured report for decisions and quantitative results. It shows up to 100 frames from referenced XYZ files and up to three thumbnails from referenced PNG/JPEG files when Pillow is installed. Visuals are limited by file size and availability. The timeline keeps selected calculation settings and job references; it does not contain full requests or raw program output. Review the package before sharing it publicly.
@@ -68,16 +68,31 @@ For practice, omit `--strict` and choose a different output directory. Use `--sc
 ## 4. Submit to the website leaderboard
 
 1. Open the [submission page](https://lfy-123.github.io/ChemScientistBench/submit.html) and select the exported `results.json`. The browser validates the scores locally. Check the model, harness, mode, effort and scores, then enter your display name.
-2. Select **Continue to GitHub** and sign in. Check the prefilled scores and **Results SHA-256**. If the fields are blank, return to the website after signing in and reopen the form.
-3. Attach **`submission.zip` from the same export** in the required upload field. It already contains the exact `results.json`. Click **Create** after the upload completes. The issue and attachment are public. Inspect the reports before sharing.
+2. Choose **GitHub attachments** or **Hugging Face link**. For the latter, paste the public file URL before continuing. Select **Continue to GitHub** and sign in. Check the prefilled scores and **Results SHA-256**. If the fields are blank, return to the website after signing in and reopen the form.
+3. Check the prefilled link or attach exactly the files listed on the website, all from one export. Do not rename, extract or edit them. The archive already includes the selected `results.json`. Check that the reports can be shared publicly. Click **Create** after every upload finishes.
 4. Keep the issue URL to follow the review. Only approved results appear on the [leaderboard](https://lfy-123.github.io/ChemScientistBench/leaderboard.html).
 
-Use a fresh export if you have an older archive. The website package is limited to 25 MB. Do not attach raw workspaces, large simulation files, keys or caches. If a report embeds large files, check the original run before submitting. Do not manually edit the ZIP.
+### Upload limits and verification
 
-Maintainers check the submitted ZIP against **Results SHA-256** in the issue and recompute all scores from the included judge records:
+The project accepts **up to 512 MB by Hugging Face link** or **96 MB via GitHub attachments** (1 MB = 1,000,000 bytes). GitHub accepts [25 MB per ZIP](https://docs.github.com/en/communities/using-templates-to-encourage-useful-issues-and-pull-requests/syntax-for-githubs-form-schema#upload). The website reads `results.json` locally (up to 16 MiB) and opens the correct issue form.
+
+| Complete ZIP | Attach to one issue |
+|---|---|
+| Up to 25 MB | `submission.zip` or a public Hugging Face link. |
+| Over 25 MB to 96 MB | A public Hugging Face link or all 2–4 ZIPs in `upload/`, starting with `submission-01.zip`. |
+| Over 96 MB to 512 MB | Public Hugging Face file link only. |
+| Over 512 MB | Export stops. Check the source reports for large embedded files. Do not upload an incomplete result. |
+
+**Hugging Face (any size up to 512 MB):** upload the original `submission.zip` from the output directory, not the numbered parts. Use a public file page or a direct download link such as `https://huggingface.co/datasets/OWNER/REPO/resolve/main/submission.zip`. Use a commit revision instead of `main` to pin the file. The form checks URL format only. Test the link while signed out. Keep it accessible without login or tokens.
+
+**Maintainers:** download the full linked ZIP or all attachments to one empty directory. Preserve the original filenames. Run the command below from the benchmark root, using the path to the single ZIP or the first numbered part. The verifier automatically joins parts in temporary storage, checks the archive and the issue's **Results SHA-256**, and recomputes all 360 scores. Missing, mismatched and damaged parts block approval.
 
 ```bash
-bash scripts/submission.sh verify "$OUT/submission.zip" --results-sha256 "<Results SHA-256>"
+# Single ZIP or a full download from Hugging Face
+bash scripts/submission.sh verify path/to/submission.zip --results-sha256 "<Results SHA-256>"
+
+# Multipart: specify the first ZIP
+bash scripts/submission.sh verify path/to/submission-01.zip --results-sha256 "<Results SHA-256>"
 ```
 
 ## Common problems

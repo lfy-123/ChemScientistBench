@@ -56,6 +56,37 @@ class SubmissionTests(TestCase):
                 with self.assertRaisesRegex(ValueError, "SHA-256"):
                     verify(out / "submission.zip", results_sha256="0" * 64)
 
+    def test_multipart_transport_and_limits(self):
+        from evaluation.submission.transport import assembled, part_count, split_archive
+        self.assertEqual([part_count(n) for n in (25_000_000, 25_000_001, 48_000_000, 48_000_001,
+                                                  72_000_000, 72_000_001, 96_000_000)], [1, 2, 2, 3, 3, 4, 4])
+        self.assertEqual(part_count(96_000_001), 0)
+        self.assertEqual(part_count(512_000_000), 0)
+        with self.assertRaisesRegex(ValueError, "512 MB"):
+            part_count(512_000_001)
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            archive = root / "submission.zip"
+            with ZipFile(archive, "w") as src:
+                src.writestr("results.json", '{"upload_parts":3}')
+                src.writestr("test", b"demo" * 860)
+            split_archive(archive, 3)
+            first, second, third = sorted((root / "upload").iterdir())
+            with assembled(first) as restored:
+                self.assertEqual(archive.read_bytes(), restored.read_bytes())
+            self.assertFalse(restored.exists())
+            second.unlink()
+            with self.assertRaisesRegex(ValueError, "Missing ZIP part"):
+                with assembled(first):
+                    self.fail()
+            second.write_bytes(third.read_bytes())
+            with self.assertRaisesRegex(ValueError, "Mismatched ZIP part"):
+                with assembled(first):
+                    self.fail()
+            with self.assertRaisesRegex(ValueError, "first part"):
+                with assembled(third):
+                    self.fail()
+
     def test_three_separate_endpoints(self):
         import os
         from evaluation.submission.scoring import connection
@@ -115,9 +146,23 @@ class SubmissionTests(TestCase):
             with ZipFile(dest / "submission.zip") as z:
                 self.assertEqual(z.read("results.json"), (dest / "results.json").read_bytes())
                 self.assertNotIn("results.xlsx", z.namelist())
-            with patch("evaluation.submission.archive.MAX_UPLOAD", 100):
-                with self.assertRaisesRegex(ValueError, "25 MB"):
+            with patch("evaluation.submission.archive.MAX_ARCHIVE", 100):
+                with self.assertRaisesRegex(ValueError, "512 MB"):
                     verify(dest / "submission.zip")
+            with patch("evaluation.submission.archive.part_count", return_value=2):
+                pair = package(tasks, [], Path(d) / "multi", strict=True)
+            fingerprint = hashlib.sha256((pair / "results.json").read_bytes()).hexdigest()
+            first = pair / "upload/submission-01.zip"
+            self.assertEqual(verify(first, results_sha256=fingerprint)["rounds"], 360)
+            self.assertEqual(read(pair / "results.json")["upload_parts"], 2)
+            with self.assertRaisesRegex(ValueError, "SHA-256"):
+                verify(first, results_sha256="1" * 64)
+            with patch("evaluation.submission.archive.part_count", return_value=0):
+                linked = package(tasks, [], Path(d) / "linked", strict=True)
+            self.assertFalse((linked / "upload").exists())
+            self.assertEqual(read(linked / "results.json")["upload_parts"], 0)
+            with ZipFile(linked / "submission.zip") as z:
+                self.assertEqual(z.read("results.json"), (linked / "results.json").read_bytes())
             copy = package(tasks, [], Path(d) / "copy", reuse_evidence=dest / "submission.zip")
             self.assertEqual(verify(copy / "submission.zip")["status"], "draft")
 

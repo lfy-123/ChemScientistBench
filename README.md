@@ -270,7 +270,7 @@ Submit your model’s results for review and publication on the [ChemScientistBe
    ```
 
 4. **Validate your scores.** Open the [submission form](https://lfy-123.github.io/ChemScientistBench/submit.html), select the exported `results.json` and enter your display name.
-5. **Submit on GitHub.** Select **Continue to GitHub**, attach the matching `submission.zip` and click **Create**. The ZIP includes the same JSON, reports, tool timelines and judge scores. The issue and attachment are public.
+5. **Submit on GitHub.** Attach `submission.zip` (up to 25 MB) or all numbered ZIPs in `upload/` (up to 96 MB total). Alternatively, choose **Hugging Face link** and provide a public URL for the complete `submission.zip` (up to 512 MB). Check the draft and click **Create**.
 
 <a id="reports"></a>
 

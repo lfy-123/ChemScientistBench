@@ -11,6 +11,7 @@ from .archive import package, verify
 from .scanner import scan, catalog
 from .scoring import grade, connection
 from .statistics import summarize
+from .transport import MAX_MULTIPART
 from .validation import problems
 
 
@@ -64,7 +65,15 @@ def main():
             if args.strict:
                 print("Select:", target / "results.json")
                 print("Submit: https://lfy-123.github.io/ChemScientistBench/submit.html")
-                print("Attach this ZIP when creating the GitHub issue:", target / "submission.zip")
+                parts = sorted((target / "upload").glob("submission-*.zip"))
+                if (target / "submission.zip").stat().st_size > MAX_MULTIPART:
+                    print("Share this full ZIP via a public Hugging Face file link:", target / "submission.zip")
+                elif parts:
+                    print("Share submission.zip via Hugging Face or attach ALL numbered ZIPs to the same issue:")
+                    for part in parts:
+                        print(part, part.stat().st_size, "bytes")
+                else:
+                    print("Attach or share via Hugging Face:", target / "submission.zip")
         if args.command != "score":
             return 0
         jobs = plan(runs)
