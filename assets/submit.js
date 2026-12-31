@@ -15,6 +15,7 @@
     assert(d?.schema==='chemscientistbench.submission.v1' && Array.isArray(d.tasks),
       t('Choose the results.json exported by the submission toolkit.','请选择整理工具导出的 results.json。'));
     assert(d.tasks.length===40, t('Found '+d.tasks.length+' tasks. All 40 are required.','检测到 '+d.tasks.length+' 道题，需要完整的 40 题。'));
+    assert(d.profile==='leaderboard-v1',t('Re-export with the latest script to create the small leaderboard ZIP.','请用最新脚本重新导出排行榜专用的小型 ZIP。'));
     assert(d.status==='ready_for_review' && d.scores_only===false && Array.isArray(d.issues) && !d.issues.length,
       t('Export the full package with --strict. Drafts are not eligible.','草稿不能送审，请使用 --strict 重新导出完整包。'));
     assert(same(d.judges,expected) && d.rounds_per_judge===3,t('Use the official three judges, three rounds each.','需要指定的三个裁判各评分三轮。'));
@@ -30,7 +31,7 @@
         r.task_package_content_sha256===spec.hashes[cfg.mode] && r.current_package,
         fail('Task release or configuration mismatch.','任务版本或实验配置不一致。'));
       assert(['completed','budget_exhausted'].includes(r.status) && !r.issues?.length &&
-        r.evidence?.files>0 && r.evidence.calls===r.usage.calls && r.evidence.jobs===r.usage.jobs &&
+        r.evidence?.files===2 && /^[a-f0-9]{64}$/.test(r.evidence.sha256) && r.evidence.calls===r.usage.calls && r.evidence.jobs===r.usage.jobs &&
         /^[a-f0-9]{64}$/.test(r.submission_sha256), fail('Incomplete evidence.','运行状态或证据不完整。'));
       const values=r.panel?.values, keys=Object.keys(spec.maxima);
       const bad=fail('Check all nine rounds and criterion totals.','请检查九轮评分和分项加总。');
@@ -101,13 +102,14 @@
       const data=[['Submitter',owner],['Affiliation',org],['Agent',info.model],['Harness',info.harness],
         ['Mode',info.mode],['Reasoning effort',info.effort],['Mean score',info.score],['Mean judge SD',info.sd],
         ['Tasks','40'],['Judge rounds','360'],['Results SHA-256',info.digest],
-        ['Evidence archive',link('archive-link')||'Available on request before approval'],['Project',link('project-link')]];
+        ['Project',link('project-link')]];
       const url=new URL('https://github.com/lfy-123/ChemScientistBench/issues/new');
+      url.searchParams.set('template','leaderboard.yml');
       url.searchParams.set('title','[Results] '+info.model+' · '+info.mode+' · '+owner);
-      url.searchParams.set('body','## Leaderboard submission\n\n'+data.filter(x=>x[1]).map(([k,v])=>'- **'+k+':** '+v).join('\n')+
+      url.searchParams.set('results','## Leaderboard submission\n\n'+data.filter(x=>x[1]).map(([k,v])=>'- **'+k+':** '+v).join('\n')+
         '\n\n<details><summary>Scores by task and judge</summary>\n\n'+
         '|Task|Mean|Judge SD|'+expected.join('|')+'|\n|---|---:|---:|---:|---:|---:|\n'+info.scores+
-        '\n\n</details>\n\nSelf-reported results. The full evidence archive is required for approval.');
+        '\n\n</details>\n\nSubmitted for the ChemScientistBench website leaderboard.');
       assert(url.href.length<7500,t('Please shorten the links.','请缩短链接。'));
       $('form-status').textContent='';
       window.location.assign(url.href);
