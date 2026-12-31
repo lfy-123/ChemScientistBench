@@ -19,6 +19,8 @@
     assert(d.status==='ready_for_review' && d.scores_only===false && Array.isArray(d.issues) && !d.issues.length,
       t('Export the full package with --strict. Drafts are not eligible.','草稿不能送审，请使用 --strict 重新导出完整包。'));
     assert(same(d.judges,expected) && d.rounds_per_judge===3,t('Use the official three judges, three rounds each.','需要指定的三个裁判各评分三轮。'));
+    const parts=Object.hasOwn(d,'upload_parts')?d.upload_parts:1;
+    assert(Number.isInteger(parts)&&parts>=0&&parts<=4,t('Invalid attachment count. Re-export the package.','附件数量无效，请重新导出。'));
     const cfg=d.tasks[0].config, ids=new Set(), means=[], deviations=[];
     const mode={autonomous_research:'AR',method_guided:'MG'}[cfg.mode];
     assert(['AR','MG'].includes(mode) && plain(cfg.model) && plain(cfg.framework) && (!cfg.effort || plain(cfg.effort)),t('Invalid model or harness settings.','模型或运行框架信息不完整。'));
@@ -35,7 +37,7 @@
         /^[a-f0-9]{64}$/.test(r.submission_sha256), fail('Incomplete evidence.','运行状态或证据不完整。'));
       const values=r.panel?.values, keys=Object.keys(spec.maxima);
       const bad=fail('Check all nine rounds and criterion totals.','请检查九轮评分和分项加总。');
-      assert(r.panel?.count===9 && values?.length===9 && Object.keys(r.criteria).length===keys.length,bad);
+      assert(r.panel?.count===9 && Array.isArray(values) && values.length===9 && Array.isArray(r.panel.judge_means) && r.panel.judge_means.length===3 && Object.keys(r.criteria).length===keys.length,bad);
       let totals=Array(9).fill(0);
       for(const k of keys){
         const v=r.criteria[k]?.values;
@@ -53,17 +55,51 @@
     const harness=({claude:'Claude Code',codex:'Codex CLI',antigravity:'Antigravity CLI'})[cfg.framework];
     const scores=d.tasks.slice().sort((a,b)=>a.task.localeCompare(b.task)).map(({task,panel})=>
       '|'+task+'|'+[panel.score,panel.judge_sd,...panel.judge_means].map(fmt).join('|')+'|').join('\n');
-    return {model:cfg.model,mode,harness:typeof harness==='string'?harness:cfg.framework,effort:cfg.effort||'N/A',score:fmt(mean(means)),sd:fmt(mean(deviations)),scores};
+    return {parts,model:cfg.model,mode,harness:typeof harness==='string'?harness:cfg.framework,effort:cfg.effort||'N/A',score:fmt(mean(means)),sd:fmt(mean(deviations)),scores};
   }
   let info=null, request=0;
   const form=$('application'),zone=$('result-drop'),status=$('file-status'),details=$('file-details');
+  const hint=$('upload-hint'), defaultHint=hint.textContent;
+  const hf=$('hf-url'),viaLink=$('via-link'),viaFile=$('via-file');
+  let useLink=false;
+  function delivery(linked){
+    useLink=linked||info?.parts===0;
+    viaFile.disabled=info?.parts===0;
+    viaFile.setAttribute('aria-pressed',String(!useLink));
+    viaLink.setAttribute('aria-pressed',String(useLink));
+    $('hf-field').hidden=hf.disabled=!useLink;
+    hf.required=useLink;
+    $('form-status').textContent='';
+    if(useLink){
+      hint.textContent=(viaFile.disabled?t('Over 96 MB. ','完整包超过 96 MB。'):'')+
+        t('Link to the full submission.zip on Hugging Face (up to 512 MB). Use a public file page or download URL.','请填写 Hugging Face 上完整 submission.zip 的公开文件页或下载地址（上限 512 MB）。');
+    }else if(!info)hint.textContent=defaultHint;
+    else hint.textContent=info.parts===1?t('Attach submission.zip from this export. It includes results.json.','上传本次导出的 submission.zip，包内已包含这份成绩文件。'):
+      t('Attach all '+info.parts+' ZIPs from upload/ to the same issue: ','请将 upload/ 下的 '+info.parts+' 个分卷一次提交到同一个 Issue：')+info.files;
+  }
+  viaFile.onclick=()=>delivery(false);
+  viaLink.onclick=()=>delivery(true);
+  function archiveURL(){
+    const bad=t('Use a public huggingface.co file link ending in /submission.zip, without credentials.','请填写 huggingface.co 上以 /submission.zip 结尾的公开文件链接，不要包含令牌。');
+    let u;
+    try{u=new URL(hf.value.trim())}catch{throw new Error(bad)}
+    const file=/^\/(?:(?:datasets|spaces)\/)?[\w.-]+\/[\w.-]+\/(resolve|blob)\/[\w.-]+\/(?:[^/]+\/)*submission\.zip$/;
+    const match=file.exec(u.pathname);
+    assert(u.origin==='https://huggingface.co'&&!u.username&&!u.password&&match&&
+      (!u.search||u.search==='?download=true')&&!u.hash&&!/%(?:2f|5c|00|0a|0d)|(?:hf_|sk-|ghp_|github_pat_)[a-z0-9_-]{12,}/i.test(u.pathname),bad);
+    const path=u.pathname.split('/');
+    path[path[1]==='datasets'||path[1]==='spaces'?4:3]='resolve';
+    return u.origin+path.join('/');
+  }
   async function select(file) {
+    hint.textContent=defaultHint;
     const token=++request;
-    info=null; details.hidden=true; details.replaceChildren(); $('form-status').textContent='';
+    info=null; hf.value=''; delivery(false); details.hidden=true; details.replaceChildren(); $('form-status').textContent='';
     $('file-name').textContent=file.name;status.textContent=t('Checking…','正在校验…');
     status.className='invalid';
     try{
-      assert(file.size<=16*1024*1024&&/\.json$/i.test(file.name),t('Choose results.json, not the archive.','请选择 results.json，不要选择完整压缩包。'));
+      assert(file.size<=16*1024*1024,t('results.json exceeds 16 MiB.','results.json 超过 16 MiB。'));
+      assert(/\.json$/i.test(file.name),t('Choose results.json, not the archive.','请选择 results.json，不要选择完整压缩包。'));
       const bytes=await file.arrayBuffer();
       const checked=check(JSON.parse(new TextDecoder().decode(bytes)));
       const digest=await crypto.subtle.digest('SHA-256',bytes);
@@ -74,6 +110,9 @@
         const dt=document.createElement('dt'),dd=document.createElement('dd');
         dt.textContent=key;dd.textContent=value;details.append(dt,dd);
       }
+      const names=info.parts===1?['submission.zip']:Array.from({length:info.parts},(_,i)=>'submission-0'+(i+1)+'.zip');
+      info.files=names.join(', ');
+      delivery(useLink);
       details.hidden=false;status.className='valid';
       status.textContent=t('40 tasks · 360 rounds checked','已核验 40 道题、360 轮评分');
     } catch(e){if(token===request) status.textContent=(e instanceof SyntaxError||e instanceof TypeError)?t('Invalid results file.','成绩文件格式不正确。'):e.message}
@@ -99,12 +138,14 @@
       assert(info,t('Select a valid results file first.','请先选择通过校验的成绩文件。'));
       const owner=$('owner-name').value.trim(),org=$('affiliation').value.trim();
       assert(plain(owner)&&!owner.includes('/')&&(!org||plain(org)),t('Check the submitter and affiliation.','请检查提交者和机构名称。'));
+      const archive=useLink?archiveURL():'';
       const data=[['Submitter',owner],['Affiliation',org],['Agent',info.model],['Harness',info.harness],
         ['Mode',info.mode],['Reasoning effort',info.effort],['Mean score',info.score],['Mean judge SD',info.sd],
-        ['Tasks','40'],['Judge rounds','360'],['Results SHA-256',info.digest],
+        ['Tasks','40'],['Judge rounds','360'],['Delivery',useLink?'Hugging Face · submission.zip':info.files],['Results SHA-256',info.digest],
         ['Project',link('project-link')]];
       const url=new URL('https://github.com/lfy-123/ChemScientistBench/issues/new');
-      url.searchParams.set('template','leaderboard.yml');
+      if(archive)url.searchParams.set('archive',archive);
+      url.searchParams.set('template',useLink?'leaderboard-hf.yml':info.parts===1?'leaderboard.yml':'leaderboard-'+info.parts+'.yml');
       url.searchParams.set('title','[Results] '+info.model+' · '+info.mode+' · '+owner);
       url.searchParams.set('results','## Leaderboard submission\n\n'+data.filter(x=>x[1]).map(([k,v])=>'- **'+k+':** '+v).join('\n')+
         '\n\n<details><summary>Scores by task and judge</summary>\n\n'+
