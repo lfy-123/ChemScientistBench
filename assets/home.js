@@ -52,7 +52,7 @@
    const exportCols=col.flatMap(c=>c==='agent'?['agent','effort']:[c]);
    data=[exportCols.map(c=>c==='effort'?effortLabel:columns[c])];
    const body=items.map(a=>{
-     const profile=a.issue?'https://github.com/lfy-123/ChemScientistBench/issues/'+Number(a.issue):'explore.html?mode='+mode+'&agent='+a.i;
+     const profile=a.details?'evaluations.html?submission='+Number(a.issue):a.issue?'https://github.com/lfy-123/ChemScientistBench/issues/'+Number(a.issue):'explore.html?mode='+mode+'&agent='+a.i;
      const stats={...a,mean:fmtScore(a.mean),median:fmtScore(a.median),sd:fmt(a.sd)};
      data.push(exportCols.map(c=>stats[c]));
      const effort=a.effort?' <span class="tb-effort" title="'+effortLabel+'">'+esc(a.effort)+'</span>':'';

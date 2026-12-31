@@ -242,7 +242,7 @@ function board(){
       const p=a[mode].mean,n=list.indexOf(a)+1,img=BRAND_IMAGES[a.i];
       const profile='explore.html?mode='+mode+'&agent='+a.i+'&id=';
       const issue=a.issue?'https://github.com/lfy-123/ChemScientistBench/issues/'+Number(a.issue):'';
-      const destination=id=>issue||profile+id;
+      const destination=id=>a.details?'evaluations.html?submission='+Number(a.issue)+'&task='+id:issue||profile+id;
       const mark=img?'<img alt="" src="'+(zh?'../':'')+'assets/brands/'+img+'">' :'<i>'+esc(a.name[0])+'</i>';
       const setting=rankSetting(a,mode);
       const label=esc(rankName(a,mode));
@@ -521,4 +521,12 @@ function showTask(t){
   render();
 }
 $('.to-top').onclick=()=>{window.scrollTo(0,0);$('header .brand').focus({preventScroll:true})};
+if((page==='reports'||page==='evaluations')&&STUDY.reviewed?.some(a=>a.details)){
+  window.addEventListener('DOMContentLoaded',()=>{
+    const base=(zh?'../':'')+'assets/';
+    const style=document.createElement('link');style.rel='stylesheet';style.href=base+'reviewed.css';
+    const view=document.createElement('script');view.src=base+'reviewed.js';
+    document.head.append(style,view);
+  });
+}
 

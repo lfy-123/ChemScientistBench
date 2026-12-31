@@ -31,7 +31,7 @@
         r.task_package_content_sha256===spec.hashes[cfg.mode] && r.current_package,
         fail('Task release or configuration mismatch.','任务版本或实验配置不一致。'));
       assert(['completed','budget_exhausted'].includes(r.status) && !r.issues?.length &&
-        r.evidence?.files===2 && /^[a-f0-9]{64}$/.test(r.evidence.sha256) && r.evidence.calls===r.usage.calls && r.evidence.jobs===r.usage.jobs &&
+        [2,4].includes(r.evidence?.files) && /^[a-f0-9]{64}$/.test(r.evidence.sha256) && r.evidence.calls===r.usage.calls && r.evidence.jobs===r.usage.jobs &&
         /^[a-f0-9]{64}$/.test(r.submission_sha256), fail('Incomplete evidence.','运行状态或证据不完整。'));
       const values=r.panel?.values, keys=Object.keys(spec.maxima);
       const bad=fail('Check all nine rounds and criterion totals.','请检查九轮评分和分项加总。');
