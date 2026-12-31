@@ -28,7 +28,7 @@
 ## 📰 最新动态
 
 - **[2026 年 12 月 30 日]** 我们向 arXiv 提交了 **ChemScientistBench**。📄 [Paper](https://arxiv.org/abs/2612.48285)
-- **[2026 年 12 月 30 日]** **ChemScientistBench 官网**上线，方便大家了解评测任务、对比智能体表现、查看运行轨迹。🌐 [访问官网](https://lfy-123.github.io/ChemScientistBench/zh/)
+- **[2026 年 12 月 30 日]** **ChemScientistBench 官网**上线。你可以了解评测任务、对比智能体表现、查看运行轨迹，还可以提交自己模型的评测结果，申请加入排行榜。🌐 [访问官网](https://lfy-123.github.io/ChemScientistBench/zh/) · 📤 [如何提交](#submit-results)
 - **[2026 年 12 月 28 日]** 公开全部实验中参评智能体提交的 **960 份研究报告**及相关计算证据。🤗 [Hugging Face](https://huggingface.co/datasets/lfy-hg/ChemScientistBench-results)
 - **[2026 年 7 月 30 日]** 创建 **ChemScientistBench** 仓库，开始构建面向计算化学研究的 AI 智能体评测基准。
 
@@ -247,6 +247,23 @@ bash scripts/run_main40.sh --mode autonomous_research \
 从[题号对照表](tasks/TASK_IDS.md)查出题目对应的 `paper_id`，替换上方命令中 `--paper-id` 的值。将模式改为 `--mode method_guided` 即可提供研究方案，去掉 `--mode` 及其参数值则会依次运行这道题的两个版本。
 
 [完整评估](docs/zh/run.md#启动完整评估)（40 对任务及评分） · [恢复运行](docs/zh/run.md#结果位置与恢复) · [运行参数](scripts/README_zh.md)
+
+<a id="submit-results"></a>
+
+### 提交评测结果
+
+每次提交需使用**同一模型、同一运行框架和同一研究模式**（自主科研 AR 或方法引导 MG），完成全部 40 道题。每道题由三位裁判各评分三次，共 360 次评分。
+
+1. **整理成绩。** 将[成绩整理工具包](https://lfy-123.github.io/ChemScientistBench/assets/submission-toolkit.zip)解压到仓库根目录。在该目录下执行以下命令，将 `RUNS` 替换为本次实验的运行目录：
+
+   ```bash
+   bash scripts/submission.sh check --workspace RUNS
+   bash scripts/submission.sh package --workspace RUNS --strict --output submission
+   ```
+
+2. **公开证据包。** 确认 `submission/submission.zip` 不含私人信息后，将完整压缩包上传至可长期公开访问的 HTTPS 地址。包内应包含研究报告、工具调用轨迹、计算文件和裁判评分记录。
+3. **填写[提交表单](https://lfy-123.github.io/ChemScientistBench/zh/submit.html)。** 选择 `submission/results.json`，由浏览器在本地校验成绩。填写榜单显示名称和证据包或其发布页的公开链接。
+4. **申请审核。** 点击「前往 GitHub 确认」，核对自动填写的公开 Issue，再点击「创建」送审。维护者审核通过后，成绩才会加入排行榜。
 
 <a id="reports"></a>
 

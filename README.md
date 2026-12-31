@@ -28,7 +28,7 @@
 ## 📰 News
 
 - **[Dec. 30, 2026]** We submitted **ChemScientistBench** to arXiv. 📄 [Paper](https://arxiv.org/abs/2612.48285)
-- **[Dec. 30, 2026]** We launched the **ChemScientistBench website** to explore the benchmark, compare agent performance, and inspect research trajectories. 🌐 [Website](https://lfy-123.github.io/ChemScientistBench/)
+- **[Dec. 30, 2026]** We launched the **ChemScientistBench website**. You can explore the benchmark, compare agents, inspect research trajectories, and submit your own model’s results for leaderboard review. 🌐 [Website](https://lfy-123.github.io/ChemScientistBench/) · 📤 [How to submit](#submit-results)
 - **[Dec. 28, 2026]** We released **960 research reports** submitted by the evaluated agents, along with supporting computational evidence from all experiments. 🤗 [Hugging Face](https://huggingface.co/datasets/lfy-hg/ChemScientistBench-results)
 - **[Jul. 30, 2026]** We created the **ChemScientistBench** repository to develop a benchmark for evaluating AI agents in computational chemistry research.
 
@@ -247,6 +247,23 @@ Once the run completes, configure the [judge](docs/run.md#configure-a-judge-and-
 Find the `paper_id` in the [task index](tasks/TASK_IDS.md) and replace the value of `--paper-id` in the command above. Use `--mode method_guided` to give the agent a plan, or omit `--mode` to run both versions of that question.
 
 [Full evaluation](docs/run.md#run-both-modes) (40 pairs with grading) · [Resume](docs/run.md#outputs-and-recovery) · [CLI options](scripts/README.md)
+
+<a id="submit-results"></a>
+
+### Submit your results
+
+Each submission covers **one model and harness in one research mode** (AR or MG) across all 40 tasks. Each of the three judges must score every task three times (360 scores in total).
+
+1. **Package your results.** Extract the [submission toolkit](https://lfy-123.github.io/ChemScientistBench/assets/submission-toolkit.zip) into the repository root. From there, run the following commands, replacing `RUNS` with your experiment directory:
+
+   ```bash
+   bash scripts/submission.sh check --workspace RUNS
+   bash scripts/submission.sh package --workspace RUNS --strict --output submission
+   ```
+
+2. **Share the evidence.** Check `submission/submission.zip` for private information, then publish it at a stable public HTTPS URL. Include the reports, tool traces, calculation files, and judge records.
+3. **Open the [submission form](https://lfy-123.github.io/ChemScientistBench/submit.html).** Select `submission/results.json` for local validation. Enter your display name and the public link to the archive or its release page.
+4. **Request review.** Select **Continue to GitHub**, review the prefilled public issue, and click **Create**. Results appear on the leaderboard only after maintainer approval.
 
 <a id="reports"></a>
 
