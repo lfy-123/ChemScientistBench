@@ -167,7 +167,7 @@ On **T03**, naming the major enantiomer is only part of the problem. The eight s
 | Major enantiomer | Link each competing pathway to a product structure and assign its configuration using CIP rules. | 20 |
 | Origin of selectivity | Show which structural differences explain the energy gap between the pathways. | 25 |
 
-[T03 rubric](docs/tasks.md#how-t03-is-scored) · [8 criteria](tasks/autonomous_research/paper_6d19b537a0030e5a/evaluation/scoring_rules.json) (JSON, Chinese) · [Grading](docs/grading.md) · [Expert comparison](docs/results.md#agreement-with-expert-judgments)
+[T03 rubric](docs/tasks.md#how-t03-is-scored) · [8 criteria](tasks/autonomous_research/paper_6d19b537a0030e5a/evaluation/scoring_rules.json) (JSON) · [Grading](docs/grading.md) · [Expert comparison](docs/results.md#agreement-with-expert-judgments)
 
 ## 🤖 Supported Agents
 
