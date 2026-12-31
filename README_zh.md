@@ -252,18 +252,25 @@ bash scripts/run_main40.sh --mode autonomous_research \
 
 ### 提交评测结果
 
-每次提交需使用**同一模型、同一运行框架和同一研究模式**（自主科研 AR 或方法引导 MG），完成全部 40 道题。每道题由三位裁判各评分三次，共 360 次评分。
+仓库已内置[成绩整理脚本](scripts/submission.sh)。**发起申请时无需上传文件到网盘或数据平台。** 完整证据包请在本地保留至审核结束。
 
-1. **整理成绩。** 将[成绩整理工具包](https://lfy-123.github.io/ChemScientistBench/assets/submission-toolkit.zip)解压到仓库根目录。在该目录下执行以下命令，将 `RUNS` 替换为本次实验的运行目录：
+1. **选择一组实验。** 在仓库根目录执行以下命令。将 `RUNS` 替换为存放各题运行文件夹的目录。自主科研使用 `ar`，方法引导使用 `mg`，两种模式分别提交。
 
    ```bash
-   bash scripts/submission.sh check --workspace RUNS
-   bash scripts/submission.sh package --workspace RUNS --strict --output submission
+   RUNS="workspaces/<harness>_<model>"
+   MODE=ar
+   bash scripts/submission.sh check --workspace "$RUNS" --mode "$MODE"
    ```
 
-2. **公开证据包。** 确认 `submission/submission.zip` 不含私人信息后，将完整压缩包上传至可长期公开访问的 HTTPS 地址。包内应包含研究报告、工具调用轨迹、计算文件和裁判评分记录。
-3. **填写[提交表单](https://lfy-123.github.io/ChemScientistBench/zh/submit.html)。** 选择 `submission/results.json`，由浏览器在本地校验成绩。填写榜单显示名称和证据包或其发布页的公开链接。
-4. **申请审核。** 点击「前往 GitHub 确认」，核对自动填写的公开 Issue，再点击「创建」送审。维护者审核通过后，成绩才会加入排行榜。
+2. **核对评分。** 确认 T01 至 T40 每题都显示 `3/3 3/3 3/3`（三位裁判各评三次），末尾显示 `Ready for evidence checks`。如有缺分或同一题多次运行，请看[详细指南](docs/zh/submission.md)。
+3. **生成提交文件。** 输出目录需为新目录。以下命令会检查证据，不会调用模型。
+
+   ```bash
+   bash scripts/submission.sh package --workspace "$RUNS" --mode "$MODE" --strict --output "submissions/$MODE"
+   ```
+
+4. **打开[提交页面](https://lfy-123.github.io/ChemScientistBench/zh/submit.html)。** 选择刚导出的 `submissions/ar/results.json`（或 `submissions/mg/results.json`），填写榜单显示名。浏览器会在本地校验 360 次评分，链接均可留空。
+5. **点击「前往 GitHub 确认」。** 登录后核对公开的 Issue 草稿，点击「创建」才会送审。申请包含逐题成绩和成绩文件校验值。审核时提供配套的 `submission.zip`，通过后才会上榜。
 
 <a id="reports"></a>
 

@@ -252,18 +252,25 @@ Find the `paper_id` in the [task index](tasks/TASK_IDS.md) and replace the value
 
 ### Submit your results
 
-Each submission covers **one model and harness in one research mode** (AR or MG) across all 40 tasks. Each of the three judges must score every task three times (360 scores in total).
+The [submission script](scripts/submission.sh) is included in this repository. **You can apply without uploading any files to a hosting service.** Keep the full archive until the maintainers finish their review.
 
-1. **Package your results.** Extract the [submission toolkit](https://lfy-123.github.io/ChemScientistBench/assets/submission-toolkit.zip) into the repository root. From there, run the following commands, replacing `RUNS` with your experiment directory:
+1. **Choose one experiment.** From the repository root, set `RUNS` to the directory containing your runs. Use `ar` for autonomous research or `mg` for method-guided research. Submit each mode separately.
 
    ```bash
-   bash scripts/submission.sh check --workspace RUNS
-   bash scripts/submission.sh package --workspace RUNS --strict --output submission
+   RUNS="workspaces/<harness>_<model>"
+   MODE=ar
+   bash scripts/submission.sh check --workspace "$RUNS" --mode "$MODE"
    ```
 
-2. **Share the evidence.** Check `submission/submission.zip` for private information, then publish it at a stable public HTTPS URL. Include the reports, tool traces, calculation files, and judge records.
-3. **Open the [submission form](https://lfy-123.github.io/ChemScientistBench/submit.html).** Select `submission/results.json` for local validation. Enter your display name and the public link to the archive or its release page.
-4. **Request review.** Select **Continue to GitHub**, review the prefilled public issue, and click **Create**. Results appear on the leaderboard only after maintainer approval.
+2. **Check the scores.** Look for T01 to T40, each with `3/3 3/3 3/3` (three rounds per judge), and `Ready for evidence checks`. For missing rounds or repeated tasks, follow the [submission guide](docs/submission.md).
+3. **Build the review package.** Choose a new output directory. This command checks the evidence and makes no model calls.
+
+   ```bash
+   bash scripts/submission.sh package --workspace "$RUNS" --mode "$MODE" --strict --output "submissions/$MODE"
+   ```
+
+4. **Open the [submission form](https://lfy-123.github.io/ChemScientistBench/submit.html).** Choose the exported `submissions/ar/results.json` (or `submissions/mg/results.json`) and enter your display name. The browser checks all 360 scores locally. Links are optional.
+5. **Select Continue to GitHub**, sign in, check the public draft and click **Create**. The issue includes your scores by task and a checksum of the results file. Provide the matching `submission.zip` during review. Only approved results appear on the leaderboard.
 
 <a id="reports"></a>
 
