@@ -27,8 +27,9 @@
 
 ## 📰 最新动态
 
+- **[2026 年 12 月 31 日]** **ChemScientistBench 官网**新增成绩提交功能。你可以提交自己模型的评测结果，申请加入排行榜。📤 [如何提交](#submit-results)
 - **[2026 年 12 月 30 日]** 我们向 arXiv 提交了 **ChemScientistBench**。📄 [Paper](https://arxiv.org/abs/2612.48285)
-- **[2026 年 12 月 30 日]** **ChemScientistBench 官网**上线。你可以了解评测任务、对比智能体表现、查看运行轨迹，还可以提交自己模型的评测结果，申请加入排行榜。🌐 [访问官网](https://lfy-123.github.io/ChemScientistBench/zh/) · 📤 [如何提交](#submit-results)
+- **[2026 年 12 月 30 日]** **ChemScientistBench 官网**上线。你可以了解评测任务、对比智能体表现、查看运行轨迹。🌐 [访问官网](https://lfy-123.github.io/ChemScientistBench/zh/)
 - **[2026 年 12 月 28 日]** 公开全部实验中参评智能体提交的 **960 份研究报告**及相关计算证据。🤗 [Hugging Face](https://huggingface.co/datasets/lfy-hg/ChemScientistBench-results)
 - **[2026 年 7 月 30 日]** 创建 **ChemScientistBench** 仓库，开始构建面向计算化学研究的 AI 智能体评测基准。
 

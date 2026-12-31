@@ -27,8 +27,9 @@
 
 ## 📰 News
 
+- **[Dec. 31, 2026]** You can now submit your model’s evaluation results through the **ChemScientistBench website** for leaderboard review. 📤 [How to submit](#submit-results)
 - **[Dec. 30, 2026]** We submitted **ChemScientistBench** to arXiv. 📄 [Paper](https://arxiv.org/abs/2612.48285)
-- **[Dec. 30, 2026]** We launched the **ChemScientistBench website**. You can explore the benchmark, compare agents, inspect research trajectories, and submit your own model’s results for leaderboard review. 🌐 [Website](https://lfy-123.github.io/ChemScientistBench/) · 📤 [How to submit](#submit-results)
+- **[Dec. 30, 2026]** We launched the **ChemScientistBench website**. You can explore the benchmark, compare agents, and inspect research trajectories. 🌐 [Website](https://lfy-123.github.io/ChemScientistBench/)
 - **[Dec. 28, 2026]** We released **960 research reports** submitted by the evaluated agents, along with supporting computational evidence from all experiments. 🤗 [Hugging Face](https://huggingface.co/datasets/lfy-hg/ChemScientistBench-results)
 - **[Jul. 30, 2026]** We created the **ChemScientistBench** repository to develop a benchmark for evaluating AI agents in computational chemistry research.
 
