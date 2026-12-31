@@ -23,7 +23,7 @@ def main(argv=None):
         rules_root=args.rules or (args.archive / "task_snapshot" if args.archive else None),
         output_dir=args.output_dir, evidence_index=open_archive(args.archive) if args.archive else None,
         publish=args.publish or not args.output_dir, resume=args.resume)
-    print(json.dumps(result, ensure_ascii=False, indent=2))
+    print(json.dumps({**result, "evaluation_status": result["status"]}, ensure_ascii=False, indent=2))
     return 0 if result["status"] == "scored" else 2
 
 

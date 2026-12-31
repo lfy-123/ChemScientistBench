@@ -19,7 +19,7 @@ from evaluation.repository import TaskRepository, get_run_workspace
 from evaluation.settings import judge_model
 from .adapters import EvaluatorAdapterError, load_runtime_evaluation
 from . import lightweight
-from .native_judge import JudgePaused, run_agent
+from .native_judge import JudgePaused
 from .blind import Blind, check_view, finish_view, public_file, private_view
 
 
@@ -39,21 +39,22 @@ def rules_hash(workspace, meta, rules_root):
 def can_resume(directory, verdict, current_hash, submission):
     """Reuse only the same instructions and scoring package."""
     prepared = read_json(directory / "prepared.json")
-    if prepared and (prepared.get("blind_version") != 2 or prepared.get("task_package_content_sha256") != current_hash
+    if prepared and (prepared.get("blind_version") != 3 or prepared.get("task_package_content_sha256") != current_hash
                      or prepared.get("submission_sha256") != submission):
         return False
-    stage = Path(directory) / "initial"
-    prompt = stage / "prompt.txt"
+    judge = directory / "judge"
+    prompt = judge / "prompt.txt"
+    checkpoint = judge / "checkpoint.json"
     if verdict.get("status") == "scored":
-        initial = read_json(stage / "initial_judgment.json")
+        saved = read_json(checkpoint)
         if (verdict.get("task_package_content_sha256") != current_hash or verdict.get("submission_sha256") != submission
-                or not initial.get("items")
-                or any(verdict.get(k) != initial.get(k) for k in ("items", "score"))):
+                or not saved.get("items")
+                or any(verdict.get(k) != saved.get(k) for k in ("items", "score"))):
             return False
     if prompt.is_file():
         return bool(prepared) and prompt.read_text() == lightweight.INSTRUCTIONS
     # A new repeat can have frozen evidence but no judge session yet.
-    return not verdict and not (stage / "native_session.json").exists() and not (stage / "initial_judgment.json").exists()
+    return not verdict and not (judge / "native_session.json").exists() and not checkpoint.exists()
 
 
 def session_directory(workspace, model, *, create=False):
@@ -130,7 +131,7 @@ def _prepare(workspace, directory, rules_root, index, submission):
         if not public_file(item["ref"]):
             continue
         blind.check_ref(item["ref"])
-        # task.json carries the scientific reference without obsolete judge output instructions.
+        # The private reference is already included in task.json.
         if item["ref"].startswith("task_snapshot/") and (
             "/evaluation/" in item["ref"] or item["ref"].endswith("/package_manifest.json")
         ):
@@ -152,7 +153,8 @@ def _prepare(workspace, directory, rules_root, index, submission):
     atomic_json(evidence / "task.json", blind.clean(truth))
     atomic_json(evidence / "jobs.json", blind.clean(index["jobs"]))
     atomic_json(evidence / "files.json", files)
-    prepared = {"blind_version": 2, "truth": truth, "files": files, "task_package_content_sha256": runtime.package_content_sha256,
+    prepared = {"blind_version": 3, "rules": truth["reference_evidence"]["scoring_rules.json"],
+                "files": files, "task_package_content_sha256": runtime.package_content_sha256,
                 "rules_root": str(rules.resolve()), "submission_sha256": submission,
                 "submission_validation": validate_saved_submission(workspace)}
     atomic_json(directory / "prepared.json", prepared)
@@ -210,7 +212,7 @@ def score_workspace(workspace, *, output_dir=None, rules_root=None, evidence_ind
             result["round"] = int(directory.name[6:])
         if publish:
             atomic_json(control_directory(workspace, workspace.name) / "scoring_attempt.json",
-                        {**result, "status": "running", "evaluation_status": "running"})
+                        {**result, "status": "running"})
         try:
             prepared = read_json(directory / "prepared.json") if resume else {}
             prepared = prepared or _prepare(workspace, directory, rules_root, evidence_index, submission)
@@ -218,34 +220,25 @@ def score_workspace(workspace, *, output_dir=None, rules_root=None, evidence_ind
             view = private_view(directory)
             evidence = view / "evidence"
             check_view(view, prepared['files'], Blind(workspace, meta))
-            truth = prepared["truth"]
-            stage = view / "initial"
-            (stage / "evidence").mkdir(exist_ok=True)
-            for source in evidence.iterdir():
-                link = stage / "evidence" / source.name
-                if source.name != "judge_schema.json" and not link.exists():
-                    link.symlink_to(source)
-            scored = lightweight.review(stage, config, truth, run_agent, stop_event)
+            scored = lightweight.score(view, config, prepared["rules"], stop_event)
             if submission_hash(workspace) != submission:
                 raise ValueError("Submission changed during grading")
             changed = [f["ref"] for f in prepared["files"] if file_hash(evidence / f["ref"]) != f["sha256"]]
             if changed:
                 raise ValueError("Evidence changed during grading: " + str(changed[:5]))
-            result.update(scored, status="scored", evaluation_status="scored", error=None,
+            result.update(scored, status="scored", error=None,
                 submission_status="valid" if prepared["submission_validation"]["valid"] else "invalid")
-            result["evaluated_outcome"] = result["whole_case_verdict"]
-            atomic_json(directory / "judge_output.json", scored["items"])
         except EvaluatorAdapterError as exc:
-            result.update(status="judge_error", evaluation_status="judge_error", error=str(exc))
+            result.update(status="judge_error", error=str(exc))
         except (RuntimeError, KeyboardInterrupt) as exc:
             error = exc.provider_error if isinstance(exc, JudgePaused) else normalize_error(exc, source='judge')
             if isinstance(exc, KeyboardInterrupt):
                 error.update(retryable=False, message='Judge interrupted by operator')
-            result.update(status="suspended_infrastructure", evaluation_status="suspended_infrastructure", error=str(exc),
+            result.update(status="suspended_infrastructure", error=str(exc),
                           provider_error=error)
         except (ValueError, OSError, KeyError, TypeError) as exc:
-            result.update(status="judge_error", evaluation_status="judge_error", error=f"{type(exc).__name__}: {exc}")
-        session = read_json(directory / "initial/native_session.json")
+            result.update(status="judge_error", error=f"{type(exc).__name__}: {exc}")
+        session = read_json(directory / "judge/native_session.json")
         usage = session.get("usage") or {}
         prompt, completion = usage.get("input_tokens"), usage.get("output_tokens")
         total = usage.get("total_tokens")
@@ -257,7 +250,7 @@ def score_workspace(workspace, *, output_dir=None, rules_root=None, evidence_ind
                          "prompt_tokens": prompt, "completion_tokens": completion, "total_tokens": total,
                          "cached_input_tokens": usage.get("cached_input_tokens"),
                          "reasoning_output_tokens": usage.get("reasoning_output_tokens"),
-                         "source": "codex_native_sessions", "stages": {"initial": session}})
+                         "source": "codex_native_sessions"})
         atomic_json(directory / "verdict.json", result)
         if publish:
             _publish(workspace, result)

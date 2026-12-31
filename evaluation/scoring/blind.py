@@ -30,52 +30,37 @@ def public_file(ref):
     )))
 
 
-def area(directory):
+def private_view(directory):
     """Keep the physical cwd, HOME and real paths independent of caller-chosen names."""
+    directory = Path(directory).resolve()
+    link = directory / "judge"
+    if link.is_symlink():
+        view = link.resolve(strict=True)
+        if view.parent != MATERIALS.resolve() or (view / "owner").read_text() != str(directory):
+            raise ValueError("Wrong judge materials directory")
+        return view
     MATERIALS.mkdir(parents=True, exist_ok=True, mode=0o700)
     view = Path(tempfile.mkdtemp(dir=MATERIALS))
-    (view / "owner").write_text(str(Path(directory).resolve()))
+    (view / "owner").write_text(str(directory))
+    (view / "evidence").mkdir()
+    link.symlink_to(view, target_is_directory=True)
     return view
 
 
 def finish_view(directory):
     """Keep the judge transcript and checkpoint, discard its temporary evidence copy."""
-    link = directory / "evidence"
-    view = link.resolve().parent
-    if not link.is_symlink() or view.parent != MATERIALS.resolve() or (view / "owner").read_text() != str(directory):
+    link = directory / "judge"
+    if not link.is_symlink():
         return
-    initial = directory / "initial"
-    if not initial.is_symlink() or initial.resolve() != view / "initial":
-        return
-    initial.unlink()
-    shutil.move(view / "initial", initial)
-    shutil.rmtree(directory / "initial/evidence")
+    view = private_view(directory)
+    shutil.rmtree(view / "evidence")
+    (view / "owner").unlink()
     link.unlink()
-    shutil.rmtree(view)
-
-
-def private_view(directory):
-    directory = Path(directory).resolve()
-    evidence = directory / 'evidence'
-    if evidence.is_symlink() and evidence.resolve().parent.parent.name == '.judge-materials':
-        view = evidence.resolve().parent
-    else:
-        view = area(directory)
-    for name in ('evidence', 'initial'):
-        old = directory / name
-        target = view / name
-        if old.is_symlink() and old.resolve() == target:
-            continue
-        if old.exists():
-            old.rename(target)
-        else:
-            target.mkdir()
-        old.symlink_to(target, target_is_directory=True)
-    return view
+    shutil.move(view, link)
 
 
 def check_view(view, files, blind):
-    """Do not follow an old repeat's links into a non-anonymous score tree."""
+    """Only expose anonymous evidence from this session."""
     evidence = view / 'evidence'
     private = ('workspace/_meta.json', 'workspace/_agent_protocol', 'control/research_time',
                'control/antigravity_home')
@@ -87,7 +72,7 @@ def check_view(view, files, blind):
             raise ValueError('Private file in grading index')
     for path in [evidence, *evidence.iterdir()]:
         target = path.resolve(strict=True)
-        if '.judge-materials' not in target.parts or blind.pattern.search(str(target)):
+        if not target.is_relative_to(view.resolve()) or blind.pattern.search(str(target)):
             raise ValueError('Non-anonymous evidence location')
 
 

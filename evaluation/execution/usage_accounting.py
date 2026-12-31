@@ -32,9 +32,6 @@ def ingest_file(store, path: Path, *, session_id: str, kind="native", attempt_id
     with file_lock(store.directory / "usage_locks" / (key + ".lock")):
         old = store.get_record("usage_stream", key, {})
         value = json.loads(json.dumps(old)) if old else {"session_id": session_id, "kind": "native" if kind == "claude" else kind, "offset": 0, "segments": {}, "turn_sequence": 0}
-        if kind in {'native', 'claude'} and not value.get("response_counting_version"):
-            # Recount saved histories once when upgrading the old cursor.
-            value.update(offset=0, response_counting_version=1, skipping_oversize=False)
         try:
             stat = path.stat()
             with path.open("rb", buffering=1024 * 1024) as handle:

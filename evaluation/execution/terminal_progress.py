@@ -16,7 +16,7 @@ CONSOLE_INTERVAL_SECONDS = 600
 
 def duration(seconds):
     if seconds is None:
-        return "未知"
+        return "unknown"
     minutes, seconds = divmod(max(0, int(seconds)), 60)
     hours, minutes = divmod(minutes, 60)
     return f"{hours:02}:{minutes:02}:{seconds:02}"
@@ -35,40 +35,35 @@ def format_terminal_progress(workspace, *, judging=False):
     manifest = store.get_record("run", "manifest", {}) if store else {}
     usage = snapshot.get("usage") or meta.get("usage_details") or {}
     state = manifest.get("run_state") or meta.get("status", "starting")
-    phase = "评分中" if judging else snapshot.get("phase", state) if state == snapshot.get("run_status") else state
+    phase = "Grading" if judging else snapshot.get("phase", state) if state == snapshot.get("run_status") else state
     if not judging and state == 'running' and store and store.get_record('reporting', 'active'):
-        phase = '整理报告中'
+        phase = "Preparing report"
     from chemistry_toolbox.src.research_time import snapshot as time_snapshot
     elapsed = time_snapshot(store)['used_seconds'] if store and manifest.get('time_accounting') == 'compute_and_inference' else meta.get('research_time', {}).get('used_seconds')
-    phases = {"starting": "启动中", "ready": "准备中", "running": "研究中", "recovering": "恢复中",
-              "waiting_for_compute": "等待计算", "waiting_for_provider": "等待模型服务",
-              "agent_running": "研究中", "waiting_for_model": "模型响应中", "executing_tool": "工具执行中",
-              "reading_activity": "同步执行记录",
-              "finalizing": "收尾中", "completed": "研究运行结束", "cancelled": "已取消",
-              "failed": "运行失败", "suspended_infrastructure": "运行中断", "budget_exhausted": "预算耗尽"}
-    count = lambda value: "未知" if value is None else f"{value:,}"
+    phases = {"running": "Research in progress", "agent_running": "Research in progress",
+              "waiting_for_provider": "Waiting for model service", "reading_activity": "Syncing execution records",
+              "completed": "Research completed", "suspended_infrastructure": "Run suspended"}
+    count = lambda value: "unknown" if value is None else f"{value:,}"
     requests = usage.get("model_request_count")
     if usage.get("model_response_count") is not None:
-        model_count = f"已完成响应{count(usage['model_response_count'])}/{count(manifest.get('config', {}).get('max_turns'))}次"
+        model_count = f"Responses: {count(usage['model_response_count'])}/{count(manifest.get('config', {}).get('max_turns'))}"
     elif requests is not None:
-        model_count = f"已记录请求{count(requests)}次"
+        model_count = f"Recorded requests: {count(requests)}"
     elif (manifest.get("agent_kind") or meta.get("agent_key")) == "claude":
-        model_count = f"已完成响应{count(usage.get('agent_completed_turns'))}次"
+        model_count = f"Responses: {count(usage.get('agent_completed_turns'))}"
     else:
-        model_count = f"可观察步骤{count(usage.get('observable_model_steps'))}（非精确请求数）"
+        model_count = f"Observable steps: {count(usage.get('observable_model_steps'))} (not an exact request count)"
     timestamp = datetime.fromtimestamp(now, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    lines = [f"[CSB][{timestamp}][PROGRESS] {meta.get('paper_id', workspace.name)} | {phases.get(phase, phase)} | 有效研究时间 {duration(elapsed)}",
-             f"模型：{model_count} | 工具调用{count(snapshot.get('tool_call_count'))}次"]
+    phase = phases.get(phase, phase.replace("_", " ").capitalize())
+    lines = [f"[CSB][{timestamp}][PROGRESS] {meta.get('paper_id', workspace.name)} | {phase} | Effective research time: {duration(elapsed)}",
+             f"Model | {model_count} | Tool calls: {count(snapshot.get('tool_call_count'))}"]
     output = log_dir(workspace) / "_agent_output.jsonl"
     if output.is_file():
-        lines[-1] += f" | 最近Agent输出 {duration(now - output.stat().st_mtime)}前"
+        lines[-1] += f" | Last agent output: {duration(now - output.stat().st_mtime)} ago"
 
     jobs = [j for j in store.execution_snapshot() if j["entity_type"] == "job"] if store else []
     counts = Counter(j["state"] for j in jobs)
-    labels = {"success": "执行成功", "failed": "失败", "partial_success": "部分成功", "running": "运行",
-              "queued": "排队", "launching": "启动", "cancelled": "取消", "cancel_requested": "取消中",
-              "timeout": "超时", "invalid_request": "请求无效", "needs_reconciliation": "待核对"}
-    lines.append("作业：" + (" | ".join([f"总{len(jobs)}"] + [f"{labels.get(k, k)}{v}" for k, v in sorted(counts.items())]) if store else "未知"))
+    lines.append("Jobs: " + (" | ".join([f"total: {len(jobs)}"] + [f"{k.replace('_', ' ')}: {v}" for k, v in sorted(counts.items())]) if store else "unknown"))
     running, finished, allocated = [], [], []
     for job in jobs:
         facts = json.loads(job["state_json"])
@@ -77,25 +72,25 @@ def format_terminal_progress(workspace, *, judging=False):
         metadata = spec.get("metadata") or {}
         label = metadata.get("label") or metadata.get("software_id") or spec.get("action_id") or spec.get("job_type", "")
         label = " ".join(str(label).split())[:70]
-        text = f"  {job['entity_id'][:16]} {label} | {count(cores)}核"
+        text = f"  {job['entity_id'][:16]} {label} | CPU cores: {count(cores)}"
         if job["state"] in {"running", "launching"}:
             allocated.append(cores)
             seconds = age(status.get("started_at"), now)
-            running.append((seconds or 0, text + f" | 已运行 {duration(seconds)}"))
+            running.append((seconds or 0, text + f" | Running for {duration(seconds)}"))
         elif status.get("finished_at"):
             seconds = status.get("duration_seconds")
-            text += f" | {labels.get(job['state'], job['state'])} | 用时 {duration(seconds)}"
+            text += f" | {job['state'].replace('_', ' ')} | Duration: {duration(seconds)}"
             cpu = status.get("resource_usage") or {}
             if seconds and cpu.get("user_cpu_seconds") is not None and cpu.get("system_cpu_seconds") is not None:
                 average = (cpu["user_cpu_seconds"] + cpu["system_cpu_seconds"]) / seconds
-                text += f" | 记录平均用核 {average:.1f}" + ("（中断记录可能不全）" if job["state"] in {"cancelled", "timeout"} else "")
+                text += f" | Average cores used: {average:.1f}" + (" (records may be incomplete)" if job["state"] in {"cancelled", "timeout"} else "")
             finished.append((status["finished_at"], text))
     budget = meta.get("resource_budget") or {}
     allocated_total = sum(allocated) if store and all(n is not None for n in allocated) else None
-    lines.append(f"资源：运行/启动作业分配CPU {count(allocated_total)}/{count(budget.get('cpu_cores'))}核（非实际利用率）")
-    for title, items in [("运行中", running), ("最近结束", finished)]:
+    lines.append(f"CPU cores allocated to running and launching jobs: {count(allocated_total)}/{count(budget.get('cpu_cores'))} (not actual utilization)")
+    for title, items in [("Running", running), ("Recently finished", finished)]:
         if items:
-            lines.append(title + (f"（显示{min(3, len(items))}/{len(items)}项）" if title == "运行中" else "") + "：")
+            lines.append(title + (f" (showing {min(3, len(items))}/{len(items)})" if items is running else "") + ":")
             lines.extend(text for _, text in sorted(items, reverse=True)[:3])
     scoring = read_scoring_status(workspace)
     if judging or scoring["evaluation_status"] != "not_started":
@@ -103,10 +98,10 @@ def format_terminal_progress(workspace, *, judging=False):
         from ..provenance.results import published_score
         score = published_score(workspace).get("score")
         score_state = "preparing" if judging and scoring["evaluation_status"] == "not_started" else scoring["evaluation_status"]
-        lines.append(f"评分记录：{score_state} | 已记录响应{count(judge_usage.get('request_count'))}次"
-                     + (f" | 已发布分数{score:g}" if score is not None else ""))
+        lines.append(f"Grading: {score_state} | Recorded requests: {count(judge_usage.get('request_count'))}"
+                     + (f" | Published score: {score:g}" if score is not None else ""))
     error = scoring.get("evaluation_reason") if judging or state == "completed" else manifest.get("error") or meta.get("error")
     if error:
         message = error.get("message", error) if isinstance(error, dict) else error
-        lines.append("异常：" + " ".join(str(redact_trace_value(message)).split())[:300])
+        lines.append("Error: " + " ".join(str(redact_trace_value(message)).split())[:300])
     return redact_trace_value("\n".join(lines))

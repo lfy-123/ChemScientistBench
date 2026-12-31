@@ -89,7 +89,7 @@ class LiveProgressReporter:
                     try:
                         summary = format_terminal_progress(self.workspace, judging=judging)
                     except (OSError, ValueError, sqlite3.Error):
-                        summary = "[CSB][PROGRESS] 进度读取暂不可用；详细日志继续保存在文件中。"
+                        summary = "[CSB][PROGRESS] Progress temporarily unavailable. Detailed logs are still being saved."
                     print(summary, file=self.stream, flush=True)
                     last_summary = time.monotonic()
             except (OSError, ValueError):

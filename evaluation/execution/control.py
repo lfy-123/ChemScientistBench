@@ -105,7 +105,7 @@ def resume_scoring(workspace, config, *, resume_enabled=None, resume_policy=None
                 result = score_workspace(workspace, judge=config.get("judge"), rules_root=rules_root,
                                          resume=resume, resume_directory=directory, stop_event=stop_event)
                 store.put_record("evaluation", "current", result)
-                if result.get("evaluation_status") != "suspended_infrastructure":
+                if result["status"] != "suspended_infrastructure":
                     return result
                 key = "judge:" + result["score_id"]
                 state = track_outage(store, result.get('provider_error'), key=key)
@@ -119,7 +119,7 @@ def resume_scoring(workspace, config, *, resume_enabled=None, resume_policy=None
                 store.put_record("resume", key, state)
         finally:
             store.put_record("controller", "identity", {})
-            reporter.emit("JUDGE_END", status=result.get("evaluation_status", "interrupted"),
+            reporter.emit("JUDGE_END", status=result.get("status", "interrupted"),
                           score=result.get("score"), error=result.get("error"))
             reporter.close()
 
@@ -220,7 +220,7 @@ def main(argv=None):
                 config = store.get_record('batch', 'origin', {}).get('config', {})
                 if normalize_bool(config.get('judge', {}).get('enabled', False), name='judge.enabled'):
                     result['score'] = resume_scoring(workspace, config)
-                    result['evaluation_status'] = result['score'].get('evaluation_status', 'unknown')
+                    result['evaluation_status'] = result['score']['status']
                     refresh_batch(workspace, store)
             print(json.dumps(result, ensure_ascii=False, indent=2))
             return execution_exit_code(result['status'], result.get('evaluation_status')) if args.apply else 0
@@ -278,7 +278,7 @@ def main(argv=None):
             enabled = origin.get('config', {}).get('judge', {}).get('enabled', False)
             if result['status'] == 'completed' and not args.no_score and normalize_bool(enabled, name='judge.enabled'):
                 score = resume_scoring(workspace, origin['config'], resume_enabled=args.resume_enabled, resume_policy=policy_overrides(args))
-                result.update(score=score, evaluation_status=score.get('evaluation_status', 'unknown'))
+                result.update(score=score, evaluation_status=score['status'])
             refresh_batch(workspace, store)
         print(json.dumps({'manifest':load_run_manifest(workspace), 'result':result}, ensure_ascii=False, indent=2))
         return execution_exit_code(result.get('status'), result.get('evaluation_status')) if args.command == 'resume' else 0

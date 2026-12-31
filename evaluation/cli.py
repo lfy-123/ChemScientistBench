@@ -403,7 +403,7 @@ def run_eval(config_path: Path | dict, *, dry_run: bool = False, no_score: bool 
                 "status": meta.get("status", "failed"),
                 "completion_status": run_completion_status(meta),
                 "score": score_result.get("score"),
-                "evaluation_status": score_result.get("evaluation_status", "not_started"),
+                "evaluation_status": score_result.get("status", "not_started"),
                 "score_max": score_result.get("score_max"),
                 "normalized_score": score_result.get("normalized_score"),
                 "whole_case_verdict": score_result.get("whole_case_verdict"),

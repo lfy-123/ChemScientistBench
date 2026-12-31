@@ -104,7 +104,7 @@ def published_score(workspace):
     if sum(map(len, summary["judges"].values())) == 1:
         return row
     return {**summary, "score_max": 100, "normalized_score": summary["score"] / 100,
-            "scientific_conclusion_score": summary["score"], "score_id": "summary",
+            "score_id": "summary",
             "judge_model": ", ".join(summary["means"]), "status": "scored"}
 
 
@@ -113,17 +113,15 @@ def read_scoring_status(workspace):
     workspace = Path(workspace)
     published = published_score(workspace)
     latest = _load_json(control_directory(workspace, workspace.name) / "scoring_attempt.json") or published
-    status = latest.get("evaluation_status") or latest.get("status", "not_started")
+    status = latest.get("status", "not_started")
     if status == "scored" and not published:
         status = "not_started"
-    return {"evaluation_status": status, "evaluation_reason": latest.get("evaluation_reason") or latest.get("error"),
+    return {"evaluation_status": status, "evaluation_reason": latest.get("error"),
             "provider_error": latest.get("provider_error"),
             "latest_attempt": latest.get("score_id"), "published_score": published.get("score_id"),
             "submission_status": latest.get("submission_status", "unknown"),
-            "agent_declared_outcome": latest.get("agent_declared_outcome"),
-            "evaluated_outcome": latest.get("evaluated_outcome", "undetermined"),
             "whole_case_verdict": latest.get("whole_case_verdict"),
-            "judge_usage": latest.get("judge_usage"), "evidence_coverage": latest.get("evidence_coverage"),
+            "judge_usage": latest.get("judge_usage"),
             "validation": "current" if published else "unavailable"}
 
 
@@ -195,10 +193,7 @@ def build_workspace_results(workspace: str | Path) -> dict[str, Any]:
         "total": score.get("score"),
         "maximum": score.get("score_max"),
         "normalized": score.get("normalized_score"),
-        "scientific_conclusion": score.get("scientific_conclusion_score"),
         "criteria": score.get("criteria", []),
-        "scientific_conclusions": score.get("scientific_conclusions", []),
-        "rationale": score.get("rationale"),
         "error": score.get("error"),
         "score_id": score.get("score_id"),
         "whole_case_verdict": score.get("whole_case_verdict"),

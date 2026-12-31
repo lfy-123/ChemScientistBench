@@ -189,28 +189,6 @@ def _download(url: str, destination: Path, *, max_bytes: int) -> dict[str, Any]:
     return {"path": _index_path(destination), "bytes": size, "sha256": hasher.hexdigest(), "content_type": content_type}
 
 
-def _recover_download_records(directory: Path, sources: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Rebuild snapshot metadata when older index generation dropped it."""
-
-    recovered = []
-    for number, source in enumerate(sources, start=1):
-        suffix = ".pdf" if source.get("kind") == "pdf" else ".html"
-        path = directory / f"official_{number}{suffix}"
-        if not path.is_file():
-            continue
-        recovered.append(
-            {
-                "url": source["url"],
-                "path": _index_path(path),
-                "bytes": path.stat().st_size,
-                "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
-                "content_type": "application/pdf" if suffix == ".pdf" else "text/html",
-                "recovered_from_local_snapshot": True,
-            }
-        )
-    return recovered
-
-
 def _local_document_records(values: list[str]) -> list[dict[str, Any]]:
     records = []
     for value in values:
@@ -289,8 +267,6 @@ def main() -> int:
                 previous_metadata = {}
         downloads = list(previous_metadata.get("downloads") or []) if not args.download else []
         errors = list(previous_metadata.get("download_errors") or []) if not args.download else []
-        if not args.download and not downloads:
-            downloads = _recover_download_records(directory, list(record.get("official_sources") or []))
         for number, source in enumerate(record.get("official_sources", []), start=1):
             if not args.download:
                 continue

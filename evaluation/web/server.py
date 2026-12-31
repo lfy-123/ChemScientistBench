@@ -277,6 +277,8 @@ def api_run_file(run_id: str):
 @app.route("/api/runs/<run_id>/score", methods=["POST"])
 def api_score_run(run_id: str):
     result = score_run(run_id)
+    if "status" in result:
+        result = {**result, "evaluation_status": result["status"]}
     return jsonify(result), (400 if result.get("error") else 200)
 
 

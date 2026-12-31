@@ -133,7 +133,6 @@ def run_agent(directory, config, prompt, *, stop_event=None):
     argv.append(prompt)
     # The outer Landlock policy also covers native tools; no namespace creation is needed.
     readable = [evidence, executable.parent.parent, Path(sys.prefix), Path(sys.base_prefix)]
-    readable += [p.resolve() for p in evidence.iterdir() if p.is_symlink()]
     readable += [Path(p) for p in ("/usr", "/bin", "/lib", "/lib64", "/etc/ssl", "/etc/ld.so.cache",
         "/etc/resolv.conf", "/etc/hosts", "/etc/nsswitch.conf", "/etc/services", "/etc/protocols",
         "/etc/passwd", "/etc/group", "/etc/localtime",

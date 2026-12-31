@@ -157,22 +157,15 @@ def load_config(path: str | Path | None = None) -> dict[str, Any]:
         source_config["root"] = str(_resolve(base, source_config["root"]))
     config.setdefault("stage03", {})
     stage01 = config.setdefault("stage01", {})
-    normalization = stage01.setdefault("normalization", {})
-    config.pop("execution", None)
-    normalization.setdefault("grobid", {}).pop("base_url", None)
+    stage01.setdefault("normalization", {}).setdefault("grobid", {})
     stage02 = config.setdefault("stage02", {})
-    # The verifier is part of the sole Stage02 contract, not a selectable
-    # historical routing mode.
     stage02.setdefault("independent_evidence_verifier", True)
     stage04 = config.setdefault("stage04", {})
     mineru = stage04.setdefault("mineru", {})
     mineru.setdefault("workers", 1)
     mineru.setdefault("request_batch_size", 1)
     mineru.setdefault("cleanup_successful_intermediates", True)
-    # Old templates must not override the public benchmark inventory.
-    stage05 = config.setdefault("stage05", {})
-    for key in ("toolbox_capabilities", "toolbox_capability_cards", "resource_budget"):
-        stage05.pop(key, None)
+    config.setdefault("stage05", {})
     stage06 = config.setdefault("stage06", {})
     stage07 = config.setdefault("stage07", {})
     stage06.setdefault("max_tool_calls", 120)
@@ -182,8 +175,6 @@ def load_config(path: str | Path | None = None) -> dict[str, Any]:
     stage07.setdefault("audit_repair_finalization_reserve", 16)
     stage07.setdefault("audit_repair_recovery_max_tool_calls", 160)
     for stage in (stage06, stage07):
-        stage.pop("toolbox_capabilities", None)
-        stage.pop("toolbox_capability_cards", None)
         stage.setdefault("harness", "codex")
         stage.setdefault("idle_timeout_seconds", 300)
         stage.setdefault("max_tool_output_characters", 12000)
