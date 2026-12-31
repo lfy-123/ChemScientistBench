@@ -143,7 +143,7 @@ if(page==='tasks'){
   if(t){
     $('#catalog').hidden=true;
     const script=document.createElement('script');
-    script.src=zh?'../assets/tasks.zh.js':'assets/tasks.js';
+    script.src=(zh?'../assets/tasks.zh.js':'assets/tasks.js')+'?v='+STUDY.blob.split('/').at(-2).slice(0,12);
     script.onload=()=>showTask(t);
     script.onerror=()=>{$('#catalog').hidden=false;catalog()};
     document.head.append(script);
@@ -415,6 +415,10 @@ function showTask(t){
     params.set('from',origin);
   }
   all('[data-panel]').forEach(b=>b.onclick=()=>{panel=b.dataset.panel;render()});
+  function ruleSource(){
+    const guided=panel==='mg'||panel==='plan'||(panel==='scores'&&mode==='mg');
+    return blob+(guided?t.rules.replace('/autonomous_research/','/method_guided/'):t.rules);
+  }
   function render(){
     all('[data-panel]').forEach(b=>b.setAttribute('aria-pressed',panel===b.dataset.panel));
     const source=(href,s)=>'<a href="'+href+'">'+s+' '+icon('external')+'</a>';
@@ -422,10 +426,11 @@ function showTask(t){
     $('#inputs').innerHTML='<h3>'+l('Original materials','原始材料')+'</h3><code id="paper">'+esc(t.paper)+'</code>'+
       (panel==='scores'?'':source(blob+t.files[panel],l('Read on GitHub','在 GitHub 上查看')))+
       source(blob.replace('/blob/','/tree/')+inputs,l('Input files','输入文件'))+
+      source(ruleSource(),l('Scoring rubric','英文评分标准'))+
       (extra?'<p>'+l('Outside the main study. The main launcher accepts only the 40 main tasks.','该题未用于主实验。主实验启动器仅支持 40 道主实验题。')+'</p>'+
         source(blob+'tasks/'+l('README.md#additional-tasks','README_zh.md#附加任务'),l('Check an additional task','附加题单独预检'))+
         '<p>'+l('Generic CLI argument:','通用 CLI 参数：')+' <code>--paper-id '+esc(t.paper)+'</code></p>':
-        source(blob+t.rules,l('Scoring rubric','评分标准'))+source(blob+'docs/'+(zh?'zh/':'')+'run.md',l('Run guide','运行指南')));
+        source(blob+'docs/'+(zh?'zh/':'')+'run.md',l('Run guide','运行指南')));
     if(!extra)$('#inputs').insertAdjacentHTML('beforeend','<a href="reports.html?task='+t.id+'">'+l('All reports for this task','本题全部报告')+icon('right')+'</a>');
     if(panel==='scores')scoreDetails();
     else article.innerHTML='<div lang="'+l('en','zh-CN')+'">'+data[panel]+'</div>';
@@ -490,12 +495,12 @@ function showTask(t){
           values[i]+='<span class="tick'+(delta?' delta':'')+'"><i style="left:'+(delta?50-(v<0?size:0):0)+'%;width:'+size+'%"></i></span>';
         });
         const [label,explanation]=data.rubric[key];
-        const rule=blob+t.rules+'#L'+data.rubricLines[key];
+        const rule=ruleSource()+'#L'+data.rubricLines[key];
         return '<tr><td><details class="criterion"><summary><span>'+esc(label)+'</span>'+icon('down')+'</summary>'+
-          '<p>'+esc(explanation)+'</p><a href="'+rule+'">'+l('Original criterion','原始评分依据')+icon('external')+
+          '<p>'+esc(explanation).replaceAll('\n\n','</p><p>')+'</p><a href="'+rule+'">'+l('View on GitHub','查看英文原文')+icon('external')+
           '</a></details></td><td>'+values.join('</td><td>')+'</td></tr>';
       }).join('')+
-      '</tbody></table><p class="note">'+l('Descriptions summarize the scoring rules. Totals use unrounded scores.','各项说明概述评分要求。总分按未舍入的分项成绩计算。')+'</p>';
+      '</tbody></table><p class="note">'+l('Totals use unrounded scores.','中文说明概述评分要求，具体以英文原文为准。总分按未舍入的分项成绩计算。')+'</p>';
     const caseLinks=document.createElement('div');
     caseLinks.className='run-evidence';
     for(const model of [r,peer].filter(Boolean)){
