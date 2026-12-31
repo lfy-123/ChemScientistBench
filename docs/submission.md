@@ -2,7 +2,7 @@
 
 [简体中文](zh/submission.md) · [Submission form](https://lfy-123.github.io/ChemScientistBench/submit.html) · [Run the benchmark](run.md)
 
-You can apply with just the exported `results.json`, a display name and a GitHub account. Keep the matching `submission.zip` locally for review. No separate toolkit, storage account or API key is needed to package a fully scored experiment.
+Submit one model’s results for the website leaderboard. The website validates `results.json`; attach the matching `submission.zip` when you create the GitHub issue.
 
 ## 1. Select the runs
 
@@ -58,26 +58,25 @@ Look for `ready_for_review`, `40` tasks and `360` rounds in the verification out
 | File | Purpose |
 |---|---|
 | `results.json` | Select this file on the website. The single-task files in your workspace and `report/` are different. |
-| `submission.zip` | Keep for review. Includes the same JSON, reports, tool traces, calculation files, judge records, and a checksum manifest. |
+| `submission.zip` | Required public attachment. Includes the same JSON, Markdown reports, compact tool timelines, individual judge scores and checksums. Raw calculation directories are excluded. |
 | `results.xlsx` | Optional local workbook, generated when `openpyxl` is available. |
 
-For practice, omit `--strict` and choose a different output directory. Use `--scores-only` for a lightweight draft, or `--reuse-evidence previous/submission.zip` to reuse matching evidence from a trusted full draft. Neither option produces a reviewable entry.
+For practice, omit `--strict` and choose a different output directory. Use `--scores-only` for a lightweight draft, or `--reuse-evidence previous/submission.zip` to reuse matching evidence from a trusted draft in the current format. Neither option produces a reviewable entry.
 
-## 4. Request review on GitHub
+## 4. Submit to the website leaderboard
 
-1. Open the [submission form](https://lfy-123.github.io/ChemScientistBench/submit.html). Drop the exported `results.json` into the first field. If you ran the benchmark remotely, this is the only file you need to bring to your browser.
-2. Check the model, harness, mode, effort, mean and judge SD. Type your leaderboard display name. Affiliation, project URL and evidence URL are optional. No hosting account is required.
-3. Select **Continue to GitHub**. Sign in and review the public draft, including the per-task score table and the SHA-256 of the original JSON. The browser sends the summary and any optional fields you enter, not the JSON or ZIP files.
-4. Click **Create**. Keep the issue link and the exact exported files. Closing the draft without creating the issue does not notify the maintainers.
-5. During review, provide the matching full ZIP as agreed with the maintainers in the issue. If you already have a public download URL, you can include it with your application. Inspect the files for private data before sharing. Never share credentials, caches or the whole workspace.
+1. Open the [submission page](https://lfy-123.github.io/ChemScientistBench/submit.html) and select the exported `results.json`. The browser validates the scores locally. Check the model, harness, mode, effort and scores, then enter your display name.
+2. Select **Continue to GitHub** and sign in. Check the prefilled scores and **Results SHA-256**. If the fields are blank, return to the website after signing in and reopen the form.
+3. Attach **`submission.zip` from the same export** in the required upload field. It already contains the exact `results.json`. Click **Create** after the upload completes. The issue and attachment are public. Inspect the reports before sharing.
+4. Keep the issue URL to follow the review. Only approved results appear on the [leaderboard](https://lfy-123.github.io/ChemScientistBench/leaderboard.html).
 
-The reviewers use the **Results SHA-256** from the issue to match the package, check member checksums and recompute scores from the original judge records:
+Use a fresh export if you have an older archive. The website package is limited to 25 MB. Do not attach raw workspaces, large simulation files, keys or caches. If a report embeds large files, check the original run before submitting. Do not manually edit the ZIP.
+
+Maintainers check the submitted ZIP against **Results SHA-256** in the issue and recompute all scores from the included judge records:
 
 ```bash
 bash scripts/submission.sh verify "$OUT/submission.zip" --results-sha256 "<Results SHA-256>"
 ```
-
-Reviewers also inspect the evidence, provenance and resource budgets. Filing an issue does not automatically add a result to the leaderboard.
 
 ## Common problems
 

@@ -99,9 +99,7 @@ class SubmissionTests(TestCase):
 
         def test_files(payload, r, prefix):
             payload.write(prefix + "report/report.md", [b"test"])
-            payload.data(prefix + "report/results.json", {})
             payload.write(prefix + "trajectory.jsonl", [b'{}\n'] * 3)
-            payload.data(prefix + "evidence.json", {"files": [], "jobs": [{}, {}]})
             return dict(files=2, calls=3, jobs=2)
 
         with TemporaryDirectory() as d, patch("evaluation.submission.archive.evidence", test_files):
@@ -112,8 +110,43 @@ class SubmissionTests(TestCase):
                              ("ready_for_review", 40, 360))
             self.assertEqual(read(dest / "results.json")["mean_judge_sd"], 20)
             self.assertEqual(sum(len(t["maxima"]) for t in tasks), 280)
+            with ZipFile(dest / "submission.zip") as z:
+                self.assertEqual(z.read("results.json"), (dest / "results.json").read_bytes())
+                self.assertNotIn("results.xlsx", z.namelist())
+            with patch("evaluation.submission.archive.MAX_UPLOAD", 100):
+                with self.assertRaisesRegex(ValueError, "25 MB"):
+                    verify(dest / "submission.zip")
             copy = package(tasks, [], Path(d) / "copy", reuse_evidence=dest / "submission.zip")
             self.assertEqual(verify(copy / "submission.zip")["status"], "draft")
+
+    def test_website_package_omits_raw_files_and_binds_public_data(self):
+        with TemporaryDirectory() as folder, patch("evaluation.submission.archive.submission_hash",
+                                                  return_value="b" * 64):
+            r = sample()
+            root = Path(folder)
+            p = root / r["run_id"]
+            r["workspace"] = p
+            for sub in ("outputs", "report", "logs"):
+                (p / sub).mkdir(parents=True)
+            (p / "outputs/input.gbw").write_bytes(b"private")
+            (p / "report/report.md").write_text("public report")
+            row = dict(tool="compute", run_id=r["run_id"], arguments="private", result_preview="private")
+            (p / "logs/_tool_trace.jsonl").write_text("".join(
+                json.dumps(dict(row, sequence=i)) + "\n" for i in range(3)))
+            dest = package([r], ["partial"], root / "out")
+            with ZipFile(dest / "submission.zip") as src, ZipFile(root / "edited.zip", "w") as dst:
+                manifest = json.loads(src.read("manifest.json"))
+                for name in manifest["files"]:
+                    data = src.read(name)
+                    self.assertNotIn(b"private", data)
+                    if name.endswith("/report.md"):
+                        data = b"edited report"
+                        manifest["files"][name] = dict(bytes=len(data), sha256=hashlib.sha256(data).hexdigest())
+                    dst.writestr(name, data)
+                dst.writestr("manifest.json", json.dumps(manifest))
+            with patch("evaluation.submission.scanner.catalog", return_value={"sample": "T01"}):
+                with self.assertRaisesRegex(ValueError, "contents do not match"):
+                    verify(root / "edited.zip")
 
     def test_nine_observations_and_missing_zero(self):
         run = sample()

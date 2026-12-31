@@ -2,7 +2,7 @@
 
 [English](../submission.md) · [提交页面](https://lfy-123.github.io/ChemScientistBench/zh/submit.html) · [运行评测](run.md)
 
-发起申请只需导出的 `results.json`、榜单显示名称和 GitHub 账号。配套的 `submission.zip` 先保留在本地，审核时再交给维护者。评分齐全时，打包无需配置 API、另下工具包或注册文件托管账号。
+提交一个模型的评测成绩，申请加入官网排行榜。先在官网校验 `results.json`，再在创建 GitHub Issue 时附上配套的 `submission.zip`。
 
 ## 1. 选择一组实验
 
@@ -58,26 +58,25 @@ bash scripts/submission.sh verify "$OUT/submission.zip"
 | 文件 | 用途 |
 |---|---|
 | `results.json` | 在网页选择这个文件。每道题运行目录和 `report/` 下的同名文件均不能用于提交。 |
-| `submission.zip` | 留存备审。含相同的 JSON、报告、工具调用轨迹、计算文件、裁判原始评分和文件校验清单。 |
+| `submission.zip` | 必填的公开附件。含同一份 JSON、报告正文、精简的工具时间线、逐轮评分与校验清单，不含原始计算目录。 |
 | `results.xlsx` | 供本地查看。安装了 `openpyxl` 时才会生成，无需提交。 |
 
-试用时可去掉 `--strict` 并使用另一个输出目录。只导出分数用 `--scores-only`，若需复用可信完整草稿中同一批运行的证据可用 `--reuse-evidence previous/submission.zip`。这两种方式均只生成草稿。
+试用时可去掉 `--strict` 并使用另一个输出目录。只导出分数用 `--scores-only`，若需复用当前格式的可信草稿中同一批运行的证据可用 `--reuse-evidence previous/submission.zip`。这两种方式均只生成草稿。
 
-## 4. 发起申请
+## 4. 申请在官网排行榜展示成绩
 
-1. 打开[官网提交页](https://lfy-123.github.io/ChemScientistBench/zh/submit.html)，将导出的 `results.json` 拖入文件区。若在远程服务器评测，只需把这个小文件传到浏览器所在的电脑。
-2. 核对模型、运行框架、模式、推理强度、均分与平均标准差，填写榜单显示名称。机构、项目地址和证据链接均可留空，无需注册 Hugging Face。
-3. 点击「前往 GitHub 确认」，登录后查看公开草稿。逐题成绩表和原始 JSON 的 SHA-256 校验值会自动填入。网页只带入摘要与所填信息，不会上传原始 JSON 或 ZIP。
-4. 点击「创建」，保留 Issue 地址和原始导出文件。只打开草稿而没有创建 Issue，维护者不会收到申请。
-5. 审核时，在 Issue 中与维护者商定交付方式，再提供配套的完整 ZIP。如果已有公开下载链接，也可在申请时直接填写。分享前先检查文件中的私人信息，不要分享密钥、缓存或整个工作目录。
+1. 打开[提交页](https://lfy-123.github.io/ChemScientistBench/zh/submit.html)，选择刚导出的 `results.json`。浏览器会在本地校验评分。核对模型、框架、模式、推理强度和分数，填写榜单显示名。
+2. 点击「前往 GitHub 上传并提交」，登录后核对预填的成绩与 **Results SHA-256**。若内容为空，登录后从官网重新打开表单。
+3. 在必填附件栏上传**同一次导出的 `submission.zip`**，其中已包含完全相同的 `results.json`。上传完成后点击「创建」。Issue 与附件都会公开，提交前请检查报告内容。
+4. 保留 Issue 地址以跟踪申请。审核通过后，成绩将显示在[官网排行榜](https://lfy-123.github.io/ChemScientistBench/zh/leaderboard.html)。
 
-审核时，将下方占位符替换成 Issue 中的 **Results SHA-256**。工具会比对成绩文件、核验包内文件并根据原始评分复算：
+使用旧版工具导出的压缩包需重新生成。网站提交包上限为 25 MB，不要附上原始工作目录、大型计算文件、密钥或缓存。若报告内嵌大文件导致超限，请检查原始运行，不要手动改动 ZIP。
+
+维护者使用 Issue 中的 **Results SHA-256** 核对本次提交的 ZIP，并依据包内评分记录复算成绩：
 
 ```bash
 bash scripts/submission.sh verify "$OUT/submission.zip" --results-sha256 "<Results SHA-256>"
 ```
-
-维护者还会检查证据来源、运行条件和资源预算。只有审核通过才会上榜。
 
 ## 常见问题
 

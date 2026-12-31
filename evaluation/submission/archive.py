@@ -7,12 +7,19 @@ from contextlib import nullcontext
 from tempfile import TemporaryDirectory
 from zipfile import ZipFile, ZIP_DEFLATED
 
-from evaluation.provenance.evidence_archive import build_run_index, resolve_reference
 from evaluation.provenance.model_io import redact_trace_value
 from evaluation.provenance.results import submission_hash
 from evaluation.settings import PROJECT_ROOT
 from . import SCHEMA, JUDGES, ROUNDS
 from .statistics import summarize, aggregate, workbook
+
+PROFILE = "leaderboard-v1"
+MAX_UPLOAD = 25_000_000
+DISPLAY_FILES = ("report/report.md", "trajectory.jsonl")
+TRACE_FIELDS = ("sequence", "tool", "status", "started_at", "duration_seconds")
+ROUND_FIELDS = ("run_id", "task_type", "paper_id", "task_package_content_sha256", "submission_sha256",
+                "judge_model", "score_id", "submission_status", "status", "round", "score", "score_max",
+                "source", "source_round", "scored_at")
 
 SECRET = re.compile(r'(?i)\b(?:sk-|hf_)[a-z0-9._-]{12,}|(?:bearer\s+)[\w.-]{10,}')
 MARKERS = (b"api_key", b"authorization", b"access_token", b"refresh_token", b"password",
@@ -73,75 +80,47 @@ def text_chunks(stream):
                 yield line
 
 
-def file_content(path, text):
-    before = path.stat()
-    with path.open("rb") as f:
-        if text:
-            yield from text_chunks(f)
-        else:
-            while chunk := f.read(2**20):
-                yield chunk
-    after = path.stat()
-    if (before.st_size, before.st_mtime_ns) != (after.st_size, after.st_mtime_ns):
-        raise ValueError("Evidence changed during export")
-
-
 def evidence(payload, run, prefix):
-    """Keep paths relative to the original workspace for evidence references."""
-    p = run["workspace"]
-    index = build_run_index(p)
-    if index["verification"]["state"] != "complete":
-        raise ValueError(f"{run['task']}: incomplete evidence index")
-    if len(index["jobs"]) != run["usage"]["jobs"]:
-        raise ValueError(f"{run['task']}: job count mismatch")
-    count = 0
-    trace = p / "logs/_tool_trace.jsonl"
-    if trace.is_symlink() or not trace.resolve().is_relative_to(p):
-        raise ValueError("Invalid tool log")
+    """Only publish the report and the observable timeline used by the website."""
+    p = run["workspace"].resolve()
+    report, trace = p / "report/report.md", p / "logs/_tool_trace.jsonl"
+    for path in (report, trace):
+        if not path.is_file() or path.is_symlink() or not path.resolve().is_relative_to(p):
+            raise ValueError(f"{run['task']}: missing or unsafe report or tool log")
+    if not report.stat().st_size:
+        raise ValueError(f"{run['task']}: empty report")
+    with report.open("rb") as stream:
+        payload.write(prefix + "report/report.md", text_chunks(stream))
+    seen = set()
+
     def events():
-        nonlocal count
-        seen = set()
         with trace.open() as stream:
             for line in stream:
                 row = json.loads(line)
                 if row["run_id"] != run["run_id"] or row["sequence"] in seen:
                     raise ValueError("Duplicate or foreign tool call")
                 seen.add(row["sequence"])
-                count += 1
-                yield dump(clean(row))
+                yield dump(clean({key: row.get(key) for key in TRACE_FIELDS}))
+
     payload.write(prefix + "trajectory.jsonl", events())
-    if count != run["usage"]["calls"]:
+    if len(seen) != run["usage"]["calls"]:
         raise ValueError(f"{run['task']}: tool call count mismatch")
-    entries = []
-    for entry in index["files"]:
-        path = entry["path"]
-        if entry["scope"] != "workspace" or not path.startswith(
-                ("report/", "code/", "research/", "data/", "outputs/", "_tool_results/", "_tool_artifacts/")):
-            continue
-        if any(x in {".env", ".mcp.json", ".ssh", ".git", ".runtime", ".cache"} for x in Path(path).parts):
-            raise ValueError("Private file inside evidence")
-        source = resolve_reference(index, entry["ref"], item=entry)
-        if not source.is_file():
-            if entry["required"]:
-                raise ValueError("Missing evidence")
-            continue
-        text = source.suffix.lower() in {".py", ".json", ".jsonl", ".log", ".out", ".md", ".txt",
-                                        ".sh", ".yaml", ".yml", ".csv", ".xml", ".xyz", ".inp", ".gjf"}
-        payload.write(prefix + path, file_content(source, text))
-        entries.append({k: entry.get(k) for k in ("path", "role", "producer", "provenance")})
-    jobs = [{k: job.get(k) for k in ("job_id", "state", "tool", "started_at", "finished_at", "exit_code")}
-            for job in index["jobs"]]
-    payload.data(prefix + "evidence.json", dict(files=entries, jobs=jobs))
     if submission_hash(p) != run["submission_sha256"]:
         raise ValueError("Report changed during export")
-    return dict(calls=count, jobs=len(jobs), files=len(entries))
+    return dict(calls=len(seen), jobs=run["usage"]["jobs"], files=len(DISPLAY_FILES))
+
+
+def task_digest(files, prefix):
+    # Bind the public results file to every included task member, not just the scores.
+    pairs = sorted((k, v["sha256"]) for k, v in files.items() if k.startswith(prefix))
+    return hashlib.sha256(dump(pairs)).hexdigest()
 
 
 def reuse(payload, run, prefix, old):
     """For draft updates only: copy a frozen, matching review bundle without a new evidence walk."""
     data = json.loads(old.read("results.json"))
     item = next((t for t in data["tasks"] if t["path"] == prefix), None)
-    if (data["schema"] != SCHEMA or not item or not item.get("evidence")
+    if (data.get("profile") != PROFILE or data["schema"] != SCHEMA or not item or not item.get("evidence")
             or any(item[k] != run[k] for k in ("run_id", "task_package_content_sha256",
                                                 "submission_sha256", "config", "status"))
             or item["usage"]["calls"] != run["usage"]["calls"] or item["usage"]["jobs"] != run["usage"]["jobs"]):
@@ -151,16 +130,16 @@ def reuse(payload, run, prefix, old):
         if not name.startswith(prefix):
             continue
         rel = name[len(prefix):]
-        if rel.startswith("scores/") or rel == "usage.json":
+        if rel not in DISPLAY_FILES:
             continue
         with old.open(name) as stream:
             payload.write(name, iter(lambda: stream.read(2**20), b""))
         if payload.manifest[name] != meta:
             raise ValueError("Cached evidence checksum mismatch")
-    for required in ("report/report.md", "report/results.json", "trajectory.jsonl", "evidence.json"):
+    for required in DISPLAY_FILES:
         if prefix + required not in payload.manifest:
             raise ValueError("Missing cached evidence")
-    return item["evidence"]
+    return dict(item["evidence"])
 
 
 def package(runs, issues, dest, strict=False, scores_only=False, reuse_evidence=None):
@@ -177,7 +156,7 @@ def package(runs, issues, dest, strict=False, scores_only=False, reuse_evidence=
         folder.mkdir(mode=0o700)
         tasks = []
         source = ZipFile(reuse_evidence) if reuse_evidence else nullcontext()
-        with source as old, ZipFile(folder / "submission.zip", "w", ZIP_DEFLATED, compresslevel=2) as z:
+        with source as old, ZipFile(folder / "submission.zip", "w", ZIP_DEFLATED, compresslevel=6) as z:
             payload = Payload(z)
             for run in runs:
                 item = {k: v for k, v in run.items() if k not in ("workspace", "rounds")}
@@ -187,15 +166,19 @@ def package(runs, issues, dest, strict=False, scores_only=False, reuse_evidence=
                             criteria={key: summarize(run, key) for key in run["maxima"]})
                 for model, slots in run["rounds"].items():
                     for number, row in slots.items():
-                        payload.data(prefix + f"scores/{model}/round_{number:02}.json", row)
+                        record = {k: row[k] for k in ROUND_FIELDS if k in row}
+                        record["criteria"] = [{k: c[k] for k in ("id", "score", "max_score")}
+                                              for c in row["criteria"]]
+                        payload.data(prefix + f"scores/{model}/round_{number:02}.json", record)
                 payload.data(prefix + "scores/summary.json", item["panel"])
                 payload.data(prefix + "usage.json", item["usage"])
                 if not run["issues"] and not scores_only:
                     print("Collecting", task, flush=True)
                     item["evidence"] = reuse(payload, run, prefix, old) if old else evidence(payload, run, prefix)
+                    item["evidence"]["sha256"] = task_digest(payload.manifest, prefix)
                 tasks.append(item)
             status = "ready_for_review" if strict else "draft"
-            summary = dict(schema=SCHEMA, status=status, tasks=tasks, issues=issues, judges=JUDGES,
+            summary = dict(schema=SCHEMA, profile=PROFILE, status=status, tasks=tasks, issues=issues, judges=JUDGES,
                            rounds_per_judge=ROUNDS, scores_only=scores_only, **aggregate(tasks, not issues))
             header = {k: v for k, v in summary.items() if k != "tasks"}
             payload.data("submission.json", dict(header, runs=[t["path"] for t in tasks]))
@@ -210,9 +193,9 @@ def package(runs, issues, dest, strict=False, scores_only=False, reuse_evidence=
                 if exc.name != "openpyxl":
                     raise
                 print("Skipping optional Excel export (openpyxl not installed).")
-            else:
-                payload.write("results.xlsx", [(folder / "results.xlsx").read_bytes()])
             z.writestr("manifest.json", dump({"schema": SCHEMA, "files": payload.manifest}))
+        if strict and (folder / "submission.zip").stat().st_size > MAX_UPLOAD:
+            raise ValueError("ZIP exceeds 25 MB. Check for embedded data in reports; do not submit a partial archive.")
         folder.rename(target)
     return target
 
@@ -257,6 +240,10 @@ def verify(file, *, results_sha256=None):
             raise ValueError("Header mismatch")
         ids = catalog()
         strict = data["status"] == "ready_for_review"
+        compact = data.get("profile") == PROFILE
+        if strict and (not compact or Path(file).stat().st_size > MAX_UPLOAD):
+            raise ValueError("Re-export a leaderboard ZIP up to 25 MB")
+        allowed = {"results.json", "validation.json", "submission.json", "configuration.json"}
         for task in tasks:
             prefix = task["path"]
             if (task["task_type"] not in ("autonomous_research", "method_guided")
@@ -271,8 +258,13 @@ def verify(file, *, results_sha256=None):
                         or task["status"] not in ("completed", "budget_exhausted")
                         or task["config"]["mode"] != task["task_type"] or not task.get("evidence")):
                     raise ValueError("Incompatible task or rubric")
+            allowed.update(prefix + f for f in ("scores/summary.json", "usage.json"))
             if "evidence" in task:
-                for path in ("report/report.md", "report/results.json", "trajectory.jsonl", "evidence.json"):
+                if compact and task["evidence"].get("sha256") != task_digest(files, prefix):
+                    raise ValueError("Task contents do not match results.json")
+                required = DISPLAY_FILES if compact else DISPLAY_FILES + ("report/results.json", "evidence.json")
+                for path in required:
+                    allowed.add(prefix + path)
                     if prefix + path not in files:
                         raise ValueError("Missing run evidence: " + path)
                 with z.open(prefix + "trajectory.jsonl") as log:
@@ -285,6 +277,7 @@ def verify(file, *, results_sha256=None):
                     path = prefix + f"scores/{model}/round_{n:02}.json"
                     if path not in files:
                         continue
+                    allowed.add(path)
                     row = obj(path)
                     if (reject_reason(row, task, model) or row["round"] != n or row["score_id"] in seen):
                         raise ValueError("Invalid judge record")
@@ -293,6 +286,8 @@ def verify(file, *, results_sha256=None):
             if (summarize(task) != task["panel"] or obj(prefix + "scores/summary.json") != task["panel"]
                     or {k: summarize(task, k) for k in task["maxima"]} != task["criteria"]):
                 raise ValueError("Panel does not match raw rounds")
+        if compact and set(files) != allowed:
+            raise ValueError("Unexpected leaderboard archive contents")
         findings = problems(tasks, ids.values())
         if strict and (findings or data["scores_only"]):
             raise ValueError("Incomplete submission")

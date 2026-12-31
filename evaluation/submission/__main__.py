@@ -64,7 +64,7 @@ def main():
             if args.strict:
                 print("Select:", target / "results.json")
                 print("Submit: https://lfy-123.github.io/ChemScientistBench/submit.html")
-                print("Keep submission.zip for review. No files have been uploaded.")
+                print("Attach this ZIP when creating the GitHub issue:", target / "submission.zip")
         if args.command != "score":
             return 0
         jobs = plan(runs)
