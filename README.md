@@ -27,7 +27,7 @@
 
 ## 📰 News
 
-- **[Dec. 30, 2026]** We submitted **ChemScientistBench: can AI agents work as computational chemists?** to arXiv. 📄 [arXiv:2612.48285](https://arxiv.org/abs/2612.48285)
+- **[Dec. 30, 2026]** We submitted **ChemScientistBench** to arXiv. 📄 [Paper](https://arxiv.org/abs/2612.48285)
 - **[Dec. 30, 2026]** We launched the **ChemScientistBench website** to explore the benchmark, compare agent performance, and inspect research trajectories. 🌐 [Website](https://lfy-123.github.io/ChemScientistBench/)
 - **[Dec. 28, 2026]** We released **960 research reports** submitted by the evaluated agents, along with supporting computational evidence from all experiments. 🤗 [Hugging Face](https://huggingface.co/datasets/lfy-hg/ChemScientistBench-results)
 - **[Jul. 30, 2026]** We created the **ChemScientistBench** repository to develop a benchmark for evaluating AI agents in computational chemistry research.
