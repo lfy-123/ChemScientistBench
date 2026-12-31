@@ -58,8 +58,10 @@ Look for `ready_for_review`, `40` tasks and `360` rounds in the verification out
 | File | Purpose |
 |---|---|
 | `results.json` | Select this file on the website. The single-task files in your workspace and `report/` are different. |
-| `submission.zip` | Required public attachment. Includes the same JSON, Markdown reports, compact tool timelines, individual judge scores and checksums. Raw calculation directories are excluded. |
+| `submission.zip` | Required public attachment. Includes the same JSON, reports, structured findings, selected molecular geometries, tool timelines, judge scores and available rationales. Raw calculation directories are excluded. |
 | `results.xlsx` | Optional local workbook, generated when `openpyxl` is available. |
+
+The viewer uses the agent’s structured report for decisions and quantitative results. It shows up to 100 frames from referenced XYZ files and up to three thumbnails from referenced PNG/JPEG files when Pillow is installed. Visuals are limited by file size and availability. The timeline keeps selected calculation settings and job references; it does not contain full requests or raw program output. Review the package before sharing it publicly.
 
 For practice, omit `--strict` and choose a different output directory. Use `--scores-only` for a lightweight draft, or `--reuse-evidence previous/submission.zip` to reuse matching evidence from a trusted draft in the current format. Neither option produces a reviewable entry.
 

@@ -11,12 +11,13 @@ from evaluation.provenance.model_io import redact_trace_value
 from evaluation.provenance.results import submission_hash
 from evaluation.settings import PROJECT_ROOT
 from . import SCHEMA, JUDGES, ROUNDS
+from .display import event, visuals
 from .statistics import summarize, aggregate, workbook
 
 PROFILE = "leaderboard-v1"
 MAX_UPLOAD = 25_000_000
 DISPLAY_FILES = ("report/report.md", "trajectory.jsonl")
-TRACE_FIELDS = ("sequence", "tool", "status", "started_at", "duration_seconds")
+RICH_FILES = DISPLAY_FILES + ("report/results.json", "visuals.json")
 ROUND_FIELDS = ("run_id", "task_type", "paper_id", "task_package_content_sha256", "submission_sha256",
                 "judge_model", "score_id", "submission_status", "status", "round", "score", "score_max",
                 "source", "source_round", "scored_at")
@@ -81,16 +82,23 @@ def text_chunks(stream):
 
 
 def evidence(payload, run, prefix):
-    """Only publish the report and the observable timeline used by the website."""
+    """Publish report, scientific records, selected visual assets and observable events."""
     p = run["workspace"].resolve()
     report, trace = p / "report/report.md", p / "logs/_tool_trace.jsonl"
-    for path in (report, trace):
+    structured = p / "report/results.json"
+    for path in (report, structured, trace):
         if not path.is_file() or path.is_symlink() or not path.resolve().is_relative_to(p):
             raise ValueError(f"{run['task']}: missing or unsafe report or tool log")
     if not report.stat().st_size:
         raise ValueError(f"{run['task']}: empty report")
     with report.open("rb") as stream:
         payload.write(prefix + "report/report.md", text_chunks(stream))
+    scientific = json.loads(structured.read_bytes())
+    if not isinstance(scientific, dict) or not scientific:
+        raise ValueError(f"{run['task']}: empty structured report")
+    payload.data(prefix + "report/results.json", scientific)
+    media = visuals(p, scientific, report.read_text(encoding="utf-8"), include_figures=True)
+    payload.write(prefix + "visuals.json", [dump(media)])
     seen = set()
 
     def events():
@@ -100,14 +108,15 @@ def evidence(payload, run, prefix):
                 if row["run_id"] != run["run_id"] or row["sequence"] in seen:
                     raise ValueError("Duplicate or foreign tool call")
                 seen.add(row["sequence"])
-                yield dump(clean({key: row.get(key) for key in TRACE_FIELDS}))
+                yield dump(clean(event(row)))
 
     payload.write(prefix + "trajectory.jsonl", events())
     if len(seen) != run["usage"]["calls"]:
         raise ValueError(f"{run['task']}: tool call count mismatch")
     if submission_hash(p) != run["submission_sha256"]:
         raise ValueError("Report changed during export")
-    return dict(calls=len(seen), jobs=run["usage"]["jobs"], files=len(DISPLAY_FILES))
+    return dict(calls=len(seen), jobs=run["usage"]["jobs"], files=len(RICH_FILES),
+                frames=len(media["frames"]), figures=len(media["figures"]))
 
 
 def task_digest(files, prefix):
@@ -130,13 +139,13 @@ def reuse(payload, run, prefix, old):
         if not name.startswith(prefix):
             continue
         rel = name[len(prefix):]
-        if rel not in DISPLAY_FILES:
+        if rel not in RICH_FILES:
             continue
         with old.open(name) as stream:
             payload.write(name, iter(lambda: stream.read(2**20), b""))
         if payload.manifest[name] != meta:
             raise ValueError("Cached evidence checksum mismatch")
-    for required in DISPLAY_FILES:
+    for required in RICH_FILES:
         if prefix + required not in payload.manifest:
             raise ValueError("Missing cached evidence")
     return dict(item["evidence"])
@@ -167,7 +176,8 @@ def package(runs, issues, dest, strict=False, scores_only=False, reuse_evidence=
                 for model, slots in run["rounds"].items():
                     for number, row in slots.items():
                         record = {k: row[k] for k in ROUND_FIELDS if k in row}
-                        record["criteria"] = [{k: c[k] for k in ("id", "score", "max_score")}
+                        fields = ("id", "score", "max_score", "rationale", "assessment", "evidence_ids")
+                        record["criteria"] = [{k: c[k] for k in fields if k in c}
                                               for c in row["criteria"]]
                         payload.data(prefix + f"scores/{model}/round_{number:02}.json", record)
                 payload.data(prefix + "scores/summary.json", item["panel"])
@@ -263,6 +273,13 @@ def verify(file, *, results_sha256=None):
                 if compact and task["evidence"].get("sha256") != task_digest(files, prefix):
                     raise ValueError("Task contents do not match results.json")
                 required = DISPLAY_FILES if compact else DISPLAY_FILES + ("report/results.json", "evidence.json")
+                if compact and task["evidence"].get("files") == len(RICH_FILES):
+                    required = RICH_FILES
+                    media = obj(prefix + "visuals.json")
+                    if (len(media["frames"]) != task["evidence"]["frames"]
+                            or len(media["figures"]) != task["evidence"]["figures"]
+                            or not isinstance(obj(prefix + "report/results.json"), dict)):
+                        raise ValueError("Mismatched science data")
                 for path in required:
                     allowed.add(prefix + path)
                     if prefix + path not in files:

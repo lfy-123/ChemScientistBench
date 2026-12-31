@@ -100,7 +100,9 @@ class SubmissionTests(TestCase):
         def test_files(payload, r, prefix):
             payload.write(prefix + "report/report.md", [b"test"])
             payload.write(prefix + "trajectory.jsonl", [b'{}\n'] * 3)
-            return dict(files=2, calls=3, jobs=2)
+            payload.data(prefix + "report/results.json", {"scientific_response": "test"})
+            payload.data(prefix + "visuals.json", {"frames": [], "figures": []})
+            return dict(files=4, calls=3, jobs=2, frames=0, figures=0)
 
         with TemporaryDirectory() as d, patch("evaluation.submission.archive.evidence", test_files):
             dest = Path(d) / "out"
@@ -130,12 +132,16 @@ class SubmissionTests(TestCase):
                 (p / sub).mkdir(parents=True)
             (p / "outputs/input.gbw").write_bytes(b"private")
             (p / "report/report.md").write_text("public report")
+            (p / "report/results.json").write_text('{"geometry":"outputs/test.xyz"}')
+            (p / "outputs/test.xyz").write_text("2\nprivate\nC 1 0 0\nO 0 0 0\n")
             row = dict(tool="compute", run_id=r["run_id"], arguments="private", result_preview="private")
             (p / "logs/_tool_trace.jsonl").write_text("".join(
                 json.dumps(dict(row, sequence=i)) + "\n" for i in range(3)))
             dest = package([r], ["partial"], root / "out")
             with ZipFile(dest / "submission.zip") as src, ZipFile(root / "edited.zip", "w") as dst:
                 manifest = json.loads(src.read("manifest.json"))
+                key = next(n for n in src.namelist() if n.endswith("/visuals.json"))
+                self.assertEqual(json.loads(src.read(key))["frames"][0]["atoms"][1], ["O", 0, 0, 0])
                 for name in manifest["files"]:
                     data = src.read(name)
                     self.assertNotIn(b"private", data)
