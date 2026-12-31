@@ -10,6 +10,7 @@
   <strong>[&nbsp;<a href="#快速开始">快速开始</a>&nbsp;]</strong>
   <strong>[&nbsp;<a href="#reports">下载</a>&nbsp;]</strong>
   <strong>[&nbsp;<a href="docs/zh/README.md">文档</a>&nbsp;]</strong>
+  <strong>[&nbsp;<a href="#citation">引用</a>&nbsp;]</strong>
 </p>
 
 <p align="center">
@@ -26,6 +27,7 @@
 
 ## 📰 最新动态
 
+- **[2026 年 12 月 30 日]** 我们向 arXiv 提交了 **ChemScientistBench** 论文，探讨 AI 智能体能否像计算化学家一样开展研究。📄 [arXiv:2612.48285](https://arxiv.org/abs/2612.48285)
 - **[2026 年 12 月 30 日]** **ChemScientistBench 官网**上线，方便大家了解评测任务、对比智能体表现、查看运行轨迹。🌐 [访问官网](https://lfy-123.github.io/ChemScientistBench/zh/)
 - **[2026 年 12 月 28 日]** 公开全部实验中参评智能体提交的 **960 份研究报告**及相关计算证据。🤗 [Hugging Face](https://huggingface.co/datasets/lfy-hg/ChemScientistBench-results)
 - **[2026 年 7 月 30 日]** 创建 **ChemScientistBench** 仓库，开始构建面向计算化学研究的 AI 智能体评测基准。
@@ -274,3 +276,22 @@ bash scripts/run_main40.sh --mode autonomous_research \
 ## 📄 许可
 
 评测代码采用 [MIT 许可](LICENSE)。第三方软件、数据、模型和厂商安装包遵循各自许可。
+
+<a id="citation"></a>
+
+## 📝 引用方式
+
+如果你的研究使用了 ChemScientistBench，请引用我们的[论文](https://arxiv.org/abs/2612.48285)：
+
+```bibtex
+@misc{li2026chemscientistbenchaiagentswork,
+  title         = {{ChemScientistBench}: can {AI} agents work as computational chemists?},
+  author        = {Fangyuan Li and Hongyi Chen and Lingli Ge and Zhiyan Zhong and Dong Li
+                   and Jiaxin Li and Jianxing Liu and Biqing Qi and Yuqiang Li},
+  year          = {2026},
+  eprint        = {2612.48285},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.AI},
+  url           = {https://arxiv.org/abs/2612.48285}
+}
+```

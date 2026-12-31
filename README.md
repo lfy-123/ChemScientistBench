@@ -10,6 +10,7 @@
   <strong>[&nbsp;<a href="#quick-start">Quick Start</a>&nbsp;]</strong>
   <strong>[&nbsp;<a href="#reports">Downloads</a>&nbsp;]</strong>
   <strong>[&nbsp;<a href="docs/README.md">Docs</a>&nbsp;]</strong>
+  <strong>[&nbsp;<a href="#citation">Citation</a>&nbsp;]</strong>
 </p>
 
 <p align="center">
@@ -26,6 +27,7 @@
 
 ## 📰 News
 
+- **[Dec. 30, 2026]** We submitted **ChemScientistBench: can AI agents work as computational chemists?** to arXiv. 📄 [arXiv:2612.48285](https://arxiv.org/abs/2612.48285)
 - **[Dec. 30, 2026]** We launched the **ChemScientistBench website** to explore the benchmark, compare agent performance, and inspect research trajectories. 🌐 [Website](https://lfy-123.github.io/ChemScientistBench/)
 - **[Dec. 28, 2026]** We released **960 research reports** submitted by the evaluated agents, along with supporting computational evidence from all experiments. 🤗 [Hugging Face](https://huggingface.co/datasets/lfy-hg/ChemScientistBench-results)
 - **[Jul. 30, 2026]** We created the **ChemScientistBench** repository to develop a benchmark for evaluating AI agents in computational chemistry research.
@@ -274,3 +276,22 @@ We welcome [bug reports](https://github.com/lfy-123/ChemScientistBench/issues) a
 ## 📄 License
 
 The benchmark code is available under the [MIT License](LICENSE). Third-party software, data, models and vendor packages retain their own licenses.
+
+<a id="citation"></a>
+
+## 📝 Citation
+
+If you use ChemScientistBench in your research, please cite our [paper](https://arxiv.org/abs/2612.48285):
+
+```bibtex
+@misc{li2026chemscientistbenchaiagentswork,
+  title         = {{ChemScientistBench}: can {AI} agents work as computational chemists?},
+  author        = {Fangyuan Li and Hongyi Chen and Lingli Ge and Zhiyan Zhong and Dong Li
+                   and Jiaxin Li and Jianxing Liu and Biqing Qi and Yuqiang Li},
+  year          = {2026},
+  eprint        = {2612.48285},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.AI},
+  url           = {https://arxiv.org/abs/2612.48285}
+}
+```
