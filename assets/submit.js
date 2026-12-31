@@ -72,7 +72,7 @@
     $('form-status').textContent='';
     if(useLink){
       hint.textContent=(viaFile.disabled?t('Over 96 MB. ','完整包超过 96 MB。'):'')+
-        t('Link to the full submission.zip on Hugging Face (up to 512 MB). Use a public file page or download URL.','请填写 Hugging Face 上完整 submission.zip 的公开文件页或下载地址（上限 512 MB）。');
+        t('Link to the full submission.zip on Hugging Face. Use a public file page or download URL.','请填写 Hugging Face 上完整 submission.zip 的公开文件页或下载地址。');
     }else if(!info)hint.textContent=defaultHint;
     else hint.textContent=info.parts===1?t('Attach submission.zip from this export. It includes results.json.','上传本次导出的 submission.zip，包内已包含这份成绩文件。'):
       t('Attach all '+info.parts+' ZIPs from upload/ to the same issue: ','请将 upload/ 下的 '+info.parts+' 个分卷一次提交到同一个 Issue：')+info.files;
