@@ -36,7 +36,7 @@
 
 **ChemScientistBench** 评估 AI 智能体能否用计算化学解释实验现象。面对一个具体的化学问题，智能体需要决定做哪些计算，调用化学软件，并写出一份读者可以对照原始计算文件核查的研究报告。
 
-论文主实验使用了来自 18 种期刊、覆盖 8 类研究主题的 [**40 个评估任务（T01–T40）**](tasks/TASK_IDS.md)。仓库还公开了 [**47 个未用于主实验的评估任务**](tasks/unchosen_tasks/README.md)。
+主实验的 **40 道题**（[T01–T40](tasks/TASK_IDS.md)）来自 18 种期刊，覆盖 8 类研究主题。仓库还公开了 **47 道**未纳入主实验的[补充题目](tasks/unchosen_tasks/README.md)。
 
 全部 87 道题都有两个版本。在 **自主科研（AR）** 模式下，**14 个智能体** 各自设计方案，回答主实验的 40 道题。其中 6 个智能体还参加了 **方法引导（MG）** 评估，在获得基于原论文的研究方案后，再回答相同的 40 道题。
 
@@ -44,7 +44,7 @@
   <a href="docs/zh/tasks.md"><img src="assets/figure-1c.png" width="740" alt="面对同一个研究问题，智能体可以自行选路，也可以参考给定的研究方案。"></a>
 </p>
 
-**判断哪条反应路径更快，该比较什么？** 在 [T22](tasks/autonomous_research/paper_ea6fdc38b4a7f8c7/agent_input/task.md) 中，MiniMax-M3 的 318 个计算作业有 **307 个**成功完成，却只得到 **29.20 分**。它比较了反应能，却没有比较决定路径快慢的活化能垒。[查看 T22 案例](examples/cases/README_zh.md#t22)。
+**判断哪条反应路径更快，该比较什么？** 在 [T22](tasks/autonomous_research/paper_ea6fdc38b4a7f8c7/agent_input/task.md) 中，MiniMax-M3 的 318 个计算作业有 **307 个**成功完成，却只得到 **29.20 分**。它比较了反应能，却没有比较决定路径快慢的活化能垒。 [案例分析](examples/cases/README_zh.md#t22)
 
 <a id="paper-results"></a>
 
@@ -61,49 +61,49 @@
 </a>
 </p>
 
-[完整成绩](docs/zh/results.md) · [裁判间平均标准差（CSV）](docs/mean_judge_sd.csv) · [评分方法](docs/zh/grading.md) · [逐项评分表（Excel）](https://huggingface.co/datasets/lfy-hg/ChemScientistBench-results/resolve/main/ChemScientistBench_Supplementary_Data_1.xlsx?download=true) · [研究报告](#reports)
+[完整成绩](docs/zh/results.md) · [裁判间平均标准差](docs/mean_judge_sd.csv)（CSV） · [评分方法](docs/zh/grading.md) · [逐项评分](https://huggingface.co/datasets/lfy-hg/ChemScientistBench-results/resolve/main/ChemScientistBench_Supplementary_Data_1.xlsx?download=true)（Excel） · [研究报告](#reports)
 
 <a id="findings"></a>
 
 ## 📊 主要发现
 
-- **自主科研。** 在参与评估的 14 个智能体中，Claude Opus-5.5 的 40 题均分最高，为 **64.67/100**，裁判间平均标准差为 **8.68**。[查看论文图表](assets/autonomous-research.png)。
-- **方法引导。** 参加两种模式评估的 6 个智能体均有提升，平均分从 **40.21 提高到 49.42（+9.21）**。自主科研排名前三的智能体未参加方法引导评估。[查看哪些评分项有改善](assets/method-guidance.png)。
+- **自主科研。** 在参与评估的 14 个智能体中，Claude Opus-5.5 的 40 题均分最高，为 **64.67/100**，裁判间平均标准差为 **8.68**。 [得分图](assets/autonomous-research.png)
+- **方法引导。** 参加两种模式评估的 6 个智能体均有提升，平均分从 **40.21 提高到 49.42（+9.21）**。自主科研排名前三的智能体未参加方法引导评估。 [分项增益图](assets/method-guidance.png)
 - **计算作业成功率与科学得分。** 按 560 份自主科研报告分别统计，计算作业成功率平均为 **82.45%**，与科学得分仅呈弱相关（Spearman ρ = 0.22）。
 - **均分接近，擅长的问题却不同。** 在自主科研模式下，DeepSeek-v4.1-flash 和 Qwen4-max 的均分分别为 **51.82** 和 **51.70**，仅差 **0.12 分**。逐题比较，两者分差的绝对值平均为 **17.39 分**。
 
 | 研究问题 | DeepSeek-v4.1-flash | Qwen4-max |
 | :--- | ---: | ---: |
-| [T28 · 钌二聚体的稳定性](tasks/autonomous_research/paper_fe71929d6038691c/agent_input/task.md) | 1.33 | **88.56** |
-| [T30 · 螺烯的非线性光学响应](tasks/autonomous_research/paper_746e066c163800d8/agent_input/task.md) | **65.59** | 34.68 |
+| [T28](tasks/autonomous_research/paper_fe71929d6038691c/agent_input/task.md) · 钌二聚体的稳定性 | 1.33 | **88.56** |
+| [T30](tasks/autonomous_research/paper_746e066c163800d8/agent_input/task.md) · 螺烯的非线性光学响应 | **65.59** | 34.68 |
 
-[为什么两道题的领先者不同？](docs/zh/results.md#逐题比较)
+两道题的领先者为什么不同？ [逐题分析](docs/zh/results.md#逐题比较)
 
-[T03 · 判定构型](examples/cases/README_zh.md#t03) · [T08 · 对比三种解法](examples/cases/README_zh.md#t08) · [T22 · 看看缺了哪项证据](examples/cases/README_zh.md#t22)
+**案例分析：** [T03](examples/cases/README_zh.md#t03) 判定构型 · [T08](examples/cases/README_zh.md#t08) 对比三种解法 · [T22](examples/cases/README_zh.md#t22) 找出缺失的证据
 
 ## ✨ 评测特点
 
 - **同题对照。** 固定研究问题、资源预算和评分标准，比较智能体自行设计方案和获得方法引导时的表现。
 - **调用计算化学软件。** 通过[计算化学工具箱](#toolbox)搜索构象、定位过渡态、模拟分子运动、分析光谱。
-- **核查科学结论。** 打开[智能体提交的报告](examples/sample_report/report.md)，对照[评分标准](docs/zh/tasks.md#t03-如何评分)，看每个结论需要哪些计算证据。
-- **扩展评测。** [接入自己的智能体](examples/custom_harness/README_zh.md)，或[从论文构建一对新的研究任务](data_pipeline/README_zh.md)。
+- **核查科学结论。** 对照[示例报告](examples/sample_report/report.md)和[评分标准](docs/zh/tasks.md#t03-如何评分)，查看每项结论有哪些计算证据。
+- **扩展评测。** 接入自己的智能体，或从一篇论文构建一对任务。 [接入指南](examples/custom_harness/README_zh.md) · [任务构建](data_pipeline/README_zh.md)
 
 ## 🧪 评估任务
 
-点击下表中的研究问题，即可阅读智能体在自主科研模式下看到的原始题面。
+点击题号，查看智能体在自主科研模式下收到的原始题面。
 
 | 研究主题 | 题数 | 代表问题 |
 | :--- | ---: | :--- |
-| 立体选择性与构型保持 | 6 | [T03 · 哪种对映体更容易生成？](tasks/autonomous_research/paper_6d19b537a0030e5a/agent_input/task.md) |
-| 催化活化与成键 | 7 | [T08 · 两种卤键催化剂的活性为何不同？](tasks/autonomous_research/paper_2a71ffa4b0a90809/agent_input/task.md) |
-| 竞争路径与骨架重排 | 5 | [T18 · 哪条热重排路径更快？](tasks/autonomous_research/paper_a3892396b1843698/agent_input/task.md) |
-| 自由基、光诱导与氧化还原 | 6 | [T21 · 铁过氧配合物如何引发氧化？](tasks/autonomous_research/paper_7cfd59d5c7061c6b/agent_input/task.md) |
-| 基态电子结构与成键 | 3 | [T26 · Ir···Ir 短接触从何而来？](tasks/autonomous_research/paper_e31cc7bc7b21b610/agent_input/task.md) |
-| 结构与性质关系 | 4 | [T30 · 螺烯结构如何影响光学响应？](tasks/autonomous_research/paper_746e066c163800d8/agent_input/task.md) |
-| 激发态与能量或电荷转移 | 5 | [T35 · 钯笼中哪些电荷分离态在能量上可行？](tasks/autonomous_research/paper_bff6dd228ae4925b/agent_input/task.md) |
-| 环境与刺激响应光谱 | 4 | [T40 · 什么分子变化能同时解释吸收光谱与核磁共振信号？](tasks/autonomous_research/paper_988bc12ae3768679/agent_input/task.md) |
+| 立体选择性与构型保持 | 6 | [T03](tasks/autonomous_research/paper_6d19b537a0030e5a/agent_input/task.md) · 哪种对映体更容易生成？ |
+| 催化活化与成键 | 7 | [T08](tasks/autonomous_research/paper_2a71ffa4b0a90809/agent_input/task.md) · 两种卤键催化剂的活性为何不同？ |
+| 竞争路径与骨架重排 | 5 | [T18](tasks/autonomous_research/paper_a3892396b1843698/agent_input/task.md) · 哪条热重排路径更快？ |
+| 自由基、光诱导与氧化还原 | 6 | [T21](tasks/autonomous_research/paper_7cfd59d5c7061c6b/agent_input/task.md) · 铁过氧配合物如何引发氧化？ |
+| 基态电子结构与成键 | 3 | [T26](tasks/autonomous_research/paper_e31cc7bc7b21b610/agent_input/task.md) · Ir···Ir 短接触从何而来？ |
+| 结构与性质关系 | 4 | [T30](tasks/autonomous_research/paper_746e066c163800d8/agent_input/task.md) · 螺烯结构如何影响光学响应？ |
+| 激发态与能量或电荷转移 | 5 | [T35](tasks/autonomous_research/paper_bff6dd228ae4925b/agent_input/task.md) · 钯笼中哪些电荷分离态在能量上可行？ |
+| 环境与刺激响应光谱 | 4 | [T40](tasks/autonomous_research/paper_988bc12ae3768679/agent_input/task.md) · 什么分子变化能同时解释吸收光谱与核磁共振信号？ |
 
-[按主题浏览全部 40 道题](docs/zh/tasks.md#任务索引) · [查找两种题面、研究方案和任务 ID](tasks/TASK_IDS.md)
+按[研究主题](docs/zh/tasks.md#任务索引)浏览全部 40 道题，或在[任务索引](tasks/TASK_IDS.md)中查找两种题面、研究方案和任务 ID。
 
 <a id="task-example"></a>
 
@@ -122,7 +122,7 @@
 
 两种模式都要求智能体自己完成计算。智能体看不到来源论文、参考答案和评分标准。
 
-[看这份报告如何得到 87.67 分](examples/cases/README_zh.md#t03) · [阅读智能体提交的报告](examples/sample_report/report.md#answers-in-brief) · [查看这道题如何评分](#evaluation)
+这份示例报告得了 **87.67 分**。 [案例分析](examples/cases/README_zh.md#t03) · [报告原文](examples/sample_report/report.md#answers-in-brief) · [评分标准](#evaluation)
 
 <details>
 <summary>图 2 · 从文献到任务：T03 的两种题面是怎样设计的？</summary>
@@ -135,7 +135,7 @@
 
 ## 🧰 计算化学工具箱
 
-通过 [MCP 工具箱](chemistry_toolbox/README.md)，智能体可以调用预设操作，也可以[编写软件原生输入文件](chemistry_toolbox/examples/native/)并运行相应程序，还可以自己写 Python 脚本分析结果。
+通过 [MCP 工具箱](chemistry_toolbox/README.md)，智能体可以调用预设操作、编写[原生输入文件](chemistry_toolbox/examples/native/)并运行相应程序，也可以自己写 Python 脚本分析结果。
 
 | 计算与分析 | 软件示例 |
 | :--- | :--- |
@@ -150,7 +150,7 @@
 | 运行分子动力学模拟 | GROMACS、OpenMM |
 | 分析分子动力学轨迹 | MDAnalysis、MDTraj |
 
-[完整工具目录](chemistry_toolbox/mcp/TOOL_CATALOG.md) · 实际可用的软件取决于[本机安装和授权](docs/zh/software.md#选择安装范围)。
+实际可用的软件取决于本机安装和授权情况。 [工具目录](chemistry_toolbox/mcp/TOOL_CATALOG.md) · [安装指南](docs/zh/software.md#选择安装范围)
 
 <a id="evaluation"></a>
 
@@ -167,7 +167,7 @@
 | 主要产物构型 | 将各条竞争路径对应到具体产物结构，按 CIP 规则判定绝对构型。 | 20 |
 | 选择性的来源 | 指出竞争结构的具体差异，解释这些差异如何导致两条路径的能量差。 | 25 |
 
-[T03 评分示例](docs/zh/tasks.md#t03-如何评分) · [完整的 8 个评分项（JSON）](tasks/autonomous_research/paper_6d19b537a0030e5a/evaluation/scoring_rules.json) · [评分方法详解](docs/zh/grading.md) · [裁判与专家的一致性](docs/zh/results.md#裁判与专家的一致性)
+[T03 评分示例](docs/zh/tasks.md#t03-如何评分) · [8 个评分项](tasks/autonomous_research/paper_6d19b537a0030e5a/evaluation/scoring_rules.json)（JSON） · [评分方法](docs/zh/grading.md) · [裁判与专家对比](docs/zh/results.md#裁判与专家的一致性)
 
 ## 🤖 支持的智能体
 
@@ -179,13 +179,13 @@
 | SciAgent | 适配器 | [接入示例](examples/custom_harness/README_zh.md#sciagent) |
 | 自建智能体 | CLI 与 MCP | [接入指南](examples/custom_harness/README_zh.md) |
 
-如果模型 API 兼容内置客户端，直接[配置模型、API 地址和密钥](docs/zh/run.md#配置科研智能体)即可。如果已有自己的命令行智能体，可以先用 `--check-harness` [检查接入配置](examples/custom_harness/README_zh.md#1-检查接入)，这一步不调用模型。
+使用内置客户端时，请按[配置指南](docs/zh/run.md#配置科研智能体)设置模型、API 地址和密钥。自建命令行智能体可先用 `--check-harness` 做[接入检查](examples/custom_harness/README_zh.md#1-检查接入)，这一步不调用模型。
 
 <a id="快速开始"></a>
 
 ## 🚀 快速开始
 
-**无需安装，直接体验一道题。** [阅读 T03 题面](tasks/autonomous_research/paper_6d19b537a0030e5a/agent_input/task.md) → [看智能体如何作答](examples/sample_report/report.md#answers-in-brief) → [对照评分标准](docs/zh/tasks.md#t03-如何评分)。
+**无需安装，直接体验一道题。** [T03 题面](tasks/autonomous_research/paper_6d19b537a0030e5a/agent_input/task.md) → [智能体报告](examples/sample_report/report.md#answers-in-brief) → [评分标准](docs/zh/tasks.md#t03-如何评分)
 
 ### 1. 在本地检查任务包 · 无需 API 密钥
 
@@ -203,9 +203,9 @@ uv run --no-project --python 3.11 --with . --with rdkit bash scripts/run_main40.
 
 ### 2. 准备运行环境
 
-1. 确认主机符合 [Linux 系统与沙箱要求](docs/zh/setup.md#准备主机)。安装至少需要 **120 GB** 可用空间，运行任务还需要额外空间。
-2. 在仓库根目录执行 `bash scripts/setup.sh` 安装公开组件。[验证安装](docs/zh/software.md#验证安装)，或按需[补充需要授权的软件](docs/zh/software.md#选择安装范围)。
-3. 下方命令适用于内置客户端。请在同一 Bash 终端中[配置模型、API 地址和密钥](docs/zh/run.md#配置科研智能体)。如使用自建命令行智能体，请改按[接入指南运行 T03](examples/custom_harness/README_zh.md#2-只运行-t03)。
+1. 确认 Linux 主机和沙箱符合[环境要求](docs/zh/setup.md#准备主机)。安装至少需要 **120 GB** 可用空间，运行任务还需要额外空间。
+2. 在仓库根目录执行 `bash scripts/setup.sh` 安装公开组件，随后[验证安装](docs/zh/software.md#验证安装)，按需添加[授权软件](docs/zh/software.md#选择安装范围)。
+3. 下方命令适用于内置客户端。请按[配置指南](docs/zh/run.md#配置科研智能体)在同一 Bash 终端中设置模型、API 地址和密钥。使用自建命令行智能体时，请参考[接入示例](examples/custom_harness/README_zh.md#2-只运行-t03)运行 T03。
 
 使用 Codex 时，请填写兼容 Responses 的 API 地址，末尾不加 `/responses`。如果模型的上下文窗口为 128k，下面的短测和完整运行命令都要追加 `--context-window-tokens 128000 --auto-compact-token-limit 96000`。
 
@@ -233,7 +233,7 @@ bash scripts/run_main40.sh --mode autonomous_research \
   --paper-id paper_6d19b537a0030e5a --no-score
 ```
 
-任务完成后，[配置裁判](docs/zh/run.md#配置裁判并运行配对评估)，再[对这个运行目录单独评分](docs/zh/run.md#独立评分)。评分会额外调用模型。
+任务完成后，先[配置裁判](docs/zh/run.md#配置裁判并运行配对评估)，再对该运行目录[单独评分](docs/zh/run.md#独立评分)。评分会额外调用模型。
 
 | 运行目录中的文件或文件夹 | 内容 |
 | :--- | :--- |
@@ -246,7 +246,7 @@ bash scripts/run_main40.sh --mode autonomous_research \
 
 从[题号对照表](tasks/TASK_IDS.md)查出题目对应的 `paper_id`，替换上方命令中 `--paper-id` 的值。将模式改为 `--mode method_guided` 即可提供研究方案，去掉 `--mode` 及其参数值则会依次运行这道题的两个版本。
 
-[运行全部 40 对任务并评分](docs/zh/run.md#启动完整评估) · [恢复运行](docs/zh/run.md#结果位置与恢复) · [完整参数说明](scripts/README_zh.md)
+[完整评估](docs/zh/run.md#启动完整评估)（40 对任务及评分） · [恢复运行](docs/zh/run.md#结果位置与恢复) · [运行参数](scripts/README_zh.md)
 
 <a id="reports"></a>
 
@@ -255,11 +255,11 @@ bash scripts/run_main40.sh --mode autonomous_research \
 | 资源 | 内容 | 下载 |
 | :--- | :--- | :--- |
 | 补充数据 1（Supplementary Data 1） | 逐题和逐项成绩、各位裁判的评分及专家评分 | [Excel](https://huggingface.co/datasets/lfy-hg/ChemScientistBench-results/resolve/main/ChemScientistBench_Supplementary_Data_1.xlsx?download=true) |
-| 智能体研究报告与计算证据 | 被评估智能体提交的 960 份研究报告、结构化结果及相关计算文件 | [ZIP · 2.72 GB](https://huggingface.co/datasets/lfy-hg/ChemScientistBench-results/resolve/main/ChemScientistBench-results.zip?download=true) |
+| 智能体研究报告与计算证据 | 被评估智能体提交的 960 份研究报告、结构化结果及相关计算文件 | [ZIP](https://huggingface.co/datasets/lfy-hg/ChemScientistBench-results/resolve/main/ChemScientistBench-results.zip?download=true)（2.72 GB） |
 
 排行榜采用 **560 份自主科研报告** 和 **240 份方法引导报告**。压缩包另含 **160 份补充报告**，全部解压后约占 22.5 GB。
 
-[在线阅读三个科研案例](examples/cases/README_zh.md) · [评分表导读](docs/zh/results.md#scores) · [在 Hugging Face 查看全部文件](https://huggingface.co/datasets/lfy-hg/ChemScientistBench-results/tree/main)
+[三个科研案例](examples/cases/README_zh.md) · [评分表导读](docs/zh/results.md#scores) · [Hugging Face](https://huggingface.co/datasets/lfy-hg/ChemScientistBench-results/tree/main)
 
 ## 📚 文档导航
 
