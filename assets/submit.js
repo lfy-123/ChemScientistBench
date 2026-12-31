@@ -50,7 +50,9 @@
     }
     assert(near(d.score,mean(means))&&near(d.mean_judge_sd,mean(deviations)),t('Overall score mismatch.','总成绩与逐题复算结果不符。'));
     const harness=({claude:'Claude Code',codex:'Codex CLI',antigravity:'Antigravity CLI'})[cfg.framework];
-    return {model:cfg.model,mode,harness:typeof harness==='string'?harness:cfg.framework,effort:cfg.effort||'N/A',score:fmt(mean(means)),sd:fmt(mean(deviations))};
+    const scores=d.tasks.slice().sort((a,b)=>a.task.localeCompare(b.task)).map(({task,panel})=>
+      '|'+task+'|'+[panel.score,panel.judge_sd,...panel.judge_means].map(fmt).join('|')+'|').join('\n');
+    return {model:cfg.model,mode,harness:typeof harness==='string'?harness:cfg.framework,effort:cfg.effort||'N/A',score:fmt(mean(means)),sd:fmt(mean(deviations)),scores};
   }
   let info=null, request=0;
   const form=$('application'),zone=$('result-drop'),status=$('file-status'),details=$('file-details');
@@ -61,9 +63,11 @@
     status.className='invalid';
     try{
       assert(file.size<=16*1024*1024&&/\.json$/i.test(file.name),t('Choose results.json, not the archive.','请选择 results.json，不要选择完整压缩包。'));
-      const raw=await file.text();
+      const bytes=await file.arrayBuffer();
+      const checked=check(JSON.parse(new TextDecoder().decode(bytes)));
+      const digest=await crypto.subtle.digest('SHA-256',bytes);
       if(token!==request)return;
-      info=check(JSON.parse(raw));
+      info={...checked,digest:Array.from(new Uint8Array(digest),x=>x.toString(16).padStart(2,'0')).join('')};
       for(const [key,value] of [[t('Agent','智能体'),info.model],[t('Harness','运行框架'),info.harness],[t('Mode','模式'),info.mode],
         [t('Effort','推理强度'),info.effort],[t('Mean score','平均分'),info.score],[t('Mean SD','平均标准差'),info.sd]]){
         const dt=document.createElement('dt'),dd=document.createElement('dd');
@@ -87,19 +91,23 @@
       t('Use public HTTPS links without tokens or query parameters.','请填写不含访问凭据或查询参数的公开 HTTPS 链接。'));
     return u.href;
   }
+  form.addEventListener('input',()=>{$('form-status').textContent=''});
   form.onsubmit=e=>{
     e.preventDefault();
     try{
       assert(info,t('Select a valid results file first.','请先选择通过校验的成绩文件。'));
       const owner=$('owner-name').value.trim(),org=$('affiliation').value.trim();
-      assert(plain(owner)&&(!org||plain(org)),t('Check the submitter and affiliation.','请检查提交者和机构名称。'));
+      assert(plain(owner)&&!owner.includes('/')&&(!org||plain(org)),t('Check the submitter and affiliation.','请检查提交者和机构名称。'));
       const data=[['Submitter',owner],['Affiliation',org],['Agent',info.model],['Harness',info.harness],
         ['Mode',info.mode],['Reasoning effort',info.effort],['Mean score',info.score],['Mean judge SD',info.sd],
-        ['Tasks','40'],['Judge rounds','360'],['Evidence archive',link('archive-link')],['Project',link('project-link')]];
+        ['Tasks','40'],['Judge rounds','360'],['Results SHA-256',info.digest],
+        ['Evidence archive',link('archive-link')||'Available on request before approval'],['Project',link('project-link')]];
       const url=new URL('https://github.com/lfy-123/ChemScientistBench/issues/new');
       url.searchParams.set('title','[Results] '+info.model+' · '+info.mode+' · '+owner);
       url.searchParams.set('body','## Leaderboard submission\n\n'+data.filter(x=>x[1]).map(([k,v])=>'- **'+k+':** '+v).join('\n')+
-        '\n\nSubmitted for manual review. Scores above are reported by the submitter.');
+        '\n\n<details><summary>Scores by task and judge</summary>\n\n'+
+        '|Task|Mean|Judge SD|'+expected.join('|')+'|\n|---|---:|---:|---:|---:|---:|\n'+info.scores+
+        '\n\n</details>\n\nSelf-reported results. The full evidence archive is required for approval.');
       assert(url.href.length<7500,t('Please shorten the links.','请缩短链接。'));
       $('form-status').textContent='';
       window.location.assign(url.href);
