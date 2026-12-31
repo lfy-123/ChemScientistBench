@@ -8,37 +8,36 @@
  }
  const host=$('#tb-results'), picker=$('#experiment'), query=$('#tb-search'), agent=$('#tb-agent');
  const options=$('.tb-options'), choices=$('#col-choices'), panels=all('details',options);
- const columns={rank:l('Rank','排名'),agent:l('Agent','智能体'),mean:l('Mean score','平均分'),median:l('Median','中位数'),sd:l('Mean judge SD','平均标准差'),reports:l('Reports','报告'),traces:l('Traces','轨迹')};
+ const columns={rank:l('Rank','排名'),agent:l('Agent','智能体'),mean:l('Mean score','平均分'),median:l('Median','中位数'),sd:l('Mean judge SD','平均标准差'),harness:l('Harness','运行框架'),submitter:l('Submitter','提交者')};
  const effortLabel=l('Reasoning effort','推理强度');
- const optional=['median','sd','reports','traces'];
+ const optional=['median','sd','harness','submitter'];
  const hidden=new Set((params.get('hide')||'').split(',').filter(k=>optional.includes(k)));
  const byName=name=>TRACE_DATA.runs.filter(r=>r.name===name);
  let mode=['mg','gain'].includes(params.get('mode'))?params.get('mode'):'ar';
  let view=['replays','waffle'].includes(params.get('view'))?params.get('view'):'table';
- let sort=['agent','mean','median','sd','traces'].includes(params.get('sort'))?params.get('sort'):'mean';
+ let sort=['agent','mean','median','sd','harness','submitter'].includes(params.get('sort'))?params.get('sort'):'mean';
  let asc=params.get('dir')==='asc', data=[], timer;
  picker.value=mode;
  query.value=params.get('q')||'';
  function listAgents(value){
    agent.length=1;
-   STUDY.agents.forEach((a,i)=>{
+   entries().forEach((a,i)=>{
      if(view==='replays'?byName(a.name).length:a[mode])agent.add(new Option(a.name,i));
    });
    agent.value=value||'';
    if(agent.selectedIndex<0)agent.selectedIndex=0;
  }
  listAgents(params.get('agent'));
+ function entries(){return view==='table'?STUDY.agents.concat(STUDY.reviewed||[]):STUDY.agents}
  const fmtScore=v=>fmt(v,mode==='gain');
  function rows(){
-  const ranked=STUDY.agents.map((a,i)=>({...a,i})).filter(a=>a[mode]).sort((a,b)=>b[mode].mean-a[mode].mean);
+  const ranked=entries().map((a,i)=>({...a,i})).filter(a=>a[mode]).sort((a,b)=>b[mode].mean-a[mode].mean);
   const result=ranked.map((a,j)=>{
     const {mean,values,sd}=a[mode], scores=[...values].sort((a,b)=>a-b);
-    const count=values.length;
     const effort=mode==='gain'?(a.efforts.ar===a.efforts.mg?a.efforts.ar:''):a.efforts[mode];
-    return {...a,agent:a.name,rank:j+1,mean,median:(scores[19]+scores[20])/2,sd,effort,
-      reports:count,traces:count};
-  }).filter(a=>(agent.value===''||a.i===Number(agent.value))&&a.name.toLowerCase().includes(query.value.trim().toLowerCase()));
-  if(view==='table')result.sort((a,b)=>(asc?1:-1)*(sort==='agent'?a.name.localeCompare(b.name):a[sort]-b[sort]));
+    return {...a,agent:a.name,rank:j+1,mean,median:(scores[19]+scores[20])/2,sd,effort};
+  }).filter(a=>(agent.value===''||a.i===Number(agent.value))&&[a.name,a.harness,a.submitter].join(' ').toLowerCase().includes(query.value.trim().toLowerCase()));
+  if(view==='table')result.sort((a,b)=>(asc?1:-1)*(typeof a[sort]==='string'?a[sort].localeCompare(b[sort]):a[sort]-b[sort]));
   return result;
  }
  function table(items){
@@ -46,36 +45,31 @@
    columns.mean=gain?l('Mean gain','平均增益'):l('Mean score','平均分');
    const col=Object.keys(columns).filter(c=>!hidden.has(c));
    const heading=col.map(c=>{
-     const sortable=!['rank','reports'].includes(c),active=sort===c;
+     const sortable=c!=='rank',active=sort===c;
      const attr=active?' aria-sort="'+(asc?'ascending':'descending')+'"':'';
      return '<th scope="col" data-column="'+c+'"'+attr+'>'+(sortable?'<button data-sort="'+c+'">'+columns[c]+icon(active?(asc?'asc':'desc'):'sort')+'</button>':columns[c])+'</th>';
    }).join('');
    const exportCols=col.flatMap(c=>c==='agent'?['agent','effort']:[c]);
-   data=[exportCols.map(c=>c==='effort'?effortLabel:columns[c]+(gain&&['reports','traces'].includes(c)?l(' (pairs)','（对）'):''))];
+   data=[exportCols.map(c=>c==='effort'?effortLabel:columns[c])];
    const body=items.map(a=>{
-     const profile='explore.html?mode='+mode+'&agent='+a.i;
+     const profile=a.issue?'https://github.com/lfy-123/ChemScientistBench/issues/'+Number(a.issue):'explore.html?mode='+mode+'&agent='+a.i;
      const stats={...a,mean:fmtScore(a.mean),median:fmtScore(a.median),sd:fmt(a.sd)};
      data.push(exportCols.map(c=>stats[c]));
      const effort=a.effort?' <span class="tb-effort" title="'+effortLabel+'">'+esc(a.effort)+'</span>':'';
      const mark=a.logo?'<img src="'+(zh?'../':'')+'assets/brands/'+esc(a.logo)+'" alt="">':'<i aria-hidden="true" data-initial="'+esc(a.name[0])+'"></i>';
-     const link=(key,href)=>{
-       const count=a[key]+(gain?l(' pairs',' 对'):'');
-       return '<a class="tb-run-link" href="'+href+'" aria-label="'+esc(a.name)+' · '+columns[key]+' · '+count+'">'+
-         '<span class="tb-secondary">'+columns[key]+'</span><span>'+(key==='traces'?icon('layers'):'')+count+'</span></a>';
-     };
      const cells={...stats,
        agent:'<a class="tb-model" href="'+profile+'">'+mark+'<span>'+esc(a.name)+'</span></a>'+effort,
        mean:'<a class="tb-mean" href="'+profile+'"><b>'+stats.mean+'</b><span class="tb-meter"><i style="width:'+Math.abs(a.mean)+'%"></i></span></a>',
        median:'<span class="tb-secondary">'+columns.median+'</span>'+stats.median,
        sd:'<span class="tb-secondary">'+columns.sd+'</span>'+stats.sd,
-       reports:link('reports','reports.html?scope=main&agent='+a.i+(gain?'':'&mode='+mode)),
-       traces:link('traces','evaluations.html?agent='+a.i+'&scope=main&'+(gain?'compare=1':'mode='+mode))};
+       harness:'<span title="'+esc(a.harness+' '+a.harnessVersion)+'">'+esc(a.harness)+'</span>',
+       submitter:esc(a.submitter)};
      return '<tr>'+col.map(c=>'<td data-column="'+c+'">'+cells[c]+'</td>').join('')+'</tr>';
    }).join('');
    host.innerHTML='<div class="tb-scroller" tabindex="0" role="region" aria-label="'+l('Leaderboard','排行榜')+'"><table class="tb-table"><thead><tr>'+heading+'</tr></thead><tbody>'+body+'</tbody></table></div>';
    all('[data-sort]',host).forEach(button=>button.onclick=()=>{
      const key=button.dataset.sort;
-     asc=sort===key?!asc:key==='agent';sort=key;
+     asc=sort===key?!asc:['agent','harness','submitter'].includes(key);sort=key;
      const left=host.firstChild.scrollLeft;
      render();host.firstChild.scrollLeft=left;
      $('[data-sort="'+key+'"]',host).focus({preventScroll:true});
@@ -87,7 +81,7 @@
    const active=!!(agent.value||query.value);
    $('.tb-mode').hidden=isTrace;
    $('#column-panel').hidden=!isTable;
-   $('#tb-search').placeholder=isTrace?l('Agent or task','智能体或题目'):l('Agent','智能体');
+   $('#tb-search').placeholder=isTrace?l('Agent or task','智能体或题目'):l('Agent, harness or submitter','智能体、框架或提交者');
    $('#filter-panel summary').classList.toggle('active',active);
    $('#column-panel summary').classList.toggle('active',!!hidden.size);
    all('[data-display]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.display===view));

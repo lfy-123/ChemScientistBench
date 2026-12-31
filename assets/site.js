@@ -168,7 +168,7 @@ function board(){
   const toggle=$('#compare'), search=$('#search');
   let mode=['gain','mg'].includes(params.get('mode'))?params.get('mode'):'ar';
   let selected=[...new Set((params.get('pair')||'').split(',').filter(x=>/^\d+$/.test(x)&&agents[x]?.[mode]).map(Number))].slice(0,2);
-  const rank=()=>agents.map((a,i)=>({...a,i})).filter(a=>a[mode]).sort((a,b)=>b[mode].mean-a[mode].mean);
+  const rank=()=>agents.concat(STUDY.reviewed||[]).map((a,i)=>({...a,i})).filter(a=>a[mode]).sort((a,b)=>b[mode].mean-a[mode].mean);
   const ar=l('Autonomous','自主科研'),mg=l('Guided','方法引导'),gain=l('Gain','增益');
   const store=()=>save({mode:mode==='ar'?null:mode,pair:selected.join(','),q:search?.value||null,order:selected.length===2&&$('#order')?.value==='diff'?'diff':null});
   const change=()=>{render();store()};
@@ -188,8 +188,9 @@ function board(){
     if(params.get('order')==='diff')$('#order').value='diff';
     toggle.onclick=()=>{
       if(selected.length<2){
-        const defaults=mode==='ar'?[3,4]:rank().map(a=>a.i);
-        const matching=rank().filter(a=>a.name.toLowerCase().includes(search.value.trim().toLowerCase())).map(a=>a.i);
+        const comparable=rank().filter(a=>!a.issue);
+        const defaults=mode==='ar'?[3,4]:comparable.map(a=>a.i);
+        const matching=comparable.filter(a=>[a.name,a.harness,a.submitter].join(' ').toLowerCase().includes(search.value.trim().toLowerCase())).map(a=>a.i);
         selected=[...new Set([...selected,...(search.value?matching:[]),...defaults])].slice(0,2);
         change();
       }
@@ -223,14 +224,14 @@ function board(){
     if(!short)$('#rank-atlas').href='explore.html?mode='+mode;
     const heading=[l('Rank','排名'),l('Agent','智能体'),(isGain?l('Gain','增益'):l('Mean','均分'))+'<br><span class="rank-sd">'+l('Mean SD','平均标准差')+'</span>',
       isGain?l('Autonomous → Guided','自主 → 引导'):l('Score / 100','得分 / 100'),
-      l('By task','逐题表现')+'　T01 – T40',isGain?l('Pairs','配对'):l('Runs','轨迹'),l('Compare','对比')];
+      l('By task','逐题表现')+'　T01 – T40',l('Harness','运行框架'),l('Submitter','提交者'),l('Compare','对比')];
     $('#headers').innerHTML='<tr>'+heading.map(x=>'<th scope="col">'+x+'</th>').join('')+'</tr>';
-    const rows=list.filter(a=>a.name.toLowerCase().includes(search.value.trim().toLowerCase()));
+    const rows=list.filter(a=>[a.name,a.harness,a.submitter].join(' ').toLowerCase().includes(search.value.trim().toLowerCase()));
     $('#empty').hidden=rows.length!==0;$('.rank-list').hidden=!rows.length;
     $('#matches').textContent=search.value?rows.length+'/'+list.length:'';
     if(!rows.length){
       const term=search.value.trim().toLowerCase();
-      const missing=agents.filter(a=>a.name.toLowerCase().includes(term)&&!a[mode]);
+      const missing=agents.filter(a=>[a.name,a.harness,a.submitter].join(' ').toLowerCase().includes(term)&&!a[mode]);
       $('#empty-label').textContent=missing.length?
         l('Only evaluated autonomously: ','仅参加自主科研评测：')+missing.map(a=>a.name).join(', '):
         l('No matching agents.','未找到智能体。');
@@ -240,22 +241,21 @@ function board(){
     $('#ranking').innerHTML=rows.map(a=>{
       const p=a[mode].mean,n=list.indexOf(a)+1,img=BRAND_IMAGES[a.i];
       const profile='explore.html?mode='+mode+'&agent='+a.i+'&id=';
-      const mark=img?'<img alt="" src="'+(zh?'../':'')+'assets/brands/'+img+'">':'<i>N</i>';
+      const issue=a.issue?'https://github.com/lfy-123/ChemScientistBench/issues/'+Number(a.issue):'';
+      const destination=id=>issue||profile+id;
+      const mark=img?'<img alt="" src="'+(zh?'../':'')+'assets/brands/'+img+'">' :'<i>'+esc(a.name[0])+'</i>';
       const setting=rankSetting(a,mode);
       const label=esc(rankName(a,mode));
-      const count=isGain?a[mode].values.length:a.runs[mode];
-      const runs='evaluations.html?agent='+a.i+'&scope=main&'+(isGain?'compare=1':'mode='+mode);
-      const title=label+' · '+count+(isGain?l(' paired tasks',' 对轨迹'):l(' runs',' 条轨迹'));
       const plot=isGain?'<span class="rank-shift">'+fmt(a.ar.mean)+' '+icon('right')+' '+fmt(a.mg.mean)+'</span>':
         '<span class="rank-meter"><i style="width:'+p+'%"></i></span>';
       const bars=a[mode].values.map((v,j)=>{
         const id=tasks[j].id;
-        return '<a tabindex="-1" href="'+profile+id+'" title="'+id+' · '+fmt(v,isGain)+'" style="--size:'+Math.max(4,Math.abs(v))+'%;--tone:'+(v<0?'#ce693e':'#3e958c')+'"></a>';
+        return '<a tabindex="-1" href="'+destination(id)+'" title="'+id+' · '+fmt(v,isGain)+'" style="--size:'+Math.max(4,Math.abs(v))+'%;--tone:'+(v<0?'#ce693e':'#3e958c')+'"></a>';
       });
-      return '<tr class="'+(n===1?'leader':'')+'"><td><span class="rank-num">'+n+'</span></td><th scope="row"><a class="agent-brand" href="'+profile+'T01">'+mark+'<span>'+esc(a.name)+(setting?'<small>'+esc(setting)+'</small>':'')+'</span></a></th>'+
+      return '<tr class="'+(n===1?'leader':'')+'"><td><span class="rank-num">'+n+'</span></td><th scope="row"><a class="agent-brand" href="'+destination('T01')+'">'+mark+'<span>'+esc(a.name)+(setting?'<small>'+esc(setting)+'</small>':'')+'<small class="mobile-meta">'+esc(a.harness)+' · '+esc(a.submitter)+'</small></span></a></th>'+
         '<td><strong>'+fmt(p,isGain)+'</strong><small class="rank-sd">'+fmt(a[mode].sd)+'</small></td><td>'+plot+'</td><td><div class="rank-mini">'+bars.join('')+'</div></td>'+
-        '<td><a class="rank-runs" href="'+esc(runs)+'" title="'+title+'" aria-label="'+title+'">'+icon('layers')+count+'</a></td>'+
-        '<td><input type="checkbox" aria-label="'+l('Compare ','对比 ')+label+'" data-agent="'+a.i+'" '+(selected.includes(a.i)?'checked':'')+'></td></tr>';
+        '<td title="'+esc(a.harnessVersion)+'">'+esc(a.harness)+'</td><td>'+esc(a.submitter)+'</td>'+
+        (a.issue?'<td><a href="'+issue+'" title="GitHub #'+Number(a.issue)+'">'+icon('external')+'</a></td></tr>':'<td><input type="checkbox" aria-label="'+l('Compare ','对比 ')+label+'" data-agent="'+a.i+'" '+(selected.includes(a.i)?'checked':'')+'></td></tr>');
     }).join('');
     all('[data-agent],[data-select]').forEach(b=>b.onclick=()=>{
       $('#unavailable').textContent='';
@@ -268,7 +268,8 @@ function board(){
     $('#comparison').hidden=selected.length!==2;
     if(selected.length)$('#summary-label').textContent=selected.map(i=>rankName(agents[i],mode)).join(' vs. ');
     else if(mode==='ar'&&matchMedia('(max-width:760px)').matches)$('#summary-label').textContent=l('14 agents · 40 tasks','14 个智能体 · 40 道题');
-    if(selected.length===2)pair(list);
+    if(!selected.length&&list.some(a=>a.issue))$('#summary-label').textContent=list.length+l(' entries · 40 tasks',' 条成绩 · 40 道题');
+    if(selected.length===2)pair(list.filter(a=>!a.issue));
   }
   function pair(list){
     const [a,b]=selected.map(i=>agents[i]);
